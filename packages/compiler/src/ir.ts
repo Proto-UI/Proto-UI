@@ -261,7 +261,12 @@ export interface AnatomyRelationIR extends WithSource {
 export interface AnatomyRole extends WithSource {
   name: string;
   states: readonly DataField[];
-  actions: readonly { name: string; params: readonly ValueType[]; source: SourceSpan }[];
+  actions: readonly {
+    name: string;
+    params: readonly ValueType[];
+    result?: ValueType;
+    source: SourceSpan;
+  }[];
   focusSelf: boolean;
   cardinality?: AnatomyCardinalityIR;
 }
@@ -309,6 +314,7 @@ export interface CapabilityMetaByKind {
   preferences: { publish?: string; items?: { key: string }[] };
   'text-control': { reset?: string };
   'file-picker': { reset?: string };
+  boundary: { observation?: 'focus.move' };
   overlay: { regions?: { family: string; trigger?: string; anchor?: string } };
   axis: {
     regions?: { family: string; inputRole?: string; geometryRole?: string; travelRole?: string };
@@ -477,6 +483,7 @@ export interface ComponentBody extends WithSource {
   behaviors: readonly Behavior[];
   tasks: readonly TaskIR[];
   created: readonly string[];
+  mounted?: readonly string[];
   unmounted?: readonly string[];
   observers?: readonly ChangeObserver[];
   connections?: readonly EventConnection[];
@@ -605,6 +612,7 @@ export const accessibleKeys = (body: ComponentBody): string[] =>
 export function rootBehaviorIds(body: ComponentBody): string[] {
   const out: string[] = [
     ...body.created,
+    ...(body.mounted ?? []),
     ...(body.unmounted ?? []),
     ...body.actions.map((a) => a.fn),
     ...body.projections.map((p) => p.fn),
@@ -648,7 +656,7 @@ export function walkReachable(
       visit(stmt, callPath);
       if (
         stmt.kind === 'call' &&
-        stmt.effect !== 'cap' &&
+        (stmt.effect !== 'cap' || (stmt.cap === 'anatomy' && stmt.op === 'request')) &&
         fns.has(stmt.fn) &&
         !paths.has(stmt.fn)
       ) {

@@ -1,6 +1,7 @@
 import { tw, type DefHandle, type RunHandle } from '@proto.ui/core';
 import { asAccessible, asCollectionItem, asTrigger } from '@proto.ui/hooks';
 import type { SearchContext, SearchFamilyEnv } from './family';
+import { searchIncludes } from './membership';
 import type * as T from './types';
 
 export function setupSearchItem(
@@ -75,7 +76,7 @@ export function setupSearchItem(
   def.expose.event('select', { payload: 'json' });
   const sync = (run: RunHandle<T.AutocompleteItemProps>, ctx: SearchContext) => {
     const p = run.props.get();
-    const shown = ctx.visible.includes(id);
+    const shown = searchIncludes(ctx.visible, id);
     visible.set(shown, 'reason: search option visibility');
     hidden.set(!shown, 'reason: search option a11y visibility');
     disabled.set(ctx.disabled || !!p.disabled, 'reason: search option disabled');
@@ -85,7 +86,7 @@ export function setupSearchItem(
       mode === 'command'
         ? active.get()
         : isCombobox && ctx.multiple
-          ? ctx.values.includes(p.value)
+          ? searchIncludes(ctx.values, p.value)
           : isAutocomplete
             ? ctx.completionTarget === 'token'
               ? ctx.activeToken === itemCompletion || ctx.value === itemCompletion

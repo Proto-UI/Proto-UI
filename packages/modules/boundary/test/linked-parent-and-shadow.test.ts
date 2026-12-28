@@ -42,6 +42,28 @@ describe('Boundary linked-parent traversal and Shadow DOM pointerdown', () => {
     ).toBe('outside');
   });
 
+  it('walks a shared ancestor graph once across disjoint and unresolved regions', () => {
+    const bridge = createWebBoundaryHostBridge();
+    const host = document.createElement('div');
+    const target = document.createElement('button');
+    host.attachShadow({ mode: 'open' }).append(target);
+    const linked = document.createElement('div');
+    const readLink = vi.fn(() => linked);
+    Object.defineProperty(host, PROTO_PARENT_INSTANCE_MARK, { get: readLink });
+    Object.defineProperty(linked, PROTO_PARENT_INSTANCE_MARK, { value: host });
+    const regions = Array.from({ length: 64 }, () => ({ target: document.createElement('div') }));
+    const sample = { type: 'focusin', target };
+
+    expect(bridge.classify({ regions, sample })).toBe('outside');
+    expect(readLink).toHaveBeenCalledTimes(1);
+    const unresolved = [...regions, { target: null }];
+    expect(bridge.classify({ regions: unresolved, sample })).toBe('unknown');
+    expect(bridge.classify({ regions: [...unresolved, { target: linked }], sample })).toBe(
+      'inside'
+    );
+    expect(readLink).toHaveBeenCalledTimes(3);
+  });
+
   it('uses composedPath()[0] for host:pointerdown inside an open ShadowRoot', () => {
     const caps = new CapsVault();
     const listeners = new Map<string, ((event: unknown) => void)[]>();

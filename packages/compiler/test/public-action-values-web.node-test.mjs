@@ -1,3 +1,4 @@
+import { confirmedLifecycleCounter } from './fixtures/native-lifecycle.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import test from 'node:test';
@@ -5,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { emitFlutter } from '../src/targets/flutter.ts';
+import { emitGpui } from '../src/targets/gpui.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -544,13 +547,17 @@ async function exerciseTask(browser, runtime, generated, name, expected, superse
   }
 }
 
-async function bundleGenerated(target, generated, { mount, client, namespace, keyedLoader }) {
+async function bundleGenerated(
+  target,
+  generated,
+  { mount, client, namespace, keyedLoader, development = false }
+) {
   return build({
     stdin: { contents: mount[target] + client, resolveDir: compiler },
     bundle: true,
     write: false,
     define: {
-      'process.env.NODE_ENV': '"production"',
+      'process.env.NODE_ENV': development ? '"development"' : '"production"',
       __VUE_OPTIONS_API__: 'true',
       __VUE_PROD_DEVTOOLS__: 'false',
     },
@@ -1511,12 +1518,155 @@ test('a Context key cannot replace a public handle export', () => {
     );
 });
 
-test('a React view lifetime requires an element even when a provider wraps a slot', () => {
+test('a React provider on a logical slot retains cleanup without a mounted action', () => {
   const ir = lifecycleCounter();
   ir.view = { kind: 'slot', source: ir.source };
   ir.keys = contextProvider().keys;
   ir.provides = [{ key: ir.keys[0].binding.id, fn: 'currentCount', source: ir.source }];
-  assert.throws(() => emitReact(ir), /does not lower this component/);
+  assert.equal(localModuleBlocker(analyzeComponent(ir, 'react')), undefined);
+  typecheckNativeModule(emitReact(ir), 'react');
+});
+
+test('mounted requires a physical target even with a provider or slot fallback', () => {
+  const ir = confirmedLifecycleCounter();
+  ir.keys = contextProvider().keys;
+  ir.provides = [{ key: ir.keys[0].binding.id, fn: 'currentCount', source: ir.source }];
+  const fallback = ir.view;
+  for (const children of [undefined, [], [fallback]]) {
+    ir.view = {
+      kind: 'slot',
+      source: { ...ir.source, start: 7, end: 11 },
+      ...(children && { children }),
+    };
+    for (const [target, emit] of Object.entries({
+      ...modernTargets,
+      flutter: emitFlutter,
+      gpui: emitGpui,
+    })) {
+      assert.throws(
+        () => emit(ir),
+        (error) =>
+          error.code === 'host-lowering' &&
+          error.bindings.includes(ir.id) &&
+          error.source?.start === 7 &&
+          error.source.end === 11 &&
+          /mounted.*physical/.test(error.message),
+        target
+      );
+    }
+  }
+});
+
+test('mounted on a WC slot confirms the connected host without borrowing children', async (t) => {
+  const ir = confirmedLifecycleCounter();
+  ir.view = { kind: 'slot', source: ir.source };
+  const generated = emitWebComponents(ir);
+  typecheckNativeModule(generated, 'web-components');
+  const bundle = await bundleGenerated('web-components', generated, {
+    namespace: 'confirmed-host-slot',
+    mount,
+    client: `import {LifecycleCounter as ReturnedValues} from "generated:LifecycleCounter";
+      window.traceHost = async () => {
+        const host = new ReturnedValues();
+        const events = [];
+        const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+        host.addEventListener("ended", e => events.push(e.detail));
+        document.body.append(host);
+        await settle();
+        const empty = [host.childElementCount, events.slice()];
+        host.append(document.createElement("span"));
+        host.replaceChildren(document.createElement("i"));
+        host.remove(); document.body.append(host);
+        await settle();
+        const retained = events.slice();
+        host.remove(); await settle();
+        return {empty, retained, events};
+      };`,
+  });
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  const live = ['creation', 'confirmation'];
+  assert.deepEqual(await page.evaluate(() => window.traceHost()), {
+    empty: [0, live],
+    retained: live,
+    events: [...live, 'ended'],
+  });
+  assert.deepEqual(errors, []);
+});
+
+test('React StrictMode confirms once and server rendering never confirms', async (t) => {
+  const generated = modernTargets.react(confirmedLifecycleCounter());
+  const bundle = await bundleGenerated('react', generated, {
+    namespace: 'confirmed-react-strict',
+    development: true,
+    mount: lifecycleMount,
+    client: `import { LifecycleCounter } from 'generated:LifecycleCounter';
+      import { StrictMode } from 'react';
+      import { renderToString } from 'react-dom/server';
+      window.exerciseStrict = async () => {
+        const events = [];
+        const view = createElement(StrictMode, null, createElement(LifecycleCounter, { onEnded: event => events.push(event) }));
+        const html = renderToString(view);
+        await Promise.resolve();
+        const ssr = events.slice();
+        const host = document.body.appendChild(document.createElement('div'));
+        const root = createRoot(host);
+        flushSync(() => root.render(view));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        flushSync(() => root.unmount());
+        await Promise.resolve();
+        return { html, ssr, events };
+      };`,
+  });
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  const { html, ssr, events } = await page.evaluate(() => window.exerciseStrict());
+  assert.deepEqual(errors, []);
+  assert.match(html, /initial/);
+  assert.deepEqual(ssr, []);
+  assert.deepEqual(events, ['creation', 'confirmation', 'ended']);
+});
+
+test('only a confirmed view receives mounted actions after creation', async (t) => {
+  const ir = confirmedLifecycleCounter();
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [runtime, emit] of Object.entries(modernTargets))
+    await t.test(runtime, async () => {
+      const generated = emit(ir);
+      typecheckNativeModule(generated, runtime);
+      const bundle = await bundleGenerated(runtime, generated, {
+        mount: lifecycleMount,
+        namespace: `confirmed-${runtime}`,
+        client: `import { LifecycleCounter } from 'generated:LifecycleCounter';
+          window.confirmMount = async () => {
+            const withdrawn = [], live = [];
+            const first = mount(value => withdrawn.push(value));
+            await first.dispose();
+            const second = mount(value => live.push(value));
+            await new Promise(resolve => setTimeout(resolve, 0));
+            await second.dispose();
+            return { withdrawn, live };
+          };`,
+      });
+      const page = await browser.newPage();
+      t.after(() => page.close());
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.addScriptTag({ content: bundle.outputFiles[0].text });
+      const { withdrawn, live } = await page.evaluate(() => window.confirmMount());
+      assert.deepEqual(errors, []);
+      assert.equal(withdrawn.includes('confirmation'), false);
+      assert.deepEqual(live, ['creation', 'confirmation', 'ended']);
+    });
 });
 
 test('native lifecycle actions run on mount and dispose', async (t) => {

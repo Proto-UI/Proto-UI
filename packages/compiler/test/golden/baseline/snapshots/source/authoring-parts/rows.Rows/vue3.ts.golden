@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef, watch } from "vue";
@@ -12,7 +12,7 @@ interface RowsParts {
     };
 }
 const RowsDomain: InjectionKey<PartDomain<RowsParts> | undefined> = Symbol("RowsDomain");
-type Data0 = readonly (() => RowsParts["row"])[];
+type Data0 = readonly Lease<RowsParts["row"]>[];
 const Rows = defineComponent({
     name: "Rows",
     setup(_props) {

@@ -297,7 +297,7 @@ export function lowerLocalModule(
       sharedFunctions: options.sharedFunctions,
     })
   );
-  const partAliases = emitPartAliases(ir, data, anatomyFamilies);
+  const partAliases = emitPartAliases(ir, data, anatomyFamilies, imports);
   const hostDeclarations = components.flatMap(({ host }) => host.declarations?.() ?? []);
   return sourceFile(
     [

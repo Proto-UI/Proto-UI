@@ -2,11 +2,11 @@ import type { Prototype } from '@proto.ui/core';
 import type * as Contracts from './types';
 import autocompleteEmptyProto from './empty.proto';
 import autocompleteTriggerProto from './trigger.proto';
+import autocompleteGroupProto from './group.proto';
 import autocompleteLabelProto from './label.proto';
 import autocompleteSeparatorProto from './separator.proto';
-import { asAutocompleteGroup } from '@proto.ui/prototypes-base/autocomplete';
 import {
-  createShadcnSearchGroup,
+  type ShadcnSearchGroupProps,
   type ShadcnSearchLabelProps,
   type ShadcnSearchSeparatorProps,
 } from '../search-extensions';
@@ -25,7 +25,10 @@ export const autocompleteTrigger = autocompleteTriggerProto as Prototype<
   Contracts.AutocompleteTriggerExposes
 >;
 
-export const autocompleteGroup = createShadcnSearchGroup('autocomplete', asAutocompleteGroup);
+export const autocompleteGroup = autocompleteGroupProto as Prototype<
+  ShadcnSearchGroupProps,
+  import('@proto.ui/prototypes-base/autocomplete').AutocompleteGroupExposes
+>;
 export const autocompleteLabel = autocompleteLabelProto as Prototype<
   ShadcnSearchLabelProps,
   import('@proto.ui/prototypes-base/autocomplete').AutocompleteLabelExposes

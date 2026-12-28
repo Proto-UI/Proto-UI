@@ -866,12 +866,22 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       ]);
     }
     if (cleanup) {
-      wrapped = rCall('p::view_epoch::view_epoch', [
-        wrapped,
-        rMethod(rField(selfPath, 'view_epoch'), 'clone'),
-        rMethod(cx, 'entity'),
-        rPath('Self::__pui_unmounted'),
-      ]);
+      const mount = body.mounted?.length
+        ? closure(['view', 'cx'], {
+            kind: 'block',
+            block: { stmts: body.mounted.map((id) => dispatchEntry(ctx, id)) },
+          })
+        : undefined;
+      wrapped = rCall(
+        mount ? 'p::view_epoch::view_epoch_with_mount' : 'p::view_epoch::view_epoch',
+        [
+          wrapped,
+          rMethod(rField(selfPath, 'view_epoch'), 'clone'),
+          rMethod(cx, 'entity'),
+          rPath('Self::__pui_unmounted'),
+          ...(mount ? [rCall('Some', [mount])] : []),
+        ]
+      );
     }
     if (caps.rovingMember) {
       wrapped = rCall('p::roving_member', [

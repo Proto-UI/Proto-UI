@@ -359,10 +359,12 @@ export function buildViewLifecycle(ctx: LowerBodyContext): void {
   const created = ir.created.map((key) =>
     exprStmt(call(actions('observeNativeAction'), [call(id(fnNames.get(key)!))]))
   );
+  const mounted = ir.mounted?.map((key) => call(id(fnNames.get(key)!))) ?? [];
   const cleanup =
     ir.unmounted?.map((key) => call(id(fnNames.get(key)!), [actions('dispatchViewCleanup')])) ?? [];
   const deferDetach = Boolean(
     cleanup.length ||
+    mounted.length ||
     focus ||
     scroll ||
     material ||
@@ -378,47 +380,66 @@ export function buildViewLifecycle(ctx: LowerBodyContext): void {
         cap.kind === 'presence' ||
         cap.kind === 'positioning' ||
         cap.kind === 'focusScope' ||
+        (cap.kind === 'boundary' && cap.meta?.observation === 'focus.move') ||
         cap.kind === 'focusRoving' ||
         cap.kind === 'axis'
     )
   );
-  const reattachable = cleanup.length && host.reattachableRoot;
+  const epochFactory = () => {
+    const reattachable = (cleanup.length || mounted.length) && host.reattachableRoot;
+    const factory = id(
+      imports.add(
+        '@proto.ui/compiler/support/elements',
+        ir.view.kind === 'slot' && !ctx.unit.description.hostRoot
+          ? reattachable
+            ? 'bindReattachableOwnerEpoch'
+            : 'bindOwnerEpoch'
+          : reattachable
+            ? 'bindReattachableViewEpoch'
+            : 'bindViewEpoch'
+      )
+    );
+    return mounted.length
+      ? call(id(imports.add('@proto.ui/compiler/support/elements', 'withMountConfirmation')), [
+          factory,
+        ])
+      : factory;
+  };
   const bind =
-    viewGroups.length || cleanup.length
+    viewGroups.length || cleanup.length || mounted.length
       ? {
           name: names.take('$bindView'),
           cleanup: cleanup.length > 0,
+          mounted: mounted.length > 0,
           ...(deferDetach ? { deferDetach: true } : {}),
-          initializer: call(
-            id(
-              imports.add(
-                '@proto.ui/compiler/support/elements',
-                ir.view.kind === 'slot' && !ctx.unit.description.hostRoot
-                  ? reattachable
-                    ? 'bindReattachableOwnerEpoch'
-                    : 'bindOwnerEpoch'
-                  : reattachable
-                    ? 'bindReattachableViewEpoch'
-                    : 'bindViewEpoch'
-              )
-            ),
-            [
-              viewGroups.length
-                ? functionArrow([param(root), param(signal)], block(viewGroups))
-                : id('undefined'),
-              ...(cleanup.length
-                ? [
-                    arrow(
-                      call(
-                        actions(cleanup.length === 1 ? 'observeCallback' : 'observeNativeActions'),
-                        cleanup
-                      )
-                    ),
-                  ]
+          initializer: call(epochFactory(), [
+            viewGroups.length
+              ? functionArrow([param(root), param(signal)], block(viewGroups))
+              : id('undefined'),
+            ...(cleanup.length
+              ? [
+                  arrow(
+                    call(
+                      actions(cleanup.length === 1 ? 'observeCallback' : 'observeNativeActions'),
+                      cleanup
+                    )
+                  ),
+                ]
+              : mounted.length
+                ? [id('undefined')]
                 : []),
-            ]
-          ),
+            ...(mounted.length
+              ? [
+                  f.createArrayLiteralExpression(
+                    mounted.map((invoke) => arrow(call(actions('observeCallback'), [invoke])))
+                  ),
+                  ...(created.length && host.reattachableRoot ? [f.createTrue()] : []),
+                ]
+              : []),
+          ]),
         }
       : undefined;
+  if (bind && mounted.length && created.length && host.reattachableRoot)
+    created.push(exprStmt(call(member(id(bind.name), 'created'))));
   if (bind || created.length || retire.length) ctx.lifecycle = { bind, created, retire };
 }

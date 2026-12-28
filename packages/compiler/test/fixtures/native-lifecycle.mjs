@@ -1,3 +1,4 @@
+import { lifecycleCounter } from './backend-programs.ts';
 import assert from 'node:assert/strict';
 import { authoredSource } from './authoring-source.mjs';
 
@@ -119,4 +120,18 @@ export function lifecycleTree() {
       children: [{ kind: 'child', component: leaf.id, key: 'child-key', props: [], source }],
     },
   };
+}
+
+export function confirmedLifecycleCounter() {
+  const ir = lifecycleCounter();
+  const cleanup = ir.behaviors.find((fn) => fn.binding.id === 'unmounted');
+  for (const id of ['creation', 'confirmation']) {
+    const hook = structuredClone(cleanup);
+    hook.binding.id = hook.binding.name = id;
+    hook.body[0].value.value.value = id;
+    ir.behaviors.push(hook);
+  }
+  ir.created.push('creation');
+  ir.mounted = ['confirmation'];
+  return ir;
 }

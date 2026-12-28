@@ -114,7 +114,15 @@ it('keeps independently created Combobox families isolated and their leaf hooks 
     name: 'custom-picker-opener',
     setup: () => family.triggerHook().render,
   });
-  for (const proto of [family.root, family.input, family.content, family.empty, trigger])
+  for (const proto of [
+    family.root,
+    family.input,
+    family.content,
+    family.empty,
+    family.group,
+    family.item,
+    trigger,
+  ])
     adapt(proto);
   const root = document.createElement(family.root.name) as PublicElement;
   const input = document.createElement(family.input.name);
@@ -132,6 +140,21 @@ it('keeps independently created Combobox families isolated and their leaf hooks 
   expect(empty.getExposes().visible.get()).toBe(true);
   expect(opener.getAttribute('aria-expanded')).toBe('true');
   expect(document.activeElement).toBe(input.querySelector('input'));
+
+  const group = document.createElement(family.group.name) as PublicElement;
+  const item = document.createElement(family.item.name);
+  setElementProps(item, { value: 'apple', textValue: 'Apple' });
+  content.append(group);
+  await flush();
+  expect(group.getExposes().visible.get()).toBe(false);
+  group.append(item);
+  await flush();
+  expect(group.getExposes().visible.get()).toBe(true);
+  expect(empty.getExposes().visible.get()).toBe(false);
+  content.append(item);
+  await flush();
+  expect(group.getExposes().visible.get()).toBe(false);
+  expect(empty.getExposes().visible.get()).toBe(false);
 });
 
 describe('Base Combobox accessible grouping (P-BASE-COMBOBOX-GROUPING)', () => {
@@ -227,6 +250,12 @@ describe('Base Combobox accessible grouping (P-BASE-COMBOBOX-GROUPING)', () => {
         definePrototype({
           name: `test-cb-hook-${name}`,
           setup() {
+            if (name === 'group') {
+              const handle = hook();
+              expect(handle.render).toBeTypeOf('function');
+              expect(handle.getState?.('visible')).toBeDefined();
+              return handle.render;
+            }
             const handle = hook() as { render?: RenderFn } | void;
             return handle?.render;
           },
@@ -464,6 +493,12 @@ describe('Base Combobox multi-value and chips (P-BASE-COMBOBOX-MULTI-VALUE)', ()
     await flush();
     expect(root.getExposes().getValues()).toEqual(['apple', 'banana']);
     expect(banana.getExposes().selected.get()).toBe(true);
+
+    // A replacement with the same length must discard the old membership.
+    setElementProps(root, { multiple: true, values: ['apple', 'pear'], defaultOpen: true });
+    await flush();
+    expect(apple.getExposes().selected.get()).toBe(true);
+    expect(banana.getExposes().selected.get()).toBe(false);
 
     // Single-value Combobox omits aria-multiselectable and closes on select
     const single = part('root', { defaultOpen: true });

@@ -189,6 +189,74 @@ async function mountCompiled(target, code, exportName, initialProps = {}) {
   };
 }
 
+test('editor offsets preserve scalar text in recorded setup and reactive Web output', async (t) => {
+  const source = `
+    import { definePrototype, text } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'editor-range', setup(def) {
+      const seed = text.sliceUtf16(text.trim(' 🦀 '), 0, text.utf16Length('🦀'));
+      const props = def.props.define({
+        value: {type: 'string', default: ''},
+        start: {type: 'number', default: 0},
+        end: {type: 'number', default: 0},
+      });
+      const label = def.derive<string>('label', read => {
+        const value = text.trim(read.get(props.value));
+        const piece = text.sliceUtf16(value, read.get(props.start), read.get(props.end));
+        return seed + ':' + text.fromNumber(text.utf16Length(value)) + ':' + piece;
+      });
+      return view => view.el('span', {}, [view.get(label)]);
+    }});`;
+  const ir = produce(source, 'EditorRange');
+  validateComponent(ir);
+  assert.match(emitGpui(ir), /p::slice_utf16\(/);
+  assert.match(emitFlutter(ir), /protoSliceUtf16\(/);
+  for (const [target, emit] of Object.entries(WEB_EMITTERS))
+    await t.test(target, async () => {
+      const code = emit(ir);
+      typecheckNativeModule(code, target);
+      const mounted = await mountCompiled(target, code, 'EditorRange', {
+        value: '\uFEFFa🦀b\n',
+        start: 1.5,
+        end: -1,
+      });
+      try {
+        assert.equal(mounted.rootEl().textContent, '🦀:4:🦀');
+        await mounted.setProps({ start: 2, end: 8 });
+        assert.equal(mounted.rootEl().textContent, '🦀:4:\uFFFDb');
+        await mounted.setProps({ start: 3, end: 1 });
+        assert.equal(mounted.rootEl().textContent, '🦀:4:');
+        await mounted.setProps({ value: ' e\u0301 ', start: 0, end: 2 });
+        assert.equal(mounted.rootEl().textContent, '🦀:2:e\u0301');
+      } finally {
+        await mounted.dispose();
+      }
+    });
+  for (const [code, change] of [
+    [
+      'type-mismatch',
+      (args) => {
+        args[2] = args[0];
+      },
+    ],
+    [
+      'wrong-arity',
+      (args) => {
+        args.pop();
+      },
+    ],
+  ]) {
+    const invalid = JSON.parse(JSON.stringify(ir), (_key, part) => {
+      if (part?.kind === 'capOp' && part.cap === 'text' && part.op === 'sliceUtf16')
+        change(part.args);
+      return part;
+    });
+    assert.throws(
+      () => validateComponent(invalid),
+      (err) => err instanceof ComponentIRDiagnostic && err.code === code
+    );
+  }
+});
+
 const PORTABLE_FORMATTER_SOURCE = `
   import { definePrototype, text } from '@proto.ui/core/authoring';
 

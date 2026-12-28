@@ -18,6 +18,9 @@ const SCALARS = new Set<ValueType>(['bool', 'number', 'text']);
 /** Capability operations an expression may read here. */
 const OPERATIONS = new Set([
   'text.contains',
+  'text.utf16Length',
+  'text.sliceUtf16',
+  'text.trim',
   'text.fromNumber',
   'list.contains',
   'list.copy',

@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createChild, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 interface RowsParts {
@@ -31,7 +31,7 @@ interface Row {
         readonly handleEvent: (event: globalThis.Event) => void;
     } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
-type Data0 = readonly (() => RowsParts["row"])[];
+type Data0 = readonly Lease<RowsParts["row"]>[];
 class Rows extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;

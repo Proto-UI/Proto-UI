@@ -625,6 +625,18 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
 
 test('FR-1 negative: producer and IR validation reject unknown keys, invalid domains, duplicates, non-handles, and non-setup calls', () => {
   const negativeCases = [
+    ...[
+      '',
+      "def.event.onGlobal('press.commit', activate);",
+      "def.event.on('press.commit', other);",
+      "def.event.on('pointer.down', activate);",
+    ].map((binding) => [
+      `mismatched activate route ${binding}`,
+      `const activate = def.action('activate', () => {});
+       const other = def.action('other', () => {});
+       ${binding}
+       asAccessible().action('activate', activate, {event: 'press.commit'});`,
+    ]),
     [
       'unknown key colCount',
       `const n = def.state.define<number>('n', { initialize: () => 2 });

@@ -2,10 +2,9 @@ import type { Prototype } from '@proto.ui/core';
 import type * as Contracts from '@proto.ui/prototypes-base/autocomplete';
 import autocompleteEmptyProto from './empty.proto';
 import autocompleteTriggerProto from './trigger.proto';
+import autocompleteGroupProto from './group.proto';
 import autocompleteLabelProto from './label.proto';
 import autocompleteSeparatorProto from './separator.proto';
-import { asAutocompleteGroup } from '@proto.ui/prototypes-base/autocomplete';
-import { createDuostrapSearchGroup } from '../search-extensions';
 
 export { default as autocompleteRoot } from './root.proto';
 export { default as autocompleteInput } from './input.proto';
@@ -21,7 +20,10 @@ export const autocompleteTrigger = autocompleteTriggerProto as Prototype<
   Contracts.AutocompleteTriggerExposes
 >;
 
-export const autocompleteGroup = createDuostrapSearchGroup('autocomplete', asAutocompleteGroup);
+export const autocompleteGroup = autocompleteGroupProto as Prototype<
+  Contracts.AutocompleteGroupProps,
+  Contracts.AutocompleteGroupExposes
+>;
 export const autocompleteLabel = autocompleteLabelProto as Prototype<
   Contracts.AutocompleteLabelProps,
   Contracts.AutocompleteLabelExposes

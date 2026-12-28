@@ -131,7 +131,15 @@ export function validateBodyCapabilities(
       );
     if ((cap.kind === 'boundary' || cap.kind === 'axis') && !cap.callback)
       shapeFail(`${cap.kind === 'axis' ? 'Axis' : 'Boundary'} capability requires callback.`);
-    if (cap.callback) actionRef(cap.callback, cap.source);
+    if (cap.callback) {
+      const observing = cap.kind === 'boundary' && cap.meta?.observation === 'focus.move';
+      const action = actionRef(cap.callback, cap.source, observing);
+      if (observing) {
+        if (cap.inputs.length) shapeFail('Focus observation excludes dismissal inputs.');
+        if (action.binding.type !== 'unit')
+          fail('type-mismatch', cap.source, 'Focus observation requires a void action.');
+      }
+    }
     const seenIn = new Set<string>();
     for (const inp of cap.inputs) {
       if (!Object.hasOwn(spec.inputs, inp.name))
@@ -210,6 +218,7 @@ export function validateBodyCapabilities(
           b = a && fns.get(a.fn);
         if (
           !b ||
+          (act.result !== undefined && (b.phase !== 'action' || b.binding.type !== act.result)) ||
           b.params.length !== act.params.length ||
           someParameter(b, (type, i) => type !== act.params[i])
         )
@@ -324,7 +333,11 @@ export function validatePrivatePublisherCalls(
   if (!privatePublishers.size) return;
   for (const behavior of body.behaviors) {
     walkStmts(behavior.body, (stmt) => {
-      if (stmt.kind !== 'call' || stmt.effect === 'cap') return;
+      if (
+        stmt.kind !== 'call' ||
+        (stmt.effect === 'cap' && !(stmt.cap === 'anatomy' && stmt.op === 'request'))
+      )
+        return;
       const publisher = privatePublishers.get(stmt.fn);
       if (publisher) {
         fail(

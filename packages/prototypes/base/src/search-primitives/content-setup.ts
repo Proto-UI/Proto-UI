@@ -2,6 +2,7 @@ import { tw, type AnatomyPartView, type DefHandle, type RunHandle } from '@proto
 import { asAccessible, asBoundary, asOverlay, asScrollSurface } from '@proto.ui/hooks';
 import { asTransition } from '../tools';
 import type { SearchContext, SearchFamilyEnv, SearchItem } from './family';
+import { searchIncludes } from './membership';
 import type * as T from './types';
 
 export function setupSearchContent(
@@ -75,7 +76,7 @@ export function setupSearchContent(
         !ctx.disabled &&
         !ctx.readOnly &&
         ctx.active === targetId &&
-        ctx.visible.includes(targetId) &&
+        searchIncludes(ctx.visible, targetId) &&
         runNow === run &&
         viewEpoch === epoch
       );

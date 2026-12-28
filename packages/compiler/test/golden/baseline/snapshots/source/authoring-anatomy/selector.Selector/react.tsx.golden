@@ -1,5 +1,5 @@
 import { type ActionDispatch, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
 import { createTextContext, useContextSnapshot, useInputPublication, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, usePublishedInputs, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
@@ -57,9 +57,9 @@ type Data5 = {
 function readData5($v: unknown, $o: string): Data5 {
     return (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", $o), $o + ".altKey"), code: readText(ownMember(o, "code", $o), $o + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", $o), $o + ".ctrlKey"), key: readText(ownMember(o, "key", $o), $o + ".key"), metaKey: readBool(ownMember(o, "metaKey", $o), $o + ".metaKey"), repeat: readBool(ownMember(o, "repeat", $o), $o + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", $o), $o + ".shiftKey") }))(readObject($v, $o));
 }
-type Data0 = readonly (() => SelectorParts["choice"])[];
-type Data1 = () => SelectorParts["choice"];
-type Data3 = () => SelectorParts["root"];
+type Data0 = readonly Lease<SelectorParts["choice"]>[];
+type Data1 = Lease<SelectorParts["choice"]>;
+type Data3 = Lease<SelectorParts["root"]>;
 function Selector(props: SelectorProps) {
     return createElement("div", {
         className: props.className

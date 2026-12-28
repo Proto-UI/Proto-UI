@@ -165,11 +165,13 @@ export function collectReachedBehaviorFacts<TTask>(
     obsList.length > 0 ||
     body.provides.length > 0 ||
     body.tasks.length > 0 ||
+    (body.mounted?.length ?? 0) > 0 ||
     (body.unmounted?.length ?? 0) > 0;
   // Set iteration visits newly reached behaviors once, in discovery order.
   for (const id of reachedBehaviors) {
     const raw = rawMap.get(id)!;
     raw.calls.forEach(reach);
+    raw.replies.forEach(reach);
     raw.starts.forEach(reach);
     raw.cancels.forEach(reach);
     raw.writes.forEach((fieldId) => writtenFields.add(fieldId));

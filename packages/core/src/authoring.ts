@@ -7,6 +7,7 @@ import type {
 import type { A11yPartRelationTarget, AccessibleHandle } from './a11y';
 import type { AnatomyPartView } from './anatomy';
 import type { AxisInputHandle, AxisInputSample } from './axis-input';
+import type { BoundaryHandle } from './boundary';
 import type { ControlLabelFacade } from './control-label';
 import type {
   FocusableHandle,
@@ -62,7 +63,8 @@ import {
   normalizePreferenceValue,
   normalizePressCommitFacts,
   normalizeTextEditFacts,
-  wrapOrderedParts,
+  type BindReply,
+  type Reply,
 } from './authoring-capabilities.ts';
 import type {
   Accessible,
@@ -174,38 +176,17 @@ import {
   type Outcome,
 } from './authoring-publication.ts';
 import { tryGetActiveAsHookContext } from './internal.ts';
-import { equalValues } from './internal/value-equality.ts';
+import {
+  defaultMatchesFieldType,
+  isNumberArray,
+  isStringArray,
+  snapshot,
+} from './authoring-values.ts';
 import { snapshotMaterialCandidate, snapshotMaterialSlot } from './material.ts';
 
-/**
- * Plain data is an object that Core did not allocate as a handle, whose
- * prototype is `Object.prototype` or `null`, and which has no own symbol-keyed
- * property. Everything else is an identity value. String data fields, including
- * `__brand`, never decide identity: `createContextKey` and `createAnatomyFamily`
- * results are registered handles (see `./handle`), while a record that merely
- * carries the same fields stays ordinary data.
- */
-function isOpaqueIdentity(value: object): boolean {
-  if (isCoreHandle(value)) return true;
-  const proto = Object.getPrototypeOf(value);
-  if (proto !== Object.prototype && proto !== null) return true;
-  return Object.getOwnPropertySymbols(value).length > 0;
-}
-/**
- * Structural equality for Proto composite values (records, lists, Presence, Result)
- * and IEEE language equality for scalars; handles compare by identity.
- *
- * Parity with compiled targets (C-COMPILER-FOUNDATION-0001-EQUALITY):
- * - `+0` and `-0` compare equal; `NaN` compares unequal to every number including itself,
- *   even when the same record or array reference is passed on both sides.
- * - Plain records and lists compare own structure and values recursively.
- * - Non-plain or symbol-keyed handles compare by explicit reference identity; compiled
- *   records only have string-named fields, so every compiled record is plain data here.
- */
-export function equals<Value>(left: Value, right: Value): boolean {
-  return equalValues(left, right, (a, b) => !isOpaqueIdentity(a) && !isOpaqueIdentity(b));
-}
+export { equals } from './authoring-values.ts';
 export { createAnatomyFamily };
+export type { PartRequestResult } from './authoring-types.ts';
 export type {
   Accessible,
   AccessibleAutocompleteValue,
@@ -311,6 +292,10 @@ export type { OwnedDecorationTarget } from './spec/feedback/style';
 export type { Prototype } from './prototype';
 
 export const text: TextOperations = /* @__PURE__ */ Object.freeze({
+  utf16Length: (value: string) => value.length,
+  sliceUtf16: (value: string, start: number, end: number) =>
+    value.slice(start, end).replace(/[\uD800-\uDFFF]/gu, '\uFFFD'),
+  trim: (value: string) => value.trim(),
   fold: (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase(),
   contains: (value: string, query: string) => value.includes(query),
   fromNumber: (value: number) => {
@@ -738,49 +723,6 @@ type ScrollRuntimeFacade = {
 };
 type RuleMetaRuntimeFacade = { get(key: string): unknown };
 
-/** Only ordinary Proto values cross an instance boundary. Never freeze caller-owned data. */
-function snapshot(value: unknown): unknown {
-  if (value === undefined || typeof value === 'function')
-    throw new TypeError('[Authoring] expected data');
-  if (value === null) return null;
-  if (typeof value === 'string' && /[\uD800-\uDFFF]/u.test(value))
-    throw new TypeError('[Authoring] invalid Unicode');
-  if (typeof value !== 'object' || isCoreHandle(value)) return value;
-  if (Array.isArray(value)) return Object.freeze(value.map(snapshot));
-  if (isOpaqueIdentity(value)) throw new TypeError('[Authoring] expected a plain record');
-  return Object.freeze(
-    Object.fromEntries(Object.entries(value).map(([key, item]) => [key, snapshot(item)]))
-  );
-}
-
-function isStringArray(value: unknown): value is readonly string[] {
-  return (
-    Array.isArray(value) &&
-    value.every((item) => typeof item === 'string' && !/[\uD800-\uDFFF]/u.test(item))
-  );
-}
-
-function isNumberArray(value: unknown): value is readonly number[] {
-  return Array.isArray(value) && value.every((item) => typeof item === 'number');
-}
-
-function defaultMatchesFieldType(type: string, d: unknown, options?: readonly string[]): boolean {
-  switch (type) {
-    case 'enum':
-      return typeof d === 'string' && !/[\uD800-\uDFFF]/u.test(d) && Boolean(options?.includes(d));
-    case 'string':
-      return typeof d === 'string' && !/[\uD800-\uDFFF]/u.test(d);
-    case 'number':
-      return typeof d === 'number' && Number.isFinite(d);
-    case 'boolean':
-      return typeof d === 'boolean';
-    case 'string-list':
-      return isStringArray(d);
-    default:
-      return isNumberArray(d) && d.every((item) => Number.isFinite(item));
-  }
-}
-
 // Private envelope for 0.4 Context values that are not records (primitives, arrays, null).
 // Records travel unchanged so 0.3 consumers read their fields directly and own `value` stays intact.
 const CONTEXT_ENVELOPE = '__proto_ui_authoring_context_envelope__';
@@ -802,9 +744,7 @@ function providedContextValue(next: unknown): unknown {
 }
 
 function resolveInput<T>(read: ReadContext, input: T | ReadHandle<T>): T {
-  return typeof input === 'object' && input !== null && isCoreHandle(input)
-    ? (read.get(input as ReadHandle<T>) as T)
-    : (input as T);
+  return isCoreHandle(input) ? (read.get(input as ReadHandle<T>) as T) : (input as T);
 }
 
 function createAuthoringOwner(
@@ -849,7 +789,8 @@ function createAuthoringOwner(
   const controlled = new Map<object, { request: object; local?: object }>();
   const observers: { keys: readonly AnyRead[]; signal: Signal; last?: readonly unknown[] }[] = [];
   const created: ActionHandle<any, any>[] = [];
-  const cleanup: Signal[] = [];
+  const mounted: Signal[] = [];
+  const cleanup = new Set<object>();
   const tasks = new Map<Handle<'task'>, TaskLifetime>();
   const groups = bindings('task', tasks);
   const exposedNames = new Set<string>();
@@ -859,9 +800,9 @@ function createAuthoringOwner(
   const focusFacts = new Map<object, FocusableHandle<PropsBaseType>['focused'] | undefined>();
   const bridgedStates = new Map<object, unknown>();
   let installedFocusable: FocusableHandle<PropsBaseType> | undefined;
-  let focusableDeclared = false;
   let focusDisabled = false;
   const claimedRoles = new Map<object, string>();
+  let requestNames: Set<string> | undefined;
   const declaredCaps = new Set<string>();
   const declaredAccessibleStates = new Set<AuthoringAccessibleStateKey>();
   let declaredAccessibleRole = false;
@@ -986,12 +927,13 @@ function createAuthoringOwner(
   let runtime: RunHandle<PropsBaseType>;
   let alive = false;
   let epoch: AbortController | undefined;
-  let viewMounted = false;
+  let viewPhase: 'detached' | 'mounting' | 'mounted' = 'detached';
   let viewGeneration = 0;
+  let localPressActions: Set<object> | undefined;
   const deferredFocusObservers: Signal[] = [];
   function releaseView() {
-    if (viewMounted) viewGeneration++;
-    viewMounted = false;
+    if (viewPhase !== 'detached') viewGeneration++;
+    viewPhase = 'detached';
     deferredFocusObservers.length = 0;
     epoch?.abort();
     epoch = undefined;
@@ -1176,10 +1118,11 @@ function createAuthoringOwner(
   function runSegment<A extends readonly unknown[], R>(
     shouldEmit: (() => boolean) | undefined,
     action: ActionHandle<A, R>,
-    args: A
+    args: A,
+    generation = viewGeneration
   ): Outcome {
-    if (!alive) return { status: 'disposed' };
-    const isLifecycleCleanup = cleanup.some((signal) => (signal as unknown) === action);
+    if (!alive || generation !== viewGeneration) return { status: 'disposed' };
+    const isLifecycleCleanup = cleanup.has(action);
     const tx = segment();
     if (isLifecycleCleanup) lifecycleCleanupDepth++;
     try {
@@ -1244,7 +1187,8 @@ function createAuthoringOwner(
         // exposed fact updates at once, while authored reactions wait for the
         // mount so a pre-mount observation cannot leak across an unmount/remount.
         const focusObservation =
-          !viewMounted && observer.keys.some((key) => focusFacts.get(key as object) !== undefined);
+          viewPhase !== 'mounted' &&
+          observer.keys.some((key) => focusFacts.get(key as object) !== undefined);
         if (focusObservation) {
           if (!deferredFocusObservers.includes(observer.signal))
             deferredFocusObservers.push(observer.signal);
@@ -1310,7 +1254,24 @@ function createAuthoringOwner(
       stage(() => {
         if (isCurrentView()) effect();
       });
+    const bindReply: BindReply = (handle) => {
+      const callback = handle as ActionHandle<[Reply], void>;
+      actions.get(callback);
+      return (result) => {
+        if (!isCurrentView()) return;
+        observeDelivery(
+          dispatch(() =>
+            isCurrentView()
+              ? runSegment<[typeof result], void>(undefined, callback, [
+                  snapshot(result) as typeof result,
+                ])
+              : { status: 'disposed' }
+          )
+        );
+      };
+    };
     const anatomyOrder = createAnatomyOrder({
+      bindReply,
       getOrder: () => runtime?.anatomy?.order,
       isCleanup: () => lifecycleCleanupDepth > 0,
       claimedRoles,
@@ -1352,7 +1313,7 @@ function createAuthoringOwner(
       },
       focusSelf(options?: FocusRequestOptions) {
         check();
-        if (!focusableDeclared) {
+        if (!focusFacts.size) {
           throw new Error('[Authoring] run.focusSelf requires asFocusable()');
         }
         const opts = options !== undefined ? (snapshot(options) as FocusRequestOptions) : undefined;
@@ -1365,6 +1326,7 @@ function createAuthoringOwner(
       run,
       stagePart,
       check,
+      bindReply,
       publish(result?: unknown, shouldEmit?: () => boolean) {
         check();
         open = false;
@@ -1498,34 +1460,32 @@ function createAuthoringOwner(
     consumed.set(field, { key, optional });
     const off = def.context.trySubscribeAncestor(key, (run) => {
       if (!alive) return;
-      const next = optional ? consumeOptionalValue(key, run) : consumeRequired(key, run);
+      const next = readConsumed(key, optional, run);
       observeDelivery(dispatch(() => publish(new Map([[field, next]]), [])));
     });
     if (typeof off === 'function') disposers.push(off);
     return field;
   }
-  function consumeRequired(key: HostKey, run: RunHandle<PropsBaseType>) {
+  function readConsumed(key: HostKey, optional: boolean, run: RunHandle<PropsBaseType>) {
     const next = providedContextValue(run.context.tryReadAncestor(key));
+    if (optional)
+      return next === CONTEXT_MISSING
+        ? OPTION_NONE
+        : Object.freeze({ kind: 'some' as const, value: snapshot(next) });
     if (next === CONTEXT_MISSING)
       throw new Error(
         `[Authoring] required Context unavailable: ${key.debugName} (provider missing)`
       );
     return snapshot(next);
   }
-  function consumeOptionalValue(key: HostKey, run: RunHandle<PropsBaseType>) {
-    const next = providedContextValue(run.context.tryReadAncestor(key));
-    if (next === CONTEXT_MISSING) return OPTION_NONE;
-    return Object.freeze({ kind: 'some' as const, value: snapshot(next) });
+  function collectConsumed(run: RunHandle<PropsBaseType>, writes: Changes) {
+    for (const [field, { key, optional }] of consumed)
+      writes.set(field, readConsumed(key, optional, run));
   }
   function syncConsumed(run: RunHandle<PropsBaseType>) {
     if (!alive || !consumed.size) return;
     const writes: Changes = new Map();
-    for (const [field, entry] of consumed) {
-      writes.set(
-        field,
-        entry.optional ? consumeOptionalValue(entry.key, run) : consumeRequired(entry.key, run)
-      );
-    }
+    collectConsumed(run, writes);
     observeDelivery(dispatch(() => publish(writes, [])));
   }
   function listen(
@@ -1591,28 +1551,21 @@ function createAuthoringOwner(
   }
 
   function installFocusRoving(options: FocusRovingOptions = {}): FocusRoving {
-    ensureSetup('view.focusRoving');
     claimSingletonCap('focusRoving');
     const roving = (facades.focus as FocusRuntimeFacade | undefined)?.getRoving();
-    const orientation = options.orientation;
-    const loop = options.loop;
-    const orientationHandle =
-      typeof orientation === 'object' && orientation !== null && isCoreHandle(orientation);
-    const loopHandle = typeof loop === 'object' && loop !== null && isCoreHandle(loop);
     if (roving) {
-      const initial: FocusRovingConfigPatch = {
-        ...(options.navigation !== undefined ? { navigation: options.navigation } : {}),
-        ...(options.entry !== undefined ? { entry: options.entry } : {}),
-        ...(!orientationHandle && orientation !== undefined
-          ? {
-              orientation: orientation as 'vertical' | 'horizontal' | 'both',
-            }
-          : {}),
-        ...(!loopHandle && loop !== undefined ? { loop: Boolean(loop) } : {}),
-        ...(options.selectOnFocus !== undefined && !isCoreHandle(options.selectOnFocus)
-          ? { selectOnFocus: Boolean(options.selectOnFocus) }
-          : {}),
-      };
+      const { navigation, entry, orientation, loop, selectOnFocus } = options;
+      const orientationHandle = isCoreHandle(orientation);
+      const loopHandle = isCoreHandle(loop);
+      const initial: { -readonly [K in keyof FocusRovingConfigPatch]: FocusRovingConfigPatch[K] } =
+        {};
+      if (navigation !== undefined) initial.navigation = navigation;
+      if (entry !== undefined) initial.entry = entry;
+      if (!orientationHandle && orientation !== undefined)
+        initial.orientation = orientation as FocusRovingConfigPatch['orientation'];
+      if (!loopHandle && loop !== undefined) initial.loop = Boolean(loop);
+      if (selectOnFocus !== undefined && !isCoreHandle(selectOnFocus))
+        initial.selectOnFocus = Boolean(selectOnFocus);
       roving.configure(initial);
       if (orientationHandle) {
         addSync(
@@ -1643,7 +1596,6 @@ function createAuthoringOwner(
 
   function installFocusable(): Focusable {
     ensureSetup('asFocusable');
-    focusableDeclared = true;
     const focusable = (facades.focus as FocusRuntimeFacade | undefined)?.getFocusable();
     installedFocusable = focusable;
     const focused = make<Focusable['focused']>();
@@ -1922,12 +1874,28 @@ function createAuthoringOwner(
         }
         addSync(compute, () => undefined);
       },
-      action(key: 'activate', actionHandle: ActionHandle<[], void>) {
+      action(
+        key: 'activate',
+        actionHandle: ActionHandle<[], void>,
+        route?: { readonly event: 'press.commit' }
+      ) {
         ensureSetup('asAccessible.action');
         if (key !== 'activate')
           throw new TypeError('[Authoring] asAccessible().action requires activate');
         actions.get(actionHandle);
-        const eventName = events.size >= 1 ? [...events.values()][0] : undefined;
+        if (route !== undefined) {
+          if (
+            route?.event !== 'press.commit' ||
+            Object.keys(route).length !== 1 ||
+            !localPressActions?.has(actionHandle)
+          )
+            throw new TypeError(
+              '[Authoring] accessible.action requires a matching local press.commit binding'
+            );
+          a11y?.action('activate', { event: route.event });
+          return;
+        }
+        const eventName = events.values().next().value;
         a11y?.action('activate', eventName ? { event: eventName } : {});
       },
     });
@@ -2053,36 +2021,46 @@ function createAuthoringOwner(
       },
       boundary(options) {
         claimSingletonCap('boundary');
+        const action = options?.onFocusOutside;
+        if (action !== undefined) {
+          if (Object.keys(options).length !== 1)
+            throw new TypeError('[Authoring] onFocusOutside excludes dismissal options');
+          actions.get(action);
+          const boundary = (
+            facades.boundary as { getBoundary(): BoundaryHandle } | undefined
+          )?.getBoundary();
+          if (!boundary)
+            throw new TypeError('[Authoring] onFocusOutside needs the boundary module');
+          boundary.observe('focus.move');
+          disposers.push(
+            boundary.subscribeOutside((event) => {
+              if (viewPhase === 'mounted' && event.observation === 'focus.move')
+                observeDelivery(submit(action));
+            })
+          );
+          return;
+        }
         if (!options || options.onDismiss === undefined)
           throw new TypeError('[Authoring] view.boundary requires onDismiss');
         actions.get(options.onDismiss);
         layerOf('boundary').boundary(options);
       },
-      focusScope(options) {
-        installFocusScope(options);
-      },
-      focusRoving(options) {
-        return installFocusRoving(options);
-      },
+      focusScope: installFocusScope,
+      focusRoving: installFocusRoving,
       focusEntry(options = {}) {
         claimSingletonCap('focusEntry');
         const entry = (facades.focus as FocusRuntimeFacade | undefined)?.getEntry();
         if (!entry) return;
-        const disabledHandle =
-          options.disabled !== undefined &&
-          typeof options.disabled === 'object' &&
-          options.disabled !== null &&
-          isCoreHandle(options.disabled);
+        const { strategy, fallback, disabled } = options;
         entry.configure({
-          ...(options.strategy !== undefined ? { strategy: options.strategy } : {}),
-          ...(options.fallback !== undefined ? { fallback: options.fallback } : {}),
-          disabled:
-            !disabledHandle && options.disabled !== undefined ? Boolean(options.disabled) : true,
+          ...(strategy !== undefined ? { strategy } : {}),
+          ...(fallback !== undefined ? { fallback } : {}),
+          disabled: disabled === undefined || isCoreHandle(disabled) || Boolean(disabled),
         });
-        if (options.disabled !== undefined) {
+        if (disabled !== undefined) {
           addSync(
-            (read) => Boolean(resolveInput(read, options.disabled!)),
-            (disabled) => entry.setDisabled(Boolean(disabled))
+            (read) => Boolean(resolveInput(read, disabled)),
+            (value) => entry.setDisabled(Boolean(value))
           );
         }
       },
@@ -2335,20 +2313,23 @@ function createAuthoringOwner(
             });
           }
         }
+        // Control bindings are declared at setup. Only resolve declared inputs on edits.
+        const fields = TEXT_CONTROL_SYNC_FIELDS.filter(([key]) => options[key] !== undefined);
         addSync(
           (read) => {
             const val = options.value
               ? read.get<string | Presence<string>>(options.value)
               : undefined;
-            const patch: Record<string, unknown> = {};
-            if (val !== undefined) {
-              if (typeof val === 'string' || val.kind === 'present') {
-                patch.valueMode = 'controlled';
-                patch.value = typeof val === 'string' ? val : val.value;
-              } else patch.valueMode = 'uncontrolled';
-            }
-            for (const [key, mode] of TEXT_CONTROL_SYNC_FIELDS) {
-              const raw = (options as Record<string, unknown>)[key];
+            const patch: Record<string, unknown> =
+              typeof val === 'string'
+                ? { valueMode: 'controlled', value: val }
+                : val?.kind === 'present'
+                  ? { valueMode: 'controlled', value: val.value }
+                  : val
+                    ? { valueMode: 'uncontrolled' }
+                    : {};
+            for (const [key, mode] of fields) {
+              const raw = options[key];
               if (raw === undefined) continue;
               if (mode === 0) patch[key] = String(resolveInput(read, raw));
               else if (mode === 1) patch[key] = Boolean(resolveInput(read, raw));
@@ -2422,6 +2403,11 @@ function createAuthoringOwner(
         if (claimedRoles.has(family))
           throw new Error(`[Authoring] duplicate anatomy claim for family ${family.debugName}`);
         claimedRoles.set(family, config.role);
+        const requests = roles[config.role]?.requests;
+        if (requests) {
+          requestNames ??= new Set();
+          for (const name of Object.keys(requests)) requestNames.add(name);
+        }
         def.anatomy?.claim(family, { role: config.role });
       },
       subscribeParts<R extends PartRoles, K extends keyof R & string>(
@@ -2449,7 +2435,13 @@ function createAuthoringOwner(
                     try {
                       callback(
                         tx.run,
-                        wrapOrderedParts<R[K]>(rawParts, tx.stagePart, snapshot, tx.check)
+                        roles[role]!.wrapOrderedParts<R[K]>(
+                          rawParts,
+                          tx.stagePart,
+                          snapshot,
+                          tx.check,
+                          tx.bindReply
+                        )
                       );
                       return tx.publish();
                     } finally {
@@ -2762,7 +2754,15 @@ function createAuthoringOwner(
         actions.get(action);
         def.expose.method(name, (...args: A) => {
           const captured = snapshot(args) as A;
-          const result = dispatch(() => runSegment(undefined, action, captured));
+          const generation = viewGeneration;
+          const result = dispatch(() => {
+            if (!requestNames?.has(name)) return runSegment(undefined, action, captured);
+            if (generation !== viewGeneration) return { status: 'disposed' };
+            const outcome = runSegment(undefined, action, captured);
+            return outcome.status === 'committed' && (!alive || generation !== viewGeneration)
+              ? { status: 'disposed' }
+              : outcome;
+          });
           if (result.status !== 'committed') return result;
           if (!alive && typeof result.value === 'boolean') return false;
           return result.value !== undefined ? result.value : result;
@@ -2818,6 +2818,7 @@ function createAuthoringOwner(
       on(type: string, action: ActionHandle<any, any>, response?: InputResponse<any>) {
         ensureSetup('event.on');
         def.event.on(type as SemanticEventType, listen(type, action, response, owner.sourceName));
+        if (type === 'press.commit') (localPressActions ??= new Set()).add(action);
       },
       onGlobal(type: string, action: ActionHandle<any, any>, response?: InputResponse<any>) {
         ensureSetup('event.onGlobal');
@@ -2833,10 +2834,15 @@ function createAuthoringOwner(
         actions.get(action);
         created.push(action);
       },
+      onMounted(action) {
+        ensureSetup('lifecycle.onMounted');
+        actions.get(action);
+        mounted.push(action);
+      },
       onUnmounted(action) {
         ensureSetup('lifecycle.onUnmounted');
         actions.get(action);
-        cleanup.push(action);
+        cleanup.add(action);
         def.lifecycle.onUnmounted(() => {
           releaseView();
           if (alive) observeDelivery(submit(action));
@@ -2894,11 +2900,7 @@ function createAuthoringOwner(
         reportInputRejection(error);
         writes = fallback;
       }
-      for (const [field, entry] of consumed)
-        writes.set(
-          field,
-          entry.optional ? consumeOptionalValue(entry.key, run) : consumeRequired(entry.key, run)
-        );
+      collectConsumed(run, writes);
       for (const [key, handle] of preferences) {
         writes.set(handle, readPreferenceValue(key, run));
       }
@@ -2926,24 +2928,24 @@ function createAuthoringOwner(
       }
     });
     def.lifecycle.onMounted?.((run) => {
-      if (consumed.size) syncConsumed(run);
-      viewMounted = true;
+      if (!alive || viewPhase !== 'detached') return;
+      const generation = viewGeneration;
+      viewPhase = 'mounting';
+      syncConsumed(run);
+      if (!alive || generation !== viewGeneration) return;
+      viewPhase = 'mounted';
       if (tasks.size) {
         epoch?.abort();
         epoch = new AbortController();
         for (const task of tasks.values()) task.bindView(epoch.signal);
       }
-      if (deferredFocusObservers.length > 0) {
-        const signals = deferredFocusObservers.splice(0);
-        for (const signal of signals) if (alive) observeDelivery(submit(signal));
+      // 先取出本代的焦点观察者，避免同步重挂时消费新视图的通知。
+      for (const signal of mounted.concat(deferredFocusObservers.splice(0))) {
+        observeDelivery(dispatch(() => runSegment<[], void>(undefined, signal, [], generation)));
       }
     });
-    def.lifecycle.onUpdated?.((run) => {
-      if (consumed.size) syncConsumed(run);
-    });
-    def.lifecycle.onUnmounted(() => {
-      releaseView();
-    });
+    def.lifecycle.onUpdated?.(syncConsumed);
+    def.lifecycle.onUnmounted(releaseView);
     if (preferences.size > 0 && typeof rulePort?.registerExtension === 'function') {
       let samplingPreferences = false;
       rulePort.registerExtension({
@@ -2967,7 +2969,7 @@ function createAuthoringOwner(
     }
     def.lifecycle.onBeforeDispose(() => {
       alive = false;
-      viewMounted = false;
+      viewPhase = 'detached';
       deferredFocusObservers.length = 0;
       const effects: Effect[] = [...disposers];
       disposers.length = 0;

@@ -3,46 +3,6 @@ import { asAccessible, asFocusable, asTrigger } from '@proto.ui/hooks';
 import type { SearchContext, SearchFamilyEnv } from './family';
 import type * as T from './types';
 
-export function setupSearchGroup(
-  def: DefHandle<T.SearchGroupProps, T.SearchGroupExposes>,
-  env: SearchFamilyEnv
-): RenderFn {
-  const { slug, family, groupScopeFamily, context, nextSequence, invoke } = env;
-
-  const groupId = `pui-${slug}-group-${nextSequence()}`;
-  def.anatomy.claim(family, { role: 'group' });
-  def.anatomy.claim(groupScopeFamily, { role: 'root' });
-  (def.expose.method as (name: string, fn: () => string) => void)('__groupId', () => groupId);
-  const visible = def.state.bool('visible', false);
-  const hidden = def.state.bool('hidden', true);
-  const accessible = asAccessible();
-  accessible.role('group');
-  accessible.relation('labelledBy', {
-    target: { kind: 'part', family: groupScopeFamily, role: 'label', key: 'label' },
-  });
-  accessible.tree({ hidden });
-  def.expose.state('visible', visible);
-  const syncVisibility = (_run: RunHandle<T.SearchGroupProps>, ctx: SearchContext) => {
-    const shown = ctx.visibleGroups.includes(groupId);
-    visible.set(shown, 'reason: search group visibility');
-    hidden.set(!shown, 'reason: search group a11y visibility');
-  };
-  def.anatomy.subscribeParts(groupScopeFamily, 'item', (run) => invoke(run, '__refresh'));
-  def.context.subscribe(context, syncVisibility);
-  def.lifecycle.onCreated((run) => {
-    syncVisibility(run, run.context.read(context));
-  });
-  def.lifecycle.onMounted((run) => {
-    invoke(run, '__refresh');
-    syncVisibility(run, run.context.read(context));
-  });
-  def.rule({
-    when: (w) => w.state(visible).eq(false),
-    intent: (i) => i.feedback.style.use(tw('hidden')),
-  });
-  return (renderer) => [renderer.r.slot()];
-}
-
 export function setupSearchLabel(
   def: DefHandle<T.SearchLabelProps, T.SearchLabelExposes>,
   env: SearchFamilyEnv

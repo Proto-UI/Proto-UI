@@ -20,6 +20,7 @@ pub mod roving;
 mod source;
 pub mod svg;
 pub mod text_control;
+mod text_support;
 mod transition;
 pub mod view_axis;
 pub mod view_epoch;
@@ -39,6 +40,7 @@ pub use roving::{
     roving_shared_group, roving_tab_stop, RovingConfig, RovingGroup,
 };
 pub use svg::SvgBuilder;
+pub use text_support::{slice_utf16, trim_text};
 pub use transition::{transition, Timing};
 
 use gpui::{accesskit as ak, *};

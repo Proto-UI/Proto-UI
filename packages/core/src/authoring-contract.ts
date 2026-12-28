@@ -301,7 +301,7 @@ export const AUTHORING_NAMESPACE_MEMBERS = /* @__PURE__ */ Object.freeze({
   state: ['define'] as const,
   expose: ['method', 'state', 'action', 'event', 'controlled'] as const,
   event: ['on', 'onGlobal'] as const,
-  lifecycle: ['onUnmounted', 'onCreated'] as const,
+  lifecycle: ['onCreated', 'onMounted', 'onUnmounted'] as const,
   context: ['provide', 'consume', 'consumeOptional'] as const,
   meta: ['preference'] as const,
 });
@@ -362,6 +362,7 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'AnatomyRelation',
   'AnatomyFamilySpec',
   'AnatomyFamily',
+  'PartRequestResult',
   'PartView',
   'OrderedParts',
   'TableCoordinates',
@@ -465,7 +466,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'step',
       'matchPrefix',
     ] as const,
-    PartView: ['id', 'get', 'call', 'focusSelf'] as const,
+    PartView: ['id', 'get', 'request', 'call', 'focusSelf'] as const,
     ReadContext: ['get'] as const,
     ActionContext: [
       'get',
@@ -500,7 +501,14 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'action',
     ] as const,
     ControlLabel: ['label', 'target'] as const,
-    TextOperations: ['fold', 'contains', 'fromNumber'] as const,
+    TextOperations: [
+      'utf16Length',
+      'sliceUtf16',
+      'trim',
+      'fold',
+      'contains',
+      'fromNumber',
+    ] as const,
     ListOperations: [
       'copy',
       'contains',

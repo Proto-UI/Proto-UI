@@ -8,9 +8,18 @@ import {
   type Prototype,
   type RunHandle,
 } from '@proto.ui/core';
-import { createAnatomyFamily } from '@proto.ui/core/authoring';
+import {
+  createAnatomyFamily,
+  createContextKey as createAuthoringKey,
+  defineAsHook as defineAuthoringHook,
+  definePrototype as defineAuthoringPrototype,
+} from '@proto.ui/core/authoring';
 import {
   SEARCH_GROUP_SCOPE_SPEC,
+  setupGroup,
+  projectGroup,
+  type SearchFamily,
+  type SearchGroupScopeFamily,
   SEARCH_SPEC,
   type SearchContext,
   type SearchChipContext,
@@ -21,7 +30,6 @@ import { setupSearchContent } from './content-setup';
 import { setupSearchItem } from './item-setup';
 import {
   setupSearchEmpty,
-  setupSearchGroup,
   setupSearchLabel,
   setupSearchSeparator,
   setupSearchTrigger,
@@ -144,14 +152,16 @@ export type SearchFamilyProtocol<M extends SearchFamilyMode> = {
 let sequence = 0;
 
 type SearchIdentity = {
-  family: AnatomyFamily;
-  groupScopeFamily: AnatomyFamily;
+  family: SearchFamily;
+  groupScopeFamily: SearchGroupScopeFamily;
   context: import('@proto.ui/core/authoring').ContextKey<SearchContext>;
   chipContext?: import('@proto.ui/core/authoring').ContextKey<SearchChipContext>;
 };
 
 type SearchParts<M extends SearchFamilyMode> = Omit<
   SearchFamilyProtocol<M>,
+  | 'group'
+  | 'groupHook'
   | 'label'
   | 'labelHook'
   | 'separator'
@@ -186,9 +196,8 @@ export function createSearchFamily<M extends SearchFamilyMode>(
   const groupScopeFamily =
     identity?.groupScopeFamily ??
     createAnatomyFamily(`base-${slug}-group-scope`, SEARCH_GROUP_SCOPE_SPEC);
-  const context = identity
-    ? (identity.context as unknown as SearchFamilyEnv['context'])
-    : createContextKey<SearchContext>(`base-${slug}`);
+  const key = identity?.context ?? createAuthoringKey<SearchContext>(`base-${slug}`);
+  const context = key as unknown as SearchFamilyEnv['context'];
   const chipContext = identity?.chipContext
     ? (identity.chipContext as unknown as SearchFamilyEnv['chipContext'])
     : createContextKey<SearchChipContext>(`base-${slug}-chip`);
@@ -265,8 +274,6 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     setupSearchContent(def, env);
   const setupItem = (def: DefHandle<T.AutocompleteItemProps, T.SearchItemExposes>) =>
     setupSearchItem(def, env);
-  const setupGroup = (def: DefHandle<T.SearchGroupProps, T.SearchGroupExposes>) =>
-    setupSearchGroup(def, env);
   const setupChip = (def: DefHandle<T.ComboboxChipProps, T.ComboboxChipExposes>) =>
     setupSearchChip(def, env);
   const rootHook = defineAsHook<ModeRootProps<M>, ModeRootExposes<M>, ModeRootContract<M>>({
@@ -300,11 +307,6 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     name: `as-${slug}-item`,
     setup: setupItem as any,
   });
-  const groupHook = defineAsHook<
-    T.SearchGroupProps,
-    T.SearchGroupExposes,
-    T.SearchGroupAsHookContract
-  >({ name: `as-${slug}-group`, setup: setupGroup });
   const chipHook = defineAsHook<
     T.ComboboxChipProps,
     T.ComboboxChipExposes,
@@ -319,7 +321,6 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     textareaHook,
     contentHook,
     itemHook,
-    groupHook,
     chipHook,
     root: definePrototype<ModeRootProps<M>, ModeRootExposes<M>>({
       name: `base-${slug}-root`,
@@ -340,11 +341,22 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       name: `base-${slug}-item`,
       setup: setupItem as any,
     }),
-    group: definePrototype({ name: `base-${slug}-group`, setup: setupGroup }),
     chip: definePrototype({ name: `base-${slug}-chip`, setup: setupChip }),
   };
   if (identity) return parts;
 
+  const groupHook = defineAuthoringHook({
+    name: `as-${slug}-group`,
+    setup: (def) => setupGroup(def, family, groupScopeFamily, key),
+    projectHandle: projectGroup,
+  });
+  const group = defineAuthoringPrototype({
+    name: `base-${slug}-group`,
+    setup() {
+      groupHook();
+      return (r) => r.el('div', {}, [r.slot()]);
+    },
+  });
   const setupLabel = (def: DefHandle<T.SearchLabelProps, T.SearchLabelExposes>) =>
     setupSearchLabel(def, env);
   const setupSeparator = (def: DefHandle<T.SearchSeparatorProps, T.SearchSeparatorExposes>) =>
@@ -392,6 +404,8 @@ export function createSearchFamily<M extends SearchFamilyMode>(
 
   return {
     ...parts,
+    groupHook: groupHook as unknown as SearchFamilyProtocol<M>['groupHook'],
+    group: group as SearchFamilyProtocol<M>['group'],
     labelHook,
     separatorHook,
     emptyHook,

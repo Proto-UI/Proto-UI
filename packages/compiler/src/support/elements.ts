@@ -128,6 +128,48 @@ function reattachableEpoch<T extends Element | true, Root extends T = T>(
   };
   return Object.assign(end, { view });
 }
+export function withMountConfirmation<T extends (root: Element | null) => void>(
+  make: (attach: Attach<HTMLElement>, cleanup: Fn) => T
+) {
+  return (
+    attach: Attach<HTMLElement> | undefined,
+    cleanup: Fn | undefined,
+    mounted: readonly Fn[],
+    waitForCreation = false
+  ) => {
+    let ready = !waitForCreation;
+    let current: { view: Element; signal: AbortSignal; next: number } | undefined;
+    const confirm = () => {
+      const ticket = current;
+      if (!ready || !ticket || ticket.next === mounted.length) return;
+      queueMicrotask(() => {
+        while (ticket.next < mounted.length) {
+          if (current !== ticket || ticket.signal.aborted || ticket.view.isConnected === false)
+            return;
+          mounted[ticket.next++]!();
+        }
+      });
+    };
+    const bind = make(
+      (view, signal) => {
+        attach?.(view, signal);
+        if (current) current.signal = signal;
+        else current = { view, signal, next: 0 };
+        confirm();
+      },
+      () => {
+        current = undefined;
+        cleanup?.();
+      }
+    );
+    return Object.assign(bind, {
+      created() {
+        ready = true;
+        confirm();
+      },
+    });
+  };
+}
 // A property set or installed before upgrade shadows the generated accessor. Replay it.
 export function upgradeProperties(host: object, names: readonly string[]) {
   for (const name of names) {

@@ -130,7 +130,7 @@ cases:
     title: Match accents and compatibility characters across query changes
     covers: [C-COMPILER-AUTHORING-0001-TEXT-SEARCH]
     expectation: >-
-      ASCII queries cafe, creme and file select Café, Crème Brûlée and ﬁle in every Web consumer. A non-Text operand on either side fails independent TypeScript and Rust validation. Valid operations identify the native lowering requirement at the authored expression.
+      Check UTF-16 editor offsets with supplementary characters, cuts inside surrogate pairs, reversed and negative ranges, and whitespace at both ends. ASCII queries cafe, creme and file select Café, Crème Brûlée and ﬁle in every Web consumer. A non-Text operand on either side fails independent TypeScript and Rust validation. Valid operations identify the native lowering requirement at the authored expression.
 
 
   - id: T-COMPILER-FOUNDATION-0001-CASE-PRESENTATION

@@ -2,6 +2,9 @@ import type { AsHookCaller, Prototype } from '@proto.ui/core';
 import type * as Contracts from '../search-primitives/types';
 import autocompleteEmptyProto from './empty.proto';
 import autocompleteTriggerProto from './trigger.proto';
+import autocompleteGroupProto, {
+  asAutocompleteGroup as asAutocompleteGroupProto,
+} from './group.proto';
 import autocompleteLabelProto, {
   asAutocompleteLabel as asAutocompleteLabelProto,
 } from './label.proto';
@@ -40,8 +43,15 @@ export const autocompleteTrigger = autocompleteTriggerProto as Prototype<
   Contracts.SearchTriggerExposes
 >;
 export { asAutocompleteTrigger } from './trigger.proto';
-export const autocompleteGroup = protocol.group;
-export const asAutocompleteGroup = protocol.groupHook;
+export const autocompleteGroup = autocompleteGroupProto as Prototype<
+  Contracts.SearchGroupProps,
+  Contracts.SearchGroupExposes
+>;
+export const asAutocompleteGroup = asAutocompleteGroupProto as unknown as AsHookCaller<
+  Contracts.SearchGroupProps,
+  Contracts.SearchGroupExposes,
+  Contracts.SearchGroupAsHookContract
+>;
 export const autocompleteLabel = autocompleteLabelProto as Prototype<
   Contracts.SearchLabelProps,
   Contracts.SearchLabelExposes

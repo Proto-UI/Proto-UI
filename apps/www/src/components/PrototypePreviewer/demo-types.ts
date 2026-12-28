@@ -383,12 +383,16 @@ export function collectPrototypeIds(node: DemoChild, out: Set<string>) {
   for (const child of kids) collectPrototypeIds(child, out);
 }
 
+export type DemoProgressStage = 'load' | 'adapt' | 'render';
+
 export type DemoRenderOptions = {
   /** Composition-owned opt-out for an automatic backdrop only; explicit stages remain enabled. */
   automaticMaterialScene?: boolean;
   runtime: RuntimeId;
   demo: DemoSpec;
   host: HTMLElement;
+  /** Reports real stage transitions without delaying module loads or mount. */
+  onProgress?: (update: { plan: readonly DemoProgressStage[]; stage: DemoProgressStage }) => void;
   /** Returns false once the caller has switched away or been destroyed. */
   isCurrent?: () => boolean;
 };

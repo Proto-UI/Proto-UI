@@ -55,6 +55,9 @@ export function createRuntimeTabs<T extends PreviewTarget>(options: {
       ...(family === 'shadcn' ? { gap: '0.5rem' } : {}),
     },
   });
+  // The active panel is also under the Tabs root. Mark just this list so
+  // preview chrome never styles a demo's own tablist or its wrappers.
+  list.dataset.runtimeTablist = '';
   list.style.maxWidth = '100%';
   list.style.overflowX = 'auto';
   list.style.overflowY = 'hidden';

@@ -29,6 +29,7 @@ import {
 import { describeLazyChunkFailure, isLazyChunkFailure } from './lazy-chunk-recovery';
 import { PREVIEW_ERROR_MARKER, PREVIEW_RECOVERY_ATTRIBUTE } from './preview-error-surface';
 import { deferUntilDocsHeaderPrepared } from '../docs-header-preparation';
+import { createPreviewProgress } from './preview-progress';
 
 export { preloadPreviewer } from './preview-sources';
 export { demoModuleCount, warmDemoModules } from './demo-modules';
@@ -61,6 +62,14 @@ export function initPreviewer(options: PreviewerOptions) {
   root.dataset.inited = '1';
 
   const host = root.querySelector('.host') as HTMLElement;
+  const progressContainer = host.parentElement instanceof HTMLElement ? host.parentElement : host;
+  const progress = createPreviewProgress(progressContainer);
+  const pathLanguage = root.ownerDocument.defaultView?.location.pathname ?? '';
+  const progressLanguage =
+    pathLanguage.startsWith('/zh-cn/') ||
+    (root.ownerDocument.documentElement.lang || '').toLowerCase().startsWith('zh')
+      ? 'zh'
+      : 'en';
   // The renderer owns host children, including clearing them before asynchronous
   // preparation. Keep the initial status in its application shell until publish.
   const startupStatus = host.querySelector<HTMLElement>('.proto-previewer__skeleton');
@@ -93,11 +102,12 @@ export function initPreviewer(options: PreviewerOptions) {
     '[data-adapter-select-root], wc-shadcn-select-root'
   );
   // Legacy embeds may provide a native runtime selector. Controls owned by a
-  // mounted demo are independent consumers.
-  const nativeSelect =
-    [...root.querySelectorAll<HTMLSelectElement>('select')].find(
-      (select) => !select.closest('.host')
-    ) ?? null;
+  // mounted demo or the preset profile toolbar are independent consumers.
+  const nativeSelect = selectRoot
+    ? null
+    : root.querySelector<HTMLSelectElement>(
+        'select:not([data-preview-profile-select]):not(.host, .host *)'
+      );
 
   const readSelectValue = () =>
     selectRoot ? selectValue(selectRoot) : (nativeSelect?.value ?? initialRuntime);
@@ -332,6 +342,9 @@ export function initPreviewer(options: PreviewerOptions) {
     activeFocusLease = focusLease;
     let committed = false;
     requestedRuntime = runtime;
+    // Native scenes own their startup status and do not need the web recipe.
+    const native = isNativeTarget(runtime);
+    if (native) progress.done(version);
     const myVersion = ++version;
     // Invalidate a runtime that is still awaiting its loader before this
     // switch reaches the next runtime's mount() call.
@@ -339,10 +352,27 @@ export function initPreviewer(options: PreviewerOptions) {
     nativeOwner?.abort();
     nativeOwner = undefined;
     sourcePanel?.cancel();
-    setPreviewerSelectDisabled(!isNativeTarget(runtime));
+    setPreviewerSelectDisabled(!native);
     profile?.setBusy(true);
 
     try {
+      // Share the validated surface tokens. A timer that fires before the
+      // recipe resolves uses CSS defaults and never performs a second read.
+      let progressTheme: ProjectionThemeSurfaceStyle | undefined;
+      if (!native) {
+        const family = runtimePreviewFamily(root);
+        progress.begin({
+          generation: myVersion,
+          family,
+          language: progressLanguage,
+          runtime,
+          theme: () => progressTheme ?? {},
+        });
+      }
+      // Recipe acquisition is pure module work; overlap it with tearing down the
+      // previous runtime tree instead of serializing network/chunk latency.
+      const demoRequest = !native && demoId ? loadDemo(demoId) : null;
+      void demoRequest?.catch(() => {});
       stopThemeWatcher?.();
       stopThemeWatcher = null;
       stopFamilyObserver?.();
@@ -358,7 +388,7 @@ export function initPreviewer(options: PreviewerOptions) {
       if (destroyed || myVersion !== version) return;
       runtimeTabs?.select(runtime);
 
-      if (isNativeTarget(runtime)) {
+      if (native) {
         profile?.suspend();
         const owner = new AbortController();
         nativeOwner = owner;
@@ -371,8 +401,8 @@ export function initPreviewer(options: PreviewerOptions) {
         currentDemo = { id, destroy: () => owner.abort() };
       } else {
         let demo: DemoSpec;
-        if (demoId) {
-          demo = await loadDemo(demoId);
+        if (demoRequest) {
+          demo = await demoRequest;
         } else {
           if (!prototypeId) throw new Error('[PrototypePreviewer] missing prototypeId');
           demo = { type: 'demo', root: { kind: 'proto', prototypeId, props: { ...demoProps } } };
@@ -380,14 +410,19 @@ export function initPreviewer(options: PreviewerOptions) {
         if (destroyed || myVersion !== version) return;
         let family = runtimePreviewFamily(root);
         const profiled = profile?.prepare(demo);
+        progressTheme = resolveProjectionThemeSurfaceStyle(family, root);
         const surface = createRuntimePreviewSurface(
           profiled?.demo ?? demo,
           family,
-          resolveProjectionThemeSurfaceStyle(family, root),
+          progressTheme,
           runtime
         );
-        const { ids } = await previewSources(surface.demo.root, runtime);
+        const { ids, compiledOnly } = await previewSources(surface.demo.root, runtime);
         if (destroyed || myVersion !== version) return;
+        const stagePlan = compiledOnly
+          ? (['load', 'render'] as const)
+          : (['load', 'adapt', 'render'] as const);
+        progress.update(myVersion, { plan: stagePlan, stage: 'load' });
         if (!demoId && prototypeId && ids.has(prototypeId)) {
           await ensurePrototypeLoaded();
           if (destroyed || myVersion !== version) return;
@@ -395,11 +430,19 @@ export function initPreviewer(options: PreviewerOptions) {
         }
         if (ids.size) await loadPrototypes(Array.from(ids));
         if (destroyed || myVersion !== version) return;
+        const stageRank = { load: 0, adapt: 1, render: 2 } as const;
+        let maxStageRank = 0;
         const result = await renderDemo({
           runtime,
           demo: surface.demo,
           host,
           isCurrent: () => !destroyed && myVersion === version,
+          onProgress: ({ stage }) => {
+            // Material-scene re-entry can restart renderDemo. Advance only once per stage.
+            if (stageRank[stage] <= maxStageRank) return;
+            maxStageRank = stageRank[stage];
+            progress.update(myVersion, { plan: stagePlan, stage });
+          },
         });
         const themeWatch: {
           stop?: () => void;
@@ -492,8 +535,10 @@ export function initPreviewer(options: PreviewerOptions) {
 
       // 显示错误信息
       nativeOwner?.abort();
+      progress.done(myVersion);
       reportSwitchError(err);
     } finally {
+      progress.done(myVersion);
       if (myVersion === version && !destroyed) {
         requestedRuntime = null;
         setPreviewerSelectDisabled(false);
@@ -592,6 +637,7 @@ export function initPreviewer(options: PreviewerOptions) {
       if (destroyPromise) return destroyPromise;
       destroyed = true;
       version++;
+      progress.dispose();
       pendingAdapterSwitch = null;
       deferredAdapterSwitch.cancel();
       activeFocusLease?.cancel();

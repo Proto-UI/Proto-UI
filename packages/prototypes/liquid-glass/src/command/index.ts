@@ -1,10 +1,9 @@
 import type { Prototype } from '@proto.ui/core';
 import type * as Contracts from '@proto.ui/prototypes-base/command';
 import commandEmptyProto from './empty.proto';
+import commandGroupProto from './group.proto';
 import commandLabelProto from './label.proto';
 import commandSeparatorProto from './separator.proto';
-import { asCommandGroup } from '@proto.ui/prototypes-base/command';
-import { createLiquidGlassSearchGroup } from '../search-extensions';
 
 export { default as commandRoot } from './root.proto';
 export { default as commandInput } from './input.proto';
@@ -15,7 +14,10 @@ export const commandEmpty = commandEmptyProto as Prototype<
   Contracts.CommandEmptyExposes
 >;
 
-export const commandGroup = createLiquidGlassSearchGroup('command', asCommandGroup);
+export const commandGroup = commandGroupProto as Prototype<
+  Contracts.CommandGroupProps,
+  Contracts.CommandGroupExposes
+>;
 export const commandLabel = commandLabelProto as Prototype<
   Contracts.CommandLabelProps,
   Contracts.CommandLabelExposes

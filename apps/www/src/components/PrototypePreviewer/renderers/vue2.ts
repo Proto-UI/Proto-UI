@@ -253,8 +253,8 @@ export async function renderDemoVue2(
     return EMPTY_DEMO_RENDER;
   }
 
+  // nextTick already resolves after Vue2 has flushed initial DOM updates.
   await nextVue2(Vue);
-  await new Promise((resolve) => requestAnimationFrame(resolve));
   if (!ownsLease(opt, lease)) return abandonLease(lease);
   refreshComponentRefs(app);
   const initialRefCollection = collectOwnedDemoRefs(host, owner);

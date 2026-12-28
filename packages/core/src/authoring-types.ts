@@ -45,6 +45,9 @@ export type Presence<T> = Readonly<{ kind: 'present'; value: T } | { kind: 'omit
 export type Option<T> = Readonly<{ kind: 'some'; value: ReadValue<T> } | { kind: 'none' }>;
 export type StyleTokens = StyleHandle;
 export interface TextOperations {
+  utf16Length(value: string): number;
+  sliceUtf16(value: string, start: number, end: number): string;
+  trim(value: string): string;
   fold(value: string): string;
   contains(value: string, query: string): boolean;
   fromNumber(value: number): string;
@@ -106,7 +109,12 @@ export type EventHandle<T> = TypedHandle<'event', Invariant<T>>;
 
 type Scalar = { string: string; number: number; boolean: boolean };
 export type PartScalar = keyof Scalar;
+export type PartRequestResult<T extends Scalar[PartScalar]> = Readonly<
+  { kind: 'ok'; value: T } | { kind: 'invalid' } | { kind: 'cancelled' }
+>;
+export type PartRequest = { params: readonly PartScalar[]; result: PartScalar };
 export type PartRole = {
+  requests?: Record<string, PartRequest>;
   states?: Record<string, PartScalar>;
   actions?: Record<string, readonly PartScalar[]>;
   focusSelf?: true;
@@ -121,6 +129,7 @@ export type AnatomyFamilySpec<R extends PartRoles> = Readonly<{
   profiles?: CoreAnatomyFamily['decl']['profiles'];
 }>;
 type RoleStates<R extends PartRole> = R['states'] & {};
+type RoleRequests<R extends PartRole> = R['requests'] & {};
 type RoleActions<R extends PartRole> = R['actions'] & {};
 type RoleStateKeysOf<R extends PartRole, S extends PartScalar> = {
   [K in keyof RoleStates<R> & string]: RoleStates<R>[K] extends S ? K : never;
@@ -143,6 +152,11 @@ export type TableCoordinates = Readonly<{
 export interface PartView<R extends PartRole> {
   id(): string;
   get<K extends keyof RoleStates<R> & string>(name: K): Scalar[RoleStates<R>[K]];
+  request<K extends keyof RoleRequests<R> & string>(
+    name: K,
+    onResult: ActionHandle<[PartRequestResult<Scalar[RoleRequests<R>[K]['result']]>], void>,
+    ...args: PartArgs<RoleRequests<R>[K]['params']>
+  ): void;
   call<K extends keyof RoleActions<R> & string>(
     name: K,
     ...args: PartArgs<RoleActions<R>[K]>
@@ -569,12 +583,23 @@ export interface ViewDefinition {
     y?: NumIn;
     onSample?: Handler<PositionSample>;
   }): void;
-  boundary(options: {
-    closeOnEscape?: BoolIn;
-    closeOnOutsidePress?: BoolIn;
-    closeOnFocusOutside?: BoolIn;
-    onDismiss: Handler<DismissReason>;
-  }): void;
+  boundary(
+    options:
+      | {
+          onFocusOutside: ActionHandle<[], void>;
+          onDismiss?: never;
+          closeOnEscape?: never;
+          closeOnOutsidePress?: never;
+          closeOnFocusOutside?: never;
+        }
+      | {
+          onFocusOutside?: never;
+          closeOnEscape?: BoolIn;
+          closeOnOutsidePress?: BoolIn;
+          closeOnFocusOutside?: BoolIn;
+          onDismiss: Handler<DismissReason>;
+        }
+  ): void;
   focusScope(options: FocusScopeOptions): void;
   focusRoving(options?: FocusRovingOptions): FocusRoving;
   focusEntry(options?: {
@@ -815,7 +840,11 @@ export interface Accessible {
     }
   ): void;
   tree(options: { hidden: BoolIn }): void;
-  action(key: 'activate', action: ActionHandle<[], void>): void;
+  action(
+    key: 'activate',
+    action: ActionHandle<[], void>,
+    route?: { readonly event: 'press.commit' }
+  ): void;
 }
 
 export interface ControlLabel {
@@ -925,6 +954,7 @@ export interface EventDefinition {
 }
 
 export interface LifecycleDefinition {
+  onMounted(action: ActionHandle<[], void>): void;
   onUnmounted(action: ActionHandle<[], void>): void;
   onCreated<Args extends readonly unknown[], Out>(
     action: ActionHandle<Args, Out> & ([] extends Args ? unknown : never)

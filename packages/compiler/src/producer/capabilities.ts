@@ -38,13 +38,17 @@ export function lowerCap<K extends IR.CapabilityKind>(
     policies: Record<string, string> = {};
   let callback: string | undefined, mode: string | undefined;
   const modeKey = spec.modeOption ?? 'mode';
-  const allowed = [
-    ...Object.keys(spec.inputs),
-    ...Object.keys(spec.policies ?? {}),
-    ...(spec.modes ? [modeKey] : []),
-    ...(spec.callbackKey ? [spec.callbackKey] : []),
-    ...(spec.sourceOptions ?? []),
-  ];
+  const focusOutside = kind === 'boundary' && pick(o, 'onFocusOutside') !== undefined;
+  const callbackKey = focusOutside ? 'onFocusOutside' : spec.callbackKey;
+  const allowed = focusOutside
+    ? ['onFocusOutside']
+    : [
+        ...Object.keys(spec.inputs),
+        ...Object.keys(spec.policies ?? {}),
+        ...(spec.modes ? [modeKey] : []),
+        ...(spec.callbackKey ? [spec.callbackKey] : []),
+        ...(spec.sourceOptions ?? []),
+      ];
   for (const [name, v] of host.setupOptions(o, allowed, callNode, kind)) {
     const entry = host.at(o, name, callNode),
       at = init(entry);
@@ -92,7 +96,7 @@ export function lowerCap<K extends IR.CapabilityKind>(
           );
         policies[name] = v;
       }
-    } else if (name === spec.callbackKey) {
+    } else if (name === callbackKey) {
       const handle = host.asHandle(v);
       if (handle.kind !== 'action')
         rejectSource(
@@ -152,7 +156,7 @@ export function lowerCap<K extends IR.CapabilityKind>(
     ...(callback ? { callback } : {}),
     ...(mode ? { mode } : {}),
     ...(Object.keys(policies).length ? { policies } : {}),
-    ...(meta ? { meta } : {}),
+    ...(focusOutside ? { meta: { observation: 'focus.move' } } : meta ? { meta } : {}),
   } as IR.CapabilityUse;
   comp.capabilities.push(use);
   return use as IR.CapabilityUse<K>;
@@ -427,10 +431,25 @@ function traitAccessible(ctx: TraitHelpers, cap: IR.CapabilityUse<'accessible'>)
       const hidden = input(pick(spec, 'hidden'), 'bool', at, 'accessible.tree.hidden');
       add('treeHidden', 'acc_tree_hidden', hidden, 'bool', at, s);
     }),
-    action: m('action', 2, (s, key, x) => {
+    action: host.authFn('action', (s, ...args) => {
+      if (args.length !== 2 && args.length !== 3)
+        badTrait(s, 'accessible.action requires 2 or 3 arguments.');
+      const [key, x, route] = args;
       if (key !== 'activate')
         badTrait(s.arguments[0] ?? s, 'accessible.action requires the activate key.');
-      cap.callback = action(x, s.arguments[1] ?? s);
+      const fn = action(x, s.arguments[1] ?? s);
+      if (route !== undefined) {
+        const at = s.arguments[2] ?? s;
+        host.setupOptions(route, ['event'], at, 'accessible.action', false);
+        if (
+          pick(route, 'event') !== 'press.commit' ||
+          !comp.connections.some(
+            (c) => c.event === 'press.commit' && c.scope !== 'global' && c.fn === fn
+          )
+        )
+          badTrait(at, 'accessible.action requires a matching local press.commit binding.');
+      }
+      cap.callback = fn;
     }),
   });
 }

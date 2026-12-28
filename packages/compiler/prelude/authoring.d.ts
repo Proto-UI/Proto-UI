@@ -26,6 +26,9 @@ export interface StyleTokens extends Identity<'style-tokens'> {}
 export declare function tw(tokens: string, ...more: string[]): StyleTokens;
 export declare function equals<V>(left: V, right: V): boolean;
 export interface TextOperations {
+  utf16Length(value: string): number;
+  sliceUtf16(value: string, start: number, end: number): string;
+  trim(value: string): string;
   fold(value: string): string;
   contains(value: string, query: string): boolean;
   fromNumber(value: number): string;
@@ -89,13 +92,18 @@ export declare function createContextKey<V>(debugName: string): ContextKey<V>;
 
 type PropValues = Ro<{ boolean: boolean; number: number; string: string }>;
 type PartScalar = keyof PropValues;
+export type PartRequestResult<T extends PropValues[PartScalar]> = Ro<
+  { kind: 'ok'; value: T } | { kind: 'invalid' } | { kind: 'cancelled' }
+>;
 type PartRole = {
+  requests?: Record<string, { params: readonly PartScalar[]; result: PartScalar }>;
   states?: Record<string, PartScalar>;
   actions?: Record<string, readonly PartScalar[]>;
   focusSelf?: true;
 };
 type PartRoles = Record<string, PartRole> & { root: PartRole };
 type RoleStates<R extends PartRole> = R['states'] & {};
+type RoleRequests<R extends PartRole> = R['requests'] & {};
 type RoleActions<R extends PartRole> = R['actions'] & {};
 type RoleStateKeysOf<R extends PartRole, S extends PartScalar> = {
   [K in keyof RoleStates<R> & string]: RoleStates<R>[K] extends S ? K : never;
@@ -133,6 +141,11 @@ export type TableCoordinates = Ro<{
 export interface PartView<R extends PartRole> {
   id(): string;
   get<K extends keyof RoleStates<R> & string>(name: K): PropValues[RoleStates<R>[K]];
+  request<K extends keyof RoleRequests<R> & string>(
+    name: K,
+    onResult: ActionHandle<[PartRequestResult<PropValues[RoleRequests<R>[K]['result']]>], void>,
+    ...args: PartArgs<RoleRequests<R>[K]['params']>
+  ): void;
   call<K extends keyof RoleActions<R> & string>(
     name: K,
     ...args: PartArgs<RoleActions<R>[K]>
@@ -545,12 +558,23 @@ export interface ViewDefinition {
     y?: NumIn;
     onSample?: Handler<PositionSample>;
   }): void;
-  boundary(options: {
-    closeOnEscape?: BoolIn;
-    closeOnOutsidePress?: BoolIn;
-    closeOnFocusOutside?: BoolIn;
-    onDismiss: Handler<DismissReason>;
-  }): void;
+  boundary(
+    options:
+      | {
+          onFocusOutside: ActionHandle<[], void>;
+          onDismiss?: never;
+          closeOnEscape?: never;
+          closeOnOutsidePress?: never;
+          closeOnFocusOutside?: never;
+        }
+      | {
+          onFocusOutside?: never;
+          closeOnEscape?: BoolIn;
+          closeOnOutsidePress?: BoolIn;
+          closeOnFocusOutside?: BoolIn;
+          onDismiss: Handler<DismissReason>;
+        }
+  ): void;
   focusScope(options: FocusScopeOptions): void;
   focusRoving(options?: FocusRovingOptions): FocusRoving;
   focusEntry(options?: {
@@ -829,7 +853,11 @@ export interface Accessible {
     }
   ): void;
   tree(options: { hidden: BoolIn }): void;
-  action(key: 'activate', action: ActionHandle<[], void>): void;
+  action(
+    key: 'activate',
+    action: ActionHandle<[], void>,
+    route?: { readonly event: 'press.commit' }
+  ): void;
 }
 export declare function asAccessible(): Accessible;
 export declare function asTrigger(): void;
@@ -926,6 +954,7 @@ export interface EventDefinition {
   ): void;
 }
 export interface LifecycleDefinition {
+  onMounted(action: ActionHandle<[], void>): void;
   onUnmounted(action: ActionHandle<[], void>): void;
   onCreated<Args extends readonly unknown[], Out>(
     action: ActionHandle<Args, Out> & ([] extends Args ? unknown : never)

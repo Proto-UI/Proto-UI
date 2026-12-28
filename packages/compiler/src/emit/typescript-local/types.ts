@@ -160,7 +160,13 @@ export interface NativeLifecycle {
   /** `cleanup`: detaching the view runs authored cleanup actions. */
   /** `deferDetach`: keep view bindings across synchronous DOM moves until retirement. */
   bind:
-    | { name: string; initializer: ts.Expression; cleanup: boolean; deferDetach?: boolean }
+    | {
+        name: string;
+        initializer: ts.Expression;
+        cleanup: boolean;
+        mounted?: boolean;
+        deferDetach?: boolean;
+      }
     | undefined;
   created: readonly ts.Statement[];
   retire: readonly ts.Statement[];
