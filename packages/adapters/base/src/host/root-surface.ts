@@ -60,7 +60,12 @@ export function resolveRuntimeRootSurface(
   const contract = normalizeRootSurfaceContract(proto.rootSurface);
   const { resolution, layout, contentModel } = contract;
   const customElementIsSurface = target === 'web-components' && resolution.kind === 'host';
-  const tag = resolution.kind === 'declared' ? resolution.tag : 'div';
+  const tag =
+    resolution.kind === 'declared'
+      ? resolution.tag
+      : resolution.kind === 'host'
+        ? (options.rootTag ?? 'div')
+        : 'div';
   if (options.rootTag && options.rootTag !== tag)
     throw new TypeError(
       `[RootSurface] ${target}: rootTag conflicts with ${resolution.kind}(${tag}).`

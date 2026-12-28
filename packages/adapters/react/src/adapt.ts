@@ -326,6 +326,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
     }
     const hasNativeControl = Boolean(textControlRootTag || imageViewRootTag || filePickerRootTag);
     const rootSurface = resolveRuntimeRootSurface(runtimeProto, 'react', {
+      rootTag: opt.rootTag,
       nativeTag: declaredRootTag,
     });
     if (!rootSurface)

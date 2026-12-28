@@ -303,6 +303,7 @@ export function createVueAdapter(runtime: VueRuntime) {
     }
     const hasNativeControl = Boolean(textControlRootTag || imageViewRootTag || filePickerRootTag);
     const rootSurface = resolveRuntimeRootSurface(runtimeProto, 'vue3', {
+      rootTag: opt.rootTag,
       nativeTag: declaredRootTag,
     });
     if (!rootSurface)

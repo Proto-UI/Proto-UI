@@ -113,6 +113,7 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
       'preferences',
       'accessible',
       'control-label',
+      'file-picker',
       'style-rule',
       'text-control',
       'trigger',

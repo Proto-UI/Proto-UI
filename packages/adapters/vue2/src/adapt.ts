@@ -363,6 +363,7 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
     }
     const hasNativeControl = Boolean(textControlRootTag || imageViewRootTag || filePickerRootTag);
     const rootSurface = resolveRuntimeRootSurface(runtimeProto, 'vue2', {
+      rootTag: opt.rootTag,
       nativeTag: declaredRootTag,
     });
     if (!rootSurface)

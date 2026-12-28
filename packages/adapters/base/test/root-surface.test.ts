@@ -22,6 +22,28 @@ describe('runtime Root Surface resolution', () => {
       }
     }
   });
+  it('lets the runtime adapter choose a host surface tag but rejects declared-root conflicts', () => {
+    const host: { rootSurface: RootSurfaceContract } = {
+      rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+    };
+    expect(resolveRuntimeRootSurface(host, 'react', { rootTag: 'span' })).toMatchObject({
+      tag: 'span',
+      display: 'contents',
+    });
+    expect(resolveRuntimeRootSurface(host, 'react')).toMatchObject({ tag: 'div' });
+    expect(() =>
+      resolveRuntimeRootSurface(
+        {
+          rootSurface: {
+            resolution: { kind: 'declared', tag: 'input' },
+            layout: { kind: 'explicit', targets: {} },
+          },
+        },
+        'react',
+        { rootTag: 'span' }
+      )
+    ).toThrow(/rootTag conflicts with declared\(input\)/);
+  });
   it('resolves native content models without examining the template', () => {
     for (const [tag, contentModel, display] of [
       ['tr', 'table-row', 'table-row'],
