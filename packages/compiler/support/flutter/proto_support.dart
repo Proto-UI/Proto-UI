@@ -207,6 +207,35 @@ List<T> protoListTake<T>(List<T> values, double count) {
   return limit >= values.length ? List<T>.of(values) : values.sublist(0, limit);
 }
 
+String protoSliceUtf16(String value, double start, double end) {
+  int offset(double n) {
+    if (n.isNaN || n <= -value.length) return 0;
+    if (n >= value.length) return value.length;
+    final index = n.truncate();
+    return index < 0 ? value.length + index : index;
+  }
+
+  final from = offset(start);
+  final to = offset(end);
+  if (from >= to) return '';
+  return value.substring(from, to).replaceAll(_unpairedSurrogate, '\uFFFD');
+}
+
+final _unpairedSurrogate = RegExp(r'[\uD800-\uDFFF]', unicode: true);
+final _textSpace = RegExp(r'\s');
+
+String protoTrimText(String value) {
+  var start = 0;
+  var end = value.length;
+  while (start < end && _textSpace.hasMatch(value[start])) {
+    start++;
+  }
+  while (end > start && _textSpace.hasMatch(value[end - 1])) {
+    end--;
+  }
+  return value.substring(start, end);
+}
+
 String protoFormatNumber(double value) {
   if (value.isNaN) return 'NaN';
   if (value.isInfinite) return value.isNegative ? '-Infinity' : 'Infinity';

@@ -291,6 +291,10 @@ export type { OwnedDecorationTarget } from './spec/feedback/style';
 export type { Prototype } from './prototype';
 
 export const text: TextOperations = /* @__PURE__ */ Object.freeze({
+  utf16Length: (value: string) => value.length,
+  sliceUtf16: (value: string, start: number, end: number) =>
+    value.slice(start, end).replace(/[\uD800-\uDFFF]/gu, '\uFFFD'),
+  trim: (value: string) => value.trim(),
   fold: (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase(),
   contains: (value: string, query: string) => value.includes(query),
   fromNumber: (value: number) => {
@@ -2308,20 +2312,23 @@ function createAuthoringOwner(
             });
           }
         }
+        // Control bindings are declared at setup. Only resolve declared inputs on edits.
+        const fields = TEXT_CONTROL_SYNC_FIELDS.filter(([key]) => options[key] !== undefined);
         addSync(
           (read) => {
             const val = options.value
               ? read.get<string | Presence<string>>(options.value)
               : undefined;
-            const patch: Record<string, unknown> = {};
-            if (val !== undefined) {
-              if (typeof val === 'string' || val.kind === 'present') {
-                patch.valueMode = 'controlled';
-                patch.value = typeof val === 'string' ? val : val.value;
-              } else patch.valueMode = 'uncontrolled';
-            }
-            for (const [key, mode] of TEXT_CONTROL_SYNC_FIELDS) {
-              const raw = (options as Record<string, unknown>)[key];
+            const patch: Record<string, unknown> =
+              typeof val === 'string'
+                ? { valueMode: 'controlled', value: val }
+                : val?.kind === 'present'
+                  ? { valueMode: 'controlled', value: val.value }
+                  : val
+                    ? { valueMode: 'uncontrolled' }
+                    : {};
+            for (const [key, mode] of fields) {
+              const raw = options[key];
               if (raw === undefined) continue;
               if (mode === 0) patch[key] = String(resolveInput(read, raw));
               else if (mode === 1) patch[key] = Boolean(resolveInput(read, raw));

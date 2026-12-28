@@ -396,6 +396,13 @@ const filterTextList =
 const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Expression> = {
   'clock.now': () => call(member(identifier('performance'), 'now')),
   'text.contains': ([value, query]) => call(member(value!, 'includes'), [query!]),
+  'text.utf16Length': ([value]) => member(value!, 'length'),
+  'text.trim': ([value]) => call(member(value!, 'trim')),
+  'text.sliceUtf16': ([value, start, end]) =>
+    call(member(call(member(value!, 'slice'), [start!, end!]), 'replace'), [
+      f.createRegularExpressionLiteral('/[\\uD800-\\uDFFF]/gu'),
+      f.createStringLiteral('\uFFFD'),
+    ]),
   'text.fold': ([value]) => {
     const normalized = call(member(value!, 'normalize'), [f.createStringLiteral('NFKD')]);
     const stripped = call(member(normalized, 'replace'), [

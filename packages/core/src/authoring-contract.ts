@@ -501,7 +501,14 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'action',
     ] as const,
     ControlLabel: ['label', 'target'] as const,
-    TextOperations: ['fold', 'contains', 'fromNumber'] as const,
+    TextOperations: [
+      'utf16Length',
+      'sliceUtf16',
+      'trim',
+      'fold',
+      'contains',
+      'fromNumber',
+    ] as const,
     ListOperations: [
       'copy',
       'contains',

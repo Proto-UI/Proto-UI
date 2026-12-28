@@ -151,6 +151,12 @@ export function lowerCapOpExpr(
   if (e.cap === 'clock' && e.op === 'now') return call(name(ctx.host.support('protoNow')));
   if (e.cap === 'text' && e.op === 'contains')
     return call(member(sub(e.args[0]!), 'contains'), [sub(e.args[1]!)]);
+  if (e.cap === 'text' && e.op === 'utf16Length')
+    return call(member(member(sub(e.args[0]!), 'length'), 'toDouble'));
+  if (e.cap === 'text' && e.op === 'sliceUtf16')
+    return call(name(ctx.host.support('protoSliceUtf16')), e.args.map(sub));
+  if (e.cap === 'text' && e.op === 'trim')
+    return call(name(ctx.host.support('protoTrimText')), [sub(e.args[0]!)]);
   if (e.cap === 'text' && e.op === 'fromNumber')
     return call(name(ctx.host.support('protoFormatNumber')), [sub(e.args[0]!)]);
   if (e.cap === 'list') {

@@ -300,7 +300,7 @@ function textOf(host: ProducerHost, v: unknown): string {
 function numberOf(host: ProducerHost, v: unknown): number {
   return typeof v === 'number'
     ? v
-    : fail('producer/setup', host.run.site ?? host.entryFile, 'text.fromNumber takes a number.');
+    : fail('producer/setup', host.run.site ?? host.entryFile, 'Expected a numeric text operand.');
 }
 
 export function makeAuthoringLib(host: ProducerHost): object {
@@ -337,6 +337,13 @@ export function makeAuthoringLib(host: ProducerHost): object {
       return o;
     }),
     text: host.run.obj({
+      utf16Length: host.run.fn((v: unknown) => textOf(host, v).length),
+      sliceUtf16: host.run.fn((v: unknown, start: unknown, end: unknown) =>
+        textOf(host, v)
+          .slice(numberOf(host, start), numberOf(host, end))
+          .replace(/[\uD800-\uDFFF]/gu, '\uFFFD')
+      ),
+      trim: host.run.fn((v: unknown) => textOf(host, v).trim()),
       fold: host.run.fn((v: unknown) =>
         textOf(host, v).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
       ),
