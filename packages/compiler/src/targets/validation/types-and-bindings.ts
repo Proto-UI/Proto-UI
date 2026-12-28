@@ -537,7 +537,13 @@ export function validateBodyBindings(
     if (action.binding.type !== 'unit')
       fail('type-mismatch', sourceOf(id), 'A mounted action must return unit.');
   }
+  for (const id of body.updated ?? []) {
+    const action = actionRef(id, sourceOf(id), true);
+    if (action.binding.type !== 'unit')
+      fail('type-mismatch', sourceOf(id), 'An updated action must return unit.');
+  }
   for (const id of body.unmounted ?? []) actionRef(id, sourceOf(id), true);
+  for (const id of body.beforeDispose ?? []) actionRef(id, sourceOf(id), true);
   const controlledProps = new Set<string>();
   for (const pair of body.controlled ?? []) {
     const prop =

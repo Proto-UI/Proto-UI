@@ -244,6 +244,69 @@ export class ContextModuleImpl extends ModuleBase {
     return true;
   }
 
+  readProvider<T extends JsonObject>(key: ContextKey<T>): T {
+    this.guardRuntimeOnly('run.context.readProvider');
+    const provider = CONTEXT_CENTER.resolveProvider(
+      this.getSelfToken(),
+      key,
+      this.getParentGetter()
+    );
+    return requireProviderValue(provider, key) as T;
+  }
+
+  tryReadProvider<T extends JsonObject>(key: ContextKey<T>): T | null {
+    this.guardRuntimeOnly('run.context.tryReadProvider');
+    const provider = CONTEXT_CENTER.resolveProvider(
+      this.getSelfToken(),
+      key,
+      this.getParentGetter()
+    );
+    return provider === null
+      ? null
+      : ((CONTEXT_CENTER.getProviderValue(provider, key) as T) ?? null);
+  }
+
+  updateProvider<T extends JsonObject>(
+    key: ContextKey<T>,
+    next: NoInfer<T> | ((prev: NoInfer<T>) => NoInfer<T>)
+  ): void {
+    this.guardCallbackOnly('run.context.updateProvider');
+    const getParent = this.getParentGetter();
+    const provider = CONTEXT_CENTER.resolveProvider(this.getSelfToken(), key, getParent);
+    const prev = requireProviderValue(provider, key);
+    const resolved = typeof next === 'function' ? (next as any)(prev) : next;
+    assertJsonObject(resolved, 'updateProvider');
+    CONTEXT_CENTER.updateFromProvider(
+      provider!,
+      key,
+      resolved,
+      this.sys.getCallbackCtx(),
+      getParent
+    );
+  }
+
+  tryUpdateProvider<T extends JsonObject>(
+    key: ContextKey<T>,
+    next: NoInfer<T> | ((prev: NoInfer<T>) => NoInfer<T>)
+  ): boolean {
+    this.guardCallbackOnly('run.context.tryUpdateProvider');
+    const getParent = this.getParentGetter();
+    const provider = CONTEXT_CENTER.resolveProvider(this.getSelfToken(), key, getParent);
+    if (provider === null) return false;
+    const prev = CONTEXT_CENTER.getProviderValue(provider, key);
+    if (!prev) return false;
+    const resolved = typeof next === 'function' ? (next as any)(prev) : next;
+    assertJsonObject(resolved, 'updateProvider');
+    CONTEXT_CENTER.updateFromProvider(
+      provider,
+      key,
+      resolved,
+      this.sys.getCallbackCtx(),
+      getParent
+    );
+    return true;
+  }
+
   // lifecycle
 
   override onProtoPhase(phase: ProtoPhase): void {

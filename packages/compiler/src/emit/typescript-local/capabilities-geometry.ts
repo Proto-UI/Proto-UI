@@ -391,12 +391,25 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
   for (const { cap, inputs: names, name, publisher, module, type, args } of [
     {
       cap: hitParticipation,
-      inputs: ['mode'],
+      inputs: ['mode', 'role'],
       name: '$hit',
       publisher: '$publishHit',
       module: 'hit-participation',
       type: 'HitParticipationTarget',
-      args: undefined,
+      args: hitParticipation?.meta
+        ? [
+            id('undefined'),
+            hitParticipation.meta.meta !== undefined
+              ? f.createStringLiteral(JSON.stringify(hitParticipation.meta.meta))
+              : id('undefined'),
+            hitParticipation.meta.staticHitInset !== undefined
+              ? f.createStringLiteral(JSON.stringify(hitParticipation.meta.staticHitInset))
+              : id('undefined'),
+            hitParticipation.meta.debugLabel !== undefined
+              ? f.createStringLiteral(hitParticipation.meta.debugLabel)
+              : id('undefined'),
+          ]
+        : undefined,
     },
     {
       cap: focusEntry,

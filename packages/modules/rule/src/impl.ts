@@ -25,7 +25,12 @@ type RuleExecutorDeps<Props extends PropsBaseType> = {
 
 function readContextValue(contextFacade: ContextFacade | undefined, key: any): unknown {
   if (!contextFacade) return undefined;
-  for (const reader of [contextFacade.tryRead, contextFacade.read, contextFacade.tryReadAncestor]) {
+  for (const reader of [
+    contextFacade.tryRead,
+    contextFacade.read,
+    contextFacade.tryReadAncestor,
+    contextFacade.tryReadProvider,
+  ]) {
     if (typeof reader !== 'function') continue;
     try {
       return reader.call(contextFacade, key) ?? undefined;

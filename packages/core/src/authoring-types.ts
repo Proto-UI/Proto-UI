@@ -26,6 +26,16 @@ import type {
   MaterialSourceRequest,
 } from './material';
 import type { Prototype, PrototypeModuleDeclaration, RenderFn } from './prototype';
+import type {
+  CompletionRequest,
+  PresentationEasing,
+  PresentationOutcome,
+  PresentationOwnerFrame,
+  PresentationOwnerRef,
+  PresentationReceipt,
+  PresenceEndpoint,
+} from './presence-presentation';
+import type { ScrollSurfaceRequest, ScrollSurfaceRequestOutcome } from './scroll';
 import type { BorrowedStateHandle, ObservedStateHandle } from './state';
 import type { ScrollSurfaceHandle } from './scroll';
 import type { OwnedDecorationTarget, StyleHandle } from './spec/feedback/style';
@@ -159,6 +169,8 @@ export type TableCoordinates = Readonly<{
 export interface PartView<R extends PartRole> {
   id(): string;
   get<K extends keyof RoleStates<R> & string>(name: K): Scalar[RoleStates<R>[K]];
+  /** Bridge to a legacy exposed handle. Prefer typed role states, actions and requests. */
+  getExpose<T = unknown>(name: string): T | undefined;
   request<K extends keyof RoleRequests<R> & string>(
     name: K,
     onResult: ActionHandle<[PartRequestResult<Scalar[RoleRequests<R>[K]['result']]>], void>,
@@ -481,10 +493,18 @@ export type TargetAlignmentRequest = Readonly<{
   sizeMatch?: Readonly<{ reference: PartView<{}>; targets: OrderedParts<{}> }>;
 }>;
 
+export interface ActionContextContext {
+  read<T>(key: ContextKey<T>): T;
+  tryRead<T>(key: ContextKey<T>): T | null;
+  update<T>(key: ContextKey<T>, next: T | ((prev: T) => T)): void;
+  tryUpdate<T>(key: ContextKey<T>, next: T | ((prev: T) => T)): boolean;
+}
+
 export interface ActionContext extends ReadContext {
   targetAlignment(request: TargetAlignmentRequest | null): void;
   now(): number;
   readonly anatomy: { readonly order: AnatomyOrder };
+  readonly context: ActionContextContext;
   set<T>(state: StateHandle<T>, next: T): void;
   emit<T>(event: EventHandle<T>, payload: T): void;
   focusSelf(options?: FocusRequestOptions): void;
@@ -588,6 +608,40 @@ export type WindowSample = Stamped<{
   available: boolean;
 }>;
 export type PresenceSample = Stamped<{ phase: 'absent' | 'mounting' | 'present' | 'unmounting' }>;
+export type PresenceInterrupt = 'reverse' | 'wait' | 'immediate';
+
+export interface PresenceOwnerHandle {
+  readonly ref: PresentationOwnerRef;
+  onCompletionRequest(callback: (request: CompletionRequest) => void): void;
+  publish(frame: Omit<PresentationOwnerFrame, 'owner'>): void;
+  settle(outcome: PresentationOutcome): void;
+  isCurrent(receipt: PresentationReceipt): boolean;
+}
+
+export type PresenceConfigurePatch = {
+  duration?: NumIn;
+  enterDuration?: NumIn;
+  leaveDuration?: NumIn;
+  interrupt?: InputVal<PresenceInterrupt>;
+  easing?: PresentationEasing;
+  closed?: PresenceEndpoint;
+  entered?: PresenceEndpoint;
+};
+
+export interface PresenceViewHandle {
+  readonly controls: Readonly<{
+    enter(): void;
+    leave(): void;
+    complete(): void;
+  }>;
+  configure(patch: PresenceConfigurePatch): void;
+  interrupt(mode: InputVal<PresenceInterrupt>): void;
+  owner(): PresenceOwnerHandle | undefined;
+}
+
+export interface ScrollViewHandle {
+  request(request: ScrollSurfaceRequest): ScrollSurfaceRequestOutcome;
+}
 export type { MaterialCandidate, MaterialIntent, MaterialSourceRequest };
 export type MaterialBackend = 'self-optical' | 'system-native' | 'browser-compositor';
 export type MaterialDecision = 'removed' | 'unavailable' | 'opaque-fallback' | 'eligible';
@@ -621,6 +675,23 @@ export type FocusScopeOptions = {
   reason?: InputVal<'programmatic' | 'keyboard' | 'pointer'>;
 };
 export type HitParticipationMode = AuthoringHitParticipationMode;
+type HitInsetLength = Readonly<{ value: number; unit: 'px' | 'rem' }>;
+type HitInsetInput = Readonly<Partial<Record<'top' | 'right' | 'bottom' | 'left', HitInsetLength>>>;
+type HitMeta = Readonly<Record<string, unknown>>;
+export type HitParticipationViewHandle = Readonly<{
+  configure(patch: {
+    mode?: HitParticipationMode;
+    meta?: HitMeta;
+    staticHitInset?: HitInsetInput | null;
+    debugLabel?: string;
+  }): void;
+  registerSelfRegion(options?: {
+    role?: string;
+    mode?: HitParticipationMode;
+    meta?: HitMeta;
+    staticHitInset?: HitInsetInput | null;
+  }): () => void;
+}>;
 
 export interface ViewDefinition {
   overlay<R extends PartRoles>(options: {
@@ -696,7 +767,7 @@ export interface ViewDefinition {
     preserveAnchor?: BoolIn;
     position?: NumIn;
     onSample?: Handler<ScrollSample>;
-  }): void;
+  }): ScrollViewHandle;
   window(options: {
     keys: ReadHandle<readonly string[]>;
     itemExtent: NumIn;
@@ -714,14 +785,24 @@ export interface ViewDefinition {
     mode?: 'immediate' | 'transition';
     duration?: NumIn;
     until?: 'motion';
+    easing?: PresentationEasing;
+    closed?: PresenceEndpoint;
+    entered?: PresenceEndpoint;
+    interrupt?: InputVal<PresenceInterrupt>;
     onSample?: Handler<PresenceSample>;
-  }): void;
+  }): PresenceViewHandle;
   material(options: {
     source: MaterialSourceRequest;
     content?: MaterialSlot['content'];
     onSample?: Handler<MaterialSample>;
   }): void;
-  hitParticipation(options: { mode: InputVal<HitParticipationMode> }): void;
+  hitParticipation(options: {
+    mode: InputVal<HitParticipationMode>;
+    role?: string;
+    meta?: HitMeta;
+    staticHitInset?: HitInsetInput | null;
+    debugLabel?: string;
+  }): HitParticipationViewHandle;
   /**
    * Paints the root larger or smaller and leads there with a spring: `response` in seconds and
    * the damping ratio. The size is a factor (`scale`) or a growth of the longer side in CSS px
@@ -878,6 +959,7 @@ type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
       : ReadHandle<AccessibleStateValues[K]>;
 
 export interface Accessible {
+  id(value: StrIn): void;
   role(role: AccessibleRole | ReadHandle<AccessibleRoleValue>): void;
   nameFromContent(): void;
   name(name: StrIn): void;
@@ -1025,7 +1107,9 @@ export interface EventDefinition {
 
 export interface LifecycleDefinition {
   onMounted(action: ActionHandle<[], void>): void;
+  onUpdated(action: ActionHandle<[], void>): void;
   onUnmounted(action: ActionHandle<[], void>): void;
+  onBeforeDispose(action: ActionHandle<[], void>): void;
   onCreated<Args extends readonly unknown[], Out>(
     action: ActionHandle<Args, Out> & ([] extends Args ? unknown : never)
   ): void;

@@ -313,6 +313,17 @@ function traitAccessible(ctx: TraitHelpers, cap: IR.CapabilityUse<'accessible'>)
   const { host, comp, add, m, input, textInput, action } = ctx;
   const ins = cap.inputs as IR.CapabilityProp[];
   return host.run.obj({
+    id: m('id', 1, (s, x) => {
+      const at = s.arguments[0] ?? s;
+      if (cap.meta?.id !== undefined || ins.some((entry) => entry.name === 'id'))
+        badTrait(at, 'Duplicate accessible.id declaration.');
+      const h = input(x, 'text', at, 'accessible.id');
+      if (h.kind === 'value') {
+        (cap.meta ??= {}).id = h.value as string;
+        return;
+      }
+      add('id', 'acc_id', h, 'text', at, s);
+    }),
     role: m('role', 1, (s, r) => {
       const at = s.arguments[0] ?? s;
       if (cap.meta?.role !== undefined || ins.some((entry) => entry.name === 'role'))

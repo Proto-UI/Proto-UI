@@ -110,6 +110,7 @@ export function buildElementLifecycle(
     draws,
     reconnectRender,
   } = lowered;
+  const { bind, created = [], updated = [], beforeDispose = [], retire = [] } = lifecycle ?? {};
 
   // A connection that throws leaves nothing on the caller's element.
   const failure = names.take('$error');
@@ -145,7 +146,28 @@ export function buildElementLifecycle(
       ),
       ...(schedules ? [assign(scheduler, id(invalidate))] : [])
     );
-  if (draws) build.push(variable(render, arrow(patch)));
+  const done = hasOwner ? names.take('$created') : undefined;
+  const updatedReady = !hasOwner && updated.length ? names.take('$updatedReady') : undefined;
+  if (updatedReady) build.push(variable(updatedReady, f.createFalse(), undefined, true));
+  if (draws)
+    build.push(
+      variable(
+        render,
+        arrow(
+          updated.length
+            ? [
+                ...patch,
+                ...(hasOwner
+                  ? [f.createIfStatement(id(done!), block(updated))]
+                  : [
+                      f.createIfStatement(id(updatedReady!), block(updated)),
+                      assign(id(updatedReady!), f.createTrue()),
+                    ]),
+              ]
+            : patch
+        )
+      )
+    );
   if (reconnectRender)
     build.push(
       assign(
@@ -162,7 +184,6 @@ export function buildElementLifecycle(
       ts.isGetAccessorDeclaration(item) ? [memberName(item)] : []
     )
   );
-  const { bind, created = [], retire = [] } = lifecycle ?? {};
   const ownerRerender = hasOwner && childNodes.size > 0 && schedules;
   const assignSync = syncs.length
     ? [
@@ -214,6 +235,7 @@ export function buildElementLifecycle(
     // Authored creation runs once per view, after a render that leaves the element
     // connected. A connection that a render undid retries on the next connection.
     const retireView = [
+        ...beforeDispose,
         stmt(call(member(id(owner), 'release'))),
         ...anatomyBindings.map(({ participant }) =>
           stmt(call(member(participant, 'bind'), [id('undefined')]))
@@ -222,17 +244,16 @@ export function buildElementLifecycle(
         ...releaseHost,
         ...retire,
       ],
-      done = names.take('$created'),
       draw = names.take('$draw'),
       unslot = slotMarkers ? names.take('$unslot') : undefined,
       mount =
-        created.length || ownerChildren.length
+        created.length || ownerChildren.length || updated.length
           ? [
-              leave(id(done)),
+              leave(id(done!)),
               ...ownerChildren,
               ...(draws ? [f.createIfStatement(id(draw), stmt(call(id(render))))] : []),
               leave(disconnected()),
-              assign(id(done), f.createTrue()),
+              assign(id(done!), f.createTrue()),
               ...created,
             ]
           : [];
@@ -372,7 +393,7 @@ export function buildElementLifecycle(
           ),
           ...assignSync,
           ...(bind ? [variable(bind.name, bind.initializer)] : []),
-          ...(mount.length ? [variable(done, f.createFalse(), undefined, true)] : []),
+          ...(mount.length ? [variable(done!, f.createFalse(), undefined, true)] : []),
           ...(unslot ? [variable(unslot, undefined, optionalThunk(), true)] : []),
           ...build,
           f.createReturnStatement(
@@ -618,6 +639,7 @@ export function buildElementLifecycle(
       ]),
     ];
     retired = [
+      ...beforeDispose,
       ...unsubscribe(true),
       ...clearSync,
       ...(bind ? [assign(binder, id('undefined'))] : []),

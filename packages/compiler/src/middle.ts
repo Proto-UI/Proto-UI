@@ -731,7 +731,9 @@ function selectBody(
     ...body.actions.map((a) => a.fn),
     ...body.created,
     ...(body.mounted ?? []),
+    ...(body.updated ?? []),
     ...(body.unmounted ?? []),
+    ...(body.beforeDispose ?? []),
     ...obsList.map((o) => o.fn),
     ...(body.connections?.map((c) => c.fn) ?? []),
     ...body.capabilities.flatMap(capabilityActionIds),
@@ -753,7 +755,9 @@ function selectBody(
     !body.provides.length &&
     !body.created.length &&
     !body.mounted?.length &&
+    !body.updated?.length &&
     !body.unmounted?.length &&
+    !body.beforeDispose?.length &&
     !obsList.length &&
     !body.tasks.length &&
     !body.capabilities.length &&
@@ -1166,7 +1170,11 @@ const lowerForTarget = planComponentPasses<LoweringContext>([
       const children = new Map<string, string[]>();
       const windows = new Set<string>();
       for (const body of all) {
-        if (body.mounted?.length && body.view.kind === 'slot' && !description.hostRoot)
+        if (
+          (body.mounted?.length || body.updated?.length || body.beforeDispose?.length) &&
+          body.view.kind === 'slot' &&
+          !description.hostRoot
+        )
           reject(
             'host-lowering',
             body.view.source ?? body.source,

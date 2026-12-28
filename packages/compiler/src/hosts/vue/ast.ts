@@ -305,6 +305,8 @@ export interface VuePreparedModule {
   readonly body: readonly ts.Statement[];
   readonly bind: VueLifecycleBind | undefined;
   readonly created: readonly ts.Statement[];
+  readonly updated: readonly ts.Statement[];
+  readonly beforeDispose: readonly ts.Statement[];
   readonly epoch: ts.Identifier | undefined;
   readonly rootToken: ts.Identifier | undefined;
   readonly rootTokenDecls: readonly ts.Statement[];
@@ -345,7 +347,13 @@ export function prepareVueModule(
         ? [...body.slice(0, at + 1), ...declarations, ...body.slice(at + 1)]
         : [...declarations, ...body];
   }
-  const { bind, created, retire } = lifetime ?? { created: [], retire: [] };
+  const {
+    bind,
+    created,
+    updated = [],
+    beforeDispose = [],
+    retire,
+  } = lifetime ?? { created: [], retire: [] };
   const epoch = bind && id(state.names.take('$viewEpoch'));
   // A slot root owns no element; bind its view epoch to a stable token so
   // Vue 3 does not pass an unbound null ref and Vue 2 does not follow borrowed slot DOM.
@@ -371,6 +379,8 @@ export function prepareVueModule(
     body,
     bind,
     created,
+    updated,
+    beforeDispose,
     epoch,
     rootToken,
     rootTokenDecls,

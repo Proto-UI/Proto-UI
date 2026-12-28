@@ -198,6 +198,19 @@ export function admitFlutter(
   // 4. Validate each body's connections, topology, widget/handle surface, capOps, and views.
   for (const body of allBodies) {
     const analysis = unit.bodies.get(body.id)!;
+    for (const [kind, keys] of [
+      ['onUpdated', body.updated ?? []],
+      ['onBeforeDispose', body.beforeDispose ?? []],
+    ] as const)
+      for (const id of keys) {
+        const fn = body.behaviors.find((item) => item.binding.id === id);
+        reject(
+          'host-lowering',
+          fn?.binding.source ?? body.source,
+          `Flutter does not lower def.lifecycle.${kind} yet.`,
+          [body.id, id]
+        );
+      }
     for (const connection of body.connections ?? []) {
       if (connection.scope && !FLUTTER_GLOBAL_EVENTS.has(connection.event)) {
         reject(

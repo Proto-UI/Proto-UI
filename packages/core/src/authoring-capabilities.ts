@@ -664,6 +664,10 @@ function wrapOrderedParts<R extends PartRole>(
         check();
         return readExpose(part, name);
       },
+      getExpose(name: string) {
+        check();
+        return part.getExpose(name) ?? undefined;
+      },
       request(name: string, action: unknown, ...args: unknown[]) {
         check();
         const spec = role.requests?.[name];

@@ -208,11 +208,23 @@ export interface RunHandle<Props extends PropsBaseType> {
     tryRead<T extends JsonObject>(key: ContextKey<T>): T | null;
     /** Optional strict-ancestor read; requires prior trySubscribeAncestor. */
     tryReadAncestor<T extends JsonObject>(key: ContextKey<T>): T | null;
+    /** Mode-agnostic provider read used by the 0.4 Authoring bridge; requires no subscription. */
+    readProvider<T extends JsonObject>(key: ContextKey<T>): T;
+    tryReadProvider<T extends JsonObject>(key: ContextKey<T>): T | null;
     update<T extends JsonObject>(
       key: ContextKey<T>,
       next: NoInfer<T> | ((prev: NoInfer<T>) => NoInfer<T>)
     ): void;
     tryUpdate<T extends JsonObject>(
+      key: ContextKey<T>,
+      next: NoInfer<T> | ((prev: NoInfer<T>) => NoInfer<T>)
+    ): boolean;
+    /** Mode-agnostic provider update used by the 0.4 Authoring bridge; requires no subscription. */
+    updateProvider<T extends JsonObject>(
+      key: ContextKey<T>,
+      next: NoInfer<T> | ((prev: NoInfer<T>) => NoInfer<T>)
+    ): void;
+    tryUpdateProvider<T extends JsonObject>(
       key: ContextKey<T>,
       next: NoInfer<T> | ((prev: NoInfer<T>) => NoInfer<T>)
     ): boolean;

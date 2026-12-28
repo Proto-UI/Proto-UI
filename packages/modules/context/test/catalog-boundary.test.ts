@@ -41,13 +41,17 @@ describe('Context capability boundary', () => {
       expect(Object.keys(module.facade).sort()).toEqual([
         'provide',
         'read',
+        'readProvider',
         'subscribe',
         'tryRead',
         'tryReadAncestor',
+        'tryReadProvider',
         'trySubscribe',
         'trySubscribeAncestor',
         'tryUpdate',
+        'tryUpdateProvider',
         'update',
+        'updateProvider',
       ]);
       expect(Object.keys(port).sort()).toEqual([
         'dumpCallbackQueue',
@@ -247,5 +251,39 @@ describe('Context capability boundary', () => {
     // Pure declaration does not require traversal; lookup does.
     noParent.provide(key, { value: 0 });
     expect(() => noParent.subscribe(key)).toThrow(/parent getter/);
+  });
+
+  it('T-CONTEXT-0003-CASE-SURFACE: provider access is mode-agnostic while 0.3 subscriptions keep mode rules', () => {
+    const key = createContextKey<{ value: number }>('provider-access');
+    const providerToken = {},
+      consumerToken = {},
+      missingToken = {};
+    const getParent = (token: unknown) => (token === consumerToken ? providerToken : null);
+    const providerSys = createSysCaps(),
+      consumerSys = createSysCaps(),
+      missingSys = createSysCaps();
+    const provider = create(
+      makeCaps({ sys: providerSys, instanceToken: providerToken, getParent })
+    );
+    const consumer = create(
+      makeCaps({ sys: consumerSys, instanceToken: consumerToken, getParent })
+    );
+    const missing = create(makeCaps({ sys: missingSys, instanceToken: missingToken, getParent }));
+    provider.provide(key, { value: 1 });
+    provider.subscribe(key);
+    consumer.subscribe(key);
+    expect(() => provider.trySubscribe(key)).toThrow(/subscription mode mismatch/);
+    expect(() => consumer.trySubscribe(key)).toThrow(/subscription mode mismatch/);
+    consumer.trySubscribeAncestor(key);
+    for (const sys of [providerSys, consumerSys, missingSys]) sys.__setExecPhase('callback');
+    expect(provider.readProvider(key)).toEqual({ value: 1 });
+    expect(consumer.tryReadProvider(key)).toEqual({ value: 1 });
+    provider.updateProvider(key, { value: 2 });
+    expect(consumer.tryUpdateProvider(key, (prev) => ({ value: prev.value + 1 }))).toBe(true);
+    expect(provider.readProvider(key)).toEqual({ value: 3 });
+    expect(missing.tryReadProvider(key)).toBeNull();
+    expect(missing.tryUpdateProvider(key, { value: 1 })).toBe(false);
+    expect(() => missing.readProvider(key)).toThrow(/provider missing/);
+    expect(() => missing.updateProvider(key, { value: 1 })).toThrow(/provider missing/);
   });
 });

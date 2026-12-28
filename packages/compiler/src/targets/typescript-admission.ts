@@ -35,7 +35,9 @@ function coreOwnsInstance(body: ComponentBody): boolean {
     body.projections.length ||
     body.created.length ||
     body.mounted?.length ||
+    body.updated?.length ||
     body.unmounted?.length ||
+    body.beforeDispose?.length ||
     body.tasks.length ||
     hasElementActivate(body)
   );
@@ -478,7 +480,9 @@ function bodyBlocker(
       view.kind === 'slot'
         ? !unit.description.slotRootOwner &&
           (body.mounted?.length ||
+            body.updated?.length ||
             body.unmounted?.length ||
+            body.beforeDispose?.length ||
             body.projections.length ||
             body.tasks.some((task) => task.lifetime === 'view'))
         : view.kind !== 'svg' || body.capabilities.length

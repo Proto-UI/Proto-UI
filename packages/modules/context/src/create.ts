@@ -26,8 +26,12 @@ export function createContextModule(ctx: ModuleFactoryArgs): ContextModule {
           read: (key) => impl.read(key as any),
           tryRead: (key) => impl.tryRead(key as any),
           tryReadAncestor: (key) => impl.tryReadAncestor(key),
+          readProvider: (key) => impl.readProvider(key as any),
+          tryReadProvider: (key) => impl.tryReadProvider(key as any),
           update: (key, next) => impl.update(key as any, next as any),
           tryUpdate: (key, next) => impl.tryUpdate(key as any, next as any),
+          updateProvider: (key, next) => impl.updateProvider(key as any, next as any),
+          tryUpdateProvider: (key, next) => impl.tryUpdateProvider(key as any, next as any),
         },
         hooks: {
           onProtoPhase: (p) => impl.onProtoPhase(p),

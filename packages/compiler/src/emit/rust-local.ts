@@ -182,7 +182,14 @@ function rustShape({ ir }: LoweredUnit, shares: boolean): 'plain' | 'rooted' | '
   )
     return 'scoped';
   if (ir.components.length || ir.tasks.length || shares) return 'scoped';
-  if (!ir.keys.length && !ir.created.length && !ir.mounted?.length && !ir.unmounted?.length)
+  if (
+    !ir.keys.length &&
+    !ir.created.length &&
+    !ir.mounted?.length &&
+    !ir.unmounted?.length &&
+    !ir.updated?.length &&
+    !ir.beforeDispose?.length
+  )
     return 'plain';
   return ir.capabilities.every((use) => ROOTED_CAPABILITIES.has(use.kind)) &&
     ![...viewNodes(ir.view)].some((node) => node.kind === 'element' && node.style)
@@ -207,6 +214,8 @@ export function supportsRustModule(unit: LoweredUnit, shared?: SharedModules): b
       body.behaviors.some((fn) => fn.binding.id === id && fn.params.length);
     const plainEntry = (id: string) => !paramsOf(id) && !(info.serialized && valueEntry(id));
     if (
+      body.updated?.length ||
+      body.beforeDispose?.length ||
       ![...body.created, ...(body.mounted ?? []), ...(body.unmounted ?? [])].every(plainEntry) ||
       body.observers?.some(
         (o) => !info.serialized || valueEntry(o.fn) || o.watched.some(paramsOf)

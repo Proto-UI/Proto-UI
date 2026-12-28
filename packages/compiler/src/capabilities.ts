@@ -210,8 +210,10 @@ const CAPABILITY_ROWS = {
   },
   hitParticipation: {
     category: 'presentation',
-    inputs: { mode: 'text' },
+    inputs: { mode: 'text', role: 'text' },
     required: ['mode'],
+    sourceOptions: ['meta', 'staticHitInset', 'debugLabel'],
+    metadata: { meta: 'record', staticHitInset: 'record', debugLabel: 'text' },
   },
   'text-control': {
     category: 'native',
@@ -273,9 +275,21 @@ const CAPABILITY_ROWS = {
   },
   accessible: {
     category: 'trait',
-    inputs: { name: 'text', role: 'text', treeHidden: 'bool', ...ACCESSIBLE_STATE_INPUTS },
+    inputs: {
+      id: 'text',
+      name: 'text',
+      role: 'text',
+      treeHidden: 'bool',
+      ...ACCESSIBLE_STATE_INPUTS,
+    },
     callbackKey: 'activate',
-    metadata: { role: 'text', nameFromContent: [true], parts: 'list', relations: 'list' },
+    metadata: {
+      id: 'text',
+      role: 'text',
+      nameFromContent: [true],
+      parts: 'list',
+      relations: 'list',
+    },
   },
   trigger: {
     category: 'trait',

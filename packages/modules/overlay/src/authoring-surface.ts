@@ -8,7 +8,20 @@ import {
   type OverlayModuleHandle,
   type OverlayPositionPatch,
 } from '@proto.ui/core';
-import type { FocusScopeOptions, PresenceSample } from '@proto.ui/core/authoring';
+import type {
+  FocusScopeOptions,
+  PresenceConfigurePatch,
+  PresenceInterrupt,
+  PresenceOwnerHandle,
+  PresenceSample,
+} from '@proto.ui/core/authoring';
+import { snapshotPresencePresentation } from '@proto.ui/core';
+import type {
+  CompletionRequest,
+  PresentationOutcome,
+  PresentationOwnerFrame,
+  PresentationReceipt,
+} from '@proto.ui/core';
 import { getActiveRuntimeDelayContext } from '@proto.ui/core/internal';
 import type {
   AuthoringLayer,
@@ -45,6 +58,17 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
   let entry: FocusEntryHandle | undefined;
   let scopeOptions: FocusScopeOptions | undefined;
   let presence: ReturnType<typeof createPresence> | undefined;
+  let presenceOwner: PresenceOwnerHandle | undefined;
+  let presenceConfig: {
+    duration?: Options<'presence'>['duration'];
+    enterDuration?: Options<'presence'>['duration'];
+    leaveDuration?: Options<'presence'>['duration'];
+    interrupt?: Options<'presence'>['interrupt'];
+  } = {};
+  const requirePresence = (op: string) => {
+    if (!presence) throw new TypeError(`[Authoring] presence.${op} requires view.presence`);
+    return presence;
+  };
 
   /** What a module takes in setup as it is, or else through `apply` whenever the handle changes. */
   const given = (input: InputVal<boolean> | undefined, apply: (value: boolean) => void) => {
@@ -194,6 +218,43 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     },
     presence(options: Options<'presence'>) {
       const reducedMotion = host.preference?.('preference.reducedMotion');
+      const declaration = def.feedback?.presence?.owner?.();
+      if (declaration) {
+        if (options.closed && options.entered) {
+          def.feedback?.style?.presence?.(
+            snapshotPresencePresentation({
+              owner: declaration.ref,
+              closed: options.closed,
+              entered: options.entered,
+              easing: options.easing ?? [0.2, 0, 0, 1],
+            })
+          );
+        }
+        const owner = declaration;
+        presenceOwner = Object.freeze({
+          ref: owner.ref,
+          onCompletionRequest(callback: (request: CompletionRequest) => void) {
+            owner.onCompletionRequest((_run, request) => callback(request));
+          },
+          publish(frame: Omit<PresentationOwnerFrame, 'owner'>) {
+            const run = host.run();
+            if (!run) throw new Error('[Authoring] presence owner requires a live runtime');
+            run.feedback.presence.publish(owner.writer, { ...frame, owner: owner.ref });
+          },
+          settle(outcome: PresentationOutcome) {
+            const run = host.run();
+            if (run) run.feedback.presence.settle(owner.writer, outcome);
+          },
+          isCurrent(receipt: PresentationReceipt) {
+            const run = host.run();
+            return Boolean(run && run.feedback.presence.isCurrent(owner.writer, receipt));
+          },
+        });
+      }
+      presenceConfig = {
+        ...(options.duration !== undefined ? { duration: options.duration } : {}),
+        ...(options.interrupt !== undefined ? { interrupt: options.interrupt } : {}),
+      };
       const current = (presence = createPresence(
         options.mode === 'immediate',
         show,
@@ -208,19 +269,75 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         (read) => {
           const reduced =
             reducedMotion !== undefined && host.resolve(read, reducedMotion) === 'reduce';
-          const rawDuration =
-            options.duration === undefined ? 0 : host.resolve(read, options.duration);
+          const durationOf = (input: Options<'presence'>['duration']) => {
+            if (input === undefined) return 0;
+            const raw = host.resolve(read, input);
+            return raw < 0 ? raw : reduced ? 0 : raw;
+          };
+          const enterDuration = durationOf(presenceConfig.enterDuration ?? presenceConfig.duration);
+          const leaveDuration = durationOf(presenceConfig.leaveDuration ?? presenceConfig.duration);
+          const interrupt = (
+            presenceConfig.interrupt === undefined
+              ? 'reverse'
+              : host.resolve(read, presenceConfig.interrupt)
+          ) as PresenceInterrupt;
           return {
             present: Boolean(host.resolve(read, options.present)),
-            duration: rawDuration < 0 ? rawDuration : reduced ? 0 : rawDuration,
+            enterDuration,
+            leaveDuration,
+            interrupt,
           };
         },
         (next) => {
-          const { present, duration } = next as { present: boolean; duration: number };
-          current.set(present, duration);
+          const { present, enterDuration, leaveDuration, interrupt } = next as {
+            present: boolean;
+            enterDuration: number;
+            leaveDuration: number;
+            interrupt: PresenceInterrupt;
+          };
+          current.configure({ enterDuration, leaveDuration, interrupt });
+          current.set(present, present ? enterDuration : leaveDuration);
         }
       );
       def.lifecycle.onBeforeDispose(() => current.dispose());
+    },
+    presenceControl(action) {
+      const current = requirePresence(action);
+      if (action === 'enter') current.setTarget(true);
+      else if (action === 'leave') current.setTarget(false);
+      else current.complete();
+    },
+    presenceConfigure(patch: PresenceConfigurePatch) {
+      const current = requirePresence('configure');
+      if (patch.duration !== undefined) presenceConfig.duration = patch.duration;
+      if (patch.enterDuration !== undefined) presenceConfig.enterDuration = patch.enterDuration;
+      if (patch.leaveDuration !== undefined) presenceConfig.leaveDuration = patch.leaveDuration;
+      if (patch.interrupt !== undefined) presenceConfig.interrupt = patch.interrupt;
+      if (
+        typeof patch.duration === 'number' ||
+        typeof patch.enterDuration === 'number' ||
+        typeof patch.leaveDuration === 'number'
+      )
+        current.configure({
+          ...(typeof patch.duration === 'number'
+            ? { enterDuration: patch.duration, leaveDuration: patch.duration }
+            : {}),
+          ...(typeof patch.enterDuration === 'number'
+            ? { enterDuration: patch.enterDuration }
+            : {}),
+          ...(typeof patch.leaveDuration === 'number'
+            ? { leaveDuration: patch.leaveDuration }
+            : {}),
+        });
+      if (typeof patch.interrupt === 'string') current.configure({ interrupt: patch.interrupt });
+    },
+    presenceInterrupt(mode) {
+      const current = requirePresence('interrupt');
+      presenceConfig.interrupt = mode;
+      if (typeof mode === 'string') current.configure({ interrupt: mode });
+    },
+    presenceOwner() {
+      return presenceOwner;
     },
   };
 }
@@ -257,6 +374,10 @@ function createPresence(
   let phase: Phase | undefined;
   let present = false;
   let duration = 0;
+  let enterDuration = 0;
+  let leaveDuration = 0;
+  let interrupt: PresenceInterrupt = 'reverse';
+  let pendingWait: { next: boolean; milliseconds: number } | undefined;
   let isMounted = false;
   let unmountQuiet = false;
   let timer: Pick<DelayTask, 'cancel'> | undefined;
@@ -275,6 +396,10 @@ function createPresence(
     cancel();
     enterPhase(present ? 'present' : 'absent');
     if (!present && !unmountQuiet) show(false);
+    if (pendingWait) {
+      deferredSet = pendingWait;
+      pendingWait = undefined;
+    }
   };
   const move = () => {
     cancel();
@@ -286,12 +411,28 @@ function createPresence(
   const applySet = (next: boolean, milliseconds: number) => {
     duration = milliseconds;
     if (phase !== undefined && next === present) {
+      pendingWait = undefined;
       // A replacement (or a shortened exit) can settle an exit that is under way.
       if (!next && milliseconds <= 0 && phase !== 'absent') {
         cancel();
         settle();
       }
       return;
+    }
+    if (phase !== undefined && next !== present) {
+      if (interrupt === 'wait' && (phase === 'mounting' || phase === 'unmounting')) {
+        pendingWait = { next, milliseconds };
+        return;
+      }
+      if (interrupt === 'immediate') {
+        cancel();
+        pendingWait = undefined;
+        present = next;
+        if (next && !unmountQuiet) show(true);
+        enterPhase(next ? 'present' : 'absent');
+        if (!next && !unmountQuiet) show(false);
+        return;
+      }
     }
     const first = phase === undefined;
     present = next;
@@ -336,6 +477,24 @@ function createPresence(
       }
       guard(() => applySet(next, milliseconds));
     },
+    setTarget(next: boolean) {
+      guard(() => applySet(next, next ? enterDuration : leaveDuration));
+    },
+    complete() {
+      guard(() => {
+        pendingWait = undefined;
+        settle();
+      });
+    },
+    configure(patch: {
+      enterDuration?: number;
+      leaveDuration?: number;
+      interrupt?: PresenceInterrupt;
+    }) {
+      if (typeof patch.enterDuration === 'number') enterDuration = patch.enterDuration;
+      if (typeof patch.leaveDuration === 'number') leaveDuration = patch.leaveDuration;
+      if (patch.interrupt !== undefined) interrupt = patch.interrupt;
+    },
     mounted(next: boolean) {
       guard(() => {
         isMounted = next;
@@ -347,6 +506,7 @@ function createPresence(
             unmountQuiet = false;
           });
           cancel();
+          pendingWait = undefined;
           // Unmount invalidates the active phase instead of completing it.
           if (phase !== undefined && phase !== 'absent') enterPhase('absent');
         } else {
@@ -359,6 +519,9 @@ function createPresence(
         }
       });
     },
-    dispose: cancel,
+    dispose() {
+      cancel();
+      pendingWait = undefined;
+    },
   };
 }

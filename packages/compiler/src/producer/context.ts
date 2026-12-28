@@ -389,7 +389,9 @@ export interface CompBuilder {
   tasks: IR.TaskIR[];
   created: string[];
   mounted: string[];
+  updated: string[];
   unmounted: string[];
+  beforeDispose: string[];
   observers: IR.ChangeObserver[];
   connections: IR.EventConnection[];
   projections: IR.NamedBehavior[];

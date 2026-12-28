@@ -110,6 +110,8 @@ export function assembleVue3Module(
     body,
     bind,
     created,
+    updated: preparedUpdated,
+    beforeDispose,
     epoch,
     rootToken,
     rootTokenDecls,
@@ -343,7 +345,7 @@ export function assembleVue3Module(
   } else if (updatedNativeViews.length) {
     updated.push(...updatedNativeViews);
   }
-  hook('onUpdated', updated);
+  hook('onUpdated', [...updated, ...preparedUpdated]);
   hook('onActivated', [
     ...activityStep(true),
     ...(publishMountedNative
@@ -352,7 +354,12 @@ export function assembleVue3Module(
     ...activatedGeometry,
   ]);
   hook('onDeactivated', [...activityStep(false), ...bindRoot(false), ...clearMountedNative]);
-  hook('onBeforeUnmount', [...activityStep(false), ...dispose, ...clearMountedNative]);
+  hook('onBeforeUnmount', [
+    ...activityStep(false),
+    ...beforeDispose,
+    ...dispose,
+    ...clearMountedNative,
+  ]);
 
   if (handle) {
     const expose = id(names.take('$expose'));

@@ -34,6 +34,11 @@ export function rootA11yFacts(
 ): RootA11yFact[] {
   if (!acc) return [];
   const out: RootA11yFact[] = [];
+  if (acc.meta?.id !== undefined) out.push({ name: 'id', text: acc.meta.id });
+  else {
+    const idFn = capInputFn(acc, 'id');
+    if (idFn) out.push({ name: 'id', fn: idFn, mode: 'nonempty-text' });
+  }
   if (acc.meta?.role !== undefined) {
     out.push({ name: 'role', text: acc.meta.role });
   } else {
