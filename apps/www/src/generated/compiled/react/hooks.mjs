@@ -50,11 +50,11 @@ return held.current.wrapper}function useContextSnapshot(src){const[bridge]=useSt
 next,off=cb&&next?.(cb)},subscribe:fn=>(cb=fn,off=sub?.(fn),()=>{off?.(),off=cb=void 0})}});return useIns(()=>(bridge.swap(src.subscribe),
 ()=>bridge.swap()),[bridge,src]),useStore(bridge.subscribe,src[SN],src[SN])}function useProvidedContext(key,val,read,lease=usePublishedInputs(
 read)){const held=useRef(null),prev=held.current,cur=prev?.[CH]===key[CH]&&key.same(prev[SN](),val)?prev:{[CH]:key[CH],[SN]:()=>val,
-getSnapshot:()=>lease.read()()};return useIns(()=>{held.current=cur},[cur]),cur}const{Fragment,createElement:h,useEffect:useEffect2,
-useLayoutEffect,useMemo,useSyncExternalStore:useStore2,version}=runtime,{createPortal,version:domVersion}=dom,{useEffect,useImperativeHandle,
-useInsertionEffect,useRef:useRef2}=runtime;var useRetainedHandle=(_lease,ref,create,deps,view,_keep)=>(useImperativeHandle(ref,create,
-deps),view);function useCreatedActions(lease,run){const ran=useRef2(!1);useEffect(()=>{!ran.current&&lease.active()&&(ran.current=!0,
-run())},[lease,run])}var oldReact=/^(?:18\.|19\.[01]\.)/.test(version),oldDom=/^(?:18\.3|19\.[01])\./.test(domVersion),detached=new WeakMap,
+getSnapshot:()=>!lease.active()&&held.current?held.current[SN]():lease.read()()};return useIns(()=>{held.current=cur},[cur]),cur}const{
+Fragment,createElement:h,useEffect:useEffect2,useLayoutEffect,useMemo,useSyncExternalStore:useStore2,version}=runtime,{createPortal,
+version:domVersion}=dom,{useEffect,useImperativeHandle,useInsertionEffect,useRef:useRef2}=runtime;var useRetainedHandle=(_lease,ref,create,deps,view,_keep)=>(useImperativeHandle(
+ref,create,deps),view);function useCreatedActions(lease,run){const ran=useRef2(!1);useEffect(()=>{!ran.current&&lease.active()&&(ran.
+current=!0,run())},[lease,run])}var oldReact=/^(?:18\.|19\.[01]\.)/.test(version),oldDom=/^(?:18\.3|19\.[01])\./.test(domVersion),detached=new WeakMap,
 yes=()=>!0,no=()=>!1,noop=()=>()=>{},detachedHost=()=>detached.get(document)??detached.set(document,document.createDocumentFragment()).
 get(document);function useEarlierInputs(inputs,make){const owner=usePublishedInputs(inputs,make);return useEffect2(()=>()=>owner.release(),
 [owner]),useLayoutEffect(()=>{owner.active()||owner.publish(inputs)},[owner,inputs]),owner}var EarlierInputs=class extends PublishedInputs2{marker;#sync(){

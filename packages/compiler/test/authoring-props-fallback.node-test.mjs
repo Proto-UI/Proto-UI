@@ -1310,6 +1310,93 @@ test('bindAuthoring fixed-instance optional invalid mount never locks omitted mo
   }
 });
 
+test('numeric fallback retains only reached constraints and freezes the values it validates', async () => {
+  const constrained = produce(CONSTRAINED_FALLBACK_SOURCE, 'ConstrainedFallback');
+  const plain = structuredClone(constrained);
+  for (const prop of plain.props) delete prop.constraints;
+  for (const [target, emit] of Object.entries({
+    react: emitReact,
+    vue3: emitVue3,
+    vue2: emitVue2,
+    'web-components': emitWebComponents,
+  })) {
+    const code = emit(plain);
+    typecheckNativeModule(code, target);
+    const result = await build({
+      stdin: { contents: code, loader: 'ts', resolveDir: import.meta.dirname },
+      bundle: true,
+      minify: true,
+      format: 'esm',
+      write: false,
+      metafile: true,
+      external: ['react', 'react-dom', 'vue'],
+    });
+    const [{ inputs }] = Object.values(result.metafile.outputs);
+    const bytes = Object.entries(inputs).find(([file]) => file.endsWith('support/values.ts'))?.[1]
+      .bytesInOutput;
+    // Vue 2 also uses the propsData watcher. None of the hosts needs step, range or order checks here.
+    const limit = target === 'vue2' ? 1250 : 900;
+    assert.ok(
+      bytes > 0 && bytes <= limit,
+      `${target}: ${bytes} B of value support, limit ${limit}`
+    );
+    for (const variant of [plain, constrained]) {
+      const initial = { level: 21, range: [2, -1] };
+      const mounted = await mountCompiled(
+        target,
+        variant === plain ? code : emit(variant),
+        'ConstrainedFallback',
+        initial
+      );
+      try {
+        const expected = variant === plain ? initial : { level: 50, range: [20, 80] };
+        const check = () => {
+          assert.equal(mounted.handle().level, expected.level, target);
+          assert.deepEqual(mounted.handle().range, expected.range, target);
+          assert.ok(Object.isFrozen(mounted.handle().range));
+        };
+        check();
+        for (const invalid of [NaN, Infinity, -Infinity, '2', null]) {
+          if (mounted.replaceProps)
+            await mounted.replaceProps({ level: invalid, range: [0, invalid] });
+          else {
+            await mounted.setProp('level', invalid);
+            await mounted.setProp('range', [0, invalid]);
+          }
+          check();
+        }
+      } finally {
+        await mounted.dispose();
+      }
+    }
+  }
+});
+
+test('constrained list admission reads each own item once and never trusts the iterator', () => {
+  const {
+    checkConstrainedNumberList,
+    readConstrainedNumberList,
+    readFallbackNumberList,
+  } = require('@proto.ui/compiler/support/values');
+  const spec = { min: 0, sorted: 'asc' };
+  for (const read of [
+    (v) => checkConstrainedNumberList(v, spec, 'state'),
+    (v) => readConstrainedNumberList(v, spec, 'input'),
+    (v) => readFallbackNumberList(true, v, undefined, [], spec),
+  ]) {
+    let reads = 0;
+    const input = [1, 2];
+    Object.defineProperty(input, 0, { get: () => (++reads === 1 ? 1 : -1) });
+    const result = read(input);
+    assert.equal(reads, 1);
+    assert.deepEqual(result, [1, 2]);
+    assert.ok(Object.isFrozen(result));
+    input[Symbol.iterator] = () => [-1][Symbol.iterator]();
+    reads = 0;
+    assert.deepEqual(read(input), [1, 2]);
+  }
+});
+
 test('All 4 Web targets emit and strict-typecheck fallback and mixed components cleanly', () => {
   const irs = [
     produce(FALLBACK_SOURCE, 'FallbackSubject'),

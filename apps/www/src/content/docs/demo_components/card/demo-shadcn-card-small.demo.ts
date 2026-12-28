@@ -1,4 +1,4 @@
-import { withShadcnRheaDemo } from '../../shadcn-demo-style';
+import { COMPACT_CARD_PROFILES, withShadcnRheaDemo } from '../../shadcn-demo-style';
 import type { DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 
 const items = [
@@ -9,6 +9,7 @@ const items = [
 
 export default withShadcnRheaDemo({
   type: 'demo',
+  shadcnProfiles: COMPACT_CARD_PROFILES,
   root: {
     kind: 'proto',
     prototypeId: 'shadcn-card-root',

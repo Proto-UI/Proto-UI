@@ -1,0 +1,48 @@
+---
+import { builtTargets as built } from './built-targets';
+import PrototypePreviewer from './PrototypePreviewer.astro';
+import { nativeNames } from './native-targets';
+
+const zh = Astro.url.pathname.startsWith('/zh-cn/');
+const names = built.map((target) => nativeNames[target]).join(zh ? ' 和 ' : ' and ');
+---
+
+{
+  built.length > 0 && (
+    <div id="wasm-preview" class="native-comparison">
+      <p>
+        {zh
+          ? `在同一个 Toggle 上对比 Web 框架与 ${names}。选择原生框架后，浏览器才会下载并启动对应的 WebAssembly 引擎。切换框架会重置按钮。`
+          : `Compare the same Toggle across Web frameworks and ${names}. The browser downloads each WebAssembly engine only when selected. Switching frameworks resets the button.`}
+      </p>
+      <PrototypePreviewer
+        demoId="demo-liquid-glass-toggle-targets"
+        codePanel={false}
+        native={built}
+      />
+    </div>
+  )
+}
+
+<style>
+  .native-comparison {
+    scroll-margin-top: calc(var(--sl-nav-height) + 1.5rem);
+    margin-block: 1rem 2rem;
+  }
+  .native-comparison p {
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--color-muted-foreground);
+    margin: 0 0 1rem;
+    text-wrap: pretty;
+  }
+  /* Six choices exceed a phone's width. Keep the selected target in view
+     after a rotation, including before the live Tabs replace the labels. */
+  #wasm-preview :global(.proto-previewer__runtime-fallback),
+  #wasm-preview :global([data-runtime-tabs-root] [role='tablist']) {
+    flex-wrap: wrap !important;
+    height: auto !important;
+    row-gap: 0.25rem !important;
+    justify-content: flex-start !important;
+  }
+</style>

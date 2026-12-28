@@ -1095,8 +1095,8 @@ export function createHomepageGalleryParts(
     card,
     analytics: composition.analytics,
     columns(form: DemoNode, analyticsCard: DemoNode = composition.analytics): DemoNode[] {
-      // Direct children participate in the responsive flex reading order. The
-      // default DOM order follows the five wide columns, top to bottom.
+      // The five wide groups read top to bottom. Narrower columns rebalance
+      // the same sequence without reordering live controls or changing focus.
       return [
         controls,
         shortcuts,

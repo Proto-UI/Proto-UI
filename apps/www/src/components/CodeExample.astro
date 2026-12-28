@@ -200,6 +200,7 @@ const instanceId = `code-example-${Math.random().toString(36).slice(2)}`;
             </div>
           ) : layout === 'browser' ? (
             <CodeFileBrowser
+              deferHighlight={!hostSelected}
               id={`${instanceId}-${hostIndex}`}
               files={hostFiles}
               label={labels.usage}
@@ -212,6 +213,7 @@ const instanceId = `code-example-${Math.random().toString(36).slice(2)}`;
               {hostFiles.map((file, index) => (
                 <CodePanel
                   id={`${instanceId}-${hostIndex}-file-panel-${index}`}
+                  deferHighlight={!hostSelected}
                   fileIndex={index}
                   panelRole="region"
                   framed={true}

@@ -50,12 +50,13 @@ class BrutalistCardRoot extends HTMLElement {
     }
     #view: BrutalistCardRootView | undefined;
     #open(): BrutalistCardRootView {
-        const $owner = new LiveInputs(retainInputs(($prev?: unknown) => ({
+        const $publishedInputs = retainInputs(($prev?: unknown) => ({
             size: readFallbackEnum(this.#has_size, this.#in_size, prevProp($prev, "size"), "default", ["default", "sm"])
-        })));
+        }));
+        const $owner = new LiveInputs($publishedInputs);
         $owner.read();
         this.#provide0 = () => {
-            const $inputs = $owner.read();
+            const $inputs = $publishedInputs();
             return $inputs.size;
         };
         let $stale = false;

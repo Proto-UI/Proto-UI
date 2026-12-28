@@ -5,7 +5,7 @@ import{createAccessiblePartRelations}from"@proto.ui/compiler/support/anatomy";im
 import{bindViewEpoch}from"@proto.ui/compiler/support/elements";import{MaterialSurface}from"@proto.ui/compiler/support/material";import{
 createTextControl}from"@proto.ui/compiler/support/native-controls";import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";
 import{createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";import{omittedInput,ownMember,presentInput,prevProp,
-readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackNumber,readFallbackText,readNumber,readObject,readText,
+readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackFinite,readFallbackText,readNumber,readObject,readText,
 retainInputs,vue2Inputs}from"@proto.ui/compiler/support/values";import{ViewGeometry}from"@proto.ui/compiler/support/view-geometry";function bind(runtime,dom){
 const Vue=runtime;function sameData0(a,b){return a.kind==="omitted"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}function readData3($v,$o){
 return(o=>{switch(readEnum(ownMember(o,"kind",$o),["none","some"],$o)){case"none":return Object.freeze({kind:"none"});case"some":return Object.
@@ -31,8 +31,8 @@ ed"),$frame.value.disabled,prevProp($prev,"disabled"),!1),readOnly:readFallbackB
 $prev,"readOnly"),!1),placeholder:readFallbackText($frame.has("placeholder"),$frame.value.placeholder,prevProp($prev,"placeholder"),
 ""),required:readFallbackBool($frame.has("required"),$frame.value.required,prevProp($prev,"required"),!1),name:readFallbackText($frame.
 has("name"),$frame.value.name,prevProp($prev,"name"),""),autoComplete:readFallbackText($frame.has("autoComplete"),$frame.value.autoComplete,
-prevProp($prev,"autoComplete"),""),minLength:readFallbackNumber($frame.has("minLength"),$frame.value.minLength,prevProp($prev,"minLe\
-ngth"),-1),maxLength:readFallbackNumber($frame.has("maxLength"),$frame.value.maxLength,prevProp($prev,"maxLength"),-1),inputMode:readFallbackEnum(
+prevProp($prev,"autoComplete"),""),minLength:readFallbackFinite($frame.has("minLength"),$frame.value.minLength,prevProp($prev,"minLe\
+ngth"),-1),maxLength:readFallbackFinite($frame.has("maxLength"),$frame.value.maxLength,prevProp($prev,"maxLength"),-1),inputMode:readFallbackEnum(
 $frame.has("inputMode"),$frame.value.inputMode,prevProp($prev,"inputMode"),"",["","none","text","tel","url","email","numeric","decim\
 al","search"]),enterKeyHint:readFallbackEnum($frame.has("enterKeyHint"),$frame.value.enterKeyHint,prevProp($prev,"enterKeyHint"),"",
 ["","enter","done","go","next","previous","search","send"]),ariaLabel:readFallbackText($frame.has("ariaLabel"),$frame.value.ariaLabel,

@@ -24,6 +24,7 @@ interface Props {
   sourceLinkLabel?: string;
   emptyLabel?: string;
   standalone?: boolean;
+  deferHighlight?: boolean;
 }
 
 const isChinese = Astro.url.pathname.startsWith('/zh-cn/');
@@ -154,6 +155,7 @@ const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount 
           id={`${id}-file-panel-${index}`}
           labelledBy={singleFile ? undefined : `${id}-file-tab-${index}`}
           hidden={index !== active}
+          deferHighlight={Astro.props.deferHighlight}
           fileIndex={index}
           panelRole="region"
           framed={false}

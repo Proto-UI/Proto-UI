@@ -174,4 +174,14 @@ function isEntryPoint() {
     return false;
   }
 }
-if (isEntryPoint()) await generateCliInitDocs();
+if (isEntryPoint()) {
+  const { entries } = await generateCliInitDocs();
+  if (process.argv.includes('--website-styles')) {
+    // The validated init output already contains the exact theme and entry
+    // imports. Only token CSS needs a separate projection for the website.
+    for (const file of ['src/styles/shadcn-theme.css', 'src/styles/proto-ui-style.css']) {
+      const entry = entries.find((item) => item.path === file && item.kind === 'file');
+      await writeFile(path.join(repo, 'apps/www', file), entry.content);
+    }
+  }
+}

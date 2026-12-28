@@ -466,7 +466,7 @@ class DuostrapTabsRoot extends HTMLElement {
         }
         this.#provide1 = () => Object.freeze({ variant: "default" });
         this.#provide0 = () => {
-            const $inputs = $owner.read();
+            const $inputs = $readInputs();
             return Object.freeze({ value: value, activeValue: activeValue, orientation: $inputs.orientation, activationMode: $inputs.activationMode, controlled: $inputs.value.kind === "present" });
         };
         this.#anatomyProvide0 = () => {

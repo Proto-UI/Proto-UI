@@ -110,6 +110,15 @@ export function compiledWcPlugin() {
         }
       }
     },
+    buildEnd() {
+      // Once Rollup has loaded all modules, release the TypeScript Program
+      // before chunk rendering and static page generation. Watch builds keep it.
+      if (!server && !this.meta.watchMode) {
+        pending = undefined;
+        watched.clear();
+        loaded.clear();
+      }
+    },
     watchChange(file) {
       if (!watched.has(normalize(file))) return;
       pending = undefined;

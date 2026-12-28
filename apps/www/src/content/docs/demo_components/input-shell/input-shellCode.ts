@@ -265,7 +265,8 @@ import {
 const PRESETS: ShadcnStyleId[] = ['rhea', 'new-york-v4', 'nova', 'maia', 'lyra', 'sera'];
 
 export function InputShellProfilesDemo() {
-  const [preset, setPreset] = useState<ShadcnStyleId>('rhea');
+  const styleProfile = 'rhea';
+  const [preset, setPreset] = useState<ShadcnStyleId>(styleProfile);
 
   return (
     <div className="grid max-w-md gap-4">
@@ -527,7 +528,8 @@ import {
 } from '../proto-ui/components/vue';
 
 const presets: ShadcnStyleId[] = ['rhea', 'new-york-v4', 'nova', 'maia', 'lyra', 'sera'];
-const preset = ref<ShadcnStyleId>('rhea');
+const styleProfile = 'rhea';
+const preset = ref<ShadcnStyleId>(styleProfile);
 </script>
 
 <template>
@@ -765,9 +767,10 @@ export default {
     ShadcnStyleScope,
   },
   data() {
+    const styleProfile = 'rhea';
     return {
       presets: ['rhea', 'new-york-v4', 'nova', 'maia', 'lyra', 'sera'],
-      preset: 'rhea',
+      preset: styleProfile,
     };
   },
 };

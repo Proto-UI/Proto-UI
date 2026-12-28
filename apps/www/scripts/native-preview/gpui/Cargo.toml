@@ -1,0 +1,23 @@
+[package]
+name = "proto-ui-gpui-preview"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+gpui = { version = "=0.3.0", default-features = false }
+# A single-threaded iframe needs no shared-memory workers or cross-origin isolation.
+gpui_platform_web = { version = "=0.3.0", default-features = false }
+proto-ui-gpui-support = { path = "support" }
+image = { version = "0.25", default-features = false }
+wasm-bindgen = "=0.2.128"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+strip = true

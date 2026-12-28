@@ -249,6 +249,54 @@ ${scenes
     expect(await shoot(tester), moved);
   });
 
+  testWidgets('an app picture feeds the shader and losing it restores the current fill',
+      skip: impeller, (tester) async {
+    await tester.runAsync(ProtoGlass.load);
+    view(tester, 2);
+    final box = const Rect.fromLTWH(80, 90, 240, 120);
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.drawColor(const Color(0xffcc3322), BlendMode.src);
+    canvas.drawRect(const Rect.fromLTWH(200, 0, 200, 300), Paint()..color = const Color(0xff2233cc));
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(400, 300);
+    picture.dispose();
+    addTearDown(image.dispose);
+    final log = <ProtoGlassRefusal?>[];
+    Future<Uint8List> show({ui.Image? source, double? ratio = 1, bool reduced = false, Color? tint}) async {
+      await tester.pumpWidget(ProtoGlassBackdrop(
+        image: source,
+        pixelRatio: ratio,
+        onRefusal: log.add,
+        child: app(glass(box, tint: tint), reduced: reduced),
+      ));
+      return shoot(tester);
+    }
+    List<int> pixel(Uint8List frame, int x) {
+      final i = (300 * 800 + x * 2) * 4;
+      return frame.sublist(i, i + 3);
+    }
+    final fallback = await show();
+    expect(pixel(fallback, 140), [255, 0, 255]);
+    final glassFrame = await show(source: image);
+    final left = pixel(glassFrame, 140), right = pixel(glassFrame, 260);
+    expect(left.first, greaterThan(left.last));
+    expect(right.last, greaterThan(right.first));
+    final tinted = await show(source: image, tint: const Color(0xff0088ff));
+    expect(pixel(tinted, 140), isNot(left));
+    expect(await show(source: image, reduced: true), fallback);
+    expect(await show(source: image), glassFrame);
+    expect(await show(source: image, ratio: null), fallback);
+    expect(await show(source: image), glassFrame);
+    expect(await show(), fallback);
+    expect(log, [
+      ProtoGlassRefusal.engineUnsupported, null,
+      ProtoGlassRefusal.preference, null,
+      ProtoGlassRefusal.engineUnsupported, null,
+      ProtoGlassRefusal.engineUnsupported,
+    ]);
+  });
+
   testWidgets('it shows glass unless a preference or the engine refuses, and says why', (tester) async {
     await tester.runAsync(ProtoGlass.load);
     view(tester, 1);

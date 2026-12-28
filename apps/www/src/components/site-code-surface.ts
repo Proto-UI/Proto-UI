@@ -1,6 +1,6 @@
 import { createHiddenFirstActivation } from './hidden-first-activation';
 import { surfacePrototypeId } from './surface-recipes';
-import { PREFERRED_ADAPTER_EVENT, PREFERRED_ADAPTER_KEY } from './adapter-preference';
+import { PREFERRED_ADAPTER_EVENT, PREFERRED_ADAPTER_KEY } from './adapter-preference-key';
 import { isRuntimeId, type RuntimeId } from './PrototypePreviewer/runtimes/ids';
 import { resolvePreviewControlFamily, runtimePreviewFamily } from './site-library-family';
 import {

@@ -28,7 +28,8 @@ const AdaptToReact = createReactAdapter(React);
 ${bindings('AdaptToReact')}
 
 export function TabsProfiles() {
-  const [profile, setProfile] = useState('rhea');
+  const styleProfile = 'rhea';
+  const [profile, setProfile] = useState(styleProfile);
   return <>
     <div role="group" aria-label="Tabs style profile">
       {${profiles}.map(value => <button key={value} onClick={() => setProfile(value)}>{value}</button>)}
@@ -47,7 +48,8 @@ ${prototypes}
 const { ref } = Vue;
 const AdaptToVue = createVueAdapter(Vue);
 ${bindings('AdaptToVue')}
-const profile = ref('rhea');
+const styleProfile = 'rhea';
+const profile = ref(styleProfile);
 const profiles = ${profiles};
 </script>
 <template>
@@ -68,7 +70,10 @@ const AdaptToVue = createVue2Adapter(Vue);
 ${bindings('AdaptToVue')}
 export default {
   components: { ${parts.join(', ')} },
-  data: () => ({ profile: 'rhea', profiles: ${profiles} }),
+  data() {
+    const styleProfile = 'rhea';
+    return { profile: styleProfile, profiles: ${profiles} };
+  },
 };
 </script>
 <template>
