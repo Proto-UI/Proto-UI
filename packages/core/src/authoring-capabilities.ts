@@ -31,7 +31,13 @@ import type { TextControlEvent } from './text-control.ts';
 
 const PART_SCALARS = new Set<string>(['boolean', 'number', 'string']);
 type RoleSpec = PartRole & { wrapOrderedParts: typeof wrapOrderedParts };
-const anatomySpecs = new WeakMap<object, Record<string, RoleSpec>>();
+const anatomySpecs = new WeakMap<
+  object,
+  {
+    roles: Record<string, RoleSpec>;
+    captureAlignment: typeof captureParts;
+  }
+>();
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -142,12 +148,15 @@ export function createAnatomyFamily<const R extends PartRoles>(
     ...(spec.relations ? { relations: spec.relations } : {}),
     ...(spec.profiles ? { profiles: spec.profiles } : {}),
   }) as AnatomyFamily<R>;
-  anatomySpecs.set(family, Object.freeze(normalized));
+  // Keep part capture with the family so entries that never define anatomy can omit it.
+  anatomySpecs.set(family, { roles: Object.freeze(normalized), captureAlignment: captureParts });
   return family;
 }
 
 export function getAnatomyRoles(family: unknown) {
-  return typeof family === 'object' && family !== null ? anatomySpecs.get(family) : undefined;
+  return typeof family === 'object' && family !== null
+    ? anatomySpecs.get(family)?.roles
+    : undefined;
 }
 
 const fallbackPartIds = new WeakMap<object, string>();
@@ -392,7 +401,10 @@ function deliverRequest(
 type PartMap = WeakMap<object, AnatomyPartView | readonly AnatomyPartView[]>;
 export type AlignmentParts = { family: object; parts: PartMap };
 
-export function captureAlignment(
+export const captureAlignment: typeof captureParts = (request, scope, snapshot) =>
+  anatomySpecs.get(scope.family)!.captureAlignment(request, scope, snapshot);
+
+function captureParts(
   request: import('./authoring-types').TargetAlignmentRequest | null,
   scope: AlignmentParts,
   snapshot: (value: unknown) => unknown

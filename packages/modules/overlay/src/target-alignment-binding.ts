@@ -6,6 +6,15 @@ import type {
 } from '@proto.ui/core';
 import { OverlaySurfaceBindingBase } from './surface-binding-base';
 
+const partKeys = [
+  'surface',
+  'scrollport',
+  'blockReference',
+  'inlineReference',
+  'blockTarget',
+  'inlineTarget',
+] as const;
+
 /** Private structural binding. Semantic target selection remains with the prototype. */
 export class OverlayTargetAlignment extends OverlaySurfaceBindingBase<OverlayTargetAlignmentBinding> {
   set(binding: OverlayTargetAlignmentBinding | null): void {
@@ -13,15 +22,8 @@ export class OverlayTargetAlignment extends OverlaySurfaceBindingBase<OverlayTar
   }
 
   private valid(binding: OverlayTargetAlignmentBinding): boolean {
-    const parts = [
-      binding.surface,
-      binding.scrollport,
-      binding.blockReference,
-      binding.inlineReference,
-      binding.blockTarget,
-      binding.inlineTarget,
-    ];
-    if (!parts.every((part) => this.anatomy.isCurrentPart(binding.family, part))) return false;
+    if (!partKeys.every((key) => this.anatomy.isCurrentPart(binding.family, binding[key])))
+      return false;
     const sizing = binding.sizeMatch;
     const sizeValid =
       !sizing ||
@@ -81,28 +83,14 @@ export class OverlayTargetAlignment extends OverlaySurfaceBindingBase<OverlayTar
           binding.onAlignment({ status: 'unavailable', reason: 'invalid-association' });
           return;
         }
-        const keys = [
-          'surface',
-          'scrollport',
-          'blockReference',
-          'inlineReference',
-          'blockTarget',
-          'inlineTarget',
-        ] as const;
-        const unchanged = keys.every((key) =>
-          Object.is(this.anatomy.resolvePartTarget(binding[key]), targetAlignment[key])
+        const unchanged = partKeys.every((key) =>
+          Object.is(target(binding[key]), targetAlignment[key])
         );
         const sizeUnchanged =
           !binding.sizeMatch ||
-          (Object.is(
-            this.anatomy.resolvePartTarget(binding.sizeMatch.reference),
-            targetAlignment.sizeMatch?.reference
-          ) &&
+          (Object.is(target(binding.sizeMatch.reference), targetAlignment.sizeMatch?.reference) &&
             binding.sizeMatch.targets.every((part, index) =>
-              Object.is(
-                this.anatomy.resolvePartTarget(part),
-                targetAlignment.sizeMatch?.targets[index]
-              )
+              Object.is(target(part), targetAlignment.sizeMatch?.targets[index])
             ));
         if (!current() || !unchanged || !sizeUnchanged) return;
         binding.onAlignment(status);
