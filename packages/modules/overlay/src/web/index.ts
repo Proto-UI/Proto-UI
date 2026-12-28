@@ -7,25 +7,66 @@ import {
 
 import { createWebBoundaryHostBridge } from '@proto.ui/module-boundary';
 
+const focusBindings = new WeakMap<HTMLElement, () => void>();
+const logicalParent = Symbol.for('@proto.ui/adapter-base/__proto_parent_instance');
+
 export function observeFocusOutside(
   root: HTMLElement,
   signal: AbortSignal,
   report: () => void,
   registered: OverlayRegions = {}
 ) {
-  const doc: LayerDocument = root.ownerDocument;
-  const bridge = createWebBoundaryHostBridge(doc);
-  doc.addEventListener(
-    'focusin',
-    (event) => {
-      if (signal.aborted || !root.isConnected || root.ownerDocument !== doc) return;
-      if (doc[stackKey]?.acceptsFocus(root, event) === false) return;
-      const sample = bridge.sampleFocus?.(event);
-      if (!sample) return;
-      const regions = [root, ...targets(registered)].map((target) => ({ target }));
-      if (bridge.classify({ regions, sample }) === 'outside') report();
+  if (signal.aborted) return;
+  let doc: LayerDocument;
+  let bridge: ReturnType<typeof createWebBoundaryHostBridge>;
+  const focus = (event: FocusEvent) => {
+    if (signal.aborted || !root.isConnected || root.ownerDocument !== doc) return;
+    if (doc[stackKey]?.acceptsFocus(root, event) === false) return;
+    const sample = bridge.sampleFocus?.(event);
+    if (!sample) return;
+    const regions = [root, ...targets(registered)].map((target) => ({ target }));
+    if (bridge.classify({ regions, sample }) === 'outside') report();
+  };
+  // 独立观察没有几何提交。只监听祖先链上的直接移除，包括 ShadowRoot 的宿主。
+  const parents = new Set<Node>();
+  const Observer = root.ownerDocument.defaultView?.MutationObserver;
+  const observer =
+    Observer &&
+    new Observer((records) => {
+      if (
+        records.some((record) => Array.from(record.removedNodes).some((node) => parents.has(node)))
+      )
+        bind();
+    });
+  function bind() {
+    if (signal.aborted) return;
+    if (doc !== root.ownerDocument) {
+      doc?.removeEventListener('focusin', focus, true);
+      doc = root.ownerDocument;
+      bridge = createWebBoundaryHostBridge(doc);
+      doc.addEventListener('focusin', focus, { capture: true, signal });
+    }
+    if (!observer) return;
+    observer.disconnect();
+    parents.clear();
+    for (
+      let node: Node | null = root;
+      node;
+      node = node.parentNode ?? (node.nodeType === 11 ? (node as ShadowRoot).host : null)
+    ) {
+      parents.add(node);
+      if (node !== root) observer.observe(node, { childList: true });
+    }
+  }
+  bind();
+  focusBindings.set(root, bind);
+  signal.addEventListener(
+    'abort',
+    () => {
+      observer?.disconnect();
+      if (focusBindings.get(root) === bind) focusBindings.delete(root);
     },
-    { capture: true, signal }
+    { once: true }
   );
 }
 
@@ -387,17 +428,31 @@ export class OverlaySurface {
     dismiss?: (reason: DismissReason) => void,
     report?: (sample: PositionSample) => void
   ) {
+    if (signal.aborted) return;
     const holder = this.#holder;
     const moved = holder ?? root;
+    // portal 移走的节点保留通往声明位置的逻辑路径，尊重宿主已有的父链。
+    const linked = moved as HTMLElement & Record<symbol, unknown>;
+    let ownsLink = false;
+    const unlink = () => {
+      if (ownsLink && linked[logicalParent] === owner) delete linked[logicalParent];
+      ownsLink = false;
+    };
     this.#project = () => {
       const { open, shown, portal = true, container } = read();
       if (!open) this.close();
+      if (!shown || !portal) unlink();
+      else if (moved !== owner && !(logicalParent in linked)) {
+        linked[logicalParent] = owner;
+        ownsLink = true;
+      }
       projectPortal(moved, owner, shown, portal, container);
       if (holder) root.hidden = !shown;
     };
     signal.addEventListener(
       'abort',
       () => {
+        unlink();
         this.#project = undefined;
         this.#adoptedFocus = undefined;
         if (holder) holder.remove();
@@ -467,6 +522,7 @@ export class OverlaySurface {
       }
       const doc: LayerDocument = root.ownerDocument;
       const win = doc.defaultView;
+      if (activeDoc !== doc) focusBindings.get(root)?.();
       // Retire the old document even when the destination cannot be measured yet.
       if (life && (activeDoc !== doc || activeWin !== win)) {
         this.#adoptedFocus = this.#layer?.previous ?? null;

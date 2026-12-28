@@ -660,6 +660,67 @@ test('focus observation keeps the original stack owner in both the mounting and 
       frame ? 'same-origin iframe' : 'parent document'
     );
   }
+  const adopted = await page.evaluate(async () => {
+    const { OverlaySurface, observeFocusOutside, ViewGeometry } = window.support;
+    const iframe = document.body.appendChild(document.createElement('iframe'));
+    const doc = iframe.contentDocument;
+    const life = new AbortController();
+    const owner = document.body.appendChild(document.createElement('div'));
+    const root = owner.appendChild(document.createElement('section'));
+    const inside = root.appendChild(document.createElement('button'));
+    const geometry = new ViewGeometry();
+    const surface = new OverlaySurface();
+    let single = 0,
+      layer = 0;
+    observeFocusOutside(owner, life.signal, () => single++);
+    observeFocusOutside(root, life.signal, () => layer++);
+    geometry.attach(root, life.signal);
+    surface.attach(
+      geometry,
+      root,
+      owner,
+      life.signal,
+      () => ({ open: true, shown: true, portal: false }),
+      {}
+    );
+    const trace = [];
+    const outside = (document) => {
+      document.body.appendChild(document.createElement('button')).focus();
+      trace.push([single, layer]);
+    };
+    geometry.publish(1);
+    geometry.commit(1);
+    outside(document);
+    doc.body.append(owner);
+    geometry.publish(2);
+    geometry.commit(2);
+    // 同步提交后即可向迁移后的层投递，不依赖 MutationObserver 的下一轮通知。
+    owner.appendChild(doc.createElement('button')).focus();
+    trace.push([single, layer]);
+    await Promise.resolve();
+    outside(document);
+    inside.focus();
+    outside(doc);
+    document.body.append(owner);
+    geometry.publish(3);
+    geometry.commit(3);
+    await Promise.resolve();
+    outside(doc);
+    outside(document);
+    life.abort();
+    outside(document);
+    iframe.remove();
+    return trace;
+  });
+  assert.deepEqual(adopted, [
+    [1, 1],
+    [1, 2],
+    [1, 2],
+    [2, 3],
+    [2, 3],
+    [3, 4],
+    [3, 4],
+  ]);
 });
 
 test('焦点采样在当前文档按浮层仲裁，独立观察不参与栈', async (t) => {
@@ -680,8 +741,13 @@ test('焦点采样在当前文档按浮层仲裁，独立观察不参与栈', as
       `const p = def.props.define({open:{type:"boolean",default:true}});
                      def.view.overlay({open:p.open,portal:false});`
     )}
+    export const Portal = definePrototype({name:"portal-child", setup(def){
+      const p = def.props.define({open:{type:"boolean",default:true}});
+      def.view.overlay({open:p.open,portal:true});
+      return v=>v.el("button",{},["portal"]);
+    }});
     export default definePrototype({name:"example",setup(){return v=>v.el("div",{},[
-      v.child(Standalone,{key:"s",props:{}}),v.child(Layer,{key:"l",props:{}})
+      v.child(Standalone,{key:"s",props:{}}),v.child(Layer,{key:"l",props:{}}),v.child(Portal,{key:"p",props:{}})
     ]);}});`;
   const program = createProtoProgram({
     rootNames: [fileName],
@@ -698,19 +764,20 @@ test('焦点采样在当前文档按浮层仲裁，独立观察不参与栈', as
     const { authored: steps } = await inputTraces(
       browser,
       target,
-      ['Standalone', 'Layer'],
+      ['Standalone', 'Layer', 'Portal'],
       { authored },
       async ({ target }) => {
-        const { Standalone, Layer, createElement, createRoot, flushSync, createApp, Vue } =
+        const { Standalone, Layer, Portal, createElement, createRoot, flushSync, createApp, Vue } =
           window.consumer;
         if (target === 'web-components') {
           customElements.define('trace-standalone', Standalone);
           customElements.define('trace-layer', Layer);
+          customElements.define('trace-portal', Portal);
         }
         const settle = () =>
           new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        async function mount(doc, Part) {
-          const host = doc.body.appendChild(doc.createElement('main'));
+        async function mount(doc, Part, parent = doc.body) {
+          const host = parent.appendChild(doc.createElement('main'));
           let dispose;
           if (target === 'react') {
             const app = createRoot(host);
@@ -730,7 +797,10 @@ test('焦点采样在当前文档按浮层仲裁，独立观察不参与栈', as
             dispose = () => host.remove();
           }
           await settle();
-          const node = host.querySelector('section');
+          const node =
+            Part === Portal
+              ? [...doc.querySelectorAll('button')].find((el) => el.textContent === 'portal')
+              : host.querySelector('section');
           return {
             node,
             read: () => Number(node.querySelector('span').textContent),
@@ -788,9 +858,23 @@ test('焦点采样在当前文档按浮层仲裁，独立观察不参与栈', as
           await replacement.remove();
           await outside(doc);
           stack.push([single.read()]);
+          const child = await mount(doc, Portal, single.node);
+          const button = child.node;
+          button.focus();
+          await settle();
+          if (doc.activeElement !== button || single.node.contains(button))
+            throw new Error('portal focus did not move');
+          const portal = [single.read()];
+          await child.remove();
+          doc.body.append(child.node);
+          button.focus();
+          await settle();
+          if (doc.activeElement !== button) throw new Error('retired portal did not take focus');
+          portal.push(single.read());
+          child.node.remove();
           await single.remove();
           await outside(doc);
-          return { proof, stack };
+          return { proof, stack, portal };
         }
         const local = await run(document);
         const frame = document.body.appendChild(document.createElement('iframe'));
@@ -801,6 +885,7 @@ test('焦点采样在当前文档按浮层仲裁，独立观察不参与栈', as
     );
     for (const where of ['local', 'foreign'])
       await t.test(`${target} ${where}`, () => {
+        assert.deepEqual(steps[where].portal, [7, 8]);
         assert.deepEqual(steps[where].proof, [0, 1]);
         assert.deepEqual(steps[where].stack, [[0, 1, 2], [0, 3], [1, 4], [1, 1, 5], [2, 6], [7]]);
       });
