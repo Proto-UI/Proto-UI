@@ -208,7 +208,8 @@ jobs:
   pr-typecheck:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Budget for focused compiler test long tail: slow runners spend ~9m before it (10m09s total on a fast run, 15m cancelled on slow runs).
+    timeout-minutes: 25
     permissions:
       contents: read
       pull-requests: read
