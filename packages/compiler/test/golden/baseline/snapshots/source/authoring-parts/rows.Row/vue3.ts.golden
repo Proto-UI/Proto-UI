@@ -1,8 +1,8 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
+import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef, watch } from "vue";
 interface RowsParts {
     readonly root: {};
     readonly row: {
@@ -11,7 +11,7 @@ interface RowsParts {
         readonly noticed: () => number;
     };
 }
-const RowsDomain: InjectionKey<PartDomain<RowsParts> | undefined> = Symbol("RowsDomain");
+const RowsDomain: InjectionKey<PartScope<RowsParts> | undefined> = Symbol("RowsDomain");
 export interface RowProjection {
     readonly noticed: number;
     readonly label: string;
@@ -91,6 +91,7 @@ const Row = defineComponent({
                 return;
             });
         }
+        provide(RowsDomain, $part_fam_0);
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $part_fam_0.attach(_root, $signal, { label: () => {
                     const $inputs = $owner.read();

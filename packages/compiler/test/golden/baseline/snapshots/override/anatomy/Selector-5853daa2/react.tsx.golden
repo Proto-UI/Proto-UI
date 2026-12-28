@@ -1,4 +1,4 @@
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { createContext, createElement, useContext, useInsertionEffect, useLayoutEffect, useState } from "react";
@@ -10,8 +10,8 @@ interface SameParts_2 {
     readonly root: {};
     readonly member: {};
 }
-const SameDomain = createContext<PartDomain<SameParts> | undefined>(undefined);
-const SameDomain_2 = createContext<PartDomain<SameParts_2> | undefined>(undefined);
+const SameDomain = createContext<PartScope<SameParts> | undefined>(undefined);
+const SameDomain_2 = createContext<PartScope<SameParts_2> | undefined>(undefined);
 export interface SelectorProps {
     readonly className?: string;
 }
@@ -26,11 +26,13 @@ function Selector(props: SelectorProps) {
     const $inj_part_fam_1 = useContext(SameDomain_2);
     useLayoutEffect(() => $part_fam_1.bind($inj_part_fam_1), [$inj_part_fam_1]);
     usePublishedInputs(undefined);
-    return createElement(SameDomain.Provider, {
-        value: $part_fam_0.domain
+    return createElement(SameDomain_2.Provider, {
+        value: $part_fam_1
+    }, createElement(SameDomain.Provider, {
+        value: $part_fam_0
     }, createElement("div", {
         ref: $bindView,
         className: props.className
-    }));
+    })));
 }
 export { Selector };

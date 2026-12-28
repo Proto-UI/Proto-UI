@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
@@ -145,7 +145,7 @@ const List = Vue.extend({
                 }, [...$vm_2.$slots.default ?? []]),
                 provide() {
                     return {
-                        [RowsDomain]: $part_fam_0.domain
+                        [RowsDomain]: $part_fam_0
                     };
                 },
                 handle: Object.freeze({
@@ -229,6 +229,7 @@ const readRowOwner = (vm: object) => (vm as {
     [RowKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: RowHandle;
+        readonly provide: () => Record<PropertyKey, unknown>;
         readonly created: () => void;
         readonly mounted: () => void;
         readonly activated: () => void;
@@ -237,7 +238,7 @@ const readRowOwner = (vm: object) => (vm as {
     };
 })[RowKey];
 const Row = (Vue as VueConstructor<Vue & {
-    readonly $inj_part_fam_0?: PartDomain<RowsParts>;
+    readonly $inj_part_fam_0?: PartScope<RowsParts>;
 }>).extend({
     name: "Row",
     props: {
@@ -333,6 +334,11 @@ const Row = (Vue as VueConstructor<Vue & {
                         }))
                     }, [$renderInputs_3.label]);
                 },
+                provide() {
+                    return {
+                        [RowsDomain]: $part_fam_0_2
+                    };
+                },
                 handle: Object.freeze({
                     get noticed(): number {
                         $owner_3.read();
@@ -390,6 +396,9 @@ const Row = (Vue as VueConstructor<Vue & {
         handle(): RowHandle {
             return readRowOwner(this).handle;
         }
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readRowOwner(this).provide();
     },
     created() {
         readRowOwner(this).created();

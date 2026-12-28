@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool } from "@proto.ui/compiler/support/values";
@@ -8,7 +8,7 @@ interface Focus_evaluationParts {
         readonly focusSelf: (options?: FocusRequestOptions) => void;
     };
 }
-const Focus_evaluationDomain = createElementContext<PartDomain<Focus_evaluationParts>>("Focus_evaluationDomain");
+const Focus_evaluationDomain = createElementContext<PartScope<Focus_evaluationParts>>("Focus_evaluationDomain");
 type Data2 = {};
 type Data1 = Lease<Focus_evaluationParts["root"]>;
 function focusValue(value_0: Data1, value_1: Data2): Data1 {
@@ -74,7 +74,7 @@ class Probe extends HTMLElement {
             return $run();
         }
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $focusTarget.attach(_root_2, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), undefined);
@@ -117,7 +117,7 @@ class Probe extends HTMLElement {
     focusSelf(...args: Parameters<ProbeHandle["focusSelf"]>) {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
     }
-    #anatomyProvide0: (() => PartDomain<Focus_evaluationParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<Focus_evaluationParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

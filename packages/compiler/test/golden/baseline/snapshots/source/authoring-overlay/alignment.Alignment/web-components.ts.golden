@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, bindContentSlot, bindViewEpoch, createChild, createElementContext, keyFacts, requestContext } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface, WebTargetAlignment, bridgePortal } from "@proto.ui/compiler/support/overlay";
 import { ownMember, readBool, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
@@ -12,7 +12,7 @@ interface Floating_geometryParts {
     readonly scroll: {};
     readonly row: {};
 }
-const Floating_geometryDomain = createElementContext<PartDomain<Floating_geometryParts>>("Floating_geometryDomain");
+const Floating_geometryDomain = createElementContext<PartScope<Floating_geometryParts>>("Floating_geometryDomain");
 type Data2 = {
     readonly status: "applied";
 } | {
@@ -109,7 +109,7 @@ class Group extends HTMLElement {
         const $part_fam_0 = new PartParticipant<Floating_geometryParts, "root">("root", true);
         const $owner_2 = new LiveInputs(() => undefined);
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         const $bindView = bindViewEpoch((_root_9, $signal_2) => {
             $part_fam_0.attach(_root_9, $signal_2, {});
@@ -138,7 +138,7 @@ class Group extends HTMLElement {
             }
         };
     }
-    #anatomyProvide0: (() => PartDomain<Floating_geometryParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<Floating_geometryParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
@@ -184,12 +184,23 @@ type ReferenceView = {
     readonly retire: () => void;
 };
 class Reference extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, Floating_geometryDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: ReferenceView | undefined;
     #open(): ReferenceView {
         const $part_fam_0_2 = new PartParticipant<Floating_geometryParts, "reference">("reference", false);
         const $owner_3 = new LiveInputs(() => undefined);
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0_2!;
+        };
         const $bindView_2 = bindViewEpoch((_root_10, $signal_3) => {
             $part_fam_0_2.attach(_root_10, $signal_3, {});
         });
@@ -232,6 +243,7 @@ class Reference extends HTMLElement {
         };
     }
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Floating_geometryParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
@@ -284,6 +296,14 @@ type FrameView = {
     readonly publishView: () => void;
 };
 class Frame extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, Floating_geometryDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: FrameView | undefined;
@@ -360,6 +380,9 @@ class Frame extends HTMLElement {
                 });
             });
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0_3!;
+        };
         const $bindView_3 = bindViewEpoch((_root_11, $signal_4) => {
             $geometry.attach(_root_11, $signal_4, undefined);
             bridgePortal(_root_11, $host_4, $signal_4);
@@ -447,6 +470,7 @@ class Frame extends HTMLElement {
         };
     }
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Floating_geometryParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
@@ -505,12 +529,23 @@ type SurfaceView = {
     readonly retire: () => void;
 };
 class Surface extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, Floating_geometryDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: SurfaceView | undefined;
     #open(): SurfaceView {
         const $part_fam_0_4 = new PartParticipant<Floating_geometryParts, "surface">("surface", false);
         const $owner_5 = new LiveInputs(() => undefined);
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0_4!;
+        };
         const $bindView_4 = bindViewEpoch((_root_12, $signal_5) => {
             $part_fam_0_4.attach(_root_12, $signal_5, {});
         });
@@ -552,6 +587,7 @@ class Surface extends HTMLElement {
         };
     }
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Floating_geometryParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
@@ -603,12 +639,23 @@ type ScrollView = {
     readonly retire: () => void;
 };
 class Scroll extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, Floating_geometryDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: ScrollView | undefined;
     #open(): ScrollView {
         const $part_fam_0_5 = new PartParticipant<Floating_geometryParts, "scroll">("scroll", false);
         const $owner_6 = new LiveInputs(() => undefined);
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0_5!;
+        };
         const $bindView_5 = bindViewEpoch((_root_13, $signal_6) => {
             $part_fam_0_5.attach(_root_13, $signal_6, {});
         });
@@ -650,6 +697,7 @@ class Scroll extends HTMLElement {
         };
     }
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Floating_geometryParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
@@ -701,12 +749,23 @@ type RowView = {
     readonly retire: () => void;
 };
 class Row extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, Floating_geometryDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: RowView | undefined;
     #open(): RowView {
         const $part_fam_0_6 = new PartParticipant<Floating_geometryParts, "row">("row", false);
         const $owner_7 = new LiveInputs(() => undefined);
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0_6!;
+        };
         const $bindView_6 = bindViewEpoch((_root_14, $signal_7) => {
             $part_fam_0_6.attach(_root_14, $signal_7, {});
         });
@@ -748,6 +807,7 @@ class Row extends HTMLElement {
         };
     }
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Floating_geometryParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

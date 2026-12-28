@@ -517,13 +517,7 @@ export function assembleComponentModule(
   }
   if (host.anatomy) {
     for (const claim of claims) {
-      if (claim.role === 'root') {
-        wrappedView = host.anatomy.provide(
-          claim.family.channel,
-          member(id(claim.partName), 'domain'),
-          wrappedView
-        );
-      }
+      wrappedView = host.anatomy.provide(claim.family.channel, id(claim.partName), wrappedView);
     }
   }
   // The material revision already reads its sources and every guard in the render,

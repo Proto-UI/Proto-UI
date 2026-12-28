@@ -2,9 +2,9 @@
 // Source: packages/prototypes/shadcn/src/collapsible/trigger.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { ownMember, prevProp, readBool, readCallback, readEnum, readFallbackEnum, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
@@ -26,7 +26,7 @@ interface Base_collapsibleParts {
 }
 const COLLAPSIBLE_CONTEXT = createElementContext<Data0>("base-collapsible");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
-const Base_collapsibleDomain = createElementContext<PartDomain<Base_collapsibleParts>>("Base_collapsibleDomain");
+const Base_collapsibleDomain = createElementContext<PartScope<Base_collapsibleParts>>("Base_collapsibleDomain");
 type ShadcnCollapsibleTriggerStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type ShadcnCollapsibleTriggerVariant = ("default" | "ghost" | "outline" | "plain");
 type ShadcnCollapsibleTriggerSize = ("default" | "sm" | "icon");
@@ -118,6 +118,11 @@ type ShadcnCollapsibleTriggerView = {
 class ShadcnCollapsibleTrigger extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_collapsibleDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["disabled", "styleProfile", "variant", "size", "puiTriggerParent", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -506,6 +511,9 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         this.#sync = () => {
             $renderInputs = $owner.read();
             $sync();
@@ -743,6 +751,7 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
     readonly #ctx0 = new ContextSlot<ContextOption<Data0>>(absentContext);
     readonly #ctx1 = new ContextSlot<ContextOption<string>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_collapsibleParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

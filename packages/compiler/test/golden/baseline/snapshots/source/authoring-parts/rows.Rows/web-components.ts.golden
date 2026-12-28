@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createChild, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 interface RowsParts {
@@ -10,7 +10,7 @@ interface RowsParts {
         readonly noticed: () => number;
     };
 }
-const RowsDomain = createElementContext<PartDomain<RowsParts>>("RowsDomain");
+const RowsDomain = createElementContext<PartScope<RowsParts>>("RowsDomain");
 interface RowEvents {
     readonly relabel: globalThis.CustomEvent<string>;
 }
@@ -183,7 +183,7 @@ class List extends HTMLElement {
             });
         }
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         const $bindView = bindViewEpoch((_root_5, $signal_2) => {
             $part_fam_0.attach(_root_5, $signal_2, {}, $d => [$d.subscribe("row", $p => observeNativeAction(sub_row($p)))]);
@@ -266,7 +266,7 @@ class List extends HTMLElement {
     pick(...args: Parameters<ListHandle["pick"]>) {
         return (this.#view ?? this.#open()).handle.pick(...args);
     }
-    #anatomyProvide0: (() => PartDomain<RowsParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<RowsParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
@@ -327,6 +327,11 @@ type RowView = {
 class Row extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, RowsDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["label", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -429,6 +434,9 @@ class Row extends HTMLElement {
                 return;
             });
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0_2!;
+        };
         const $bindView_2 = bindViewEpoch((_root_6, $signal_3) => {
             $part_fam_0_2.attach(_root_6, $signal_3, { label: () => {
                     const $inputs_3 = $owner_3.read();
@@ -534,6 +542,7 @@ class Row extends HTMLElement {
         return (this.#view ?? this.#open()).handle.locate(...args);
     }
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<RowsParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

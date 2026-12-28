@@ -2,7 +2,7 @@
 // Source: packages/prototypes/shadcn/src/meter/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { checkConstrainedNumber, omittedInput, presentInput, prevProp, readCallback, readFallbackEnum, readFallbackFinite, readFallbackText, readNumber, retainInputs } from "@proto.ui/compiler/support/values";
@@ -15,7 +15,7 @@ interface Base_meterParts {
 }
 const METER_CONTEXT = createElementContext<Data1>("base-meter");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
-const Base_meterDomain = createElementContext<PartDomain<Base_meterParts>>("Base_meterDomain");
+const Base_meterDomain = createElementContext<PartScope<Base_meterParts>>("Base_meterDomain");
 type ShadcnMeterRootStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type Data0 = {
     readonly kind: "omitted";
@@ -464,7 +464,7 @@ class ShadcnMeterRoot extends HTMLElement {
             return Object.freeze({ value: value, percentage: percentage, indeterminate: indeterminate, status: status, valueText: valueText($inputs.valueText, value) });
         };
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         this.#sync = () => {
             $renderInputs = $owner.read();
@@ -571,7 +571,7 @@ class ShadcnMeterRoot extends HTMLElement {
             this.#open();
         return this.#provide0!();
     });
-    #anatomyProvide0: (() => PartDomain<Base_meterParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_meterParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

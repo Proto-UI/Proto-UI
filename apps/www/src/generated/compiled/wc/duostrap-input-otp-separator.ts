@@ -2,15 +2,15 @@
 // Source: packages/prototypes/duostrap/src/input-otp/separator.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
 interface Base_input_otpParts {
     readonly root: {};
     readonly input: {};
     readonly slot: {};
     readonly separator: {};
 }
-const Base_input_otpDomain = createElementContext<PartDomain<Base_input_otpParts>>("Base_input_otpDomain");
+const Base_input_otpDomain = createElementContext<PartScope<Base_input_otpParts>>("Base_input_otpDomain");
 type DuostrapInputOtpSeparatorView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -20,6 +20,14 @@ type DuostrapInputOtpSeparatorView = {
     readonly retire: () => void;
 };
 class DuostrapInputOtpSeparator extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, Base_input_otpDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
@@ -31,6 +39,9 @@ class DuostrapInputOtpSeparator extends HTMLElement {
     #open(): DuostrapInputOtpSeparatorView {
         const $part_fam_0 = new PartParticipant<Base_input_otpParts, "separator">("separator", false);
         const $owner = new LiveInputs(() => undefined);
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
         });
@@ -63,6 +74,7 @@ class DuostrapInputOtpSeparator extends HTMLElement {
         };
     }
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_input_otpParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

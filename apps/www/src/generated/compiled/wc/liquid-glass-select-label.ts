@@ -2,8 +2,8 @@
 // Source: packages/prototypes/liquid-glass/src/select/label.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readText } from "@proto.ui/compiler/support/values";
@@ -24,8 +24,8 @@ interface Base_select_group_scopeParts {
     readonly root: {};
     readonly label: {};
 }
-const Base_selectDomain = createElementContext<PartDomain<Base_selectParts>>("Base_selectDomain");
-const Base_select_group_scopeDomain = createElementContext<PartDomain<Base_select_group_scopeParts>>("Base_select_group_scopeDomain");
+const Base_selectDomain = createElementContext<PartScope<Base_selectParts>>("Base_selectDomain");
+const Base_select_group_scopeDomain = createElementContext<PartScope<Base_select_group_scopeParts>>("Base_select_group_scopeDomain");
 type LiquidGlassSelectLabelView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -37,6 +37,16 @@ type LiquidGlassSelectLabelView = {
 class LiquidGlassSelectLabel extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_selectDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+        new ElementProvider(this, Base_select_group_scopeDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide1!();
+        });
         upgradeProperties(this, ["preferenceSource"]);
     }
     #invalidate: (() => void) | undefined;
@@ -113,6 +123,12 @@ class LiquidGlassSelectLabel extends HTMLElement {
             $prevDeps_2 = $nextDeps_2;
             $syncEffect_2();
         };
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
+        this.#anatomyProvide1 = () => {
+            return $part_fam_1!;
+        };
         this.#sync = () => {
             $sync();
             $sync_2();
@@ -177,6 +193,8 @@ class LiquidGlassSelectLabel extends HTMLElement {
     }
     #anatomyOff0: (() => void) | undefined;
     #anatomyOff1: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_selectParts>) | undefined;
+    #anatomyProvide1: (() => PartScope<Base_select_group_scopeParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

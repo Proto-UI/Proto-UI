@@ -1,5 +1,5 @@
 import { type ActionDispatch, dispatchAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useInputPublication } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
@@ -14,7 +14,7 @@ interface RowsParts {
         readonly noticed: () => number;
     };
 }
-const RowsDomain = createContext<PartDomain<RowsParts> | undefined>(undefined);
+const RowsDomain = createContext<PartScope<RowsParts> | undefined>(undefined);
 export interface RowProps {
     readonly label?: string;
     readonly className?: string;
@@ -121,7 +121,9 @@ const Row = forwardRef<RowHandle, RowProps>((props, ref) => {
         },
         disable: disable,
         locate: locate
-    }), [$owner], createElement("span", {
+    }), [$owner], createElement(RowsDomain.Provider, {
+        value: $part_fam_0
+    }, createElement("span", {
         ref: $bindView,
         className: props.className,
         style: readCallback(props.styleProjection, "Row.styleProjection")?.(Object.freeze({
@@ -130,6 +132,6 @@ const Row = forwardRef<RowHandle, RowProps>((props, ref) => {
             disabled: disabled,
             index: index
         }))
-    }, label));
+    }, label)));
 });
 export { Row };

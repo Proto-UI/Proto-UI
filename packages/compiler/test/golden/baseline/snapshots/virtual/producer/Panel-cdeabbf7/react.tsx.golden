@@ -1,4 +1,4 @@
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { createContext, createElement, useInsertionEffect, useState } from "react";
@@ -6,7 +6,7 @@ interface FParts {
     readonly root: {};
     readonly member: {};
 }
-const FDomain = createContext<PartDomain<FParts> | undefined>(undefined);
+const FDomain = createContext<PartScope<FParts> | undefined>(undefined);
 export interface PanelProps {
     readonly className?: string;
 }
@@ -29,7 +29,7 @@ function Panel(props: PanelProps) {
     usePublishedInputs(undefined);
     const [a] = useState<number>(() => 1);
     return createElement(FDomain.Provider, {
-        value: $part_fam_0.domain
+        value: $part_fam_0
     }, createElement("i", {
         ref: $bindView,
         className: props.className

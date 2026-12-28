@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, bindContentSlot, bindViewEpoch, createChild, createElementContext, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
@@ -18,7 +18,7 @@ interface SelectorParts {
     readonly indicator: {};
 }
 const selection = createElementContext<string>("current choice");
-const SelectorDomain = createElementContext<PartDomain<SelectorParts>>("SelectorDomain");
+const SelectorDomain = createElementContext<PartScope<SelectorParts>>("SelectorDomain");
 interface ChoiceEvents {
     readonly pending: globalThis.CustomEvent<null>;
 }
@@ -281,7 +281,7 @@ class Group extends HTMLElement {
         }
         this.#provide0 = () => active;
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         const $bindView = bindViewEpoch((_root_6, $signal_2) => {
             $part_fam_0.attach(_root_6, $signal_2, { reconcile: () => observeNativeAction(reconcile()), navigate: (a0: string) => observeNativeAction(navigate(a0)) }, $d => [$d.subscribe("choice", $p => observeNativeAction(sub_choice($p)))]);
@@ -372,7 +372,7 @@ class Group extends HTMLElement {
             this.#open();
         return this.#provide0!();
     });
-    #anatomyProvide0: (() => PartDomain<SelectorParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<SelectorParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
@@ -436,6 +436,11 @@ type ChoiceView = {
 class Choice extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, SelectorDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["label", "disabled", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -610,6 +615,9 @@ class Choice extends HTMLElement {
                 return;
             });
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0_2!;
+        };
         const $bindView_2 = bindViewEpoch((_root_7, $signal_3) => {
             $focusTarget.attach(_root_7, $signal_3, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
                 const $inputs_3 = $owner_3.read();
@@ -740,6 +748,7 @@ class Choice extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<string>(missingProvider("current choice", "Choice.current choice"));
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<SelectorParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
@@ -809,6 +818,14 @@ type IndicatorView = {
     readonly retire: () => void;
 };
 class Indicator extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, SelectorDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #invalidate: (() => void) | undefined;
     #root: HTMLElement | undefined;
     #epoch = 0;
@@ -821,6 +838,9 @@ class Indicator extends HTMLElement {
         const $owner_4 = new LiveInputs(() => ({
             context_current_choice_2: context_current_choice_2
         }));
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0_3!;
+        };
         const $bindView_3 = bindViewEpoch((_root_8, $signal_4) => {
             $part_fam_0_3.attach(_root_8, $signal_4, {});
         });
@@ -866,6 +886,7 @@ class Indicator extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<string>(missingProvider("current choice", "Indicator.current choice"));
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<SelectorParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

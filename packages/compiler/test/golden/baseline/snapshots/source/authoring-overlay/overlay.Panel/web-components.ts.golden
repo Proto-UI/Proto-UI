@@ -1,7 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, bindContentSlot, bindViewEpoch, createChild, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, bindContentSlot, bindViewEpoch, createChild, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface, bridgePortal } from "@proto.ui/compiler/support/overlay";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
@@ -17,7 +17,7 @@ interface Floating_partsParts {
 const Open = createElementContext<boolean>("open");
 const Caption = createElementContext<string>("caption");
 export { Caption };
-const Floating_partsDomain = createElementContext<PartDomain<Floating_partsParts>>("Floating_partsDomain");
+const Floating_partsDomain = createElementContext<PartScope<Floating_partsParts>>("Floating_partsDomain");
 interface PanelEvents {
     readonly positioned: globalThis.CustomEvent<Data2>;
 }
@@ -67,6 +67,11 @@ type PanelView = {
 class Panel extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Floating_partsDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["destination", "exitMs"]);
     }
     #invalidate: (() => void) | undefined;
@@ -150,6 +155,9 @@ class Panel extends HTMLElement {
                 });
             });
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         const $bindView = bindViewEpoch((_root_3, $signal) => {
             $geometry.attach(_root_3, $signal, undefined);
             bridgePortal(_root_3, $host, $signal);
@@ -283,6 +291,7 @@ class Panel extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<boolean>(missingProvider("open", "Panel.open"));
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Floating_partsParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

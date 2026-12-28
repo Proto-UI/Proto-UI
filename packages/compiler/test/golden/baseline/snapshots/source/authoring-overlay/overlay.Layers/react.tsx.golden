@@ -1,5 +1,5 @@
 import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
 import { createNativeContext, createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
@@ -23,7 +23,7 @@ const Open = createNativeContext<boolean, typeof OpenId>(OpenId, "open", $contex
 const CaptionId = Symbol();
 const Caption = createTextContext(CaptionId, "caption");
 export { Caption as Caption };
-const Floating_partsDomain = createContext<PartDomain<Floating_partsParts> | undefined>(undefined);
+const Floating_partsDomain = createContext<PartScope<Floating_partsParts> | undefined>(undefined);
 export interface LayersProps {
     readonly className?: string;
 }
@@ -107,11 +107,13 @@ function Trigger(props_2: TriggerProps) {
             });
         });
     }
-    return createElement("button", {
+    return createElement(Floating_partsDomain.Provider, {
+        value: $part_fam_0
+    }, createElement("button", {
         ref: $bindView,
         type: "button",
         className: props_2.className
-    }, label);
+    }, label));
 }
 export { Trigger };
 export interface GroupProjection {
@@ -160,7 +162,7 @@ const Group = forwardRef<GroupHandle, GroupProps>((props_3, ref) => {
         open: open,
         close: close
     }), [$owner_3], createElement(Floating_partsDomain.Provider, {
-        value: $part_fam_0_2.domain
+        value: $part_fam_0_2
     }, createElement(Open.Provider, {
         value: contextValue_2
     }, createElement(Caption.Provider, {
@@ -281,7 +283,9 @@ function Panel(props_5: PanelProps) {
             });
         });
     }
-    return createElement(Fragment, null, createElement("span", {
+    return createElement(Floating_partsDomain.Provider, {
+        value: $part_fam_0_3
+    }, createElement(Fragment, null, createElement("span", {
         ref: $setPortalOwner,
         style: {
             display: "contents"
@@ -289,7 +293,7 @@ function Panel(props_5: PanelProps) {
     }), $portalOwner ? createPortal(createElement("section", {
         ref: $bindView_3,
         className: ["layer", props_5.className].filter(Boolean).join(" ")
-    }, ...(context_openValue || $presence.keepsContent(context_openValue) ? [createElement(Label, { key: "caption" }), props_5.children] : [])), $overlay.target($portalOwner)) : null);
+    }, ...(context_openValue || $presence.keepsContent(context_openValue) ? [createElement(Label, { key: "caption" }), props_5.children] : [])), $overlay.target($portalOwner)) : null));
 }
 export { Panel };
 function Dialog(props_6: DialogProps) {
@@ -371,7 +375,9 @@ function Dialog(props_6: DialogProps) {
             });
         });
     }
-    return createElement(Fragment, null, createElement("span", {
+    return createElement(Floating_partsDomain.Provider, {
+        value: $part_fam_0_4
+    }, createElement(Fragment, null, createElement("span", {
         ref: $setPortalOwner_2,
         style: {
             display: "contents"
@@ -379,7 +385,7 @@ function Dialog(props_6: DialogProps) {
     }), $portalOwner_2 ? createPortal(createElement("section", {
         ref: $bindView_4,
         className: ["layer", props_6.className].filter(Boolean).join(" ")
-    }, ...(context_open_2Value || $presence_2.keepsContent(context_open_2Value) ? [createElement(Label, { key: "caption" }), props_6.children] : [])), $overlay_2.target($portalOwner_2)) : null);
+    }, ...(context_open_2Value || $presence_2.keepsContent(context_open_2Value) ? [createElement(Label, { key: "caption" }), props_6.children] : [])), $overlay_2.target($portalOwner_2)) : null));
 }
 export { Dialog };
 function matches(item_2: string, query_2: string): boolean {

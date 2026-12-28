@@ -2,9 +2,9 @@
 // Source: packages/prototypes/base/src/meter/label.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { checkConstrainedNumber, readCallback } from "@proto.ui/compiler/support/values";
 interface Base_meterParts {
     readonly root: {};
@@ -14,7 +14,7 @@ interface Base_meterParts {
     readonly value: {};
 }
 const METER_CONTEXT = createElementContext<Data0>("base-meter");
-const Base_meterDomain = createElementContext<PartDomain<Base_meterParts>>("Base_meterDomain");
+const Base_meterDomain = createElementContext<PartScope<Base_meterParts>>("Base_meterDomain");
 type Data0 = {
     readonly indeterminate: boolean;
     readonly percentage: number;
@@ -49,6 +49,11 @@ type BaseMeterLabelView = {
 class BaseMeterLabel extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_meterDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -155,6 +160,9 @@ class BaseMeterLabel extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {}, $d => [$partRelations.join("fam:0", $d)]);
@@ -251,6 +259,7 @@ class BaseMeterLabel extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-meter", "BaseMeterLabel.base-meter"));
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_meterParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

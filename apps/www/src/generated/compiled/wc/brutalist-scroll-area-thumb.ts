@@ -2,8 +2,8 @@
 // Source: packages/prototypes/brutalist/src/scroll-area/thumb.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { readText } from "@proto.ui/compiler/support/values";
 interface Base_scroll_areaParts {
@@ -14,7 +14,7 @@ interface Base_scroll_areaParts {
     };
     readonly thumb: {};
 }
-const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaParts>>("Base_scroll_areaDomain");
+const Base_scroll_areaDomain = createElementContext<PartScope<Base_scroll_areaParts>>("Base_scroll_areaDomain");
 type BrutalistScrollAreaThumbView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -26,6 +26,11 @@ type BrutalistScrollAreaThumbView = {
 class BrutalistScrollAreaThumb extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_scroll_areaDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["preferenceSource"]);
     }
     #invalidate: (() => void) | undefined;
@@ -89,6 +94,9 @@ class BrutalistScrollAreaThumb extends HTMLElement {
                 return deferAction($owner, $run);
             return $run();
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $preferences.attach(_root_2, $signal, $preferenceValues => {
@@ -136,6 +144,7 @@ class BrutalistScrollAreaThumb extends HTMLElement {
         };
     }
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_scroll_areaParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

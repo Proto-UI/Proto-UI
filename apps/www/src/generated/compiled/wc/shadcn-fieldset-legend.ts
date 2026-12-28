@@ -2,9 +2,9 @@
 // Source: packages/prototypes/shadcn/src/fieldset/legend.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { prevProp, readCallback, readEnum, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_fieldsetParts {
     readonly root: {};
@@ -13,7 +13,7 @@ interface Base_fieldsetParts {
 }
 const FIELDSET_CONTEXT = createElementContext<Data0>("base-fieldset");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
-const Base_fieldsetDomain = createElementContext<PartDomain<Base_fieldsetParts>>("Base_fieldsetDomain");
+const Base_fieldsetDomain = createElementContext<PartScope<Base_fieldsetParts>>("Base_fieldsetDomain");
 type ShadcnFieldsetLegendStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type ShadcnFieldsetLegendVariant = ("legend" | "label");
 type Data0 = {
@@ -66,6 +66,11 @@ type ShadcnFieldsetLegendView = {
 class ShadcnFieldsetLegend extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_fieldsetDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["styleProfile", "variant", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -199,6 +204,9 @@ class ShadcnFieldsetLegend extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         this.#sync = () => {
             $renderInputs = $owner.read();
             $sync();
@@ -278,6 +286,7 @@ class ShadcnFieldsetLegend extends HTMLElement {
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-fieldset", "ShadcnFieldsetLegend.base-fieldset"));
     readonly #ctx1 = new ContextSlot<ContextOption<string>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_fieldsetParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

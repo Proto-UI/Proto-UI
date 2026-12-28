@@ -2,9 +2,9 @@
 // Source: packages/prototypes/shadcn/src/select/viewport.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readEnum } from "@proto.ui/compiler/support/values";
 interface Base_selectParts {
     readonly root: {};
@@ -21,7 +21,7 @@ interface Base_selectParts {
 }
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const SELECT_VISUAL_04 = createElementContext<Data3>("shadcn-select-visual-04");
-const Base_selectDomain = createElementContext<PartDomain<Base_selectParts>>("Base_selectDomain");
+const Base_selectDomain = createElementContext<PartScope<Base_selectParts>>("Base_selectDomain");
 type ShadcnSelectViewportStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type Data2 = {
     readonly kind: "none";
@@ -59,6 +59,11 @@ type ShadcnSelectViewportView = {
 class ShadcnSelectViewport extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_selectDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["styleProfile"]);
     }
     #invalidate: (() => void) | undefined;
@@ -102,6 +107,9 @@ class ShadcnSelectViewport extends HTMLElement {
             context_shadcn_select_visual_04: context_shadcn_select_visual_04
         }));
         $owner.read();
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
         });
@@ -149,6 +157,7 @@ class ShadcnSelectViewport extends HTMLElement {
     readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
     readonly #ctx1 = new ContextSlot<Data3>(missingProvider("shadcn-select-visual-04", "ShadcnSelectViewport.shadcn-select-visual-04"));
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_selectParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

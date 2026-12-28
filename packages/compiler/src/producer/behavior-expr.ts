@@ -299,6 +299,7 @@ function lowerAnatomyOrderCall(
   const { host, comp, bound } = env;
   if (
     method !== 'partsOf' &&
+    method !== 'descendantsOf' &&
     method !== 'indexOfSelf' &&
     method !== 'idOfSelf' &&
     method !== 'tableCell'
@@ -309,7 +310,10 @@ function lowerAnatomyOrderCall(
       `Unsupported anatomy order method ${method}.`
     );
   }
-  checkArguments(expr, method === 'tableCell' ? 3 : method === 'partsOf' ? 2 : 1);
+  checkArguments(
+    expr,
+    method === 'tableCell' || method === 'descendantsOf' ? 3 : method === 'partsOf' ? 2 : 1
+  );
   const fam = host.familyOf(host.valueAt(comp, expr.arguments[0]!, bound), expr.arguments[0]!);
   if (
     !comp.capabilities.some(
@@ -322,21 +326,33 @@ function lowerAnatomyOrderCall(
       `Component must claim ${fam.debugName} before accessing anatomy order.`
     );
   }
-  if (method === 'partsOf') {
+  if (method === 'partsOf' || method === 'descendantsOf') {
     const role = env.staticName(
-      expr.arguments[1],
+      expr.arguments[method === 'partsOf' ? 1 : 2],
       'producer/anatomy',
       expr,
       'Anatomy role must be known at compile time.'
     );
     if (!fam.roles.some((item) => item.name === role))
       rejectAnatomy(DIAGNOSTIC_CODES.anatomyRole, expr, `Unknown anatomy role ${role}.`);
+    const args = [env.text(fam.id), env.text(role)];
+    if (method === 'descendantsOf') {
+      const ancestor = lowerExpr(env, expr.arguments[1]!);
+      const type = lookupDataType(host.types, ancestor.type);
+      if (type?.kind !== 'part' || type.family !== fam.id)
+        rejectAnatomy(
+          DIAGNOSTIC_CODES.anatomyScope,
+          expr.arguments[1]!,
+          'Expected a part of the queried family.'
+        );
+      args.push(ancestor.expr);
+    }
     return capExpr(
       env,
       expr,
       'anatomy',
-      'partsOf',
-      [env.text(fam.id), env.text(role)],
+      method,
+      args,
       host.internPart('parts', fam.id, role, expr)
     );
   }

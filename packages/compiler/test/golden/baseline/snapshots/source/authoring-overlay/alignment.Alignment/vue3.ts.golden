@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface, WebTargetAlignment } from "@proto.ui/compiler/support/overlay";
 import { ownMember, readBool, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
@@ -13,7 +13,7 @@ interface Floating_geometryParts {
     readonly scroll: {};
     readonly row: {};
 }
-const Floating_geometryDomain: InjectionKey<PartDomain<Floating_geometryParts> | undefined> = Symbol("Floating_geometryDomain");
+const Floating_geometryDomain: InjectionKey<PartScope<Floating_geometryParts> | undefined> = Symbol("Floating_geometryDomain");
 type Data2 = {
     readonly status: "applied";
 } | {
@@ -61,7 +61,7 @@ const Group = defineComponent({
     setup(props, { slots: $slots_2 }) {
         const $part_fam_0 = new PartParticipant<Floating_geometryParts, "root">("root", true);
         const $owner_2 = new LiveInputs(() => undefined);
-        provide(Floating_geometryDomain, $part_fam_0.domain);
+        provide(Floating_geometryDomain, $part_fam_0);
         const $viewEpoch = bindViewEpoch((_root_2, $signal_2) => {
             $part_fam_0.attach(_root_2, $signal_2, {});
         });
@@ -93,6 +93,7 @@ const Reference = defineComponent({
         const $inj_part_fam_0 = inject(Floating_geometryDomain, undefined);
         $part_fam_0_2.bind($inj_part_fam_0);
         const $owner_3 = new LiveInputs(() => undefined);
+        provide(Floating_geometryDomain, $part_fam_0_2);
         const $viewEpoch_2 = bindViewEpoch((_root_3, $signal_3) => {
             $part_fam_0_2.attach(_root_3, $signal_3, {});
         });
@@ -199,6 +200,7 @@ const Frame = defineComponent({
                 });
             });
         }
+        provide(Floating_geometryDomain, $part_fam_0_3);
         let $needsNativeCommit = false;
         let $mountedRoot: HTMLElement | null = null;
         let $mountedOwner: HTMLElement | null = null;
@@ -313,6 +315,7 @@ const Surface = defineComponent({
         const $inj_part_fam_0_3 = inject(Floating_geometryDomain, undefined);
         $part_fam_0_4.bind($inj_part_fam_0_3);
         const $owner_5 = new LiveInputs(() => undefined);
+        provide(Floating_geometryDomain, $part_fam_0_4);
         const $viewEpoch_4 = bindViewEpoch((_root_5, $signal_5) => {
             $part_fam_0_4.attach(_root_5, $signal_5, {});
         });
@@ -344,6 +347,7 @@ const Scroll = defineComponent({
         const $inj_part_fam_0_4 = inject(Floating_geometryDomain, undefined);
         $part_fam_0_5.bind($inj_part_fam_0_4);
         const $owner_6 = new LiveInputs(() => undefined);
+        provide(Floating_geometryDomain, $part_fam_0_5);
         const $viewEpoch_5 = bindViewEpoch((_root_6, $signal_6) => {
             $part_fam_0_5.attach(_root_6, $signal_6, {});
         });
@@ -375,6 +379,7 @@ const Row = defineComponent({
         const $inj_part_fam_0_5 = inject(Floating_geometryDomain, undefined);
         $part_fam_0_6.bind($inj_part_fam_0_5);
         const $owner_7 = new LiveInputs(() => undefined);
+        provide(Floating_geometryDomain, $part_fam_0_6);
         const $viewEpoch_6 = bindViewEpoch((_root_7, $signal_7) => {
             $part_fam_0_6.attach(_root_7, $signal_7, {});
         });

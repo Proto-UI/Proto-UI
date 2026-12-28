@@ -2,7 +2,7 @@
 // Source: packages/prototypes/duostrap/src/select/group.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
 interface Base_selectParts {
     readonly root: {};
@@ -21,8 +21,8 @@ interface Base_select_group_scopeParts {
     readonly root: {};
     readonly label: {};
 }
-const Base_selectDomain = createElementContext<PartDomain<Base_selectParts>>("Base_selectDomain");
-const Base_select_group_scopeDomain = createElementContext<PartDomain<Base_select_group_scopeParts>>("Base_select_group_scopeDomain");
+const Base_selectDomain = createElementContext<PartScope<Base_selectParts>>("Base_selectDomain");
+const Base_select_group_scopeDomain = createElementContext<PartScope<Base_select_group_scopeParts>>("Base_select_group_scopeDomain");
 type DuostrapSelectGroupView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -34,10 +34,15 @@ type DuostrapSelectGroupView = {
 class DuostrapSelectGroup extends HTMLElement {
     constructor() {
         super();
-        new ElementProvider(this, Base_select_group_scopeDomain, () => {
+        new ElementProvider(this, Base_selectDomain, () => {
             if (!this.#view)
                 this.#open();
             return this.#anatomyProvide0!();
+        });
+        new ElementProvider(this, Base_select_group_scopeDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide1!();
         });
     }
     #sync: (() => void) | undefined;
@@ -66,7 +71,10 @@ class DuostrapSelectGroup extends HTMLElement {
             $syncEffect();
         };
         this.#anatomyProvide0 = () => {
-            return $part_fam_1.domain!;
+            return $part_fam_0!;
+        };
+        this.#anatomyProvide1 = () => {
+            return $part_fam_1!;
         };
         this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
@@ -103,7 +111,8 @@ class DuostrapSelectGroup extends HTMLElement {
         };
     }
     #anatomyOff0: (() => void) | undefined;
-    #anatomyProvide0: (() => PartDomain<Base_select_group_scopeParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_selectParts>) | undefined;
+    #anatomyProvide1: (() => PartScope<Base_select_group_scopeParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

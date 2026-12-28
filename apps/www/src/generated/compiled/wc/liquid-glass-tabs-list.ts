@@ -2,7 +2,7 @@
 // Source: packages/prototypes/liquid-glass/src/tabs/list.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, isDomEvent, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
@@ -51,8 +51,8 @@ interface Liquid_glass_barParts {
 const TABS_AUTHORING_CONTEXT = createElementContext<Data0>("base-tabs");
 const LIQUID_GLASS_TABS_LIST_VARIANT = createElementContext<Data4>("liquid-glass-tabs-list-variant");
 export { LIQUID_GLASS_TABS_LIST_VARIANT };
-const Base_tabsDomain = createElementContext<PartDomain<Base_tabsParts>>("Base_tabsDomain");
-const Liquid_glass_barDomain = createElementContext<PartDomain<Liquid_glass_barParts>>("Liquid_glass_barDomain");
+const Base_tabsDomain = createElementContext<PartScope<Base_tabsParts>>("Base_tabsDomain");
+const Liquid_glass_barDomain = createElementContext<PartScope<Liquid_glass_barParts>>("Liquid_glass_barDomain");
 type LiquidGlassTabsListAppearance = ("default" | "underline");
 type LiquidGlassTabsListVariant = ("default" | "line" | "bar");
 type LiquidGlassTabsListMaterial = ("auto" | "opaque");
@@ -120,10 +120,15 @@ type LiquidGlassTabsListView = {
 class LiquidGlassTabsList extends HTMLElement {
     constructor() {
         super();
-        new ElementProvider(this, Liquid_glass_barDomain, () => {
+        new ElementProvider(this, Base_tabsDomain, () => {
             if (!this.#view)
                 this.#open();
             return this.#anatomyProvide0!();
+        });
+        new ElementProvider(this, Liquid_glass_barDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide1!();
         });
         upgradeProperties(this, ["appearance", "variant", "material", "prominence", "orientation", "loop", "a11yLabel", "preferenceSource", "materialProvider", "styleProjection"]);
     }
@@ -527,7 +532,10 @@ class LiquidGlassTabsList extends HTMLElement {
             return Object.freeze({ variant: $inputs.variant, prominence: $inputs.prominence });
         };
         this.#anatomyProvide0 = () => {
-            return $part_fam_1.domain!;
+            return $part_fam_0!;
+        };
+        this.#anatomyProvide1 = () => {
+            return $part_fam_1!;
         };
         this.#sync = () => {
             $renderInputs = $owner.read();
@@ -758,7 +766,8 @@ class LiquidGlassTabsList extends HTMLElement {
         return this.#provide0!();
     });
     #anatomyOff0: (() => void) | undefined;
-    #anatomyProvide0: (() => PartDomain<Liquid_glass_barParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_tabsParts>) | undefined;
+    #anatomyProvide1: (() => PartScope<Liquid_glass_barParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

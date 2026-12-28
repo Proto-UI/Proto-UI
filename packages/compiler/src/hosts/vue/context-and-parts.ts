@@ -136,7 +136,7 @@ export function createAnatomyHost(state: VueHostState): VueAnatomyHost {
         const table = anatomyTables.get(channel);
         if (!table) throw new TypeError('Missing Vue anatomy table for channel.');
         const domain = id(
-          imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)
+          imports.add('@proto.ui/compiler/support/anatomy', 'PartScope', 'PartScope', true)
         );
         let name: string;
         do name = names.take(hint);

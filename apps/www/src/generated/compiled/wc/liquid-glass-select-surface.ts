@@ -2,9 +2,9 @@
 // Source: packages/prototypes/liquid-glass/src/select/surface.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { RootMotion } from "@proto.ui/compiler/support/root-motion";
@@ -25,7 +25,7 @@ interface Base_selectParts {
     readonly item: {};
 }
 const SELECT_AUTHORING_CONTEXT = createElementContext<Data0>("base-select-authoring");
-const Base_selectDomain = createElementContext<PartDomain<Base_selectParts>>("Base_selectDomain");
+const Base_selectDomain = createElementContext<PartScope<Base_selectParts>>("Base_selectDomain");
 type Data0 = {
     readonly disabled: boolean;
     readonly open: boolean;
@@ -44,6 +44,11 @@ type LiquidGlassSelectSurfaceView = {
 class LiquidGlassSelectSurface extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_selectDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["preferenceSource", "materialProvider"]);
     }
     #invalidate: (() => void) | undefined;
@@ -160,6 +165,9 @@ class LiquidGlassSelectSurface extends HTMLElement {
                 return deferAction($owner, $run);
             return $run();
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         this.#sync = () => {
             $sync();
             $sync_2();
@@ -239,6 +247,7 @@ class LiquidGlassSelectSurface extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-select-authoring", "LiquidGlassSelectSurface.base-select-authoring"));
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_selectParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

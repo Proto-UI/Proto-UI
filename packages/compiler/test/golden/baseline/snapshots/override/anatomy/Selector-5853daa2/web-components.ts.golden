@@ -1,5 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
 interface SameParts {
     readonly root: {};
@@ -9,8 +9,8 @@ interface SameParts_2 {
     readonly root: {};
     readonly member: {};
 }
-const SameDomain = createElementContext<PartDomain<SameParts>>("SameDomain");
-const SameDomain_2 = createElementContext<PartDomain<SameParts_2>>("SameDomain_2");
+const SameDomain = createElementContext<PartScope<SameParts>>("SameDomain");
+const SameDomain_2 = createElementContext<PartScope<SameParts_2>>("SameDomain_2");
 type SelectorView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -27,6 +27,11 @@ class Selector extends HTMLElement {
                 this.#open();
             return this.#anatomyProvide0!();
         });
+        new ElementProvider(this, SameDomain_2, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide1!();
+        });
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
@@ -41,7 +46,10 @@ class Selector extends HTMLElement {
         const $part_fam_1 = new PartParticipant<SameParts_2, "member">("member", false);
         const $owner = new LiveInputs(() => undefined);
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
+        };
+        this.#anatomyProvide1 = () => {
+            return $part_fam_1!;
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
@@ -75,7 +83,8 @@ class Selector extends HTMLElement {
         };
     }
     #anatomyOff0: (() => void) | undefined;
-    #anatomyProvide0: (() => PartDomain<SameParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<SameParts>) | undefined;
+    #anatomyProvide1: (() => PartScope<SameParts_2>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

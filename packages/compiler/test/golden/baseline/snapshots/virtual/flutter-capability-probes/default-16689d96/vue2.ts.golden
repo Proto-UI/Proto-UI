@@ -31,7 +31,7 @@ const Sample = Vue.extend({
                 render: (h: CreateElement): VNode => h("div", {}, ["ok"]),
                 provide() {
                     return {
-                        [Wave9_probe_familyDomain]: $part_fam_0.domain
+                        [Wave9_probe_familyDomain]: $part_fam_0
                     };
                 },
                 mounted() {

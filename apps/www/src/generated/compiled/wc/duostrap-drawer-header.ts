@@ -2,8 +2,8 @@
 // Source: packages/prototypes/duostrap/src/drawer/header.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
 interface Base_drawerParts {
     readonly root: {
         readonly requestFromCommand: (a0: boolean, a1: string, a2: string) => void;
@@ -18,7 +18,7 @@ interface Base_drawerParts {
     readonly close: {};
     readonly handle: {};
 }
-const Base_drawerDomain = createElementContext<PartDomain<Base_drawerParts>>("Base_drawerDomain");
+const Base_drawerDomain = createElementContext<PartScope<Base_drawerParts>>("Base_drawerDomain");
 type DuostrapDrawerHeaderView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -28,6 +28,14 @@ type DuostrapDrawerHeaderView = {
     readonly retire: () => void;
 };
 class DuostrapDrawerHeader extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, Base_drawerDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
@@ -39,6 +47,9 @@ class DuostrapDrawerHeader extends HTMLElement {
     #open(): DuostrapDrawerHeaderView {
         const $part_fam_0 = new PartParticipant<Base_drawerParts, "header">("header", false);
         const $owner = new LiveInputs(() => undefined);
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
         });
@@ -70,6 +81,7 @@ class DuostrapDrawerHeader extends HTMLElement {
         };
     }
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_drawerParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

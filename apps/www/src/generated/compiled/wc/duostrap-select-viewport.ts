@@ -2,8 +2,8 @@
 // Source: packages/prototypes/duostrap/src/select/viewport.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
 interface Base_selectParts {
     readonly root: {};
     readonly trigger: {};
@@ -17,7 +17,7 @@ interface Base_selectParts {
     readonly separator: {};
     readonly item: {};
 }
-const Base_selectDomain = createElementContext<PartDomain<Base_selectParts>>("Base_selectDomain");
+const Base_selectDomain = createElementContext<PartScope<Base_selectParts>>("Base_selectDomain");
 type DuostrapSelectViewportView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -27,6 +27,14 @@ type DuostrapSelectViewportView = {
     readonly retire: () => void;
 };
 class DuostrapSelectViewport extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, Base_selectDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
@@ -38,6 +46,9 @@ class DuostrapSelectViewport extends HTMLElement {
     #open(): DuostrapSelectViewportView {
         const $part_fam_0 = new PartParticipant<Base_selectParts, "viewport">("viewport", false);
         const $owner = new LiveInputs(() => undefined);
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
         });
@@ -69,6 +80,7 @@ class DuostrapSelectViewport extends HTMLElement {
         };
     }
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_selectParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

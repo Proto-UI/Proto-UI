@@ -1,5 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
 interface SameParts {
@@ -24,7 +24,7 @@ const readSelectorOwner = (vm: object) => (vm as {
     };
 })[SelectorKey];
 const Selector = (Vue as VueConstructor<Vue & {
-    readonly $inj_part_fam_1?: PartDomain<SameParts_2>;
+    readonly $inj_part_fam_1?: PartScope<SameParts_2>;
 }>).extend({
     name: "Selector",
     inject: {
@@ -48,7 +48,8 @@ const Selector = (Vue as VueConstructor<Vue & {
                 render: (h: CreateElement): VNode => h("div", {}, []),
                 provide() {
                     return {
-                        [SameDomain]: $part_fam_0.domain
+                        [SameDomain]: $part_fam_0,
+                        [SameDomain_2]: $part_fam_1
                     };
                 },
                 mounted() {

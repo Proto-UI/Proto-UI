@@ -5,6 +5,7 @@ export type Lease<T> = (() => T) & { readonly id: string };
 let nextWebPartId = 1;
 type Entry<T> = {
   readonly node: Element | null;
+  readonly below: (ancestor: object) => boolean;
   readonly read: Lease<T>;
   readonly surface?: () => Element | null;
 };
@@ -32,9 +33,15 @@ export class PartDomain<Roles> {
   }
 
   #ordered<K extends keyof Roles>(role: K) {
+    const members = this.#members.get(role);
+    if (!members?.size) return [];
+    if (members.size === 1) {
+      const only = members.values().next().value!;
+      return only.node === null || only.node.isConnected ? [only] : [];
+    }
     const parts: Entry<Roles[keyof Roles]>[] = [];
     const trees = new Map<Node, Entry<Roles[keyof Roles]>[]>();
-    for (const entry of this.#members.get(role) ?? []) {
+    for (const entry of members) {
       if (entry.node && !entry.node.isConnected) continue;
       parts.push(entry);
       if (entry.node === null) continue;
@@ -65,12 +72,28 @@ export class PartDomain<Roles> {
   partsOf<K extends keyof Roles>(role: K): readonly Lease<Roles[K]>[] {
     return this.#ordered(role).map((e) => e.read as Lease<Roles[K]>);
   }
+  // Lease identity is per attachment. Recheck connectivity synchronously so
+  // detach/reattach works even before a MutationObserver has delivered.
+  hasLiveLease(lease: object): boolean {
+    const entry = this.#entries.get(lease);
+    return !!entry && (entry.node === null || entry.node.isConnected);
+  }
+  descendantsOf<K extends keyof Roles>(ancestor: object, role: K): readonly Lease<Roles[K]>[] {
+    if (!this.hasLiveLease(ancestor)) return [];
+    const descendants: Lease<Roles[K]>[] = [];
+    for (const child of this.#ordered(role)) {
+      if (child.below(ancestor)) descendants.push(child.read as Lease<Roles[K]>);
+    }
+    return descendants;
+  }
   surfacesOf<K extends keyof Roles>(role: K) {
-    return this.#ordered(role).flatMap((e) => {
-      if (e.node === null) return [];
-      const s = e.surface ? e.surface() : e.node;
-      return s instanceof HTMLElement && s.isConnected ? [s] : [];
-    });
+    const surfaces: HTMLElement[] = [];
+    for (const entry of this.#ordered(role)) {
+      if (entry.node === null) continue;
+      const surface = entry.surface ? entry.surface() : entry.node;
+      if (surface instanceof HTMLElement && surface.isConnected) surfaces.push(surface);
+    }
+    return surfaces;
   }
   #changed = () => {
     if (this.#pending) return;
@@ -108,17 +131,18 @@ export class PartDomain<Roles> {
     role: K,
     node: Element | null,
     read: Lease<Roles[K]>,
-    surface?: () => Element | null
+    surface?: () => Element | null,
+    below: (ancestor: object) => boolean = () => false
   ) {
     let group = this.#members.get(role);
     if (!group) this.#members.set(role, (group = new Set()));
-    const entry = { node, read, surface };
+    const entry = { node, read, surface, below };
     group.add(entry);
     this.#entries.set(read, entry);
     this.#changed();
     return () => {
+      if (!group.delete(entry)) return;
       if (this.#entries.get(read) === entry) this.#entries.delete(read);
-      group.delete(entry);
       if (!group.size) this.#members.delete(role);
       this.#changed();
     };
@@ -136,7 +160,7 @@ export class PartDomain<Roles> {
     listeners.add(check);
     this.#observe();
     return () => {
-      listeners.delete(check);
+      if (!listeners.delete(check)) return;
       if (!listeners.size) this.#listeners.delete(role);
       this.#changed();
     };
@@ -148,6 +172,15 @@ export class PartParticipant<Roles, K extends keyof Roles> {
   readonly #onDisposed: () => Error;
   readonly #id = `pui-part-${nextWebPartId++}`;
   #domain?: PartDomain<Roles>;
+  // Context follows the logical owner through portals. Children may attach before their parent binds.
+  #parent?: PartParticipant<Roles, keyof Roles>;
+  readonly #children = new Set<() => void>();
+  #rebind = () => {
+    this.#leave?.();
+    this.#domain = this.#parent?.domain;
+    this.#install?.();
+    for (const rebind of this.#children) rebind();
+  };
   #read?: Lease<Roles[K]>;
   #generation = 0;
   get viewGeneration() {
@@ -168,11 +201,23 @@ export class PartParticipant<Roles, K extends keyof Roles> {
   get domain() {
     return this.#domain;
   }
-  bind(domain: PartDomain<Roles> | undefined) {
-    if (domain === this.#domain) return;
+  bind(scope: PartDomain<Roles> | PartParticipant<Roles, keyof Roles> | undefined) {
+    const parent = scope instanceof PartParticipant ? scope : undefined;
+    const domain = scope instanceof PartDomain ? scope : parent?.domain;
+    if (parent === this.#parent && domain === this.#domain) return;
+    for (let owner = parent; owner; owner = owner.#parent) {
+      if (owner === this) throw new Error('Cyclic anatomy scope.');
+    }
+    if (this.#parent) this.#parent.#children.delete(this.#rebind);
+    this.#parent = parent;
+    if (parent && this.#install) parent.#children.add(this.#rebind);
     this.#leave?.();
     this.#domain = domain;
     this.#install?.();
+    for (const rebind of this.#children) rebind();
+  }
+  descendantsOf<R extends keyof Roles>(ancestor: object, role: R) {
+    return this.#domain?.descendantsOf(ancestor, role) ?? [];
   }
   partsOf<R extends keyof Roles>(role: R) {
     if (!this.#domain) throw new Error(`Missing anatomy root for ${String(this.#role)}.`);
@@ -183,7 +228,8 @@ export class PartParticipant<Roles, K extends keyof Roles> {
     return this.#read ? parts.indexOf(this.#read) : -1;
   }
   idOfSelf(): string {
-    return this.indexOfSelf() >= 0 ? this.#id : '';
+    if (!this.#domain) throw new Error(`Missing anatomy root for ${String(this.#role)}.`);
+    return this.#read && this.#domain.hasLiveLease(this.#read) ? this.#id : '';
   }
   attach(
     node: Element | null,
@@ -195,6 +241,7 @@ export class PartParticipant<Roles, K extends keyof Roles> {
     if (signal.aborted) return;
     this.#leave?.();
     const generation = ++this.#generation;
+    if (this.#parent) this.#parent.#children.add(this.#rebind);
     const install = () => {
       this.#leave?.();
       const domain = this.#domain;
@@ -208,7 +255,12 @@ export class PartParticipant<Roles, K extends keyof Roles> {
         { id: this.#id }
       );
       this.#read = read;
-      const leave = domain.join(this.#role, node, read, target);
+      const leave = domain.join(this.#role, node, read, target, (ancestor) => {
+        for (let parent = this.#parent; parent; parent = parent.#parent) {
+          if (parent.#read === ancestor) return true;
+        }
+        return false;
+      });
       const stops = subscribe?.(domain) ?? [];
       this.#leave = () => {
         live = undefined;
@@ -218,12 +270,15 @@ export class PartParticipant<Roles, K extends keyof Roles> {
       };
     };
     this.#install = install;
-    install();
+    // The parent may have joined a domain between bind and attach, after children attached.
+    if (this.#parent && this.#domain !== this.#parent.domain) this.#rebind();
+    else install();
     signal.addEventListener(
       'abort',
       () => {
         if (this.#generation !== generation) return;
         this.#generation++;
+        if (this.#parent) this.#parent.#children.delete(this.#rebind);
         this.#leave?.();
         this.#install = undefined;
       },

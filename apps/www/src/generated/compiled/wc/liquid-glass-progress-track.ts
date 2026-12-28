@@ -2,9 +2,9 @@
 // Source: packages/prototypes/liquid-glass/src/progress/track.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import type { WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { checkConstrainedNumber, prevProp, readCallback, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
@@ -18,7 +18,7 @@ interface Base_progressParts {
 }
 const PROGRESS_CONTEXT = createElementContext<Data0>("base-progress");
 const LIQUID_GLASS_PROGRESS_CONTEXT = createElementContext<Data1>("liquid-glass-progress");
-const Base_progressDomain = createElementContext<PartDomain<Base_progressParts>>("Base_progressDomain");
+const Base_progressDomain = createElementContext<PartScope<Base_progressParts>>("Base_progressDomain");
 type LiquidGlassProgressTrackProminence = ("regular" | "prominent" | "destructive" | "inherit");
 type LiquidGlassProgressTrackMaterial = ("auto" | "opaque");
 type Data0 = {
@@ -72,6 +72,11 @@ type LiquidGlassProgressTrackView = {
 class LiquidGlassProgressTrack extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_progressDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["prominence", "material", "preferenceSource", "materialProvider", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -258,6 +263,9 @@ class LiquidGlassProgressTrack extends HTMLElement {
                 return;
             });
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         this.#sync = () => {
             $renderInputs = $owner.read();
             $sync();
@@ -380,6 +388,7 @@ class LiquidGlassProgressTrack extends HTMLElement {
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-progress", "LiquidGlassProgressTrack.base-progress"));
     readonly #ctx1 = new ContextSlot<ContextOption<Data1>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_progressParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
