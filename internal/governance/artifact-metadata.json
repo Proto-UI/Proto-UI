@@ -847,6 +847,7 @@
         "packages/compiler/test/fixtures/public-action-values.mjs",
         "packages/compiler/test/fixtures/reference-authoring.mjs",
         "packages/compiler/test/fixtures/rust-tools.mjs",
+        "packages/compiler/test/fixtures/shared-reads.mjs",
         "packages/compiler/test/fixtures/structured-task-flow.ts",
         "packages/compiler/test/fixtures/style-rule-source.mjs",
         "packages/compiler/test/fixtures/switch-programs.mjs",

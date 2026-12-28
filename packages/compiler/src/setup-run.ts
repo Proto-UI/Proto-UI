@@ -12,8 +12,7 @@ import {
   isTrustedRuntimeImplementationSource,
   unwrap,
 } from './frontend.ts';
-import { programRecords } from './frontend/program.ts';
-import type { ProgramRecord } from './frontend/types.ts';
+import { targetSymbol } from './frontend/ast-utils.ts';
 import {
   containsAccessor,
   moduleSites,
@@ -90,8 +89,16 @@ console = new Proxy({}, { get: () => () => undefined });
   code.prototype = Object.getPrototypeOf(code); Function = eval = code; }
 `;
 
+// Only the module text and its checker-owned tags may cross runs of one Program.
+// Never retain a context, a module instance or a captured value here.
+interface SetupSources {
+  readonly modules: WeakMap<ts.SourceFile, CompiledModule>;
+  readonly nodes: ts.Node[];
+  readonly free: ts.Symbol[][];
+}
+const programs = new WeakMap<ts.Program, SetupSources>();
 interface CompiledModule {
-  readonly fn: unknown;
+  readonly js: string;
   readonly specifiers: ReadonlyMap<string, ts.StringLiteral>;
   readonly sites: readonly ts.StringLiteral[];
 }
@@ -108,8 +115,8 @@ export class SetupRun {
   unset?: { error: Error; at?: ts.Node };
   /** Promise jobs run after the setup call returns. */
   ended = false;
-  private readonly nodes: ts.Node[] = [];
-  private readonly free: ts.Symbol[][] = [];
+  private readonly nodes: ts.Node[];
+  private readonly free: ts.Symbol[][];
   private readonly fns = new WeakMap<object, { id: number; reads: (() => unknown)[] }>();
   private readonly objs = new WeakMap<object, ts.ObjectLiteralExpression>();
   private readonly shots = new Map<object, { at?: ts.Node; was: unknown[] }>();
@@ -118,8 +125,7 @@ export class SetupRun {
     ts.SourceFile,
     { exports: Record<string, unknown>; done?: boolean }
   >();
-  private readonly transpiled: NonNullable<ProgramRecord['commonJsEs2022']>;
-  private readonly compiled = new Map<ts.SourceFile, CompiledModule>();
+  private readonly modules: WeakMap<ts.SourceFile, CompiledModule>;
   private readonly ctx: vm.Context;
   private readonly globals: Set<string>;
   /** Realm-local errors distinguish author failures from compiler faults. */
@@ -144,14 +150,17 @@ export class SetupRun {
   /** A member read in setup's realm, so a primitive's method is that realm's. */
   private readonly member: (o: unknown, k: unknown) => unknown;
   private readonly checker: ts.TypeChecker;
-  private readonly symOf: (n: ts.Node) => ts.Symbol | undefined;
   /** The authoring library setup imports. */
   library: object = {};
 
-  constructor(program: ts.Program, symOf: (n: ts.Node) => ts.Symbol | undefined) {
+  constructor(program: ts.Program) {
     this.checker = program.getTypeChecker();
-    this.transpiled = programRecords.get(program)!.commonJsEs2022 ??= new WeakMap();
-    this.symOf = symOf;
+    let sources = programs.get(program);
+    if (!sources) {
+      sources = { modules: new WeakMap(), nodes: [], free: [] };
+      programs.set(program, sources);
+    }
+    ({ modules: this.modules, nodes: this.nodes, free: this.free } = sources);
     this.ctx = vm.createContext({}, { microtaskMode: 'afterEvaluate' });
     [this.fn, this.obj, this.list, this.member] = vm.runInContext(
       `((O, E, apply) => (fault) => [
@@ -326,16 +335,20 @@ export class SetupRun {
     throw error;
   }
 
-  // An elided import never executes, but its authored accessors must still refuse setup.
-  // Walk static dependencies in source order and let the tagger report the original site.
-  private checkUnloaded(root: ts.SourceFile): void {
-    const seen = new Set<ts.SourceFile>();
-    const visit = (sf: ts.SourceFile): void => {
-      if (seen.has(sf)) return;
-      seen.add(sf);
-      let entry = this.compiled.get(sf);
-      if (!entry && !isTrustedRuntimeImplementationSource(sf) && containsAccessor(sf))
+  // Transform value imports before starting the execution clock. Otherwise a
+  // large barrel charges the first caller for transpiling every dependency.
+  // Only loadModule executes the JS, in the original require order. Even
+  // elided imports must still refuse authored accessors at their source site.
+  private prepareModules(root: ts.SourceFile): void {
+    const seen = new Map<ts.SourceFile, boolean>();
+    const visit = (sf: ts.SourceFile, runtime: boolean): void => {
+      // A type-only edge may visit a module before its first value import.
+      if (seen.get(sf) || (!runtime && seen.has(sf))) return;
+      seen.set(sf, runtime);
+      let entry = this.modules.get(sf);
+      if (!entry && !isTrustedRuntimeImplementationSource(sf) && (runtime || containsAccessor(sf)))
         entry = this.compileModule(sf);
+      const values = runtime && entry ? new Set(entry.specifiers.values()) : undefined;
       for (const ms of entry?.sites ?? moduleSites(sf)) {
         const dep = this.checker.getSymbolAtLocation(ms)?.declarations?.find(ts.isSourceFile);
         if (
@@ -343,28 +356,30 @@ export class SetupRun {
           !dep.isDeclarationFile &&
           !isCanonicalTsPath(dep.fileName, AUTHORING_DECLARATIONS)
         )
-          visit(dep);
+          visit(dep, values?.has(ms) ?? false);
       }
     };
-    visit(root);
+    visit(root, true);
   }
 
   private compileModule(sf: ts.SourceFile): CompiledModule {
-    const existing = this.compiled.get(sf);
+    const existing = this.modules.get(sf);
     if (existing) return existing;
+    // Tags address immutable source metadata in this Program. Compiling the
+    // same file through another entry cannot shift any of its capture sites.
     const bindings: SetupBindings = { specifiers: new Map() };
     const sites = moduleSites(sf, bindings);
-    const js = transpileSetupModule(sf, this.tagger(bindings.aliases), this.transpiled);
-    const fn: unknown = vm.runInContext(
-      `(function (exports, require, module) {${js}\n})`,
-      this.ctx,
-      {
-        filename: sf.fileName,
-      }
-    );
-    const entry = { fn, specifiers: bindings.specifiers, sites };
-    this.compiled.set(sf, entry);
-    return entry;
+    const first = this.nodes.length;
+    try {
+      const js = transpileSetupModule(sf, this.tagger(bindings.aliases));
+      const entry = { js, specifiers: bindings.specifiers, sites };
+      this.modules.set(sf, entry);
+      return entry;
+    } catch (error) {
+      // A refused transform must leave no partial tags behind on retry.
+      this.nodes.length = this.free.length = first;
+      throw error;
+    }
   }
 
   exportValue(exports: Record<string, unknown>, name: string): unknown {
@@ -375,18 +390,18 @@ export class SetupRun {
   }
 
   exportsOf(sf: ts.SourceFile): Record<string, unknown> {
-    try {
-      return this.loadModule(sf);
-    } finally {
-      // A refused accessor also takes precedence when evaluation failed.
-      this.checkUnloaded(sf);
-    }
+    this.prepareModules(sf);
+    return this.loadModule(sf);
   }
 
   private loadModule(sf: ts.SourceFile): Record<string, unknown> {
     const done = this.mods.get(sf);
     if (done) return done.exports;
-    const { fn, specifiers } = this.compileModule(sf);
+    const { js, specifiers } = this.compileModule(sf);
+    const fn = vm.compileFunction(js, ['exports', 'require', 'module'], {
+      filename: sf.fileName,
+      parsingContext: this.ctx,
+    });
     const mod: { exports: Record<string, unknown>; done?: boolean } = vm.runInContext(
       '__pui_m()',
       this.ctx
@@ -477,7 +492,7 @@ export class SetupRun {
           ? this.checker.getShorthandAssignmentValueSymbol(p)
           : this.checker.getSymbolAtLocation(n);
         const d = raw?.valueDeclaration ?? raw?.declarations?.[0],
-          sym = this.symOf(n);
+          sym = targetSymbol(this.checker, n);
         if (
           d &&
           sym &&

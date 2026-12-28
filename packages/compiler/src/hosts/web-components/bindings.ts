@@ -226,7 +226,10 @@ export function bindSync(
   ];
 }
 
-export function createPublicOwner(state: WcHostState): LocalHost['publicOwner'] {
+export function createPublicOwner(
+  state: WcHostState,
+  providesInputs = false
+): LocalHost['publicOwner'] {
   return {
     expression: id(state.owner),
     admit: (read, check, fallback) =>
@@ -301,6 +304,15 @@ export function createPublicOwner(state: WcHostState): LocalHost['publicOwner'] 
       ];
     },
     initialize(_inputs, reader) {
+      const preamble: ts.Statement[] = [];
+      if (providesInputs) {
+        if (!ts.isIdentifier(reader)) {
+          const published = id(state.names.take('$publishedInputs'));
+          preamble.push(variable(published.text, reader));
+          reader = published;
+        }
+        state.ownerReader = reader;
+      }
       state.ownerStatement = variable(
         state.owner,
         f.createNewExpression(
@@ -309,7 +321,7 @@ export function createPublicOwner(state: WcHostState): LocalHost['publicOwner'] 
           [reader]
         )
       );
-      return [state.ownerStatement];
+      return [...preamble, state.ownerStatement];
     },
   };
 }

@@ -33,23 +33,6 @@ export const readBool = (v: unknown, o: string): boolean =>
 export const readNumber = (v: unknown, o: string): number =>
   typeof v === 'number' ? v : fail('a binary64 number', o);
 
-declare const fallbackInvalidBrand: unique symbol;
-const FALLBACK_INVALID = {} as { readonly [fallbackInvalidBrand]: true };
-/** An optional input has no default, so its fallback is undefined. */
-const tryFallback = <T, F extends T | undefined>(
-  present: boolean,
-  raw: unknown,
-  prev: unknown,
-  fallback: F,
-  parse: (value: unknown) => T | typeof FALLBACK_INVALID
-): T | F => {
-  if (!present) return fallback;
-  const retained = prev !== undefined ? (prev as T) : fallback;
-  if (raw === null || raw === undefined) return retained;
-  const parsed = parse(raw);
-  return parsed === FALLBACK_INVALID ? retained : (parsed as T);
-};
-
 export const prevProp = (prev: unknown, key: string): unknown =>
   prev !== null && typeof prev === 'object' ? (prev as Record<string, unknown>)[key] : undefined;
 
@@ -113,7 +96,7 @@ export const readFallbackText = <F extends string | undefined>(
   prev: unknown,
   fallback: F
 ): string | F =>
-  tryFallback(present, raw, prev, fallback, (v) => (isScalarText(v) ? v : FALLBACK_INVALID));
+  !present ? fallback : isScalarText(raw) ? raw : prev === undefined ? fallback : (prev as string);
 
 export const readFallbackEnum = <const K extends string, F extends K | undefined>(
   present: boolean,
@@ -130,57 +113,79 @@ export const readFallbackEnum = <const K extends string, F extends K | undefined
         ? fallback
         : (prev as K);
 
+const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+export const readFallbackFinite = <F extends number | undefined>(
+  present: boolean,
+  raw: unknown,
+  prev: unknown,
+  fallback: F
+): number | F =>
+  !present ? fallback : finite(raw) ? raw : prev === undefined ? fallback : (prev as number);
+
 export const readFallbackNumber = <F extends number | undefined>(
   present: boolean,
   raw: unknown,
   prev: unknown,
   fallback: F,
-  spec?: RuntimeNumberConstraints
+  spec: RuntimeNumberConstraints = {}
 ): number | F =>
-  tryFallback(present, raw, prev, fallback, (v) =>
-    typeof v === 'number' && Number.isFinite(v) && (!spec || !numberViolation(v, spec))
-      ? v
-      : FALLBACK_INVALID
-  );
+  !present
+    ? fallback
+    : !numberViolation(raw, spec)
+      ? (raw as number)
+      : prev === undefined
+        ? fallback
+        : (prev as number);
 
-export const readFallbackNumberList = <F extends readonly number[] | undefined>(
+function fallbackList<T, F extends readonly T[] | undefined>(
   present: boolean,
   raw: unknown,
   prev: unknown,
   fallback: F,
-  spec?: RuntimeNumberListConstraints
-): readonly number[] | F =>
-  tryFallback(present, raw, prev, fallback, (v) => {
-    if (!Array.isArray(v)) return FALLBACK_INVALID;
-    if (spec) {
-      if (numberListViolation(v, spec)) return FALLBACK_INVALID;
-      return Object.freeze([...(v as readonly number[])]);
-    }
-    const out: number[] = [];
-    for (let i = 0, len = v.length; i < len; i++) {
-      const item: unknown = Object.hasOwn(v, i) ? v[i] : undefined;
-      if (typeof item !== 'number' || !Number.isFinite(item)) return FALLBACK_INVALID;
-      out.push(item);
-    }
-    return Object.freeze(out);
-  });
+  valid: (item: unknown) => item is T
+): readonly T[] | F {
+  if (!present) return fallback;
+  const retained = prev !== undefined ? (prev as readonly T[]) : fallback;
+  if (!Array.isArray(raw)) return retained;
+  const out: T[] = [];
+  for (let i = 0, length = raw.length; i < length; i++) {
+    const item: unknown = Object.hasOwn(raw, i) ? raw[i] : undefined;
+    if (!valid(item)) return retained;
+    out.push(item);
+  }
+  return Object.freeze(out);
+}
+
+export const readFallbackFiniteList = <F extends readonly number[] | undefined>(
+  present: boolean,
+  raw: unknown,
+  prev: unknown,
+  fallback: F
+): readonly number[] | F => fallbackList(present, raw, prev, fallback, finite);
 
 export const readFallbackTextList = <F extends readonly string[] | undefined>(
   present: boolean,
   raw: unknown,
   prev: unknown,
   fallback: F
-): readonly string[] | F =>
-  tryFallback(present, raw, prev, fallback, (v) => {
-    if (!Array.isArray(v)) return FALLBACK_INVALID;
-    const out: string[] = [];
-    for (let i = 0, len = v.length; i < len; i++) {
-      const item: unknown = Object.hasOwn(v, i) ? v[i] : undefined;
-      if (!isScalarText(item)) return FALLBACK_INVALID;
-      out.push(item);
-    }
-    return Object.freeze(out);
-  });
+): readonly string[] | F => fallbackList(present, raw, prev, fallback, isScalarText);
+
+export const readFallbackNumberList = <F extends readonly number[] | undefined>(
+  present: boolean,
+  raw: unknown,
+  prev: unknown,
+  fallback: F,
+  spec: RuntimeNumberListConstraints = {}
+): readonly number[] | F => {
+  if (!present) return fallback;
+  const out: number[] = [];
+  return numberListViolation(raw, spec, out)
+    ? prev === undefined
+      ? fallback
+      : (prev as readonly number[])
+    : Object.freeze(out);
+};
 
 export type RuntimeNumberConstraints = Readonly<{
   integer?: boolean;
@@ -198,7 +203,7 @@ export type RuntimeNumberListConstraints = RuntimeNumberConstraints &
   }>;
 
 function numberViolation(v: unknown, spec: RuntimeNumberConstraints): string | undefined {
-  if (typeof v !== 'number' || !Number.isFinite(v)) return 'a finite number';
+  if (!finite(v)) return 'a finite number';
   if (spec.integer && !Number.isInteger(v)) return 'an integer';
   if (spec.min !== undefined && v < spec.min) return `a number >= ${spec.min}`;
   if (spec.max !== undefined && v > spec.max) return `a number <= ${spec.max}`;
@@ -215,9 +220,11 @@ function numberViolation(v: unknown, spec: RuntimeNumberConstraints): string | u
   return undefined;
 }
 
+/** Capture exactly the values checked, even for an array with accessors or a custom iterator. */
 function numberListViolation(
   v: unknown,
-  spec: RuntimeNumberListConstraints
+  spec: RuntimeNumberListConstraints,
+  out: number[]
 ): { expected: string; index?: number } | undefined {
   if (!Array.isArray(v)) return { expected: 'an ordered list of numbers' };
   const length = v.length;
@@ -243,6 +250,7 @@ function numberListViolation(
       if (seen.has(normalized)) return { expected: 'unique numbers', index: i };
       seen.add(normalized);
     }
+    out.push(num);
     prev = num;
   }
   return undefined;
@@ -274,9 +282,10 @@ export const readConstrainedNumberList = (
   spec: RuntimeNumberListConstraints,
   o: string
 ): readonly number[] => {
-  const err = numberListViolation(v, spec);
+  const out: number[] = [];
+  const err = numberListViolation(v, spec, out);
   if (err) return fail(err.expected, err.index !== undefined ? `${o}[${err.index}]` : o);
-  return Object.freeze([...(v as readonly number[])]);
+  return Object.freeze(out);
 };
 
 export const checkConstrainedNumber = (
@@ -294,12 +303,13 @@ export const checkConstrainedNumberList = (
   spec: RuntimeNumberListConstraints,
   o: string
 ): readonly number[] => {
-  const err = numberListViolation(v, spec);
+  const out: number[] = [];
+  const err = numberListViolation(v, spec, out);
   if (err)
     throw new RangeError(
       `${err.index !== undefined ? `${o}[${err.index}]` : o} requires ${err.expected}.`
     );
-  return Object.freeze([...v]);
+  return Object.freeze(out);
 };
 export const readUnit = (v: unknown, o: string): undefined =>
   v === undefined ? undefined : fail('undefined', o);

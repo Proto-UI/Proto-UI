@@ -103,6 +103,7 @@ export interface LocalHostContext extends DeclarationContext {
   hasOwner: boolean;
   needsRetentionMarker: boolean;
   projectsInputs: boolean;
+  providesInputs?: boolean;
   readonly hasFallback: boolean;
   trustedHostTypes: boolean;
 }

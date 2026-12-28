@@ -47,10 +47,27 @@ test('setup member calls retain their receiver through parentheses and type wrap
   }
 });
 
+test('setup list.unique preserves first occurrences and leaves the source unchanged', () => {
+  const program = programFor(`
+    import { definePrototype, list } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'unique-signals', setup(def) {
+      const names = ['saved', 'changed', 'saved', 'opened', 'changed'];
+      for (const name of list.unique(names)) def.expose.event<string>(name);
+      if (names.length === 5) def.expose.event<string>('intact');
+      return view => view.el('div', {}, []);
+    } });
+  `);
+  const result = produceComponentIR(program, { fileName, publicName: 'Panel' });
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  assert.deepEqual(
+    result.component.signals.map((signal) => signal.name),
+    ['saved', 'changed', 'opened', 'intact']
+  );
+});
+
 function runnable(source) {
-  const program = programFor(source),
-    checker = program.getTypeChecker();
-  const run = new SetupRun(program, (node) => checker.getSymbolAtLocation(node));
+  const program = programFor(source);
+  const run = new SetupRun(program);
   return { run, invoke: run.exportsOf(program.getSourceFile(fileName)).invoke };
 }
 
@@ -156,6 +173,41 @@ test('an erased external import still rejects authored accessors in its dependen
   assert.match(result.diagnostics[0].message, /cannot run a getter/);
 });
 
+test('a type edge before a value re-export still prepares the whole barrel before execution', (t) => {
+  const dep = fileURLToPath(new URL('./fixtures/setup-counter.ts', import.meta.url));
+  const leaf = fileURLToPath(new URL('./fixtures/setup-leaf.ts', import.meta.url));
+  const erased = fileURLToPath(new URL('./fixtures/setup-type.ts', import.meta.url));
+  const program = createProtoProgram({
+    rootNames: [fileName],
+    sourceOverrides: {
+      [fileName]: `
+        import type { Count } from './setup-counter';
+        import type { Label } from './setup-type';
+        export { first, second } from './setup-counter';
+      `,
+      [dep]: `
+        import { next } from './setup-leaf';
+        export type Count = number;
+        export const first = next(), second = next();
+      `,
+      [leaf]: 'let count = 0; export function next() { return ++count; }',
+      [erased]: 'throw new Error("type import executed"); export type Label = string;',
+    },
+  });
+  const run = new SetupRun(program);
+  const call = run.call.bind(run);
+  // Observe the boundary directly. Loading JS still happens lazily and in
+  // require order. No sleep, machine-dependent timing or larger VM budget.
+  let prepared;
+  t.mock.method(run, 'call', (...args) => {
+    prepared ??= [dep, leaf, erased].map((file) => run.modules.has(program.getSourceFile(file)));
+    return call(...args);
+  });
+  const entry = run.exportsOf(program.getSourceFile(fileName));
+  assert.deepEqual(prepared, [true, true, false]);
+  assert.deepEqual([entry.first, entry.second], [1, 2]);
+});
+
 test('each compilation gets fresh module state while imports within one run share it', () => {
   const dep = fileURLToPath(new URL('./fixtures/setup-counter.ts', import.meta.url));
   const entrySource = `
@@ -238,7 +290,7 @@ test('a shared setup module keeps its own capture sites after a different entry 
     },
     compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
   });
-  for (const source of [entry, fileName, fileName, entry]) {
+  for (const source of [entry, fileName, entry, fileName, fileName, entry]) {
     const result = produceComponentIR(program, { fileName: source, publicName: 'Panel' });
     assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
     assert.deepEqual(
@@ -382,5 +434,36 @@ test('restoring setup data cannot hide a different captured read', () => {
       ),
       JSON.stringify(result.diagnostics)
     );
+  }
+});
+
+test('shared source trees keep the captures and module bindings of their own Program', () => {
+  const dep = fileURLToPath(new URL('./fixtures/title.ts', import.meta.url));
+  const make = (name) =>
+    createProtoProgram({
+      rootNames: [fileName, dep],
+      sourceOverrides: {
+        [fileName]: `import { definePrototype } from '@proto.ui/core/authoring';
+        import { title } from './title';
+        export default definePrototype({ name: 'caption', setup(def) {
+          const label = title;
+          def.expose.event<string>(label);
+          return view => view.el('div', {}, [label]);
+        } });`,
+        [dep]: `export const title: string = '${name}';`,
+      },
+      compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    });
+  const first = make('first'),
+    second = make('second');
+  assert.equal(first.getSourceFile(fileName), second.getSourceFile(fileName));
+  for (const program of [first, second, second, first]) {
+    const result = produceComponentIR(program, { fileName, publicName: 'Caption' });
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    const label = program === first ? 'first' : 'second';
+    assert.equal(result.component.signals[0].name, label);
+    const text = result.component.view.children[0];
+    const render = result.component.behaviors.find((fn) => fn.binding.id === text.value);
+    assert.deepEqual(render.body[0].value, { kind: 'lit', value: { kind: 'text', value: label } });
   }
 });

@@ -12,12 +12,13 @@ import {
   type ValueType,
 } from './ir.ts';
 import { unambiguousExpressionTypes } from './passes.ts';
+import { allocateBindingId } from './domains.ts';
 import { reject, validateComponent } from './targets/validate.ts';
 
 /** Every expression occurrence owns its identity, including leaves that mapExpr returns unchanged. */
-function expressionCopier(bindings?: ReadonlyMap<string, Expr>) {
+function expressionCopier(substitute?: (expr: Expr) => Expr | undefined) {
   return function copy(expr: Expr): Expr {
-    const bound = expr.kind === 'ref' ? bindings?.get(expr.id) : undefined;
+    const bound = substitute?.(expr);
     // Substituted values already belong to the caller's scope.
     if (bound) return copyExpr(bound);
     const mapped = mapExpr(expr, copy);
@@ -105,10 +106,45 @@ export function ownExpressionOccurrences(
     }
     return { body, terminal };
   };
-  const body = (value: ComponentBody): ComponentBody => ({
-    ...value,
-    behaviors: value.behaviors.map((fn) => ({ ...fn, body: statements(fn.body).body })),
-  });
+  const body = (value: ComponentBody): ComponentBody => {
+    let fresh: ReturnType<typeof allocateBindingId> | undefined;
+    const behaviors = value.behaviors.map((fn): Behavior => {
+      const [result] = fn.body;
+      const expr = result?.kind === 'return' ? result.value : undefined;
+      // Only the left operand is guaranteed to execute first, including
+      // short-circuit operators. Reuse it for subsequent pure reads without
+      // eagerly evaluating any branch or sharing occurrence identities.
+      if (
+        fn.phase !== 'pure' ||
+        fn.body.length !== 1 ||
+        result?.kind !== 'return' ||
+        expr?.kind !== 'bin' ||
+        expr.left.kind !== 'derived'
+      )
+        return { ...fn, body: statements(fn.body).body };
+      const first = expr.left;
+      const type = checkedTypes?.get(first);
+      if (type !== 'number' && type !== 'bool') return { ...fn, body: statements(fn.body).body };
+      let id: string | undefined;
+      const right = expressionCopier((node) => {
+        if (node.kind !== 'derived' || node.id !== first.id) return;
+        id ??= (fresh ??= allocateBindingId(value))(`read:${fn.binding.id}`);
+        return { kind: 'ref', id };
+      })(expr.right);
+      const body: Stmt[] = [];
+      if (id)
+        body.push({
+          kind: 'let',
+          source: result.source,
+          binding: { id, name: 'operand', type, source: result.source },
+          value: { ...first },
+        });
+      const left: Expr = id ? { kind: 'ref', id } : { ...first };
+      body.push({ ...result, value: { ...expr, left, right } });
+      return { ...fn, body };
+    });
+    return { ...value, behaviors };
+  };
   return { ...ir, ...body(ir), components: ir.components.map(body) };
 }
 
@@ -141,7 +177,9 @@ export function expandActionHelpers(
       const out: Stmt[] = [],
         exits = new Set<string>();
       let fallsThrough = true;
-      const expression = expressionCopier(bindings);
+      const expression = expressionCopier((expr) =>
+        expr.kind === 'ref' ? bindings.get(expr.id) : undefined
+      );
       const include = (block: Block) => {
         for (const label of block.exits) exits.add(label);
         return block.fallsThrough;
