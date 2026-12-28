@@ -11,7 +11,11 @@ import { validateComponent } from '../src/targets/validate.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { webComponentsBlocker } from '../src/hosts/web-components.ts';
-import { bindReattachableViewEpoch, bindViewEpoch } from '../src/support/elements.ts';
+import {
+  bindReattachableViewEpoch,
+  bindViewEpoch,
+  withMountConfirmation,
+} from '../src/support/elements.ts';
 import { ViewGeometry } from '@proto.ui/compiler/support/view-geometry';
 import { loadGenerated as loadModule } from './fixtures/load-generated.mjs';
 
@@ -100,7 +104,7 @@ function opLabel(op) {
 }
 
 test('a stale confirmation cannot commit a replacement on the same node', async () => {
-  for (const make of [bindViewEpoch, bindReattachableViewEpoch]) {
+  for (const make of [bindViewEpoch, bindReattachableViewEpoch].map(withMountConfirmation)) {
     let calls = 0;
     const bind = make(undefined, undefined, [() => calls++]);
     const ref = bind.view ?? bind;
@@ -119,7 +123,7 @@ test('a stale confirmation cannot commit a replacement on the same node', async 
 });
 
 test('replacement during confirmation stops the remaining actions of that view', async () => {
-  for (const make of [bindViewEpoch, bindReattachableViewEpoch]) {
+  for (const make of [bindViewEpoch, bindReattachableViewEpoch].map(withMountConfirmation)) {
     const log = [];
     const node = { isConnected: true };
     const binding = make(undefined, undefined, [
@@ -143,7 +147,7 @@ test('replacement during confirmation stops the remaining actions of that view',
 });
 
 test('mount confirmation skips withdrawn views and synchronous ref replay', async () => {
-  for (const make of [bindViewEpoch, bindReattachableViewEpoch]) {
+  for (const make of [bindViewEpoch, bindReattachableViewEpoch].map(withMountConfirmation)) {
     const log = [];
     const binding = make(undefined, undefined, [() => log.push('mounted')], true);
     const ref = binding.view ?? binding;

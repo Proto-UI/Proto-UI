@@ -16,36 +16,18 @@ type Receive<T> = (read: () => T, unsub?: Fn) => void;
 type Ctx<T> = ElementContext<T>;
 
 export const bindViewEpoch = bindEpoch<Element, HTMLElement>;
-export function bindOwnerEpoch(attach?: Attach<null>, cleanup?: Fn, mounted?: readonly Fn[], waitForCreation = false) {
-  return bindEpoch<true>(attach && ((_, signal) => attach(null, signal)), cleanup, mounted, waitForCreation);
+export function bindOwnerEpoch(attach?: Attach<null>, cleanup?: Fn) {
+  return bindEpoch<true>(attach && ((_, signal) => attach(null, signal)), cleanup);
 }
 function bindEpoch<T extends Element | true, Root extends T = T>(
   attach?: Attach<Root>,
-  cleanup?: Fn,
-  mounted?: readonly Fn[],
-  waitForCreation = false
+  cleanup?: Fn
 ) {
-  let ready = !waitForCreation;
-  let pending: { view: T } | undefined;
-  const confirm = () => {
-    const ticket = pending;
-    if (!ready || !ticket || !mounted) return;
-    queueMicrotask(() => {
-      try {
-        for (const action of mounted) {
-          if (pending !== ticket || ticket.view !== true && ticket.view.isConnected === false) return;
-          action();
-        }
-      } finally {
-        if (pending === ticket) pending = undefined;
-      }
-    });
-  };
   let current: T | null = null,
     requested: T | null = null;
   let controller: AbortController | undefined,
     changing = false;
-  const bind = (root: T | null) => {
+  return (root: T | null) => {
     // Abort listeners and cleanup can synchronously replace the requested root.
     // Finish retiring the live view before acquiring its successor.
     requested = root;
@@ -55,7 +37,6 @@ function bindEpoch<T extends Element | true, Root extends T = T>(
       while (current !== requested) {
         if (current) {
           current = null;
-          pending = undefined;
           controller?.abort();
           controller = undefined;
           cleanup?.();
@@ -73,22 +54,12 @@ function bindEpoch<T extends Element | true, Root extends T = T>(
           }
         }
         current = next;
-        if (mounted) {
-          pending = { view: next };
-          confirm();
-        }
       }
     } finally {
       requested = current;
       changing = false;
     }
   };
-  return Object.assign(bind, {
-    created() {
-      ready = true;
-      confirm();
-    },
-  });
 }
 /**
  * View epoch for a host ref that can detach and reattach within one instance (React).
@@ -99,14 +70,12 @@ function bindEpoch<T extends Element | true, Root extends T = T>(
  * the binder, which ends a live or pending epoch synchronously.
  */
 export const bindReattachableViewEpoch = reattachableEpoch<Element, HTMLElement>;
-export function bindReattachableOwnerEpoch(attach?: Attach<null>, cleanup?: Fn, mounted?: readonly Fn[], waitForCreation = false) {
-  return reattachableEpoch<true>(attach && ((_, signal) => attach(null, signal)), cleanup, mounted, waitForCreation);
+export function bindReattachableOwnerEpoch(attach?: Attach<null>, cleanup?: Fn) {
+  return reattachableEpoch<true>(attach && ((_, signal) => attach(null, signal)), cleanup);
 }
 function reattachableEpoch<T extends Element | true, Root extends T = T>(
   attach?: Attach<Root>,
-  cleanup?: Fn,
-  mounted?: readonly Fn[],
-  waitForCreation = false
+  cleanup?: Fn
 ) {
   let root: T | null = null,
     epoch: AbortSignal | undefined;
@@ -129,11 +98,7 @@ function reattachableEpoch<T extends Element | true, Root extends T = T>(
         epoch = signal;
         open(el);
       }),
-    cleanup,
-    mounted?.map((action) => () => {
-      if (!armed && root) action();
-    }),
-    waitForCreation
+    cleanup
   );
   const end = (next: T | null) => {
     armed = false;
@@ -161,7 +126,54 @@ function reattachableEpoch<T extends Element | true, Root extends T = T>(
     }
     end(el);
   };
-  return Object.assign(end, { view, created: bind.created });
+  return Object.assign(end, { view });
+}
+export function withMountConfirmation<Root extends Element | null, T extends object>(
+  make: (attach: Attach<Root>, cleanup: Fn) => T
+) {
+  return (
+    attach: Attach<Root> | undefined,
+    cleanup: Fn | undefined,
+    mounted: readonly Fn[],
+    waitForCreation = false
+  ) => {
+    let ready = !waitForCreation;
+    let current: { view: Root; signal: AbortSignal; confirmed: boolean } | undefined;
+    const confirm = () => {
+      const ticket = current;
+      if (!ready || !ticket || ticket.confirmed) return;
+      queueMicrotask(() => {
+        if (ticket.confirmed) return;
+        ticket.confirmed = true;
+        for (const action of mounted) {
+          if (current !== ticket || ticket.signal.aborted || ticket.view?.isConnected === false)
+            return;
+          action();
+        }
+      });
+    };
+    const bind = make(
+      (view, signal) => {
+        attach?.(view, signal);
+        if (current) {
+          current.signal = signal;
+        } else {
+          current = { view, signal, confirmed: false };
+          confirm();
+        }
+      },
+      () => {
+        current = undefined;
+        cleanup?.();
+      }
+    );
+    return Object.assign(bind, {
+      created() {
+        ready = true;
+        confirm();
+      },
+    });
+  };
 }
 // A property set or installed before upgrade shadows the generated accessor. Replay it.
 export function upgradeProperties(host: object, names: readonly string[]) {

@@ -385,7 +385,26 @@ export function buildViewLifecycle(ctx: LowerBodyContext): void {
         cap.kind === 'axis'
     )
   );
-  const reattachable = (cleanup.length || mounted.length) && host.reattachableRoot;
+  const epochFactory = () => {
+    const reattachable = (cleanup.length || mounted.length) && host.reattachableRoot;
+    const factory = id(
+      imports.add(
+        '@proto.ui/compiler/support/elements',
+        ir.view.kind === 'slot' && !ctx.unit.description.hostRoot
+          ? reattachable
+            ? 'bindReattachableOwnerEpoch'
+            : 'bindOwnerEpoch'
+          : reattachable
+            ? 'bindReattachableViewEpoch'
+            : 'bindViewEpoch'
+      )
+    );
+    return mounted.length
+      ? call(id(imports.add('@proto.ui/compiler/support/elements', 'withMountConfirmation')), [
+          factory,
+        ])
+      : factory;
+  };
   const bind =
     viewGroups.length || cleanup.length || mounted.length
       ? {
@@ -393,45 +412,31 @@ export function buildViewLifecycle(ctx: LowerBodyContext): void {
           cleanup: cleanup.length > 0,
           mounted: mounted.length > 0,
           ...(deferDetach ? { deferDetach: true } : {}),
-          initializer: call(
-            id(
-              imports.add(
-                '@proto.ui/compiler/support/elements',
-                ir.view.kind === 'slot' && !ctx.unit.description.hostRoot
-                  ? reattachable
-                    ? 'bindReattachableOwnerEpoch'
-                    : 'bindOwnerEpoch'
-                  : reattachable
-                    ? 'bindReattachableViewEpoch'
-                    : 'bindViewEpoch'
-              )
-            ),
-            [
-              viewGroups.length
-                ? functionArrow([param(root), param(signal)], block(viewGroups))
-                : id('undefined'),
-              ...(cleanup.length
-                ? [
-                    arrow(
-                      call(
-                        actions(cleanup.length === 1 ? 'observeCallback' : 'observeNativeActions'),
-                        cleanup
-                      )
-                    ),
-                  ]
-                : mounted.length
-                  ? [id('undefined')]
-                  : []),
-              ...(mounted.length
-                ? [
-                    f.createArrayLiteralExpression(
-                      mounted.map((invoke) => arrow(call(actions('observeCallback'), [invoke])))
-                    ),
-                    ...(created.length && host.reattachableRoot ? [f.createTrue()] : []),
-                  ]
+          initializer: call(epochFactory(), [
+            viewGroups.length
+              ? functionArrow([param(root), param(signal)], block(viewGroups))
+              : id('undefined'),
+            ...(cleanup.length
+              ? [
+                  arrow(
+                    call(
+                      actions(cleanup.length === 1 ? 'observeCallback' : 'observeNativeActions'),
+                      cleanup
+                    )
+                  ),
+                ]
+              : mounted.length
+                ? [id('undefined')]
                 : []),
-            ]
-          ),
+            ...(mounted.length
+              ? [
+                  f.createArrayLiteralExpression(
+                    mounted.map((invoke) => arrow(call(actions('observeCallback'), [invoke])))
+                  ),
+                  ...(created.length && host.reattachableRoot ? [f.createTrue()] : []),
+                ]
+              : []),
+          ]),
         }
       : undefined;
   if (bind && mounted.length && created.length && host.reattachableRoot)
