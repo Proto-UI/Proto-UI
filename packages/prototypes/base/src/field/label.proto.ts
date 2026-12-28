@@ -39,6 +39,9 @@ export const asFieldLabel: AsHook<FieldLabelHookResult> = defineAsHook<FieldLabe
     asControlLabel().label({ naming: false, activation }, FIELD_LABEL_PAIR);
     return { disabled, required };
   },
+  projectHandle(_captured, result) {
+    return { ...result, render: (renderer: { slot(): unknown }) => renderer.slot() };
+  },
 });
 const fieldLabel = definePrototype({
   name: 'base-field-label',
