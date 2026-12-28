@@ -562,7 +562,7 @@ const parts = {
           'leading-normal',
           'tracking-normal',
         ],
-        is: { tag: 'span' },
+        is: { tag: 'div' },
       },
       {
         props: {
@@ -924,8 +924,9 @@ const compositions = {
 const words = (value) => (value ?? '').split(/\s+/).filter(Boolean).sort();
 const tokens = (el) =>
   words(el.getAttribute(el.hasAttribute('data-pui-style') ? 'data-pui-style' : 'class')).filter(
-    // The default display of a custom element, which the Adapter keeps out of its style tokens.
-    (token) => token !== 'pui-host-root'
+    // Root-state selectors are an Adapter encoding; compiled targets project only the active
+    // semantic style token. Per-step `has` / `lacks` assertions compare effective styles.
+    (token) => token !== 'pui-host-root' && !/^data-\[[^\]]+\]:/.test(token)
   );
 
 /** The exposed states: all of the Adapter's, or those of a compiled part under the same names. */
@@ -982,15 +983,6 @@ function snapshot(root, nameOfId, tagOf) {
   };
 }
 
-/**
- * The parts whose compiled custom element draws a root of its own: an image, nodes beside the
- * content, and content that a presence or overlay withholds. Every other element is the root.
- */
-const drawsRoot =
-  /\/((image|input|textarea)\/root|(collapsible|tabs)\/content)$|^brutalist\/scroll-area\/scrollbar$|^liquid-glass\/collapsible\/trigger$/;
-/** The tag that the Adapter gives to the root. The custom element has its own name instead. */
-const rootTag = (id) => (/\/(label|text)\/root$/.test(id) ? 'SPAN' : 'DIV');
-
 /** Runs the steps of a tree on one host. Returns what each named node shows after each step. */
 async function trace(target, { tree, steps, find = {} }, components, stateNames = {}) {
   resetPreferences();
@@ -998,36 +990,54 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
   decodes.length = 0;
   const log = [];
   const named = [];
-  const resolve = (node) => {
+  const resolve = (node, parentName) => {
     if (typeof node === 'string') return node;
-    const { id, ir, [target]: use } = components[node.part ?? node.name] ?? {};
+    const { ir, [target]: use } = components[node.part ?? node.name] ?? {};
+    const currentName = ir ? node.name : parentName;
     if (ir)
       named.push({
         name: node.name,
+        parentName,
         text: node.children?.[0],
-        slot: ir.view.kind === 'slot',
-        tag: target === 'web-components' && !drawsRoot.test(id) ? rootTag(id) : undefined,
+        rootSurface: ir.rootSurface,
       });
-    return { ...node, use: use ?? node.use, children: node.children?.map(resolve) };
+    return {
+      ...node,
+      use: use ?? node.use,
+      children: node.children?.map((child) => resolve(child, currentName)),
+    };
   };
   const mounted = await mount(target, resolve(tree), log);
   const { host } = mounted;
   const roots = new Map();
-  for (const { name, text, slot, tag } of named) {
+  for (const { name, parentName, text, rootSurface } of named) {
     if (find[name] === false) continue;
-    const own = name === tree.name ? host.firstElementChild : undefined;
-    const styled = [...host.querySelectorAll('[class], [data-pui-style]')];
-    const el = target === 'web-components' ? mounted.handle(name) : undefined;
-    const root = el
-      ? slot || tag
-        ? el
-        : (el.shadowRoot ?? el).firstElementChild
-      : (own ??
-        (find[name]
-          ? host.querySelector(find[name])
-          : styled.findLast((e) => e.textContent === text)));
-    assert.ok(root, `${name} is in the document`);
-    roots.set(name, { root, slot, tag });
+    const handle = target === 'web-components' ? mounted.handle(name) : undefined;
+    const surfaceTag =
+      rootSurface.resolution.kind === 'declared' ? rootSurface.resolution.tag.toUpperCase() : 'DIV';
+    let root;
+    if (target === 'web-components' && rootSurface.resolution.kind === 'host') {
+      root = handle;
+    } else {
+      const container =
+        target === 'web-components'
+          ? (handle?.shadowRoot ?? handle)
+          : (roots.get(parentName)?.root ?? host);
+      const direct = name === tree.name ? container?.firstElementChild : undefined;
+      const selected = find[name] ? container?.querySelector(find[name]) : undefined;
+      const matching = text
+        ? [...(container?.querySelectorAll(surfaceTag.toLowerCase()) ?? [])].find(
+            (element) => element.textContent === text
+          )
+        : undefined;
+      root =
+        (direct?.tagName === surfaceTag ? direct : undefined) ??
+        selected ??
+        matching ??
+        (target === 'web-components' ? handle : undefined);
+    }
+    assert.ok(root && root.nodeType === 1, `${name} has Root Surface ${surfaceTag}`);
+    roots.set(name, { root, tag: surfaceTag });
   }
   try {
     const seen = [];
@@ -1042,14 +1052,13 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
       const nameOfId = (id) =>
         [...roots].find(([, { root }]) => root.id && root.id === id)?.[0] ?? id;
       const tagOf = (el) => [...roots.values()].find(({ root }) => root === el)?.tag ?? el.tagName;
-      for (const [name, { root, slot }] of roots) {
+      for (const [name, { root }] of roots) {
         // Only the Adapter adds plain elements of its own.
         if (target !== 'adapter') assert.deepEqual(strays(root), [], `${target} ${name}`);
         const states = readStates(mounted.handle(name), target, stateNames[name]);
         nodes[name] = {
           ...snapshot(root, nameOfId, tagOf),
           states,
-          ...(slot && { tag: 'host' }),
         };
       }
       seen.push({ nodes, events: log.splice(0) });
@@ -1113,9 +1122,8 @@ const irs = new Map(ids.map((id) => [id, component(id, 'part')]));
 for (const id of new Set(Object.values(shells).flatMap(Object.values)))
   if (!irs.has(id)) irs.set(id, component(id));
 const adapted = await adaptParts([...irs.keys()], (id) => {
-  const { view } = irs.get(id);
-  // An image names its own element.
-  return view.tag === 'native-control' ? undefined : view.tag;
+  const { rootSurface } = irs.get(id);
+  return rootSurface.resolution.kind === 'declared' ? rootSurface.resolution.tag : undefined;
 });
 
 /** Checks a case on the Adapter, then compares every compiled target with it. */
@@ -1152,22 +1160,31 @@ for (const [id, { events, children, ...spec }] of Object.entries(parts))
 for (const [id, { uses, ...spec }] of Object.entries(compositions))
   test(`${id} composed`, () => compare(spec, uses, component(`${id}/live-shell`)));
 
-test('a bare-slot root adds no element', async () => {
+test('a slot template remains TemplateChildren under its embodied neutral Root Surface', async () => {
   for (const id of ['base/text/root', 'base/surface/root'])
     for (const target of all) {
       const child = { use: 'p', children: ['Text'] };
       const { part } = loadCompiled(target, component(id, 'part'));
       const mounted = await mount(target, { name: 'part', use: part, children: [child] });
       const parent = target === 'web-components' ? mounted.handle('part') : mounted.host;
-      assert.equal(parent.innerHTML, '<p>Text</p>', `${id}, ${target}`);
-      assert.equal(parent.shadowRoot ?? null, null, `${id}, ${target}`);
+      const assertSurface = () => {
+        const surface = target === 'web-components' ? parent : parent.firstElementChild;
+        assert.ok(surface, `${id}, ${target} has one Root Surface`);
+        assert.equal(surface.getAttribute('data-pui-root-layout'), 'contents', `${id}, ${target}`);
+        assert.equal(surface.children.length, 1, `${id}, ${target} retains one template child`);
+        assert.equal(surface.firstElementChild.tagName, 'P', `${id}, ${target}`);
+        assert.equal(surface.textContent, 'Text', `${id}, ${target}`);
+        if (target !== 'web-components')
+          assert.equal(parent.children.length, 1, `${id}, ${target}`);
+      };
+      assertSurface();
       await mounted.setProps({ size: 'lg', variant: 'solid' });
-      assert.equal(parent.innerHTML, '<p>Text</p>', `${id}, ${target}, updated`);
+      assertSurface();
       await mounted.dispose();
     }
 });
 
-test('an exposed hidden state preserves native hidden attribute assignment', async () => {
+test('a hidden Root Surface keeps its state when the native hidden property is assigned', async () => {
   const module = loadCompiled('web-components', component('brutalist/collapsible/live-shell'));
   const mounted = await mount('web-components', {
     name: 'Root',
@@ -1184,12 +1201,23 @@ test('an exposed hidden state preserves native hidden attribute assignment', asy
   });
   try {
     const el = mounted.handle('Content');
+    const trigger = mounted.handle('Trigger');
     assert.equal(el.hidden, true);
+    assert.equal(el.hasAttribute('hidden'), true);
+    await mounted.run(() => dispatchPressCommit(trigger));
+    assert.equal(el.hidden, false);
     assert.equal(el.hasAttribute('hidden'), false);
     el.hidden = true;
     assert.equal(el.hasAttribute('hidden'), true);
     el.hidden = false;
     assert.equal(el.hasAttribute('hidden'), false);
+    assert.equal(el.hidden, false);
+    await mounted.run(() => dispatchPressCommit(trigger));
+    assert.equal(el.hidden, true);
+    assert.equal(el.hasAttribute('hidden'), true);
+    el.hidden = false;
+    // The exposed owner state remains authoritative for the same physical Root Surface.
+    assert.equal(el.hasAttribute('hidden'), true);
     assert.equal(el.hidden, true);
   } finally {
     await mounted.dispose();
@@ -1229,8 +1257,15 @@ test('a label names and activates its control', async () => {
       const props = { instanceAssociations };
       const mounted = await mount(target, { name: 'part', use: part, props, children: ['Text'] });
       try {
+        const labelRoot = irs.get(`${library}/label/root`).rootSurface;
+        const host = mounted.handle('part');
         const label =
-          target === 'web-components' ? mounted.handle('part') : mounted.host.querySelector('span');
+          target !== 'web-components'
+            ? mounted.host.firstElementChild
+            : labelRoot.resolution.kind === 'host'
+              ? host
+              : ((host.shadowRoot ?? host).querySelector(labelRoot.resolution.tag) ??
+                (host.shadowRoot ?? host).firstElementChild);
         const isNamed = () => label.id && control.getAttribute('aria-labelledby') === label.id;
         assert.ok(isNamed(), `${at} names the control`);
         await mounted.run(() => dispatchPressCommit(label));
