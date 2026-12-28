@@ -346,7 +346,7 @@ function lowerCallStmt(
           source,
         };
       }
-    } else if (m === 'call' || m === 'focusSelf') {
+    } else if (m === 'call' || m === 'focusSelf' || m === 'request') {
       const base = lowerExpr(env, recv),
         dt = lookupDataType(host.types, base.type);
       if (dt?.kind === 'part') {
@@ -398,13 +398,14 @@ function lowerCallStmt(
           'Anatomy action name must be known at compile time.'
         );
         const aSpec = env.roleOf(dt)?.actions.find((a) => a.name === actName);
-        if (!aSpec)
+        if (!aSpec || (aSpec.result !== undefined) !== (m === 'request'))
           rejectAnatomy(
             DIAGNOSTIC_CODES.anatomyCall,
             stmtNode,
             `Unknown action ${actName} on role ${dt.role}.`
           );
-        if (callExpr.arguments.length - 1 !== aSpec.params.length) {
+        const offset = m === 'request' ? 2 : 1;
+        if (callExpr.arguments.length - offset !== aSpec.params.length) {
           rejectAnatomy(
             DIAGNOSTIC_CODES.anatomyCall,
             stmtNode,
@@ -412,8 +413,26 @@ function lowerCallStmt(
           );
         }
         const args = callExpr.arguments
-          .slice(1)
+          .slice(offset)
           .map((a, i) => lowerExpr(env, a, aSpec.params[i]).expr);
+        if (m === 'request') {
+          const callback = host.lookupHandle(comp, callExpr.arguments[1]!, bound);
+          if (callback?.kind !== 'action')
+            rejectAnatomy(
+              DIAGNOSTIC_CODES.anatomyCall,
+              stmtNode,
+              'Anatomy request requires an action callback.'
+            );
+          return {
+            kind: 'call',
+            fn: callback.id,
+            effect: 'cap',
+            cap: 'anatomy',
+            op: 'request',
+            args: [base.expr, env.text(actName), ...args],
+            source,
+          };
+        }
         return {
           kind: 'call',
           fn: 'anatomy.call',

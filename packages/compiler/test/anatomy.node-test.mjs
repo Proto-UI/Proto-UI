@@ -1,3 +1,4 @@
+import { withRequests } from './fixtures/authoring-anatomy/requests.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -7,8 +8,8 @@ import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { authoredParts } from './fixtures/authoring-source.mjs';
 import { emitGpui, emitGpuiDeclaration } from '@proto.ui/compiler/targets/gpui';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
-import { PartParticipant } from '@proto.ui/compiler/support/anatomy';
-import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
+import { PartParticipant, requestPart } from '@proto.ui/compiler/support/anatomy';
+import { ActionFailure, DisposedInstanceError } from '@proto.ui/compiler/support/actions';
 
 const fixture = new URL('./fixtures/authoring-anatomy/selector.proto.ts.txt', import.meta.url);
 const file = fileURLToPath(fixture);
@@ -479,4 +480,167 @@ test('GPUI rejects what a part cannot do there, and names it cannot spell, at th
       name
     );
   }
+});
+
+const requesting = withRequests(original);
+
+test('请求声明保留标量类型，四个 Web 宿主生成可检查的独立续体', async () => {
+  const ir = checked(requesting);
+  validateComponent(ir);
+  const request = edge(group(ir), 'request');
+  assert.ok(request);
+  assert.equal(group(ir).behaviors.find((b) => b.binding.id === request.fn).phase, 'action');
+  const { emitters } = await import('./fixtures/input-consumer.mjs');
+  const { typecheckNativeModule } = await import('./fixtures/typecheck-native.mjs');
+  for (const [host, emit] of Object.entries(emitters)) typecheckNativeModule(emit(ir), host);
+  request.fn = 'missing';
+  assert.throws(() => validateComponent(ir), /continuation/);
+});
+
+test('跨条件保留的部件仍可向同一目标发起类型化请求', async (t) => {
+  const conditional = requesting.replace(
+    "target.request('admit', reply, label);",
+    "if (label !== '') target.request('admit', reply, label);"
+  );
+  assert.notEqual(conditional, requesting);
+  const ir = checked(conditional);
+  validateComponent(ir);
+  const { emitters } = await import('./fixtures/input-consumer.mjs');
+  const { typecheckNativeModule } = await import('./fixtures/typecheck-native.mjs');
+  for (const [host, emit] of Object.entries(emitters))
+    await t.test(host, () => typecheckNativeModule(emit(ir), host));
+});
+
+test('拒绝错误的请求签名、单向调用和伪造的 IR 返回类型', () => {
+  for (const text of [
+    requesting.replace(`result: 'boolean'`, `result: 'string'`),
+    requesting.replace(`target.request('admit', reply, label)`, `target.call('admit','value')`),
+    requesting.replace(
+      `target.request('admit', reply, label)`,
+      `target.request('admit', reply, 42)`
+    ),
+  ]) {
+    assert.equal(produce(text).status, 'unavailable');
+  }
+  const ir = checked(requesting);
+  const request = ir.families[0].roles
+    .find((r) => r.name === 'choice')
+    .actions.find((a) => a.name === 'admit');
+  request.result = 'unit';
+  assert.throws(() => validateComponent(ir), /scalar/);
+  request.result = 'bool';
+  for (const [params, diagnostic] of [
+    ['text', /params must be an array/],
+    [[false], /params\[0\] must be a string/],
+    [new Array(1), /params\[0\] must be a string/],
+    [['unit'], /scalar/],
+  ]) {
+    request.params = params;
+    assert.throws(() => validateComponent(ir), diagnostic);
+  }
+});
+
+test('过期目标、待处理结果与有效 false 不混淆，发起方换代后丢弃旧结果', async () => {
+  const trace = [];
+  const target = {};
+  let attached = false,
+    generation = 1;
+  const read = () => {
+    if (!attached) throw new DisposedInstanceError();
+    return target;
+  };
+  const reply = (result) => {
+    trace.push(result);
+    return { status: 'committed' };
+  };
+  const send = (invoke) => requestPart(() => generation === 1, read, invoke, reply);
+  send(() => assert.fail());
+  await Promise.resolve();
+  attached = true;
+  send(() => ({ status: 'committed', value: false }));
+  await Promise.resolve();
+  const { promise, resolve } = Promise.withResolvers();
+  send(() => ({ status: 'queued', completion: promise }));
+  attached = false;
+  resolve({ status: 'committed', value: true });
+  await promise;
+  attached = true;
+  send(() => ({ status: 'committed', value: true }));
+  generation++;
+  await Promise.resolve();
+  assert.deepEqual(trace, [
+    { kind: 'invalid' },
+    { kind: 'ok', value: false },
+    { kind: 'cancelled' },
+  ]);
+});
+
+test('即时与排队请求在换代后仍传播目标失败，不触发业务回执', async () => {
+  const reason = new Error('target');
+  const target = {};
+  const tasks = [];
+  const enqueue = globalThis.queueMicrotask;
+  try {
+    globalThis.queueMicrotask = (task) => tasks.push(task);
+    for (const out of [
+      { status: 'failed', reason: reason.message, source: { file, start: 0, end: 1 } },
+      { status: 'effect-failed', value: false, errors: [reason] },
+    ]) {
+      for (const queued of [false, true]) {
+        let current = true;
+        requestPart(
+          () => current,
+          () => target,
+          () => (queued ? { status: 'queued', completion: Promise.resolve(out) } : out),
+          () => assert.fail('unexpected reply')
+        );
+        current = false;
+        await Promise.resolve();
+        await Promise.resolve();
+        assert.equal(tasks.length, 1);
+        assert.throws(tasks.shift(), (error) =>
+          out.status === 'failed'
+            ? error instanceof ActionFailure &&
+              error.reason === out.reason &&
+              error.source === out.source
+            : error instanceof AggregateError && error.errors[0] === reason
+        );
+      }
+    }
+    assert.throws(
+      () =>
+        requestPart(
+          () => true,
+          () => target,
+          () => {
+            throw reason;
+          },
+          assert.fail
+        ),
+      (error) => error === reason
+    );
+    assert.equal(tasks.length, 0);
+  } finally {
+    globalThis.queueMicrotask = enqueue;
+  }
+});
+
+test('GPUI 与 Flutter 拒绝未实现的部件请求', async () => {
+  const { emitFlutter } = await import('../src/targets/flutter.ts');
+  const unit =
+    checked(`import {createAnatomyFamily,definePrototype,type PartRequestResult} from '@proto.ui/core/authoring';
+    const family=createAnatomyFamily('sample',{roles:{root:{},item:{requests:{check:{params:[],result:'boolean'}}}}});
+    export default definePrototype({name:'root-probe',setup(def){
+      def.anatomy.claim(family,{role:'root'});
+      const seen=def.state.define<boolean>('seen',{initialize:()=>false});
+      const result=def.action<[PartRequestResult<boolean>],void>('result',(run,value)=>{if(value.kind==='ok')run.set(seen,value.value);});
+      def.expose.action('send',def.action('send',run=>{run.anatomy.order.partsOf(family,'item').at(0).request('check',result);}));
+      return r=>r.el('div');
+    }});`);
+  const shared = new Map([[unit.families[0].id, 'crate::family']]);
+  assert.throws(() => emitGpui(unit, { shared }), /anatomy.request/);
+  assert.throws(
+    () => emitFlutter(unit),
+    (err) => err.code === 'host-lowering'
+  );
 });

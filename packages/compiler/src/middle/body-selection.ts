@@ -170,6 +170,7 @@ export function collectReachedBehaviorFacts<TTask>(
   for (const id of reachedBehaviors) {
     const raw = rawMap.get(id)!;
     raw.calls.forEach(reach);
+    raw.replies.forEach(reach);
     raw.starts.forEach(reach);
     raw.cancels.forEach(reach);
     raw.writes.forEach((fieldId) => writtenFields.add(fieldId));

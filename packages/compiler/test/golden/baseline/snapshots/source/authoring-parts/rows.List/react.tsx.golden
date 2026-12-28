@@ -1,5 +1,5 @@
 import { type ActionDispatch, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
@@ -19,7 +19,7 @@ export interface ListProps {
     readonly ref?: Ref<ListHandle>;
     readonly children?: ReactNode;
 }
-type Data0 = readonly (() => RowsParts["row"])[];
+type Data0 = readonly Lease<RowsParts["row"]>[];
 export interface ListProjection {
     readonly count: number;
     readonly first: string;

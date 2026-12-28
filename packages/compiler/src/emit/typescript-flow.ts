@@ -71,6 +71,13 @@ export interface TsDelivery {
     args: readonly ts.Expression[],
     scope: NameAllocator
   ): ts.Expression;
+  request?(
+    sourceView: ts.Expression,
+    lease: ts.Expression,
+    name: string,
+    args: readonly ts.Expression[],
+    callback: string
+  ): ts.Expression;
   capability?(
     cap: string,
     op: string | undefined,
@@ -165,6 +172,13 @@ function lowerTsDelivery(
       if (!name) return deliver(call(member(part, 'focusSelf')));
       if (name.kind !== 'lit' || name.value.kind !== 'text')
         reject('host-lowering', effect.source, 'Expected static anatomy operation metadata.');
+      if (effect.op === 'request') {
+        if (!binding.request)
+          reject('host-lowering', effect.source, 'Part requests require an action scope.');
+        return deliver(
+          binding.request(sourceView, ex(receiver!), name.value.value, args.map(ex), effect.fn)
+        );
+      }
       return deliver(
         effect.op === 'focusSelf'
           ? call(member(part, 'focusSelf'), [plainNode(JSON.parse(name.value.value))])

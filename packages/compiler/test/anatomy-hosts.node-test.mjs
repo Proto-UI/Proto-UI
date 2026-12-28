@@ -1,3 +1,4 @@
+import { withRequests } from './fixtures/authoring-anatomy/requests.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -132,12 +133,32 @@ async function exercise(page, portal, host) {
     assert.deepEqual(result.retired, [result.before[0], 'C']);
     assert.deepEqual(result.fresh, [result.before[0] + 1, 'P']);
   }
+  if (host === 'web-components') {
+    await page.evaluate(() => {
+      const owner = window.selector.handle;
+      const parent = owner.parentNode;
+      const next = owner.nextSibling;
+      owner.probe('C');
+      owner.remove();
+      parent.insertBefore(owner, next);
+    });
+    await settle();
+    assert.equal(await chosen('outer'), 'C');
+  }
+  for (const [label, expected] of [
+    ['absent', 'declined'],
+    ['C', 'accepted'],
+  ]) {
+    await page.evaluate((label) => window.selector.handle.probe(label), label);
+    await settle();
+    assert.equal(await chosen('outer'), expected);
+  }
   await page.evaluate(() => window.selector.dispose());
   await settle();
 }
 
 test('同族部件在五条宿主路径按 key 重排，公开调用与键盘焦点服从最近根', async (t) => {
-  const result = authoredSource(source, 'Selector');
+  const result = authoredSource(source, 'Selector', 'default', withRequests);
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   const authored = structuredClone(result.component);
   // Force the segment to fail after it stages a state change, a part action and a focus request.

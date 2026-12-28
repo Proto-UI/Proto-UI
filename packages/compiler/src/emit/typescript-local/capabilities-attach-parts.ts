@@ -70,6 +70,7 @@ export function emitPartClaimAttachBindings(ctx: LowerBodyContext): void {
       }),
       ...claim.roleSpec.actions.map((action) => {
         const actionFn = ir.actions.find((item) => item.name === action.name)!.fn;
+        if (action.result) return property(action.name, id(fnNames.get(actionFn)!));
         const scope = names.scope();
         const argNames = action.params.map((_, index) => scope.take(`a${index}`));
         return property(

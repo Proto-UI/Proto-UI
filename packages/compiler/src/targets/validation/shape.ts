@@ -98,8 +98,8 @@ const requireStrings = (
   key: string,
   source: SourceSpan | undefined,
   optional = false
-): void =>
-  void requireArray(owner, key, source, optional, 'a string', (item) => typeof item === 'string');
+): readonly unknown[] =>
+  requireArray(owner, key, source, optional, 'a string', (item) => typeof item === 'string');
 
 const requireObjects = (
   owner: Raw,
@@ -231,6 +231,10 @@ function validateBodyShape(body: Raw, source: SourceSpan | undefined): void {
     reject('ir-shape', source, 'Component IR field view must be an object.');
 }
 
+function isPartScalar(value: unknown): boolean {
+  return value === 'bool' || value === 'number' || value === 'text';
+}
+
 function validateFamilyShape(family: Raw, at: SourceSpan | undefined): void {
   requireText(family, 'debugName', at, 'Anatomy family requires a debugName.');
   const roleNames = new Set<unknown>();
@@ -252,13 +256,25 @@ function validateFamilyShape(family: Raw, at: SourceSpan | undefined): void {
       )
         reject('ir-shape', sourceSpanOf(source) ?? roleAt, 'Invalid anatomy cardinality.');
     }
+    const requests = new Set<unknown>();
+    const members = new Set<unknown>(role.focusSelf ? ['focusSelf'] : []);
     for (const [state, stateAt] of requireRecords(role, 'states', roleAt)) {
+      members.add(state.name);
       requireText(state, 'name', stateAt, 'Anatomy role state requires a name.');
       requireText(state, 'type', stateAt, 'Anatomy role state requires a type.');
     }
     for (const [action, actionAt] of requireRecords(role, 'actions', roleAt)) {
       requireText(action, 'name', actionAt, 'Anatomy role action requires a name.');
-      requireStrings(action, 'params', actionAt);
+      const params = requireStrings(action, 'params', actionAt);
+      if ((action.result !== undefined && members.has(action.name)) || requests.has(action.name))
+        reject('ir-shape', actionAt, 'Duplicate anatomy member.');
+      members.add(action.name);
+      if (action.result !== undefined) requests.add(action.name);
+      if (
+        action.result !== undefined &&
+        (!isPartScalar(action.result) || !params.every(isPartScalar))
+      )
+        reject('ir-shape', actionAt, 'Anatomy requests require scalar parameters and result.');
     }
   }
   const isRepeatedRelation = repeatCheck();

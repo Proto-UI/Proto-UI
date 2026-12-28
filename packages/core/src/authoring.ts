@@ -62,7 +62,8 @@ import {
   normalizePreferenceValue,
   normalizePressCommitFacts,
   normalizeTextEditFacts,
-  wrapOrderedParts,
+  type BindReply,
+  type Reply,
 } from './authoring-capabilities.ts';
 import type {
   Accessible,
@@ -174,38 +175,17 @@ import {
   type Outcome,
 } from './authoring-publication.ts';
 import { tryGetActiveAsHookContext } from './internal.ts';
-import { equalValues } from './internal/value-equality.ts';
+import {
+  defaultMatchesFieldType,
+  isNumberArray,
+  isStringArray,
+  snapshot,
+} from './authoring-values.ts';
 import { snapshotMaterialCandidate, snapshotMaterialSlot } from './material.ts';
 
-/**
- * Plain data is an object that Core did not allocate as a handle, whose
- * prototype is `Object.prototype` or `null`, and which has no own symbol-keyed
- * property. Everything else is an identity value. String data fields, including
- * `__brand`, never decide identity: `createContextKey` and `createAnatomyFamily`
- * results are registered handles (see `./handle`), while a record that merely
- * carries the same fields stays ordinary data.
- */
-function isOpaqueIdentity(value: object): boolean {
-  if (isCoreHandle(value)) return true;
-  const proto = Object.getPrototypeOf(value);
-  if (proto !== Object.prototype && proto !== null) return true;
-  return Object.getOwnPropertySymbols(value).length > 0;
-}
-/**
- * Structural equality for Proto composite values (records, lists, Presence, Result)
- * and IEEE language equality for scalars; handles compare by identity.
- *
- * Parity with compiled targets (C-COMPILER-FOUNDATION-0001-EQUALITY):
- * - `+0` and `-0` compare equal; `NaN` compares unequal to every number including itself,
- *   even when the same record or array reference is passed on both sides.
- * - Plain records and lists compare own structure and values recursively.
- * - Non-plain or symbol-keyed handles compare by explicit reference identity; compiled
- *   records only have string-named fields, so every compiled record is plain data here.
- */
-export function equals<Value>(left: Value, right: Value): boolean {
-  return equalValues(left, right, (a, b) => !isOpaqueIdentity(a) && !isOpaqueIdentity(b));
-}
+export { equals } from './authoring-values.ts';
 export { createAnatomyFamily };
+export type { PartRequestResult } from './authoring-types.ts';
 export type {
   Accessible,
   AccessibleAutocompleteValue,
@@ -738,49 +718,6 @@ type ScrollRuntimeFacade = {
 };
 type RuleMetaRuntimeFacade = { get(key: string): unknown };
 
-/** Only ordinary Proto values cross an instance boundary. Never freeze caller-owned data. */
-function snapshot(value: unknown): unknown {
-  if (value === undefined || typeof value === 'function')
-    throw new TypeError('[Authoring] expected data');
-  if (value === null) return null;
-  if (typeof value === 'string' && /[\uD800-\uDFFF]/u.test(value))
-    throw new TypeError('[Authoring] invalid Unicode');
-  if (typeof value !== 'object' || isCoreHandle(value)) return value;
-  if (Array.isArray(value)) return Object.freeze(value.map(snapshot));
-  if (isOpaqueIdentity(value)) throw new TypeError('[Authoring] expected a plain record');
-  return Object.freeze(
-    Object.fromEntries(Object.entries(value).map(([key, item]) => [key, snapshot(item)]))
-  );
-}
-
-function isStringArray(value: unknown): value is readonly string[] {
-  return (
-    Array.isArray(value) &&
-    value.every((item) => typeof item === 'string' && !/[\uD800-\uDFFF]/u.test(item))
-  );
-}
-
-function isNumberArray(value: unknown): value is readonly number[] {
-  return Array.isArray(value) && value.every((item) => typeof item === 'number');
-}
-
-function defaultMatchesFieldType(type: string, d: unknown, options?: readonly string[]): boolean {
-  switch (type) {
-    case 'enum':
-      return typeof d === 'string' && !/[\uD800-\uDFFF]/u.test(d) && Boolean(options?.includes(d));
-    case 'string':
-      return typeof d === 'string' && !/[\uD800-\uDFFF]/u.test(d);
-    case 'number':
-      return typeof d === 'number' && Number.isFinite(d);
-    case 'boolean':
-      return typeof d === 'boolean';
-    case 'string-list':
-      return isStringArray(d);
-    default:
-      return isNumberArray(d) && d.every((item) => Number.isFinite(item));
-  }
-}
-
 // Private envelope for 0.4 Context values that are not records (primitives, arrays, null).
 // Records travel unchanged so 0.3 consumers read their fields directly and own `value` stays intact.
 const CONTEXT_ENVELOPE = '__proto_ui_authoring_context_envelope__';
@@ -862,6 +799,7 @@ function createAuthoringOwner(
   let focusableDeclared = false;
   let focusDisabled = false;
   const claimedRoles = new Map<object, string>();
+  let requestNames: Set<string> | undefined;
   const declaredCaps = new Set<string>();
   const declaredAccessibleStates = new Set<AuthoringAccessibleStateKey>();
   let declaredAccessibleRole = false;
@@ -1310,7 +1248,24 @@ function createAuthoringOwner(
       stage(() => {
         if (isCurrentView()) effect();
       });
+    const bindReply: BindReply = (handle) => {
+      const callback = handle as ActionHandle<[Reply], void>;
+      actions.get(callback);
+      return (result) => {
+        if (!isCurrentView()) return;
+        observeDelivery(
+          dispatch(() =>
+            isCurrentView()
+              ? runSegment<[typeof result], void>(undefined, callback, [
+                  snapshot(result) as typeof result,
+                ])
+              : { status: 'disposed' }
+          )
+        );
+      };
+    };
     const anatomyOrder = createAnatomyOrder({
+      bindReply,
       getOrder: () => runtime?.anatomy?.order,
       isCleanup: () => lifecycleCleanupDepth > 0,
       claimedRoles,
@@ -1365,6 +1320,7 @@ function createAuthoringOwner(
       run,
       stagePart,
       check,
+      bindReply,
       publish(result?: unknown, shouldEmit?: () => boolean) {
         check();
         open = false;
@@ -2422,6 +2378,11 @@ function createAuthoringOwner(
         if (claimedRoles.has(family))
           throw new Error(`[Authoring] duplicate anatomy claim for family ${family.debugName}`);
         claimedRoles.set(family, config.role);
+        const requests = roles[config.role]?.requests;
+        if (requests) {
+          requestNames ??= new Set();
+          for (const name of Object.keys(requests)) requestNames.add(name);
+        }
         def.anatomy?.claim(family, { role: config.role });
       },
       subscribeParts<R extends PartRoles, K extends keyof R & string>(
@@ -2449,7 +2410,13 @@ function createAuthoringOwner(
                     try {
                       callback(
                         tx.run,
-                        wrapOrderedParts<R[K]>(rawParts, tx.stagePart, snapshot, tx.check)
+                        roles[role]!.wrapOrderedParts<R[K]>(
+                          rawParts,
+                          tx.stagePart,
+                          snapshot,
+                          tx.check,
+                          tx.bindReply
+                        )
                       );
                       return tx.publish();
                     } finally {
@@ -2762,7 +2729,15 @@ function createAuthoringOwner(
         actions.get(action);
         def.expose.method(name, (...args: A) => {
           const captured = snapshot(args) as A;
-          const result = dispatch(() => runSegment(undefined, action, captured));
+          const generation = viewGeneration;
+          const result = dispatch(() => {
+            if (!requestNames?.has(name)) return runSegment(undefined, action, captured);
+            if (generation !== viewGeneration) return { status: 'disposed' };
+            const outcome = runSegment(undefined, action, captured);
+            return outcome.status === 'committed' && (!alive || generation !== viewGeneration)
+              ? { status: 'disposed' }
+              : outcome;
+          });
           if (result.status !== 'committed') return result;
           if (!alive && typeof result.value === 'boolean') return false;
           return result.value !== undefined ? result.value : result;

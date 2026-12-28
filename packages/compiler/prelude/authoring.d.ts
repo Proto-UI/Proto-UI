@@ -89,13 +89,18 @@ export declare function createContextKey<V>(debugName: string): ContextKey<V>;
 
 type PropValues = Ro<{ boolean: boolean; number: number; string: string }>;
 type PartScalar = keyof PropValues;
+export type PartRequestResult<T extends PropValues[PartScalar]> = Ro<
+  { kind: 'ok'; value: T } | { kind: 'invalid' } | { kind: 'cancelled' }
+>;
 type PartRole = {
+  requests?: Record<string, { params: readonly PartScalar[]; result: PartScalar }>;
   states?: Record<string, PartScalar>;
   actions?: Record<string, readonly PartScalar[]>;
   focusSelf?: true;
 };
 type PartRoles = Record<string, PartRole> & { root: PartRole };
 type RoleStates<R extends PartRole> = R['states'] & {};
+type RoleRequests<R extends PartRole> = R['requests'] & {};
 type RoleActions<R extends PartRole> = R['actions'] & {};
 type RoleStateKeysOf<R extends PartRole, S extends PartScalar> = {
   [K in keyof RoleStates<R> & string]: RoleStates<R>[K] extends S ? K : never;
@@ -133,6 +138,11 @@ export type TableCoordinates = Ro<{
 export interface PartView<R extends PartRole> {
   id(): string;
   get<K extends keyof RoleStates<R> & string>(name: K): PropValues[RoleStates<R>[K]];
+  request<K extends keyof RoleRequests<R> & string>(
+    name: K,
+    onResult: ActionHandle<[PartRequestResult<PropValues[RoleRequests<R>[K]['result']]>], void>,
+    ...args: PartArgs<RoleRequests<R>[K]['params']>
+  ): void;
   call<K extends keyof RoleActions<R> & string>(
     name: K,
     ...args: PartArgs<RoleActions<R>[K]>
