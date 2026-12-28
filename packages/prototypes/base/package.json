@@ -888,6 +888,12 @@
       "import": "./dist/field/description.proto.js",
       "default": "./dist/field/description.proto.js"
     },
+    "./field/label/proto": {
+      "proto": "./src/field/label.proto.ts",
+      "types": "./dist/field/label.proto.d.ts",
+      "import": "./dist/field/label.proto.js",
+      "default": "./dist/field/label.proto.js"
+    },
     "./field/error/proto": {
       "proto": "./src/field/error.proto.ts",
       "types": "./dist/field/error.proto.d.ts",

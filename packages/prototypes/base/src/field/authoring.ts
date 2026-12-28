@@ -46,5 +46,12 @@ export type FieldFeedback = {
   errorMessage: string;
   disabled: boolean;
   readOnly: boolean;
+  required: boolean;
 };
 export const FIELD_CONTEXT = createContextKey<FieldFeedback>('base-field');
+
+export const FIELD_LABEL_PAIR = {
+  family: FIELD_FAMILY,
+  labelRole: 'label',
+  targetRole: 'control',
+} as const;

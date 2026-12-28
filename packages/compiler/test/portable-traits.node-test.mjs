@@ -1,3 +1,4 @@
+import { withLabelPair } from './fixtures/authoring-anatomy/label-pair.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -8,6 +9,31 @@ import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { authoredHostBinding, authoredSource } from './fixtures/authoring-source.mjs';
 
 const source = new URL('./fixtures/authoring-traits/controls.proto.ts.txt', import.meta.url);
+test('标签配对保留角色信息，拒绝错误声明及伪造的角色', () => {
+  const entry = new URL('./fixtures/authoring-anatomy/selector.proto.ts.txt', import.meta.url);
+  const compile = (transform) =>
+    authoredSource(entry, 'Selector', 'default', (text) => transform(withLabelPair(text)));
+  const result = compile((text) => text);
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const ir = structuredClone(result.component);
+  validateComponent(ir);
+  const pair = (name) =>
+    ir.components.find((c) => c.name === name).capabilities.find((c) => c.kind === 'control-label')
+      .meta.pair;
+  assert.deepEqual(pair('Choice'), {
+    family: ir.families[0].id,
+    labelRole: 'indicator',
+    targetRole: 'choice',
+  });
+  assert.deepEqual(pair('Indicator'), pair('Choice'));
+  for (const role of ['indicator', 'root', 'missing']) {
+    const bad = compile((text) => text.replace("targetRole: 'choice'", `targetRole: '${role}'`));
+    assert.equal(bad.status, 'unavailable');
+    pair('Choice').targetRole = role;
+    assert.throws(() => validateComponent(ir), /anatomy pair/);
+  }
+});
+
 function controls() {
   const result = authoredSource(source, 'TraitControls');
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));

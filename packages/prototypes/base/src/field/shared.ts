@@ -2,6 +2,7 @@ import type { RunHandle } from '@proto.ui/core';
 import type { ContextKey } from '@proto.ui/types';
 import {
   FIELD_CONTEXT as AUTHORING_FIELD_CONTEXT,
+  FIELD_LABEL_PAIR as AUTHORING_FIELD_LABEL_PAIR,
   FIELD_FAMILY,
   type FieldFeedback,
 } from './authoring';
@@ -167,8 +168,4 @@ export type FieldControlSnapshot = {
   active: boolean;
 };
 
-export const FIELD_LABEL_PAIR = Object.freeze({
-  family: FIELD_FAMILY,
-  labelRole: 'label',
-  targetRole: 'control',
-});
+export const FIELD_LABEL_PAIR = Object.freeze(AUTHORING_FIELD_LABEL_PAIR);

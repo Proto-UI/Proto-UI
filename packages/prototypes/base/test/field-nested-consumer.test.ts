@@ -2,6 +2,7 @@ import { afterEach, expect, it } from 'vitest';
 import { definePrototype } from '@proto.ui/core';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import {
+  asFieldLabel,
   asFieldTextControl,
   fieldRoot,
   type FieldControlProps,
@@ -33,6 +34,35 @@ const flush = async () => {
 afterEach(async () => {
   document.body.replaceChildren();
   await flush();
+});
+it('公开的 asFieldLabel 组合保留调用方插槽和 Field 状态', async () => {
+  let handle!: ReturnType<typeof asFieldLabel>;
+  const label = definePrototype({
+    name: 'test-field-label-consumer',
+    modules: asFieldLabel.modules,
+    setup() {
+      handle = asFieldLabel();
+      return handle.render;
+    },
+  });
+  AdaptToWebComponent(label);
+  const root = document.createElement(fieldRoot.name);
+  const editor = document.createElement(control.name);
+  const host = document.createElement(label.name);
+  const content = document.createElement('span');
+  content.textContent = 'Name';
+  host.append(content);
+  root.append(host, editor);
+  document.body.append(root);
+  await flush();
+  expect(handle.render).toBeTypeOf('function');
+  expect(host.querySelector('span')).toBe(content);
+  expect(handle.stateHandles!.required.get()).toBe(false);
+  setElementProps(root, { required: true, disabled: true });
+  await flush();
+  expect(handle.stateHandles!.required.get()).toBe(true);
+  expect(handle.stateHandles!.disabled.get()).toBe(true);
+  expect(host.querySelector('span')).toBe(content);
 });
 it('public child handle carries the one Field validity owner without flattening or extra state', async () => {
   const root = document.createElement(fieldRoot.name) as any;
@@ -90,7 +120,9 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass']) {
       expect(tokens).not.toContain('border-transparent');
     } else {
       expect(tokens).toContain(
-        family === 'duostrap' ? 'data-[invalid]:border-[#953b39]' : 'data-[invalid]:border-destructive'
+        family === 'duostrap'
+          ? 'data-[invalid]:border-[#953b39]'
+          : 'data-[invalid]:border-destructive'
       );
     }
     if (family === 'duostrap') {

@@ -220,6 +220,9 @@
       "@proto.ui/prototypes-base/field/description/proto": [
         "packages/prototypes/base/src/field/description.proto.ts"
       ],
+      "@proto.ui/prototypes-base/field/label/proto": [
+        "packages/prototypes/base/src/field/label.proto.ts"
+      ],
       "@proto.ui/prototypes-base/field/error/proto": [
         "packages/prototypes/base/src/field/error.proto.ts"
       ],

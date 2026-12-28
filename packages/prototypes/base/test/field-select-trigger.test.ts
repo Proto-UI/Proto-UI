@@ -123,6 +123,46 @@ it('restores disabled and required from parent without latching inherited policy
     m.root.getExposes().requestValue({ value: 'beta', textValue: 'Beta', reason: 'keyboard' })
   ).toBe(true);
 });
+it('标签只聚焦 Select，按激活开关与 Field 禁用状态实时更新', async () => {
+  const { field, root, label, trigger } = mount();
+  const states = label as HTMLElement & {
+    getExposes(): { required: { get(): boolean }; disabled: { get(): boolean } };
+  };
+  const activate = async () => {
+    for (const type of ['pointerdown', 'pointerup'])
+      label.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, composed: true, pointerId: 1, button: 0 })
+      );
+    label.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, composed: true, button: 0, detail: 1 })
+    );
+    await flush();
+    expect(root.getExposes().open.get()).toBe(false);
+    expect(root.getExposes().value.get()).toBe('alpha');
+    expect(trigger.getAttribute('aria-labelledby')).toBe(label.id);
+  };
+  await flush();
+  await activate();
+  expect(document.activeElement).toBe(trigger);
+  trigger.blur();
+  setElementProps(label, { activation: false });
+  await flush();
+  await activate();
+  expect(document.activeElement).not.toBe(trigger);
+  setElementProps(field, { required: true, disabled: true });
+  setElementProps(label, { activation: true });
+  await flush();
+  expect(states.getExposes().disabled.get()).toBe(true);
+  expect(states.getExposes().required.get()).toBe(true);
+  await activate();
+  expect(document.activeElement).not.toBe(trigger);
+  setElementProps(field, { required: false, disabled: false });
+  await flush();
+  expect(states.getExposes().disabled.get()).toBe(false);
+  expect(states.getExposes().required.get()).toBe(false);
+  await activate();
+  expect(document.activeElement).toBe(trigger);
+});
 it('retains Field labelledBy authority alongside an optional author fallback name', async () => {
   // T-BASE-SELECT-TRIGGER-0001-CASE-AUTHOR-NAME
   const m = mount();

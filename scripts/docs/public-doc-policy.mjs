@@ -473,6 +473,11 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base FieldDescription and asFieldDescription used by closed-world compiler consumers; the component family is documented at ./field (P-BASE-FIELD).',
         },
+        './field/label/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldLabel and asFieldLabel (P-BASE-FIELD-LABEL). The family is documented at ./field (P-BASE-FIELD).',
+        },
         './field/error/proto': {
           kind: 'non-component',
           reason:
