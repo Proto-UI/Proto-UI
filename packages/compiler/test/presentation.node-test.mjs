@@ -477,11 +477,11 @@ test('TypeScript 校验每个演示能力声明，GPUI 拒绝尚未降低的能�
             u.capabilities = [o];
             return o.source;
           });
-          reject((u) => {
-            const o = op(u);
-            u.view.children = [{ kind: 'slot', source: u.view.source }];
-            return o.source;
-          });
+          // TemplateChildren do not select or replace the explicit Root Surface owner.
+          const slottedTemplate = structuredClone(unit);
+          slottedTemplate.view = { kind: 'slot', source: unit.view.source };
+          assert.ok(slottedTemplate.rootSurface);
+          assert.doesNotThrow(() => validateComponent(slottedTemplate));
           reject((u) => {
             const o = op(u),
               x = o.inputs.find((i) => i.name === 'keys');
@@ -491,8 +491,9 @@ test('TypeScript 校验每个演示能力声明，GPUI 拒绝尚未降低的能�
         }
       }
       reject((u) => {
-        u.view = { kind: 'slot', source: u.view.source };
-        return presCaps(u)[0].source;
+        // Keep a real admission negative at the Root Surface contract boundary.
+        u.rootSurface.layout = { kind: 'neutral' };
+        return u.rootSurface.source;
       });
     });
 });

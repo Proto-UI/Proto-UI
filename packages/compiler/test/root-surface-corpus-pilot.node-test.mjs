@@ -44,7 +44,7 @@ for (const [part, viewKind] of [
       const onWarning = (warning) => warnings.push(warning.message);
       const expectedGap =
         part === 'popover/content' && ['react', 'vue3', 'vue2'].includes(target)
-          ? ['host-lowering', /anatomy with style-rule on one root/]
+          ? ['host-lowering', /anatomy with accessible on one root/]
           : part === 'popover/content' && ['gpui', 'flutter'].includes(target)
             ? ['host-lowering', /does not implement overlay metadata regions/]
             : undefined;
