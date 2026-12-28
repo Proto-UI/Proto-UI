@@ -76,6 +76,20 @@ const program = createProtoProgram({
   sourceOverrides: { [entry]: authoring },
 });
 
+// The forwarder contributes an extra tag before the shared module. Alternate
+// entry order inside a single Program so an offset-keyed cache misses each time.
+const direct = path.join(fixture, 'wide.proto.ts');
+const forwarded = path.join(fixture, 'via.proto.ts');
+const alternating = createProtoProgram({
+  rootNames: [direct, forwarded],
+  currentDirectory: checkout,
+  project: path.join(fixture, 'tsconfig.json'),
+  sourceOverrides: {
+    [direct]: authoring,
+    [forwarded]: "export function other() { return 1; } export { default } from './wide.proto.ts';",
+  },
+});
+
 // Eighteen binary levels share each preceding type instead of copying its subtree.
 const dagTypes = [record(field('value', 'number'))];
 for (let i = 0; i < 18; i++) {
@@ -115,6 +129,35 @@ for (let i = 0; i < 5000; i++) {
     });
 }
 
+// A presentation input depends on a field that a shared graph of derivations draws.
+// Keep the two reads in different subexpressions so local value reuse cannot hide the traversal.
+function sharedView(depth) {
+  const input = `import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
+export default definePrototype({ name: 'shared-view', setup(def) {
+  const count = def.state.define<number>('count', { initialize: () => 0 });
+  def.expose.action('bump', def.action('bump', run => run.set(count, run.get(count) + 1)));
+  let value = def.derive('initial', read => read.get(count));
+  for (let i = 0; i < ${depth}; i++) {
+    const previous = value;
+    value = def.derive(String(i), read => (read.get(previous) + 1) + read.get(previous));
+  }
+  const total = value;
+  const disabled = def.derive('disabled', read => read.get(count) > 0);
+  def.view.axis({ mode: 'horizontal', disabled,
+    onSample: def.action<[AxisSample], void>('drag', (run, sample) => {}) });
+  return view => view.el('div', {}, [view.get(total) > 0 ? 'yes' : 'no']);
+} });`;
+  const program = createProtoProgram({
+    rootNames: [entry],
+    currentDirectory: checkout,
+    project: path.join(fixture, 'tsconfig.json'),
+    sourceOverrides: { [entry]: input },
+  });
+  const result = produceComponentIR(program, { fileName: entry, publicName: 'SharedView' });
+  if (result.status !== 'produced') throw new Error(JSON.stringify(result.diagnostics));
+  return result.component;
+}
+
 const workloads = [
   {
     name: 'producer-wide-record',
@@ -125,6 +168,22 @@ const workloads = [
       if (result.status !== 'produced') throw new Error(JSON.stringify(result.diagnostics));
       return JSON.stringify(result.component);
     },
+  },
+  {
+    name: 'producer-alternating-entries',
+    size: { fields: 512, entries: 2 },
+    prepare: () => alternating,
+    run: (input) =>
+      [direct, forwarded].map((fileName) =>
+        produceComponentIR(input, { fileName, publicName: 'Wide' })
+      ),
+    output: (results) =>
+      JSON.stringify(
+        results.map((result) => {
+          if (result.status !== 'produced') throw new Error(JSON.stringify(result.diagnostics));
+          return result.component;
+        })
+      ),
   },
   {
     name: 'emit-data-chain',
@@ -157,6 +216,18 @@ const workloads = [
     prepare: () => dag,
     run: validateComponent,
     output: JSON.stringify,
+  },
+  {
+    name: 'analyze-shared-view-reads',
+    size: { binaryLevels: 21 },
+    prepare() {
+      return sharedView(this.size.binaryLevels);
+    },
+    run: analyzeComponent,
+    output: (unit) => {
+      const body = unit.bodies.get(unit.ir.id);
+      return JSON.stringify({ drawn: [...body.renderReads], undrawn: body.undrawnInputs });
+    },
   },
   {
     name: 'task-plan-sparse-await',

@@ -13,12 +13,11 @@ import { SYS_CAP, type SystemCaps, type ExecPhase, CapsVault } from '@proto.ui/m
 import type { ModuleDeps, ModuleDef } from '@proto.ui/module-base';
 import type { AnyModule, ModuleOrchestrator, ModuleWiring } from './types';
 import type { CapsController } from '../caps';
-import { buildModuleGraph, type ModuleDepsSpec } from './graph';
+import { buildModuleGraph } from './graph';
 
 export type ModuleDecl = ModuleDef;
 
 type ModuleRecord = {
-  name: string;
   vault: CapsVault;
   controller: CapsController;
   module: AnyModule;
@@ -78,7 +77,7 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
       },
 
       ensureExecPhase: (op, expected) => {
-        if (this.disposed) fail(`${this.prototypeName} is disposed. op=${op}`);
+        sys.ensureNotDisposed(op);
 
         const actual = this.getExecPhase();
         const ex = Array.isArray(expected) ? expected : [expected];
@@ -95,7 +94,7 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
       },
 
       ensureRuntime: (op) => {
-        if (this.disposed) fail(`${this.prototypeName} is disposed. op=${op}`);
+        sys.ensureNotDisposed(op);
         if (this.getExecPhase() === 'setup') {
           fail(
             `runtime-only violation: ${this.prototypeName} op=${op} ` +
@@ -123,7 +122,7 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
     const graph = buildModuleGraph(this.prototypeName, modules);
 
     // create modules
-    for (const m of graph.order) {
+    for (const { def: m, allowed } of graph) {
       const vault = new CapsVault();
 
       // base layer: SYS_CAP must survive host reset
@@ -133,14 +132,14 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
       const controller = this.createController(m.name, vault);
 
       // create module (caps passed as view only)
-      const deps = this.createDepsAccess(m.name, graph.depsByName.get(m.name)!);
+      const deps = this.createDepsAccess(m.name, allowed);
       const module: AnyModule = m.create({
         init: { prototypeName: this.prototypeName, declarations },
         caps: vault as unknown as CapsVaultView,
         deps,
       });
 
-      const rec: ModuleRecord = { name: m.name, vault, controller, module };
+      const rec: ModuleRecord = { vault, controller, module };
 
       // record
       this.records.push(rec);
@@ -168,54 +167,31 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
           return;
         }
 
-        const rec = this.recordByName.get(moduleName);
-        if (!rec) return;
-        rec.controller.reset();
+        this.recordByName.get(moduleName)?.controller.reset();
       },
     };
   }
 
-  private createDepsAccess(moduleName: string, spec: ModuleDepsSpec): ModuleDeps {
-    const allow = new Set<string>([...spec.hard, ...spec.optional]);
-    const assertDeclaredDependency = (name: string) => {
-      if (!allow.has(name)) {
+  private createDepsAccess(moduleName: string, allowed: ReadonlySet<string>): ModuleDeps {
+    const read = <T>(name: string, kind: 'facade' | 'port', required: boolean): T => {
+      if (!allowed.has(name)) {
         throw new Error(
           `[Runtime] ${this.prototypeName}/${moduleName} tried to access undeclared dep: ${name}`
         );
       }
-    };
-
-    const requireFacade = <T extends ModuleFacade>(name: string): T => {
-      assertDeclaredDependency(name);
-      const f = this.facades[name];
-      if (!f) {
+      const value = kind === 'facade' ? this.facades[name] : this.ports[name];
+      if (required && !value)
         throw new Error(
-          `[Runtime] ${this.prototypeName}/${moduleName} missing dep facade: ${name}`
+          `[Runtime] ${this.prototypeName}/${moduleName} missing dep ${kind}: ${name}`
         );
-      }
-      return f as T;
+      return value as T;
     };
-
-    const requirePort = <T>(name: string): T => {
-      assertDeclaredDependency(name);
-      const p = this.ports[name];
-      if (!p) {
-        throw new Error(`[Runtime] ${this.prototypeName}/${moduleName} missing dep port: ${name}`);
-      }
-      return p as T;
+    return {
+      requireFacade: (name) => read(name, 'facade', true),
+      requirePort: (name) => read(name, 'port', true),
+      tryFacade: (name) => read(name, 'facade', false),
+      tryPort: (name) => read(name, 'port', false),
     };
-
-    const tryFacade = <T extends ModuleFacade>(name: string): T | undefined => {
-      assertDeclaredDependency(name);
-      return this.facades[name] as T | undefined;
-    };
-
-    const tryPort = <T>(name: string): T | undefined => {
-      assertDeclaredDependency(name);
-      return this.ports[name] as T | undefined;
-    };
-
-    return { requireFacade, requirePort, tryFacade, tryPort };
   }
 
   // adapter-facing controller
@@ -223,21 +199,13 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
   private createController(moduleName: string, vault: CapsVault): CapsController {
     const prototypeName = this.prototypeName;
 
-    const findReserved = (entries: CapEntries): string | null => {
-      for (const [token] of entries) {
-        // reserved caps must not be overridden by host wiring
-        if (token.id === SYS_CAP.id) return token.id;
-      }
-      return null;
-    };
-
     return {
       attach: (entries: CapEntries) => {
-        const reserved = findReserved(entries);
-        if (reserved) {
-          throw new Error(
-            `[Wiring] ${prototypeName}/${moduleName} attempted to provide reserved cap: ${reserved}`
-          );
+        for (const [token] of entries) {
+          if (token.id === SYS_CAP.id)
+            throw new Error(
+              `[Wiring] ${prototypeName}/${moduleName} attempted to provide reserved cap: ${token.id}`
+            );
         }
         vault.attach(entries);
       },

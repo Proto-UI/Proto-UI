@@ -5,6 +5,7 @@ import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { planTask } from '@proto.ui/compiler/middle';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
+import { collectUndrawnInputs } from '../src/middle/body-selection.ts';
 
 const source = { file: 'analysis-traversal.proto.ts', start: 0, end: 1 };
 const binding = (id, type = 'text') => ({ id, name: id, type, source });
@@ -291,4 +292,50 @@ test('task plans retain first-use carries through sequential awaits, if arms and
   const withoutAwaits = planTask(synchronous);
   assert.equal(withoutAwaits.splits.size, 0);
   assert.equal(withoutAwaits.resumes.size, 0);
+});
+
+test('shared view reads visit each behavior once and retain conditional input dependencies', () => {
+  const byId = new Map();
+  const state = (id) => ({ kind: 'state', id });
+  const derived = (id) => ({ kind: 'derived', id });
+  const define = (id, value) => byId.set(id, { body: [{ kind: 'return', value, source }] });
+  define('level0', state('count'));
+  for (let i = 1; i <= 12; i++) {
+    const previous = `level${i - 1}`;
+    define(`level${i}`, {
+      kind: 'bin',
+      op: 'add',
+      left: derived(previous),
+      right: derived(previous),
+    });
+  }
+  // The helper body is shared, but each call still evaluates its own argument.
+  define('helper', { kind: 'ref', id: 'arg' });
+  const call = (id) => ({ kind: 'call', fn: 'helper', args: [state(id)] });
+  define('conditional', {
+    kind: 'cond',
+    test: { kind: 'bin', op: 'eq', left: call('left'), right: call('right') },
+    then: state('sometimes'),
+    else: state('otherwise'),
+  });
+  const ids = ['count', 'left', 'right', 'sometimes', 'otherwise'];
+  for (const id of ids) define(id, state(id));
+  const body = {
+    consumes: [],
+    capabilities: [{ kind: 'axis', inputs: ids.map((fn) => ({ fn })) }],
+    view: {
+      kind: 'element',
+      children: ['level12', 'conditional'].map((value) => ({ kind: 'text', value })),
+    },
+  };
+  const facts = new Map(ids.map((id) => [id, { reads: new Set([id]) }]));
+  const visits = [];
+  const inputs = collectUndrawnInputs(body, facts, new Set(ids), {
+    get(id) {
+      visits.push(id);
+      return byId.get(id);
+    },
+  });
+  assert.deepEqual(inputs, ['sometimes', 'otherwise']);
+  assert.equal(visits.length, new Set(visits).size);
 });

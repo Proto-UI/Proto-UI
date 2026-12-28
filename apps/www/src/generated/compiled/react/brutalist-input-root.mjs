@@ -4,7 +4,7 @@ import{dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNative
 import{createAccessiblePartRelations}from"@proto.ui/compiler/support/anatomy";import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";
 import{bindReattachableViewEpoch}from"@proto.ui/compiler/support/elements";import{createTextControl}from"@proto.ui/compiler/support/native-controls";
 import{colorSchemeObserver}from"@proto.ui/compiler/support/preferences";import{createFocusTarget}from"@proto.ui/compiler/support/traits";
-import{omittedInput,ownMember,presentInput,prevProp,readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackNumber,
+import{omittedInput,ownMember,presentInput,prevProp,readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackFinite,
 readFallbackText,readNumber,readObject,readText}from"@proto.ui/compiler/support/values";import bindHooks from"./hooks.mjs";function bind(runtime,dom){
 const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs,useInputPublication}=hooks,{useRetainedHandle,
 useRetainedInputs}=hooks,{useCreatedActions}=hooks,{createElement,forwardRef,useInsertionEffect,useLayoutEffect,useRef,useState}=runtime;
@@ -36,8 +36,8 @@ disabled:readFallbackBool(Object.hasOwn(props,"disabled"),props.disabled,prevPro
 hasOwn(props,"readOnly"),props.readOnly,prevProp($prev,"readOnly"),!1),placeholder:readFallbackText(Object.hasOwn(props,"placeholder"),
 props.placeholder,prevProp($prev,"placeholder"),""),required:readFallbackBool(Object.hasOwn(props,"required"),props.required,prevProp(
 $prev,"required"),!1),name:readFallbackText(Object.hasOwn(props,"name"),props.name,prevProp($prev,"name"),""),autoComplete:readFallbackText(
-Object.hasOwn(props,"autoComplete"),props.autoComplete,prevProp($prev,"autoComplete"),""),minLength:readFallbackNumber(Object.hasOwn(
-props,"minLength"),props.minLength,prevProp($prev,"minLength"),-1),maxLength:readFallbackNumber(Object.hasOwn(props,"maxLength"),props.
+Object.hasOwn(props,"autoComplete"),props.autoComplete,prevProp($prev,"autoComplete"),""),minLength:readFallbackFinite(Object.hasOwn(
+props,"minLength"),props.minLength,prevProp($prev,"minLength"),-1),maxLength:readFallbackFinite(Object.hasOwn(props,"maxLength"),props.
 maxLength,prevProp($prev,"maxLength"),-1),inputMode:readFallbackEnum(Object.hasOwn(props,"inputMode"),props.inputMode,prevProp($prev,
 "inputMode"),"",["","none","text","tel","url","email","numeric","decimal","search"]),enterKeyHint:readFallbackEnum(Object.hasOwn(props,
 "enterKeyHint"),props.enterKeyHint,prevProp($prev,"enterKeyHint"),"",["","enter","done","go","next","previous","search","send"]),ariaLabel:readFallbackText(

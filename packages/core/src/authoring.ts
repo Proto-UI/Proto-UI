@@ -324,11 +324,7 @@ export const text: TextOperations = /* @__PURE__ */ Object.freeze({
 export const list: ListOperations = /* @__PURE__ */ Object.freeze({
   copy: (values: readonly string[]) => [...values],
   contains: (values: readonly string[], item: string) => values.includes(item),
-  unique: (values: readonly string[]) => {
-    const out: string[] = [];
-    for (const value of values) if (!out.includes(value)) out.push(value);
-    return out;
-  },
+  unique: (values: readonly string[]) => [...new Set(values)],
   without: (values: readonly string[], item: string) => values.filter((value) => value !== item),
   append: (values: readonly string[], item: string) => [...values, item],
   take: (values: readonly string[], count: number) =>
@@ -345,6 +341,7 @@ export const list: ListOperations = /* @__PURE__ */ Object.freeze({
   },
 });
 
+const COMPUTING = /* @__PURE__ */ Symbol();
 const OPTION_NONE = /* @__PURE__ */ Object.freeze({ kind: 'none' as const });
 
 // 0: string, 1: boolean, 2: number, 3: string-or-undefined, 4: multiline number, 5: multiline wrap.
@@ -836,7 +833,8 @@ function createAuthoringOwner(
   const rulePort = (activeContext?.ports as Record<string, unknown> | undefined)?.rule as
     | { registerExtension?(ext: { beforePlan?: (ctx: unknown) => unknown }): void }
     | undefined;
-  const inputs = new Map<string, { spec: Field; key: object }>();
+  const inputs = new Map<object, { name: string; spec: Field }>();
+  const inputNames = new Set<string>();
   const cells: Changes = new Map();
   const initializers = new Map<object, (read: ReadContext) => unknown>();
   const stateConstraints = new Map<object, { name: string; spec: NumberListConstraints }>();
@@ -921,150 +919,74 @@ function createAuthoringOwner(
     if (typeof statePort?.set === 'function') statePort.set(state, next);
     else (state as { set?: (value: unknown) => void }).set?.(next);
   }
-  function inferDefaultValue(
-    target: object,
-    seen = new Set<object>()
-  ): { known: true; value: unknown } | { known: false } {
-    if (seen.has(target)) return { known: false };
-    seen.add(target);
-    for (const entry of inputs.values()) {
-      if (entry.key === target) {
-        if ('optional' in entry.spec && entry.spec.optional) {
-          return { known: true, value: { kind: 'omitted' } };
-        }
-        if ('default' in entry.spec && entry.spec.default !== undefined) {
-          return { known: true, value: entry.spec.default };
-        }
-        if (entry.spec.type === 'boolean') return { known: true, value: false };
-        if (entry.spec.type === 'string') return { known: true, value: '' };
-        if (entry.spec.type === 'number') return { known: true, value: 0 };
-        if (entry.spec.type === 'number-list') return { known: true, value: [] };
-        if (entry.spec.type === 'enum') {
-          return { known: true, value: entry.spec.options[0] ?? '' };
-        }
-        return { known: false };
-      }
+  function defaultInput(target: object): unknown {
+    const spec = inputs.get(target)?.spec;
+    if (spec) {
+      if (spec.optional) return { kind: 'omitted' };
+      if (spec.default !== undefined) return spec.default;
+      if (spec.type === 'boolean') return false;
+      if (spec.type === 'string') return '';
+      if (spec.type === 'number') return 0;
+      if (spec.type === 'number-list') return [];
+      if (spec.type === 'enum') return spec.options[0] ?? '';
     }
-    for (const pref of preferences.values()) {
-      if (pref === target) return { known: true, value: 'unknown' };
-    }
-    if (focusFacts.some((fact) => fact.handle === target)) {
-      return { known: true, value: false };
-    }
-    for (const [field, entry] of consumed) {
-      if (field === target) {
-        return entry.optional ? { known: true, value: OPTION_NONE } : { known: false };
-      }
-    }
-    const dryRead: ReadContext = {
-      get: ((dep: object) => {
-        const resolved = inferDefaultValue(dep, seen);
-        if (!resolved.known) throw new Error('unresolved');
-        return resolved.value;
-      }) as ReadContext['get'],
-    };
-    const init = initializers.get(target);
-    if (init) {
-      try {
-        return { known: true, value: snapshot(init(dryRead)) };
-      } catch {
-        return { known: false };
-      }
-    }
-    const derive = derivations.get(target);
-    if (derive) {
-      try {
-        return { known: true, value: snapshot(derive(dryRead)) };
-      } catch {
-        return { known: false };
-      }
-    }
-    return { known: false };
+    for (const pref of preferences.values()) if (pref === target) return 'unknown';
+    if (focusFacts.some((fact) => fact.handle === target)) return false;
+    if (consumed.get(target)?.optional) return OPTION_NONE;
+    throw new Error('unresolved');
   }
   function createCoreState(name: string, handle: object): { set(v: never): void } | null {
     if (typeof def.state?.bool !== 'function') return null;
-    for (const entry of inputs.values()) {
-      if (entry.key === handle) {
-        if ('optional' in entry.spec && entry.spec.optional) return null;
-        if (entry.spec.type === 'boolean') {
-          return def.state.bool(name, Boolean(entry.spec.default ?? false));
-        }
-        if (entry.spec.type === 'enum' && typeof def.state.enum === 'function') {
-          const opts = [...entry.spec.options];
-          const fallback = (entry.spec.default as string | undefined) ?? opts[0] ?? '';
-          return def.state.enum(name, fallback, { options: opts });
-        }
-        if (entry.spec.type === 'string' && typeof def.state.string === 'function') {
-          return def.state.string(name, String(entry.spec.default ?? ''));
-        }
-        if (entry.spec.type === 'number' && typeof def.state.numberDiscrete === 'function') {
-          return def.state.numberDiscrete(name, Number(entry.spec.default ?? 0));
-        }
-        if (entry.spec.type === 'number-list' && typeof def.state.numberList === 'function') {
-          return def.state.numberList(
-            name,
-            Array.isArray(entry.spec.default) ? [...entry.spec.default] : []
-          );
-        }
-        return null;
-      }
-    }
-    const constraint = stateConstraints.get(handle);
-    if (constraint) {
-      const inferred = inferDefaultValue(handle);
-      if (
-        hasNumberListOnlyConstraints(constraint.spec) ||
-        (inferred.known && Array.isArray(inferred.value))
-      ) {
-        return typeof def.state.numberList === 'function'
-          ? def.state.numberList(
-              name,
-              inferred.known && Array.isArray(inferred.value)
-                ? [...(inferred.value as number[])]
-                : []
-            )
+    const spec = inputs.get(handle)?.spec;
+    if (spec) {
+      if (spec.optional || spec.type === 'string-list') return null;
+      if (spec.type === 'enum') {
+        const options = [...spec.options];
+        return typeof def.state.enum === 'function'
+          ? def.state.enum(name, spec.default ?? options[0] ?? '', { options })
           : null;
       }
-      const initNum =
-        inferred.known && typeof inferred.value === 'number'
-          ? inferred.value
-          : (constraint.spec.min ?? 0);
-      if (
-        typeof constraint.spec.min === 'number' &&
-        typeof constraint.spec.max === 'number' &&
-        typeof def.state.numberRange === 'function'
-      ) {
-        return def.state.numberRange(name, initNum, {
-          min: constraint.spec.min,
-          max: constraint.spec.max,
-        });
-      }
-      return typeof def.state.numberDiscrete === 'function'
-        ? def.state.numberDiscrete(name, initNum)
+      if (spec.type === 'number-list')
+        return typeof def.state.numberList === 'function'
+          ? def.state.numberList(name, [...(spec.default ?? [])])
+          : null;
+    }
+    // Project initial values with the same shared reads and cycle detection as runtime views.
+    let inferred: unknown;
+    try {
+      const read = readView(undefined, () => declaring, { inferDefaults: true });
+      inferred = read.get(handle as ReadHandle<unknown>);
+    } catch {
+      // A required Context, for example, is only available after setup.
+    }
+    const constraint = stateConstraints.get(handle)?.spec;
+    if (constraint && hasNumberListOnlyConstraints(constraint)) {
+      const initial = Array.isArray(inferred) && inferred.every(Number.isFinite) ? inferred : [];
+      return typeof def.state.numberList === 'function'
+        ? def.state.numberList(name, initial)
         : null;
     }
-    const inferred = inferDefaultValue(handle);
-    if (inferred.known) {
-      if (typeof inferred.value === 'boolean') {
-        return def.state.bool(name, inferred.value);
-      }
-      if (typeof inferred.value === 'string' && typeof def.state.string === 'function') {
-        return def.state.string(name, inferred.value);
-      }
-      if (typeof inferred.value === 'number' && typeof def.state.numberDiscrete === 'function') {
-        return def.state.numberDiscrete(name, inferred.value);
-      }
+    // A sample cannot establish the finite, zero-normalizing 0.3 number.list
+    // domain. Keep ordinary array values on the readonly projection path.
+    if (Array.isArray(inferred)) return null;
+    if (constraint) {
+      const { min, max } = constraint;
+      const initial = typeof inferred === 'number' ? inferred : (min ?? 0);
       if (
-        Array.isArray(inferred.value) &&
-        inferred.value.length > 0 &&
-        inferred.value.every((v) => typeof v === 'number') &&
-        typeof def.state.numberList === 'function'
-      ) {
-        return def.state.numberList(name, [...inferred.value]);
-      }
-      return null;
+        typeof min === 'number' &&
+        typeof max === 'number' &&
+        typeof def.state.numberRange === 'function'
+      )
+        return def.state.numberRange(name, initial, { min, max });
+      inferred = initial;
     }
-    return def.state.bool(name, false);
+    if (inferred === undefined) return def.state.bool(name, false);
+    if (typeof inferred === 'boolean') return def.state.bool(name, inferred);
+    if (typeof inferred === 'string' && typeof def.state.string === 'function')
+      return def.state.string(name, inferred);
+    if (typeof inferred === 'number' && typeof def.state.numberDiscrete === 'function')
+      return def.state.numberDiscrete(name, inferred);
+    return null;
   }
   let runtime: RunHandle<PropsBaseType>;
   let alive = false;
@@ -1167,7 +1089,7 @@ function createAuthoringOwner(
   function isOwnedReadHandle(value: unknown): value is ReadHandle<unknown> {
     if (typeof value !== 'object' || value === null) return false;
     if (initializers.has(value) || derivations.has(value) || consumed.has(value)) return true;
-    for (const entry of inputs.values()) if (entry.key === value) return true;
+    if (inputs.has(value)) return true;
     for (const pref of preferences.values()) if (pref === value) return true;
     return focusFacts.some((fact) => fact.handle === value);
   }
@@ -1205,29 +1127,56 @@ function createAuthoringOwner(
     if (spec.kind === 'finite-number') return Number.isFinite(raw) ? String(raw) : '';
     return Number.isSafeInteger(raw) ? raw : 0;
   }
+  // A read view owns its derived values. Publication invalidates all views
+  // still open on this owner, including any suspended action.
+  let readRevision = 0;
   function readView(
     writes?: Changes,
     valid: () => boolean = () => alive,
-    track?: Set<object>
+    { track, inferDefaults }: { track?: Set<object>; inferDefaults?: boolean } = {}
   ): ReadContext {
-    const resolving = new Set<object>();
-    const get = (key: object): unknown => {
+    let revision = readRevision;
+    let derived: Map<object, unknown> | undefined;
+    const get = (key: object, reads?: Set<object>): unknown => {
       if (!valid()) throw new Error('[Authoring] expired read context');
-      if (track) track.add(key);
-      if (writes?.has(key)) return writes.get(key);
-      if (cells.has(key)) return cells.get(key);
-      const compute = derivations.get(key);
+      if (writes?.has(key)) {
+        if (reads) reads.add(key);
+        return writes.get(key);
+      }
+      if (cells.has(key)) {
+        if (reads) reads.add(key);
+        return cells.get(key);
+      }
+      const compute = derivations.get(key) ?? (inferDefaults && initializers.get(key));
+      if (!compute && inferDefaults) return defaultInput(key);
       if (!compute) throw new TypeError('[Authoring] foreign or uninitialized handle');
-      if (resolving.has(key)) throw new Error('[Authoring] cyclic read');
-      resolving.add(key);
+      if (revision !== readRevision) {
+        revision = readRevision;
+        derived = undefined;
+      }
+      const values = (derived ??= new Map());
+      if (values.has(key)) {
+        const value = values.get(key);
+        if (value === COMPUTING) throw new Error('[Authoring] cyclic read');
+        return value;
+      }
+      values.set(key, COMPUTING);
       try {
-        return compute(view);
-      } finally {
-        resolving.delete(key);
+        const result = compute(view);
+        const value = inferDefaults ? snapshot(result) : result;
+        values.set(key, value);
+        return value;
+      } catch (error) {
+        values.delete(key);
+        throw error;
       }
     };
-    const view: ReadContext = { get: get as ReadContext['get'] };
-    return view;
+    const read = (reads?: Set<object>): ReadContext => ({
+      get: ((key: object) => get(key, reads)) as ReadContext['get'],
+    });
+    const view = read(track);
+    // Action reads outside a derivation do not contribute to its cached value.
+    return writes && track ? read() : view;
   }
   function runSegment<A extends readonly unknown[], R>(
     shouldEmit: (() => boolean) | undefined,
@@ -1264,29 +1213,18 @@ function createAuthoringOwner(
   ): Outcome {
     if (!alive) return { status: 'disposed' };
     let changed = initial;
-    const changedKeys: object[] = [];
+    let inputChanged = false;
+    let needsRender = !hasRendered && !bridged;
     for (const [key, next] of writes) {
-      if (!unchanged(cells.get(key), next)) {
-        changed = true;
-        changedKeys.push(key);
-      }
+      if (unchanged(cells.get(key), next)) continue;
+      changed = true;
+      if (inputs.has(key)) inputChanged = true;
+      if (renderReads.has(key)) needsRender = true;
     }
-    if (!changed) {
-      if (shouldEmit) {
-        return deliver(
-          effects.map((effect) => () => {
-            if (alive && shouldEmit()) effect();
-          }),
-          value
-        );
-      }
-      return deliver(
-        effects.map((effect) => () => {
-          if (alive) effect();
-        }),
-        value
-      );
-    }
+    const effectItems = effects.map((effect) => () => {
+      if (alive && (!shouldEmit || shouldEmit())) effect();
+    });
+    if (!changed) return deliver(effectItems, value);
     // Evaluate every outward computation against the same tentative view. If any
     // read fails, no public field, observer baseline or provider has advanced.
     let preparing = true;
@@ -1303,7 +1241,7 @@ function createAuthoringOwner(
       preparing = false;
     }
     for (const [key, next] of writes) cells.set(key, next);
-    const inputChanged = Array.from(inputs.values()).some(({ key }) => changedKeys.includes(key));
+    readRevision++;
     for (const [index, observer] of observers.entries()) {
       const next = watched[index]!;
       if (!initial && !unchanged(observer.last, next)) {
@@ -1329,9 +1267,6 @@ function createAuthoringOwner(
       notifications.push(() => {
         if (alive) effect();
       });
-    const effectItems = effects.map((effect) => () => {
-      if (alive && (!shouldEmit || shouldEmit())) effect();
-    });
     if (bridged) notifications.push(...effectItems);
     for (const [index, provider] of providers.entries()) {
       const next = provided[index];
@@ -1352,9 +1287,7 @@ function createAuthoringOwner(
     }
     for (const [index, projection] of projections.entries())
       projection.publish(projected[index], initial, notifications);
-    const needsRender =
-      !initial && (!hasRendered ? !bridged : changedKeys.some((key) => renderReads.has(key)));
-    if (needsRender) notifyModules(() => runtime.update?.());
+    if (!initial && needsRender) notifyModules(() => runtime.update?.());
     if (!bridged) notifications.push(...effectItems);
     return deliver(notifications, value);
   }
@@ -1370,7 +1303,10 @@ function createAuthoringOwner(
       check();
       effects.push(effect);
     };
-    const read = readView(writes, () => open && alive);
+    // One union covers the whole action, including the dependencies of
+    // children served from cache. No per-derivation transitive copies.
+    const dependencies = derivations.size ? new Set<object>() : undefined;
+    const read = readView(writes, () => open && alive, { track: dependencies });
     // Only part commands depend on the initiating view. An earlier public
     // listener may synchronously detach and reattach the same instance.
     const generation = viewGeneration;
@@ -1400,6 +1336,7 @@ function createAuthoringOwner(
         const nextValue = snapshot(next);
         checkConstrainedStateValue(state, nextValue);
         writes.set(state, nextValue);
+        if (dependencies?.has(state)) readRevision++;
       },
       emit(event, data) {
         check();
@@ -1491,11 +1428,11 @@ function createAuthoringOwner(
     resolved?: Readonly<Record<string, unknown>>
   ): Changes {
     const writes: Changes = new Map();
-    for (const [name, input] of inputs) {
-      const previous = cells.get(input.key);
-      const next = inputValue(name, input.spec, raw, previous, resolved);
-      writes.set(input.key, next);
-      const pair = controlled.get(input.key);
+    for (const [key, { name, spec }] of inputs) {
+      const previous = cells.get(key);
+      const next = inputValue(name, spec, raw, previous, resolved);
+      writes.set(key, next);
+      const pair = controlled.get(key);
       if (
         pair?.local &&
         previous &&
@@ -1526,8 +1463,7 @@ function createAuthoringOwner(
     // no valid fallback throws InputRejection here; onCreated then fails mount strictly
     // rather than reporting recovery or publishing unrepresentable cells.
     const writes: Changes = new Map();
-    for (const [name, input] of inputs) {
-      const spec = input.spec;
+    for (const [key, { name, spec }] of inputs) {
       let next: unknown;
       try {
         next = inputValue(name, spec, {}, undefined, resolved);
@@ -1552,7 +1488,7 @@ function createAuthoringOwner(
         // fallback for a present-at-creation key would silently switch control mode.
         throw new InputRejection(name, 'mount fallback changes fixed-instance control mode');
       }
-      writes.set(input.key, next);
+      writes.set(key, next);
     }
     return writes;
   }
@@ -2676,7 +2612,7 @@ function createAuthoringOwner(
       define<const S extends object & { [F in keyof S]: Field }>(schema: S): Props<S> {
         const fields: Record<string, object> = Object.create(null);
         for (const [name, spec] of Object.entries(schema as Record<string, Field>)) {
-          if (inputs.has(name)) throw new TypeError(`[Authoring] duplicate input ${name}`);
+          if (inputNames.has(name)) throw new TypeError(`[Authoring] duplicate input ${name}`);
           let normalizedSpec: Field = spec;
           if ('constraints' in spec && spec.constraints !== undefined) {
             if (spec.type !== 'number' && spec.type !== 'number-list') {
@@ -2746,7 +2682,8 @@ function createAuthoringOwner(
           }
           const key = make<object>();
           fields[name] = key;
-          inputs.set(name, { spec: normalizedSpec, key });
+          inputNames.add(name);
+          inputs.set(key, { name, spec: normalizedSpec });
           const defaults = 'default' in normalizedSpec ? { default: normalizedSpec.default } : {};
           const empty = normalizedSpec.empty === undefined ? {} : { empty: normalizedSpec.empty };
           // A host cannot supply undefined as a value of an optional field: it means omitted.
@@ -2893,7 +2830,7 @@ function createAuthoringOwner(
       },
       controlled(prop, request, local) {
         ensureSetup('expose.controlled');
-        const input = Array.from(inputs.values()).find(({ key }) => key === prop);
+        const input = inputs.get(prop);
         if (!events.has(request) || (local && !initializers.has(local)) || !input)
           throw new TypeError('[Authoring] controlled inputs require local declarations');
         if (!local && input.spec.empty !== undefined)
@@ -3007,6 +2944,7 @@ function createAuthoringOwner(
           const nextValue = snapshot(initialize(read));
           checkConstrainedStateValue(key, nextValue);
           writes.set(key, nextValue);
+          readRevision++;
         }
       } finally {
         initializing = false;
@@ -3082,7 +3020,7 @@ function createAuthoringOwner(
       const reads = new Set<object>();
       try {
         const result = render({
-          get: readView(undefined, () => rendering && alive, reads).get,
+          get: readView(undefined, () => rendering && alive, { track: reads }).get,
           nativeControl() {
             if (arguments.length > 0) {
               return renderer.nativeControl(...(Array.from(arguments) as []));

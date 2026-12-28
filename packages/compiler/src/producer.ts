@@ -134,7 +134,7 @@ class ModuleProducer implements ProducerHost {
     this.entryFile = entryFile;
     this.rootDir = rootDir;
     this.authoring = getAuthoringLookup(program);
-    this.run = new SetupRun(program, (n) => this.symOf(n));
+    this.run = new SetupRun(program);
     this.run.library = makeAuthoringLib(this);
   }
 
