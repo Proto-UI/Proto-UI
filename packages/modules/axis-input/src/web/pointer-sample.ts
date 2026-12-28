@@ -15,3 +15,7 @@ export function readPointerSampleField(
     return { readable: false, value: undefined };
   }
 }
+
+export function normalizePointerType(value: unknown) {
+  return value === 'mouse' || value === 'touch' || value === 'pen' ? value : 'unknown';
+}

@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, actionValue, committed, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
@@ -12,7 +12,7 @@ interface ProviderPartsParts {
 }
 const countId = Symbol();
 const count = createNativeContext<number, typeof countId>(countId, "provider parts count", $contextValue => readNumber($contextValue, "Context \"provider parts count\""), ($contextLeft, $contextRight) => Object.is($contextLeft, $contextRight));
-const ProviderPartsDomain = createContext<PartDomain<ProviderPartsParts> | undefined>(undefined);
+const ProviderPartsDomain = createContext<PartScope<ProviderPartsParts> | undefined>(undefined);
 export interface PanelProps {
     readonly className?: string;
 }
@@ -37,7 +37,7 @@ function Panel(props: PanelProps) {
         observeNativeAction(readCount());
     });
     return createElement(ProviderPartsDomain.Provider, {
-        value: $part_fam_0.domain
+        value: $part_fam_0
     }, createElement("div", {
         ref: $bindView,
         className: props.className

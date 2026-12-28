@@ -2,9 +2,9 @@
 // Source: packages/prototypes/shadcn/src/select/label.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readEnum } from "@proto.ui/compiler/support/values";
 interface Base_selectParts {
     readonly root: {};
@@ -24,8 +24,8 @@ interface Base_select_group_scopeParts {
     readonly label: {};
 }
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
-const Base_selectDomain = createElementContext<PartDomain<Base_selectParts>>("Base_selectDomain");
-const Base_select_group_scopeDomain = createElementContext<PartDomain<Base_select_group_scopeParts>>("Base_select_group_scopeDomain");
+const Base_selectDomain = createElementContext<PartScope<Base_selectParts>>("Base_selectDomain");
+const Base_select_group_scopeDomain = createElementContext<PartScope<Base_select_group_scopeParts>>("Base_select_group_scopeDomain");
 type ShadcnSelectLabelStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type Data2 = {
     readonly kind: "none";
@@ -59,6 +59,16 @@ type ShadcnSelectLabelView = {
 class ShadcnSelectLabel extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_selectDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+        new ElementProvider(this, Base_select_group_scopeDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide1!();
+        });
         upgradeProperties(this, ["styleProfile"]);
     }
     #invalidate: (() => void) | undefined;
@@ -112,6 +122,12 @@ class ShadcnSelectLabel extends HTMLElement {
                 return;
             $prevDeps = $nextDeps;
             $syncEffect();
+        };
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
+        this.#anatomyProvide1 = () => {
+            return $part_fam_1!;
         };
         this.#sync = () => {
             $renderInputs = $owner.read();
@@ -177,6 +193,8 @@ class ShadcnSelectLabel extends HTMLElement {
     readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
     #anatomyOff1: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_selectParts>) | undefined;
+    #anatomyProvide1: (() => PartScope<Base_select_group_scopeParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

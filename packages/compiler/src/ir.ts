@@ -245,9 +245,23 @@ export interface ControlledPair extends WithSource {
   local?: string;
 }
 /** Domain handles declared by setup; the middle end supplies their storage and host publishers. */
+export const SCROLL_FACTS = [
+  ['axes', 'text', 'both'],
+  ['projection', 'text', 'unresolved'],
+  ['scrolling', 'bool', false],
+  ['horizontal.position', 'number', 0],
+  ['horizontal.visibleRatio', 'number', 1],
+  ['horizontal.canScrollBefore', 'bool', false],
+  ['horizontal.canScrollAfter', 'bool', false],
+  ['vertical.position', 'number', 0],
+  ['vertical.visibleRatio', 'number', 1],
+  ['vertical.canScrollBefore', 'bool', false],
+  ['vertical.canScrollAfter', 'bool', false],
+] as const;
 export type DomainDeclaration = WithSource &
   (
     | { kind: 'focus'; focused: Binding; focusVisible: Binding }
+    | { kind: 'scroll'; entries: readonly { key: string; binding: Binding }[] }
     | { kind: 'preferences'; entries: readonly { key: string; binding: Binding }[] }
   );
 export interface ChangeObserver extends WithSource {
@@ -335,6 +349,16 @@ export interface CapabilityMetaByKind {
     activation?: boolean;
     pair?: { family: string; labelRole: string; targetRole: string };
   };
+  scroll: {
+    publish?: string;
+    chrome?: {
+      scope: string;
+      family: string;
+      scrollbarRole: string;
+      thumbRole: string;
+      orientationExpose: string;
+    };
+  };
   focus: { publish?: string; command?: string; blurCommand?: string };
   preferences: { publish?: string; items?: { key: string }[] };
   'text-control': { reset?: string };
@@ -373,7 +397,10 @@ export const capabilityOf = <K extends CapabilityKind>(
 export function capabilityActionIds(cap: CapabilityUse): string[] {
   const out = cap.callback ? [cap.callback] : [];
   if (cap.kind === 'positioning' && cap.meta?.targetAlignment) out.push(cap.meta.targetAlignment);
-  if ((cap.kind === 'focus' || cap.kind === 'preferences') && cap.meta?.publish)
+  if (
+    (cap.kind === 'focus' || cap.kind === 'preferences' || cap.kind === 'scroll') &&
+    cap.meta?.publish
+  )
     out.push(cap.meta.publish);
   if (cap.kind === 'anatomy') for (const sub of cap.meta?.subscriptions ?? []) out.push(sub.fn);
   return out;

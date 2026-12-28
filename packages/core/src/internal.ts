@@ -2,6 +2,7 @@ import type { AsHookRuntime, AsHookTraceEntry } from './prototype';
 import type { DefHandle } from './handles';
 
 export type * from './authoring-layer';
+export type { AuthoringScroll } from './authoring-types';
 export { bindUnboundAuthoring } from './internal/authoring-host.ts';
 export * from './exposed-state-names.ts';
 export * from './spec/feedback/root-effect.ts';

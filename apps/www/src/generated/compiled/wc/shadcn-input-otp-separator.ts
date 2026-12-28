@@ -2,9 +2,9 @@
 // Source: packages/prototypes/shadcn/src/input-otp/separator.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readEnum } from "@proto.ui/compiler/support/values";
 interface Base_input_otpParts {
     readonly root: {};
@@ -13,7 +13,7 @@ interface Base_input_otpParts {
     readonly separator: {};
 }
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
-const Base_input_otpDomain = createElementContext<PartDomain<Base_input_otpParts>>("Base_input_otpDomain");
+const Base_input_otpDomain = createElementContext<PartScope<Base_input_otpParts>>("Base_input_otpDomain");
 type ShadcnInputOtpSeparatorStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type ShadcnInputOtpSeparatorView = {
     readonly root: HTMLElement;
@@ -26,6 +26,11 @@ type ShadcnInputOtpSeparatorView = {
 class ShadcnInputOtpSeparator extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_input_otpDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["styleProfile"]);
     }
     #invalidate: (() => void) | undefined;
@@ -65,6 +70,9 @@ class ShadcnInputOtpSeparator extends HTMLElement {
             $ctx: $ctx
         }));
         $owner.read();
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
         });
@@ -111,6 +119,7 @@ class ShadcnInputOtpSeparator extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_input_otpParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

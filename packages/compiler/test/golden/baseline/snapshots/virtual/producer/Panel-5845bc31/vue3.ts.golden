@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { readNumber } from "@proto.ui/compiler/support/values";
@@ -9,7 +9,7 @@ interface ProviderPartsParts {
     readonly item: {};
 }
 const count: InjectionKey<() => number> = Symbol("provider parts count");
-const ProviderPartsDomain: InjectionKey<PartDomain<ProviderPartsParts> | undefined> = Symbol("ProviderPartsDomain");
+const ProviderPartsDomain: InjectionKey<PartScope<ProviderPartsParts> | undefined> = Symbol("ProviderPartsDomain");
 const Panel = defineComponent({
     name: "Panel",
     setup(_props) {
@@ -24,7 +24,7 @@ const Panel = defineComponent({
                 return actionValue(committed, operand);
             });
         }
-        provide(ProviderPartsDomain, $part_fam_0.domain);
+        provide(ProviderPartsDomain, $part_fam_0);
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $part_fam_0.attach(_root, $signal, {});
         });

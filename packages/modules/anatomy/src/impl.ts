@@ -458,16 +458,11 @@ export class AnatomyModuleImpl extends ModuleBase {
 
   parts(family: AnatomyFamily, options?: AnatomyQueryOptions): readonly AnatomyPartView[] | null {
     this.ensureRuntime('run.anatomy.parts');
-    if (options?.missing === 'null') return this.tryParts(family);
-    if (options?.missing === 'empty') return this.tryParts(family) ?? [];
-    const domain = this.resolveCurrentDomain(family);
-    return domain.claims.map((claim) => this.toPartView(claim));
+    return this.port.parts(family, options);
   }
 
   tryParts(family: AnatomyFamily): readonly AnatomyPartView[] | null {
-    const domain = this.resolveCurrentDomain(family, false);
-    if (!domain.rootInstance) return null;
-    return domain.claims.map((claim) => this.toPartView(claim));
+    return this.queryParts(family, 'null', false);
   }
 
   partsOf(
@@ -489,28 +484,22 @@ export class AnatomyModuleImpl extends ModuleBase {
     options?: AnatomyQueryOptions
   ): readonly AnatomyPartView[] | null {
     this.ensureRuntime('run.anatomy.order.parts');
-    if (options?.missing === 'null') return this.tryOrderedParts(family);
-    if (options?.missing === 'empty') return this.tryOrderedParts(family) ?? [];
-    return this.orderedPartsInternal(family);
+    return this.port.order.parts(family, options);
   }
 
   tryOrderedParts(family: AnatomyFamily): readonly AnatomyPartView[] | null {
-    const domain = this.resolveCurrentDomain(family, false);
-    if (!domain.rootInstance) return null;
-    return this.sortClaims(domain.claims).map((claim) => this.toPartView(claim));
+    return this.queryParts(family, 'null', true);
   }
 
   orderVersion(family: AnatomyFamily, options?: AnatomyQueryOptions): number | null {
     this.ensureRuntime('run.anatomy.order.version');
-    if (options?.missing === 'null') return this.tryOrderVersion(family);
-    return this.getOrderVersion(family);
+    return this.port.order.version(family, options);
   }
 
   tryOrderVersion(family: AnatomyFamily): number | null {
-    const domain = this.resolveCurrentDomain(family, false);
-    if (!domain.rootInstance) return null;
-    this.primeOrderSignature(family);
-    return this.orderVersionByFamily.get(family) ?? 0;
+    return this.resolveCurrentDomain(family, false).rootInstance
+      ? this.getOrderVersion(family)
+      : null;
   }
 
   orderedPartsOf(
@@ -519,29 +508,20 @@ export class AnatomyModuleImpl extends ModuleBase {
     options?: AnatomyQueryOptions
   ): readonly AnatomyPartView[] | null {
     this.ensureRuntime('run.anatomy.order.partsOf');
-    if (options?.missing === 'null') return this.tryOrderedPartsOf(family, role);
-    if (options?.missing === 'empty') return this.tryOrderedPartsOf(family, role) ?? [];
-    return this.orderedPartsOfInternal(family, role);
+    return this.port.order.partsOf(family, role, options);
   }
 
   tryOrderedPartsOf(family: AnatomyFamily, role: string): readonly AnatomyPartView[] | null {
-    const domain = this.resolveCurrentDomain(family, false);
-    if (!domain.rootInstance) return null;
-    return this.sortClaims(domain.claims, role).map((claim) => this.toPartView(claim));
+    return this.queryParts(family, 'null', true, role);
   }
 
   indexOfSelf(family: AnatomyFamily, role: string, options?: AnatomyQueryOptions): number | null {
     this.ensureRuntime('run.anatomy.order.indexOfSelf');
-    if (options?.missing === 'null') return this.tryIndexOfSelf(family, role);
-    return this.indexOfSelfInternal(family, role);
+    return this.port.order.indexOfSelf(family, role, options);
   }
 
   tryIndexOfSelf(family: AnatomyFamily, role: string): number | null {
-    const domain = this.resolveCurrentDomain(family, false);
-    if (!domain.rootInstance) return null;
-    const self = this.getSelfToken();
-    const claims = this.sortClaims(domain.claims, role);
-    return claims.findIndex((claim) => claim.instance === self);
+    return this.querySelf(family, role, 0, false);
   }
 
   prevOfSelf(
@@ -550,16 +530,11 @@ export class AnatomyModuleImpl extends ModuleBase {
     options?: AnatomyQueryOptions
   ): AnatomyPartView | null {
     this.ensureRuntime('run.anatomy.order.prevOfSelf');
-    if (options?.missing === 'null') return this.tryPrevOfSelf(family, role);
-    return this.prevOfSelfInternal(family, role);
+    return this.port.order.prevOfSelf(family, role, options);
   }
 
   tryPrevOfSelf(family: AnatomyFamily, role: string): AnatomyPartView | null {
-    const domain = this.resolveCurrentDomain(family, false);
-    if (!domain.rootInstance) return null;
-    const self = this.getSelfToken();
-    const claims = this.sortClaims(domain.claims, role);
-    return this.adjacentPart(claims, self, -1);
+    return this.querySelf(family, role, -1, false);
   }
 
   nextOfSelf(
@@ -568,16 +543,11 @@ export class AnatomyModuleImpl extends ModuleBase {
     options?: AnatomyQueryOptions
   ): AnatomyPartView | null {
     this.ensureRuntime('run.anatomy.order.nextOfSelf');
-    if (options?.missing === 'null') return this.tryNextOfSelf(family, role);
-    return this.nextOfSelfInternal(family, role);
+    return this.port.order.nextOfSelf(family, role, options);
   }
 
   tryNextOfSelf(family: AnatomyFamily, role: string): AnatomyPartView | null {
-    const domain = this.resolveCurrentDomain(family, false);
-    if (!domain.rootInstance) return null;
-    const self = this.getSelfToken();
-    const claims = this.sortClaims(domain.claims, role);
-    return this.adjacentPart(claims, self, 1);
+    return this.querySelf(family, role, 1, false);
   }
 
   descendantsOf(
@@ -666,39 +636,21 @@ export class AnatomyModuleImpl extends ModuleBase {
         })
       ).map((claim) => this.toPartView(claim));
     },
-    parts: (family: AnatomyFamily, options?: AnatomyQueryOptions) => {
-      if (options?.missing === 'null') return this.tryParts(family);
-      if (options?.missing === 'empty') return this.tryParts(family) ?? [];
-      const domain = this.resolveCurrentDomain(family);
-      return domain.claims.map((claim) => this.toPartView(claim));
-    },
+    parts: (family: AnatomyFamily, options?: AnatomyQueryOptions) =>
+      this.queryParts(family, options?.missing, false),
     order: {
-      version: (family: AnatomyFamily, options?: AnatomyQueryOptions) => {
-        if (options?.missing === 'null') return this.tryOrderVersion(family);
-        return this.getOrderVersion(family);
-      },
-      parts: (family: AnatomyFamily, options?: AnatomyQueryOptions) => {
-        if (options?.missing === 'null') return this.tryOrderedParts(family);
-        if (options?.missing === 'empty') return this.tryOrderedParts(family) ?? [];
-        return this.orderedPartsInternal(family);
-      },
-      partsOf: (family: AnatomyFamily, role: string, options?: AnatomyQueryOptions) => {
-        if (options?.missing === 'null') return this.tryOrderedPartsOf(family, role);
-        if (options?.missing === 'empty') return this.tryOrderedPartsOf(family, role) ?? [];
-        return this.orderedPartsOfInternal(family, role);
-      },
-      indexOfSelf: (family: AnatomyFamily, role: string, options?: AnatomyQueryOptions) => {
-        if (options?.missing === 'null') return this.tryIndexOfSelf(family, role);
-        return this.indexOfSelfInternal(family, role);
-      },
-      prevOfSelf: (family: AnatomyFamily, role: string, options?: AnatomyQueryOptions) => {
-        if (options?.missing === 'null') return this.tryPrevOfSelf(family, role);
-        return this.prevOfSelfInternal(family, role);
-      },
-      nextOfSelf: (family: AnatomyFamily, role: string, options?: AnatomyQueryOptions) => {
-        if (options?.missing === 'null') return this.tryNextOfSelf(family, role);
-        return this.nextOfSelfInternal(family, role);
-      },
+      version: (family: AnatomyFamily, options?: AnatomyQueryOptions) =>
+        options?.missing === 'null' ? this.tryOrderVersion(family) : this.getOrderVersion(family),
+      parts: (family: AnatomyFamily, options?: AnatomyQueryOptions) =>
+        this.queryParts(family, options?.missing, true),
+      partsOf: (family: AnatomyFamily, role: string, options?: AnatomyQueryOptions) =>
+        this.queryParts(family, options?.missing, true, role),
+      indexOfSelf: (family: AnatomyFamily, role: string, options?: AnatomyQueryOptions) =>
+        this.querySelf(family, role, 0, options?.missing !== 'null'),
+      prevOfSelf: (family: AnatomyFamily, role: string, options?: AnatomyQueryOptions) =>
+        this.querySelf(family, role, -1, options?.missing !== 'null'),
+      nextOfSelf: (family: AnatomyFamily, role: string, options?: AnatomyQueryOptions) =>
+        this.querySelf(family, role, 1, options?.missing !== 'null'),
       tryVersion: (family: AnatomyFamily) => this.tryOrderVersion(family),
       tryParts: (family: AnatomyFamily) => this.tryOrderedParts(family),
       tryPartsOf: (family: AnatomyFamily, role: string) => this.tryOrderedPartsOf(family, role),
@@ -810,44 +762,40 @@ export class AnatomyModuleImpl extends ModuleBase {
     for (const family of allFamilies) AnatomyModuleImpl.notifyStructuralChange(family);
   }
 
-  private getOrderedClaimsOf(family: AnatomyFamily, role: string): ClaimRecord[] {
-    const domain = this.resolveCurrentDomain(family);
-    return this.sortClaims(domain.claims, role);
+  private queryParts(
+    family: AnatomyFamily,
+    missing: AnatomyQueryOptions['missing'],
+    ordered: boolean,
+    role?: string
+  ): readonly AnatomyPartView[] | null {
+    const domain = this.resolveCurrentDomain(family, missing !== 'null' && missing !== 'empty');
+    if (!domain.rootInstance) return missing === 'empty' ? [] : null;
+    const claims = ordered ? this.sortClaims(domain.claims, role) : domain.claims;
+    return claims.map((claim) => this.toPartView(claim));
   }
 
-  private orderedPartsInternal(family: AnatomyFamily): readonly AnatomyPartView[] {
-    const domain = this.resolveCurrentDomain(family);
-    return this.sortClaims(domain.claims).map((claim) => this.toPartView(claim));
-  }
-
-  private orderedPartsOfInternal(family: AnatomyFamily, role: string): readonly AnatomyPartView[] {
-    return this.getOrderedClaimsOf(family, role).map((claim) => this.toPartView(claim));
-  }
-
-  private indexOfSelfInternal(family: AnatomyFamily, role: string): number {
-    const self = this.getSelfToken();
-    const claims = this.getOrderedClaimsOf(family, role);
-    return claims.findIndex((claim) => claim.instance === self);
-  }
-
-  private prevOfSelfInternal(family: AnatomyFamily, role: string): AnatomyPartView | null {
-    const self = this.getSelfToken();
-    const claims = this.getOrderedClaimsOf(family, role);
-    return this.adjacentPart(claims, self, -1);
-  }
-
-  private nextOfSelfInternal(family: AnatomyFamily, role: string): AnatomyPartView | null {
-    const self = this.getSelfToken();
-    const claims = this.getOrderedClaimsOf(family, role);
-    return this.adjacentPart(claims, self, 1);
-  }
-
-  private adjacentPart(
-    claims: readonly ClaimRecord[],
-    self: AnatomyInstanceToken,
-    step: -1 | 1
-  ): AnatomyPartView | null {
+  private querySelf(family: AnatomyFamily, role: string, step: 0, strict: boolean): number | null;
+  private querySelf(
+    family: AnatomyFamily,
+    role: string,
+    step: -1 | 1,
+    strict: boolean
+  ): AnatomyPartView | null;
+  private querySelf(
+    family: AnatomyFamily,
+    role: string,
+    step: -1 | 0 | 1,
+    strict: boolean
+  ): number | AnatomyPartView | null {
+    // A strict read pins the caller before consulting host ancestry. A tolerant
+    // read must still work when the host supplies no instance token at all.
+    let self = strict ? this.getSelfToken() : undefined;
+    const domain = this.resolveCurrentDomain(family, strict);
+    if (!domain.rootInstance) return null;
+    if (!strict) self = this.getSelfToken();
+    const claims = this.sortClaims(domain.claims, role);
     const index = claims.findIndex((claim) => claim.instance === self);
+    if (step === 0) return index;
     if (index < 0) return null;
     const adjacent = claims[index + step];
     return adjacent ? this.toPartView(adjacent) : null;

@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface, WebTargetAlignment } from "@proto.ui/compiler/support/overlay";
 import { ownMember, readBool, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
@@ -98,7 +98,7 @@ const Group = Vue.extend({
                 }, [...$vm_2.$slots.default ?? []]),
                 provide() {
                     return {
-                        [Floating_geometryDomain]: $part_fam_0.domain
+                        [Floating_geometryDomain]: $part_fam_0
                     };
                 },
                 mounted() {
@@ -142,6 +142,7 @@ const ReferenceKey = Symbol();
 const readReferenceOwner = (vm: object) => (vm as {
     [ReferenceKey]: {
         readonly render: (h: CreateElement) => VNode;
+        readonly provide: () => Record<PropertyKey, unknown>;
         readonly mounted: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
@@ -149,7 +150,7 @@ const readReferenceOwner = (vm: object) => (vm as {
     };
 })[ReferenceKey];
 const Reference = (Vue as VueConstructor<Vue & {
-    readonly $inj_part_fam_0?: PartDomain<Floating_geometryParts>;
+    readonly $inj_part_fam_0?: PartScope<Floating_geometryParts>;
 }>).extend({
     name: "Reference",
     inject: {
@@ -174,6 +175,11 @@ const Reference = (Vue as VueConstructor<Vue & {
                         type: "button"
                     }
                 }, [...$vm_3.$slots.default ?? []]),
+                provide() {
+                    return {
+                        [Floating_geometryDomain]: $part_fam_0_2
+                    };
+                },
                 mounted() {
                     $viewEpoch_2($vm_3.$el);
                 },
@@ -194,6 +200,9 @@ const Reference = (Vue as VueConstructor<Vue & {
     render(h: CreateElement): VNode {
         return readReferenceOwner(this).render(h);
     },
+    provide(): Record<PropertyKey, unknown> {
+        return readReferenceOwner(this).provide();
+    },
     mounted() {
         readReferenceOwner(this).mounted();
     },
@@ -212,6 +221,7 @@ const FrameKey = Symbol();
 const readFrameOwner = (vm: object) => (vm as {
     [FrameKey]: {
         readonly render: (h: CreateElement) => VNode;
+        readonly provide: () => Record<PropertyKey, unknown>;
         readonly mounted: () => void;
         readonly updated: () => void;
         readonly activated: () => void;
@@ -220,7 +230,7 @@ const readFrameOwner = (vm: object) => (vm as {
     };
 })[FrameKey];
 const Frame = (Vue as VueConstructor<Vue & {
-    readonly $inj_part_fam_0_2?: PartDomain<Floating_geometryParts>;
+    readonly $inj_part_fam_0_2?: PartScope<Floating_geometryParts>;
 }>).extend({
     name: "Frame",
     inject: {
@@ -347,6 +357,11 @@ const Frame = (Vue as VueConstructor<Vue & {
                             class: "geo-frame"
                         }, [...(true ? [h_4("span", {}, [result.value]), ...$vm_4.$slots.default ?? []] : [])])]);
                 },
+                provide() {
+                    return {
+                        [Floating_geometryDomain]: $part_fam_0_3
+                    };
+                },
                 mounted() {
                     $viewEpoch_3($vm_4.$refs.overlaySurface as HTMLElement);
                     $commitView();
@@ -372,6 +387,9 @@ const Frame = (Vue as VueConstructor<Vue & {
     render(h: CreateElement): VNode {
         return readFrameOwner(this).render(h);
     },
+    provide(): Record<PropertyKey, unknown> {
+        return readFrameOwner(this).provide();
+    },
     mounted() {
         readFrameOwner(this).mounted();
     },
@@ -393,6 +411,7 @@ const SurfaceKey = Symbol();
 const readSurfaceOwner = (vm: object) => (vm as {
     [SurfaceKey]: {
         readonly render: (h: CreateElement) => VNode;
+        readonly provide: () => Record<PropertyKey, unknown>;
         readonly mounted: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
@@ -400,7 +419,7 @@ const readSurfaceOwner = (vm: object) => (vm as {
     };
 })[SurfaceKey];
 const Surface = (Vue as VueConstructor<Vue & {
-    readonly $inj_part_fam_0_3?: PartDomain<Floating_geometryParts>;
+    readonly $inj_part_fam_0_3?: PartScope<Floating_geometryParts>;
 }>).extend({
     name: "Surface",
     inject: {
@@ -422,6 +441,11 @@ const Surface = (Vue as VueConstructor<Vue & {
                 render: (h_5: CreateElement): VNode => h_5("div", {
                     class: "geo-surface"
                 }, [...$vm_5.$slots.default ?? []]),
+                provide() {
+                    return {
+                        [Floating_geometryDomain]: $part_fam_0_4
+                    };
+                },
                 mounted() {
                     $viewEpoch_4($vm_5.$el);
                 },
@@ -442,6 +466,9 @@ const Surface = (Vue as VueConstructor<Vue & {
     render(h: CreateElement): VNode {
         return readSurfaceOwner(this).render(h);
     },
+    provide(): Record<PropertyKey, unknown> {
+        return readSurfaceOwner(this).provide();
+    },
     mounted() {
         readSurfaceOwner(this).mounted();
     },
@@ -460,6 +487,7 @@ const ScrollKey = Symbol();
 const readScrollOwner = (vm: object) => (vm as {
     [ScrollKey]: {
         readonly render: (h: CreateElement) => VNode;
+        readonly provide: () => Record<PropertyKey, unknown>;
         readonly mounted: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
@@ -467,7 +495,7 @@ const readScrollOwner = (vm: object) => (vm as {
     };
 })[ScrollKey];
 const Scroll = (Vue as VueConstructor<Vue & {
-    readonly $inj_part_fam_0_4?: PartDomain<Floating_geometryParts>;
+    readonly $inj_part_fam_0_4?: PartScope<Floating_geometryParts>;
 }>).extend({
     name: "Scroll",
     inject: {
@@ -489,6 +517,11 @@ const Scroll = (Vue as VueConstructor<Vue & {
                 render: (h_6: CreateElement): VNode => h_6("section", {
                     class: "geo-scroll"
                 }, [...$vm_6.$slots.default ?? []]),
+                provide() {
+                    return {
+                        [Floating_geometryDomain]: $part_fam_0_5
+                    };
+                },
                 mounted() {
                     $viewEpoch_5($vm_6.$el);
                 },
@@ -509,6 +542,9 @@ const Scroll = (Vue as VueConstructor<Vue & {
     render(h: CreateElement): VNode {
         return readScrollOwner(this).render(h);
     },
+    provide(): Record<PropertyKey, unknown> {
+        return readScrollOwner(this).provide();
+    },
     mounted() {
         readScrollOwner(this).mounted();
     },
@@ -527,6 +563,7 @@ const RowKey = Symbol();
 const readRowOwner = (vm: object) => (vm as {
     [RowKey]: {
         readonly render: (h: CreateElement) => VNode;
+        readonly provide: () => Record<PropertyKey, unknown>;
         readonly mounted: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
@@ -534,7 +571,7 @@ const readRowOwner = (vm: object) => (vm as {
     };
 })[RowKey];
 const Row = (Vue as VueConstructor<Vue & {
-    readonly $inj_part_fam_0_5?: PartDomain<Floating_geometryParts>;
+    readonly $inj_part_fam_0_5?: PartScope<Floating_geometryParts>;
 }>).extend({
     name: "Row",
     inject: {
@@ -556,6 +593,11 @@ const Row = (Vue as VueConstructor<Vue & {
                 render: (h_7: CreateElement): VNode => h_7("div", {
                     class: "geo-row"
                 }, [...$vm_7.$slots.default ?? []]),
+                provide() {
+                    return {
+                        [Floating_geometryDomain]: $part_fam_0_6
+                    };
+                },
                 mounted() {
                     $viewEpoch_6($vm_7.$el);
                 },
@@ -575,6 +617,9 @@ const Row = (Vue as VueConstructor<Vue & {
     },
     render(h: CreateElement): VNode {
         return readRowOwner(this).render(h);
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readRowOwner(this).provide();
     },
     mounted() {
         readRowOwner(this).mounted();

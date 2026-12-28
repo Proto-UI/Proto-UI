@@ -345,7 +345,7 @@ function readRoles(
       for (const { cap, op, args } of facts.capOpSites) {
         if (cap !== 'anatomy') continue;
         const family = text(args[0]);
-        if (op === 'partsOf') read(family, text(args[1]));
+        if (op === 'partsOf' || op === 'descendantsOf') read(family, text(args[1]));
         else if (op === 'indexOfSelf' || op === 'idOfSelf') {
           const claim = own(family);
           if (claim && 'role' in claim) read(family, claim.role);

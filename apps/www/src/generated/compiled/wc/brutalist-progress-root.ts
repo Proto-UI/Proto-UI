@@ -2,7 +2,7 @@
 // Source: packages/prototypes/brutalist/src/progress/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { checkConstrainedNumber, omittedInput, presentInput, prevProp, readCallback, readFallbackBool, readFallbackEnum, readFallbackFinite, readFallbackText, readNumber, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_progressParts {
@@ -13,7 +13,7 @@ interface Base_progressParts {
     readonly value: {};
 }
 const PROGRESS_CONTEXT = createElementContext<Data1>("base-progress");
-const Base_progressDomain = createElementContext<PartDomain<Base_progressParts>>("Base_progressDomain");
+const Base_progressDomain = createElementContext<PartScope<Base_progressParts>>("Base_progressDomain");
 type BrutalistProgressRootDir = ("" | "ltr" | "rtl");
 type Data0 = {
     readonly kind: "omitted";
@@ -283,7 +283,7 @@ class BrutalistProgressRoot extends HTMLElement {
     #view: BrutalistProgressRootView | undefined;
     #open(): BrutalistProgressRootView {
         const $host = this;
-        const $part_fam_0 = new PartParticipant<Base_progressParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_progressParts, "root">("root", true, [PROGRESS_CONTEXT]);
         const $readInputs = retainInputs(($prev?: unknown) => ({
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readNumber(this.#in_value, "BrutalistProgressRoot.value")),
             min: readFallbackFinite(this.#has_min, this.#in_min, prevProp($prev, "min"), 0),
@@ -368,7 +368,7 @@ class BrutalistProgressRoot extends HTMLElement {
             return Object.freeze({ value: value, percentage: percentage, indeterminate: indeterminate, status: status, valueText: valueText($inputs.valueText, value, indeterminate) });
         };
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         this.#sync = () => {
             $renderInputs = $owner.read();
@@ -466,7 +466,7 @@ class BrutalistProgressRoot extends HTMLElement {
             this.#open();
         return this.#provide0!();
     });
-    #anatomyProvide0: (() => PartDomain<Base_progressParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_progressParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

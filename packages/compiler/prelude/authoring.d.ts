@@ -184,6 +184,11 @@ export interface AnatomyOrder {
     family: AnatomyFamily<R>,
     role: K
   ): OrderedParts<R[K]>;
+  descendantsOf<R extends PartRoles, A extends keyof R & string, K extends keyof R & string>(
+    family: AnatomyFamily<R>,
+    ancestor: PartView<R[A]>,
+    role: K
+  ): OrderedParts<R[K]>;
   indexOfSelf<R extends PartRoles>(family: AnatomyFamily<R>): number;
   idOfSelf<R extends PartRoles>(family: AnatomyFamily<R>): string;
   tableCell<
@@ -497,6 +502,30 @@ export type AxisSample = Stamped<{
   totalX: number;
   totalY: number;
 }>;
+export interface ScrollAxisFacts {
+  readonly position: ReadHandle<number>;
+  readonly visibleRatio: ReadHandle<number>;
+  readonly canScrollBefore: ReadHandle<boolean>;
+  readonly canScrollAfter: ReadHandle<boolean>;
+}
+export interface ScrollSurfaceFacts {
+  readonly axes: ReadHandle<'horizontal' | 'vertical' | 'both'>;
+  readonly projection: ReadHandle<'unresolved' | 'system' | 'composed'>;
+  readonly scrolling: ReadHandle<boolean>;
+  readonly horizontal: ScrollAxisFacts;
+  readonly vertical: ScrollAxisFacts;
+}
+export interface DualAxisScrollOptions<R extends PartRoles, T> {
+  mode: 'both';
+  projection?: 'auto' | 'system' | 'composed';
+  chrome?: {
+    scope: ContextKey<T>;
+    anatomy: AnatomyFamily<R>;
+    scrollbarRole: keyof R & string;
+    thumbRole: keyof R & string;
+    orientationExpose: string;
+  };
+}
 export type ScrollSample = Stamped<{
   position: number;
   viewportRatio: number;
@@ -641,6 +670,7 @@ export interface ViewDefinition {
     epoch?: NumIn;
     onSample: Handler<AxisSample>;
   }): void;
+  scroll<R extends PartRoles, T>(options: DualAxisScrollOptions<R, T>): ScrollSurfaceFacts;
   scroll(options: {
     mode?: 'horizontal' | 'vertical';
     preserveAnchor?: BoolIn;
@@ -730,7 +760,7 @@ export interface Focusable {
   readonly focusVisible: TypedHandle<'focus-fact', boolean>;
   readonly focusSelf: Identity<'focus-command'>;
   readonly blurSelf: Identity<'blur-command'>;
-  configure(options: { disabled: BoolIn }): void;
+  configure(options: { disabled: BoolIn; participates?: BoolIn }): void;
   roving(options: { selected?: BoolIn; active?: BoolIn }): void;
 }
 export declare function asFocusable(): Focusable;

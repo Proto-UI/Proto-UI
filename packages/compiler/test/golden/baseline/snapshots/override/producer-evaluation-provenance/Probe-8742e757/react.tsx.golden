@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, actionValue, dispatchAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { type Ref, createContext, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
@@ -10,7 +10,7 @@ interface Evaluation_familyParts {
         readonly activate: () => void;
     };
 }
-const Evaluation_familyDomain = createContext<PartDomain<Evaluation_familyParts> | undefined>(undefined);
+const Evaluation_familyDomain = createContext<PartScope<Evaluation_familyParts> | undefined>(undefined);
 export interface ProbeProps {
     readonly className?: string;
     readonly ref?: Ref<ProbeHandle>;
@@ -57,7 +57,7 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((props, ref) => {
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         exercise: exercise
     }), [$owner], createElement(Evaluation_familyDomain.Provider, {
-        value: $part_fam_0.domain
+        value: $part_fam_0
     }, createElement("span", {
         ref: $bindView,
         className: props.className

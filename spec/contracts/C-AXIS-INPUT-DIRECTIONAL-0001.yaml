@@ -41,7 +41,7 @@ sources:
   - path: packages/modules/axis-input/src/create.ts
   - path: packages/modules/axis-input/src/web/geometry.ts
   - path: packages/adapters/base/src/gestures/web-axis-input-host.ts
-  - path: packages/adapters/base/src/gestures/web-move-gesture-host.ts
+  - path: packages/modules/axis-input/src/web/web-move-gesture-host.ts
 openQuestions:
   - id: C-AXIS-INPUT-DIRECTIONAL-0001-Q-ADMISSION
     question: Do independent review and real pointer, touch, lifecycle, four-runtime, Compiler and applicable non-Web evidence establish this draft without changing immediate defaults?

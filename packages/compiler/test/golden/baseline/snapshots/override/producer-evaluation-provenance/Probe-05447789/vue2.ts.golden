@@ -89,7 +89,7 @@ const Probe = Vue.extend({
                 }, []),
                 provide() {
                     return {
-                        [Focus_evaluationDomain]: $part_fam_0.domain
+                        [Focus_evaluationDomain]: $part_fam_0
                     };
                 },
                 handle: Object.freeze({

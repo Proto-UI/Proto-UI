@@ -2,9 +2,9 @@
 // Source: packages/prototypes/base/src/tabs/trigger.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
@@ -39,7 +39,7 @@ interface Base_tabsParts {
     };
 }
 const TABS_AUTHORING_CONTEXT = createElementContext<Data0>("base-tabs");
-const Base_tabsDomain = createElementContext<PartDomain<Base_tabsParts>>("Base_tabsDomain");
+const Base_tabsDomain = createElementContext<PartScope<Base_tabsParts>>("Base_tabsDomain");
 interface BaseTabsTriggerEvents {
     readonly click: globalThis.CustomEvent<null>;
 }
@@ -112,6 +112,11 @@ type BaseTabsTriggerView = {
 class BaseTabsTrigger extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_tabsDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["value", "disabled", "puiTriggerParent", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -444,6 +449,9 @@ class BaseTabsTrigger extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         this.#sync = () => {
             $renderInputs = $owner.read();
             $sync();
@@ -652,6 +660,7 @@ class BaseTabsTrigger extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-tabs", "BaseTabsTrigger.base-tabs"));
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_tabsParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

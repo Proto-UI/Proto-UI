@@ -2,8 +2,8 @@
 // Source: packages/prototypes/duostrap/src/dialog/header.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
 interface Base_dialogParts {
     readonly root: {
         readonly toggle: (a0: string, a1: string) => void;
@@ -18,7 +18,7 @@ interface Base_dialogParts {
     readonly footer: {};
     readonly close: {};
 }
-const Base_dialogDomain = createElementContext<PartDomain<Base_dialogParts>>("Base_dialogDomain");
+const Base_dialogDomain = createElementContext<PartScope<Base_dialogParts>>("Base_dialogDomain");
 type DuostrapDialogHeaderView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -28,6 +28,14 @@ type DuostrapDialogHeaderView = {
     readonly retire: () => void;
 };
 class DuostrapDialogHeader extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, Base_dialogDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
@@ -39,6 +47,9 @@ class DuostrapDialogHeader extends HTMLElement {
     #open(): DuostrapDialogHeaderView {
         const $part_fam_0 = new PartParticipant<Base_dialogParts, "header">("header", false);
         const $owner = new LiveInputs(() => undefined);
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
         });
@@ -70,6 +81,7 @@ class DuostrapDialogHeader extends HTMLElement {
         };
     }
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_dialogParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

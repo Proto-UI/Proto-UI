@@ -1,7 +1,11 @@
-import { readPointerSampleField, type PointerSampleFieldRead } from '../events/pointer-sample';
+import {
+  normalizePointerType,
+  readPointerSampleField,
+  type PointerSampleFieldRead,
+} from './pointer-sample';
 
 /**
- * Adapter-private correlation between an accepted directional contact and its
+ * Host-private correlation between an accepted directional contact and its
  * trailing semantic click. No new DOM listener or author-visible flag is used.
  * Weak per-target, per-pointer records are bounded by native contact lifetimes;
  * a same-pointer down or the end of its release task retires each record. Keyboard/AT detail=0 activation never consumes the record.
@@ -9,8 +13,7 @@ import { readPointerSampleField, type PointerSampleFieldRead } from '../events/p
 type Contact = {
   pointerId: number;
   pointerType: string;
-  released: boolean;
-  legacyRelease: PointerEvent | null;
+  release: PointerEvent | null;
   legacyTimer: ReturnType<typeof setTimeout> | null;
 };
 const contacts = new WeakMap<HTMLElement, Map<number, Contact>>();
@@ -24,15 +27,12 @@ function retire(target: HTMLElement, pointerId: number) {
   if (records?.size === 0) contacts.delete(target);
 }
 
-function pointerType(value: unknown): string {
-  return value === 'mouse' || value === 'touch' || value === 'pen' ? value : 'unknown';
-}
 function retireSuperseded(
   target: HTMLElement,
   event: PointerEvent,
   sample: PointerSampleFieldRead = readPointerSampleField(event, 'pointerType')
 ) {
-  const kind = pointerType(sample.value);
+  const kind = normalizePointerType(sample.value);
   for (const current of contacts.get(target)?.values() ?? []) {
     // Only one primary contact exists per native pointer type. This also bounds
     // records when a terminal event was lost outside the document: at most one
@@ -56,9 +56,8 @@ export function beginDirectionalClickContact(target: HTMLElement, event: Pointer
   if (!records) contacts.set(target, (records = new Map()));
   records.set(event.pointerId, {
     pointerId: event.pointerId,
-    pointerType: pointerType(sample.value),
-    released: false,
-    legacyRelease: null,
+    pointerType: normalizePointerType(sample.value),
+    release: null,
     legacyTimer: null,
   });
 }
@@ -69,9 +68,8 @@ export function observeDirectionalPointerDown(target: HTMLElement, event: Pointe
 
 export function observeDirectionalPointerUp(target: HTMLElement, event: PointerEvent): void {
   const current = contacts.get(target)?.get(event.pointerId);
-  if (!current || current.released) return;
-  current.released = true;
-  current.legacyRelease = event;
+  if (!current || current.release) return;
+  current.release = event;
   // Native click is part of the release sequence. Nothing here is permission
   // to swallow a later click after that task, even if a pointer ID is reused.
   current.legacyTimer = setTimeout(() => retire(target, event.pointerId), 0);
@@ -90,20 +88,19 @@ export function suppressDirectionalClick(target: HTMLElement, event: MouseEvent)
   } else {
     // A legacy MouseEvent cannot distinguish simultaneous released contacts.
     for (const candidate of records.values()) {
-      if (!candidate.released || !candidate.legacyRelease) continue;
+      if (!candidate.release) continue;
       if (current) return false;
       current = candidate;
     }
   }
-  if (!current?.released) return false;
-  const release = current.legacyRelease;
+  if (!current?.release) return false;
+  const release = current.release;
   const sample = hasPointerIdentity ? readPointerSampleField(pointer, 'pointerType') : undefined;
   // A failed read is not the legitimate missing kind of a legacy click.
   if (sample && !sample.readable) return false;
   const matches = hasPointerIdentity
-    ? !sample?.value || pointerType(sample.value) === current.pointerType
-    : !!release &&
-      event.button === release.button &&
+    ? !sample?.value || normalizePointerType(sample.value) === current.pointerType
+    : event.button === release.button &&
       event.clientX === release.clientX &&
       event.clientY === release.clientY;
   if (!matches) return false;

@@ -50,10 +50,11 @@ export function requestPart<P, T extends boolean | number | string>(
 }
 
 export { PartDomain, type Lease };
+export type PartScope<Roles> = BasePartParticipant<Roles, keyof Roles>;
 
 export class PartParticipant<Roles, K extends keyof Roles> extends BasePartParticipant<Roles, K> {
-  constructor(role: K, root: boolean) {
-    super(role, root, () => new DisposedInstanceError());
+  constructor(role: K, root: boolean, providedKeys?: readonly unknown[]) {
+    super(role, root, () => new DisposedInstanceError(), providedKeys);
   }
 }
 

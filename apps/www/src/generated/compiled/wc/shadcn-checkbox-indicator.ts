@@ -2,9 +2,9 @@
 // Source: packages/prototypes/shadcn/src/checkbox/indicator.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
 interface Base_checkboxParts {
     readonly root: {
@@ -19,7 +19,7 @@ interface Base_checkboxParts {
     };
 }
 const CHECKBOX_CONTEXT = createElementContext<Data0>("base-checkbox");
-const Base_checkboxDomain = createElementContext<PartDomain<Base_checkboxParts>>("Base_checkboxDomain");
+const Base_checkboxDomain = createElementContext<PartScope<Base_checkboxParts>>("Base_checkboxDomain");
 type Data0 = {
     readonly checked: boolean;
     readonly disabled: boolean;
@@ -59,6 +59,11 @@ type ShadcnCheckboxIndicatorView = {
 class ShadcnCheckboxIndicator extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_checkboxDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -152,6 +157,9 @@ class ShadcnCheckboxIndicator extends HTMLElement {
                 return actionValue(committed, operand);
             });
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, { checked: () => checked, indeterminate: () => indeterminate });
         });
@@ -285,6 +293,7 @@ class ShadcnCheckboxIndicator extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-checkbox", "ShadcnCheckboxIndicator.base-checkbox"));
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_checkboxParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

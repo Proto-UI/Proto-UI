@@ -1,6 +1,7 @@
 import { call, factory as f, identifier as id, member, property } from '../typescript-ast.ts';
 import { tsBlock as block, tsParam as param, tsVariable as variable } from '../typescript-flow.ts';
-import { readBehavior } from './expressions.ts';
+import { SCROLL_FACTS } from '../../ir.ts';
+import { invokeBehavior, readBehavior } from './expressions.ts';
 import { arrow, exprStmt, functionArrow } from './types.ts';
 import ts from 'typescript';
 import type { LowerBodyContext } from './types.ts';
@@ -28,6 +29,28 @@ export function emitPartClaimAttachBindings(ctx: LowerBodyContext): void {
   } = ctx;
   const owner = publicOwner!.expression;
   const readOwner = () => call(member(owner, 'read'));
+  const surface = ctx.scroll?.mode === 'both' ? ctx.scroll : undefined;
+  const chrome = surface?.meta?.chrome;
+  const connect = chrome ? names.take('$connectChrome') : undefined;
+  if (surface) {
+    const facts = names.scope().take('$facts');
+    const values = SCROLL_FACTS.map(([key]) =>
+      key.split('.').reduce<ts.Expression>((base, field) => member(base, field), id(facts))
+    );
+    const bind = call(id(imports.add('@proto.ui/compiler/support/viewport', 'bindScrollSurface')), [
+      id(root),
+      id(signal),
+      f.createStringLiteral(surface.policies?.projection ?? 'auto'),
+      call(id(imports.add('@proto.ui/compiler/support/viewport', 'createWebMoveGestureHost')), []),
+      functionArrow(
+        [param(facts)],
+        call(actions('observeNativeAction'), [
+          invokeBehavior(ctx, surface.meta!.publish!, values, accepted),
+        ])
+      ),
+    ]);
+    viewGroups.push(connect ? variable(connect, bind) : exprStmt(bind));
+  }
   for (const claim of claims) {
     const focusOptions =
       claim.roleSpec.focusSelf && focusTarget ? names.scope().take('$options') : undefined;
@@ -96,14 +119,28 @@ export function emitPartClaimAttachBindings(ctx: LowerBodyContext): void {
       ctx.label?.meta?.pair?.family === claim.family.family.id
         ? (ctx.anatomyLabelName = names.take('$labelParticipant'))
         : undefined;
-    if (claim.subs.length || partRelationsName || label) {
+    const binding = chrome && claim.family.family.id === chrome.family ? chrome : undefined;
+    if (claim.subs.length || partRelationsName || label || binding) {
       const subScope = names.scope();
       const domainParam = subScope.take('$d');
+      const connections: ts.Expression[] = [];
+      if (connect && binding) {
+        connections.push(
+          call(id(connect), [
+            id(domainParam),
+            ctx.contextKeys.get(binding.scope)!,
+            f.createStringLiteral(binding.scrollbarRole),
+            f.createStringLiteral(binding.thumbRole),
+            f.createStringLiteral(binding.orientationExpose),
+          ])
+        );
+      }
       attachArgs.push(
         functionArrow(
           [param(domainParam)],
           f.createArrayLiteralExpression([
             ...(label ? [call(member(id(label), 'join'), [id(domainParam)])] : []),
+            ...connections,
             ...(partRelationsName
               ? [
                   call(member(id(partRelationsName), 'join'), [

@@ -196,7 +196,7 @@ test('scroll shapes the printer lacks are rejected with a diagnostic', () => {
       },
     ],
     [
-      'unknown mode',
+      'single-axis inputs and callback with dual-axis mode',
       (copy) => {
         copy.capabilities[0].mode = 'both';
       },

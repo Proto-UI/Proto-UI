@@ -389,6 +389,9 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'GeometrySample',
   'AxisSample',
   'ScrollSample',
+  'ScrollAxisFacts',
+  'ScrollSurfaceFacts',
+  'DualAxisScrollOptions',
   'WindowSample',
   'PresenceSample',
   'MaterialIntent',
@@ -457,7 +460,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
     LifecycleDefinition: AUTHORING_NAMESPACE_MEMBERS.lifecycle,
     ContextDefinition: AUTHORING_NAMESPACE_MEMBERS.context,
     MetaDefinition: AUTHORING_NAMESPACE_MEMBERS.meta,
-    AnatomyOrder: ['partsOf', 'indexOfSelf', 'idOfSelf', 'tableCell'] as const,
+    AnatomyOrder: ['partsOf', 'descendantsOf', 'indexOfSelf', 'idOfSelf', 'tableCell'] as const,
     OrderedParts: [
       'length',
       'at',

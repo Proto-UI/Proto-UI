@@ -1,11 +1,11 @@
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { createContext, createElement, useInsertionEffect, useState } from "react";
 interface Wave9_probe_familyParts {
     readonly root: {};
 }
-const Wave9_probe_familyDomain = createContext<PartDomain<Wave9_probe_familyParts> | undefined>(undefined);
+const Wave9_probe_familyDomain = createContext<PartScope<Wave9_probe_familyParts> | undefined>(undefined);
 export interface SampleProps {
     readonly className?: string;
 }
@@ -17,7 +17,7 @@ function Sample(props: SampleProps) {
     const [$part_fam_0] = useState(() => new PartParticipant<Wave9_probe_familyParts, "root">("root", true));
     usePublishedInputs(undefined);
     return createElement(Wave9_probe_familyDomain.Provider, {
-        value: $part_fam_0.domain
+        value: $part_fam_0
     }, createElement("div", {
         ref: $bindView,
         className: props.className

@@ -5,7 +5,7 @@ import {
   beginDirectionalClickContact,
   observeDirectionalPointerUp,
   suppressDirectionalClick,
-} from '../src/gestures/web-move-click-arbitration';
+} from '@proto.ui/module-axis-input/web';
 import { createScopedExposesReader } from '../src/host/exposes';
 import { createAdapterHost, createWebHostSession } from '../src/host/adapter-host';
 import {
@@ -245,7 +245,10 @@ describe('web host events and expose lifecycle', () => {
       }
     });
     const later = observeWebPointerContact(host, (sample) => seenLater.push(sample.reason));
-    disposers.push(() => first.dispose(), () => later.dispose());
+    disposers.push(
+      () => first.dispose(),
+      () => later.dispose()
+    );
 
     writer.publish(base);
 

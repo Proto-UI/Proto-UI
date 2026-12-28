@@ -2,7 +2,7 @@
 // Source: packages/prototypes/brutalist/src/tabs/list.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
@@ -41,7 +41,7 @@ interface Base_tabsParts {
 const TABS_AUTHORING_CONTEXT = createElementContext<Data0>("base-tabs");
 const BRUTALIST_TABS_LIST_VARIANT = createElementContext<Data4>("brutalist-tabs-list-variant");
 export { BRUTALIST_TABS_LIST_VARIANT };
-const Base_tabsDomain = createElementContext<PartDomain<Base_tabsParts>>("Base_tabsDomain");
+const Base_tabsDomain = createElementContext<PartScope<Base_tabsParts>>("Base_tabsDomain");
 type BrutalistTabsListAppearance = ("default" | "underline");
 type BrutalistTabsListVariant = ("default" | "line");
 type BrutalistTabsListOrientation = ("horizontal" | "vertical");
@@ -99,6 +99,11 @@ type BrutalistTabsListView = {
 class BrutalistTabsList extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_tabsDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["appearance", "variant", "orientation", "loop", "a11yLabel", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -318,6 +323,9 @@ class BrutalistTabsList extends HTMLElement {
             const $inputs = $accepted();
             return Object.freeze({ variant: $inputs.variant });
         };
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $focusRoving.attach(_root_2, $signal, () => ({
                 orientation: orientation as RovingOrientation,
@@ -432,6 +440,7 @@ class BrutalistTabsList extends HTMLElement {
         return this.#provide0!();
     });
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_tabsParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

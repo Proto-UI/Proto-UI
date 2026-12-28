@@ -2,7 +2,7 @@
 // Source: packages/prototypes/shadcn/src/collapsible/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
@@ -26,7 +26,7 @@ interface Base_collapsibleParts {
 }
 const COLLAPSIBLE_CONTEXT = createElementContext<Data2>("base-collapsible");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
-const Base_collapsibleDomain = createElementContext<PartDomain<Base_collapsibleParts>>("Base_collapsibleDomain");
+const Base_collapsibleDomain = createElementContext<PartScope<Base_collapsibleParts>>("Base_collapsibleDomain");
 type ShadcnCollapsibleRootStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 interface ShadcnCollapsibleRootEvents {
     readonly openChange: globalThis.CustomEvent<Data1>;
@@ -217,7 +217,7 @@ class ShadcnCollapsibleRoot extends HTMLElement {
     #view: ShadcnCollapsibleRootView | undefined;
     #open(): ShadcnCollapsibleRootView {
         const $host = this;
-        const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "root">("root", true, [COLLAPSIBLE_CONTEXT, SHADCN_STYLE_SCOPE_04]);
         const $ctx = () => {
             return this.#ctx0.read();
         };
@@ -430,7 +430,7 @@ class ShadcnCollapsibleRoot extends HTMLElement {
             return Object.freeze({ open: open, controlled: $inputs.open.kind === "present", disabled: disabled });
         };
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, { open: () => open, disabled: () => disabled, requestOpen: (a0: boolean, a1: string) => observeNativeAction(requestOpen(a0, a1)) }, $d => [$d.subscribe("trigger", () => observeNativeAction(rejectDuplicateTrigger())), $d.subscribe("content", () => observeNativeAction(rejectDuplicateContent()))]);
@@ -526,7 +526,7 @@ class ShadcnCollapsibleRoot extends HTMLElement {
             this.#open();
         return this.#provide0!();
     });
-    #anatomyProvide0: (() => PartDomain<Base_collapsibleParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_collapsibleParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

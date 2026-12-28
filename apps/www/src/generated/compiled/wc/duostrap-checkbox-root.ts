@@ -2,7 +2,7 @@
 // Source: packages/prototypes/duostrap/src/checkbox/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, pressCommitFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
@@ -20,7 +20,7 @@ interface Base_checkboxParts {
     };
 }
 const CHECKBOX_CONTEXT = createElementContext<Data3>("base-checkbox");
-const Base_checkboxDomain = createElementContext<PartDomain<Base_checkboxParts>>("Base_checkboxDomain");
+const Base_checkboxDomain = createElementContext<PartScope<Base_checkboxParts>>("Base_checkboxDomain");
 interface DuostrapCheckboxRootEvents {
     readonly checkedChange: globalThis.CustomEvent<Data1>;
     readonly indeterminateChange: globalThis.CustomEvent<Data2>;
@@ -309,7 +309,7 @@ class DuostrapCheckboxRoot extends HTMLElement {
     #view: DuostrapCheckboxRootView | undefined;
     #open(): DuostrapCheckboxRootView {
         const $host = this;
-        const $part_fam_0 = new PartParticipant<Base_checkboxParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_checkboxParts, "root">("root", true, [CHECKBOX_CONTEXT]);
         const $readInputs = retainInputs(($prev?: unknown) => ({
             checked: this.#in_checked as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_checked, "DuostrapCheckboxRoot.checked")),
             defaultChecked: readFallbackBool(this.#has_defaultChecked, this.#in_defaultChecked, prevProp($prev, "defaultChecked"), false),
@@ -648,7 +648,7 @@ class DuostrapCheckboxRoot extends HTMLElement {
         };
         this.#provide0 = () => Object.freeze({ checked: checked, indeterminate: indeterminate, disabled: disabled });
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
@@ -885,7 +885,7 @@ class DuostrapCheckboxRoot extends HTMLElement {
             this.#open();
         return this.#provide0!();
     });
-    #anatomyProvide0: (() => PartDomain<Base_checkboxParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_checkboxParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

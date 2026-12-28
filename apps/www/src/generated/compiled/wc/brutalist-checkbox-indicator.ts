@@ -2,9 +2,9 @@
 // Source: packages/prototypes/brutalist/src/checkbox/indicator.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, disposed, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 interface Base_checkboxParts {
@@ -20,7 +20,7 @@ interface Base_checkboxParts {
     };
 }
 const CHECKBOX_CONTEXT = createElementContext<Data0>("base-checkbox");
-const Base_checkboxDomain = createElementContext<PartDomain<Base_checkboxParts>>("Base_checkboxDomain");
+const Base_checkboxDomain = createElementContext<PartScope<Base_checkboxParts>>("Base_checkboxDomain");
 type Data0 = {
     readonly checked: boolean;
     readonly disabled: boolean;
@@ -62,6 +62,11 @@ type BrutalistCheckboxIndicatorView = {
 class BrutalistCheckboxIndicator extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_checkboxDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["preferenceSource", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -201,6 +206,9 @@ class BrutalistCheckboxIndicator extends HTMLElement {
                 return;
             });
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $preferences.attach(_root_2, $signal, $preferenceValues => {
@@ -349,6 +357,7 @@ class BrutalistCheckboxIndicator extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-checkbox", "BrutalistCheckboxIndicator.base-checkbox"));
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_checkboxParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

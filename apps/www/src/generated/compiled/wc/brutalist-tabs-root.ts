@@ -2,7 +2,7 @@
 // Source: packages/prototypes/brutalist/src/tabs/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, readCallback, readEnum, readText } from "@proto.ui/compiler/support/values";
@@ -38,7 +38,7 @@ interface Base_tabsParts {
 }
 const TABS_AUTHORING_CONTEXT = createElementContext<Data2>("base-tabs");
 const BRUTALIST_TABS_LIST_VARIANT = createElementContext<Data5>("brutalist-tabs-list-variant");
-const Base_tabsDomain = createElementContext<PartDomain<Base_tabsParts>>("Base_tabsDomain");
+const Base_tabsDomain = createElementContext<PartScope<Base_tabsParts>>("Base_tabsDomain");
 type BrutalistTabsRootOrientation = ("horizontal" | "vertical");
 type BrutalistTabsRootActivationMode = ("automatic" | "manual");
 interface BrutalistTabsRootEvents {
@@ -228,7 +228,7 @@ class BrutalistTabsRoot extends HTMLElement {
     #view: BrutalistTabsRootView | undefined;
     #open(): BrutalistTabsRootView {
         const $host = this;
-        const $part_fam_0 = new PartParticipant<Base_tabsParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_tabsParts, "root">("root", true, [TABS_AUTHORING_CONTEXT, BRUTALIST_TABS_LIST_VARIANT]);
         const $readInputs = () => ({
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readText(this.#in_value, "BrutalistTabsRoot.value")),
             defaultValue: this.#in_defaultValue as unknown === undefined ? "" : readText(this.#in_defaultValue, "BrutalistTabsRoot.defaultValue"),
@@ -470,7 +470,7 @@ class BrutalistTabsRoot extends HTMLElement {
             return Object.freeze({ value: value, activeValue: activeValue, orientation: $inputs.orientation, activationMode: $inputs.activationMode, controlled: $inputs.value.kind === "present" });
         };
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, { value: () => value, activeValue: () => activeValue, orientation: () => {
@@ -577,7 +577,7 @@ class BrutalistTabsRoot extends HTMLElement {
             this.#open();
         return this.#provide0!();
     });
-    #anatomyProvide0: (() => PartDomain<Base_tabsParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_tabsParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

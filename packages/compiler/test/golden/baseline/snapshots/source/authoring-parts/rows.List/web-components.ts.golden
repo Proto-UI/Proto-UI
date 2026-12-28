@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 interface RowsParts {
@@ -10,7 +10,7 @@ interface RowsParts {
         readonly noticed: () => number;
     };
 }
-const RowsDomain = createElementContext<PartDomain<RowsParts>>("RowsDomain");
+const RowsDomain = createElementContext<PartScope<RowsParts>>("RowsDomain");
 type Data0 = readonly Lease<RowsParts["row"]>[];
 export interface ListProjection {
     readonly count: number;
@@ -135,7 +135,7 @@ class List extends HTMLElement {
             });
         }
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {}, $d => [$d.subscribe("row", $p => observeNativeAction(sub_row($p)))]);
@@ -218,7 +218,7 @@ class List extends HTMLElement {
     pick(...args: Parameters<ListHandle["pick"]>) {
         return (this.#view ?? this.#open()).handle.pick(...args);
     }
-    #anatomyProvide0: (() => PartDomain<RowsParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<RowsParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

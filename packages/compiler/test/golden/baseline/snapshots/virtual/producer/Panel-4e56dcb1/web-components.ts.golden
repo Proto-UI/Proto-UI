@@ -1,12 +1,12 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
 interface FParts {
     readonly root: {};
     readonly member: {};
 }
-const FDomain = createElementContext<PartDomain<FParts>>("FDomain");
+const FDomain = createElementContext<PartScope<FParts>>("FDomain");
 interface PanelEvents {
     readonly ns: globalThis.CustomEvent<string>;
     readonly method: globalThis.CustomEvent<string>;
@@ -93,7 +93,7 @@ class Panel extends HTMLElement {
         const $owner = new LiveInputs(() => undefined);
         const a: number = 1;
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
@@ -138,7 +138,7 @@ class Panel extends HTMLElement {
     get ma() {
         return (this.#view ?? this.#open()).handle.ma;
     }
-    #anatomyProvide0: (() => PartDomain<FParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<FParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

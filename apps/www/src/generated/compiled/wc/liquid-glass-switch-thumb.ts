@@ -2,9 +2,9 @@
 // Source: packages/prototypes/liquid-glass/src/switch/thumb.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, disposed, finishAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
@@ -26,7 +26,7 @@ interface Base_switchParts {
     };
 }
 const SWITCH_CONTEXT = createElementContext<Data0>("base-switch");
-const Base_switchDomain = createElementContext<PartDomain<Base_switchParts>>("Base_switchDomain");
+const Base_switchDomain = createElementContext<PartScope<Base_switchParts>>("Base_switchDomain");
 type LiquidGlassSwitchThumbMaterial = ("auto" | "opaque");
 type Data0 = {
     readonly checked: boolean;
@@ -70,6 +70,11 @@ type LiquidGlassSwitchThumbView = {
 class LiquidGlassSwitchThumb extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_switchDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["material", "preferenceSource", "materialProvider", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -347,6 +352,9 @@ class LiquidGlassSwitchThumb extends HTMLElement {
                 return;
             });
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         this.#sync = () => {
             $renderInputs = $owner.read();
             $sync();
@@ -497,6 +505,7 @@ class LiquidGlassSwitchThumb extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-switch", "LiquidGlassSwitchThumb.base-switch"));
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_switchParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

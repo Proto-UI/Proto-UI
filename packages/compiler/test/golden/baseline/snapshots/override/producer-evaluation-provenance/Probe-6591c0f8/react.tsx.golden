@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, actionValue, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
@@ -10,7 +10,7 @@ interface Focus_evaluationParts {
         readonly focusSelf: (options?: FocusRequestOptions) => void;
     };
 }
-const Focus_evaluationDomain = createContext<PartDomain<Focus_evaluationParts> | undefined>(undefined);
+const Focus_evaluationDomain = createContext<PartScope<Focus_evaluationParts> | undefined>(undefined);
 export interface ProbeProps {
     readonly className?: string;
     readonly ref?: Ref<ProbeHandle>;
@@ -78,7 +78,7 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((props, ref) => {
             $focusTarget.focusSelf(options);
         }
     }), [$owner], createElement(Focus_evaluationDomain.Provider, {
-        value: $part_fam_0.domain
+        value: $part_fam_0
     }, createElement("button", {
         ref: $bindView,
         type: "button",

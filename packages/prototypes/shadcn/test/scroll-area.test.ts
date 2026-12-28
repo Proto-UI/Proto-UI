@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, expectTypeOf, it } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { createWebMoveGestureHost } from '@proto.ui/adapter-base';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import {
@@ -140,15 +140,32 @@ describe('prototypes/shadcn: scroll-area', () => {
     ]) {
       expect(styleContains(viewport, token), `viewport/${token}`).toBe(true);
     }
-    for (const token of [
-      'data-[focus-visible]:ring-3',
-      'data-[focus-visible]:ring-ring/50',
-      'data-[focus-visible]:ring-inset',
-      'data-[focus-visible]:outline-1',
-      'data-[focus-visible]:outline-ring',
-    ]) {
-      expect(styleContains(viewport, token), `viewport/${token}`).toBe(true);
+    const expectFocusPaint = (visible: boolean) => {
+      expect(viewport.getExposes().focusVisible.get()).toBe(visible);
+      for (const token of [
+        'ring-3',
+        'ring-ring/50',
+        'ring-inset',
+        'outline-1',
+        'outline-ring',
+        'forced-colors-focus-outline',
+      ]) {
+        expect(styleContains(viewport, token), `viewport/${token}`).toBe(visible);
+      }
+    };
+    expectFocusPaint(false);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    const focusMatch = vi.spyOn(viewport, 'matches').mockReturnValue(true);
+    try {
+      viewport.dispatchEvent(new FocusEvent('focus', { bubbles: true }));
+      await settle();
+      expectFocusPaint(true);
+    } finally {
+      focusMatch.mockRestore();
     }
+    viewport.dispatchEvent(new FocusEvent('blur', { bubbles: true }));
+    await settle();
+    expectFocusPaint(false);
     for (const token of ['flex', 'touch-none', 'select-none', 'transition-colors', 'absolute']) {
       expect(styleContains(vertical, token), `vertical/common/${token}`).toBe(true);
       expect(styleContains(horizontal, token), `horizontal/common/${token}`).toBe(true);

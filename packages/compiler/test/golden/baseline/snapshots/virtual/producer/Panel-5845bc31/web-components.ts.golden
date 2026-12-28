@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
 interface ProviderPartsParts {
@@ -7,7 +7,7 @@ interface ProviderPartsParts {
     readonly item: {};
 }
 const count = createElementContext<number>("provider parts count");
-const ProviderPartsDomain = createElementContext<PartDomain<ProviderPartsParts>>("ProviderPartsDomain");
+const ProviderPartsDomain = createElementContext<PartScope<ProviderPartsParts>>("ProviderPartsDomain");
 type PanelView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -49,7 +49,7 @@ class Panel extends HTMLElement {
             });
         }
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
@@ -92,7 +92,7 @@ class Panel extends HTMLElement {
         };
     }
     readonly #ctx0 = new ContextSlot<number>(missingProvider("provider parts count", "Panel.provider parts count"));
-    #anatomyProvide0: (() => PartDomain<ProviderPartsParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<ProviderPartsParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

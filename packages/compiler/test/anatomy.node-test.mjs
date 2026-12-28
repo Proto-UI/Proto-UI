@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
+import { emitters } from './fixtures/input-consumer.mjs';
+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { authoredParts } from './fixtures/authoring-source.mjs';
 import { emitGpui, emitGpuiDeclaration } from '@proto.ui/compiler/targets/gpui';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
@@ -197,6 +199,42 @@ test('part delivery generations distinguish unbound, cleanup, and every replacem
   part.attach({}, last.signal, {});
   assert.notEqual(part.viewGeneration, cleanup);
   last.abort();
+});
+
+test('scoped anatomy queries type-check on Web and reject a foreign ancestor or malformed IR', () => {
+  const query = `run.anatomy.order.descendantsOf(family, parent, 'choice')`;
+  const source = original.replace(
+    "const choices = run.anatomy.order.partsOf(family, 'choice')",
+    `const parent = run.anatomy.order.partsOf(family, 'root').at(0);
+     const choices = ${query}`
+  );
+  const ir = checked(source);
+  validateComponent(ir);
+  for (const [target, emit] of Object.entries(emitters)) typecheckNativeModule(emit(ir), target);
+  const op = edge(group(ir), 'descendantsOf');
+  op.args[2] = op.args[1];
+  assert.throws(() => validateComponent(ir), /ancestor part/);
+  for (const bad of [
+    source.replace(query, query.replace("'choice'", "'missing'")),
+    source
+      .replace(
+        'const selection =',
+        `const foreign = createAnatomyFamily('Selector', {roles:{root:{}}});
+      const selection =`
+      )
+      .replace(
+        "def.anatomy.claim(family, { role: 'root' });",
+        `def.anatomy.claim(family, { role: 'root' });
+      def.anatomy.claim(foreign, { role: 'root' });`
+      )
+      .replace("partsOf(family, 'root').at(0);", "partsOf(foreign, 'root').at(0);"),
+  ]) {
+    const result = produce(bad);
+    assert.equal(result.status, 'unavailable');
+    assert.ok(
+      result.diagnostics.some((d) => d.category === 'source-invalid' && d.location?.file === file)
+    );
+  }
 });
 
 test('a retained part handle expires on reparent and removal', () => {

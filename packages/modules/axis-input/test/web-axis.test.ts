@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createWebMoveGestureHost } from '../../../adapters/base/src/gestures/web-move-gesture-host';
-import { bindAxis, type AxisGeometryHost, type AxisLayoutFrame, type AxisSample } from '../src/web';
+import {
+  createWebMoveGestureHost,
+  bindAxis,
+  type AxisGeometryHost,
+  type AxisLayoutFrame,
+  type AxisSample,
+} from '../src/web';
 
 describe('bindAxis configuration changes', () => {
   it('reports configuration-changed when reverse toggles before the geometry listener', () => {

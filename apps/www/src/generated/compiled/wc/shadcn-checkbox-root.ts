@@ -2,7 +2,7 @@
 // Source: packages/prototypes/shadcn/src/checkbox/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, pressCommitFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
@@ -23,7 +23,7 @@ interface Base_checkboxParts {
 }
 const CHECKBOX_CONTEXT = createElementContext<Data3>("base-checkbox");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
-const Base_checkboxDomain = createElementContext<PartDomain<Base_checkboxParts>>("Base_checkboxDomain");
+const Base_checkboxDomain = createElementContext<PartScope<Base_checkboxParts>>("Base_checkboxDomain");
 type ShadcnCheckboxRootStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 interface ShadcnCheckboxRootEvents {
     readonly checkedChange: globalThis.CustomEvent<Data1>;
@@ -367,7 +367,7 @@ class ShadcnCheckboxRoot extends HTMLElement {
     #view: ShadcnCheckboxRootView | undefined;
     #open(): ShadcnCheckboxRootView {
         const $host = this;
-        const $part_fam_0 = new PartParticipant<Base_checkboxParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_checkboxParts, "root">("root", true, [CHECKBOX_CONTEXT]);
         const $ctx = () => {
             return this.#ctx0.read();
         };
@@ -750,7 +750,7 @@ class ShadcnCheckboxRoot extends HTMLElement {
         };
         this.#provide0 = () => Object.freeze({ checked: checked, indeterminate: indeterminate, disabled: disabled });
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         this.#sync = () => {
             $renderInputs = $owner.read();
@@ -1030,7 +1030,7 @@ class ShadcnCheckboxRoot extends HTMLElement {
             this.#open();
         return this.#provide0!();
     });
-    #anatomyProvide0: (() => PartDomain<Base_checkboxParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_checkboxParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

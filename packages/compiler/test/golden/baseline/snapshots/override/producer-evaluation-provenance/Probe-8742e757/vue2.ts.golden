@@ -67,7 +67,7 @@ const Probe = Vue.extend({
                 render: (h: CreateElement): VNode => h("span", {}, []),
                 provide() {
                     return {
-                        [Evaluation_familyDomain]: $part_fam_0.domain
+                        [Evaluation_familyDomain]: $part_fam_0
                     };
                 },
                 handle: Object.freeze({

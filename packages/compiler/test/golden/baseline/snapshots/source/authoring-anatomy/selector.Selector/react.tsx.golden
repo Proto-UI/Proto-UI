@@ -1,5 +1,5 @@
 import { type ActionDispatch, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
 import { createTextContext, useContextSnapshot, useInputPublication, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, usePublishedInputs, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
@@ -22,7 +22,7 @@ interface SelectorParts {
 }
 const selectionId = Symbol();
 const selection = createTextContext(selectionId, "current choice");
-const SelectorDomain = createContext<PartDomain<SelectorParts> | undefined>(undefined);
+const SelectorDomain = createContext<PartScope<SelectorParts> | undefined>(undefined);
 export interface SelectorProps {
     readonly className?: string;
 }
@@ -83,7 +83,7 @@ const Group = forwardRef<GroupHandle, GroupProps>((props_2, ref) => {
         $part_fam_0.attach(_root_2, $signal_2, { reconcile: () => observeNativeAction(reconcile()), navigate: (a0: string) => observeNativeAction(navigate(a0)) }, $d => [$d.subscribe("choice", $p => observeNativeAction(sub_choice($p)))]);
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
-    const [$part_fam_0] = useState(() => new PartParticipant<SelectorParts, "root">("root", true));
+    const [$part_fam_0] = useState(() => new PartParticipant<SelectorParts, "root">("root", true, [selection]));
     const wrap = Object.hasOwn(props_2, "wrap") ? readBool(props_2.wrap, "Group.wrap") : true;
     const $owner_2 = useRetainedInputs({
         wrap: wrap
@@ -198,7 +198,7 @@ const Group = forwardRef<GroupHandle, GroupProps>((props_2, ref) => {
         navigate: navigate,
         discard: discard
     }), [$owner_2], createElement(SelectorDomain.Provider, {
-        value: $part_fam_0.domain
+        value: $part_fam_0
     }, createElement(selection.Provider, {
         value: contextValue
     }, createElement("section", {
@@ -372,7 +372,9 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_3, ref_2) => {
         focusSelf(options?: FocusRequestOptions): void {
             $focusTarget.focusSelf(options);
         }
-    }), [$owner_3], createElement("button", {
+    }), [$owner_3], createElement(SelectorDomain.Provider, {
+        value: $part_fam_0_2
+    }, createElement("button", {
         ref: $bindView_2,
         type: "button",
         className: props_3.className,
@@ -384,7 +386,7 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_3, ref_2) => {
         })),
         disabled: disabled,
         tabIndex: context_current_choiceValue === label ? 0 : -1
-    }, label));
+    }, label)));
 });
 export { Choice };
 function Indicator(props_4: IndicatorProps) {
@@ -400,9 +402,11 @@ function Indicator(props_4: IndicatorProps) {
     usePublishedInputs({
         context_current_choice_2: context_current_choice_2
     });
-    return createElement("span", {
+    return createElement(SelectorDomain.Provider, {
+        value: $part_fam_0_3
+    }, createElement("span", {
         ref: $bindView_3,
         className: props_4.className
-    }, context_current_choice_2Value);
+    }, context_current_choice_2Value));
 }
 export { Indicator };

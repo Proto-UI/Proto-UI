@@ -2,7 +2,7 @@
 // Source: packages/prototypes/brutalist/src/collapsible/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
@@ -24,7 +24,7 @@ interface Base_collapsibleParts {
     };
 }
 const COLLAPSIBLE_CONTEXT = createElementContext<Data2>("base-collapsible");
-const Base_collapsibleDomain = createElementContext<PartDomain<Base_collapsibleParts>>("Base_collapsibleDomain");
+const Base_collapsibleDomain = createElementContext<PartScope<Base_collapsibleParts>>("Base_collapsibleDomain");
 interface BrutalistCollapsibleRootEvents {
     readonly openChange: globalThis.CustomEvent<Data1>;
 }
@@ -173,7 +173,7 @@ class BrutalistCollapsibleRoot extends HTMLElement {
     #view: BrutalistCollapsibleRootView | undefined;
     #open(): BrutalistCollapsibleRootView {
         const $host = this;
-        const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "root">("root", true, [COLLAPSIBLE_CONTEXT]);
         const $readInputs = () => ({
             open: this.#in_open as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_open, "BrutalistCollapsibleRoot.open")),
             defaultOpen: this.#in_defaultOpen as unknown === undefined ? false : readBool(this.#in_defaultOpen, "BrutalistCollapsibleRoot.defaultOpen"),
@@ -365,7 +365,7 @@ class BrutalistCollapsibleRoot extends HTMLElement {
             return Object.freeze({ open: open, controlled: $inputs.open.kind === "present", disabled: disabled });
         };
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, { open: () => open, disabled: () => disabled, requestOpen: (a0: boolean, a1: string) => observeNativeAction(requestOpen(a0, a1)) }, $d => [$d.subscribe("trigger", () => observeNativeAction(rejectDuplicateTrigger())), $d.subscribe("content", () => observeNativeAction(rejectDuplicateContent()))]);
@@ -452,7 +452,7 @@ class BrutalistCollapsibleRoot extends HTMLElement {
             this.#open();
         return this.#provide0!();
     });
-    #anatomyProvide0: (() => PartDomain<Base_collapsibleParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_collapsibleParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

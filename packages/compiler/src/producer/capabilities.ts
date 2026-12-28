@@ -271,10 +271,27 @@ function traitFocus(
     focusSelf: host.handle({ kind: 'focus-cmd', cap }),
     blurSelf: host.handle({ kind: 'blur-cmd', cap }),
     configure: m('configure', 1, (s, o) => {
-      host.setupOptions(o, ['disabled'], s.arguments[0] ?? s, 'focus.configure', false);
+      host.setupOptions(
+        o,
+        ['disabled', 'participates'],
+        s.arguments[0] ?? s,
+        'focus.configure',
+        false
+      );
       const at = init(host.at(o, 'disabled', s));
       const disabled = input(pick(o, 'disabled'), 'bool', at, 'focus.configure.disabled');
       add('disabled', 'focus_disabled', disabled, 'bool', at);
+      const participates = pick(o, 'participates');
+      if (participates !== undefined) {
+        const source = init(host.at(o, 'participates', s));
+        add(
+          'participates',
+          'focus_participates',
+          input(participates, 'bool', source, 'focus.configure.participates'),
+          'bool',
+          source
+        );
+      }
     }),
     roving: m('roving', 1, (s, o) => {
       host.setupOptions(o, ['selected', 'active'], s.arguments[0] ?? s, 'focus.roving', false);

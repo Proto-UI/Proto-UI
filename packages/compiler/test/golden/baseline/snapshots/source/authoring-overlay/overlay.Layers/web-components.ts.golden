@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, bindContentSlot, bindViewEpoch, createChild, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface, bridgePortal } from "@proto.ui/compiler/support/overlay";
@@ -18,7 +18,7 @@ interface Floating_partsParts {
 const Open = createElementContext<boolean>("open");
 const Caption = createElementContext<string>("caption");
 export { Caption };
-const Floating_partsDomain = createElementContext<PartDomain<Floating_partsParts>>("Floating_partsDomain");
+const Floating_partsDomain = createElementContext<PartScope<Floating_partsParts>>("Floating_partsDomain");
 interface PanelEvents {
     readonly positioned: globalThis.CustomEvent<Data2>;
 }
@@ -96,6 +96,11 @@ type TriggerView = {
 class Trigger extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Floating_partsDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["label", "puiTriggerParent"]);
     }
     #invalidate: (() => void) | undefined;
@@ -153,6 +158,9 @@ class Trigger extends HTMLElement {
                 });
             });
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         const $bindView = bindViewEpoch((_root_9, $signal_2) => {
             $triggerRoute.attach(_root_9, $signal_2, $owner_2.read().puiTriggerParent, true, { commit: [() => {
                         observeNativeAction(activate());
@@ -202,6 +210,7 @@ class Trigger extends HTMLElement {
         };
     }
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Floating_partsParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
@@ -293,7 +302,7 @@ class Group extends HTMLElement {
     #view: GroupView | undefined;
     #open(): GroupView {
         const $host_3 = this;
-        const $part_fam_0_2 = new PartParticipant<Floating_partsParts, "root">("root", true);
+        const $part_fam_0_2 = new PartParticipant<Floating_partsParts, "root">("root", true, [Open, Caption]);
         const $publishedInputs = () => ({
             label: this.#in_label as unknown === undefined ? "outer" : readText(this.#in_label, "Group.label")
         });
@@ -334,7 +343,7 @@ class Group extends HTMLElement {
         };
         this.#provide0 = () => open_2;
         this.#anatomyProvide0 = () => {
-            return $part_fam_0_2.domain!;
+            return $part_fam_0_2!;
         };
         const $bindView_2 = bindViewEpoch((_root_10, $signal_3) => {
             $part_fam_0_2.attach(_root_10, $signal_3, { open: () => observeNativeAction(open()), close: (a0: string) => observeNativeAction(close(a0)) });
@@ -413,7 +422,7 @@ class Group extends HTMLElement {
             this.#open();
         return this.#provide0!();
     });
-    #anatomyProvide0: (() => PartDomain<Floating_partsParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<Floating_partsParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
@@ -526,6 +535,11 @@ type PanelView = {
 class Panel extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Floating_partsDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["destination", "exitMs"]);
     }
     #invalidate: (() => void) | undefined;
@@ -609,6 +623,9 @@ class Panel extends HTMLElement {
                 });
             });
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0_3!;
+        };
         const $bindView_3 = bindViewEpoch((_root_12, $signal_5) => {
             $geometry.attach(_root_12, $signal_5, undefined);
             bridgePortal(_root_12, $host_5, $signal_5);
@@ -742,6 +759,7 @@ class Panel extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<boolean>(missingProvider("open", "Panel.open"));
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Floating_partsParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
@@ -815,6 +833,11 @@ type DialogView = {
 class Dialog extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Floating_partsDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["destination", "exitMs", "focusDismiss"]);
     }
     #invalidate: (() => void) | undefined;
@@ -905,6 +928,9 @@ class Dialog extends HTMLElement {
                 });
             });
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0_4!;
+        };
         const $bindView_4 = bindViewEpoch((_root_13, $signal_6) => {
             $geometry_2.attach(_root_13, $signal_6, undefined);
             bridgePortal(_root_13, $host_6, $signal_6);
@@ -1027,6 +1053,7 @@ class Dialog extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<boolean>(missingProvider("open", "Dialog.open"));
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Floating_partsParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

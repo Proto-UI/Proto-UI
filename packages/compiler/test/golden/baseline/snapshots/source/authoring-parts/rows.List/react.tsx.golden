@@ -1,5 +1,5 @@
 import { type ActionDispatch, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
@@ -12,7 +12,7 @@ interface RowsParts {
         readonly noticed: () => number;
     };
 }
-const RowsDomain = createContext<PartDomain<RowsParts> | undefined>(undefined);
+const RowsDomain = createContext<PartScope<RowsParts> | undefined>(undefined);
 export interface ListProps {
     readonly className?: string;
     readonly styleProjection?: (projection: ListProjection) => CSSProperties;
@@ -123,7 +123,7 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
         survey: survey,
         pick: pick
     }), [$owner], createElement(RowsDomain.Provider, {
-        value: $part_fam_0.domain
+        value: $part_fam_0
     }, createElement("div", {
         ref: $bindView,
         className: props.className,

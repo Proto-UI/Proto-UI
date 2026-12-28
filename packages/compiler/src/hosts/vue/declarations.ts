@@ -46,9 +46,7 @@ export function createVueDeclarationBinding(legacy: boolean): DeclarationBinding
         declare(channel, channel, () =>
           f.createUnionTypeNode([
             f.createTypeReferenceNode(
-              id(
-                imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)
-              ),
+              id(imports.add('@proto.ui/compiler/support/anatomy', 'PartScope', 'PartScope', true)),
               [f.createTypeReferenceNode(table)]
             ),
             f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),

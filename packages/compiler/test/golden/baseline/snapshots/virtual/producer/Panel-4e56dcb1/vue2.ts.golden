@@ -63,7 +63,7 @@ const Panel = Vue.extend({
                 }, [depthOf(3) > 2 ? "deep" : "shallow"]),
                 provide() {
                     return {
-                        [FDomain]: $part_fam_0.domain
+                        [FDomain]: $part_fam_0
                     };
                 },
                 handle: Object.freeze({

@@ -149,10 +149,13 @@ export function lowerBodyExpression(
         );
       const lit = (node?: Expr) =>
         node?.kind === 'lit' && node.value.kind === 'text' ? node.value.value : '';
-      if (expr.op === 'partsOf') {
+      if (expr.op === 'partsOf' || expr.op === 'descendantsOf') {
         const part = parts.get(lit(expr.args[0]));
         if (!part) reject('ir-shape', expr.source ?? ir.source, 'Unknown anatomy family.');
-        return call(member(part, 'partsOf'), [args[1]!]);
+        return call(
+          member(part, expr.op),
+          expr.op === 'partsOf' ? [args[1]!] : [args[2]!, args[1]!]
+        );
       }
       if (expr.op === 'indexOfSelf') {
         const part = parts.get(lit(expr.args[0]));

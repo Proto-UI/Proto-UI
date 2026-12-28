@@ -12,6 +12,10 @@ cases:
       - C-AS-SCROLL-SURFACE-0001-B
       - M-SCROLL-0001-A
     expectation: no-arg-scroll-surface-singleton-with-setup-only-configuration
+  - id: T-SCROLL-0001-CASE-AUTHORING
+    title: Independent dual-axis scroll facts and composed control lifetime
+    covers: [C-AS-SCROLL-SURFACE-0001-AUTHORING]
+    expectation: dual-axis-authoring-preserves-scroll-surface-facts-and-control-ownership
   - id: T-SCROLL-0001-CASE-FACTS
     title: host facts remain observed and cannot be author-written
     covers:
@@ -72,6 +76,12 @@ cases:
     expectation: no-false-projection-no-request-replay-no-stale-physical-lease
 
 implementations:
+  - id: dual-axis-native-web
+    kind: runtime-test
+    status: passing
+    path: packages/compiler/test/dual-axis-scroll.node-test.mjs
+    required: true
+    consumesCases: [T-SCROLL-0001-CASE-AUTHORING]
   - id: scroll-availability-transaction
     kind: runtime-test
     status: passing

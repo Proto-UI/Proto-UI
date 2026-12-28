@@ -61,7 +61,7 @@ export const reactDeclarations: DeclarationBinding = ({ names, imports, declarat
   family(table, channel, imported) {
     if (imported) return id(channel);
     const domain = id(
-      imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)
+      imports.add('@proto.ui/compiler/support/anatomy', 'PartScope', 'PartScope', true)
     );
     declarations.push(
       variable(

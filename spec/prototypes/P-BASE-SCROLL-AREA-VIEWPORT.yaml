@@ -5,8 +5,8 @@ status: draft
 since: 0.2.0-rc.7
 summary: Viewport is the single semantic owner of the Scroll Area surface, exposing normalized host-independent scrolling facts and the keyboard focus facts of the surface that actually scrolls.
 statement:
-  zh-CN: Viewport 通过特权 `asScrollSurface` 将 prototype instance 绑定到宿主滚动能力，默认允许双轴并请求 auto projection。它只 expose 归一化位置、可见比例、可滚方向、scrolling 与已解析 projection，不泄露 DOM target 或精确像素 geometry。作为实际滚动 surface，它同时通过既有 `asFocusable` 拥有 `focused` 与 `focusVisible`，并在存在可滚方向时才参与顺序导航；它仍然保持 role-neutral。
-  en: Viewport binds the prototype instance to host scrolling through the privileged `asScrollSurface`, allowing both axes and requesting auto projection by default. It exposes only normalized position, visible ratios, available directions, scrolling state, and the resolved projection, without leaking a DOM target or exact pixel geometry. As the actual scrolling surface it also owns `focused` and `focusVisible` through the existing `asFocusable`, joining sequential navigation only while a scrollable direction exists, and it stays role-neutral throughout.
+  zh-CN: Viewport 通过 `def.view.scroll` 将 prototype instance 绑定到宿主滚动能力，默认允许双轴并请求 auto projection。它只 expose 归一化位置、可见比例、可滚方向、scrolling 与已解析 projection，不泄露 DOM target 或精确像素 geometry。作为实际滚动 surface，它同时通过既有 `asFocusable` 拥有 `focused` 与 `focusVisible`，并在存在可滚方向时才参与顺序导航；它仍然保持 role-neutral。
+  en: Viewport binds the prototype instance to host scrolling through `def.view.scroll`, allowing both axes and requesting auto projection by default. It exposes only normalized position, visible ratios, available directions, scrolling state, and the resolved projection, without leaking a DOM target or exact pixel geometry. As the actual scrolling surface it also owns `focused` and `focusVisible` through the existing `asFocusable`, joining sequential navigation only while a scrollable direction exists, and it stays role-neutral throughout.
 criteria:
   - id: P-BASE-SCROLL-AREA-VIEWPORT-AUTHORING-ENTRIES
     text:
@@ -14,8 +14,8 @@ criteria:
       en: '`base-scroll-area-viewport` and `asScrollAreaViewport` must be direct and authored-asHook entries for the same Viewport protocol.'
   - id: P-BASE-SCROLL-AREA-VIEWPORT-SURFACE-OWNER
     text:
-      zh-CN: Viewport 必须是 Scroll Area 中唯一调用 `asScrollSurface` 的 Base anatomy part，并通过它 configure、observe 与 request 宿主滚动。
-      en: Viewport must be the only Base Scroll Area anatomy part that calls `asScrollSurface`, using it to configure, observe, and request host scrolling.
+      zh-CN: Viewport 是 Scroll Area 中唯一通过 `def.view.scroll` 声明宿主滚动的 Base 部件。它读取双轴事实，滚动请求由同一宿主处理。
+      en: Only the Base Viewport declares host scrolling through `def.view.scroll`. It reads both axes and the same host handles scroll requests.
   - id: P-BASE-SCROLL-AREA-VIEWPORT-NORMALIZED-FACTS
     text:
       zh-CN: Viewport 必须 expose axes、scrolling、resolved projection，以及每轴的归一化 position、visible ratio 与 before/after 可滚方向；这些 facts 不得包含 HTMLElement、Flutter object 或宿主像素长度。
@@ -26,8 +26,8 @@ criteria:
       en: Programmatic scrolling must enter the host through the Scroll Host Capability request sink; the prototype must not call the DOM or another host object directly.
   - id: P-BASE-SCROLL-AREA-VIEWPORT-COMPOSED-BINDING
     text:
-      zh-CN: Viewport 必须把 Scroll Area Context scope 与 Anatomy Scrollbar/Thumb roles 声明给同一个 `asScrollSurface` handle，使 composed chrome 共享 surface lease 与 facts。
-      en: Viewport must declare the Scroll Area Context scope and Anatomy Scrollbar and Thumb roles to the same `asScrollSurface` handle so composed chrome shares the surface lease and facts.
+      zh-CN: Viewport 必须把 Scroll Area Context scope 与 Anatomy Scrollbar/Thumb roles 声明给同一个 `def.view.scroll` 声明，使 composed chrome 共享 surface lease 与 facts。
+      en: Viewport must declare the Scroll Area Context scope and Anatomy Scrollbar and Thumb roles to the same `def.view.scroll` declaration so composed chrome shares the surface lease and facts.
   - id: P-BASE-SCROLL-AREA-VIEWPORT-KEYBOARD-FOCUS
     text:
       zh-CN: Viewport 是实际的滚动 surface，因此必须通过既有 `asFocusable` 拥有 `focused` 与 `focusVisible` 两个标准 focus fact，并且是 Scroll Area 中唯一安装 focus domain 的 anatomy part。下游 styled prototype 只消费这两个 fact，不得重复安装。

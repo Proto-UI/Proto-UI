@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
@@ -37,6 +37,7 @@ const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
         readonly render: (h: CreateElement) => VNode;
+        readonly provide: () => Record<PropertyKey, unknown>;
         readonly mounted: () => void;
         readonly updated: () => void;
         readonly activated: () => void;
@@ -46,7 +47,7 @@ const readPanelOwner = (vm: object) => (vm as {
 })[PanelKey];
 const Panel = (Vue as VueConstructor<Vue & {
     readonly context_open_2?: () => boolean;
-    readonly $inj_part_fam_0?: PartDomain<Floating_partsParts>;
+    readonly $inj_part_fam_0?: PartScope<Floating_partsParts>;
 }>).extend({
     name: "Panel",
     props: {
@@ -177,6 +178,11 @@ const Panel = (Vue as VueConstructor<Vue & {
                             class: "layer"
                         }, [...(context_open() || $presence.keepsContent(context_open()) ? [h(Label, { key: ":caption" }), ...$vm.$slots.default ?? []] : [])])]);
                 },
+                provide() {
+                    return {
+                        [Floating_partsDomain]: $part_fam_0
+                    };
+                },
                 mounted() {
                     $viewEpoch($vm.$refs.overlaySurface as HTMLElement);
                     $commitView();
@@ -201,6 +207,9 @@ const Panel = (Vue as VueConstructor<Vue & {
     },
     render(h: CreateElement): VNode {
         return readPanelOwner(this).render(h);
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readPanelOwner(this).provide();
     },
     mounted() {
         readPanelOwner(this).mounted();

@@ -399,6 +399,13 @@ export function initAnatomySetup(ctx: LowerBodyContext): void {
           [
             f.createStringLiteral(claim.role),
             claim.role === 'root' ? f.createTrue() : f.createFalse(),
+            ...(claim.role === 'root' && ir.provides.length
+              ? [
+                  f.createArrayLiteralExpression(
+                    ir.provides.map(({ key }) => ctx.contextKeys.get(key)!)
+                  ),
+                ]
+              : []),
           ]
         )
       )

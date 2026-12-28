@@ -13,6 +13,7 @@ import {
 } from '../../capabilities.ts';
 import {
   viewNodes,
+  SCROLL_FACTS,
   walkStmts,
   type ComponentBody,
   type Expr,
@@ -29,7 +30,7 @@ import {
 } from './types-and-bindings.ts';
 
 export interface PrivatePublisher {
-  readonly kind: 'focus' | 'preferences';
+  readonly kind: 'focus' | 'preferences' | 'scroll';
   readonly source: SourceSpan;
 }
 
@@ -144,6 +145,44 @@ export function validateBodyCapabilities(
           }))
       )
         fail('type-mismatch', cap.source, 'Expected TargetAlignmentStatus.');
+    }
+    if (cap.kind === 'scroll') {
+      const chrome = cap.meta?.chrome;
+      if (cap.mode === 'both') {
+        if (cap.inputs.length || cap.callback || body.capabilities.some((c) => c.kind === 'window'))
+          shapeFail('Single-axis callbacks, requests and windows require one axis.');
+        if (chrome) {
+          const track = families
+            .get(chrome.family)
+            ?.roles.find((r) => r.name === chrome.scrollbarRole);
+          if (
+            !track?.states.some((s) => s.name === chrome.orientationExpose && s.type === 'text') ||
+            !hasRole(chrome.family, chrome.thumbRole) ||
+            !body.capabilities.some(
+              (c) => c.kind === 'anatomy' && c.meta?.family === chrome.family
+            ) ||
+            !body.consumes.some((entry) => entry.key === chrome.scope)
+          )
+            shapeFail(
+              'Scroll chrome requires a consumed scope, a claimed family and valid roles and orientation field.'
+            );
+        }
+        if (cap.meta?.publish !== undefined) {
+          const pub = actionRef(cap.meta.publish, cap.source);
+          if (
+            pub.params.length !== SCROLL_FACTS.length ||
+            pub.params.some((p, i) => p.type !== SCROLL_FACTS[i]![1])
+          )
+            fail(
+              'type-mismatch',
+              cap.source,
+              'The scroll publisher requires one complete snapshot.'
+            );
+          privatePublishers.set(cap.meta.publish, { kind: 'scroll', source: cap.source });
+        } else if (!body.domains?.some((d) => d.kind === 'scroll'))
+          shapeFail('Missing scroll domain.');
+      } else if (cap.meta || cap.policies?.projection)
+        shapeFail('Scroll surface options require mode both.');
     }
     if (cap.kind === 'axis' && cap.meta?.regions !== undefined) {
       const { regions } = cap.meta;

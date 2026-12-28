@@ -123,7 +123,7 @@ const List = Vue.extend({
                 }, [...$vm.$slots.default ?? []]),
                 provide() {
                     return {
-                        [RowsDomain]: $part_fam_0.domain
+                        [RowsDomain]: $part_fam_0
                     };
                 },
                 handle: Object.freeze({

@@ -123,6 +123,11 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base ScrollAreaThumb and asScrollAreaThumb used by closed-world compiler consumers; the component family is documented at ./scroll-area (P-BASE-SCROLL-AREA).',
         },
+        './scroll-area/viewport/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ScrollAreaViewport and setupScrollAreaViewport used by closed-world compiler consumers; the component family is documented at ./scroll-area (P-BASE-SCROLL-AREA).',
+        },
         './async-region/proto': {
           kind: 'non-component',
           reason:

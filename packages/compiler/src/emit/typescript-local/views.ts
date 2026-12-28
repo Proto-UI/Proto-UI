@@ -273,7 +273,27 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
         ]);
       if (node === ir.view) attributes.push(...lowerStyleVariables(ctx));
       if (node.disabled) attributes.push(['disabled', readBehavior(ctx, node.disabled)]);
-      if (node.tabIndex) attributes.push(['tabIndex', readBehavior(ctx, node.tabIndex)]);
+      const participation =
+        node === ir.view && focus && !hasTriggerChild && capInputFn(focus, 'participates');
+      if (participation && focus) {
+        const enabled = [node.disabled, capInputFn(focus, 'disabled')]
+          .filter((fn): fn is string => fn !== undefined)
+          .reduce(
+            (condition, fn) =>
+              f.createLogicalAnd(condition, f.createLogicalNot(readBehavior(ctx, fn))),
+            readBehavior(ctx, participation)
+          );
+        attributes.push([
+          'tabIndex',
+          f.createConditionalExpression(
+            enabled,
+            undefined,
+            node.tabIndex ? readBehavior(ctx, node.tabIndex) : f.createNumericLiteral(0),
+            undefined,
+            f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, f.createNumericLiteral(1))
+          ),
+        ]);
+      } else if (node.tabIndex) attributes.push(['tabIndex', readBehavior(ctx, node.tabIndex)]);
       else if (node === ir.view && focus && node.tag !== 'button' && !hasTriggerChild) {
         const focusDisabled = capInputFn(focus, 'disabled');
         const disabled = [node.disabled, focusDisabled]
@@ -517,13 +537,7 @@ export function assembleComponentModule(
   }
   if (host.anatomy) {
     for (const claim of claims) {
-      if (claim.role === 'root') {
-        wrappedView = host.anatomy.provide(
-          claim.family.channel,
-          member(id(claim.partName), 'domain'),
-          wrappedView
-        );
-      }
+      wrappedView = host.anatomy.provide(claim.family.channel, id(claim.partName), wrappedView);
     }
   }
   // The material revision already reads its sources and every guard in the render,

@@ -2,7 +2,7 @@
 // Source: packages/prototypes/shadcn/src/scroll-area/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { prevProp, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
@@ -16,7 +16,7 @@ interface Base_scroll_areaParts {
 }
 const SCROLL_AREA_CONTEXT = createElementContext<Data1>("base-scroll-area");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
-const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaParts>>("Base_scroll_areaDomain");
+const Base_scroll_areaDomain = createElementContext<PartScope<Base_scroll_areaParts>>("Base_scroll_areaDomain");
 type ShadcnScrollAreaRootStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type Data0 = "base-scroll-area";
 type Data1 = {
@@ -94,7 +94,7 @@ class ShadcnScrollAreaRoot extends HTMLElement {
     }
     #view: ShadcnScrollAreaRootView | undefined;
     #open(): ShadcnScrollAreaRootView {
-        const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "root">("root", true, [SCROLL_AREA_CONTEXT, SHADCN_STYLE_SCOPE_04]);
         const $ctx = () => {
             return this.#ctx0.read();
         };
@@ -110,7 +110,7 @@ class ShadcnScrollAreaRoot extends HTMLElement {
         };
         this.#provide0 = () => Object.freeze({ family: "base-scroll-area" });
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
@@ -150,7 +150,7 @@ class ShadcnScrollAreaRoot extends HTMLElement {
         return this.#provide1!();
     });
     #provide0: (() => Data1) | undefined;
-    #anatomyProvide0: (() => PartDomain<Base_scroll_areaParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_scroll_areaParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

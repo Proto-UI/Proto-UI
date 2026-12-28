@@ -2,6 +2,7 @@ import {
   createAnatomyFamily as createCoreAnatomyFamily,
   type AnatomyCardinality,
   type AnatomyFamilyDecl,
+  type AnatomyFamily as CoreFamily,
   type AnatomyOrderView,
   type AnatomyPartView,
 } from './anatomy.ts';
@@ -448,6 +449,8 @@ function deliverRequest(
   } else if (out?.status === 'disposed' || out?.status === 'effect-failed') complete(out);
   else finish(out);
 }
+// The public wrapper carries no host token. Only views created here resolve to a claim.
+const rawViews = new WeakMap<object, AnatomyPartView>();
 
 type PartMap = WeakMap<object, AnatomyPartView | readonly AnatomyPartView[]>;
 export type AlignmentParts = { family: object; parts: PartMap };
@@ -492,10 +495,19 @@ function captureParts(
   };
 }
 
+type AnatomyQuery = {
+  readonly order: AnatomyOrderView;
+  descendantsOf(
+    family: CoreFamily,
+    ancestor: AnatomyPartView,
+    role: string
+  ): readonly AnatomyPartView[];
+};
+
 export function createAnatomyOrder({
   refs,
   bindReply,
-  getOrder,
+  getAnatomy,
   isCleanup,
   claimedRoles,
   stage,
@@ -504,13 +516,16 @@ export function createAnatomyOrder({
 }: {
   refs?: AlignmentParts;
   bindReply: BindReply;
-  getOrder: () => AnatomyOrderView | undefined;
+  getAnatomy: () => AnatomyQuery | undefined;
   isCleanup: () => boolean;
   claimedRoles: ReadonlyMap<object, string>;
   stage: (effect: () => void) => void;
   snapshot: (value: unknown) => unknown;
   check: () => void;
 }): AnatomyOrder {
+  const getOrder = () => getAnatomy()?.order;
+  const descendants = (family: CoreFamily, ancestor: AnatomyPartView, role: string) =>
+    getAnatomy()?.descendantsOf(family, ancestor, role) ?? [];
   return Object.freeze<AnatomyOrder>({
     partsOf<R extends PartRoles, K extends keyof R & string>(family: AnatomyFamily<R>, role: K) {
       check();
@@ -530,6 +545,26 @@ export function createAnatomyOrder({
         | undefined;
       const rawParts =
         order?.partsOf(family, role, isCleanup() ? { missing: 'empty' } : undefined) ?? [];
+      return roles[role]!.wrapOrderedParts<R[K]>(
+        rawParts,
+        stage,
+        snapshot,
+        check,
+        bindReply,
+        refs?.family === family ? refs.parts : undefined
+      );
+    },
+    descendantsOf<R extends PartRoles, A extends keyof R & string, K extends keyof R & string>(
+      family: AnatomyFamily<R>,
+      ancestor: PartView<R[A]>,
+      role: K
+    ) {
+      check();
+      const roles = getAnatomyRoles(family);
+      if (!roles || !Object.hasOwn(roles, role))
+        throw new TypeError(`[Authoring] unknown anatomy role ${String(role)}`);
+      const raw = rawViews.get(ancestor);
+      const rawParts = raw ? descendants(family, raw, role) : [];
       return roles[role]!.wrapOrderedParts<R[K]>(
         rawParts,
         stage,
@@ -661,6 +696,7 @@ function wrapOrderedParts<R extends PartRole>(
       },
     }) as PartView<R>;
     refs?.set(view, part);
+    rawViews.set(view, part);
     return view;
   }
 

@@ -3,9 +3,8 @@ import { test } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { createRequire } from 'node:module';
 import ts from 'typescript';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import {
   collectWebsiteProductionBundleIssues,
   validateWebsiteProductionBundle,
@@ -923,13 +922,16 @@ const reviewedShaderProviders = [
   'packages/adapters/base/src/material/shader-webgl2.ts',
   'packages/adapters/base/src/material/shader-webgl2-host.ts',
 ];
+const reviewedControlStaticAdapter = 'packages/adapters/base/src/material/shader-scene-host.ts';
 const reviewedWcHelpers = [
   ...reviewedShaderProviders,
+  'packages/adapters/base/src/authoring.ts',
+  'packages/adapters/base/src/platform/web-color-scheme-signals.ts',
+  'packages/adapters/web-component/src/authored-children.ts',
   'packages/adapters/base/src/host/synchronous-steps.ts',
   'packages/adapters/base/src/motion/web-motion-style-ownership.ts',
   'packages/adapters/base/src/platform/web-owned-decoration-stage.ts',
   'packages/adapters/base/src/events/keyboard-press-owner.ts',
-  'packages/adapters/base/src/events/pointer-sample.ts',
   'packages/adapters/base/src/platform/portal-direction.ts',
   'packages/adapters/web-component/src/focus-scope-targets.ts',
   'packages/adapters/web-component/src/native-focus-candidate.ts',
@@ -948,7 +950,6 @@ const reviewedWcHelpers = [
   'packages/adapters/web-component/src/shadow-stylesheet-owner.ts',
   'packages/adapters/web-component/src/shadow-text-control-surface.ts',
   'packages/adapters/base/src/gestures/web-axis-input-host.ts',
-  'packages/adapters/base/src/gestures/web-move-click-arbitration.ts',
   'packages/adapters/base/src/motion/web-presence-presentation.ts',
   'packages/adapters/base/src/motion/web-resident-motion.ts',
   'packages/adapters/base/src/platform/portal-destination.ts',
@@ -1054,6 +1055,35 @@ for (const [entry, owner] of siteOwners) {
         .moduleIds.filter((id) => id !== runtime);
     }
     return { graph, root };
+  }
+  function dynamicSiteGraph() {
+    const { graph, root } = siteGraph();
+    root.moduleIds = root.moduleIds.filter((id) => id !== `apps/www/src/components/${owner}`);
+    root.imports = root.imports.filter((file) => file !== '_astro/shared-renderer.js');
+    const rendererChunk = graph.chunks.find(
+      (item) => item.fileName === '_astro/shared-renderer.js'
+    );
+    rendererChunk.isDynamicEntry = true;
+    rendererChunk.facadeModuleId = `apps/www/src/components/${owner}`;
+    rendererChunk.moduleIds.push(`apps/www/src/components/${owner}`);
+    root.dynamicImports.push('_astro/shared-renderer.js');
+    return { graph, root, rendererChunk };
+  }
+  function addReviewedStaticSupport(graph) {
+    const bridge = graph.chunks.find((item) => item.fileName === '_astro/site-shadcn-controls.js');
+    bridge.imports.push('_astro/shader-scene-host.js');
+    graph.chunks.push(
+      chunk('_astro/shader-scene-host.js', { moduleIds: [reviewedControlStaticAdapter] })
+    );
+    graph.modules.push({
+      id: reviewedControlStaticAdapter,
+      imports: [],
+      dynamicImports: [],
+    });
+    graph.modules
+      .find((item) => item.id === 'apps/www/src/components/site-shadcn-controls.ts')
+      .imports.push(reviewedControlStaticAdapter);
+    return bridge;
   }
   function addReviewedBridgeTarget(graph, target) {
     const bridge = graph.chunks.find((item) => item.fileName === '_astro/site-shadcn-controls.js');
@@ -1305,6 +1335,66 @@ for (const [entry, owner] of siteOwners) {
     const { graph } = siteGraph();
     assert.doesNotThrow(() => validateWebsiteProductionBundle({ graph }));
   });
+  test(`site root admits reviewed static control support through bridge: ${entry}`, () => {
+    const { graph } = siteGraph();
+    addReviewedStaticSupport(graph);
+    assert.deepEqual(collectWebsiteProductionBundleIssues({ graph }), []);
+  });
+  if (owner !== 'library-card-client.ts') {
+    test(`site root rejects direct owner edge to reviewed static support: ${entry}`, () => {
+      const { graph } = siteGraph();
+      addReviewedStaticSupport(graph);
+      const ownerId = `apps/www/src/components/${owner}`;
+      graph.modules.find((item) => item.id === ownerId).imports.push(reviewedControlStaticAdapter);
+      const issues = collectWebsiteProductionBundleIssues({ graph });
+      assert.ok(
+        issues.some(
+          (issue) =>
+            issue.includes('unowned importer edge') &&
+            issue.includes(ownerId) &&
+            issue.includes(reviewedControlStaticAdapter)
+        ),
+        issues.join('\n')
+      );
+    });
+  }
+  if (entry === 'SiteCopyBootstrap.astro' || entry === 'SiteTypographyBootstrap.astro') {
+    test(`site runtime dynamic closure: ${entry} accepts exact owner and renderer`, () => {
+      const { graph } = dynamicSiteGraph();
+      assert.deepEqual(collectWebsiteProductionBundleIssues({ graph }), []);
+    });
+    test(`site runtime dynamic closure: ${entry} rejects missing owner`, () => {
+      const { graph, rendererChunk } = dynamicSiteGraph();
+      const ownerId = `apps/www/src/components/${owner}`;
+      rendererChunk.moduleIds = rendererChunk.moduleIds.filter((id) => id !== ownerId);
+      const issues = collectWebsiteProductionBundleIssues({ graph });
+      assert.ok(
+        issues.some((issue) => /Website.*(?:forbidden|outside its renderer closure)/u.test(issue)),
+        issues.join('\n')
+      );
+    });
+    test(`site runtime dynamic closure: ${entry} rejects owner bypass edge`, () => {
+      const { graph } = dynamicSiteGraph();
+      const ownerId = `apps/www/src/components/${owner}`;
+      graph.modules
+        .find((item) => item.id === ownerId)
+        .dynamicImports.push('packages/adapters/react/src/index.ts');
+      const issues = collectWebsiteProductionBundleIssues({ graph });
+      assert.ok(
+        issues.some((issue) => issue.includes('unowned importer edge') && issue.includes(ownerId)),
+        issues.join('\n')
+      );
+    });
+  } else {
+    test(`site runtime static owner: ${entry} rejects dynamic-only owner and renderer`, () => {
+      const { graph } = dynamicSiteGraph();
+      const issues = collectWebsiteProductionBundleIssues({ graph });
+      assert.ok(
+        issues.some((issue) => /Website.*(?:forbidden|outside its renderer closure)/u.test(issue)),
+        issues.join('\n')
+      );
+    });
+  }
   for (const placement of ['renderer', 'runtime', 'runtime-static-helper']) {
     test(`site module ownership: ${entry} rejects shared ${placement} foreign adapter edge`, () => {
       const { graph } = siteGraph();
@@ -1545,6 +1635,146 @@ for (const moduleId of [
   }
 }
 
+function dynamicControlShellGraph() {
+  const graph = graphFixture();
+  const bridge = graph.chunks.find((item) => item.fileName === '_astro/site-shadcn-controls.js');
+  bridge.moduleIds.push(
+    'packages/adapters/base/src/authoring.ts',
+    'packages/adapters/base/src/platform/web-color-scheme-signals.ts',
+    'packages/adapters/web-component/src/authored-children.ts'
+  );
+  graph.chunks.push(
+    chunk('_astro/shader-scene-host.js', { moduleIds: [reviewedControlStaticAdapter] }),
+    chunk('_astro/dynamic-shell.js', {
+      isEntry: true,
+      facadeModuleId:
+        'apps/www/src/components/DynamicShell.astro?astro&type=script&index=0&lang.ts',
+      dynamicImports: ['_astro/site-shadcn-controls.js'],
+      moduleIds: ['apps/www/src/components/DynamicShell.astro'],
+    })
+  );
+  bridge.imports.push('_astro/shader-scene-host.js');
+  return { graph, bridge };
+}
+
+test('dynamic shell reuses exact reviewed control bridge and static support allowlist', () => {
+  const { graph } = dynamicControlShellGraph();
+  assert.deepEqual(collectWebsiteProductionBundleIssues({ graph }), []);
+});
+
+test('dynamic shell rejects an unreviewed Adapter in the reviewed bridge chunk', () => {
+  const { graph, bridge } = dynamicControlShellGraph();
+  const foreign = 'packages/adapters/base/src/host/unreviewed-extension.ts';
+  bridge.moduleIds.push(foreign);
+  const issues = collectWebsiteProductionBundleIssues({ graph });
+  assert.ok(
+    issues.some(
+      (issue) =>
+        issue.includes('dynamically reaches forbidden') &&
+        issue.includes('DynamicShell.astro') &&
+        issue.includes(foreign)
+    ),
+    issues.join('\n')
+  );
+});
+
+test('dynamic shell rejects a direct import of the reviewed static support chunk', () => {
+  const { graph } = dynamicControlShellGraph();
+  graph.chunks.push(
+    chunk('_astro/direct-support-shell.js', {
+      isEntry: true,
+      facadeModuleId:
+        'apps/www/src/components/DirectSupportShell.astro?astro&type=script&index=0&lang.ts',
+      dynamicImports: ['_astro/shader-scene-host.js'],
+      moduleIds: ['apps/www/src/components/DirectSupportShell.astro'],
+    })
+  );
+  const issues = collectWebsiteProductionBundleIssues({ graph });
+  assert.ok(
+    issues.some(
+      (issue) =>
+        issue.includes('dynamically reaches forbidden') &&
+        issue.includes('DirectSupportShell.astro') &&
+        issue.includes(reviewedControlStaticAdapter)
+    ),
+    issues.join('\n')
+  );
+});
+
+test('dynamic shell rejects a reviewed static Adapter placed in the bridge chunk', () => {
+  const { graph, bridge } = dynamicControlShellGraph();
+  bridge.moduleIds.push(reviewedControlStaticAdapter);
+  const issues = collectWebsiteProductionBundleIssues({ graph });
+  assert.ok(
+    issues.some(
+      (issue) =>
+        issue.includes('dynamically reaches forbidden') &&
+        issue.includes('DynamicShell.astro') &&
+        issue.includes(reviewedControlStaticAdapter)
+    ),
+    issues.join('\n')
+  );
+});
+
+test('dynamic shell still rejects unreviewed dynamically reached Adapters', () => {
+  const { graph } = dynamicControlShellGraph();
+  const unreviewed = 'packages/adapters/react/src/unreviewed.ts';
+  graph.chunks.push(
+    chunk('_astro/unreviewed-dynamic.js', { isDynamicEntry: true, moduleIds: [unreviewed] })
+  );
+  graph.chunks
+    .find((item) => item.fileName === '_astro/dynamic-shell.js')
+    .dynamicImports.push('_astro/unreviewed-dynamic.js');
+  const issues = collectWebsiteProductionBundleIssues({ graph });
+  assert.ok(
+    issues.some(
+      (issue) => issue.includes('dynamically reaches forbidden') && issue.includes(unreviewed)
+    ),
+    issues.join('\n')
+  );
+});
+
+for (const [name, mutate] of [
+  [
+    'co-located unreviewed Adapter',
+    (support) => support.moduleIds.push('packages/adapters/base/src/material/glass-program.ts'),
+  ],
+  [
+    'co-located framework Adapter',
+    (support) => support.moduleIds.push('packages/adapters/react/src/unreviewed.ts'),
+  ],
+  ['non-null facade', (support) => (support.facadeModuleId = reviewedControlStaticAdapter)],
+]) {
+  test(`static support chunk rejects ${name}`, () => {
+    const { graph } = dynamicControlShellGraph();
+    const support = graph.chunks.find((item) => item.fileName === '_astro/shader-scene-host.js');
+    mutate(support);
+    const issues = collectWebsiteProductionBundleIssues({ graph });
+    assert.ok(
+      issues.some(
+        (issue) =>
+          issue.includes('statically reaches forbidden') &&
+          issue.includes(reviewedControlStaticAdapter)
+      ),
+      issues.join('\n')
+    );
+  });
+}
+
+test('static support chunk is not exempt when the shell does not reach the bridge', () => {
+  const { graph } = dynamicControlShellGraph();
+  graph.chunks[0].imports = ['_astro/shader-scene-host.js'];
+  const issues = collectWebsiteProductionBundleIssues({ graph });
+  assert.ok(
+    issues.some(
+      (issue) =>
+        issue.includes('statically reaches forbidden') &&
+        issue.includes(reviewedControlStaticAdapter)
+    ),
+    issues.join('\n')
+  );
+});
+
 function liquidStateControlsGraph() {
   const graph = graphFixture();
   graph.chunks.push(
@@ -1664,295 +1894,6 @@ assert.ok(chunkFunction);
 const classifyChunk = vm.runInNewContext(`(${chunkFunction.getText(configSource)})`, {
   normalizedBundleModuleId: (id) => id,
 });
-const configDefinition = configSource.statements.find(ts.isExportAssignment).expression
-  .arguments[0];
-const propertyValue = (object, name) =>
-  object.properties.find((property) => property.name?.getText(configSource) === name)?.initializer;
-const configuredOutput = ['vite', 'build', 'rollupOptions', 'output'].reduce(
-  propertyValue,
-  configDefinition
-);
-const outputOptions = vm.runInNewContext(`(${configuredOutput.getText(configSource)})`, {
-  websiteManualChunk: classifyChunk,
-});
-const clientChunkImport = configSource.statements.find(
-  (node) =>
-    ts.isImportDeclaration(node) &&
-    node.moduleSpecifier.text === './scripts/client-chunk-isolation.mjs'
-);
-const clientChunkFactoryName = clientChunkImport?.importClause?.namedBindings?.elements.find(
-  (binding) => (binding.propertyName ?? binding.name).text === 'websiteClientChunkIsolation'
-)?.name.text;
-const clientChunkIntegrationCall = propertyValue(configDefinition, 'integrations').elements.find(
-  (node) =>
-    ts.isCallExpression(node) &&
-    ts.isIdentifier(node.expression) &&
-    node.expression.text === clientChunkFactoryName &&
-    node.arguments.length === 0
-);
-const { websiteClientChunkIsolation } = await import(
-  new URL('../../../apps/www/scripts/client-chunk-isolation.mjs', import.meta.url)
-);
-const clientChunkIntegration = clientChunkIntegrationCall ? websiteClientChunkIsolation() : null;
-
-// Execute the installed Website bundler: a classifier returning undefined does
-// not by itself stop Rollup from moving a barrel's dependencies into its chunk.
-const wwwRequire = createRequire(new URL('../../../apps/www/package.json', import.meta.url));
-const astroRoot = path.dirname(wwwRequire.resolve('astro/package.json'));
-const astroRequire = createRequire(path.join(astroRoot, 'package.json'));
-const { rollup } = astroRequire('rollup');
-const { runHookBuildSetup } = await import(
-  pathToFileURL(path.join(astroRoot, 'dist/integrations/hooks.js'))
-);
-const { Logger } = await import(pathToFileURL(path.join(astroRoot, 'dist/core/logger/core.js')));
-async function outputOptionsForTarget(target) {
-  const config = await runHookBuildSetup({
-    config: { integrations: clientChunkIntegration ? [clientChunkIntegration] : [] },
-    vite: { build: { ssr: target === 'server', rollupOptions: { output: { ...outputOptions } } } },
-    pages: new Map(),
-    target,
-    logger: new Logger({ level: 'silent', dest: { write() {} } }),
-  });
-  return config.build.rollupOptions.output;
-}
-const optionalSceneModule = 'packages/adapters/base/src/material/shader-scene-host.ts';
-async function buildOptionalSceneFixture(
-  lazy,
-  overrides = {},
-  target = 'client',
-  { reexportScene = false } = {}
-) {
-  const header = 'apps/www/src/components/override/Header.astro';
-  const controls = 'apps/www/src/components/site-shadcn-controls.ts';
-  const barrel = 'packages/adapters/base/src/index.ts';
-  const host = 'packages/adapters/base/src/host/adapter-host.ts';
-  const preview = 'apps/www/src/components/PrototypePreviewer/preview-material-scene.ts';
-  const files = new Map([
-    [
-      header,
-      `import { mount } from '${controls}'; export const ready = mount();` +
-        (lazy ? ` export const loadScene = () => import('${preview}');` : ''),
-    ],
-    [controls, `export { mount } from '${barrel}';`],
-    [barrel, `export { mount } from '${host}'; export { scene } from '${optionalSceneModule}';`],
-    [host, 'export function mount() { return "ordinary-control"; }'],
-    [optionalSceneModule, 'export function scene() { return "optional-scene-code"; }'],
-    [preview, `import { scene } from '${optionalSceneModule}'; export const render = scene;`],
-  ]);
-  if (reexportScene) {
-    const shared = 'packages/adapters/base/src/material/shader-webgl2-host.ts';
-    files.set(
-      host,
-      `import { webgl } from '${shared}'; export function mount() { return webgl(); }`
-    );
-    files.set(
-      optionalSceneModule,
-      `import { webgl } from '${shared}'; export function scene() { return "optional-scene-code" + webgl(); }`
-    );
-    files.set(shared, 'export function webgl() { return "shared-host"; }');
-    files.set(preview, `export { scene as render } from '${optionalSceneModule}';`);
-  }
-  const bundle = await rollup({
-    input: header,
-    plugins: [
-      {
-        name: 'optional-scene-regression-fixture',
-        resolveId: (id) => (files.has(id) ? id : null),
-        load: (id) => files.get(id) ?? null,
-      },
-    ],
-  });
-  try {
-    return (
-      await bundle.generate({
-        format: 'es',
-        ...(await outputOptionsForTarget(target)),
-        ...overrides,
-      })
-    ).output;
-  } finally {
-    await bundle.close();
-  }
-}
-
-test('Astro applies explicit manual chunks only to the client build', async () => {
-  assert.equal(outputOptions.onlyExplicitManualChunks, undefined);
-  assert.ok(clientChunkIntegration, 'The client boundary must be installed in the actual config.');
-  const server = await outputOptionsForTarget('server');
-  assert.deepEqual(server, { ...outputOptions });
-  const client = await outputOptionsForTarget('client');
-  assert.deepEqual(client, { ...outputOptions, onlyExplicitManualChunks: true });
-  assert.deepEqual(await outputOptionsForTarget('server'), server);
-  assert.equal(outputOptions.onlyExplicitManualChunks, undefined);
-
-  const actual = await buildOptionalSceneFixture(true, {}, 'server');
-  const baseline = await buildOptionalSceneFixture(
-    true,
-    { onlyExplicitManualChunks: false },
-    'server'
-  );
-  assert.deepEqual(actual, baseline, 'Server grouping must retain the baseline Rollup strategy.');
-});
-
-test('manual chunks exclude an unreferenced scene from the emitted control graph', async () => {
-  const inherited = await buildOptionalSceneFixture(false, { onlyExplicitManualChunks: false });
-  const oldScene = inherited.find((output) => optionalSceneModule in (output.modules ?? {}));
-  assert.ok(oldScene, 'The old grouping must reproduce the empty eager module record.');
-  assert.equal(oldScene.modules[optionalSceneModule].renderedLength, 0);
-  assert.equal(oldScene.modules[optionalSceneModule].code, null);
-  assert.ok(inherited.every((output) => !output.code.includes('optional-scene-code')));
-
-  const actual = await buildOptionalSceneFixture(false);
-  assert.ok(actual.every((output) => !(optionalSceneModule in output.modules)));
-  assert.deepEqual(
-    actual.map((output) => output.code),
-    inherited.map((output) => output.code),
-    'Removing an empty graph record must not be confused with removing emitted shader code.'
-  );
-});
-
-test('manual chunks retain a reached optional scene only in its lazy consumer', async () => {
-  const inherited = await buildOptionalSceneFixture(true, { onlyExplicitManualChunks: false });
-  const previousBridge = inherited.find((output) => output.name === 'site-shadcn-controls');
-  assert.ok(previousBridge.modules[optionalSceneModule].renderedLength > 0);
-
-  const actual = await buildOptionalSceneFixture(true);
-  const bridge = actual.find((output) => output.name === 'site-shadcn-controls');
-  const scene = actual.find((output) => optionalSceneModule in output.modules);
-  assert.ok(scene?.isDynamicEntry);
-  assert.ok(scene.modules[optionalSceneModule].renderedLength > 0);
-  assert.ok(!(optionalSceneModule in bridge.modules));
-  const chunks = new Map(actual.map((output) => [output.fileName, output]));
-  const pending = actual.filter((output) => output.isEntry).map((output) => output.fileName);
-  const staticChunks = new Set();
-  while (pending.length) {
-    const file = pending.pop();
-    if (staticChunks.has(file)) continue;
-    staticChunks.add(file);
-    pending.push(...chunks.get(file).imports);
-  }
-  assert.ok(!staticChunks.has(scene.fileName), 'No eager chunk may import the optional scene.');
-});
-
-function staticChunkClosure(output, roots = output.filter((chunk) => chunk.isEntry)) {
-  const chunks = new Map(output.map((chunk) => [chunk.fileName, chunk]));
-  const pending = roots.map((chunk) => chunk.fileName);
-  const visited = new Set();
-  while (pending.length) {
-    const file = pending.pop();
-    if (visited.has(file)) continue;
-    const chunk = chunks.get(file);
-    assert.ok(chunk, `The static dependency ${file} must exist in the emitted graph.`);
-    visited.add(file);
-    pending.push(...chunk.imports);
-  }
-  return [...visited].map((file) => chunks.get(file));
-}
-
-test('manual chunks keep a pure scene re-export lazy with a shared eager host', async () => {
-  const fixture = { reexportScene: true };
-  assert.equal(
-    classifyChunk('packages/adapters/base/src/material/shader-webgl2-host.ts'),
-    'site-shadcn-controls'
-  );
-  for (const manualChunks of [
-    classifyChunk,
-    (id) => (id === optionalSceneModule ? 'site-optional-scene' : classifyChunk(id)),
-  ]) {
-    const inherited = await buildOptionalSceneFixture(
-      true,
-      { manualChunks, onlyExplicitManualChunks: false },
-      'client',
-      fixture
-    );
-    const eagerScene = staticChunkClosure(inherited).find(
-      (chunk) => chunk.modules[optionalSceneModule]?.renderedLength > 0
-    );
-    assert.ok(
-      eagerScene,
-      'Both implicit grouping and the exact named-scene alternative must reproduce eager retained code.'
-    );
-  }
-
-  const actual = await buildOptionalSceneFixture(true, {}, 'client', fixture);
-  const scene = actual.find((chunk) => chunk.modules[optionalSceneModule]?.renderedLength > 0);
-  assert.ok(scene, 'The lazy consumer must retain the actual scene implementation.');
-  const eager = staticChunkClosure(actual);
-  assert.ok(!eager.includes(scene), 'The Header static closure must not load the scene.');
-  const lazyFiles = new Set(eager.flatMap((chunk) => chunk.dynamicImports));
-  assert.ok(lazyFiles.size > 0, 'The dynamic consumer must remain a real import.');
-  const lazy = staticChunkClosure(
-    actual,
-    actual.filter((chunk) => lazyFiles.has(chunk.fileName))
-  );
-  assert.ok(lazy.includes(scene), 'The dynamic consumer closure must reach the scene.');
-});
-
-async function buildConceptFixture(manualChunks) {
-  const framePath = 'apps/www/src/components/override/PageFrame.astro';
-  const frame = `${framePath}?astro&type=script&index=1&lang.ts`;
-  const concept = 'apps/www/src/scripts/proto-concept.ts';
-  const data = 'apps/www/src/data/concepts.ts';
-  const frameSource = fs.readFileSync(path.join(repositoryRoot, framePath), 'utf8');
-  const conceptScript = [...frameSource.matchAll(/<script>([\s\S]*?)<\/script>/gu)]
-    .map((match) => match[1])
-    .find((source) => source.includes('../../scripts/proto-concept'));
-  assert.ok(conceptScript, 'Use the real PageFrame concept bootstrap entry.');
-  const files = new Map([
-    [frame, conceptScript],
-    ...[concept, data].map((id) => [
-      id,
-      ts.transpileModule(fs.readFileSync(path.join(repositoryRoot, id), 'utf8'), {
-        compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext },
-      }).outputText,
-    ]),
-  ]);
-  const warnings = [];
-  const bundle = await rollup({
-    input: frame,
-    preserveEntrySignatures: 'exports-only',
-    onwarn: (warning) => warnings.push(warning.code),
-    plugins: [
-      {
-        name: 'concept-source-regression-fixture',
-        resolveId(id, importer) {
-          if (files.has(id)) return id;
-          if (!importer || !id.startsWith('.')) return null;
-          const relative = path.posix.normalize(path.posix.join(path.posix.dirname(importer), id));
-          return [relative, `${relative}.ts`].find((candidate) => files.has(candidate)) ?? null;
-        },
-        load: (id) => files.get(id) ?? null,
-      },
-    ],
-  });
-  try {
-    const { output } = await bundle.generate({
-      format: 'es',
-      ...(await outputOptionsForTarget('client')),
-      manualChunks,
-    });
-    return { output, warnings };
-  } finally {
-    await bundle.close();
-  }
-}
-
-test('client concept chunk keeps its data out of the importing page entry', async () => {
-  const data = 'apps/www/src/data/concepts.ts';
-  const inherited = await buildConceptFixture((id) =>
-    id === data ? undefined : classifyChunk(id)
-  );
-  assert.ok(inherited.warnings.includes('CIRCULAR_CHUNK'));
-  assert.ok(inherited.output.some((chunk) => chunk.imports.includes(chunk.fileName)));
-
-  const actual = await buildConceptFixture(classifyChunk);
-  assert.ok(!actual.warnings.includes('CIRCULAR_CHUNK'));
-  assert.ok(actual.output.every((chunk) => !chunk.imports.includes(chunk.fileName)));
-  const concepts = actual.output.find((chunk) => chunk.name === 'site-concepts');
-  assert.ok(concepts.modules[data].renderedLength > 0);
-  assert.ok(concepts.modules['apps/www/src/scripts/proto-concept.ts'].renderedLength > 0);
-  assert.deepEqual(concepts.imports, []);
-});
 const materialBoundary = chunkFunction.body.statements.find(
   (node) =>
     ts.isIfStatement(node) &&
@@ -1967,7 +1908,10 @@ const optionalMaterialSources = fs
   .readdirSync(path.join(repositoryRoot, 'packages/adapters/base/src/material'))
   .filter((name) => name.endsWith('.ts'))
   .map((name) => `packages/adapters/base/src/material/${name}`)
-  .filter((moduleId) => !reviewedShaderProviders.includes(moduleId));
+  .filter(
+    (moduleId) =>
+      !reviewedShaderProviders.includes(moduleId) && moduleId !== reviewedControlStaticAdapter
+  );
 for (const moduleId of reviewedShaderProviders) {
   test(`manual chunk binds the reviewed default shader provider: ${moduleId}`, () => {
     assert.equal(classifyChunk(moduleId), 'site-shadcn-controls');

@@ -113,7 +113,7 @@ export async function inputTraces(
   component,
   modules,
   trace,
-  { imports = {}, build: mode = 'production' } = {}
+  { imports = {}, build: mode = 'production', exercise } = {}
 ) {
   const resolveDir = fileURLToPath(new URL('../../', import.meta.url));
   const exports = [
@@ -170,6 +170,7 @@ export async function inputTraces(
     const result = {};
     for (const name of Object.keys(modules))
       result[name] = await page.evaluate(trace, { target, name });
+    if (exercise) await exercise(page);
     assert.deepEqual(errors, []);
     return result;
   } finally {
