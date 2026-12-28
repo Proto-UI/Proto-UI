@@ -24,11 +24,12 @@ const repeats = Number(process.argv[4] ?? 5);
 assert.ok(Number.isSafeInteger(repeats) && repeats > 0);
 const runs = [];
 for (const checkout of process.argv.slice(2, 4)) {
-  const resolveDir = path.resolve(checkout, 'packages/compiler/test');
+  const root = path.resolve(checkout);
+  const resolveDir = path.resolve(root, 'packages/compiler/test');
   const fixture = pathToFileURL(path.join(resolveDir, 'fixtures/web-hosts.mjs'));
   const { createParts, webEmitters } = await import(fixture);
   const esbuild = createRequire(fixture)('esbuild');
-  runs.push({ checkout, resolveDir, createParts, webEmitters, esbuild, metrics: {} });
+  runs.push({ checkout, root, resolveDir, createParts, webEmitters, esbuild, metrics: {} });
 }
 assert.equal(runs.length, 2);
 assert.equal(runs[0].esbuild.version, runs[1].esbuild.version);
@@ -47,6 +48,9 @@ for (const [name, prepare] of Object.entries(workloads)) {
   // Alternate checkout order. Exclude hashing, bundling and one warmup from timings.
   for (let i = 0; i <= repeats; i++) {
     for (const run of i % 2 ? runs : [...runs].reverse()) {
+      // Diagnostic source spans are relative to the Program's working directory.
+      // Keep path lengths and filenames independent of the checkout location.
+      process.chdir(run.root);
       globalThis.gc?.();
       const start = performance.now();
       const output = prepare(run).map((ir) => run.webEmitters.react(ir));
@@ -60,6 +64,7 @@ for (const [name, prepare] of Object.entries(workloads)) {
     }
   }
   for (const run of runs) {
+    process.chdir(run.root);
     const measurement = run.metrics[name];
     const sorted = measurement.samplesMs.toSorted((a, b) => a - b);
     measurement.medianMs =
@@ -97,8 +102,9 @@ console.log(
 );
 
 // Bundle all exported parts into one consumer entry, so shared support is counted once.
-async function retained({ esbuild, resolveDir }, sources) {
+async function retained({ esbuild, resolveDir, root }, sources) {
   const { outputFiles } = await esbuild.build({
+    absWorkingDir: root,
     stdin:
       sources.length === 1
         ? { contents: sources[0], loader: 'tsx', resolveDir }
