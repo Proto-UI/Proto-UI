@@ -2034,7 +2034,7 @@ function createAuthoringOwner(
           boundary.observe('focus.move');
           disposers.push(
             boundary.subscribeOutside((event) => {
-              if (viewMounted && event.observation === 'focus.move')
+              if (viewPhase === 'mounted' && event.observation === 'focus.move')
                 observeDelivery(submit(action));
             })
           );

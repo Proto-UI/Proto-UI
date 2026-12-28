@@ -275,6 +275,11 @@ test('shadcn 4-part Card output stays within raw, gzip, bundled, and anti-bloat 
       const code = emitted[target][part.id];
       assert.doesNotMatch(
         code,
+        /\bwithMountConfirmation\b/,
+        `${target} card/${part.id} must not import mount confirmation without mounted actions`
+      );
+      assert.doesNotMatch(
+        code,
         /\bmergeTwTokensV0\b|@proto\.ui\/compiler\/support\/traits/,
         `${target} card/${part.id} is conflict-free and must not import mergeTwTokensV0`
       );

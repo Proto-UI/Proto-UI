@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { emitFlutter } from '../src/targets/flutter.ts';
+import { emitGpui } from '../src/targets/gpui.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -1516,12 +1518,84 @@ test('a Context key cannot replace a public handle export', () => {
     );
 });
 
-test('a React view lifetime requires an element even when a provider wraps a slot', () => {
+test('a React provider on a logical slot retains cleanup without a mounted action', () => {
   const ir = lifecycleCounter();
   ir.view = { kind: 'slot', source: ir.source };
   ir.keys = contextProvider().keys;
   ir.provides = [{ key: ir.keys[0].binding.id, fn: 'currentCount', source: ir.source }];
-  assert.throws(() => emitReact(ir), /does not lower this component/);
+  assert.equal(localModuleBlocker(analyzeComponent(ir, 'react')), undefined);
+  typecheckNativeModule(emitReact(ir), 'react');
+});
+
+test('mounted requires a physical target even with a provider or slot fallback', () => {
+  const ir = confirmedLifecycleCounter();
+  ir.keys = contextProvider().keys;
+  ir.provides = [{ key: ir.keys[0].binding.id, fn: 'currentCount', source: ir.source }];
+  const fallback = ir.view;
+  for (const children of [undefined, [], [fallback]]) {
+    ir.view = {
+      kind: 'slot',
+      source: { ...ir.source, start: 7, end: 11 },
+      ...(children && { children }),
+    };
+    for (const [target, emit] of Object.entries({
+      ...modernTargets,
+      flutter: emitFlutter,
+      gpui: emitGpui,
+    })) {
+      assert.throws(
+        () => emit(ir),
+        (error) =>
+          error.code === 'host-lowering' &&
+          error.bindings.includes(ir.id) &&
+          error.source?.start === 7 &&
+          error.source.end === 11 &&
+          /mounted.*physical/.test(error.message),
+        target
+      );
+    }
+  }
+});
+
+test('mounted on a WC slot confirms the connected host without borrowing children', async (t) => {
+  const ir = confirmedLifecycleCounter();
+  ir.view = { kind: 'slot', source: ir.source };
+  const generated = emitWebComponents(ir);
+  typecheckNativeModule(generated, 'web-components');
+  const bundle = await bundleGenerated('web-components', generated, {
+    namespace: 'confirmed-host-slot',
+    mount,
+    client: `import {LifecycleCounter as ReturnedValues} from "generated:LifecycleCounter";
+      window.traceHost = async () => {
+        const host = new ReturnedValues();
+        const events = [];
+        const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+        host.addEventListener("ended", e => events.push(e.detail));
+        document.body.append(host);
+        await settle();
+        const empty = [host.childElementCount, events.slice()];
+        host.append(document.createElement("span"));
+        host.replaceChildren(document.createElement("i"));
+        host.remove(); document.body.append(host);
+        await settle();
+        const retained = events.slice();
+        host.remove(); await settle();
+        return {empty, retained, events};
+      };`,
+  });
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  const live = ['creation', 'confirmation'];
+  assert.deepEqual(await page.evaluate(() => window.traceHost()), {
+    empty: [0, live],
+    retained: live,
+    events: [...live, 'ended'],
+  });
+  assert.deepEqual(errors, []);
 });
 
 test('React StrictMode confirms once and server rendering never confirms', async (t) => {

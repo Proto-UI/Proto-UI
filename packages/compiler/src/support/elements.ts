@@ -128,23 +128,23 @@ function reattachableEpoch<T extends Element | true, Root extends T = T>(
   };
   return Object.assign(end, { view });
 }
-export function withMountConfirmation<Root extends Element | null, T extends object>(
-  make: (attach: Attach<Root>, cleanup: Fn) => T
+export function withMountConfirmation<T extends (root: Element | null) => void>(
+  make: (attach: Attach<HTMLElement>, cleanup: Fn) => T
 ) {
   return (
-    attach: Attach<Root> | undefined,
+    attach: Attach<HTMLElement> | undefined,
     cleanup: Fn | undefined,
     mounted: readonly Fn[],
     waitForCreation = false
   ) => {
     let ready = !waitForCreation;
-    let current: { view: Root; signal: AbortSignal; next: number } | undefined;
+    let current: { view: Element; signal: AbortSignal; next: number } | undefined;
     const confirm = () => {
       const ticket = current;
       if (!ready || !ticket || ticket.next === mounted.length) return;
       queueMicrotask(() => {
         while (ticket.next < mounted.length) {
-          if (current !== ticket || ticket.signal.aborted || ticket.view?.isConnected === false)
+          if (current !== ticket || ticket.signal.aborted || ticket.view.isConnected === false)
             return;
           mounted[ticket.next++]!();
         }
