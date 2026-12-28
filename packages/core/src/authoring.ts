@@ -2436,12 +2436,16 @@ function createAuthoringOwner(
         }
         addSync(
           (read) => {
-            const val = options.value ? read.get(options.value) : undefined;
-            const patch: Record<string, unknown> = val
-              ? val.kind === 'present'
-                ? { valueMode: 'controlled', value: val.value }
-                : { valueMode: 'uncontrolled' }
-              : {};
+            const val = options.value
+              ? read.get<string | Presence<string>>(options.value)
+              : undefined;
+            const patch: Record<string, unknown> = {};
+            if (val !== undefined) {
+              if (typeof val === 'string' || val.kind === 'present') {
+                patch.valueMode = 'controlled';
+                patch.value = typeof val === 'string' ? val : val.value;
+              } else patch.valueMode = 'uncontrolled';
+            }
             for (const [key, mode] of TEXT_CONTROL_SYNC_FIELDS) {
               const raw = (options as Record<string, unknown>)[key];
               if (raw === undefined) continue;
