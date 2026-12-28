@@ -314,7 +314,17 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
         return null;
       },
     });
-    const parts = [makePart('alpha', false), makePart('beta', true)];
+    let idReads = 0;
+    const parts = [
+      makePart('alpha', false),
+      {
+        ...makePart('beta', true),
+        get id() {
+          idReads++;
+          return 'beta-id';
+        },
+      },
+    ];
     const harness = createTestHarness({
       anatomyParts: { item: parts },
       anatomySelfIndex: 1,
@@ -335,6 +345,12 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
           const active = ordered.where('selected', true);
           const inState = ordered.whereIn('label', ['alpha', 'gamma']);
           const none = ordered.whereIn('label', []);
+          const matching = active.whereIn('label', ['beta']);
+          expect(matching.values('label')).toEqual(['beta']);
+          expect(idReads).toBe(0);
+          expect(matching.at(0).id()).toBe('beta-id');
+          expect(matching.at(0)).toBe(matching.at(0));
+          expect(ordered.indexOfId('beta-id')).toBe(1);
           trace.push([
             'order',
             ordered.length,

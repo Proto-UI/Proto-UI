@@ -1,3 +1,4 @@
+import { createAnatomyQueries } from './handles/anatomy';
 import {
   createRendererPrimitives,
   snapshotOwnedTemplateBlueprint,
@@ -169,50 +170,7 @@ export function createKernel<P extends PropsBaseType>(
       read: (key) => contextFacade.read(key),
       tryRead: (key) => contextFacade.tryRead(key),
     },
-    anatomy: {
-      has: (family, role) => {
-        if (!anatomyFacade) throw new Error(`[Anatomy] module unavailable`);
-        return anatomyFacade.has(family, role);
-      },
-      parts: ((family: any, options: any) => {
-        if (!anatomyFacade) throw new Error(`[Anatomy] module unavailable`);
-        return anatomyFacade.parts(family, options as any);
-      }) as RenderReadHandle<P>['anatomy']['parts'],
-      partsOf: ((family: any, role: any, options: any) => {
-        if (!anatomyFacade) throw new Error(`[Anatomy] module unavailable`);
-        return anatomyFacade.partsOf(family, role, options as any);
-      }) as RenderReadHandle<P>['anatomy']['partsOf'],
-      descendantsOf: (family, ancestor, role) => {
-        if (!anatomyFacade) throw new Error(`[Anatomy] module unavailable`);
-        return anatomyFacade.descendantsOf(family, ancestor, role);
-      },
-      order: {
-        version: ((family: any, options: any) => {
-          if (!anatomyFacade) throw new Error(`[Anatomy] module unavailable`);
-          return anatomyFacade.order.version(family, options as any);
-        }) as RenderReadHandle<P>['anatomy']['order']['version'],
-        parts: ((family: any, options: any) => {
-          if (!anatomyFacade) throw new Error(`[Anatomy] module unavailable`);
-          return anatomyFacade.order.parts(family, options as any);
-        }) as RenderReadHandle<P>['anatomy']['order']['parts'],
-        partsOf: ((family: any, role: any, options: any) => {
-          if (!anatomyFacade) throw new Error(`[Anatomy] module unavailable`);
-          return anatomyFacade.order.partsOf(family, role, options as any);
-        }) as RenderReadHandle<P>['anatomy']['order']['partsOf'],
-        indexOfSelf: ((family: any, role: any, options: any) => {
-          if (!anatomyFacade) throw new Error(`[Anatomy] module unavailable`);
-          return anatomyFacade.order.indexOfSelf(family, role, options as any);
-        }) as RenderReadHandle<P>['anatomy']['order']['indexOfSelf'],
-        prevOfSelf: ((family: any, role: any, options: any) => {
-          if (!anatomyFacade) throw new Error(`[Anatomy] module unavailable`);
-          return anatomyFacade.order.prevOfSelf(family, role, options as any);
-        }) as RenderReadHandle<P>['anatomy']['order']['prevOfSelf'],
-        nextOfSelf: ((family: any, role: any, options: any) => {
-          if (!anatomyFacade) throw new Error(`[Anatomy] module unavailable`);
-          return anatomyFacade.order.nextOfSelf(family, role, options as any);
-        }) as RenderReadHandle<P>['anatomy']['order']['nextOfSelf'],
-      },
-    },
+    anatomy: createAnatomyQueries(anatomyFacade),
   };
 
   const { el, slot, nativeControl, r, svg, decoration } = createRendererPrimitives();

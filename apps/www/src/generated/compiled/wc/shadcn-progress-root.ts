@@ -5,7 +5,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, obser
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { checkConstrainedNumber, omittedInput, presentInput, prevProp, readCallback, readFallbackBool, readFallbackEnum, readFallbackNumber, readFallbackText, readNumber, retainInputs } from "@proto.ui/compiler/support/values";
+import { checkConstrainedNumber, omittedInput, presentInput, prevProp, readCallback, readFallbackBool, readFallbackEnum, readFallbackFinite, readFallbackText, readNumber, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_progressParts {
     readonly root: {};
     readonly label: {};
@@ -333,8 +333,8 @@ class ShadcnProgressRoot extends HTMLElement {
         };
         const $readInputs = retainInputs(($prev?: unknown) => ({
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readNumber(this.#in_value, "ShadcnProgressRoot.value")),
-            min: readFallbackNumber(this.#has_min, this.#in_min, prevProp($prev, "min"), 0),
-            max: readFallbackNumber(this.#has_max, this.#in_max, prevProp($prev, "max"), 100),
+            min: readFallbackFinite(this.#has_min, this.#in_min, prevProp($prev, "min"), 0),
+            max: readFallbackFinite(this.#has_max, this.#in_max, prevProp($prev, "max"), 100),
             ariaLabel: readFallbackText(this.#has_ariaLabel, this.#in_ariaLabel, prevProp($prev, "ariaLabel"), ""),
             valueText: readFallbackText(this.#has_valueText, this.#in_valueText, prevProp($prev, "valueText"), ""),
             indeterminate: readFallbackBool(this.#has_indeterminate, this.#in_indeterminate, prevProp($prev, "indeterminate"), false),
@@ -425,11 +425,11 @@ class ShadcnProgressRoot extends HTMLElement {
             $syncEffect();
         };
         this.#provide1 = () => {
-            const $inputs = $owner.read();
+            const $inputs = $readInputs();
             return shadcnStyleScope($inputs.styleProfile, $inputs.$ctx());
         };
         this.#provide0 = () => {
-            const $inputs = $owner.read();
+            const $inputs = $readInputs();
             return Object.freeze({ value: value, percentage: percentage, indeterminate: indeterminate, status: status, valueText: valueText($inputs.valueText, value, indeterminate) });
         };
         this.#anatomyProvide0 = () => {

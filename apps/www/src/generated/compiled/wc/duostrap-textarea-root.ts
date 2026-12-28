@@ -7,7 +7,7 @@ import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/com
 import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { type FocusRequestOptions, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackBool, readFallbackEnum, readFallbackNumber, readFallbackText, readNumber, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
+import { omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackBool, readFallbackEnum, readFallbackFinite, readFallbackText, readNumber, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 type DuostrapTextareaRootWrap = ("soft" | "hard");
 interface DuostrapTextareaRootEvents {
     readonly valueChange: globalThis.CustomEvent<Data4>;
@@ -470,12 +470,12 @@ class DuostrapTextareaRoot extends HTMLElement {
             disabled: readFallbackBool(this.#has_disabled, this.#in_disabled, prevProp($prev, "disabled"), false),
             readOnly: readFallbackBool(this.#has_readOnly, this.#in_readOnly, prevProp($prev, "readOnly"), false),
             placeholder: readFallbackText(this.#has_placeholder, this.#in_placeholder, prevProp($prev, "placeholder"), ""),
-            rows: readFallbackNumber(this.#has_rows, this.#in_rows, prevProp($prev, "rows"), 2),
+            rows: readFallbackFinite(this.#has_rows, this.#in_rows, prevProp($prev, "rows"), 2),
             required: readFallbackBool(this.#has_required, this.#in_required, prevProp($prev, "required"), false),
             name: readFallbackText(this.#has_name, this.#in_name, prevProp($prev, "name"), ""),
             autoComplete: readFallbackText(this.#has_autoComplete, this.#in_autoComplete, prevProp($prev, "autoComplete"), ""),
-            minLength: readFallbackNumber(this.#has_minLength, this.#in_minLength, prevProp($prev, "minLength"), -1),
-            maxLength: readFallbackNumber(this.#has_maxLength, this.#in_maxLength, prevProp($prev, "maxLength"), -1),
+            minLength: readFallbackFinite(this.#has_minLength, this.#in_minLength, prevProp($prev, "minLength"), -1),
+            maxLength: readFallbackFinite(this.#has_maxLength, this.#in_maxLength, prevProp($prev, "maxLength"), -1),
             wrap: readFallbackEnum(this.#has_wrap, this.#in_wrap, prevProp($prev, "wrap"), "soft", ["soft", "hard"]),
             ariaLabel: readFallbackText(this.#has_ariaLabel, this.#in_ariaLabel, prevProp($prev, "ariaLabel"), ""),
             labelledBy: readFallbackText(this.#has_labelledBy, this.#in_labelledBy, prevProp($prev, "labelledBy"), ""),

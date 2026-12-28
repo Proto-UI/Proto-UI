@@ -16,6 +16,7 @@ import { codeThemes } from './src/components/PrototypePreviewer/code-themes.mjs'
 import { compiledWcPlugin } from './scripts/compiled-wc-plugin.mjs';
 import { runtimeRetryUrlsPlugin } from './scripts/runtime-retry-urls.mjs';
 import { websiteClientChunkIsolation } from './scripts/client-chunk-isolation.mjs';
+import { previewDelivery } from './scripts/preview-preload.mjs';
 import { siteCopyPlugin } from './src/utils/expressive-code-copy.mjs';
 import { createProtoUiSourcePlugin } from './src/utils/proto-ui-source.mjs';
 
@@ -201,6 +202,7 @@ export default defineConfig({
   },
   integrations: [
     websiteClientChunkIsolation(),
+    previewDelivery(),
     whitepaperRedirectFragments(whitepaperRedirects),
     starlight({
       title: 'Proto UI',
@@ -215,6 +217,17 @@ export default defineConfig({
           ],
           description:
             'Proto UI is an open-source project exploring unified human-computer interaction protocols across platforms, frameworks, and interaction media.',
+          details:
+            'A prototype defines behavior, state, focus, and accessibility. The host and design family are independent choices. Check the component page for available targets and package status.',
+          optionalLinks: [
+            {
+              label: 'Component reference · 中英双语组件索引',
+              url: 'https://www.proto-ui.com/llms-components.txt',
+            },
+            { label: 'Quick start', url: 'https://www.proto-ui.com/en/start-here/quick-start/' },
+            { label: '快速上手', url: 'https://www.proto-ui.com/zh-cn/start-here/quick-start/' },
+            { label: 'Source and specifications', url: 'https://github.com/Proto-UI/Proto-UI' },
+          ],
           rawContent: true,
         }),
       ],
@@ -2171,6 +2184,7 @@ export default defineConfig({
         },
       ],
       components: {
+        Head: './src/components/override/Head.astro',
         Hero: './src/components/override/Hero.astro',
         ContentPanel: './src/components/override/ContentPanel.astro',
         Header: './src/components/override/Header.astro',
@@ -2195,6 +2209,8 @@ export default defineConfig({
   },
   vite: {
     build: {
+      // Avoid thousands of concurrent gzip jobs. Delivery probes measure the requested files.
+      reportCompressedSize: false,
       rollupOptions: {
         output: {
           manualChunks: websiteManualChunk,

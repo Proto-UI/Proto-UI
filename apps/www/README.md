@@ -35,3 +35,36 @@ Run commands from the repository root:
 - Generated CSS token files in `src/styles/` should be regenerated through package scripts instead of edited by hand.
 - The homepage gallery renders seventeen interactive examples across `shadcn`, `brutalist`, and `duostrap` in light and dark themes.
 - Website surface styling follows each active design family rather than forcing uniform borders across projections.
+
+## Browser previews of compiler targets
+
+The English and Chinese Liquid Glass Toggle pages include a comparison at `#wasm-preview` when the publisher supplies the corresponding local assets. The four Web tabs retain the site's adapter preference. Flutter and GPUI are local choices for this example. Switching targets resets the control, and changing transparency keeps the active control mounted.
+
+Use Node.js 24, the repository's pnpm version, [the pinned GPUI tools](scripts/native-preview/gpui/README.md) and a Flutter SDK with Web artifacts (tested with 3.44.9). Set `FLUTTER_ROOT` to the SDK directory. Run these commands from the repository root.
+
+```sh
+corepack pnpm@10.32.1 install --frozen-lockfile
+"$FLUTTER_ROOT/bin/flutter" precache --web
+corepack pnpm@10.32.1 --filter apps-www build:with-native
+python3 -m http.server 4321 --bind 127.0.0.1 --directory apps/www/dist
+```
+
+The native build prepares compiler dependencies, compiles the same official Toggle prototype twice and stages the resulting engines in the ignored `apps/www/public/native-preview/` directory. A separate static build job can restore that directory from the same revision before running the regular website build. Publish the complete `dist` directory including the notices. Use the same origin and serve `.wasm` with `application/wasm`. A clean Web-only build omits the native tabs and requires neither SDK.
+
+With the server running, use Playwright's Chromium or set `PUI_CHROMIUM_EXECUTABLE` to your Chromium executable.
+
+```sh
+node apps/www/scripts/native-preview/verify.mjs http://127.0.0.1:4321
+```
+
+The smoke test opens the four-column homepage, checks its painted bounds and follows the native preview link. It checks zero native downloads on Web mount, engine-specific Wasm bytes, the first rendered frame, material changes, pointer and keyboard input, a narrow viewport and disposal. Set `PUI_SWIFTSHADER=1` for software rendering. A server with compression enabled is required to measure transfer savings. The host scene supplies the image sampled by the glass material. Neither engine reads pixels from the surrounding document. Flutter uses its fragment shader with Skwasm and requires WasmGC. GPUI Web uses WebGPU or WebGL2 and currently lacks held-button size animation. Test sustained frame rates on a physical high-refresh display with hardware acceleration.
+
+## Check Shadcn preview profiles
+
+Serve either website build over HTTP and run `node apps/www/scripts/verify-preview-profiles.mjs http://127.0.0.1:4321`. The check changes the preset from both the toolbar and the Tabs example in each Web framework. It selects Password, tabs into its panel and sends two consecutive shortcuts through the browser. The panel must retain focus, and the selection, example status, visible source and copy text must agree.
+
+## Vercel builds
+
+Automatic Git deployments are limited to `main` and branches under `preview/`. Push the revision you want to share to a dedicated branch such as `preview/tabs`. Ordinary working branches still run pull request checks. Use `corepack pnpm@10.32.1 --filter apps-www build` for a local production build.
+
+Before installation, `scripts/build/ignore-vercel-build.mjs` compares the proposed tree with the branch's last successful deployment. Changes confined to listed test, governance and CI paths skip the build. Missing history, errors, new paths and changes to any website or compiler source keep the build enabled. The filtered, frozen install includes the root tools, website workspace and CLI needed for real init extraction.

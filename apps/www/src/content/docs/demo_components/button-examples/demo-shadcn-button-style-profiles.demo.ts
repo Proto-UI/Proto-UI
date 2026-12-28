@@ -1,7 +1,18 @@
+import type { ShadcnStyleId } from '@proto.ui/prototypes-shadcn/style-scope';
 import type { DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 import { withShadcnRheaDemo } from '../../shadcn-demo-style';
 
-const BUTTON_PROFILES = ['rhea', 'nova', 'vega', 'maia', 'lyra', 'luma', 'new-york-v4'] as const;
+const BUTTON_PROFILES = [
+  'rhea',
+  'nova',
+  'vega',
+  'maia',
+  'lyra',
+  'mira',
+  'luma',
+  'sera',
+  'new-york-v4',
+] as const;
 
 export default withShadcnRheaDemo({
   type: 'demo',
@@ -64,14 +75,14 @@ export default withShadcnRheaDemo({
       },
     ],
   },
-  setup({ refs, api }) {
+  setup({ refs, api, onStyleProfile }) {
+    const select = (profile: ShadcnStyleId) => {
+      api.setProps('previewScope', { styleProfile: profile });
+      refs.activeProfile.textContent = `Active styleProfile: ${profile}`;
+    };
+    const choose = onStyleProfile?.(select) ?? select;
     for (const profile of BUTTON_PROFILES) {
-      api.setProps(`select-${profile}`, {
-        onClick: () => {
-          api.setProps('previewScope', { styleProfile: profile });
-          refs.activeProfile.textContent = `Active styleProfile: ${profile}`;
-        },
-      });
+      api.setProps(`select-${profile}`, { onClick: () => choose(profile) });
     }
   },
 } satisfies DemoSpec);

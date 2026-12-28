@@ -1,11 +1,13 @@
+import type { ShadcnStyleId } from '@proto.ui/prototypes-shadcn/style-scope';
 import type {
   DemoSetupContext,
   DemoSpec,
 } from '../../../../components/PrototypePreviewer/demo-types';
-import { withShadcnRheaDemo } from '../../shadcn-demo-style';
+import { CARD_PROFILES, withShadcnRheaDemo } from '../../shadcn-demo-style';
 
 export default withShadcnRheaDemo({
   type: 'demo',
+  shadcnProfiles: CARD_PROFILES,
   root: {
     kind: 'box',
     className: 'grid w-full min-w-0 max-w-3xl gap-4',
@@ -181,9 +183,9 @@ export default withShadcnRheaDemo({
       },
     ],
   },
-  setup({ refs, api }: DemoSetupContext) {
+  setup({ refs, api, onStyleProfile }: DemoSetupContext) {
     let disposed = false;
-    let outer: 'rhea' | 'new-york-v4' = 'rhea';
+    let outer: ShadcnStyleId = 'rhea';
     let inner: 'new-york' | 'inherit' = 'new-york';
     let card3: 'new-york-v4' | 'inherit' = 'new-york-v4';
 
@@ -194,13 +196,15 @@ export default withShadcnRheaDemo({
       refs.nestingStatus.textContent = `outer="${outer}" · nested="${innerResolved} · card3="${card3Resolved}`;
     };
 
+    const selectOuter = (next: ShadcnStyleId) => {
+      if (disposed || outer === next) return;
+      outer = next;
+      api.setProps('outerScope', { styleProfile: outer });
+      syncStatus();
+    };
+    const choose = onStyleProfile?.(selectOuter) ?? selectOuter;
     api.setProps('toggleOuter', {
-      onClick: () => {
-        if (disposed) return;
-        outer = outer === 'rhea' ? 'new-york-v4' : 'rhea';
-        api.setProps('outerScope', { styleProfile: outer });
-        syncStatus();
-      },
+      onClick: () => choose(outer === 'rhea' ? 'new-york-v4' : 'rhea'),
     });
 
     api.setProps('toggleInner', {

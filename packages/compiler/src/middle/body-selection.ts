@@ -223,20 +223,30 @@ export function collectUndrawnInputs(
   writtenFields: ReadonlySet<string>,
   byId: ReadonlyMap<string, ComponentBody['behaviors'][number]>
 ) {
+  if (!body.capabilities.length) return [];
   const drawnReads = new Set<string>();
+  const visited = new Set<string>();
+  const pending: string[] = [];
   const drawExpr = (expr: Expr): void => {
     if (expr.kind === 'state' || expr.kind === 'context') drawnReads.add(expr.id);
-    else if (expr.kind === 'derived') drawBehavior(expr.id);
-    else if (expr.kind === 'call') drawBehavior(expr.fn);
+    else if (expr.kind === 'derived') pending.push(expr.id);
+    else if (expr.kind === 'call') pending.push(expr.fn);
     if (expr.kind === 'cond') drawExpr(expr.test);
     else if (expr.kind === 'bin' && (expr.op === 'and' || expr.op === 'or')) drawExpr(expr.left);
     else childExprs(expr).forEach(drawExpr);
   };
-  /** Only what every evaluation reads: the values up to the first branch. */
-  const drawBehavior = (id: string): void => {
-    for (const stmt of byId.get(id)?.body ?? []) {
-      if ((stmt.kind === 'let' || stmt.kind === 'return') && stmt.value) drawExpr(stmt.value);
-      if (stmt.kind !== 'let') return;
+  // Each body contributes its unconditional reads once, even when many paths reach it.
+  // Call arguments still belong to their call site and are visited by drawExpr there.
+  const drawBehavior = (root: string): void => {
+    pending.push(root);
+    while (pending.length) {
+      const id = pending.pop()!;
+      if (visited.has(id)) continue;
+      visited.add(id);
+      for (const stmt of byId.get(id)?.body ?? []) {
+        if ((stmt.kind === 'let' || stmt.kind === 'return') && stmt.value) drawExpr(stmt.value);
+        if (stmt.kind !== 'let') break;
+      }
     }
   };
   const gate =

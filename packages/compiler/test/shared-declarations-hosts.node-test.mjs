@@ -30,6 +30,10 @@ function produce(part, publicName) {
 }
 
 const PARTS = {
+  TooltipGroup: produce('tooltip/group', 'TooltipGroup'),
+  TooltipRoot: produce('tooltip/root', 'TooltipRoot'),
+  TooltipTrigger: produce('tooltip/trigger', 'TooltipTrigger'),
+  TooltipContent: produce('tooltip/content', 'TooltipContent'),
   SwitchRoot: produce('switch/root', 'SwitchRoot'),
   SwitchThumb: produce('switch/thumb', 'SwitchThumb'),
   TabsRoot: produce('tabs/root', 'TabsRoot'),
@@ -38,10 +42,10 @@ const PARTS = {
 };
 
 /** Print each part as its own module, with one more module for each declaration they share. */
-function compile(target, names) {
+function compile(target, names, sources = PARTS) {
   const imports = {};
   for (const name of names) {
-    const { component, declarations } = PARTS[name];
+    const { component, declarations } = sources[name];
     const shared = new Map();
     for (const [id, site] of declarations) {
       const text = declarationEmitters[target](component, id);
@@ -72,24 +76,52 @@ async function trace({ target }) {
   const { createElement, createRoot, flushSync, createApp, h, Vue } = consumer;
   /** Mount `[part, inputs, ...children]`. */
   const mount = async (tree) => {
+    let dispose;
     const host = document.body.appendChild(document.createElement('main'));
     if (target === 'react') {
       const make = ([part, inputs, ...children]) =>
-        createElement(consumer[part], inputs, ...children.map(make));
-      flushSync(() => createRoot(host).render(make(tree)));
+        createElement(consumer[part] ?? part, inputs, ...children.map(make));
+      const root = createRoot(host);
+      flushSync(() => root.render(make(tree)));
+      dispose = () => flushSync(() => root.unmount());
     } else if (target === 'vue3') {
       const make = ([part, inputs, ...children]) =>
-        h(consumer[part], inputs, () => children.map(make));
-      createApp({ render: () => make(tree) }).mount(host);
+        consumer[part]
+          ? h(consumer[part], inputs, () => children.map(make))
+          : h(part, inputs, children.map(make));
+      const app = createApp({ render: () => make(tree) });
+      app.mount(host);
+      dispose = () => app.unmount();
     } else if (target === 'vue2') {
-      new Vue({
+      const app = new Vue({
         render(create) {
           const make = ([part, props, ...children]) =>
-            create(consumer[part], { props }, children.map(make));
+            consumer[part]
+              ? create(
+                  consumer[part],
+                  {
+                    props,
+                    on: Object.fromEntries(
+                      Object.entries(props)
+                        .filter(([name]) => name.startsWith('on'))
+                        .map(([name, fn]) => [
+                          name
+                            .slice(2)
+                            .replace(/(?!^)[A-Z]/g, '-$&')
+                            .toLowerCase(),
+                          fn,
+                        ])
+                    ),
+                  },
+                  children.map(make)
+                )
+              : create(part, { attrs: props }, children.map(make));
           return make(tree);
         },
       }).$mount(host.appendChild(document.createElement('div')));
+      dispose = () => app.$destroy();
     } else {
+      dispose = () => host.remove();
       const make = ([part, inputs, ...children]) => {
         const name = part.replace(/(?!^)[A-Z]/g, '-$&').toLowerCase();
         if (!customElements.get(name)) customElements.define(name, consumer[part]);
@@ -100,7 +132,7 @@ async function trace({ target }) {
       host.append(make(tree));
     }
     await settle();
-    return host;
+    return { host, dispose };
   };
   const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
   const gesture = async (element, points) => {
@@ -115,7 +147,221 @@ async function trace({ target }) {
     await settle();
   };
   const steps = {};
-  const tabs = await mount([
+  if (consumer.SelectableRow) {
+    for (const name of Object.keys(consumer).filter((key) => key.endsWith('Owner'))) {
+      const { host, dispose } = await mount([
+        name,
+        {},
+        ['PopoverTrigger', {}],
+        ['PopoverContent', { enterDuration: 0, leaveDuration: 0 }, ['button', {}]],
+      ]);
+      const trigger = host.querySelector('[aria-haspopup]');
+      const parent = trigger.parentElement;
+      const logical = name === 'BaseOwner' || name === 'DuostrapOwner';
+      const shape = logical
+        ? target === 'vue2'
+          ? parent.parentElement === host && parent.style.display === 'contents'
+          : parent === host
+        : parent.parentElement === host &&
+          ['relative', 'inline-flex', 'min-w-0'].every((token) => parent.classList.contains(token));
+      await gesture(trigger, [[1, 1]]);
+      const panel = document.querySelector('[role=dialog]');
+      const opened =
+        panel &&
+        !host.contains(panel) &&
+        trigger.getAttribute('aria-expanded') === 'true' &&
+        trigger.getAttribute('aria-controls') === panel.id;
+      panel.querySelector('button').focus();
+      document.activeElement.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+      );
+      await settle();
+      const closed =
+        panel.hidden &&
+        document.activeElement === trigger &&
+        trigger.getAttribute('aria-expanded') === 'false';
+      dispose();
+      host.remove();
+      await settle();
+      steps[name] = (shape && opened && closed && !document.body.childElementCount) || {
+        shape,
+        opened,
+        closed,
+      };
+    }
+    for (const disabled of [false, true]) {
+      const events = [];
+      const { host, dispose } = await mount([
+        'SelectableRow',
+        {
+          itemKey: 'key',
+          disabled,
+          activatable: true,
+          selected: true,
+          onActivate: ({ value }) => events.push('activate-' + value),
+          onSelectionChange: ({ value }) => events.push('select-' + value),
+        },
+        ['span', { role: 'gridcell' }],
+        ['span', { role: 'gridcell' }],
+      ]);
+      host.setAttribute('role', 'grid');
+      const row = host.querySelector('[role=row]');
+      row.focus();
+      await settle();
+      const fire = () => {
+        for (const key of [' ', 'Enter'])
+          for (const type of ['keydown', 'keyup'])
+            row.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+        row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      };
+      fire();
+      await settle();
+      const structure =
+        row.parentElement === host &&
+        row.querySelectorAll(':scope > [role=gridcell]').length === 2 &&
+        row.getAttribute('aria-selected') === 'true' &&
+        (disabled ? row.getAttribute('aria-disabled') === 'true' : document.activeElement === row);
+      const count = events.length;
+      dispose();
+      host.remove();
+      fire();
+      await settle();
+      steps[disabled ? 'disabled' : 'active'] = {
+        structure,
+        events,
+        clean: count === events.length,
+      };
+    }
+    return steps;
+  }
+  if (consumer.PanelOwner) {
+    for (const name of Object.keys(consumer).filter((name) => name.endsWith('Surface'))) {
+      const tooltip = name.startsWith('Tooltip');
+      const dialog = name.startsWith('Popover') || name.startsWith('DatePicker');
+      const root = dialog ? 'PanelOwner' : tooltip ? 'TooltipRoot' : 'HoverCardRoot';
+      const trigger = dialog ? 'PopoverTrigger' : tooltip ? 'TooltipTrigger' : 'HoverCardTrigger';
+      const { host, dispose } = await mount([
+        root,
+        { defaultOpen: true },
+        [trigger, {}],
+        [name, {}],
+      ]);
+      const surface = [...document.querySelectorAll('body > div, body > span > div')].find(
+        (node) => node.style.position === 'fixed'
+      );
+      const role = dialog ? 'dialog' : tooltip ? 'tooltip' : null;
+      const open =
+        !!surface &&
+        surface.getAttribute('role') === role &&
+        !surface.hidden &&
+        !surface.classList.contains('hidden');
+      dispose();
+      host.remove();
+      await settle();
+      steps[name] = open && document.body.childElementCount === 0;
+    }
+    return steps;
+  }
+  if (consumer.SurfaceProbe) {
+    let motion = 'no-preference';
+    let notify;
+    const preferenceSource = {
+      get: () => motion,
+      subscribe(_keys, callback) {
+        notify = callback;
+        return () => {
+          notify = undefined;
+        };
+      },
+    };
+    const { host, dispose } = await mount(['SurfaceProbe', { preferenceSource }]);
+    const panel = document.querySelector('[role=dialog]');
+    steps.portal = !!panel && !host.contains(panel) && !panel.hidden;
+    steps.motion = [panel.classList.contains('motion-off')];
+    for (motion of ['reduce', 'no-preference']) {
+      notify();
+      await settle();
+      steps.motion.push(panel.classList.contains('motion-off'));
+    }
+    dispose();
+    host.remove();
+    await settle();
+    steps.disposed = !panel.isConnected && !notify;
+    return steps;
+  }
+  if (consumer.TooltipRoot) {
+    const { host, dispose } = await mount([
+      'TooltipGroup',
+      { openDelay: 0 },
+      [
+        'TooltipRoot',
+        {},
+        ['TooltipTrigger', {}],
+        ['TooltipContent', { enterDuration: 0, leaveDuration: 0 }],
+      ],
+    ]);
+    const trigger = host.querySelector('[tabindex]');
+    Object.assign(trigger.style, {
+      position: 'fixed',
+      top: '100px',
+      left: '100px',
+      width: '48px',
+      height: '24px',
+    });
+    const panel = () => document.querySelector('[role=tooltip]');
+    const waitForPanel = async (visible) => {
+      const deadline = performance.now() + 2000;
+      while (performance.now() < deadline) {
+        const node = panel();
+        if (
+          node &&
+          host.contains(node) !== visible &&
+          node.hidden !== visible &&
+          node.classList.contains('hidden') !== visible &&
+          trigger.hasAttribute('aria-describedby') === visible &&
+          (!visible || node.style.position === 'fixed')
+        )
+          return;
+        await settle();
+      }
+      throw new Error(`Tooltip 未在限时内${visible ? '打开' : '关闭'}`);
+    };
+    const enter = async () => {
+      trigger.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+      await waitForPanel(true);
+    };
+    await enter();
+    const content = panel();
+    steps.portal = !!content && !host.contains(content);
+    steps.description = !!content?.id && trigger.getAttribute('aria-describedby') === content.id;
+    steps.anchored =
+      content?.style.position === 'fixed' &&
+      Math.abs(content.getBoundingClientRect().bottom - 96) < 1;
+    steps.visible = content?.classList.contains('z-50') && !content.classList.contains('hidden');
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    );
+    await waitForPanel(false);
+    steps.closed =
+      host.contains(content) &&
+      content.hidden &&
+      content.classList.contains('hidden') &&
+      !trigger.hasAttribute('aria-describedby');
+    trigger.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+    await settle();
+    await enter();
+    steps.reopened =
+      panel() === content &&
+      !host.contains(content) &&
+      !content.hidden &&
+      !content.classList.contains('hidden');
+    dispose();
+    host.remove();
+    await settle();
+    steps.disposed = !document.querySelector('[role=tooltip],body > span');
+    return steps;
+  }
+  const { host: tabs } = await mount([
     'TabsRoot',
     { defaultValue: 'a' },
     ['TabsList', {}, ['TabsTrigger', { value: 'a' }], ['TabsTrigger', { value: 'b' }]],
@@ -126,7 +372,7 @@ async function trace({ target }) {
   await gesture(tabs.querySelectorAll('[role=tab]')[1], [[1, 1]]);
   steps['second tab pressed'] = selected();
   if (consumer.SwitchRoot) {
-    const host = await mount(['SwitchRoot', { draggable: true }, ['SwitchThumb', {}]]);
+    const { host } = await mount(['SwitchRoot', { draggable: true }, ['SwitchThumb', {}]]);
     const root = host.querySelector('[role=switch]');
     const box = { display: 'block', boxSizing: 'border-box', padding: 0, border: 0 };
     Object.assign(root.style, box, { position: 'fixed', left: 0, top: 0, width: '100px' });
@@ -153,7 +399,9 @@ test('parts compiled into separate modules share their Context and anatomy famil
     await t.test(target, async () => {
       // Web Components rejects the Switch root: its input `draggable` is an element property.
       const dragged = target !== 'web-components';
-      const names = Object.keys(PARTS).filter((name) => dragged || name.startsWith('Tabs'));
+      const names = Object.keys(PARTS).filter(
+        (name) => name.startsWith('Tabs') || (dragged && name.startsWith('Switch'))
+      );
       const { modules, imports } = compile(target, names);
       assert.deepEqual(await inputTraces(browser, target, names, modules, trace, { imports }), {
         parts: {
@@ -163,3 +411,144 @@ test('parts compiled into separate modules share their Context and anatomy famil
       });
     });
 });
+
+test('浮层在实际 portal 节点上响应偏好并随所有者释放订阅', async (t) => {
+  const fileName = `${repository}packages/compiler/test/surface-probe.proto.ts`;
+  const source = `import {asAccessible, createAnatomyFamily, definePrototype, tw} from "@proto.ui/core/authoring";
+    const family = createAnatomyFamily("probe", { roles: { root: {} } });
+    export default definePrototype({name:"surface-probe", setup(def) {
+      const props = def.props.define({open: {type:"boolean", default:true}});
+      def.anatomy.claim(family, {role:"root"});
+      asAccessible().role("dialog");
+      const motion = def.meta.preference('preference.reducedMotion');
+      def.rule({when: (read) => read.get(motion) === "reduce", style: tw("motion-off")});
+      def.view.overlay({open: props.open, portal: true});
+      def.view.presence({present: props.open, mode: "transition", duration: 0});
+      return (view) => view.el("section", {}, []);
+    }});`;
+  const program = createProtoProgram({
+    rootNames: [fileName],
+    project: `${repository}tsconfig.json`,
+    sourceOverrides: { [fileName]: source },
+  });
+  const probe = produceComponentIR(program, { fileName, publicName: 'SurfaceProbe' });
+  assert.equal(probe.status, 'produced', JSON.stringify(probe.diagnostics));
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of Object.keys(emitters))
+    await t.test(target, async () => {
+      const names = ['SurfaceProbe'];
+      const { modules, imports } = compile(target, names, { SurfaceProbe: probe });
+      assert.deepEqual(await inputTraces(browser, target, names, modules, trace, { imports }), {
+        parts: { portal: true, motion: [false, true, false], disposed: true },
+      });
+    });
+});
+
+test('四个独立编译的 Tooltip 部件在 portal 内保留描述关系、锚点和键盘关闭', async (t) => {
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of Object.keys(emitters))
+    await t.test(target, async () => {
+      const names = Object.keys(PARTS).filter((name) => name.startsWith('Tooltip'));
+      const { modules, imports } = compile(target, names);
+      assert.deepEqual(await inputTraces(browser, target, names, modules, trace, { imports }), {
+        parts: {
+          portal: true,
+          description: true,
+          anchored: true,
+          visible: true,
+          closed: true,
+          reopened: true,
+          disposed: true,
+        },
+      });
+    });
+});
+
+test('五个设计族的浮层内容在三框架中投射到文档并随所有者移除', async (t) => {
+  const files = {};
+  const libraries = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'];
+  for (const [prefix, part] of Object.entries({
+    Tooltip: 'tooltip',
+    HoverCard: 'hover-card',
+    DatePicker: 'date-picker',
+    Popover: 'popover',
+  })) {
+    for (const [index, library] of libraries.entries()) {
+      files[`${prefix}${index}Surface`] =
+        `${repository}packages/prototypes/${library}/src/${part}/content.proto.ts`;
+    }
+  }
+  const expected = Object.fromEntries(Object.keys(files).map((name) => [name, true]));
+  const base = `${repository}packages/prototypes/base/src`;
+  files.HoverCardTrigger = `${base}/hover-card/trigger.proto.ts`;
+  files.TooltipTrigger = `${base}/tooltip/trigger.proto.ts`;
+  files.PopoverTrigger = `${base}/popover/trigger.proto.ts`;
+  files.HoverCardRoot = `${base}/hover-card/root.proto.ts`;
+  files.TooltipRoot = `${base}/tooltip/root.proto.ts`;
+  files.PanelOwner = `${base}/popover/panel-owner.proto.ts`;
+  // 独立的元素根验证浮层能力，避免依赖各框架对无元素根的支持。
+  const program = createProtoProgram({
+    rootNames: Object.values(files),
+    project: `${repository}tsconfig.json`,
+    sourceOverrides: {
+      [files.PanelOwner]: `import {definePrototype} from "@proto.ui/core/authoring";
+    import {asPopoverRoot} from "./root.proto";
+    export default definePrototype({name:"panel-owner",setup(){asPopoverRoot();return (view) => view.el("div",{},[view.slot()]);}});`,
+    },
+  });
+  await checkParts(t, program, files, expected);
+});
+
+test('五族 Popover 根的跨部件关闭和焦点恢复以及受控多单元格行', async (t) => {
+  const base = `${repository}packages/prototypes/base/src`;
+  const files = {
+    PopoverTrigger: `${base}/popover/trigger.proto.ts`,
+    PopoverContent: `${base}/popover/content.proto.ts`,
+    SelectableRow: `${base}/selectable-row/root.proto.ts`,
+  };
+  const expected = {
+    active: {
+      structure: true,
+      events: ['select-key', 'activate-key', 'activate-key'],
+      clean: true,
+    },
+    disabled: { structure: true, events: [], clean: true },
+  };
+  for (const [prefix, library] of Object.entries({
+    Base: 'base',
+    Duostrap: 'duostrap',
+    Brutalist: 'brutalist',
+    Glass: 'liquid-glass',
+    Shadcn: 'shadcn',
+  })) {
+    files[`${prefix}Owner`] =
+      `${repository}packages/prototypes/${library}/src/popover/root.proto.ts`;
+    expected[`${prefix}Owner`] = true;
+  }
+  const program = createProtoProgram({
+    rootNames: Object.values(files),
+    project: `${repository}tsconfig.json`,
+  });
+  await checkParts(t, program, files, expected);
+});
+
+async function checkParts(t, program, files, expected) {
+  const sources = {};
+  for (const [publicName, fileName] of Object.entries(files)) {
+    const result = produceComponentIR(program, { fileName, publicName });
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    sources[publicName] = result;
+  }
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of ['react', 'vue3', 'vue2'])
+    await t.test(target, async () => {
+      const names = Object.keys(files);
+      const { modules, imports } = compile(target, names, sources);
+      assert.deepEqual(await inputTraces(browser, target, names, modules, trace, { imports }), {
+        parts: expected,
+      });
+    });
+}

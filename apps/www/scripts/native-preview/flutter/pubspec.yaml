@@ -1,0 +1,15 @@
+name: proto_toggle_preview
+publish_to: none
+environment:
+  sdk: ^3.5.0
+dependencies:
+  flutter:
+    sdk: flutter
+flutter:
+  shaders:
+    - shaders/proto_glass.frag
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: Roboto-Bold.ttf
+          weight: 700

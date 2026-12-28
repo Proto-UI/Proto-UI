@@ -12,7 +12,6 @@ export default withShadcnRheaDemo({
         prototypeId: 'shadcn-menubar-root',
         props: {
           a11yLabel: 'Project commands',
-          styleProfile: 'rhea',
         },
         ref: 'root',
         children: [

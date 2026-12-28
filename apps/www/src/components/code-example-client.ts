@@ -4,14 +4,10 @@ import {
   type TabProjection,
 } from './code-example-tabs';
 import { enhanceCodeExampleTree } from './code-example-tree';
-import {
-  PREFERRED_ADAPTER_EVENT,
-  PREFERRED_ADAPTER_KEY,
-  isRuntimeId,
-  type PreferredAdapterChangeDetail,
-} from './adapter-preference';
+import { PREFERRED_ADAPTER_EVENT, PREFERRED_ADAPTER_KEY } from './adapter-preference-key';
+import type { PreferredAdapterChangeDetail } from './adapter-preference';
 import { refreshCodePanel } from './PrototypePreviewer/code-panel-client';
-import type { PublicRuntimeId } from './PrototypePreviewer/runtimes/ids';
+import { isRuntimeId, type PublicRuntimeId } from './PrototypePreviewer/runtimes/ids';
 
 interface CodeExampleController {
   syncGlobalHost(host: PublicRuntimeId): void;

@@ -1,3 +1,4 @@
+import { createAnatomyQueries } from './anatomy';
 import { PropsBaseType } from '@proto.ui/types';
 import type { ModuleOrchestratorFacadeView } from '../../orchestrator/module-orchestrator/types';
 import { RunHandle, capUnavailable } from '@proto.ui/core';
@@ -65,49 +66,6 @@ export const createRunHandle = <P extends PropsBaseType>(
         clearPatch: () => feedback.style.clearPatch(),
       },
     },
-    anatomy: {
-      has: (family, role) => {
-        if (!anatomy) throw new Error(`[Anatomy] module unavailable`);
-        return anatomy.has(family, role);
-      },
-      parts: ((family: any, options: any) => {
-        if (!anatomy) throw new Error(`[Anatomy] module unavailable`);
-        return anatomy.parts(family, options as any);
-      }) as RunHandle<P>['anatomy']['parts'],
-      partsOf: ((family: any, role: any, options: any) => {
-        if (!anatomy) throw new Error(`[Anatomy] module unavailable`);
-        return anatomy.partsOf(family, role, options as any);
-      }) as RunHandle<P>['anatomy']['partsOf'],
-      descendantsOf: (family, ancestor, role) => {
-        if (!anatomy) throw new Error(`[Anatomy] module unavailable`);
-        return anatomy.descendantsOf(family, ancestor, role);
-      },
-      order: {
-        version: ((family: any, options: any) => {
-          if (!anatomy) throw new Error(`[Anatomy] module unavailable`);
-          return anatomy.order.version(family, options as any);
-        }) as RunHandle<P>['anatomy']['order']['version'],
-        parts: ((family: any, options: any) => {
-          if (!anatomy) throw new Error(`[Anatomy] module unavailable`);
-          return anatomy.order.parts(family, options as any);
-        }) as RunHandle<P>['anatomy']['order']['parts'],
-        partsOf: ((family: any, role: any, options: any) => {
-          if (!anatomy) throw new Error(`[Anatomy] module unavailable`);
-          return anatomy.order.partsOf(family, role, options as any);
-        }) as RunHandle<P>['anatomy']['order']['partsOf'],
-        indexOfSelf: ((family: any, role: any, options: any) => {
-          if (!anatomy) throw new Error(`[Anatomy] module unavailable`);
-          return anatomy.order.indexOfSelf(family, role, options as any);
-        }) as RunHandle<P>['anatomy']['order']['indexOfSelf'],
-        prevOfSelf: ((family: any, role: any, options: any) => {
-          if (!anatomy) throw new Error(`[Anatomy] module unavailable`);
-          return anatomy.order.prevOfSelf(family, role, options as any);
-        }) as RunHandle<P>['anatomy']['order']['prevOfSelf'],
-        nextOfSelf: ((family: any, role: any, options: any) => {
-          if (!anatomy) throw new Error(`[Anatomy] module unavailable`);
-          return anatomy.order.nextOfSelf(family, role, options as any);
-        }) as RunHandle<P>['anatomy']['order']['nextOfSelf'],
-      },
-    },
+    anatomy: createAnatomyQueries(anatomy),
   };
 };

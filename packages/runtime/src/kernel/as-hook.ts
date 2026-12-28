@@ -112,31 +112,34 @@ function collectNamedStateHandles(entries: unknown[]): Record<string, StateHandl
   return Object.fromEntries(named);
 }
 
-function collectDisposers(
-  entries: unknown[],
-  predicate?: (entry: unknown) => boolean
-): Array<() => void> {
-  const out: Array<() => void> = [];
-  for (const entry of entries) {
-    if (predicate && !predicate(entry)) continue;
-    if (typeof entry === 'function') {
-      out.push(entry as () => void);
-      continue;
+function collectDisposers(effects: EffectFrame['effects'], ensureSetup: (op: string) => void) {
+  // Grouped lists and 'all' must contain the same setup-only wrappers, in group order.
+  const all: AsHookDisposer[] = [];
+  const groups: MutableAsHookDisposers = { all };
+  for (const kind of ['props', 'context', 'rule', 'event', 'feedback'] as const) {
+    const start = all.length;
+    for (const entry of effects[kind === 'rule' ? 'context' : kind]) {
+      const rec = entry as CapturedEntryLike | null | undefined;
+      if (kind === 'rule' && rec?.op !== 'rule') continue;
+      if (
+        kind === 'context' &&
+        rec?.op !== 'subscribe' &&
+        rec?.op !== 'trySubscribe' &&
+        rec?.op !== 'trySubscribeAncestor'
+      )
+        continue;
+      const off = typeof entry === 'function' ? entry : rec?.off;
+      if (typeof off === 'function')
+        all.push(() => {
+          ensureSetup('asHook.disposer');
+          off();
+        });
     }
-    const off = (entry as CapturedEntryLike | null | undefined)?.off;
-    if (typeof off === 'function') out.push(off);
+    if (all.length > start) groups[kind] = Object.freeze(all.slice(start));
   }
-  return out;
-}
-
-function wrapSetupOnlyDisposer(
-  disposer: () => void,
-  ensureSetup: (op: string) => void
-): () => void {
-  return () => {
-    ensureSetup('asHook.disposer');
-    disposer();
-  };
+  if (!all.length) return;
+  Object.freeze(all);
+  return Object.freeze(groups);
 }
 
 function collectKeyedEntries(
@@ -370,29 +373,7 @@ export function attachAsHookRuntime<P extends PropsBaseType, E = Record<string, 
       const eventKeys = collectKeyedEntries(frame.effects.event, 'expose.event') as
         | Record<string, string>
         | undefined;
-      const wrapGroup = (entries: unknown[], pred?: (entry: unknown) => boolean) =>
-        collectDisposers(entries, pred).map((d) => wrapSetupOnlyDisposer(d, ensureSetup));
-      const groupedDisposers: Array<[keyof Omit<MutableAsHookDisposers, 'all'>, AsHookDisposer[]]> =
-        [
-          ['props', wrapGroup(frame.effects.props)],
-          [
-            'context',
-            wrapGroup(frame.effects.context, (entry) => {
-              const op = (entry as CapturedEntryLike | null | undefined)?.op;
-              return op === 'subscribe' || op === 'trySubscribe' || op === 'trySubscribeAncestor';
-            }),
-          ],
-          [
-            'rule',
-            wrapGroup(
-              frame.effects.context,
-              (entry) => (entry as CapturedEntryLike | null | undefined)?.op === 'rule'
-            ),
-          ],
-          ['event', wrapGroup(frame.effects.event)],
-          ['feedback', wrapGroup(frame.effects.feedback)],
-        ];
-      const allDisposers = groupedDisposers.flatMap(([, list]) => list);
+      const disposers = collectDisposers(frame.effects, ensureSetup);
 
       let projectedStateHandles: Record<string, BorrowedStateHandle<unknown, P>> | undefined;
       if (typeof stateHandles !== 'undefined') {
@@ -423,13 +404,7 @@ export function attachAsHookRuntime<P extends PropsBaseType, E = Record<string, 
         if (frame.asHooks.length > 0) artifacts.asHooks = result.asHooks;
         result.artifacts = Object.freeze(artifacts);
       }
-      if (allDisposers.length > 0) {
-        const disposers: MutableAsHookDisposers = { all: Object.freeze(allDisposers) };
-        for (const [key, list] of groupedDisposers) {
-          if (list.length > 0) disposers[key] = Object.freeze(list);
-        }
-        result.disposers = Object.freeze(disposers);
-      }
+      if (disposers) result.disposers = disposers;
       if (typeof render === 'function') result.render = render;
 
       return result;

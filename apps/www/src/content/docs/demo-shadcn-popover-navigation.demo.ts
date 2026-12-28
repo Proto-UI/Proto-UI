@@ -1,8 +1,9 @@
+import { withShadcnRheaDemo } from './shadcn-demo-style';
 import type { DemoSpec } from '../../components/PrototypePreviewer/demo-types';
 
 // Explicit public navigation presentation; native anchors retain activation.
 // The original default Popover demo remains separate and unchanged.
-export default {
+export default withShadcnRheaDemo({
   'type': 'demo',
   'root': {
     'kind': 'box',
@@ -14,7 +15,6 @@ export default {
         'ref': 'navigation-root',
         'props': {
           'a11yLabel': 'Documentation navigation',
-          'styleProfile': 'rhea',
         },
         'children': [
           {
@@ -349,4 +349,4 @@ export default {
       },
     ],
   },
-} satisfies DemoSpec;
+} satisfies DemoSpec);

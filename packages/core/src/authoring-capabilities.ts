@@ -550,53 +550,55 @@ function wrapOrderedParts<R extends PartRole>(
   }
 
   function makeList(entries: readonly AnatomyPartView[]): OrderedParts<R> {
-    const views = entries.map(wrapView);
+    // Cardinality, filtering and searches only need the claims. Materialize the
+    // segment-bound facade once per accessed position, never across segments.
+    const views: PartView<R>[] = [];
+    function read(part: AnatomyPartView, state: string) {
+      check();
+      return readExpose(part, state);
+    }
     return Object.freeze({
       get length() {
         check();
-        return views.length;
+        return entries.length;
       },
       at(index: number) {
         check();
-        if (!Number.isInteger(index) || index < 0 || index >= views.length)
+        if (!Number.isInteger(index) || index < 0 || index >= entries.length)
           throw new RangeError(`[Authoring] part index out of bounds: ${index}`);
-        return views[index]!;
+        return (views[index] ??= wrapView(entries[index]!));
       },
       where(state: string, value: unknown) {
         check();
-        return makeList(
-          entries.filter((_entry, idx) => equals(views[idx]!.get(state as never), value))
-        );
+        return makeList(entries.filter((part) => equals(read(part, state), value)));
       },
       whereIn(state: string, values: readonly string[]) {
         check();
         const wanted = new Set(values);
-        return makeList(
-          entries.filter((_entry, idx) => wanted.has(views[idx]!.get(state as never) as string))
-        );
+        return makeList(entries.filter((part) => wanted.has(read(part, state) as string)));
       },
       values(state: string) {
         check();
-        return views.map((view) => view.get(state as never) as string);
+        return entries.map((part) => read(part, state) as string);
       },
       indexOfState(state: string, value: unknown) {
         check();
-        return views.findIndex((view) => equals(view.get(state as never), value));
+        return entries.findIndex((part) => equals(read(part, state), value));
       },
       indexOfId(id: string) {
         check();
         if (typeof id !== 'string' || id === '') return -1;
-        return views.findIndex((view) => view.id() === id);
+        return entries.findIndex((part) => partIdOf(part) === id);
       },
       step(fromIndex: number, delta: number, wrap = false) {
         check();
-        return stepOrderedIndex(views.length, fromIndex, delta, Boolean(wrap));
+        return stepOrderedIndex(entries.length, fromIndex, delta, Boolean(wrap));
       },
       matchPrefix(state: string, query: string, fromIndex = 0) {
         check();
         return matchOrderedPrefix(
-          views.length,
-          (idx) => String(views[idx]!.get(state as never) ?? ''),
+          entries.length,
+          (idx) => String(read(entries[idx]!, state) ?? ''),
           query,
           fromIndex
         );
@@ -604,7 +606,7 @@ function wrapOrderedParts<R extends PartRole>(
     }) as OrderedParts<R>;
   }
 
-  return makeList(rawParts);
+  return makeList(rawParts.slice());
 }
 
 const PREFERENCE_ALLOWED: Readonly<Record<AuthoringPreferenceKey, readonly string[]>> = {
