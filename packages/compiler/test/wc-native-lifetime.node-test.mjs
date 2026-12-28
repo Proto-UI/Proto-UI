@@ -6,7 +6,7 @@ import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { planMultiPartSharing } from '../src/multi-part.ts';
 import { partFile, repoRoot } from './fixtures/web-hosts.mjs';
-import { nativeBoxProgram } from './fixtures/native-box-program.mjs';
+import { loadProgram } from './golden/harness.mjs';
 import { flutterArchiveProgram as archivedNativeProgram } from './fixtures/flutter-archive-program.mjs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -77,7 +77,7 @@ const faulty = `
 
 test('a native custom element keeps state across a move, resets it after retirement and ignores its retired button', async (t) => {
   const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
-  const ir = (await nativeBoxProgram(entry)).component;
+  const ir = (await loadProgram(entry)).component;
   assert.equal(webComponentsBlocker(analyzeComponent(ir, 'web-components')), undefined);
   const generated = { native: emitWebComponents(ir), faulty };
   typecheckNativeModule(generated.native, 'web-components');
@@ -149,7 +149,7 @@ test('a native custom element keeps state across a move, resets it after retirem
 
 test('native custom elements suppress retired-enabled and disabled action entry on button and non-button roots', async (t) => {
   const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
-  const buttonIr = (await nativeBoxProgram(entry)).component;
+  const buttonIr = (await loadProgram(entry)).component;
   const divIr = {
     ...buttonIr,
     rootSurface: { ...buttonIr.rootSurface, resolution: { kind: 'declared', tag: 'div' } },
@@ -280,7 +280,7 @@ test('native custom elements suppress retired-enabled and disabled action entry 
 
 test('generated native Web Components button reconnection rejects stale closures, duplicate move listeners and superseded disconnects', async (t) => {
   const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
-  const ir = (await nativeBoxProgram(entry)).component;
+  const ir = (await loadProgram(entry)).component;
   assert.equal(webComponentsBlocker(analyzeComponent(ir, 'web-components')), undefined);
   const native = emitWebComponents(ir);
   assert.deepEqual(native.match(/^import .*;$/gm), [

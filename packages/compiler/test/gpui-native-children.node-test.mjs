@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { nativeBoxProgram } from './fixtures/native-box-program.mjs';
+import { loadProgram } from './golden/harness.mjs';
 import { numberBits } from '@proto.ui/compiler/ir';
 
 const source = { file: 'gpui-native-children.proto.ts', start: 0, end: 1 };
@@ -407,7 +407,7 @@ test('multi-body keyed child composition lowers natively', async (t) => {
 
   // 1. Corpus multi-body golden Panel-8f6f8a7f lowers natively.
   const panelEntry = MANIFEST.find((e) => e.id === 'virtual/producer/Panel-8f6f8a7f');
-  const panelIr = (await nativeBoxProgram(panelEntry)).component;
+  const panelIr = (await loadProgram(panelEntry)).component;
   assert.equal(supportsRustModule(analyzeComponent(panelIr, 'gpui')), true);
   const panelRust = emitGpui(panelIr);
   assert.ok(panelRust.startsWith('#[allow(\n'));

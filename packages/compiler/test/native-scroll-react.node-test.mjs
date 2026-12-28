@@ -389,7 +389,7 @@ test('Chromium runtime verifies scroll publication, callback sample, and view li
 
 test('root scroll with static keyed children lowers natively across web hosts', async (t) => {
   const { MANIFEST } = await import('./golden/manifest.mjs');
-  const { nativeBoxProgram: loadProgram } = await import('./fixtures/native-box-program.mjs');
+  const { loadProgram } = await import('./golden/harness.mjs');
   const ir = (
     await loadProgram(MANIFEST.find((entry) => entry.id === 'virtual/producer/Panel-aa0e9690'))
   ).component;

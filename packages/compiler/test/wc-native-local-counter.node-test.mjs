@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { nativeBoxProgram } from './fixtures/native-box-program.mjs';
+import { loadProgram } from './golden/harness.mjs';
 import { flutterArchiveProgram as archivedNativeProgram } from './fixtures/flutter-archive-program.mjs';
 import ts from 'typescript';
 
@@ -15,7 +15,7 @@ test('the local counter compiles for Web Components', async (t) => {
     await import('../src/hosts/web-components.ts');
   // The single-button counter that local-only-web.node-test.mjs runs on every host.
   const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
-  const produced = await nativeBoxProgram(entry);
+  const produced = await loadProgram(entry);
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
   const ir = produced.component;
 
@@ -52,7 +52,7 @@ test('the local counter compiles for Web Components', async (t) => {
   const childKey = 'childKey';
   const child = {
     ...counterBase,
-    rootSurface: { ...counterBase.rootSurface, resolution: { kind: 'host' } },
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     capabilities: [],
     id: 'native-child',
     name: 'NativeChild',
@@ -86,7 +86,7 @@ test('the local counter compiles for Web Components', async (t) => {
   };
   const composed = {
     ...counterBase,
-    rootSurface: { ...counterBase.rootSurface, resolution: { kind: 'host' } },
+    rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     capabilities: [],
     id: 'native-parent',
     name: 'NativeParent',

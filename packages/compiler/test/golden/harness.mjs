@@ -112,7 +112,20 @@ export function externBindings(ir, target) {
  * @param {object} entry
  * @returns {Promise<{ status: string, component?: object, diagnostics?: object[] }>}
  */
-export async function loadProgram(entry) {
+export async function loadProgram(entry, programCache) {
+  // Inventory replay is read-only. An opt-in bounded cache avoids rebuilding
+  // the same complete batch project for every selected export. Ordinary test
+  // calls stay uncached so disk edits always create a fresh Program.
+  const createProgram = (input) => {
+    if (!programCache) return createProtoProgram(input);
+    const key = JSON.stringify(input);
+    let program = programCache.get(key);
+    programCache.delete(key);
+    if (!program) program = createProtoProgram(input);
+    programCache.set(key, program);
+    if (programCache.size > 8) programCache.delete(programCache.keys().next().value);
+    return program;
+  };
   if (entry.kind === 'ir') {
     const module = await import(new URL(`../fixtures/${entry.module}`, import.meta.url));
     const value = module[entry.export]();
@@ -124,7 +137,17 @@ export async function loadProgram(entry) {
     name.startsWith('<repo>/') ? path.join(repoRoot, name.slice('<repo>/'.length)) : name;
   // Manifest text is portable: `<repo>` stands for this checkout.
   const expand = (value) => {
-    if (typeof value === 'string') return value.split('<repo>').join(repoRoot);
+    if (typeof value === 'string')
+      return value
+        .split('<repo>')
+        .join(repoRoot.split(path.sep).join('/'))
+        .split('<project>')
+        .join(
+          path
+            .join(repoRoot, entry.dir ?? '')
+            .split(path.sep)
+            .join('/')
+        );
     if (Array.isArray(value)) return value.map(expand);
     if (value && typeof value === 'object') {
       return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, expand(item)]));
@@ -142,9 +165,9 @@ export async function loadProgram(entry) {
     // project file at all; replayed inside the checkout an empty one keeps the
     // repository's own tsconfig from being discovered for it.
     const files = entry.project ? entry.files : { ...entry.files, 'tsconfig.json': '{}' };
-    const program = createProtoProgram({
+    const program = createProgram({
       rootNames: entry.rootNames.map(inProject),
-      currentDirectory: dir,
+      currentDirectory: entry.cwd ? expand(entry.cwd) : dir,
       ...(entry.project ? { project: inProject(entry.project) } : {}),
       ...(compilerOptions ? { compilerOptions } : {}),
       sourceOverrides: Object.fromEntries(
@@ -152,7 +175,7 @@ export async function loadProgram(entry) {
       ),
     });
     return produceComponentIR(program, {
-      fileName: inProject(entry.rootNames[0]),
+      fileName: inProject(entry.fileName ?? entry.rootNames[0]),
       publicName: entry.publicName,
       exportName: entry.exportName ?? 'default',
     });
@@ -165,8 +188,8 @@ export async function loadProgram(entry) {
     ])
   );
   if (entry.source !== undefined) sourceOverrides[fileName] = expand(entry.source);
-  const program = createProtoProgram({
-    rootNames: [fileName],
+  const program = createProgram({
+    rootNames: (entry.rootNames ?? [entry.entry]).map((name) => path.join(repoRoot, name)),
     currentDirectory: entry.cwd ? path.join(repoRoot, entry.cwd) : repoRoot,
     ...(entry.project ? { project: path.join(repoRoot, entry.project) } : {}),
     ...(compilerOptions ? { compilerOptions } : {}),

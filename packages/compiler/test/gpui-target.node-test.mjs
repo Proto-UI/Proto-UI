@@ -59,7 +59,7 @@ import {
   localCounter,
 } from './fixtures/backend-programs.ts';
 import { gpuiVersion, writeGpuiPackage } from './fixtures/gpui-consumer.mjs';
-import { nativeBoxProgram } from './fixtures/native-box-program.mjs';
+import { loadProgram } from './golden/harness.mjs';
 import { MANIFEST } from './golden/manifest.mjs';
 
 const sdkSource = 'registry+https://github.com/rust-lang/crates.io-index';
@@ -1057,8 +1057,7 @@ test('external Rust consumer renders and interacts with generated views in headl
   );
   // Native buttons from the corpus (NativeLocal is driven; the others compile) and a probe
   // with a failing press entry, two presses, tabIndex, focus and a nested disabled element.
-  const corpus = async (id) =>
-    (await nativeBoxProgram(MANIFEST.find((e) => e.id === id))).component;
+  const corpus = async (id) => (await loadProgram(MANIFEST.find((e) => e.id === id))).component;
   const labelled = (name) =>
     authoredSource(
       new URL('./fixtures/authoring-native-traits/traits.proto.ts.txt', import.meta.url),

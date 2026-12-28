@@ -511,7 +511,7 @@ test('native trigger composes with focus, style-rule, accessibility and label on
 
 test('anatomy focusSelf role calls focus the native root in Chromium', async (t) => {
   const { MANIFEST } = await import('./golden/manifest.mjs');
-  const { nativeBoxProgram: loadProgram } = await import('./fixtures/native-box-program.mjs');
+  const { loadProgram } = await import('./golden/harness.mjs');
   const ir = (
     await loadProgram(
       MANIFEST.find(
