@@ -558,12 +558,23 @@ export interface ViewDefinition {
     y?: NumIn;
     onSample?: Handler<PositionSample>;
   }): void;
-  boundary(options: {
-    closeOnEscape?: BoolIn;
-    closeOnOutsidePress?: BoolIn;
-    closeOnFocusOutside?: BoolIn;
-    onDismiss: Handler<DismissReason>;
-  }): void;
+  boundary(
+    options:
+      | {
+          onFocusOutside: ActionHandle<[], void>;
+          onDismiss?: never;
+          closeOnEscape?: never;
+          closeOnOutsidePress?: never;
+          closeOnFocusOutside?: never;
+        }
+      | {
+          onFocusOutside?: never;
+          closeOnEscape?: BoolIn;
+          closeOnOutsidePress?: BoolIn;
+          closeOnFocusOutside?: BoolIn;
+          onDismiss: Handler<DismissReason>;
+        }
+  ): void;
   focusScope(options: FocusScopeOptions): void;
   focusRoving(options?: FocusRovingOptions): FocusRoving;
   focusEntry(options?: {

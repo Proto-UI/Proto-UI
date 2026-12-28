@@ -100,7 +100,7 @@ criteria:
 
   - id: C-COMPILER-AUTHORING-0001-BOUNDARY-FOCUS
     text: >-
-      def.view.boundary dispatches the enabled escape, outside.press or focus.outside reason to its owner's action. A dismissal is a request: the layer stays open until open changes. The topmost open layer arbitrates the sample. Its logical descendants and registered trigger and anchor regions belong to its boundary. def.view.focusScope and asFocusScope bind entry (first, container or manual), trap, loop and restore (trigger, previous or none). Entry follows the committed surface, once for each opening. An optional reason, programmatic, keyboard or pointer, says what caused the move; a pointer shows no focus ring where the host can say so. A nested scope suspends its parent's trap. With trapping and looping enabled, Tab and Shift+Tab wrap at the last and first eligible element. Closing the current scope restores an eligible target and resumes its parent. Disposal and keyed replacement cancel the retired owner's focus work.
+      def.view.boundary({ onFocusOutside }) observes focus.move outside the mounted owner through Boundary. It accepts a nullary action, requires a proven current destination, and ignores inside and unknown samples. Each sample uses the owner's current content, trigger and anchor regions, including replacements. Only the top active overlay may publish outside for a shared sample. Standalone observation does not join the dismissal stack. Web hosts sample and classify in the mounted root’s document, including shadow and linked regions. Unmounting or replacing a view ends its observation. This form excludes onDismiss and all close policies. With onDismiss, def.view.boundary dispatches the enabled escape, outside.press or focus.outside reason to its owner's action. A dismissal is a request: the layer stays open until open changes. The topmost open layer arbitrates the sample. Its logical descendants and registered trigger and anchor regions belong to its boundary. def.view.focusScope and asFocusScope bind entry (first, container or manual), trap, loop and restore (trigger, previous or none). Entry follows the committed surface, once for each opening. An optional reason, programmatic, keyboard or pointer, says what caused the move; a pointer shows no focus ring where the host can say so. A nested scope suspends its parent's trap. With trapping and looping enabled, Tab and Shift+Tab wrap at the last and first eligible element. Closing the current scope restores an eligible target and resumes its parent. Disposal and keyed replacement cancel the retired owner's focus work.
 
 
   - id: C-COMPILER-AUTHORING-0001-MATERIAL
@@ -239,4 +239,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Allow native controls to share the root material slot and styled fallback.
+  - version: 0.4.0
+    change: revised
+    summary: Observe focus moving outside a mounted boundary independently of layer dismissal.
 tags: [compiler, authoring, language, migration, controlled, context, async]

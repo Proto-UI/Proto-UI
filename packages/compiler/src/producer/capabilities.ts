@@ -38,13 +38,17 @@ export function lowerCap<K extends IR.CapabilityKind>(
     policies: Record<string, string> = {};
   let callback: string | undefined, mode: string | undefined;
   const modeKey = spec.modeOption ?? 'mode';
-  const allowed = [
-    ...Object.keys(spec.inputs),
-    ...Object.keys(spec.policies ?? {}),
-    ...(spec.modes ? [modeKey] : []),
-    ...(spec.callbackKey ? [spec.callbackKey] : []),
-    ...(spec.sourceOptions ?? []),
-  ];
+  const focusOutside = kind === 'boundary' && pick(o, 'onFocusOutside') !== undefined;
+  const callbackKey = focusOutside ? 'onFocusOutside' : spec.callbackKey;
+  const allowed = focusOutside
+    ? ['onFocusOutside']
+    : [
+        ...Object.keys(spec.inputs),
+        ...Object.keys(spec.policies ?? {}),
+        ...(spec.modes ? [modeKey] : []),
+        ...(spec.callbackKey ? [spec.callbackKey] : []),
+        ...(spec.sourceOptions ?? []),
+      ];
   for (const [name, v] of host.setupOptions(o, allowed, callNode, kind)) {
     const entry = host.at(o, name, callNode),
       at = init(entry);
@@ -92,7 +96,7 @@ export function lowerCap<K extends IR.CapabilityKind>(
           );
         policies[name] = v;
       }
-    } else if (name === spec.callbackKey) {
+    } else if (name === callbackKey) {
       const handle = host.asHandle(v);
       if (handle.kind !== 'action')
         rejectSource(
@@ -152,7 +156,7 @@ export function lowerCap<K extends IR.CapabilityKind>(
     ...(callback ? { callback } : {}),
     ...(mode ? { mode } : {}),
     ...(Object.keys(policies).length ? { policies } : {}),
-    ...(meta ? { meta } : {}),
+    ...(focusOutside ? { meta: { observation: 'focus.move' } } : meta ? { meta } : {}),
   } as IR.CapabilityUse;
   comp.capabilities.push(use);
   return use as IR.CapabilityUse<K>;

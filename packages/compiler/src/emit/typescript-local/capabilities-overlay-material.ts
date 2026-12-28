@@ -52,12 +52,32 @@ export function setupOverlayAndComposite(
     presenceEnd,
     positioningCap,
     focusScopeCap,
-    boundaryCap,
+    boundaryCap: boundary,
   } = result;
   const { controller, viewGeometry, reporter, followGeometry } = helpers;
   const owner = ctx.publicOwner!.expression;
   const readOwner = () => call(member(owner, 'read'));
   const snapshot = accepted;
+
+  const regionParts: ts.PropertyAssignment[] = [];
+  const regions = overlay?.meta?.regions;
+  if (regions && bodyParts.has(regions.family))
+    for (const key of ['trigger', 'anchor'] as const)
+      if (regions[key]) regionParts.push(property(key, surfacesOf(regions.family, regions[key])));
+  let overlayRegions: ts.Expression = f.createObjectLiteralExpression(regionParts, true);
+  const observing = boundary?.meta?.observation === 'focus.move';
+  const boundaryCap = observing ? undefined : boundary;
+  if (observing) {
+    const observe = ctx.imports.add('@proto.ui/compiler/support/overlay', 'observeFocusOutside');
+    const args = [id(root), id(signal), reporter(boundary.callback)];
+    if (regionParts.length) {
+      const shared = names.take('$regions');
+      viewGroups.push(variable(shared, overlayRegions));
+      overlayRegions = id(shared);
+      args.push(overlayRegions);
+    }
+    viewGroups.push(exprStmt(call(id(observe), args)));
+  }
 
   const overlaySurface = (portal: NativePortalView) => {
     const geometry = viewGeometry();
@@ -226,11 +246,6 @@ export function setupOverlayAndComposite(
         ),
       ])
     );
-    const regionParts: ts.PropertyAssignment[] = [];
-    const regions = overlay.meta?.regions;
-    if (regions && bodyParts.has(regions.family))
-      for (const key of ['trigger', 'anchor'] as const)
-        if (regions[key]) regionParts.push(property(key, surfacesOf(regions.family, regions[key])));
     viewGroups.push(
       exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
       ...(portal.beforeAttach ? portal.beforeAttach(id(root), overlayOwner, id(signal)) : []),
@@ -241,7 +256,7 @@ export function setupOverlayAndComposite(
           overlayOwner,
           id(signal),
           readOverlayInputs,
-          f.createObjectLiteralExpression(regionParts, true),
+          overlayRegions,
           reporter(boundaryCap?.callback),
           reporter(positioningCap?.callback),
         ])

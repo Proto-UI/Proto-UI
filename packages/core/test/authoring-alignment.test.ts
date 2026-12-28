@@ -585,6 +585,51 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     mounted.dispose();
   });
 
+  it('keeps static focus options separate from owned values until publication', () => {
+    for (const controlled of [false, true]) {
+      const entry = { configure: vi.fn(), setDisabled: vi.fn() };
+      const roving = { configure: vi.fn(), setOrientation: vi.fn(), setLoop: vi.fn() };
+      const harness = createTestHarness({
+        facades: {
+          focus: { getEntry: () => entry, getRoving: () => roving },
+        },
+      });
+      const mounted = harness.mount(
+        definePrototype({
+          name: 'focus-options',
+          setup(def) {
+            const toggle = def.state.define<boolean>('toggle', { initialize: () => false });
+            const orientation = def.state.define<'horizontal'>('orientation', {
+              initialize: () => 'horizontal',
+            });
+            def.view.focusEntry({ strategy: 'self', disabled: controlled ? toggle : false });
+            def.view.focusRoving({
+              navigation: 'arrow',
+              selectOnFocus: false,
+              loop: controlled ? toggle : false,
+              orientation: controlled ? orientation : 'horizontal',
+            });
+            return (r) => r.el('div');
+          },
+        })
+      );
+      expect(entry.configure.mock.calls).toEqual([[{ strategy: 'self', disabled: controlled }]]);
+      expect(entry.setDisabled.mock.calls).toEqual([[false]]);
+      expect(roving.configure.mock.calls).toEqual([
+        [
+          {
+            navigation: 'arrow',
+            selectOnFocus: false,
+            ...(controlled ? {} : { loop: false, orientation: 'horizontal' }),
+          },
+        ],
+      ]);
+      expect(roving.setOrientation.mock.calls).toEqual(controlled ? [['horizontal']] : []);
+      expect(roving.setLoop.mock.calls).toEqual(controlled ? [[false]] : []);
+      mounted.dispose();
+    }
+  });
+
   it('asAccessible, asTrigger, asControlLabel, and asFocusScope bridge cleanly to runtime facades', () => {
     expect(() => asAccessible()).toThrow(/requires setup/);
     expect(() => asTrigger()).toThrow(/requires setup/);
@@ -718,6 +763,52 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     expect(harness.states.get('__authoring_rule_style_0')?.value).toBe(true);
     expect(harness.states.get('__authoring_rule_material_1')?.value).toBe(false);
     mounted.dispose();
+  });
+
+  it('焦点观察独立于关闭与层叠，忽略指针并在释放后停止交付', () => {
+    const report = vi.fn();
+    const observe = vi.fn(),
+      off = vi.fn();
+    let notify!: (event: { observation?: string }) => void;
+    const boundary = {
+      observe,
+      subscribeOutside(callback: typeof notify) {
+        notify = callback;
+        return off;
+      },
+    };
+    const proto = definePrototype({
+      name: 'focus-observer',
+      setup(def) {
+        def.view.boundary({
+          onFocusOutside: def.action('moved', () => {
+            report();
+          }),
+        });
+        return (r) => r.el('div', {}, []);
+      },
+    });
+    expect(() => createTestHarness().mount(proto)).toThrow(/needs the boundary module/);
+    const mounted = createTestHarness({
+      facades: { boundary: { getBoundary: () => boundary } },
+    }).mount(proto);
+    expect(observe).toHaveBeenCalledTimes(1);
+    expect(observe).toHaveBeenCalledWith('focus.move');
+    notify({});
+    notify({ observation: 'pointer.press' });
+    expect(report).not.toHaveBeenCalled();
+    notify({ observation: 'focus.move' });
+    expect(report).toHaveBeenCalledTimes(1);
+    mounted.unmount();
+    notify({ observation: 'focus.move' });
+    expect(report).toHaveBeenCalledTimes(1);
+    mounted.remount();
+    notify({ observation: 'focus.move' });
+    expect(report).toHaveBeenCalledTimes(2);
+    mounted.dispose();
+    expect(off).toHaveBeenCalledTimes(1);
+    notify({ observation: 'focus.move' });
+    expect(report).toHaveBeenCalledTimes(2);
   });
 
   it('refuses a layer where the host has no overlay module', () => {

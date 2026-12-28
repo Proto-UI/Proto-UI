@@ -314,6 +314,7 @@ export interface CapabilityMetaByKind {
   preferences: { publish?: string; items?: { key: string }[] };
   'text-control': { reset?: string };
   'file-picker': { reset?: string };
+  boundary: { observation?: 'focus.move' };
   overlay: { regions?: { family: string; trigger?: string; anchor?: string } };
   axis: {
     regions?: { family: string; inputRole?: string; geometryRole?: string; travelRole?: string };

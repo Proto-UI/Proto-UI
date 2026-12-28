@@ -25,7 +25,8 @@ function coreOwnsInstance(body: ComponentBody): boolean {
         ? Boolean(cap.callback || cap.meta?.parts?.length || cap.meta?.relations?.length)
         : cap.kind === 'control-label'
           ? Boolean(cap.callback)
-          : CAPABILITY_REGISTRY[cap.kind].category !== 'rule' && cap.kind !== 'boundary'
+          : CAPABILITY_REGISTRY[cap.kind].category !== 'rule' &&
+            (cap.kind !== 'boundary' || !!cap.meta?.observation)
     ) ||
     body.connections?.length ||
     body.observers?.length ||
@@ -250,8 +251,11 @@ function capabilityBlocker(
   composedChild: boolean
 ): string | undefined {
   const { capabilities, view } = body;
+  const observing = (use: CapabilityUse) =>
+    use.kind === 'boundary' && use.meta?.observation === 'focus.move';
   const kinds = new Set(capabilities.map((use) => use.kind));
   const surface = kinds.has('overlay') && SURFACE.some((kind) => kinds.has(kind));
+  if (!surface && capabilities.some(observing)) kinds.delete('boundary');
   const activates = capabilities.some(
     (use) => (use.kind === 'accessible' || use.kind === 'control-label') && use.callback
   );
@@ -259,7 +263,7 @@ function capabilityBlocker(
   for (const use of capabilities) {
     const { kind } = use;
     if (kind === 'style-rule') continue;
-    const rule = RULES[kind];
+    const rule: CapabilityRule = observing(use) ? { drawnRoot: true, composes: true } : RULES[kind];
     if (!element && !carriedBySlotRoot(unit, view, use))
       return `${kind} on a root that is not an element`;
     if (
@@ -277,7 +281,7 @@ function capabilityBlocker(
     if (callback) return callback;
     switch (use.kind) {
       case 'boundary':
-        if (!surface) return 'boundary without an overlay';
+        if (!surface && !observing(use)) return 'boundary without an overlay';
         break;
       case 'positioning':
       case 'focusScope':

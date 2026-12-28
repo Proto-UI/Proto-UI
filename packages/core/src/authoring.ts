@@ -7,6 +7,7 @@ import type {
 import type { A11yPartRelationTarget, AccessibleHandle } from './a11y';
 import type { AnatomyPartView } from './anatomy';
 import type { AxisInputHandle, AxisInputSample } from './axis-input';
+import type { BoundaryHandle } from './boundary';
 import type { ControlLabelFacade } from './control-label';
 import type {
   FocusableHandle,
@@ -743,9 +744,7 @@ function providedContextValue(next: unknown): unknown {
 }
 
 function resolveInput<T>(read: ReadContext, input: T | ReadHandle<T>): T {
-  return typeof input === 'object' && input !== null && isCoreHandle(input)
-    ? (read.get(input as ReadHandle<T>) as T)
-    : (input as T);
+  return isCoreHandle(input) ? (read.get(input as ReadHandle<T>) as T) : (input as T);
 }
 
 function createAuthoringOwner(
@@ -800,7 +799,6 @@ function createAuthoringOwner(
   const focusFacts = new Map<object, FocusableHandle<PropsBaseType>['focused'] | undefined>();
   const bridgedStates = new Map<object, unknown>();
   let installedFocusable: FocusableHandle<PropsBaseType> | undefined;
-  let focusableDeclared = false;
   let focusDisabled = false;
   const claimedRoles = new Map<object, string>();
   let requestNames: Set<string> | undefined;
@@ -1312,7 +1310,7 @@ function createAuthoringOwner(
       },
       focusSelf(options?: FocusRequestOptions) {
         check();
-        if (!focusableDeclared) {
+        if (!focusFacts.size) {
           throw new Error('[Authoring] run.focusSelf requires asFocusable()');
         }
         const opts = options !== undefined ? (snapshot(options) as FocusRequestOptions) : undefined;
@@ -1552,28 +1550,21 @@ function createAuthoringOwner(
   }
 
   function installFocusRoving(options: FocusRovingOptions = {}): FocusRoving {
-    ensureSetup('view.focusRoving');
     claimSingletonCap('focusRoving');
     const roving = (facades.focus as FocusRuntimeFacade | undefined)?.getRoving();
-    const orientation = options.orientation;
-    const loop = options.loop;
-    const orientationHandle =
-      typeof orientation === 'object' && orientation !== null && isCoreHandle(orientation);
-    const loopHandle = typeof loop === 'object' && loop !== null && isCoreHandle(loop);
     if (roving) {
-      const initial: FocusRovingConfigPatch = {
-        ...(options.navigation !== undefined ? { navigation: options.navigation } : {}),
-        ...(options.entry !== undefined ? { entry: options.entry } : {}),
-        ...(!orientationHandle && orientation !== undefined
-          ? {
-              orientation: orientation as 'vertical' | 'horizontal' | 'both',
-            }
-          : {}),
-        ...(!loopHandle && loop !== undefined ? { loop: Boolean(loop) } : {}),
-        ...(options.selectOnFocus !== undefined && !isCoreHandle(options.selectOnFocus)
-          ? { selectOnFocus: Boolean(options.selectOnFocus) }
-          : {}),
-      };
+      const { navigation, entry, orientation, loop, selectOnFocus } = options;
+      const orientationHandle = isCoreHandle(orientation);
+      const loopHandle = isCoreHandle(loop);
+      const initial: { -readonly [K in keyof FocusRovingConfigPatch]: FocusRovingConfigPatch[K] } =
+        {};
+      if (navigation !== undefined) initial.navigation = navigation;
+      if (entry !== undefined) initial.entry = entry;
+      if (!orientationHandle && orientation !== undefined)
+        initial.orientation = orientation as FocusRovingConfigPatch['orientation'];
+      if (!loopHandle && loop !== undefined) initial.loop = Boolean(loop);
+      if (selectOnFocus !== undefined && !isCoreHandle(selectOnFocus))
+        initial.selectOnFocus = Boolean(selectOnFocus);
       roving.configure(initial);
       if (orientationHandle) {
         addSync(
@@ -1604,7 +1595,6 @@ function createAuthoringOwner(
 
   function installFocusable(): Focusable {
     ensureSetup('asFocusable');
-    focusableDeclared = true;
     const focusable = (facades.focus as FocusRuntimeFacade | undefined)?.getFocusable();
     installedFocusable = focusable;
     const focused = make<Focusable['focused']>();
@@ -2030,36 +2020,46 @@ function createAuthoringOwner(
       },
       boundary(options) {
         claimSingletonCap('boundary');
+        const action = options?.onFocusOutside;
+        if (action !== undefined) {
+          if (Object.keys(options).length !== 1)
+            throw new TypeError('[Authoring] onFocusOutside excludes dismissal options');
+          actions.get(action);
+          const boundary = (
+            facades.boundary as { getBoundary(): BoundaryHandle } | undefined
+          )?.getBoundary();
+          if (!boundary)
+            throw new TypeError('[Authoring] onFocusOutside needs the boundary module');
+          boundary.observe('focus.move');
+          disposers.push(
+            boundary.subscribeOutside((event) => {
+              if (viewMounted && event.observation === 'focus.move')
+                observeDelivery(submit(action));
+            })
+          );
+          return;
+        }
         if (!options || options.onDismiss === undefined)
           throw new TypeError('[Authoring] view.boundary requires onDismiss');
         actions.get(options.onDismiss);
         layerOf('boundary').boundary(options);
       },
-      focusScope(options) {
-        installFocusScope(options);
-      },
-      focusRoving(options) {
-        return installFocusRoving(options);
-      },
+      focusScope: installFocusScope,
+      focusRoving: installFocusRoving,
       focusEntry(options = {}) {
         claimSingletonCap('focusEntry');
         const entry = (facades.focus as FocusRuntimeFacade | undefined)?.getEntry();
         if (!entry) return;
-        const disabledHandle =
-          options.disabled !== undefined &&
-          typeof options.disabled === 'object' &&
-          options.disabled !== null &&
-          isCoreHandle(options.disabled);
+        const { strategy, fallback, disabled } = options;
         entry.configure({
-          ...(options.strategy !== undefined ? { strategy: options.strategy } : {}),
-          ...(options.fallback !== undefined ? { fallback: options.fallback } : {}),
-          disabled:
-            !disabledHandle && options.disabled !== undefined ? Boolean(options.disabled) : true,
+          ...(strategy !== undefined ? { strategy } : {}),
+          ...(fallback !== undefined ? { fallback } : {}),
+          disabled: disabled === undefined || isCoreHandle(disabled) || Boolean(disabled),
         });
-        if (options.disabled !== undefined) {
+        if (disabled !== undefined) {
           addSync(
-            (read) => Boolean(resolveInput(read, options.disabled!)),
-            (disabled) => entry.setDisabled(Boolean(disabled))
+            (read) => Boolean(resolveInput(read, disabled)),
+            (value) => entry.setDisabled(Boolean(value))
           );
         }
       },

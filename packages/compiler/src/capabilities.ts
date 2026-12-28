@@ -121,6 +121,8 @@ const CAPABILITY_ROWS = {
     category: 'presentation',
     inputs: { closeOnEscape: 'bool', closeOnOutsidePress: 'bool', closeOnFocusOutside: 'bool' },
     callbackKey: 'onDismiss',
+    sourceOptions: ['onFocusOutside'],
+    metadata: { observation: ['focus.move'] },
   },
   focusScope: {
     category: 'presentation',
