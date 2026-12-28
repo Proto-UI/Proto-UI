@@ -158,12 +158,6 @@ export const missingCatalogOnly = [
 export function missingBackend(host: string) {
   if (host === 'wc') return [];
   return [
-    ...parts(families, [
-      'date-picker-content',
-      'popover-content',
-      'hover-card-content',
-      'tooltip-content',
-    ]),
     ...parts(host === 'react' ? families : ['brutalist', 'liquid-glass', 'shadcn'], [
       'popover-root',
     ]),
