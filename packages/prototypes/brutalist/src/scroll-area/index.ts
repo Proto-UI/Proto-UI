@@ -2,6 +2,7 @@ import type { Prototype } from '@proto.ui/core';
 import rootProto from './root.proto';
 import scrollbarProto from './scrollbar.proto';
 import thumbProto from './thumb.proto';
+import viewportProto from './viewport.proto';
 import type {
   BrutalistScrollAreaRootExposes,
   BrutalistScrollAreaRootProps,
@@ -9,6 +10,8 @@ import type {
   BrutalistScrollAreaScrollbarProps,
   BrutalistScrollAreaThumbExposes,
   BrutalistScrollAreaThumbProps,
+  BrutalistScrollAreaViewportExposes,
+  BrutalistScrollAreaViewportProps,
 } from './types';
 
 export const BrutalistScrollAreaRoot: Prototype<
@@ -29,11 +32,16 @@ export const BrutalistScrollAreaThumb: Prototype<
   BrutalistScrollAreaThumbExposes
 > = thumbProto as Prototype<BrutalistScrollAreaThumbProps, BrutalistScrollAreaThumbExposes>;
 
+export const BrutalistScrollAreaViewport: Prototype<
+  BrutalistScrollAreaViewportProps,
+  BrutalistScrollAreaViewportExposes
+> = viewportProto as Prototype<
+  BrutalistScrollAreaViewportProps,
+  BrutalistScrollAreaViewportExposes
+>;
+
 export { BrutalistScrollAreaRoot as brutalistScrollAreaRoot };
-export {
-  BrutalistScrollAreaViewport,
-  BrutalistScrollAreaViewport as brutalistScrollAreaViewport,
-} from './viewport.proto';
+export { BrutalistScrollAreaViewport as brutalistScrollAreaViewport };
 export { BrutalistScrollAreaScrollbar as brutalistScrollAreaScrollbar };
 export { BrutalistScrollAreaThumb as brutalistScrollAreaThumb };
 export type {

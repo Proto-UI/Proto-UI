@@ -103,13 +103,12 @@ afterEach(async () => {
 });
 
 describe('prototypes/brutalist: scroll-area', () => {
-  it('inherits every Base Scroll Area anatomy hook exactly once', async () => {
+  it('inherits Base Scroll Area anatomy hooks exactly once', async () => {
     // T-BRUTALIST-SCROLL-AREA-0001-CASE-BASE-INHERITANCE
     const prototypes = [
       BrutalistScrollAreaRoot,
       BrutalistScrollAreaScrollbar,
       BrutalistScrollAreaThumb,
-      BrutalistScrollAreaViewport,
     ] as HookedPrototype[];
     const unmount = prototypes.map(executeForHookTrace);
 
@@ -120,7 +119,13 @@ describe('prototypes/brutalist: scroll-area', () => {
         'as-scroll-area-scrollbar'
       );
       expectSingleAsHook(BrutalistScrollAreaThumb as HookedPrototype, 'as-scroll-area-thumb');
-      expectSingleAsHook(BrutalistScrollAreaViewport as HookedPrototype, 'as-scroll-area-viewport');
+      // The Viewport composes Base's setupScrollAreaViewport directly for the
+      // composed projection, so it must not install a second viewport hook.
+      expect(
+        ((BrutalistScrollAreaViewport as HookedPrototype).__asHooks ?? []).filter(
+          (hook) => hook.name === 'as-scroll-area-viewport'
+        )
+      ).toEqual([]);
     } finally {
       await Promise.all(unmount.map((dispose) => dispose()));
     }
@@ -259,22 +264,26 @@ describe('prototypes/brutalist: scroll-area', () => {
     document.body.append(root);
     await flush();
 
-    // The Root clips outward drawing, so the ring has to be inset.
-    for (const token of [
-      'data-[focus-visible]:ring-2',
-      'data-[focus-visible]:ring-ring',
-      'data-[focus-visible]:ring-inset',
-      'data-[focus-visible]:ring-offset-0',
-    ]) {
-      expect(
-        styleContains(viewport, token),
-        `${token} :: ${viewport.getAttribute('data-pui-style')}`
-      ).toBe(true);
-    }
-    // The shared Brutalist focus tokens draw outward and would be clipped.
-    expect(styleContains(viewport, 'data-[focus-visible]:ring-offset-2')).toBe(false);
+    const expectFocusPaint = (visible: boolean) => {
+      // The Root clips outward drawing, so the ring has to be inset.
+      for (const token of [
+        'ring-2',
+        'ring-ring',
+        'ring-inset',
+        'ring-offset-0',
+        'forced-colors-focus-outline',
+      ]) {
+        expect(
+          styleContains(viewport, token),
+          `${token} :: ${viewport.getAttribute('data-pui-style')}`
+        ).toBe(visible);
+      }
+      // The shared Brutalist focus tokens draw outward and would be clipped.
+      expect(styleContains(viewport, 'ring-offset-2')).toBe(false);
+    };
     // At rest the box carries no ring.
     expect(viewport.hasAttribute('data-focus-visible')).toBe(false);
+    expectFocusPaint(false);
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     const matchesSpy = vi.spyOn(viewport, 'matches').mockReturnValue(true);
@@ -284,6 +293,7 @@ describe('prototypes/brutalist: scroll-area', () => {
     // The fact comes from Base; this layer only paints from it.
     expect(viewport.hasAttribute('data-focus-visible')).toBe(true);
     expect(viewport.getExposes().focusVisible.get()).toBe(true);
+    expectFocusPaint(true);
     matchesSpy.mockRestore();
   });
 

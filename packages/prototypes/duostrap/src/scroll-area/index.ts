@@ -6,10 +6,13 @@ import type {
   ScrollAreaScrollbarProps,
   ScrollAreaThumbExposes,
   ScrollAreaThumbProps,
+  ScrollAreaViewportExposes,
+  ScrollAreaViewportProps,
 } from '@proto.ui/prototypes-base/scroll-area';
 import rootProto from './root.proto';
 import scrollbarProto from './scrollbar.proto';
 import thumbProto from './thumb.proto';
+import viewportProto from './viewport.proto';
 
 export const scrollAreaRoot: Prototype<ScrollAreaRootProps, ScrollAreaRootExposes> =
   rootProto as Prototype<ScrollAreaRootProps, ScrollAreaRootExposes>;
@@ -17,12 +20,11 @@ export const scrollAreaScrollbar: Prototype<ScrollAreaScrollbarProps, ScrollArea
   scrollbarProto as Prototype<ScrollAreaScrollbarProps, ScrollAreaScrollbarExposes>;
 export const scrollAreaThumb: Prototype<ScrollAreaThumbProps, ScrollAreaThumbExposes> =
   thumbProto as Prototype<ScrollAreaThumbProps, ScrollAreaThumbExposes>;
+export const scrollAreaViewport: Prototype<ScrollAreaViewportProps, ScrollAreaViewportExposes> =
+  viewportProto as Prototype<ScrollAreaViewportProps, ScrollAreaViewportExposes>;
 
 export { scrollAreaRoot as duostrapScrollAreaRoot };
-export {
-  default as scrollAreaViewport,
-  default as duostrapScrollAreaViewport,
-} from './viewport.proto';
+export { scrollAreaViewport as duostrapScrollAreaViewport };
 export { scrollAreaScrollbar as duostrapScrollAreaScrollbar };
 export { scrollAreaThumb as duostrapScrollAreaThumb };
 export type {

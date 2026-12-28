@@ -1,25 +1,20 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asScrollAreaViewport,
-  type ScrollAreaViewportProps,
-  type ScrollAreaViewportExposes,
-} from '@proto.ui/prototypes-base/scroll-area';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { setupScrollAreaViewport } from '@proto.ui/prototypes-base/scroll-area/viewport/proto';
 
-export default definePrototype<ScrollAreaViewportProps, ScrollAreaViewportExposes>({
+export default definePrototype({
   name: 'liquid-glass-scroll-area-viewport',
-  modules: asScrollAreaViewport.modules,
   setup(def) {
-    const inherited = asScrollAreaViewport();
-    const state = inherited.stateHandles;
-    if (!state) throw new Error('[liquid-glass-scroll-area-viewport] Missing Base scroll facts.');
     // Preserve Base auto projection: the host chooses system or composed chrome
     // on the same surface lease. Inherit outer radius for concentric framing.
-    def.feedback.style.use(tw('min-h-0 min-w-0 h-full w-full rounded-[inherit] outline-none'));
+    const { focusVisible } = setupScrollAreaViewport(def, 'auto');
     def.rule({
-      when: (w) => w.state(state.focusVisible).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw('ring-2 ring-ring ring-inset forced-colors-focus-outline')),
+      when: () => true,
+      style: tw('min-h-0 min-w-0 h-full w-full rounded-[inherit] outline-none'),
     });
-    return inherited.render;
+    def.rule({
+      when: (read) => read.get(focusVisible),
+      style: tw('ring-2 ring-ring ring-inset forced-colors-focus-outline'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
