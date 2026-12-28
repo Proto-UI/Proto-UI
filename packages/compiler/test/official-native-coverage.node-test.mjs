@@ -289,8 +289,12 @@ const targets = {
           (library) => `${library}/toast/close`
         ),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+          `${library}/calendar/previous`,
+          `${library}/calendar/next`,
           `${library}/carousel/previous`,
           `${library}/carousel/next`,
+          `${library}/data-table/previous`,
+          `${library}/data-table/next`,
           `${library}/message-scroller/jump`,
         ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -368,8 +372,12 @@ const targets = {
           (library) => `${library}/toast/close`
         ),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+          `${library}/calendar/previous`,
+          `${library}/calendar/next`,
           `${library}/carousel/previous`,
           `${library}/carousel/next`,
+          `${library}/data-table/previous`,
+          `${library}/data-table/next`,
           `${library}/message-scroller/jump`,
         ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -499,8 +507,9 @@ const targets = {
       'base/switch/thumb',
       'base/native-file-input/root',
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
-      'base/popover/root',
-      'duostrap/popover/root',
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/popover/root`
+      ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/checkbox/indicator`,
         `${library}/image/root`,
@@ -581,8 +590,12 @@ const targets = {
         'toggle/toggle',
       ].map((part) => `liquid-glass/${part}`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/calendar/previous`,
+        `${library}/calendar/next`,
         `${library}/carousel/previous`,
         `${library}/carousel/next`,
+        `${library}/data-table/previous`,
+        `${library}/data-table/next`,
         `${library}/message-scroller/jump`,
       ]),
     ],
@@ -656,45 +669,13 @@ const targets = {
   },
 };
 const webTargets = {
-  react: {
-    emit: emitReact,
-    rejects: {
-      'host-lowering': [
-        'base/popover/root',
-        'base/selectable-row/root',
-        'brutalist/popover/root',
-        'duostrap/popover/root',
-        'liquid-glass/popover/root',
-        'shadcn/popover/root',
-      ],
-    },
-  },
-  vue3: {
-    emit: emitVue3,
-    rejects: {
-      'host-lowering': [
-        'base/selectable-row/root',
-        'brutalist/popover/root',
-        'liquid-glass/popover/root',
-        'shadcn/popover/root',
-      ],
-    },
-  },
-  vue2: {
-    emit: emitVue2,
-    rejects: {
-      'host-lowering': [
-        'base/selectable-row/root',
-        'brutalist/popover/root',
-        'liquid-glass/popover/root',
-        'shadcn/popover/root',
-      ],
-    },
-  },
+  react: { emit: emitReact, rejects: {} },
+  vue3: { emit: emitVue3, rejects: {} },
+  vue2: { emit: emitVue2, rejects: {} },
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 650;
+const partCount = 670;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

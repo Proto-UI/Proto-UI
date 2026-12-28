@@ -94,10 +94,11 @@ export function initPreviewer(options: PreviewerOptions) {
   );
   // Legacy embeds may provide a native runtime selector. Controls owned by a
   // mounted demo or the preset profile toolbar are independent consumers.
-  const nativeSelect =
-    [...root.querySelectorAll<HTMLSelectElement>('select')].find(
-      (select) => !select.closest('.host') && !select.hasAttribute('data-preview-profile-select')
-    ) ?? null;
+  const nativeSelect = selectRoot
+    ? null
+    : root.querySelector<HTMLSelectElement>(
+        'select:not([data-preview-profile-select]):not(.host, .host *)'
+      );
 
   const readSelectValue = () =>
     selectRoot ? selectValue(selectRoot) : (nativeSelect?.value ?? initialRuntime);

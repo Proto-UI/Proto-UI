@@ -626,7 +626,7 @@ export interface ViewDefinition {
 export interface NativeDefinition {
   textControl(options: {
     lineMode: 'single' | 'multiline';
-    value?: PropHandle<Presence<string>>;
+    value?: PropHandle<Presence<string>> | ReadHandle<string>;
     defaultValue?: StrIn;
     disabled?: BoolIn;
     readOnly?: BoolIn;

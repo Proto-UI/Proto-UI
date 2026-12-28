@@ -6,7 +6,7 @@ import {
 } from '@proto.ui/adapter-web-component';
 import type { ProtoAdapterExposes } from '@proto.ui/adapter-base';
 import type { State } from '@proto.ui/core';
-import type { Option } from '@proto.ui/core/authoring';
+import { definePrototype, type Option } from '@proto.ui/core/authoring';
 import { TEXT_CONTROL_DECLARATION } from '@proto.ui/module-text-control';
 import inputRoot, {
   asInputRoot,
@@ -33,6 +33,37 @@ const exposes = (element: InputElement): ProtoAdapterExposes<typeof inputRoot> =
   element.getExposes();
 
 describe('prototypes/base: input', () => {
+  it('keeps a derived string in control of the physical editor, including the empty string', async () => {
+    const projected = definePrototype({
+      name: 'test-projected-editor',
+      setup(def) {
+        const props = def.props.define({ display: { type: 'string', default: '' } });
+        const value = def.derive<string>('displayValue', (read) => read.get(props.display));
+        def.native.textControl({ lineMode: 'single', value, defaultValue: 'seed' });
+        return (r) => r.nativeControl();
+      },
+    });
+    AdaptToWebComponent(projected);
+    const element = document.createElement(projected.name);
+    document.body.append(element);
+    try {
+      await flush();
+      const input = element.querySelector('input')!;
+      expect(input.value).toBe('');
+      setElementProps(element, { display: 'owner' });
+      await flush();
+      expect(input.value).toBe('owner');
+      input.value = 'candidate';
+      input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      await flush();
+      expect(input.value).toBe('owner');
+      setElementProps(element, { display: '' });
+      await flush();
+      expect(input.value).toBe('');
+    } finally {
+      element.remove();
+    }
+  });
   it('publishes one host-neutral single-line requirement on direct and asHook entries', () => {
     expect(inputRoot.modules).toEqual(asInputRoot.modules);
     expect(asInputRoot.modules[0]).toMatchObject({

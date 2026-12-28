@@ -743,6 +743,9 @@ describe('PrototypePreviewer adapter preference synchronization', () => {
 
   it('aligns the projected selector with a non-wc initial runtime', async () => {
     const root = createProjectedPreviewerRoot();
+    const other = document.createElement('select');
+    other.innerHTML = '<option value="react">React</option>';
+    root.append(other);
 
     initPreviewer({
       root,
@@ -758,6 +761,9 @@ describe('PrototypePreviewer adapter preference synchronization', () => {
     expect(selectValue(root.querySelector('[data-adapter-select-root]') as SiteSelectRoot)).toBe(
       'vue2'
     );
+    other.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(other.value).toBe('react');
+    expect(runtimeSpies.mount).toHaveBeenCalledTimes(1);
     await (root as any).__previewer__.destroy();
   });
 
