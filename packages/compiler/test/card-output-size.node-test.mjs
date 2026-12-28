@@ -29,8 +29,8 @@ const CARD_PARTS = [
 const MEASURED_TARGETS = ['react', 'web-components', 'vue3', 'gpui'];
 const WEB_TARGETS = ['react', 'web-components', 'vue3', 'vue2'];
 
-// Tight ceilings (up to 1.5% over measured Web output) so
-// regressions fail loudly. Issue #3131 baseline before Slice 1:
+// Exact post-Root-Surface ceilings retain pre-migration headroom per target and part;
+// anti-bloat, bundled, and multi-part limits remain independently enforced. Issue #3131 baseline before Slice 1:
 //   react:          31,875 B raw / 6,259 B gz (bundled with support: 9,123 B gz)
 //   web-components: 53,504 B raw / 9,815 B gz (bundled with support: 10,651 B gz)
 //   vue3:           33,079 B raw / 6,790 B gz (bundled with support: 8,394 B gz)
@@ -43,47 +43,47 @@ const WEB_TARGETS = ['react', 'web-components', 'vue3', 'vue2'];
 //   gpui:           76,816 B raw / 13,992 B gz (-3.3% raw / +0.2% gzip)
 const PART_BUDGETS = {
   react: {
-    root: { raw: 6_764, gz: 1_971 },
-    header: { raw: 3_221, gz: 1_098 },
-    content: { raw: 2_413, gz: 851 },
-    footer: { raw: 3_136, gz: 1_062 },
-    total: { raw: 15_536, gz: 4_983 },
+    root: { raw: 6_906, gz: 2_011 },
+    header: { raw: 3_378, gz: 1_145 },
+    content: { raw: 2_571, gz: 906 },
+    footer: { raw: 3_293, gz: 1_109 },
+    total: { raw: 16_150, gz: 5_172 },
   },
   'web-components': {
-    root: { raw: 13_762, gz: 3_219 },
-    header: { raw: 6_747, gz: 1_828 },
-    content: { raw: 5_292, gz: 1_471 },
-    footer: { raw: 6_662, gz: 1_792 },
-    total: { raw: 32_464, gz: 8_311 },
+    root: { raw: 14_210, gz: 3_323 },
+    header: { raw: 7_195, gz: 1_928 },
+    content: { raw: 5_741, gz: 1_581 },
+    footer: { raw: 7_110, gz: 1_890 },
+    total: { raw: 34_257, gz: 8_723 },
   },
   vue3: {
-    root: { raw: 7_677, gz: 2_200 },
-    header: { raw: 3_591, gz: 1_226 },
-    content: { raw: 2_545, gz: 904 },
-    footer: { raw: 3_505, gz: 1_190 },
-    total: { raw: 17_319, gz: 5_521 },
+    root: { raw: 7_824, gz: 2_242 },
+    header: { raw: 3_761, gz: 1_275 },
+    content: { raw: 2_716, gz: 960 },
+    footer: { raw: 3_675, gz: 1_238 },
+    total: { raw: 17_977, gz: 5_716 },
   },
   vue2: {
-    root: { raw: 9_117, gz: 2_385 },
-    header: { raw: 4_353, gz: 1_388 },
-    content: { raw: 3_382, gz: 1_103 },
-    footer: { raw: 4_268, gz: 1_355 },
-    total: { raw: 21_122, gz: 6_232 },
+    root: { raw: 9_461, gz: 2_473 },
+    header: { raw: 4_697, gz: 1_479 },
+    content: { raw: 3_791, gz: 1_197 },
+    footer: { raw: 4_612, gz: 1_444 },
+    total: { raw: 22_563, gz: 6_594 },
   },
   gpui: {
-    root: { raw: 27_410, gz: 4_810 },
+    root: { raw: 27_410, gz: 4_809 },
     header: { raw: 18_470, gz: 3_345 },
     content: { raw: 15_145, gz: 2_945 },
-    footer: { raw: 18_110, gz: 3_290 },
-    total: { raw: 79_125, gz: 14_400 },
+    footer: { raw: 18_128, gz: 3_300 },
+    total: { raw: 79_143, gz: 14_409 },
   },
 };
 
 const BUNDLED_GZIP_BUDGETS = {
-  react: { noSupport: 2_158, withSupport: 4_934 },
-  'web-components': { noSupport: 3_265, withSupport: 6_624 },
-  vue3: { noSupport: 2_388, withSupport: 4_244 },
-  vue2: { noSupport: 2_446, withSupport: 4_299 },
+  react: { noSupport: 2_241, withSupport: 5_500 },
+  'web-components': { noSupport: 3_466, withSupport: 7_177 },
+  vue3: { noSupport: 2_466, withSupport: 4_818 },
+  vue2: { noSupport: 2_570, withSupport: 4_899 },
 };
 
 // Multi-part budgets for planMultiPartSharing: per-part files, sum of part files, sum of all
@@ -92,47 +92,47 @@ const BUNDLED_GZIP_BUDGETS = {
 const MULTIPART_BUDGETS = {
   react: {
     parts: {
-      root: { raw: 6_614, gz: 1_930 },
-      header: { raw: 2_427, gz: 908 },
-      content: { raw: 1_619, gz: 661 },
-      footer: { raw: 2_342, gz: 873 },
+      root: { raw: 6_756, gz: 1_974 },
+      header: { raw: 2_584, gz: 961 },
+      content: { raw: 1_777, gz: 716 },
+      footer: { raw: 2_499, gz: 925 },
     },
-    partSum: { raw: 13_005, gz: 4_374 },
-    allSum: { raw: 14_258, gz: 5_037 },
-    bundled: { noSupport: { min: 7_013, gz: 2_066 }, withSupport: { min: 13_022, gz: 4_839 } },
+    partSum: { raw: 13_619, gz: 4_578 },
+    allSum: { raw: 14_872, gz: 5_241 },
+    bundled: { noSupport: { min: 7_485, gz: 2_148 }, withSupport: { min: 14_462, gz: 5_393 } },
   },
   'web-components': {
     parts: {
-      root: { raw: 13_710, gz: 3_208 },
-      header: { raw: 6_052, gz: 1_659 },
-      content: { raw: 4_596, gz: 1_308 },
-      footer: { raw: 5_967, gz: 1_625 },
+      root: { raw: 14_158, gz: 3_313 },
+      header: { raw: 6_500, gz: 1_757 },
+      content: { raw: 5_045, gz: 1_418 },
+      footer: { raw: 6_415, gz: 1_723 },
     },
-    partSum: { raw: 30_327, gz: 7_801 },
-    allSum: { raw: 31_446, gz: 8_438 },
-    bundled: { noSupport: { min: 12_445, gz: 3_197 }, withSupport: { min: 20_427, gz: 6_569 } },
+    partSum: { raw: 32_120, gz: 8_212 },
+    allSum: { raw: 33_239, gz: 8_849 },
+    bundled: { noSupport: { min: 13_653, gz: 3_396 }, withSupport: { min: 22_308, gz: 7_129 } },
   },
   vue3: {
     parts: {
-      root: { raw: 7_616, gz: 2_188 },
-      header: { raw: 2_886, gz: 1_048 },
-      content: { raw: 1_841, gz: 730 },
-      footer: { raw: 2_801, gz: 1_016 },
+      root: { raw: 7_763, gz: 2_229 },
+      header: { raw: 3_056, gz: 1_098 },
+      content: { raw: 2_012, gz: 782 },
+      footer: { raw: 2_971, gz: 1_064 },
     },
-    partSum: { raw: 15_145, gz: 4_983 },
-    allSum: { raw: 16_251, gz: 5_608 },
-    bundled: { noSupport: { min: 7_789, gz: 2_334 }, withSupport: { min: 11_685, gz: 4_190 } },
+    partSum: { raw: 15_803, gz: 5_174 },
+    allSum: { raw: 16_909, gz: 5_799 },
+    bundled: { noSupport: { min: 8_249, gz: 2_420 }, withSupport: { min: 13_111, gz: 4_766 } },
   },
   vue2: {
     parts: {
-      root: { raw: 9_132, gz: 2_393 },
-      header: { raw: 3_725, gz: 1_246 },
-      content: { raw: 2_754, gz: 963 },
-      footer: { raw: 3_639, gz: 1_213 },
+      root: { raw: 9_476, gz: 2_480 },
+      header: { raw: 4_069, gz: 1_336 },
+      content: { raw: 3_163, gz: 1_058 },
+      footer: { raw: 3_983, gz: 1_303 },
     },
-    partSum: { raw: 19_252, gz: 5_816 },
-    allSum: { raw: 20_217, gz: 6_327 },
-    bundled: { noSupport: { min: 8_687, gz: 2_385 }, withSupport: { min: 12_591, gz: 4_239 } },
+    partSum: { raw: 20_693, gz: 6_178 },
+    allSum: { raw: 21_658, gz: 6_689 },
+    bundled: { noSupport: { min: 9_272, gz: 2_517 }, withSupport: { min: 14_142, gz: 4_847 } },
   },
 };
 

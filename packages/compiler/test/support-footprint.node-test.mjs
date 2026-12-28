@@ -108,9 +108,9 @@ const needs = {
   Icon: { every: ['values'], 'web-components': ['elements'] },
   Badge: { every: ['value-domain', 'values', 'web/actions'], ...handle },
   Toggle: {
-    every: ['elements', 'values', 'web/actions', 'web/touch-press-focus'],
+    every: ['values', 'web/actions'],
     ...handle,
-    'web-components': [],
+    'web-components': ['elements'],
   },
   Context: { every: ['value-domain', 'values', 'web/actions', 'web/index'], ...context },
   Tasks: {
@@ -126,13 +126,21 @@ test('a bundle retains only the modules that the features of a part need', async
       const { retained } = await bundle(code);
       assert.deepEqual(
         retained,
-        [...every, 'root-surface', 'web/host-display', ...(own[target] ?? [])].sort(),
+        [
+          ...every,
+          'root-surface',
+          'web/host-display',
+          ...(own[target] ?? []),
+          ...(target === 'web-components'
+            ? ['packages/adapters/base/dist/platform/portal-relocation']
+            : []),
+        ].sort(),
         `${name}, ${target}`
       );
     }
 });
 
-test('an empty part costs about as much as a handwritten one', async () => {
+test('an empty part stays within its measured explicit Root Surface envelope', async (t) => {
   const dormant = structuredClone(components.Empty);
   dormant.behaviors.push({
     binding: { id: 'fn:dormant', name: 'dormant', type: 'unit', source: dormant.source },
@@ -141,16 +149,38 @@ test('an empty part costs about as much as a handwritten one', async () => {
     dependencies: [],
     body: [{ kind: 'return', source: dormant.source }],
   });
+  // Exact explicit-root delta plus the clean-main headroom (160 B cap minus the
+  // measured main delta) for each target. These remain small absolute ceilings.
+  const rootSurfaceBudget = { react: 783, vue3: 789, vue2: 811, 'web-components': 2575 };
   for (const [target, emit] of Object.entries(webEmitters)) {
     const file = `benchmarks/handwritten-${target}-empty.ts${target === 'react' ? 'x' : ''}.in`;
     const handwritten = await bundle(await readFile(path.join(here, file), 'utf8'));
     const code = emit(components.Empty);
     assert.equal(emit(dormant), code, `${target}: an unused behavior prints nothing`);
     const { gzip } = await bundle(code);
-    assert.ok(gzip <= handwritten.gzip + 160, `${target}: ${gzip} over ${handwritten.gzip}`);
+    const delta = gzip - handwritten.gzip;
+    t.diagnostic(
+      `${target}: handwritten=${handwritten.gzip} B, explicit-root=${gzip} B, delta=${delta} B`
+    );
+    assert.ok(
+      delta <= rootSurfaceBudget[target],
+      `${target}: explicit Root Surface delta=${delta} B exceeds measured budget ${rootSurfaceBudget[target]} B`
+    );
   }
-  for (const ir of [components.Empty, dormant, components.Badge])
-    assert.doesNotMatch(emitGpui(ir), /proto_ui_gpui_support/);
+  for (const ir of [components.Empty, dormant]) {
+    const code = emitGpui(ir);
+    assert.match(code, /p::carrier_neutral/, `${ir.name}: explicit native Root Surface carrier`);
+    assert.doesNotMatch(
+      code,
+      /p::style_rules|p::view_geometry/,
+      `${ir.name}: no unrelated support`
+    );
+  }
+  assert.match(
+    emitGpui(components.Badge),
+    /p::style_rules/,
+    'Badge retains authored style-rule support'
+  );
 });
 
 test('a bundle fails when support lacks a name that the part imports', async () => {

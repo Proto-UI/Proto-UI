@@ -445,9 +445,10 @@ async function cost(directory, implementation, id, runtime) {
     retainedSupport: support,
     retainedHandwrittenHelperBytes: output.inputs[helper]?.bytesInOutput ?? 0,
     medianMountMs: median(runtime.samples.map((sample) => sample.mountMs)),
-    medianUpdateMs: runtime.samples[0]?.updateMs === undefined
-      ? undefined
-      : median(runtime.samples.map((sample) => sample.updateMs)),
+    medianUpdateMs:
+      runtime.samples[0]?.updateMs === undefined
+        ? undefined
+        : median(runtime.samples.map((sample) => sample.updateMs)),
     medianActionMs: median(runtime.samples.map((sample) => sample.actionMs)),
     runtime,
   };

@@ -23,33 +23,34 @@ const targets = {
 // Web Components entries for #2901's generated setProps withdrawal path, and finally re-measured
 // for the Wave 0D synthesized host callback rename (`appearance` -> `styleProjection`, +5 bytes
 // per emitted occurrence), and the React Toggle for undefined read as an omitted input (+1 gzip byte).
-// React entries were re-measured for host root className forwarding (root host prop).
+// Root Surface deltas are measured against clean main per fixture/target; each updated ceiling
+// adds exactly that delta to the previous ceiling, preserving existing metric headroom.
 // Generated source is the artifact consumers receive before bundling;
 // minified retained bundle budgets remain in segment-size.node-test.mjs.
 const budgets = {
   Badge: {
-    react: { bytes: 2559, gzipBytes: 760, brotliBytes: 675 },
-    vue3: { bytes: 3206, gzipBytes: 882, brotliBytes: 768 },
-    vue2: { bytes: 4529, gzipBytes: 1133, brotliBytes: 986 },
-    'web-components': { bytes: 6520, gzipBytes: 1466, brotliBytes: 1291 },
+    react: { bytes: 2676, gzipBytes: 926, brotliBytes: 823 },
+    vue3: { bytes: 3403, gzipBytes: 1037, brotliBytes: 908 },
+    vue2: { bytes: 5028, gzipBytes: 1328, brotliBytes: 1160 },
+    'web-components': { bytes: 7682, gzipBytes: 1819, brotliBytes: 1630 },
   },
   LatchedVersion: {
-    react: { bytes: 2350, gzipBytes: 856, brotliBytes: 735 },
-    vue3: { bytes: 2468, gzipBytes: 840, brotliBytes: 725 },
-    vue2: { bytes: 3358, gzipBytes: 1041, brotliBytes: 889 },
-    'web-components': { bytes: 5630, gzipBytes: 1447, brotliBytes: 1272 },
+    react: { bytes: 2536, gzipBytes: 923, brotliBytes: 790 },
+    vue3: { bytes: 3260, gzipBytes: 908, brotliBytes: 777 },
+    vue2: { bytes: 3786, gzipBytes: 1145, brotliBytes: 993 },
+    'web-components': { bytes: 6859, gzipBytes: 1711, brotliBytes: 1502 },
   },
   LocalCounter: {
-    react: { bytes: 2120, gzipBytes: 755, brotliBytes: 670 },
-    vue3: { bytes: 1961, gzipBytes: 673, brotliBytes: 573 },
-    vue2: { bytes: 2990, gzipBytes: 878, brotliBytes: 747 },
-    'web-components': { bytes: 5346, gzipBytes: 1341, brotliBytes: 1171 },
+    react: { bytes: 2306, gzipBytes: 819, brotliBytes: 720 },
+    vue3: { bytes: 2153, gzipBytes: 723, brotliBytes: 638 },
+    vue2: { bytes: 3394, gzipBytes: 982, brotliBytes: 851 },
+    'web-components': { bytes: 6575, gzipBytes: 1605, brotliBytes: 1401 },
   },
   Toggle: {
-    react: { bytes: 4430, gzipBytes: 1315, brotliBytes: 1150 },
-    vue3: { bytes: 5296, gzipBytes: 1385, brotliBytes: 1195 },
-    vue2: { bytes: 7119, gzipBytes: 1646, brotliBytes: 1433 },
-    'web-components': { bytes: 11351, gzipBytes: 2309, brotliBytes: 2019 },
+    react: { bytes: 4602, gzipBytes: 1381, brotliBytes: 1201 },
+    vue3: { bytes: 5484, gzipBytes: 1448, brotliBytes: 1253 },
+    vue2: { bytes: 7486, gzipBytes: 1731, brotliBytes: 1520 },
+    'web-components': { bytes: 12823, gzipBytes: 2635, brotliBytes: 2301 },
   },
 };
 

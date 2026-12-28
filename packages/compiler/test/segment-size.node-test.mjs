@@ -25,12 +25,13 @@ const targets = {
 // Badge/web-components 3096 -> 3131 B, Toggle/vue2 4154 -> 4189 B, Toggle/web-components 5174 -> 5219 B),
 // and Badge/web-components 3131 -> 3133 B for an input read that lost its unread name: the read
 // still rejects a bad input, and as a statement of its own it splits one minified `let`;
-// every other entry is still the 614422cd6 measurement.
+// Current ceilings add the exact measured clean-main-to-Root-Surface delta per fixture/target,
+// preserving the previous headroom and direct-lowering savings assertions.
 const before = {
-  Badge: { react: 3663, vue3: 2112, vue2: 2243, 'web-components': 3133 },
-  LatchedVersion: { react: 3910, vue3: 2307, vue2: 2369, 'web-components': 3208 },
-  LocalCounter: { react: 3753, vue3: 2162, vue2: 2291, 'web-components': 3033 },
-  Toggle: { react: 5806, vue3: 4011, vue2: 4189, 'web-components': 5219 },
+  Badge: { react: 5013, vue3: 3432, vue2: 3593, 'web-components': 6283 },
+  LatchedVersion: { react: 5243, vue3: 3627, vue2: 3712, 'web-components': 6394 },
+  LocalCounter: { react: 5088, vue3: 3477, vue2: 3634, 'web-components': 6219 },
+  Toggle: { react: 7143, vue3: 5329, vue2: 5525, 'web-components': 8535 },
 };
 
 async function bytes(contents) {

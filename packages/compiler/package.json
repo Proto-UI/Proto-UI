@@ -77,6 +77,7 @@
     "./support/hit-participation": "./src/support/hit-participation.ts",
     "./support/root-motion": "./src/support/root-motion.ts",
     "./support/overlay": "./src/support/overlay.ts",
+    "./support/portal-relocation": "./src/support/portal-relocation.ts",
     "./support/view-geometry": "./src/support/view-geometry.ts",
     "./support/axis-gesture": "./src/support/axis-gesture.ts",
     "./support/viewport": "./src/support/viewport.ts",

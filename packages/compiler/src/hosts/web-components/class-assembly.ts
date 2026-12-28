@@ -206,7 +206,9 @@ export function assembleWebComponentModule(
   const setProps = buildSetProps(state, inputs);
   const { fields: contextFields, unpublished } = buildContextAndAnatomyFields(state);
   const { bind, created = [] } = lifecycle ?? {};
-  const relocating = id(imports.add('@proto.ui/compiler/support/overlay', 'isWebPortalRelocating'));
+  const relocating = id(
+    imports.add('@proto.ui/compiler/support/portal-relocation', 'isWebPortalRelocating')
+  );
   const portalMove = () => call(relocating, [f.createThis()]);
   const disconnected = () => f.createLogicalNot(member(f.createThis(), 'isConnected'));
   const properties = inputs.filter(({ native }) => !native);

@@ -44,6 +44,11 @@
       "import": "./dist/material/index.js",
       "default": "./dist/material/index.js"
     },
+    "./platform/portal-relocation": {
+      "types": "./dist/platform/portal-relocation.d.ts",
+      "import": "./dist/platform/portal-relocation.js",
+      "default": "./dist/platform/portal-relocation.js"
+    },
     "./platform/web-component-portal": {
       "types": "./dist/platform/web-component-portal.d.ts",
       "import": "./dist/platform/web-component-portal.js",

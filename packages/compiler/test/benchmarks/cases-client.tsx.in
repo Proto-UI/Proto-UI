@@ -17,20 +17,32 @@ const level = createRef<LevelOwnerHandle>();
 const tasks = createRef<TaskNamesHandle>();
 let renders = 0;
 const count = () => renders;
-function styleProjection() { renders++; return {}; }
-const taskStyleProjection: NonNullable<TaskNamesProps['styleProjection']> = ({ current, other }) => {
+function styleProjection() {
+  renders++;
+  return {};
+}
+const taskStyleProjection: NonNullable<TaskNamesProps['styleProjection']> = ({
+  current,
+  other,
+}) => {
   renders++;
   // Both projections remain observable even when the label stays the same.
   return { order: current + other };
 };
 const local: SelectionControlProps = {
-  controlled: false, initial: 'A', candidate: 'B', accepted: 'unused', disabled: false,
-  prefix: 'old:', styleProjection,
+  controlled: false,
+  initial: 'A',
+  candidate: 'B',
+  accepted: 'unused',
+  disabled: false,
+  prefix: 'old:',
+  styleProjection,
 };
 
 function released(read: () => unknown) {
-  try { return read(); }
-  catch (error) {
+  try {
+    return read();
+  } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'disposed') return error.code;
     throw error;
   }
@@ -47,7 +59,9 @@ async function transactionTrace() {
     else throw new Error('listener');
   }
   function render(props: SelectionControlProps) {
-    flushSync(() => root.render(<SelectionControl {...props} ref={selection} onRequested={requested} />));
+    flushSync(() =>
+      root.render(<SelectionControl {...props} ref={selection} onRequested={requested} />)
+    );
   }
   render(local);
   const owner = selection.current!;
@@ -71,22 +85,47 @@ async function transactionTrace() {
   const delivery = [failed.status, failed.errors.map((e) => (e as Error).message), state()];
   flushSync(() => root.render(null));
   return {
-    initial, chosen, requests, nested: [ticket.status, result.status, result.reason],
-    rollback, disabled, delivery, retired: [owner.choose().status, released(() => owner.attempts)],
+    initial,
+    chosen,
+    requests,
+    nested: [ticket.status, result.status, result.reason],
+    rollback,
+    disabled,
+    delivery,
+    retired: [owner.choose().status, released(() => owner.attempts)],
   };
+}
+
+function rootContentNode(fallbackSelector: string): HTMLElement {
+  const rootSurface = surface.querySelector<HTMLElement>('[data-pui-root-layout]');
+  return (
+    rootSurface?.querySelector<HTMLElement>('span') ??
+    rootSurface ??
+    surface.querySelector<HTMLElement>(fallbackSelector)!
+  );
 }
 
 function compositionTrace() {
   function render(key: number, hidden = false) {
     const seed = key ? { seed: 'new' } : {};
-    flushSync(() => root.render(<Activity mode={hidden ? 'hidden' : 'visible'}>
-      <LevelOwner key={key === 2 ? 'replacement' : 'original'} {...seed} ref={level} styleProjection={styleProjection} />
-    </Activity>));
+    flushSync(() =>
+      root.render(
+        <Activity mode={hidden ? 'hidden' : 'visible'}>
+          <LevelOwner
+            key={key === 2 ? 'replacement' : 'original'}
+            {...seed}
+            ref={level}
+            styleProjection={styleProjection}
+          />
+        </Activity>
+      )
+    );
   }
-  const child = () => surface.querySelector('div > span')!;
+  const child = () => rootContentNode('div > span');
   const state = () => [level.current!.value, child().textContent];
   render(0);
-  const owner = level.current!, node = child();
+  const owner = level.current!,
+    node = child();
   const initial = state();
   const inside = flushSync(() => [owner.select('second').status, ...state()]);
   const published = state();
@@ -98,8 +137,18 @@ function compositionTrace() {
   const revealed = [owner === level.current, node === child(), ...state()];
   render(2);
   return {
-    initial, inside, published, retained, hidden, revealed,
-    replacement: [node.isConnected, owner.select('late').status, released(() => owner.value), ...state()],
+    initial,
+    inside,
+    published,
+    retained,
+    hidden,
+    revealed,
+    replacement: [
+      node.isConnected,
+      owner.select('late').status,
+      released(() => owner.value),
+      ...state(),
+    ],
   };
 }
 
@@ -111,7 +160,7 @@ function begin(name: string, peer = false) {
 
 // Resolve only on the actual style commit. The deadline makes missing publication fail.
 function committedOrder(order: number): Promise<void> {
-  const node = surface.querySelector('span')!;
+  const node = rootContentNode('span');
   const matches = () => node.isConnected && node.style.order === String(order);
   if (matches()) return Promise.resolve();
   return new Promise((resolve, reject) => {
@@ -135,12 +184,16 @@ const nextTurn = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 async function taskTrace() {
   function render(key: number, hidden = false) {
-    flushSync(() => root.render(<Activity mode={hidden ? 'hidden' : 'visible'}>
-      <TaskNames key={key} ref={tasks} styleProjection={taskStyleProjection} />
-    </Activity>));
+    flushSync(() =>
+      root.render(
+        <Activity mode={hidden ? 'hidden' : 'visible'}>
+          <TaskNames key={key} ref={tasks} styleProjection={taskStyleProjection} />
+        </Activity>
+      )
+    );
   }
   function state() {
-    const node = surface.querySelector('span')!;
+    const node = rootContentNode('span');
     return [tasks.current!.current, tasks.current!.other, node.textContent, node.style.order];
   }
   render(0);
@@ -177,14 +230,18 @@ async function taskTrace() {
   render(0);
   await committedOrder(13);
   const revealed = [owner === tasks.current, ...state()];
-  const node = surface.querySelector('span')!;
+  const node = rootContentNode('span');
   begin('pending');
   begin('returning', true);
   finish('returning', 300);
   // Replace synchronously after the host resolves and before its continuation.
   render(1);
-  const retirement = [node.isConnected, owner['begin-load']('dead').status,
-    released(() => owner.current), ...state()];
+  const retirement = [
+    node.isConnected,
+    owner['begin-load']('dead').status,
+    released(() => owner.current),
+    ...state(),
+  ];
   begin('replacement');
   finish('pending', 400);
   await nextTurn();
@@ -192,54 +249,113 @@ async function taskTrace() {
   finish('replacement', 3);
   await committedOrder(3);
   return {
-    initial, starts, superseded, right, left, immediate, resumed, cancelled, hidden,
-    revealed, retirement, late, replacement: state(),
+    initial,
+    starts,
+    superseded,
+    right,
+    left,
+    immediate,
+    resumed,
+    cancelled,
+    hidden,
+    revealed,
+    retirement,
+    late,
+    replacement: state(),
     history: history().map(({ name, aborted, finished }) => [name, aborted, finished]),
   };
 }
 
 async function trace() {
-  return { transaction: await transactionTrace(), composition: compositionTrace(), tasks: await taskTrace() };
+  return {
+    transaction: await transactionTrace(),
+    composition: compositionTrace(),
+    tasks: await taskTrace(),
+  };
 }
 
 async function runtime() {
   let key = 0;
   const transaction = await measure(
-    () => flushSync(() => root.render(<SelectionControl key={++key} {...local} ref={selection}
-      onRequested={(candidate) => {
-        if (candidate !== selection.current!.selection) throw new Error('Unpublished selection');
-      }} />)),
+    () =>
+      flushSync(() =>
+        root.render(
+          <SelectionControl
+            key={++key}
+            {...local}
+            ref={selection}
+            onRequested={(candidate) => {
+              if (candidate !== selection.current!.selection)
+                throw new Error('Unpublished selection');
+            }}
+          />
+        )
+      ),
     () => {
       if (flushSync(() => selection.current!.choose()).status !== 'committed')
         throw new Error('Selection failed');
-    }, count, 400, (i) => flushSync(() => root.render(<SelectionControl key={key}
-      {...local} prefix={i % 2 === 0 ? 'old:' : 'new:'} ref={selection}
-      onRequested={(candidate) => {
-        if (candidate !== selection.current!.selection) throw new Error('Unpublished selection');
-      }} />))
+    },
+    count,
+    400,
+    (i) =>
+      flushSync(() =>
+        root.render(
+          <SelectionControl
+            key={key}
+            {...local}
+            prefix={i % 2 === 0 ? 'old:' : 'new:'}
+            ref={selection}
+            onRequested={(candidate) => {
+              if (candidate !== selection.current!.selection)
+                throw new Error('Unpublished selection');
+            }}
+          />
+        )
+      )
   );
   const composition = await measure(
-    () => flushSync(() => root.render(<LevelOwner key={++key} ref={level} styleProjection={styleProjection} />)),
+    () =>
+      flushSync(() =>
+        root.render(<LevelOwner key={++key} ref={level} styleProjection={styleProjection} />)
+      ),
     (i) => {
       if (flushSync(() => level.current!.select(String(i))).status !== 'committed')
         throw new Error('Context update failed');
-    }, count, 400, (i) => flushSync(() => root.render(
-      <LevelOwner key={key} ref={level} seed={i % 2 === 0 ? 'new' : 'original'} styleProjection={styleProjection} />
-    ))
+    },
+    count,
+    400,
+    (i) =>
+      flushSync(() =>
+        root.render(
+          <LevelOwner
+            key={key}
+            ref={level}
+            seed={i % 2 === 0 ? 'new' : 'original'}
+            styleProjection={styleProjection}
+          />
+        )
+      )
   );
   const loads = await measure(
-    () => flushSync(() => root.render(<TaskNames key={++key} ref={tasks} styleProjection={taskStyleProjection} />)),
+    () =>
+      flushSync(() =>
+        root.render(<TaskNames key={++key} ref={tasks} styleProjection={taskStyleProjection} />)
+      ),
     (i) => {
       begin('sample');
       finish('sample', i + 1);
       return committedOrder(i + 1);
-    }, count, 16
+    },
+    count,
+    16
   );
   flushSync(() => root.unmount());
   return { transaction, composition, tasks: loads };
 }
 
 declare global {
-  interface Window { caseCost: { trace: typeof trace; runtime: typeof runtime } }
+  interface Window {
+    caseCost: { trace: typeof trace; runtime: typeof runtime };
+  }
 }
 window.caseCost = { trace, runtime };
