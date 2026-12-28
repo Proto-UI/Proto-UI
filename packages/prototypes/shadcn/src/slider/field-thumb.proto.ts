@@ -1,19 +1,15 @@
-import { sliderThumbPaint } from './paint';
 import type { SliderFieldThumbExposes } from '@proto.ui/prototypes-base/slider';
 import { definePrototype, type TemplateChild, tw } from '@proto.ui/core';
 import { asSliderFieldThumb } from '@proto.ui/prototypes-base/slider';
 import { SHADCN_STYLE_IDS } from '../style-scope';
-import {
-  setupScalarSliderStyle,
-  SCALAR_THUMB_HIT,
-  type ShadcnSliderPartProps,
-} from './scalar-visual';
+import { SCALAR_THUMB_HIT, type ShadcnSliderPartProps } from './scalar-visual';
+import { setupScalarFieldThumbStyle, sliderFieldThumbPaint } from './field-thumb-visual';
 export default definePrototype<ShadcnSliderPartProps, SliderFieldThumbExposes>({
   name: 'shadcn-slider-field-thumb',
   modules: asSliderFieldThumb.modules,
   setup(def) {
     const inherited = asSliderFieldThumb();
-    const style = setupScalarSliderStyle(def);
+    const style = setupScalarFieldThumbStyle(def);
     def.feedback.style.use(
       tw(
         'absolute flex items-center justify-center -translate-x-1/2 -translate-y-1/2 outline-none select-none'
@@ -71,7 +67,7 @@ export default definePrototype<ShadcnSliderPartProps, SliderFieldThumbExposes>({
           tw('left-auto right-[calc(var(--pui-display-percentage)*1%)] translate-x-1/2')
         ),
     });
-    const paint = sliderThumbPaint(def, inherited.stateHandles!, style);
+    const paint = sliderFieldThumbPaint(def, inherited.stateHandles!, style);
     return (r) => [
       r.decoration(paint),
       inherited.render ? (inherited.render(r) as TemplateChild) : r.slot(),

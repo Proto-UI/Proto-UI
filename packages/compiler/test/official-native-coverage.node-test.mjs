@@ -318,8 +318,10 @@ const targets = {
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/slider/root`
         ),
-        ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/slider/track`),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/slider/track`
+        ),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/slider/thumb`
         ),
       ],
@@ -404,8 +406,10 @@ const targets = {
           `${library}/tooltip/group`,
           `${library}/tooltip/root`,
         ]),
-        ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/slider/track`),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/slider/track`
+        ),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/slider/thumb`
         ),
       ],
@@ -461,7 +465,7 @@ const targets = {
           `${library}/hover-card/trigger`,
           `${library}/tooltip/root`,
         ]),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/slider/thumb`
         ),
       ],
@@ -476,7 +480,9 @@ const targets = {
         `${library}/slider/indicator`,
         `${library}/slider/value`,
       ]),
-      ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/slider/track`),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/slider/track`
+      ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/label/root`
       ),
@@ -701,7 +707,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 705;
+const partCount = 708;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

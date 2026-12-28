@@ -76,18 +76,17 @@ for (const field of [false, true]) {
     expect(styleContains(body(f.thumb), 'ring-3')).toBe(true);
     setElementProps(f.root, { defaultValue: 25, disabled: true });
     await flush();
-    expect(
-      f.track.hasAttribute('data-disabled') && styleContains(f.track, 'data-[disabled]:opacity-50')
-    ).toBe(true);
+    expect(f.track.hasAttribute('data-disabled')).toBe(true);
+    expect(styleContains(f.track, 'opacity-50')).toBe(true);
+    expect(styleContains(f.track, 'data-[disabled]:opacity-50')).toBe(false);
     expect(styleContains(f.thumb, 'opacity-50')).toBe(false);
     expect(styleContains(body(f.thumb), 'ring-3')).toBe(false);
     expect(f.thumb.getAttribute('aria-disabled')).toBe('true');
     expect(f.root.getExposes().requestValue(70)).toBe(false);
     setElementProps(f.root, { defaultValue: 25, readOnly: true });
     await flush();
-    expect(
-      f.track.hasAttribute('data-disabled') && styleContains(f.track, 'data-[disabled]:opacity-50')
-    ).toBe(false);
+    expect(f.track.hasAttribute('data-disabled')).toBe(false);
+    expect(styleContains(f.track, 'opacity-50')).toBe(false);
     expect(f.thumb.getAttribute('aria-readonly')).toBe('true');
     expect(f.root.getExposes().requestValue(70)).toBe(false);
   });
@@ -103,20 +102,40 @@ for (const field of [false, true]) {
     expect(trackCss).toContain('width: 0.75rem;');
     expect(styleContains(body(f.track), 'w-1')).toBe(true);
     expect(styleContains(f.indicator, 'w-1')).toBe(true);
-    expect(
-      styleContains(
-        f.thumb,
-        'data-[orientation=vertical]:bottom-[calc(var(--pui-display-percentage)*1%)]'
-      )
-    ).toBe(true);
+    if (field) {
+      expect(
+        styleContains(
+          f.thumb,
+          'data-[orientation=vertical]:bottom-[calc(var(--pui-display-percentage)*1%)]'
+        )
+      ).toBe(true);
+    } else {
+      expect(styleContains(f.thumb, 'bottom-[calc(var(--pui-display-percentage)*1%)]')).toBe(true);
+      expect(
+        styleContains(
+          f.thumb,
+          'data-[orientation=vertical]:bottom-[calc(var(--pui-display-percentage)*1%)]'
+        )
+      ).toBe(false);
+    }
     setElementProps(f.root, { defaultValue: 25, orientation: 'horizontal', direction: 'rtl' });
     await flush();
     expect(styleContains(body(f.track), 'h-1')).toBe(true);
-    expect(
-      styleContains(
-        f.thumb,
-        'data-[direction=rtl]:data-[orientation=horizontal]:right-[calc(var(--pui-display-percentage)*1%)]'
-      )
-    ).toBe(true);
+    if (field) {
+      expect(
+        styleContains(
+          f.thumb,
+          'data-[direction=rtl]:data-[orientation=horizontal]:right-[calc(var(--pui-display-percentage)*1%)]'
+        )
+      ).toBe(true);
+    } else {
+      expect(styleContains(f.thumb, 'right-[calc(var(--pui-display-percentage)*1%)]')).toBe(true);
+      expect(
+        styleContains(
+          f.thumb,
+          'data-[direction=rtl]:data-[orientation=horizontal]:right-[calc(var(--pui-display-percentage)*1%)]'
+        )
+      ).toBe(false);
+    }
   });
 }
