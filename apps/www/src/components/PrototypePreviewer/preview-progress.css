@@ -19,7 +19,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 10px 8px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -31,17 +31,18 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 
 .pui-preview-progress__label {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 13px;
   line-height: 1.35;
   font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .pui-preview-progress__count {
