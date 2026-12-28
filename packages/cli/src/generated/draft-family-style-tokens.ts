@@ -1151,6 +1151,7 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'data-[orientation=vertical]:right-0.5',
     'data-[orientation=vertical]:rounded-[14px]',
     'data-[orientation=vertical]:top-0',
+    'data-[orientation=vertical]:top-[-18.5px]',
     'data-[orientation=vertical]:top-[calc(2px_+_(100%_-_4px)_*_var(--pui-offset)_/_100)]',
     'data-[orientation=vertical]:top-auto',
     'data-[orientation=vertical]:w-1.5',
