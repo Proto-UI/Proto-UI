@@ -1,10 +1,11 @@
-import { withShadcnRheaDemo } from '../../shadcn-demo-style';
+import { CARD_PROFILES, withShadcnRheaDemo } from '../../shadcn-demo-style';
 import type { DemoSpec } from '../../../../components/PrototypePreviewer/demo-types';
 
 const slideNumbers = [1, 2, 3, 4, 5];
 
 export default withShadcnRheaDemo({
   type: 'demo',
+  shadcnProfiles: CARD_PROFILES,
   root: {
     kind: 'box',
     className: 'w-full min-w-0 px-12',

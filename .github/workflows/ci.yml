@@ -1,8 +1,12 @@
 name: CI
 # A scheduled cycle is named after the cron it declares, so the run title is
 # the authoritative record of which slot a cycle belongs to even when GitHub
-# creates it late. Every other event keeps the plain workflow name.
-run-name: ${{ github.event_name == 'schedule' && format('regression-cycle:{0}', github.event.schedule) || github.workflow }}
+# creates it late. PR history records the actual merge SHA and event base.
+run-name: >-
+  ${{ github.event_name == 'schedule' && format('regression-cycle:{0}', github.event.schedule)
+      || github.event_name == 'pull_request' && (github.event.action != 'edited' || github.event.changes.base != null)
+      && format('CI PR #{0} {1} {2} {3}', github.event.number, github.sha, github.event.pull_request.base.sha, github.base_ref)
+      || github.workflow }}
 
 on:
   pull_request:
@@ -22,12 +26,13 @@ on:
     - cron: '0 16 * * *'
 
 concurrency:
-  # PR lanes supersede their own stale runs per pull-request merge ref.
+  # Code and retargets supersede stale work. Text edits queue behind it.
+  # A replaced pending run supplies no proof, so the latest edit does full work.
   # Scheduled and dispatched cycles share one serialized lane per ref: an
   # active evidence-producing run is never cancelled, and duplicate queued
   # cycles coalesce into the newest pending run for the same source line.
   group: ci-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || 'cycle' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && (github.event.action != 'edited' || github.event.changes.base != null) }}
 
 jobs:
   ci-config-audit:
@@ -51,8 +56,8 @@ jobs:
           node --test scripts/ci/test/cycle-job-inventory.test.mjs scripts/ci/test/cycle-report.test.mjs scripts/ci/test/check-pr-base-and-reverts.test.mjs scripts/ci/test/collect-cycle-history.test.mjs scripts/test/run-production-browser-shard.test.mjs
           node scripts/ci/check-ci-schedule.mjs
 
-      - name: Test Vercel deployment cleanup planner
-        run: node --test scripts/ci/test/vercel-deployment-cleanup.test.mjs
+      - name: Test Vercel deployment filtering and cleanup
+        run: node --test scripts/ci/test/vercel-deployment-cleanup.test.mjs scripts/build/ignore-vercel-build.test.mjs
 
   # Lightweight PR compile/lint checks run on pull_request so internal PRs can
   # merge linearly without waiting on multi-hour suites; heavy integration,
@@ -122,6 +127,12 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /VERSION
+            /scripts/release/*.mjs
+            /packages/**/package.json
 
       - uses: actions/setup-node@v4
         with:
@@ -162,7 +173,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # Keep all commits and trees for the three-dot diff. The planner reads
+          # manifests only, including new packages at either supported depth.
           fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/build/*.mjs
+            /packages/**/package.json
 
       - id: plan
         name: Plan affected public package graph
@@ -192,6 +209,10 @@ jobs:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -199,10 +220,18 @@ jobs:
           # a shallow checkout makes its verdict unreliable rather than wrong.
           fetch-depth: 0
 
+      - name: Check for a successful CI run on this exact proposal
+        id: prior
+        if: github.event.action == 'edited'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/prior-ci.mjs
+
       - uses: ./.github/actions/setup-pnpm
         with:
           activate-corepack: 'false'
           ignore-scripts: 'true'
+          install: ${{ steps.prior.outputs.passed != 'true' }}
 
       - name: Check the proposed merge for accidental reverts
         id: proposal
@@ -217,10 +246,12 @@ jobs:
         run: node scripts/ci/ledger-closing-guard.mjs --pr-event
 
       - name: Check internal docs debt baseline monotonicity
+        if: steps.prior.outputs.passed != 'true'
         env:
           PR_TARGET_REF: ${{ steps.proposal.outputs.target_sha }}
         run: node scripts/docs/check-internal-docs.mjs --check-baseline-monotonic "$PR_TARGET_REF"
       - name: Check package hygiene and change budgets with generated-growth report
+        if: steps.prior.outputs.passed != 'true'
         env:
           PR_TARGET_REF: ${{ steps.proposal.outputs.target_sha }}
         run: |
@@ -231,20 +262,24 @@ jobs:
           node -e 'const fs = require("node:fs"); const r = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/change-budgets.json", "utf8")); const c = r.categoryCounts; const lines = ["## Change budget summary", "", "| category | violations |", "| --- | --- |", "| source | " + c.source + " |", "| generated | " + c.generated + " |", "| pr-generated-growth | " + (c["pr-generated-growth"] || 0) + " |", "| test | " + c.test + " |", "| filename (blocking) | " + c.filename + " |", "| records-policy (blocking) | " + (c["records-policy"] || 0) + " |", "", "Generated growth lines: " + r.generatedGrowthLines]; fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");'
 
       - name: Check test orchestrator, package impact, and test classification gates
+        if: steps.prior.outputs.passed != 'true'
         run: |
           node --test --test-concurrency=4 scripts/test/run-test-chain.test.mjs scripts/test/run-test-chain-manifest.test.mjs scripts/build/test/public-packages-affected.test.mjs scripts/analysis/test/compiler-layer-graph.test.mjs scripts/analysis/test/style-source-spread-analysis.test.mjs apps/www/scripts/run-search-production-evidence.test.mjs scripts/test/test-classification.test.mjs
           corepack pnpm@10.32.1 -s check:test-classification
 
       - name: Check root README contract, executable examples, and bilingual consistency
+        if: steps.prior.outputs.passed != 'true'
         run: node --test scripts/docs/test/root-readme-contract.test.mjs
 
       - name: Check Lucide generated artifacts and fixed icon dependency boundaries
+        if: steps.prior.outputs.passed != 'true'
         run: |
           node --test scripts/ci/test/lucide-generation.test.mjs
           corepack pnpm@10.32.1 -s check:lucide-icons
           corepack pnpm@10.32.1 exec vitest run packages/prototypes/lucide/test/icon.test.ts apps/www/src/components/site-command-icons.dependencies.test.ts apps/www/src/components/site-command-icons.test.ts --maxWorkers=1 --minWorkers=1
 
       - name: Check generated and fixture metadata and fast freshness checks
+        if: steps.prior.outputs.passed != 'true'
         run: |
           node --test scripts/ci/test/artifact-metadata.test.mjs
           corepack pnpm@10.32.1 -s check:artifact-metadata
@@ -257,6 +292,7 @@ jobs:
 
       # Both take over a minute on one core each, so they run side by side.
       - name: Type check workspace TypeScript, and check the style presets and coverage matrices
+        if: steps.prior.outputs.passed != 'true'
         run: |
           corepack pnpm@10.32.1 --filter apps-www generate:proto-ui-style
           corepack pnpm@10.32.1 -s check:types:workspace & types=$!
@@ -267,6 +303,7 @@ jobs:
           exit "$status"
 
       - name: Check the emit architecture boundary
+        if: steps.prior.outputs.passed != 'true'
         run: |
           node --test scripts/ci/test/architecture-boundary.test.mjs
           corepack pnpm@10.32.1 -s check:architecture-boundary
@@ -274,13 +311,16 @@ jobs:
 
       # The producer imports built workspace exports even in source tests.
       - name: Prepare compiler dependencies and run the compiler review gates
+        if: steps.prior.outputs.passed != 'true'
         run: corepack pnpm@10.32.1 -s check:compiler-gates
 
       # Otherwise the first rustc call installs it, while another test already uses it.
       - name: Install the pinned Rust toolchain
+        if: steps.prior.outputs.passed != 'true'
         run: rustup toolchain install
 
       - name: Run focused PR compiler tests and audit compiler test classification
+        if: steps.prior.outputs.passed != 'true'
         run: |
           # The runner brings Chrome; Playwright downloads no browser in this job.
           PUI_CHROMIUM_EXECUTABLE=$(command -v google-chrome)

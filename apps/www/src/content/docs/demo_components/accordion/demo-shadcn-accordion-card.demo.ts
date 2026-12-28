@@ -1,8 +1,9 @@
 import type { DemoSpec } from '@/components/PrototypePreviewer/demo-types';
-import { withShadcnRheaDemo } from '../../shadcn-demo-style';
+import { CARD_PROFILES, withShadcnRheaDemo } from '../../shadcn-demo-style';
 
 const demo: DemoSpec = {
   type: 'demo',
+  shadcnProfiles: CARD_PROFILES,
   root: {
     kind: 'box',
     className: 'w-full max-w-md mx-auto min-w-0 p-2',

@@ -1,0 +1,92 @@
+import type { NativeTarget } from './native-targets';
+
+/** Each engine owns one document, GPU context and event loop. Removing the
+ * document also releases listeners and loaders from an unfinished startup. */
+export function mountNativeFrame(
+  host: HTMLElement,
+  target: NativeTarget,
+  label: string,
+  signal: AbortSignal
+) {
+  const doc = host.ownerDocument;
+  const win = doc.defaultView!;
+  const origin = win.location.origin;
+  const zh = doc.documentElement.lang.startsWith('zh');
+  const frame = doc.createElement('iframe');
+  frame.title = label + ' · Liquid Glass Toggle (WebAssembly)';
+  frame.dataset.nativePreview = target;
+  frame.style.colorScheme = 'inherit';
+  const status = doc.createElement('span');
+  status.setAttribute('role', 'status');
+  status.textContent = zh ? `正在启动 ${label} WebAssembly…` : `Starting ${label} WebAssembly…`;
+  const scene = doc.createElement('div');
+  scene.dataset.nativeScene = '';
+  scene.append(status, frame);
+  const ready = new Promise<void>((resolve, reject) => {
+    const timer = win.setTimeout(() => {
+      reject(new Error(zh ? `${label} 首帧超时` : `${label} did not render its first frame`));
+    }, 60000);
+    signal.addEventListener(
+      'abort',
+      () => {
+        win.clearTimeout(timer);
+        scene.remove();
+        reject(signal.reason);
+      },
+      { once: true }
+    );
+
+    win.addEventListener(
+      'message',
+      (event) => {
+        if (event.origin !== origin || event.source !== frame.contentWindow) return;
+        const data = event.data;
+        if (data?.type !== 'proto-ui:native-preview' || data.target !== target) return;
+        if (data.event === 'error') {
+          win.clearTimeout(timer);
+          const message = data.message || `${label} WebAssembly error`;
+          status.textContent = message;
+          status.hidden = false;
+          frame.hidden = true;
+          reject(new Error(message));
+          return;
+        }
+        if (data.event === 'ready') {
+          win.clearTimeout(timer);
+          status.hidden = true;
+          frame.dataset.ready = '';
+          settings();
+          resolve();
+        }
+        if (
+          (data.event === 'ready' || data.event === 'change') &&
+          typeof data.pressed === 'boolean'
+        ) {
+          frame.dataset.pressed = String(data.pressed);
+        }
+      },
+      { signal }
+    );
+    const opaque = win.matchMedia(
+      '(forced-colors: active), (prefers-contrast: more), (prefers-reduced-transparency: reduce)'
+    );
+    const settings = () => {
+      const level = doc.documentElement.dataset.glassLevel;
+      const glass = opaque.matches ? 'off' : level === 'off' || level === 'light' ? level : 'full';
+      const url = new URL(`/native-preview/${target}/index.html`, origin);
+      url.searchParams.set('glass', glass);
+      if (!frame.hasAttribute('src')) frame.src = url.href;
+      else frame.contentWindow?.postMessage({ type: 'proto-ui:native-settings', glass }, origin);
+    };
+    const observer = new win.MutationObserver(settings);
+    observer.observe(doc.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-glass-level'],
+    });
+    opaque.addEventListener('change', settings, { signal });
+    signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+    settings();
+    host.replaceChildren(scene);
+  });
+  return ready;
+}

@@ -4,9 +4,13 @@ import { FocusCenter, FOCUS_CENTER, type FocusCenterEntry } from '../src/center'
 import {
   FOCUS_INSTANCE_TOKEN_CAP,
   FOCUS_ROOT_TARGET_CAP,
+  FOCUS_SET_ENTRY_FOCUSABLE_CAP,
+  FOCUS_SET_FOCUSABLE_CAP,
   FOCUS_TARGET_READY_CAP,
+  type FocusSetEntryFocusable,
 } from '../src/caps';
 import { createFocusModule } from '../src/create';
+import { projectWebFocusable } from '../src/web/entry';
 
 function makeEntry(options: {
   instance: object;
@@ -301,6 +305,62 @@ describe('FocusCenter & FocusModule lifecycle edge cases', () => {
 
     return { caps, deps };
   }
+
+  it.each(['entry', 'fallback'])(
+    'keeps a self entry tab stop uninterrupted across commits with the %s projector',
+    (projector) => {
+      const { caps, deps } = createBareFocusHarness();
+      const first = document.createElement('div');
+      let root = first;
+      let ready!: () => void;
+      caps.attach([
+        [FOCUS_ROOT_TARGET_CAP, () => root],
+        [FOCUS_SET_FOCUSABLE_CAP, projectWebFocusable],
+        [
+          FOCUS_TARGET_READY_CAP,
+          (notify: () => void) => {
+            ready = notify;
+            return () => {};
+          },
+        ],
+      ]);
+      if (projector === 'entry') {
+        const project: FocusSetEntryFocusable = (target, config, enabled) =>
+          projectWebFocusable(target, enabled && config.fallback === 'self');
+        caps.attach([[FOCUS_SET_ENTRY_FOCUSABLE_CAP, project]]);
+      }
+      const mod = createFocusModule({
+        init: { prototypeName: 'focus-entry', declarations: [] },
+        caps,
+        deps,
+      });
+      const entry = mod.facade.getEntry();
+      entry.configure({ strategy: 'descendant-first', fallback: 'self' });
+      mod.hooks.onInstancePhase?.('alive');
+      mod.hooks.onMountPhase?.('mounted', 1);
+      const observer = new MutationObserver(() => {});
+      try {
+        expect(first.tabIndex).toBe(0);
+        // Removing and restoring tabindex in one commit can still drop browser focus.
+        observer.observe(first, { attributeFilter: ['tabindex'] });
+        mod.hooks.afterRenderCommit?.();
+        ready();
+        expect(observer.takeRecords()).toHaveLength(0);
+
+        root = document.createElement('div');
+        ready();
+        expect(first.hasAttribute('tabindex')).toBe(false);
+        expect(root.tabIndex).toBe(0);
+        entry.setDisabled(true);
+        expect(root.hasAttribute('tabindex')).toBe(false);
+        entry.setDisabled(false);
+        expect(root.tabIndex).toBe(0);
+      } finally {
+        observer.disconnect();
+        mod.hooks.onInstancePhase?.('disposing');
+      }
+    }
+  );
 
   it('removes FOCUS_CENTER entries and active scopes on disposing even after caps.resetAttached()', () => {
     const { caps, deps } = createBareFocusHarness();

@@ -697,10 +697,10 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-shadcn-meter-quota-card': quotaCardWc('shadcn', 'rhea'),
     'demo-shadcn-meter-profiles': formatCode(`
 <div id="shadcn-meter-profiles" class="mx-auto grid w-full max-w-md gap-5">
-  <proto-ui-shadcn-style-scope data-profile="rhea" class="contents">
+  <proto-ui-shadcn-style-scope data-profile="selected" class="contents">
     <proto-ui-shadcn-meter-root>
       <div class="flex items-center justify-between gap-2">
-        <proto-ui-shadcn-meter-label>Rhea (default docs)</proto-ui-shadcn-meter-label>
+        <proto-ui-shadcn-meter-label>Selected preset</proto-ui-shadcn-meter-label>
         <proto-ui-shadcn-meter-value></proto-ui-shadcn-meter-value>
       </div>
       <proto-ui-shadcn-meter-track><proto-ui-shadcn-meter-indicator></proto-ui-shadcn-meter-indicator></proto-ui-shadcn-meter-track>
@@ -736,9 +736,10 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
 </div>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
-  for (const profile of ['rhea', 'luma', 'lyra', 'sera']) {
+  const styleProfile = 'rhea';
+  for (const profile of ['selected', 'luma', 'lyra', 'sera']) {
     const scope = document.querySelector(\`#shadcn-meter-profiles [data-profile="\${profile}"]\`);
-    setElementProps(scope, { styleProfile: profile });
+    setElementProps(scope, { styleProfile: profile === 'selected' ? styleProfile : profile });
     setElementProps(scope.querySelector('proto-ui-shadcn-meter-root'), {
       value: 64, min: 0, max: 100, low: 70, high: 90, optimum: 20, valueText: '64%',
     });
@@ -812,13 +813,14 @@ const MeterTrack = AdaptToReact(meterTrack);
 const MeterIndicator = AdaptToReact(meterIndicator);
 const MeterValue = AdaptToReact(meterValue);
 
-const PROFILES = ['rhea', 'luma', 'lyra', 'sera'] as const;
+const styleProfile = 'rhea';
+const PROFILES = [styleProfile, 'luma', 'lyra', 'sera'] as const;
 
 export function MeterProfilesDemo() {
   return (
     <div className="mx-auto grid w-full max-w-md gap-5">
-      {PROFILES.map((profile) => (
-        <StyleScope key={profile} styleProfile={profile} className="contents">
+      {PROFILES.map((profile, index) => (
+        <StyleScope key={index} styleProfile={profile} className="contents">
           <MeterRoot value={64} min={0} max={100} low={70} high={90} optimum={20} valueText="64%">
             <div className="flex items-center justify-between gap-2">
               <MeterLabel>{profile}</MeterLabel>
@@ -910,12 +912,13 @@ const MeterLabel = AdaptToVue(meterLabel);
 const MeterTrack = AdaptToVue(meterTrack);
 const MeterIndicator = AdaptToVue(meterIndicator);
 const MeterValue = AdaptToVue(meterValue);
-const profiles = ['rhea', 'luma', 'lyra', 'sera'] as const;
+const styleProfile = 'rhea';
+const profiles = [styleProfile, 'luma', 'lyra', 'sera'] as const;
 </script>
 
 <template>
   <div class="mx-auto grid w-full max-w-md gap-5">
-    <StyleScope v-for="profile in profiles" :key="profile" :style-profile="profile" class="contents">
+    <StyleScope v-for="(profile, index) in profiles" :key="index" :style-profile="profile" class="contents">
       <MeterRoot :value="64" :min="0" :max="100" :low="70" :high="90" :optimum="20" value-text="64%">
         <div class="flex items-center justify-between gap-2">
           <MeterLabel>{{ profile }}</MeterLabel>
@@ -1001,7 +1004,7 @@ const storage = computed(() => (optimized.value ? 240 : 468));
     'demo-shadcn-meter-profiles': formatCode(`
 <template>
   <div class="mx-auto grid w-full max-w-md gap-5">
-    <StyleScope v-for="profile in profiles" :key="profile" :style-profile="profile" class="contents">
+    <StyleScope v-for="(profile, index) in profiles" :key="index" :style-profile="profile" class="contents">
       <MeterRoot :value="64" :min="0" :max="100" :low="70" :high="90" :optimum="20" value-text="64%">
         <div class="flex items-center justify-between gap-2">
           <MeterLabel>{{ profile }}</MeterLabel>
@@ -1028,7 +1031,8 @@ export default {
     MeterValue: AdaptToVue2(meterValue),
   },
   data() {
-    return { profiles: ['rhea', 'luma', 'lyra', 'sera'] };
+    const styleProfile = 'rhea';
+    return { profiles: [styleProfile, 'luma', 'lyra', 'sera'] };
   },
 };
 </script>
