@@ -124,7 +124,17 @@ export function partsInterface(
               f.createFunctionTypeNode(
                 undefined,
                 action.params.map((type, index) => param(`a${index}`, typeOf(type))),
-                f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
+                action.result
+                  ? f.createTypeReferenceNode(
+                      imports.add(
+                        '@proto.ui/compiler/support/actions',
+                        'ActionDispatch',
+                        'ActionDispatch',
+                        true
+                      ),
+                      [typeOf(action.result)]
+                    )
+                  : f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
               )
             )
           ),
@@ -201,7 +211,8 @@ export function emitSharedModule(
 export function emitPartAliases(
   ir: ComponentIR,
   data: DataContext,
-  anatomyFamilies: ReadonlyMap<string, ModuleAnatomyFamily>
+  anatomyFamilies: ReadonlyMap<string, ModuleAnatomyFamily>,
+  imports: ImportBag
 ): ts.Statement[] {
   const partAliases: ts.Statement[] = [];
   ir.types.forEach((dt, index) => {
@@ -209,17 +220,16 @@ export function emitPartAliases(
     const usage = data.dataUsage.get(`data:${index}`)!;
     if (!usage.used) return;
     const family = anatomyFamilies.get(dt.family)!;
-    const lease = f.createFunctionTypeNode(
-      undefined,
-      [],
-      f.createIndexedAccessTypeNode(f.createTypeReferenceNode(family.table), textType(dt.role))
+    const lease = f.createTypeReferenceNode(
+      imports.add('@proto.ui/compiler/support/anatomy', 'Lease', 'Lease', true),
+      [f.createIndexedAccessTypeNode(f.createTypeReferenceNode(family.table), textType(dt.role))]
     );
     partAliases.push(
       f.createTypeAliasDeclaration(
         undefined,
         usage.alias,
         undefined,
-        dt.kind === 'part' ? lease : readonlyArray(f.createParenthesizedType(lease))
+        dt.kind === 'part' ? lease : readonlyArray(lease)
       )
     );
   });

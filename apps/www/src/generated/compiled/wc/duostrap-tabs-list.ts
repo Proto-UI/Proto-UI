@@ -361,7 +361,7 @@ class DuostrapTabsList extends HTMLElement {
             });
         }
         this.#provide0 = () => {
-            const $inputs = $owner.read();
+            const $inputs = $accepted();
             return Object.freeze({ variant: $inputs.variant });
         };
         this.#sync = () => {

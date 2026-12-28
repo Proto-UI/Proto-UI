@@ -494,6 +494,12 @@ describe('Base Combobox multi-value and chips (P-BASE-COMBOBOX-MULTI-VALUE)', ()
     expect(root.getExposes().getValues()).toEqual(['apple', 'banana']);
     expect(banana.getExposes().selected.get()).toBe(true);
 
+    // A replacement with the same length must discard the old membership.
+    setElementProps(root, { multiple: true, values: ['apple', 'pear'], defaultOpen: true });
+    await flush();
+    expect(apple.getExposes().selected.get()).toBe(true);
+    expect(banana.getExposes().selected.get()).toBe(false);
+
     // Single-value Combobox omits aria-multiselectable and closes on select
     const single = part('root', { defaultOpen: true });
     const sInput = part('input', { a11yLabel: 'Single' });

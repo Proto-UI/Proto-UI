@@ -320,7 +320,10 @@ export function checkCapCallStmt(
     if (stmt.op === 'configure') checkRovingOptions(state, stmt.args[0]!, args[0]!, stmt.source);
     return;
   }
-  if (stmt.cap !== 'anatomy' || (stmt.op !== 'call' && stmt.op !== 'focusSelf'))
+  if (
+    stmt.cap !== 'anatomy' ||
+    (stmt.op !== 'call' && stmt.op !== 'request' && stmt.op !== 'focusSelf')
+  )
     state.fail('ir-shape', stmt.source, `Unknown capability call ${stmt.cap}.${stmt.op}.`);
   const receiver = dataTypeOf(state, args[0]);
   const role = receiver?.kind === 'part' ? roleOf(state, receiver) : undefined;
@@ -334,6 +337,35 @@ export function checkCapCallStmt(
     const action =
       role.actions.find((item) => item.name === name) ??
       state.fail('unknown-binding', stmt.source, `Unknown anatomy action ${name}.`);
+    if ((action.result !== undefined) !== (stmt.op === 'request'))
+      state.fail('type-mismatch', stmt.source, 'Anatomy member requires its declared call mode.');
+    if (stmt.op === 'request') {
+      if (state.behavior.phase !== 'action')
+        state.fail('illegal-effect', stmt.source, 'Part requests require an action.');
+      const fn = state.context.functions.get(stmt.fn);
+      const dt = dataTypeOf(state, fn?.params[0]?.type);
+      if (
+        !fn ||
+        fn.phase !== 'action' ||
+        fn.binding.type !== 'unit' ||
+        fn.params.length !== 1 ||
+        dt?.kind !== 'tagged' ||
+        dt.discriminant !== 'kind' ||
+        dt.cases.length !== 3 ||
+        !['ok', 'invalid', 'cancelled'].every((tag) => {
+          const payload = dataTypeOf(state, dt.cases.find((c) => c.tag === tag)?.payload);
+          return (
+            payload?.kind === 'record' &&
+            (tag === 'ok'
+              ? payload.fields.length === 1 &&
+                payload.fields[0]!.name === 'value' &&
+                payload.fields[0]!.type === action.result
+              : payload.fields.length === 0)
+          );
+        })
+      )
+        state.fail('type-mismatch', stmt.source, 'Invalid anatomy request continuation.');
+    }
     checkArity(state, args.length - 2, action.params.length, stmt.source, `anatomy.${name}`);
     for (let index = 0; index < action.params.length; index++)
       requireAssignable(

@@ -89,6 +89,22 @@ export function createReactModuleBinding(env: ReactHostEnv): Pick<LocalHost, 'mo
         );
       }
       setup.push(...body);
+      if (rootSlot && bind) {
+        const view = bind.cleanup ? member(id(bind.name), 'view') : id(bind.name);
+        setup.push(
+          f.createExpressionStatement(
+            call(react('useLayoutEffect'), [
+              arrow(
+                block([
+                  f.createExpressionStatement(call(view, [f.createTrue()])),
+                  f.createReturnStatement(arrow(call(view, [f.createNull()]))),
+                ])
+              ),
+              f.createArrayLiteralExpression([id(bind.name)]),
+            ])
+          )
+        );
+      }
       if (end) {
         setup.push(
           stable(end, arrow(block(retire))),

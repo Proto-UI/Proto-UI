@@ -261,7 +261,12 @@ export interface AnatomyRelationIR extends WithSource {
 export interface AnatomyRole extends WithSource {
   name: string;
   states: readonly DataField[];
-  actions: readonly { name: string; params: readonly ValueType[]; source: SourceSpan }[];
+  actions: readonly {
+    name: string;
+    params: readonly ValueType[];
+    result?: ValueType;
+    source: SourceSpan;
+  }[];
   focusSelf: boolean;
   cardinality?: AnatomyCardinalityIR;
 }
@@ -648,7 +653,7 @@ export function walkReachable(
       visit(stmt, callPath);
       if (
         stmt.kind === 'call' &&
-        stmt.effect !== 'cap' &&
+        (stmt.effect !== 'cap' || (stmt.cap === 'anatomy' && stmt.op === 'request')) &&
         fns.has(stmt.fn) &&
         !paths.has(stmt.fn)
       ) {

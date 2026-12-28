@@ -23,7 +23,13 @@ import {
 } from '../typescript-flow.ts';
 import { lowerBodyStatements } from './expressions.ts';
 import { announceProviderChanges, observeChanges } from './state-and-observers.ts';
-import { exprStmt, functionArrow, type Environment, type LowerBodyContext } from './types.ts';
+import {
+  arrow,
+  exprStmt,
+  functionArrow,
+  type Environment,
+  type LowerBodyContext,
+} from './types.ts';
 import { emitProjections } from './projections.ts';
 import {
   emitActions,
@@ -132,6 +138,17 @@ export function emitOwnedTasks(
       const claim = ctx.claims[0];
       if (!claim) reject('ir-shape', ir.source, 'Missing anatomy owner view.');
       return member(id(claim.partName), 'viewGeneration');
+    },
+    request(sourceView, lease, name, args, callback) {
+      const scope = names.scope();
+      const target = scope.take('$target');
+      const result = scope.take('$result');
+      return call(ctx.anatomySupport('requestPart'), [
+        arrow(f.createStrictEquality(sourceView, delivery.partView())),
+        lease,
+        functionArrow([param(target)], call(member(id(target), name), args)),
+        functionArrow([param(result)], call(id(fnNames.get(callback)!), [id(result), sourceView])),
+      ]);
     },
     ...(readsListener && { input: param(current) }),
     signal: (target, value) => signals.get(target)!(value),

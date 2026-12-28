@@ -2,8 +2,8 @@
 import { getSemanticGroupKeyV0, mergeTwTokensV0 } from '@proto.ui/core';
 import {
   bitsToNumber,
-  childExprs,
   rootBehaviorIds,
+  stmtExprs,
   trivialPureValue,
   walkExpr,
   walkStmts,
@@ -729,25 +729,37 @@ export function collectInlinedPureBehaviors(
   const refCounts = new Map<string, number>();
   const bump = (id: string, delta = 1) => refCounts.set(id, (refCounts.get(id) ?? 0) + delta);
 
+  const forwards = new Map<string, string>();
   for (const id of rootBehaviorIds(body)) bump(id);
-  // Observer watched expressions are evaluated twice (before and after).
-  for (const obs of body.observers ?? []) for (const id of obs.watched) bump(id);
 
   for (const fn of body.behaviors) {
     if (!reachedBehaviors.has(fn.binding.id)) continue;
+    const value = pureReturnExpr(fn);
+    if (fn.phase === 'pure' && value?.kind === 'derived') forwards.set(fn.binding.id, value.id);
     walkStmts(fn.body, (stmt) => {
       if (stmt.kind === 'call' && (!stmt.effect || stmt.effect === 'invoke')) bump(stmt.fn);
-      const visitExpr = (expr: Expr) => {
-        if (expr.kind === 'derived') bump(expr.id);
-        else if (expr.kind === 'call') bump(expr.fn);
-        for (const child of childExprs(expr)) visitExpr(child);
-      };
-      if (stmt.kind === 'if') visitExpr(stmt.test);
-      else if (stmt.kind === 'prepare') stmt.values.forEach(visitExpr);
-      else if (stmt.kind === 'await' || stmt.kind === 'call') stmt.args.forEach(visitExpr);
-      else if ('value' in stmt && stmt.value) visitExpr(stmt.value);
+      for (const value of stmtExprs(stmt))
+        walkExpr(value, (expr) => {
+          if (expr.kind === 'derived') bump(expr.id);
+          else if (expr.kind === 'call') bump(expr.fn);
+        });
     });
   }
+
+  // An inlined forwarder passes all its uses to the target. Propagate only
+  // the single-to-shared transition, even along chains in reverse source order.
+  for (const [id, target] of forwards) {
+    if ((refCounts.get(id) ?? 0) < 2) continue;
+    let next: string | undefined = target;
+    while (next !== undefined && refCounts.get(next) === 1) {
+      bump(next);
+      next = forwards.get(next);
+    }
+  }
+
+  // An observer's second evaluation is a separate snapshot, not another
+  // path within the expression. Count it only for the watched entry itself.
+  for (const obs of body.observers ?? []) for (const id of obs.watched) bump(id);
 
   const projectedFns = new Set(body.projections.map((p) => p.fn));
 
@@ -761,7 +773,6 @@ export function collectInlinedPureBehaviors(
     }
     const expr = pureReturnExpr(fn);
     if (!expr || fn.phase !== 'pure') continue;
-    // Direct forwarding wrappers (e.g., `return someDerived()`) never duplicate work.
     if (expr.kind === 'derived') {
       inlined.add(id);
       continue;

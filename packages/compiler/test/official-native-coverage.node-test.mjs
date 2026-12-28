@@ -271,6 +271,7 @@ const targets = {
     compiles: gpui,
     rejects: {
       'host-lowering': [
+        'shadcn/select/surface',
         ...alertDialogCommands,
         ...checkboxGroupParts,
         ...searchButtons,
@@ -292,12 +293,17 @@ const targets = {
           `${library}/accordion/trigger`,
         ]),
         ...['content', 'item', 'trigger'].map((part) => `liquid-glass/accordion/${part}`),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/toast/close`
-        ),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+          `${library}/toast/action`,
+          `${library}/toast/close`,
+        ]),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+          `${library}/calendar/previous`,
+          `${library}/calendar/next`,
           `${library}/carousel/previous`,
           `${library}/carousel/next`,
+          `${library}/data-table/previous`,
+          `${library}/data-table/next`,
           `${library}/message-scroller/jump`,
         ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -353,6 +359,7 @@ const targets = {
     ],
     rejects: {
       'host-lowering': [
+        'shadcn/select/surface',
         ...alertDialogCommands,
         ...checkboxGroupParts,
         ...searchButtons,
@@ -371,12 +378,17 @@ const targets = {
           `${library}/accordion/trigger`,
         ]),
         ...['content', 'item', 'trigger'].map((part) => `liquid-glass/accordion/${part}`),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/toast/close`
-        ),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+          `${library}/toast/action`,
+          `${library}/toast/close`,
+        ]),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+          `${library}/calendar/previous`,
+          `${library}/calendar/next`,
           `${library}/carousel/previous`,
           `${library}/carousel/next`,
+          `${library}/data-table/previous`,
+          `${library}/data-table/next`,
           `${library}/message-scroller/jump`,
         ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -425,10 +437,14 @@ const targets = {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     rejects: {
       'host-lowering': [
+        'shadcn/select/surface',
         ...checkboxGroupParts,
         ...searchButtons,
         ...searchChips,
         ...virtualListContents,
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/toast/action`
+        ),
         ...tooltipTriggers,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
           `${library}/hover-card/content`,
@@ -506,8 +522,9 @@ const targets = {
       'base/switch/thumb',
       'base/native-file-input/root',
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
-      'base/popover/root',
-      'duostrap/popover/root',
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/popover/root`
+      ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/checkbox/indicator`,
         `${library}/image/root`,
@@ -588,8 +605,12 @@ const targets = {
         'toggle/toggle',
       ].map((part) => `liquid-glass/${part}`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/calendar/previous`,
+        `${library}/calendar/next`,
         `${library}/carousel/previous`,
         `${library}/carousel/next`,
+        `${library}/data-table/previous`,
+        `${library}/data-table/next`,
         `${library}/message-scroller/jump`,
       ]),
     ],
@@ -664,105 +685,13 @@ const targets = {
   },
 };
 const webTargets = {
-  react: {
-    emit: emitReact,
-    rejects: {
-      'host-lowering': [
-        'base/date-picker/content',
-        'base/hover-card/content',
-        'base/popover/content',
-        'base/popover/root',
-        'base/selectable-row/root',
-        'base/tooltip/content',
-        'brutalist/date-picker/content',
-        'brutalist/hover-card/content',
-        'brutalist/popover/content',
-        'brutalist/popover/root',
-        'brutalist/tooltip/content',
-        'duostrap/date-picker/content',
-        'duostrap/hover-card/content',
-        'duostrap/popover/content',
-        'duostrap/popover/root',
-        'duostrap/tooltip/content',
-        'liquid-glass/date-picker/content',
-        'liquid-glass/hover-card/content',
-        'liquid-glass/popover/content',
-        'liquid-glass/popover/root',
-        'liquid-glass/tooltip/content',
-        'shadcn/date-picker/content',
-        'shadcn/hover-card/content',
-        'shadcn/popover/content',
-        'shadcn/popover/root',
-        'shadcn/tooltip/content',
-      ],
-    },
-  },
-  vue3: {
-    emit: emitVue3,
-    rejects: {
-      'host-lowering': [
-        'base/date-picker/content',
-        'base/hover-card/content',
-        'base/popover/content',
-        'base/selectable-row/root',
-        'base/tooltip/content',
-        'brutalist/date-picker/content',
-        'brutalist/hover-card/content',
-        'brutalist/popover/content',
-        'brutalist/popover/root',
-        'brutalist/tooltip/content',
-        'duostrap/date-picker/content',
-        'duostrap/hover-card/content',
-        'duostrap/popover/content',
-        'duostrap/tooltip/content',
-        'liquid-glass/date-picker/content',
-        'liquid-glass/hover-card/content',
-        'liquid-glass/popover/content',
-        'liquid-glass/popover/root',
-        'liquid-glass/tooltip/content',
-        'shadcn/date-picker/content',
-        'shadcn/hover-card/content',
-        'shadcn/popover/content',
-        'shadcn/popover/root',
-        'shadcn/tooltip/content',
-      ],
-    },
-  },
-  vue2: {
-    emit: emitVue2,
-    rejects: {
-      'host-lowering': [
-        'base/date-picker/content',
-        'base/hover-card/content',
-        'base/popover/content',
-        'base/selectable-row/root',
-        'base/tooltip/content',
-        'brutalist/date-picker/content',
-        'brutalist/hover-card/content',
-        'brutalist/popover/content',
-        'brutalist/popover/root',
-        'brutalist/tooltip/content',
-        'duostrap/date-picker/content',
-        'duostrap/hover-card/content',
-        'duostrap/popover/content',
-        'duostrap/tooltip/content',
-        'liquid-glass/date-picker/content',
-        'liquid-glass/hover-card/content',
-        'liquid-glass/popover/content',
-        'liquid-glass/popover/root',
-        'liquid-glass/tooltip/content',
-        'shadcn/date-picker/content',
-        'shadcn/hover-card/content',
-        'shadcn/popover/content',
-        'shadcn/popover/root',
-        'shadcn/tooltip/content',
-      ],
-    },
-  },
+  react: { emit: emitReact, rejects: {} },
+  vue3: { emit: emitVue3, rejects: {} },
+  vue2: { emit: emitVue2, rejects: {} },
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 664;
+const partCount = 690;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

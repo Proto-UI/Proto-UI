@@ -86,6 +86,7 @@ export interface BehaviorFacts {
   cancels: ReadonlySet<string>;
   awaits: ReadonlySet<string>;
   capOps: ReadonlySet<string>;
+  replies: ReadonlySet<string>;
   /** Live capability-operation expressions of this behavior alone, in source order. */
   capOpSites: readonly Extract<Expr, { kind: 'capOp' }>[];
   hasEffects: boolean;
@@ -672,7 +673,12 @@ function planPartActions(
       facts?.starts.forEach((task) => run.add(task));
     }
     const ops = [...run].flatMap((next) => [...(behaviors.get(next)?.capOps ?? [])]);
-    if (ops.includes('anatomy.call') || ops.includes('anatomy.focusSelf')) actions.set(id, 'calls');
+    if (
+      ops.includes('anatomy.call') ||
+      ops.includes('anatomy.request') ||
+      ops.includes('anatomy.focusSelf')
+    )
+      actions.set(id, 'calls');
     else if (ops.some((op) => /^(anatomy|focusRoving)\./.test(op))) actions.set(id, 'reads');
   }
   return actions;
@@ -761,11 +767,7 @@ function selectBody(
     );
 
   const styleRulePlan = analyzeBodyStyleRules(body, byId, expressionTypes);
-  const inlinedPureBehaviors = collectInlinedPureBehaviors(
-    body,
-    reachedBehaviors,
-    styleRulePlan
-  );
+  const inlinedPureBehaviors = collectInlinedPureBehaviors(body, reachedBehaviors, styleRulePlan);
 
   return {
     realizations,

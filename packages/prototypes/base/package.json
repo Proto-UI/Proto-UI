@@ -552,6 +552,30 @@
       "import": "./dist/drawer/close.proto.js",
       "default": "./dist/drawer/close.proto.js"
     },
+    "./data-table/previous/proto": {
+      "proto": "./src/data-table/previous.proto.ts",
+      "types": "./dist/data-table/previous.proto.d.ts",
+      "import": "./dist/data-table/previous.proto.js",
+      "default": "./dist/data-table/previous.proto.js"
+    },
+    "./data-table/next/proto": {
+      "proto": "./src/data-table/next.proto.ts",
+      "types": "./dist/data-table/next.proto.d.ts",
+      "import": "./dist/data-table/next.proto.js",
+      "default": "./dist/data-table/next.proto.js"
+    },
+    "./calendar/previous/proto": {
+      "proto": "./src/calendar/previous.proto.ts",
+      "types": "./dist/calendar/previous.proto.d.ts",
+      "import": "./dist/calendar/previous.proto.js",
+      "default": "./dist/calendar/previous.proto.js"
+    },
+    "./calendar/next/proto": {
+      "proto": "./src/calendar/next.proto.ts",
+      "types": "./dist/calendar/next.proto.d.ts",
+      "import": "./dist/calendar/next.proto.js",
+      "default": "./dist/calendar/next.proto.js"
+    },
     "./popover": {
       "proto": "./src/popover/index.ts",
       "types": "./dist/popover/index.d.ts",
@@ -906,6 +930,12 @@
       "import": "./dist/radio-group/indicator.proto.js",
       "default": "./dist/radio-group/indicator.proto.js"
     },
+    "./toast/action/proto": {
+      "proto": "./src/toast/action.proto.ts",
+      "types": "./dist/toast/action.proto.d.ts",
+      "import": "./dist/toast/action.proto.js",
+      "default": "./dist/toast/action.proto.js"
+    },
     "./toast/close/proto": {
       "proto": "./src/toast/close.proto.ts",
       "types": "./dist/toast/close.proto.d.ts",
@@ -1201,7 +1231,10 @@
     "src/calendar/day-setup.ts",
     "src/calendar/index.ts",
     "src/calendar/model.ts",
+    "src/calendar/navigation-setup.ts",
+    "src/calendar/next.proto.ts",
     "src/calendar/parts-setup.ts",
+    "src/calendar/previous.proto.ts",
     "src/calendar/root-setup.ts",
     "src/calendar/selection.ts",
     "src/calendar/shared.ts",
@@ -1256,10 +1289,14 @@
     "src/context-menu/shared.ts",
     "src/context-menu/trigger.proto.ts",
     "src/context-menu/types.ts",
+    "src/data-table/authoring.ts",
     "src/data-table/data-table.proto.ts",
     "src/data-table/header-row.proto.ts",
     "src/data-table/index.ts",
     "src/data-table/model.ts",
+    "src/data-table/next.proto.ts",
+    "src/data-table/page-control-setup.ts",
+    "src/data-table/previous.proto.ts",
     "src/data-table/types.ts",
     "src/date-picker/content.proto.ts",
     "src/date-picker/date-picker.proto.ts",
@@ -1455,6 +1492,7 @@
     "src/search-primitives/family.ts",
     "src/search-primitives/identities.ts",
     "src/search-primitives/item-setup.ts",
+    "src/search-primitives/membership.ts",
     "src/search-primitives/parts-setup.ts",
     "src/search-primitives/root-setup.ts",
     "src/search-primitives/text-target-setup.ts",

@@ -104,12 +104,32 @@ export function lowerCap<K extends IR.CapabilityKind>(
       callback = handle.id;
     } else if (Object.hasOwn(spec.inputs, name)) {
       const k = spec.inputs[name]!;
+      const handle = host.asHandle(v);
+      // A string reader is always present. Keep one representation for all targets.
+      if (k === 'optional-text' && reads(handle) && handle.type === 'text') {
+        const source = host.spanOf(at);
+        const type = host.internPresence('text', source);
+        const hint = `${kind}_${name}`;
+        const id = comp.nextId(hint);
+        const payload = { kind: handle.kind, id: handle.id };
+        comp.behaviors.push({
+          binding: { id, name: hint, type, source },
+          phase: 'pure',
+          params: [],
+          dependencies: [handle.id],
+          body: [
+            { kind: 'return', value: { kind: 'tagged', type, tag: 'present', payload }, source },
+          ],
+        });
+        inputs.push({ name, fn: id, source: host.spanOf(entry) });
+        continue;
+      }
       inputs.push({
         name,
         fn: host.readOf(
           comp,
           `${kind}_${name}`,
-          host.asHandle(v),
+          handle,
           k === 'text-list'
             ? host.internTextList(host.spanOf(callNode))
             : k === 'optional-text' || k === 'bool-or-text'
@@ -407,10 +427,25 @@ function traitAccessible(ctx: TraitHelpers, cap: IR.CapabilityUse<'accessible'>)
       const hidden = input(pick(spec, 'hidden'), 'bool', at, 'accessible.tree.hidden');
       add('treeHidden', 'acc_tree_hidden', hidden, 'bool', at, s);
     }),
-    action: m('action', 2, (s, key, x) => {
+    action: host.authFn('action', (s, ...args) => {
+      if (args.length !== 2 && args.length !== 3)
+        badTrait(s, 'accessible.action requires 2 or 3 arguments.');
+      const [key, x, route] = args;
       if (key !== 'activate')
         badTrait(s.arguments[0] ?? s, 'accessible.action requires the activate key.');
-      cap.callback = action(x, s.arguments[1] ?? s);
+      const fn = action(x, s.arguments[1] ?? s);
+      if (route !== undefined) {
+        const at = s.arguments[2] ?? s;
+        host.setupOptions(route, ['event'], at, 'accessible.action', false);
+        if (
+          pick(route, 'event') !== 'press.commit' ||
+          !comp.connections.some(
+            (c) => c.event === 'press.commit' && c.scope !== 'global' && c.fn === fn
+          )
+        )
+          badTrait(at, 'accessible.action requires a matching local press.commit binding.');
+      }
+      cap.callback = fn;
     }),
   });
 }

@@ -9,7 +9,7 @@ import { ContextSlot, bindViewEpoch, createElementContext, upgradeProperties } f
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
-import { omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackBool, readFallbackEnum, readFallbackNumber, readFallbackText, readNumber, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
+import { omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackBool, readFallbackEnum, readFallbackFinite, readFallbackText, readNumber, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 type ShadcnInputRootInputMode = ("" | "none" | "text" | "tel" | "url" | "email" | "numeric" | "decimal" | "search");
 type ShadcnInputRootEnterKeyHint = ("" | "enter" | "done" | "go" | "next" | "previous" | "search" | "send");
@@ -518,8 +518,8 @@ class ShadcnInputRoot extends HTMLElement {
             required: readFallbackBool(this.#has_required, this.#in_required, prevProp($prev, "required"), false),
             name: readFallbackText(this.#has_name, this.#in_name, prevProp($prev, "name"), ""),
             autoComplete: readFallbackText(this.#has_autoComplete, this.#in_autoComplete, prevProp($prev, "autoComplete"), ""),
-            minLength: readFallbackNumber(this.#has_minLength, this.#in_minLength, prevProp($prev, "minLength"), -1),
-            maxLength: readFallbackNumber(this.#has_maxLength, this.#in_maxLength, prevProp($prev, "maxLength"), -1),
+            minLength: readFallbackFinite(this.#has_minLength, this.#in_minLength, prevProp($prev, "minLength"), -1),
+            maxLength: readFallbackFinite(this.#has_maxLength, this.#in_maxLength, prevProp($prev, "maxLength"), -1),
             inputMode: readFallbackEnum(this.#has_inputMode, this.#in_inputMode, prevProp($prev, "inputMode"), "", ["", "none", "text", "tel", "url", "email", "numeric", "decimal", "search"]),
             enterKeyHint: readFallbackEnum(this.#has_enterKeyHint, this.#in_enterKeyHint, prevProp($prev, "enterKeyHint"), "", ["", "enter", "done", "go", "next", "previous", "search", "send"]),
             ariaLabel: readFallbackText(this.#has_ariaLabel, this.#in_ariaLabel, prevProp($prev, "ariaLabel"), ""),

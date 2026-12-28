@@ -14,6 +14,7 @@ import {
   type Definition,
   type DismissReason,
   type PointerFacts,
+  type PartRequestResult,
 } from '@proto.ui/core/authoring';
 import { createRendererPrimitives } from '../src/spec/template';
 import { enterActiveAsHookContext, exitActiveAsHookContext } from '../src/internal';
@@ -313,7 +314,17 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
         return null;
       },
     });
-    const parts = [makePart('alpha', false), makePart('beta', true)];
+    let idReads = 0;
+    const parts = [
+      makePart('alpha', false),
+      {
+        ...makePart('beta', true),
+        get id() {
+          idReads++;
+          return 'beta-id';
+        },
+      },
+    ];
     const harness = createTestHarness({
       anatomyParts: { item: parts },
       anatomySelfIndex: 1,
@@ -334,6 +345,12 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
           const active = ordered.where('selected', true);
           const inState = ordered.whereIn('label', ['alpha', 'gamma']);
           const none = ordered.whereIn('label', []);
+          const matching = active.whereIn('label', ['beta']);
+          expect(matching.values('label')).toEqual(['beta']);
+          expect(idReads).toBe(0);
+          expect(matching.at(0).id()).toBe('beta-id');
+          expect(matching.at(0)).toBe(matching.at(0));
+          expect(ordered.indexOfId('beta-id')).toBe(1);
           trace.push([
             'order',
             ordered.length,
@@ -457,6 +474,56 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
       mounted.dispose();
     }
   );
+
+  it('uses the first exposed event when activation omits the explicit press route', () => {
+    const routes: unknown[] = [];
+    const harness = createTestHarness({
+      facades: { a11y: { action: (_key: string, route: unknown) => routes.push(route) } },
+    });
+    const mounted = harness.mount(
+      definePrototype({
+        name: 'implicit-route',
+        setup(def) {
+          const accessible = asAccessible();
+          def.expose.event<void>('first');
+          def.expose.event<void>('second');
+          accessible.action(
+            'activate',
+            def.action('activate', () => {})
+          );
+          return (r) => r.el('div');
+        },
+      })
+    );
+    expect(routes).toEqual([{ event: 'first' }]);
+    mounted.dispose();
+  });
+
+  it('requires a local activation connection with the same handle and adds no listener', () => {
+    const routes: unknown[] = [];
+    const harness = createTestHarness({
+      facades: { a11y: { action: (_key: string, route: unknown) => routes.push(route) } },
+    });
+    const mounted = harness.mount(
+      definePrototype({
+        name: 'local-route',
+        setup(def) {
+          const accessible = asAccessible();
+          const activate = def.action('activate', () => {});
+          const other = def.action('other', () => {});
+          const route = { event: 'press.commit' } as const;
+          expect(() => accessible.action('activate', activate, route)).toThrow(/matching local/);
+          def.event.on('press.commit', activate);
+          expect(() => accessible.action('activate', other, route)).toThrow(/matching local/);
+          accessible.action('activate', activate, route);
+          return (r) => r.el('div');
+        },
+      })
+    );
+    expect(routes).toEqual([{ event: 'press.commit' }]);
+    expect(harness.events.get('press.commit')).toHaveLength(1);
+    mounted.dispose();
+  });
 
   it('asFocusable and def.expose.method bridge focus facts, disabled sync, and focusSelf', () => {
     expect(() => asFocusable()).toThrow(/requires setup/);
@@ -782,4 +849,247 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     expect(() => noNativeMounted.render()).toThrow(/requires a def\.native declaration/);
     noNativeMounted.dispose();
   });
+});
+
+it('部件请求区分 false、缺席和撤销，排队完成后仅向同代发起方回复一次', async () => {
+  const family = createAnatomyFamily('replies', {
+    roles: {
+      root: { requests: { accept: { params: ['string'], result: 'boolean' } } },
+      item: {},
+    },
+  });
+  const trace: unknown[] = [];
+  let target: unknown = (value: string) => {
+    trace.push(value);
+    return false;
+  };
+  const root: AnatomyPartView = {
+    role: 'root',
+    hasExpose: () => !!target,
+    getExpose: () => target,
+    hasHook: () => false,
+  };
+  let afterRequest = () => {};
+  const h = createTestHarness({ anatomyParts: { root: [root] }, emit: () => afterRequest() });
+  const view = h.mount(
+    definePrototype({
+      name: 'requesting-item',
+      setup(def) {
+        def.anatomy.claim(family, { role: 'item' });
+        const sent = def.expose.event<void>('sent');
+        const receive = def.action<[PartRequestResult<boolean>], void>('receive', (_, result) => {
+          trace.push(result);
+        });
+        def.expose.action(
+          'send',
+          def.action('send', (run) => {
+            const part = run.anatomy.order.partsOf(family, 'root').at(0);
+            part.request('accept', receive, 'value');
+            run.emit(sent, undefined);
+            trace.push('staged');
+          })
+        );
+        return (r) => r.el('div');
+      },
+    })
+  );
+  const send = h.exposes.get('send') as () => void;
+  send();
+  expect(trace).toEqual(['staged', 'value', { kind: 'ok', value: false }]);
+  afterRequest = () => {
+    trace.push('sent');
+    view.unmount();
+    view.remount();
+  };
+  send();
+  expect(trace.slice(3)).toEqual(['staged', 'value', 'sent']);
+  afterRequest = () => {};
+  target = null;
+  send();
+  expect(trace.at(-1)).toEqual({ kind: 'invalid' });
+  target = () => ({ status: 'disposed' });
+  send();
+  expect(trace.at(-1)).toEqual({ kind: 'cancelled' });
+  const pending = Promise.resolve({ status: 'committed', value: true });
+  target = () => ({ status: 'queued', completion: pending });
+  trace.length = 0;
+  send();
+  expect(trace).toEqual(['staged']);
+  await pending;
+  expect(trace).toEqual(['staged', { kind: 'ok', value: true }]);
+  send();
+  view.unmount();
+  view.remount();
+  await pending;
+  expect(trace).toEqual(['staged', { kind: 'ok', value: true }, 'staged']);
+  target = () => {
+    view.unmount();
+    view.remount();
+    return true;
+  };
+  send();
+  expect(trace.at(-1)).toBe('staged');
+  view.dispose();
+});
+
+it('部件请求和单向调用在投递前拒绝孤立代理项，合法代理对原样送达', async () => {
+  const family = createAnatomyFamily('unicode-parts', {
+    roles: {
+      root: {
+        actions: { inspect: ['string'] },
+        requests: { adopt: { params: ['string'], result: 'boolean' } },
+      },
+      item: {},
+    },
+  });
+  const inspect = vi.fn();
+  const adopt = vi.fn(() => true);
+  const receive = vi.fn();
+  const root: AnatomyPartView = {
+    role: 'root',
+    hasExpose: () => true,
+    getExpose: (name) => (name === 'inspect' ? inspect : adopt),
+    hasHook: () => false,
+  };
+  const h = createTestHarness({ anatomyParts: { root: [root] } });
+  let text = '';
+  const errors: unknown[] = [];
+  const view = h.mount(
+    definePrototype({
+      name: 'unicode-item',
+      setup(def) {
+        def.anatomy.claim(family, { role: 'item' });
+        const reply = def.action<[PartRequestResult<boolean>], void>('reply', (_, result) =>
+          receive(result)
+        );
+        def.expose.action(
+          'send',
+          def.action('send', (run) => {
+            const part = run.anatomy.order.partsOf(family, 'root').at(0);
+            for (const send of [
+              () => part.call('inspect', text),
+              () => part.request('adopt', reply, text),
+            ]) {
+              try {
+                send();
+              } catch (error) {
+                errors.push(error);
+              }
+            }
+          })
+        );
+        return (r) => r.el('div');
+      },
+    })
+  );
+  const send = h.exposes.get('send') as () => void;
+  for (text of ['\uD800', '\uDC00', 'a\uD800b']) {
+    send();
+    await Promise.resolve();
+    expect(adopt).not.toHaveBeenCalled();
+    expect(inspect).not.toHaveBeenCalled();
+    expect(receive).not.toHaveBeenCalled();
+    expect(errors.splice(0)).toEqual([
+      new TypeError('[Authoring] invalid Unicode'),
+      new TypeError('[Authoring] invalid Unicode'),
+    ]);
+  }
+  text = 'a\uD83D\uDE80b';
+  send();
+  expect(errors).toEqual([]);
+  expect(inspect.mock.calls).toEqual([[text]]);
+  expect(adopt.mock.calls).toEqual([[text]]);
+  expect(receive.mock.calls).toEqual([[{ kind: 'ok', value: true }]]);
+  view.dispose();
+});
+
+it('拒绝非标量请求和同名的请求与单向动作', () => {
+  for (const request of [
+    { params: [], result: 'object' },
+    { params: ['object'], result: 'boolean' },
+  ])
+    expect(() =>
+      createAnatomyFamily('invalid', { roles: { root: { requests: { save: request as never } } } })
+    ).toThrow(TypeError);
+  expect(() =>
+    createAnatomyFamily('conflict', {
+      roles: {
+        root: { actions: { save: [] }, requests: { save: { params: [], result: 'boolean' } } },
+      },
+    })
+  ).toThrow(TypeError);
+});
+
+it('目标排队后换代，旧请求仅回复撤销，不执行新视图的动作', async () => {
+  const family = createAnatomyFamily('queued-target', {
+    roles: { root: { requests: { accept: { params: [], result: 'boolean' } } }, item: {} },
+  });
+  const trace: unknown[] = [];
+  let send: () => void;
+  const target = createTestHarness({
+    emit: () => {
+      send();
+      receiver.unmount();
+      receiver.remount();
+    },
+  });
+  const receiver = target.mount(
+    definePrototype({
+      name: 'request-target',
+      setup(def) {
+        def.anatomy.claim(family, { role: 'root' });
+        const start = def.expose.event<void>('start');
+        def.expose.action(
+          'busy',
+          def.action('busy', (run) => run.emit(start, undefined))
+        );
+        def.expose.action(
+          'accept',
+          def.action('accept', () => {
+            trace.push('accept');
+            return false;
+          })
+        );
+        return (r) => r.el('div');
+      },
+    })
+  );
+  const caller = createTestHarness({
+    anatomyParts: {
+      root: [
+        {
+          role: 'root',
+          hasExpose: (key) => target.exposes.has(key),
+          getExpose: (key) => target.exposes.get(key),
+          hasHook: () => false,
+        },
+      ],
+    },
+  });
+  const source = caller.mount(
+    definePrototype({
+      name: 'request-source',
+      setup(def) {
+        def.anatomy.claim(family, { role: 'item' });
+        const reply = def.action<[PartRequestResult<boolean>], void>('reply', (_, result) => {
+          trace.push(result);
+        });
+        def.expose.action(
+          'send',
+          def.action('send', (run) =>
+            run.anatomy.order.partsOf(family, 'root').at(0).request('accept', reply)
+          )
+        );
+        return (r) => r.el('div');
+      },
+    })
+  );
+  send = caller.exposes.get('send') as () => void;
+  (target.exposes.get('busy') as () => void)();
+  await Promise.resolve();
+  expect(trace).toEqual([{ kind: 'cancelled' }]);
+  send();
+  expect(trace).toEqual([{ kind: 'cancelled' }, 'accept', { kind: 'ok', value: false }]);
+  receiver.dispose();
+  source.dispose();
 });

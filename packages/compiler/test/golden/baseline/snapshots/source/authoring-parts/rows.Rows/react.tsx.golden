@@ -1,5 +1,5 @@
 import { type ActionDispatch, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useInputPublication } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
@@ -31,7 +31,7 @@ export interface RowProps {
     readonly styleProjection?: (projection: RowProjection) => CSSProperties;
     readonly ref?: Ref<RowHandle>;
 }
-type Data0 = readonly (() => RowsParts["row"])[];
+type Data0 = readonly Lease<RowsParts["row"]>[];
 function Rows(props: RowsProps) {
     return createElement("div", {
         className: props.className

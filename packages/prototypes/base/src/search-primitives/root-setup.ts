@@ -8,6 +8,7 @@ import {
   type ResolvedCompletionTarget,
 } from './completion';
 import type { AllSearchRootProps, SearchContext, SearchFamilyEnv } from './family';
+import { indexedSearchList, searchIncludes } from './membership';
 import type * as T from './types';
 
 export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: SearchFamilyEnv) {
@@ -165,12 +166,13 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
     );
   };
 
-  const visibleItems = (run: RunHandle<AllSearchRootProps>) => {
-    const span = resolveSpan(run);
+  const visibleItems = (run: RunHandle<AllSearchRootProps>, span = resolveSpan(run)) => {
     if (!span.active) return [];
+    const items = itemsOf(run);
+    if (!run.props.get().filter) return items;
     const q = fold(span.query.trim());
-    return itemsOf(run).filter((i) => {
-      if (!run.props.get().filter || !q) return true;
+    if (!q) return items;
+    return items.filter((i) => {
       const haystack = isAutocomplete
         ? `${i.text} ${i.keywords} ${i.completion}`
         : `${i.text} ${i.keywords}`;
@@ -209,7 +211,7 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
     if (!current()) return;
     const p = run.props.get();
     const span = resolveSpan(run);
-    const items = visibleItems(run);
+    const items = visibleItems(run, span);
     if (!current()) return;
     if (isCommand && run.props.isProvided('activeValue')) {
       const ownerActive = p.activeValue ?? '';
@@ -268,10 +270,10 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
       open.get() &&
       !controlledInput &&
       !!completionPreview;
+    const visible = indexedSearchList(items.map((item) => item.id));
     const groupParts = run.anatomy.partsOf(family, 'group');
     const visibleGroups: string[] = [];
     if (groupParts.length > 0 && items.length > 0) {
-      const visibleItemIds = new Set(items.map((i) => i.id));
       for (const groupPart of groupParts) {
         const gid = groupPart.id;
         if (typeof gid !== 'string' || !gid) continue;
@@ -280,7 +282,7 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
           .some((itemPart) => {
             const getItemId = itemPart.getExpose('__searchItemId');
             const itemId = typeof getItemId === 'function' ? getItemId() : undefined;
-            return typeof itemId === 'string' && visibleItemIds.has(itemId);
+            return typeof itemId === 'string' && searchIncludes(visible, itemId);
           });
         if (hasVisibleItem) visibleGroups.push(gid);
       }
@@ -288,7 +290,7 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
     const next: SearchContext = {
       id,
       value: value.get(),
-      values: [...currentValues],
+      values: indexedSearchList([...currentValues]),
       multiple,
       query: query.get(),
       displayQuery: inlinePreviewAllowed ? completionPreview : query.get(),
@@ -298,7 +300,7 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
       readOnly: !!p.readOnly,
       active,
       activeValue: resolvedActiveValue,
-      visible: items.map((i) => i.id),
+      visible,
       visibleGroups,
       label: p.a11yLabel ?? '',
       completionMode,

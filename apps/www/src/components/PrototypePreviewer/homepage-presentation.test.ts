@@ -48,6 +48,7 @@ describe('Homepage presentation source boundaries', () => {
     ]) {
       expect(preview).not.toContain(removed);
     }
+    expect(preview).not.toContain('reading-flow:');
     expect(preview).toContain('columns: 18rem;');
     expect(preview).toContain('columns: 1;');
     expect(preview).toContain('column-gap: var(--homepage-gallery-column-gap);');

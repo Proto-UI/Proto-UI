@@ -140,7 +140,7 @@ const selectableRow = definePrototype({
   name: 'base-selectable-row',
   setup() {
     asSelectableRow();
-    return (render) => render.slot();
+    return (render) => render.el('div', {}, [render.slot()]);
   },
 });
 

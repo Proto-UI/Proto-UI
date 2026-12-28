@@ -193,6 +193,7 @@ export function lowerLocalModule(
       hasOwner: hasOwnerLease,
       needsRetentionMarker: hasHandle || body.tasks.length > 0,
       hasFallback,
+      providesInputs: body.provides.some(({ fn }) => info.behaviors.get(fn)!.readsInputs),
       projectsInputs: !inputCell(info) && projectsInputs(component, info),
       trustedHostTypes: options.trustedHostTypes ?? false,
     });
@@ -296,7 +297,7 @@ export function lowerLocalModule(
       sharedFunctions: options.sharedFunctions,
     })
   );
-  const partAliases = emitPartAliases(ir, data, anatomyFamilies);
+  const partAliases = emitPartAliases(ir, data, anatomyFamilies, imports);
   const hostDeclarations = components.flatMap(({ host }) => host.declarations?.() ?? []);
   return sourceFile(
     [

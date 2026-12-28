@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { checkConstrainedNumber, omittedInput, presentInput, prevProp, readCallback, readFallbackBool, readFallbackNumber, readFallbackText, readNumber, retainInputs } from "@proto.ui/compiler/support/values";
+import { checkConstrainedNumber, omittedInput, presentInput, prevProp, readCallback, readFallbackBool, readFallbackFinite, readFallbackText, readNumber, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_progressParts {
     readonly root: {};
     readonly label: {};
@@ -270,8 +270,8 @@ class BaseProgressRoot extends HTMLElement {
         const $part_fam_0 = new PartParticipant<Base_progressParts, "root">("root", true);
         const $readInputs = retainInputs(($prev?: unknown) => ({
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readNumber(this.#in_value, "BaseProgressRoot.value")),
-            min: readFallbackNumber(this.#has_min, this.#in_min, prevProp($prev, "min"), 0),
-            max: readFallbackNumber(this.#has_max, this.#in_max, prevProp($prev, "max"), 100),
+            min: readFallbackFinite(this.#has_min, this.#in_min, prevProp($prev, "min"), 0),
+            max: readFallbackFinite(this.#has_max, this.#in_max, prevProp($prev, "max"), 100),
             ariaLabel: readFallbackText(this.#has_ariaLabel, this.#in_ariaLabel, prevProp($prev, "ariaLabel"), ""),
             valueText: readFallbackText(this.#has_valueText, this.#in_valueText, prevProp($prev, "valueText"), ""),
             indeterminate: readFallbackBool(this.#has_indeterminate, this.#in_indeterminate, prevProp($prev, "indeterminate"), false)
@@ -347,7 +347,7 @@ class BaseProgressRoot extends HTMLElement {
             $syncEffect();
         };
         this.#provide0 = () => {
-            const $inputs = $owner.read();
+            const $inputs = $readInputs();
             return Object.freeze({ value: value, percentage: percentage, indeterminate: indeterminate, status: status, valueText: valueText($inputs.valueText, value, indeterminate) });
         };
         this.#anatomyProvide0 = () => {

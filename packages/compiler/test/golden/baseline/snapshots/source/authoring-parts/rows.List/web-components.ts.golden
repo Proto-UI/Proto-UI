@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 interface RowsParts {
@@ -11,7 +11,7 @@ interface RowsParts {
     };
 }
 const RowsDomain = createElementContext<PartDomain<RowsParts>>("RowsDomain");
-type Data0 = readonly (() => RowsParts["row"])[];
+type Data0 = readonly Lease<RowsParts["row"]>[];
 export interface ListProjection {
     readonly count: number;
     readonly first: string;

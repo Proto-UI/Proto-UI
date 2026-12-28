@@ -357,9 +357,7 @@ export function makeAuthoringLib(host: ProducerHost): object {
       unique: host.run.fn((values: unknown) => {
         if (!Array.isArray(values))
           fail('producer/setup', host.run.site ?? host.entryFile, 'List operations take a list.');
-        const out: unknown[] = [];
-        for (const value of values) if (!out.includes(value)) out.push(value);
-        return out;
+        return [...new Set(values)];
       }),
       without: host.run.fn((values: unknown, item: unknown) => {
         if (!Array.isArray(values))

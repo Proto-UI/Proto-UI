@@ -4,7 +4,7 @@ import{LiveInputs,dispatchAction,dispatchViewCleanup,disposed,observeCallback,ob
 import{createAccessiblePartRelations}from"@proto.ui/compiler/support/anatomy";import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";
 import{bindViewEpoch}from"@proto.ui/compiler/support/elements";import{createTextControl}from"@proto.ui/compiler/support/native-controls";
 import{createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";import{hasVueProp,omittedInput,ownMember,presentInput,
-prevProp,readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackNumber,readFallbackText,readNumber,readObject,
+prevProp,readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackFinite,readFallbackText,readNumber,readObject,
 readText,retainInputs}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const{defineComponent,getCurrentInstance,h,
 onActivated,onBeforeUnmount,onBeforeUpdate,onDeactivated,onMounted,shallowRef,watch}=runtime;function sameData0(a,b){return a.kind===
 "omitted"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}function readData3($v,$o){return(o=>{switch(readEnum(ownMember(o,
@@ -30,12 +30,12 @@ omittedInput:presentInput(readText(props.value,"DuostrapTextareaRoot.value")),de
 $vueInst?.vnode.props,"defaultValue","default-value")),props.defaultValue,prevProp($prev,"defaultValue"),""),disabled:readFallbackBool(
 ($propTick.value,hasVueProp($vueInst?.vnode.props,"disabled")),props.disabled,prevProp($prev,"disabled"),!1),readOnly:readFallbackBool(
 ($propTick.value,hasVueProp($vueInst?.vnode.props,"readOnly","read-only")),props.readOnly,prevProp($prev,"readOnly"),!1),placeholder:readFallbackText(
-($propTick.value,hasVueProp($vueInst?.vnode.props,"placeholder")),props.placeholder,prevProp($prev,"placeholder"),""),rows:readFallbackNumber(
+($propTick.value,hasVueProp($vueInst?.vnode.props,"placeholder")),props.placeholder,prevProp($prev,"placeholder"),""),rows:readFallbackFinite(
 ($propTick.value,hasVueProp($vueInst?.vnode.props,"rows")),props.rows,prevProp($prev,"rows"),2),required:readFallbackBool(($propTick.
 value,hasVueProp($vueInst?.vnode.props,"required")),props.required,prevProp($prev,"required"),!1),name:readFallbackText(($propTick.value,
 hasVueProp($vueInst?.vnode.props,"name")),props.name,prevProp($prev,"name"),""),autoComplete:readFallbackText(($propTick.value,hasVueProp(
-$vueInst?.vnode.props,"autoComplete","auto-complete")),props.autoComplete,prevProp($prev,"autoComplete"),""),minLength:readFallbackNumber(
-($propTick.value,hasVueProp($vueInst?.vnode.props,"minLength","min-length")),props.minLength,prevProp($prev,"minLength"),-1),maxLength:readFallbackNumber(
+$vueInst?.vnode.props,"autoComplete","auto-complete")),props.autoComplete,prevProp($prev,"autoComplete"),""),minLength:readFallbackFinite(
+($propTick.value,hasVueProp($vueInst?.vnode.props,"minLength","min-length")),props.minLength,prevProp($prev,"minLength"),-1),maxLength:readFallbackFinite(
 ($propTick.value,hasVueProp($vueInst?.vnode.props,"maxLength","max-length")),props.maxLength,prevProp($prev,"maxLength"),-1),wrap:readFallbackEnum(
 ($propTick.value,hasVueProp($vueInst?.vnode.props,"wrap")),props.wrap,prevProp($prev,"wrap"),"soft",["soft","hard"]),ariaLabel:readFallbackText(
 ($propTick.value,hasVueProp($vueInst?.vnode.props,"ariaLabel","aria-label")),props.ariaLabel,prevProp($prev,"ariaLabel"),""),labelledBy:readFallbackText(

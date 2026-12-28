@@ -449,7 +449,15 @@ export function familyOf(host: ProducerHost, v: unknown, at: ts.Node): IR.Anatom
       return {
         name,
         states: part('states', (d, s) => ({ type: s(d) })),
-        actions: part('actions', (d, s) => ({ params: [d].flat().map(s) })),
+        actions: [
+          ...part('actions', (d, s) => ({ params: [d].flat().map(s) })),
+          ...part('requests', (d, s) => {
+            const params = pick(d, 'params');
+            if (!Array.isArray(params))
+              fail('producer/anatomy', roleAt, 'Request parameters must be a scalar list.');
+            return { params: params.map(s), result: s(pick(d, 'result')) };
+          }),
+        ],
         focusSelf: !!pick(ro, 'focusSelf'),
         ...(cardinality ? { cardinality } : {}),
         source: host.spanOf(roleAt),

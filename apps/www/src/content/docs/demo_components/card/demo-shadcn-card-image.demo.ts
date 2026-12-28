@@ -1,8 +1,9 @@
-import { withShadcnRheaDemo } from '../../shadcn-demo-style';
+import { CARD_PROFILES, withShadcnRheaDemo } from '../../shadcn-demo-style';
 import type { DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 
 export default withShadcnRheaDemo({
   type: 'demo',
+  shadcnProfiles: CARD_PROFILES,
   root: {
     kind: 'proto',
     prototypeId: 'shadcn-card-root',
