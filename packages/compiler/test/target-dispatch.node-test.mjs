@@ -995,7 +995,17 @@ test('lint CLI stays synchronous and loads target printers only for target admis
   assert.deepEqual(noPrototype.targetsDuringAction, []);
   assert.deepEqual(noPrototype.requireCacheAfterAction, []);
 
-  const { source, component } = produceIn(root, 'badge.proto.ts', badgeSource);
+  const lintBadgeSource = badgeSource.replace(
+    `    for (const tone of ['online', 'connecting', 'reconnecting', 'local']) {
+      def.rule({ when: (read) => read.get(props.tone) === tone, style: badgeStyle(tone) });
+    }`,
+    `    def.rule({ when: (read) => read.get(props.tone) === 'online', style: badgeStyle('online') });
+    def.rule({ when: (read) => read.get(props.tone) === 'connecting', style: badgeStyle('connecting') });
+    def.rule({ when: (read) => read.get(props.tone) === 'reconnecting', style: badgeStyle('reconnecting') });
+    def.rule({ when: (read) => read.get(props.tone) === 'local', style: badgeStyle('local') });`
+  );
+  assert.notEqual(lintBadgeSource, badgeSource);
+  const { source, component } = produceIn(root, 'badge.proto.ts', lintBadgeSource);
   const expectedTargets = Object.fromEntries(
     PROTO_TARGETS.map((target) => {
       try {

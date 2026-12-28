@@ -45,13 +45,14 @@ test('同一 Hook 经别名和组合只展开一次，焦点和有序规则引�
   const rules = toggle.capabilities.filter((c) => c.kind === 'style-rule');
   assert.deepEqual(
     rules.map((r) => behavior(r.inputs.find((i) => i.name === 'when').fn).dependencies),
-    [[toggleFocused], [toggleFocusVisible], [toggle.controlled[0].local]]
+    [[], [toggleFocused], [toggleFocusVisible], [toggle.controlled[0].local]]
   );
   assert.deepEqual(
     rules.map(
       (r) => behavior(r.inputs.find((i) => i.name === 'style').fn).body[0].value.value.values
     ),
     [
+      ['bg-gray-500', 'base'],
       ['bg-blue-500', 'focused'],
       ['bg-green-500', 'visible'],
       ['bg-red-500', 'active'],
@@ -198,7 +199,9 @@ test('native hosts reject a control label whose text or press the target cannot 
   const button = (view, source) =>
     view.children.push({ kind: 'element', tag: 'button', source, children: [...view.children] });
   const slot = (view, source) => view.children.push({ kind: 'slot', source });
-  const pressed = (view) => (view.tag = 'button');
+  const pressed = (_view, _source, ir) => {
+    ir.rootSurface.resolution = { kind: 'declared', tag: 'button' };
+  };
   const activated = (view, source, ir) => {
     ir.behaviors.push({
       binding: { id: 'activate', name: 'activate', type: 'unit', source },
@@ -246,7 +249,12 @@ test('GPUI 保留原生焦点句柄与常量样式规则的独立支持范围', 
   // A bare native focus handle and a constant rule have no unimplemented publisher,
   // callback or lifecycle contract. Keep that admitted slice independently covered.
   const supported = structuredClone(label);
-  const rule = unit.capabilities.find((cap) => cap.kind === 'style-rule');
+  const rule = unit.capabilities.find((cap) => {
+    if (cap.kind !== 'style-rule') return false;
+    const styleInput = cap.inputs.find((input) => input.name === 'style');
+    const styleBehavior = unit.behaviors.find((behavior) => behavior.binding.id === styleInput.fn);
+    return styleBehavior.body[0].value.value.values.includes('bg-blue-500');
+  });
   const style = unit.behaviors.find(
     (behavior) => behavior.binding.id === rule.inputs.find((input) => input.name === 'style').fn
   );

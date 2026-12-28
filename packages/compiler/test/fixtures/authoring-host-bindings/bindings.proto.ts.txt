@@ -9,7 +9,20 @@ import {
 
 /** An asynchronous region: its role and name stay fixed while its content reloads. */
 export const AsyncRegion = definePrototype({
-  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'async-region',
   setup(def) {
     const props = def.props.define({
@@ -20,13 +33,26 @@ export const AsyncRegion = definePrototype({
     accessible.role('region');
     accessible.name(props.label);
     accessible.state('busy', props.loading);
-    return (view) => view.get(props.loading) ? 'Loading' : 'Ready';
+    return (view) => (view.get(props.loading) ? 'Loading' : 'Ready');
   },
 });
 
 /** Accessible facts without a role still have to reach the host's accessibility tree. */
 export const BusyPanel = definePrototype({
-  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'busy-panel',
   setup(def) {
     const props = def.props.define({ loading: { type: 'boolean', default: false } });
@@ -37,7 +63,20 @@ export const BusyPanel = definePrototype({
 
 /** A named, activatable checkbox whose lifecycle hooks mount it into an owning scope. */
 export const Choice = definePrototype({
-  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'choice',
   setup(def) {
     const props = def.props.define({
@@ -70,7 +109,20 @@ export const Choice = definePrototype({
 
 /** A listener for the whole window on a root with no role, focus or input of its own. */
 export const Shortcut = definePrototype({
-  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'shortcut',
   setup(def) {
     const pressed = def.state.define('pressed', { initialize: () => '' });
@@ -85,7 +137,20 @@ export const Shortcut = definePrototype({
 
 /** A root that only hears that a press did not complete. */
 export const PressWatch = definePrototype({
-  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'press-watch',
   setup(def) {
     const cancelled = def.state.define('cancelled', { initialize: () => 0 });
@@ -100,7 +165,20 @@ export const PressWatch = definePrototype({
 
 /** A portalled surface outside the tab order that takes Escape and Ctrl+Space from the window. */
 export const Popup = definePrototype({
-  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'popup',
   setup(def) {
     const closed = def.state.define('closed', { initialize: () => 0 });
@@ -141,7 +219,20 @@ export const Popup = definePrototype({
 
 /** A button that nobody asked to be focusable, which hears a cancelled press. */
 export const PlainPress = definePrototype({
-  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'plain-press',
   setup(def) {
     const props = def.props.define({
@@ -169,7 +260,20 @@ export const PlainPress = definePrototype({
 
 /** Reports the key and modifier facts of each press commit. */
 export const PressFacts = definePrototype({
-  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'press-facts',
   setup(def) {
     asFocusable().configure({ navParticipation: 'auto' });
@@ -199,7 +303,20 @@ export const PressFacts = definePrototype({
 
 /** A region that can be disabled and takes no press. */
 export const Region = definePrototype({
-  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'region',
   setup(def) {
     const props = def.props.define({ disabled: { type: 'boolean', default: false } });
@@ -209,7 +326,20 @@ export const Region = definePrototype({
 });
 
 const PlainTrigger = definePrototype({
-  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'plain-trigger',
   setup(def) {
     asTrigger();
@@ -221,15 +351,40 @@ const PlainTrigger = definePrototype({
   },
 });
 const Between = definePrototype({
-  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
+  rootSurface: {
+    resolution: { kind: 'declared', tag: 'div' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'between',
-  setup: () => (view) =>
-    view.child(PlainTrigger, { key: 'inner', props: {} }),
+  setup: () => (view) => view.child(PlainTrigger, { key: 'inner', props: {} }),
 });
 
 /** A trigger that reaches another one through a component that is none. */
 export const DeepTrigger = definePrototype({
-  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'deep-trigger',
   setup() {
     asTrigger();
@@ -239,7 +394,20 @@ export const DeepTrigger = definePrototype({
 
 /** Prevents a key that the button it composes would need. */
 export const KeyThief = definePrototype({
-  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'key-thief',
   setup(def) {
     def.event.onGlobal(
@@ -253,7 +421,20 @@ export const KeyThief = definePrototype({
 
 /** Prevents the default of an event that has none. */
 export const CancelResponse = definePrototype({
-  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'cancel-response',
   setup(def) {
     def.event.on(
@@ -273,7 +454,20 @@ const DialActions = definePrototype({
 
 /** Exposes only `focusSelf`, whose facade needs the name that its child already has. */
 export const Dial = definePrototype({
-  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'explicit', targets: { react: 'block', vue3: 'block', vue2: 'block', 'web-components': 'block', gpui: 'box', flutter: 'box' } } },
+  rootSurface: {
+    resolution: { kind: 'host' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  },
   name: 'dial',
   setup(def) {
     def.expose.method('focusSelf', asFocusable().focusSelf);
