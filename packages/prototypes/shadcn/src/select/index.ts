@@ -1,4 +1,5 @@
 import type { Prototype } from '@proto.ui/core';
+import selectSurfaceProto from './surface.proto';
 import selectViewportProto from './viewport.proto';
 import selectItemTextProto from './item-text.proto';
 import selectGroupProto from './group.proto';
@@ -15,6 +16,7 @@ import type {
   ShadcnSelectSeparatorProps,
   ShadcnSelectValueExposes,
   ShadcnSelectValueProps,
+  ShadcnSelectSurfaceProps,
   ShadcnSelectViewportProps,
 } from './types';
 
@@ -50,7 +52,9 @@ export type {
   ShadcnSelectItemAsHookContract,
 } from './types';
 
-export { default as selectSurface, default as shadcnSelectSurface } from './surface.proto';
+const selectSurface: Prototype<ShadcnSelectSurfaceProps> =
+  selectSurfaceProto as Prototype<ShadcnSelectSurfaceProps>;
+export { selectSurface, selectSurface as shadcnSelectSurface };
 
 const selectViewport: Prototype<ShadcnSelectViewportProps> =
   selectViewportProto as Prototype<ShadcnSelectViewportProps>;

@@ -4,7 +4,7 @@ import{LiveInputs,dispatchAction,dispatchViewCleanup,disposed,observeCallback,ob
 import{createAccessiblePartRelations}from"@proto.ui/compiler/support/anatomy";import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";
 import{bindViewEpoch}from"@proto.ui/compiler/support/elements";import{createTextControl}from"@proto.ui/compiler/support/native-controls";
 import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
-import{omittedInput,ownMember,presentInput,prevProp,readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackNumber,
+import{omittedInput,ownMember,presentInput,prevProp,readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackFinite,
 readFallbackText,readNumber,readObject,readText,retainInputs,vue2Inputs}from"@proto.ui/compiler/support/values";function bind(runtime,dom){
 const Vue=runtime;function sameData0(a,b){return a.kind==="omitted"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}function readData3($v,$o){
 return(o=>{switch(readEnum(ownMember(o,"kind",$o),["none","some"],$o)){case"none":return Object.freeze({kind:"none"});case"some":return Object.
@@ -28,11 +28,11 @@ ction","instanceAssociations"),$readInputs=retainInputs($prev=>({value:$frame.va
 $frame.value.value,"LiquidGlassTextareaRoot.value")),defaultValue:readFallbackText($frame.has("defaultValue"),$frame.value.defaultValue,
 prevProp($prev,"defaultValue"),""),disabled:readFallbackBool($frame.has("disabled"),$frame.value.disabled,prevProp($prev,"disabled"),
 !1),readOnly:readFallbackBool($frame.has("readOnly"),$frame.value.readOnly,prevProp($prev,"readOnly"),!1),placeholder:readFallbackText(
-$frame.has("placeholder"),$frame.value.placeholder,prevProp($prev,"placeholder"),""),rows:readFallbackNumber($frame.has("rows"),$frame.
+$frame.has("placeholder"),$frame.value.placeholder,prevProp($prev,"placeholder"),""),rows:readFallbackFinite($frame.has("rows"),$frame.
 value.rows,prevProp($prev,"rows"),2),required:readFallbackBool($frame.has("required"),$frame.value.required,prevProp($prev,"required"),
 !1),name:readFallbackText($frame.has("name"),$frame.value.name,prevProp($prev,"name"),""),autoComplete:readFallbackText($frame.has("\
-autoComplete"),$frame.value.autoComplete,prevProp($prev,"autoComplete"),""),minLength:readFallbackNumber($frame.has("minLength"),$frame.
-value.minLength,prevProp($prev,"minLength"),-1),maxLength:readFallbackNumber($frame.has("maxLength"),$frame.value.maxLength,prevProp(
+autoComplete"),$frame.value.autoComplete,prevProp($prev,"autoComplete"),""),minLength:readFallbackFinite($frame.has("minLength"),$frame.
+value.minLength,prevProp($prev,"minLength"),-1),maxLength:readFallbackFinite($frame.has("maxLength"),$frame.value.maxLength,prevProp(
 $prev,"maxLength"),-1),wrap:readFallbackEnum($frame.has("wrap"),$frame.value.wrap,prevProp($prev,"wrap"),"soft",["soft","hard"]),ariaLabel:readFallbackText(
 $frame.has("ariaLabel"),$frame.value.ariaLabel,prevProp($prev,"ariaLabel"),""),labelledBy:readFallbackText($frame.has("labelledBy"),
 $frame.value.labelledBy,prevProp($prev,"labelledBy"),""),describedBy:readFallbackText($frame.has("describedBy"),$frame.value.describedBy,

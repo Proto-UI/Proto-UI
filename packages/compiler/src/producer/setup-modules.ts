@@ -1,6 +1,5 @@
 /** Static module references and TypeScript emission for the setup sandbox. */
 import ts from 'typescript';
-import type { ProgramRecord } from '../frontend/types.ts';
 
 export function containsAccessor(node: ts.Node): boolean {
   return (
@@ -76,11 +75,8 @@ export function moduleSites(sf: ts.SourceFile, bindings?: SetupBindings): ts.Str
 
 export function transpileSetupModule(
   sf: ts.SourceFile,
-  tagger: ts.TransformerFactory<ts.SourceFile>,
-  cache: NonNullable<ProgramRecord['commonJsEs2022']>
+  tagger: ts.TransformerFactory<ts.SourceFile>
 ): string {
-  // Tagging populates the current run's node and free-symbol tables. Even the same file
-  // can print different IDs on another traversal. Keep only its last exact input/output.
   const result = ts.transform(sf, [tagger]);
   let input: string;
   try {
@@ -90,11 +86,7 @@ export function transpileSetupModule(
   } finally {
     result.dispose();
   }
-  const cached = cache.get(sf);
-  if (cached?.input === input) return cached.output;
-  const output = ts.transpileModule(input, {
+  return ts.transpileModule(input, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
-  cache.set(sf, { input, output });
-  return output;
 }

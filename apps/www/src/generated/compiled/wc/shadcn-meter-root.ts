@@ -5,7 +5,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, obser
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { checkConstrainedNumber, omittedInput, presentInput, prevProp, readCallback, readFallbackEnum, readFallbackNumber, readFallbackText, readNumber, retainInputs } from "@proto.ui/compiler/support/values";
+import { checkConstrainedNumber, omittedInput, presentInput, prevProp, readCallback, readFallbackEnum, readFallbackFinite, readFallbackText, readNumber, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_meterParts {
     readonly root: {};
     readonly label: {};
@@ -359,8 +359,8 @@ class ShadcnMeterRoot extends HTMLElement {
         };
         const $readInputs = retainInputs(($prev?: unknown) => ({
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readNumber(this.#in_value, "ShadcnMeterRoot.value")),
-            min: readFallbackNumber(this.#has_min, this.#in_min, prevProp($prev, "min"), 0),
-            max: readFallbackNumber(this.#has_max, this.#in_max, prevProp($prev, "max"), 100),
+            min: readFallbackFinite(this.#has_min, this.#in_min, prevProp($prev, "min"), 0),
+            max: readFallbackFinite(this.#has_max, this.#in_max, prevProp($prev, "max"), 100),
             ariaLabel: readFallbackText(this.#has_ariaLabel, this.#in_ariaLabel, prevProp($prev, "ariaLabel"), ""),
             valueText: readFallbackText(this.#has_valueText, this.#in_valueText, prevProp($prev, "valueText"), ""),
             low: this.#in_low as unknown === undefined ? omittedInput : presentInput(readNumber(this.#in_low, "ShadcnMeterRoot.low")),
