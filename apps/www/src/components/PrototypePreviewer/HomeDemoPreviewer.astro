@@ -388,8 +388,9 @@ const projectionOwner = `${id}-projection-${Math.random().toString(36).slice(2)}
     gap: 0.875rem;
     min-width: 0;
   }
-  /* Keep the authored reading/tab order while allowing cards, not fixed
-     groups, to fill responsive columns. No component paint is owned here. */
+  /* Balance cards in DOM and keyboard order at every breakpoint. Fragmenting
+     a flex-visual container across four columns crashes Chromium during live
+     upgrades. A fragmented grid can reserve the full single-column height. */
   .home-demo-previewer :global(.home-gallery__flow) {
     display: contents;
   }
@@ -637,54 +638,6 @@ const projectionOwner = `${id}-projection-${Math.random().toString(36).slice(2)}
     justify-content: space-between;
     gap: 0.5rem;
     min-width: 0;
-  }
-  /* The flex column breaks at the start of each reading group. Its fragmented
-     height ends at the longest painted column, including the final card margin. */
-  @media (48rem <= width < 96rem) {
-    @supports (reading-flow: flex-visual) {
-      .home-demo-previewer :global(.home-gallery__viewport) {
-        container: gallery / inline-size;
-      }
-      @container gallery (min-width: 75.75rem) {
-        .home-demo-previewer :global(.home-gallery__flow) {
-          display: flex;
-          flex-direction: column;
-          reading-flow: flex-visual;
-        }
-        .home-demo-previewer :global([data-gallery-demo='controls']),
-        .home-demo-previewer :global([data-gallery-demo='shortcuts']),
-        .home-demo-previewer :global([data-gallery-demo='workspace-analytics']),
-        .home-demo-previewer :global([data-gallery-demo='workspace-help']) {
-          order: -3;
-        }
-        .home-demo-previewer :global([data-gallery-demo='milestones']),
-        .home-demo-previewer :global([data-gallery-demo='workspace-command']) {
-          order: -2;
-        }
-        .home-demo-previewer :global([data-gallery-demo='ecosystem']),
-        .home-demo-previewer :global([data-gallery-demo='highlights']) {
-          order: -1;
-        }
-        .home-demo-previewer :global([data-gallery-demo='protocol']),
-        .home-demo-previewer :global([data-gallery-demo='hover']),
-        .home-demo-previewer :global([data-gallery-demo='editor']),
-        .home-demo-previewer :global([data-gallery-demo='overlays']) {
-          order: 1;
-        }
-        .home-demo-previewer :global([data-gallery-demo='spark']),
-        .home-demo-previewer :global([data-gallery-demo='choices']) {
-          order: 2;
-        }
-        .home-demo-previewer :global([data-gallery-demo='throughput']) {
-          order: 3;
-        }
-        .home-demo-previewer :global([data-gallery-demo='milestones']),
-        .home-demo-previewer :global([data-gallery-demo='preferences']),
-        .home-demo-previewer :global([data-gallery-demo='editor']) {
-          break-before: column;
-        }
-      }
-    }
   }
   /* Each wide column starts at its authored group, regardless of wrapping. */
   @media (min-width: 96rem) {

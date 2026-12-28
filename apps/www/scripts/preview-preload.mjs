@@ -54,7 +54,8 @@ export function previewDelivery() {
   return {
     name: 'proto-ui-preview-delivery',
     hooks: {
-      'astro:build:generated': async ({ dir }) => {
+      // External output directories stage client assets until page generation finishes.
+      'astro:build:done': async ({ dir }) => {
         const { chunks } = JSON.parse(
           await readFile(new URL('proto-ui-bundle-graph.json', dir), 'utf8')
         );

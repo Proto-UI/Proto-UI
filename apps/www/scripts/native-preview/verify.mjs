@@ -21,7 +21,31 @@ try {
     const path = new URL(request.url()).pathname;
     if (path.startsWith('/native-preview/')) downloads.add(path);
   });
-  await page.goto(new URL('/en/ui-libraries/liquid-glass/toggle/', origin).href);
+  // Exercise the real entry point at the four-column breakpoint. The old
+  // fragmented flex flow could crash during custom element upgrades. Checking
+  // only the first screen also missed a full column of blank space below it.
+  await page.goto(new URL('/en/', origin).href);
+  const gallery = page.locator('[data-home-showcase][data-runner-state="ready"]');
+  await gallery.waitFor();
+  const layout = await gallery.locator('[data-home-gallery-stage]').evaluate((stage) => {
+    const cards = Array.from(stage.querySelectorAll('[data-gallery-demo]'));
+    const boxes = cards.map((card) => card.getBoundingClientRect());
+    const bottom = Math.max(...boxes.map((box) => box.bottom));
+    const gap = Math.max(...cards.map((card) => parseFloat(getComputedStyle(card).marginBottom)));
+    return {
+      count: cards.length,
+      columns: new Set(boxes.map((box) => Math.round(box.left))).size,
+      tail: stage.getBoundingClientRect().bottom - bottom,
+      gap,
+    };
+  });
+  assert.equal(layout.count, 17);
+  assert.equal(layout.columns, 4);
+  assert(layout.tail >= -1 && layout.tail <= layout.gap + 1, 'unexpected gallery height');
+  assert.equal(downloads.size, 0, 'homepage must not load native engines');
+  await page
+    .locator('a[href="/en/ui-libraries/liquid-glass/toggle/#wasm-preview"]:visible')
+    .click();
   const panel = page.locator('#wasm-preview [data-previewer-id]');
   const tab = (id) => panel.locator(`[data-runtime-tab="${id}"]`);
   const selected = (id) =>
