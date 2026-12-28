@@ -192,7 +192,6 @@ export const BRUTALIST_STYLE_TOKENS: string[] = [
   'data-[focus-visible]:ring-3',
   'data-[focus-visible]:ring-destructive',
   'data-[focus-visible]:ring-inset',
-  'data-[focus-visible]:ring-offset-0',
   'data-[focus-visible]:ring-offset-2',
   'data-[focus-visible]:ring-offset-background',
   'data-[focus-visible]:ring-ring',

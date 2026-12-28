@@ -1,39 +1,27 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asScrollSurface } from '@proto.ui/hooks';
-import { asScrollAreaViewport } from '@proto.ui/prototypes-base/scroll-area';
-import type { BrutalistScrollAreaViewportExposes, BrutalistScrollAreaViewportProps } from './types';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { setupScrollAreaViewport } from '@proto.ui/prototypes-base/scroll-area/viewport/proto';
 
-export const BrutalistScrollAreaViewport = definePrototype<
-  BrutalistScrollAreaViewportProps,
-  BrutalistScrollAreaViewportExposes
->({
+export const BrutalistScrollAreaViewport = definePrototype({
   name: 'brutalist-scroll-area-viewport',
-  modules: asScrollAreaViewport.modules,
   setup(def) {
     // P-BRUTALIST-SCROLL-AREA-VIEWPORT-BASE-INHERITANCE
-    const inherited = asScrollAreaViewport();
-    const viewportState = inherited.stateHandles;
-    if (!viewportState) {
-      throw new Error(
-        '[brutalist-scroll-area-viewport] asScrollAreaViewport must project Viewport state handles.'
-      );
-    }
-    const { focusVisible } = viewportState;
-    asScrollSurface().configure({ projection: 'composed' });
+    const { focusVisible } = setupScrollAreaViewport(def, 'composed');
     // Prefer concrete supported tokens over size-full, which is not in the current CSS closure.
-    def.feedback.style.use(tw('block h-full w-full overflow-auto rounded-none outline-none'));
+    def.rule({
+      when: () => true,
+      style: tw('block h-full w-full overflow-auto rounded-none outline-none'),
+    });
 
     // P-BRUTALIST-SCROLL-AREA-VIEWPORT-FOCUS-RING
     // Drawn inside the box. The shared Brutalist focus tokens draw outward, and
     // the Root clips them with overflow-hidden, so the ring never appears.
     def.rule({
-      when: (w) => w.state(focusVisible).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('ring-2 ring-ring ring-inset ring-offset-0 forced-colors-focus-outline')
-        ),
+      when: (read) => read.get(focusVisible),
+      style: tw('ring-2 ring-ring ring-inset ring-offset-0 forced-colors-focus-outline'),
     });
 
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default BrutalistScrollAreaViewport;
