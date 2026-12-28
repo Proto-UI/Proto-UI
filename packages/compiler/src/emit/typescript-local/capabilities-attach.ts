@@ -173,7 +173,8 @@ export function emitPartRelationsAndControlLabel(ctx: LowerBodyContext): void {
         `${unit.description.name} host binding has no sync realization for control-label.`,
         [ir.id]
       );
-    const participant = id(names.take('$labelParticipant')),
+    const pair = label.meta?.pair,
+      participant = id(ctx.anatomyLabelName ?? names.take('$labelParticipant')),
       module = '@proto.ui/compiler/support/control-label',
       associations = host.input({
         name: 'instanceAssociations',
@@ -193,7 +194,15 @@ export function emitPartRelationsAndControlLabel(ctx: LowerBodyContext): void {
     const labelNaming = (env: Environment) => labelOption(naming, env);
     const labelActivation = (env: Environment) => labelOption(activates, env);
     body.push(
-      host.stable(participant.text, call(id(imports.add(module, 'createLabelParticipant')))),
+      host.stable(
+        participant.text,
+        pair
+          ? call(id(imports.add(module, 'createAnatomyLabelParticipant')), [
+              f.createStringLiteral(pair.labelRole),
+              f.createStringLiteral(pair.targetRole),
+            ])
+          : call(id(imports.add(module, 'createLabelParticipant')))
+      ),
       ...host.sync(
         [
           associations,

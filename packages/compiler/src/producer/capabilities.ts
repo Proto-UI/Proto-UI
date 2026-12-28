@@ -455,14 +455,53 @@ function traitAccessible(ctx: TraitHelpers, cap: IR.CapabilityUse<'accessible'>)
 }
 
 function traitControlLabel(ctx: TraitHelpers, cap: IR.CapabilityUse<'control-label'>): object {
-  const { host, add, m, input, action } = ctx;
+  const { host, add, input, action, comp } = ctx;
+  const member = (
+    kind: 'label' | 'target',
+    declare: (s: ts.CallExpression, value: unknown) => void
+  ) =>
+    host.authFn(kind, (s, ...args) => {
+      if (args.length < 1 || args.length > 2)
+        badTrait(s, `control-label.${kind} expects one declaration and an optional anatomy pair.`);
+      const pair = args[1];
+      if ((pair !== undefined || cap.meta?.pair) && (cap.callback || cap.meta?.kind))
+        badTrait(s, 'An anatomy pair requires a single control label declaration.');
+      if (pair !== undefined) {
+        const at = s.arguments[1] ?? s;
+        host.setupOptions(
+          pair,
+          ['family', 'labelRole', 'targetRole'],
+          at,
+          'control-label pair',
+          false
+        );
+        const family = host.familyOf(pick(pair, 'family'), at);
+        const labelRole = pick(pair, 'labelRole'),
+          targetRole = pick(pair, 'targetRole');
+        if (
+          typeof labelRole !== 'string' ||
+          typeof targetRole !== 'string' ||
+          labelRole === targetRole ||
+          ![labelRole, targetRole].every((role) => family.roles.some((r) => r.name === role)) ||
+          !comp.capabilities.some(
+            (c) =>
+              c.kind === 'anatomy' &&
+              c.meta?.family === family.id &&
+              c.meta.role === (kind === 'label' ? labelRole : targetRole)
+          )
+        )
+          badTrait(at, 'Control label requires a matching anatomy claim and distinct roles.');
+        (cap.meta ??= {}).pair = { family: family.id, labelRole, targetRole };
+      }
+      declare(s, args[0]);
+    });
   return host.run.obj({
-    target: m('target', 1, (s, x) => {
+    target: member('target', (s, x) => {
       const id = action(x, s.arguments[0] ?? s);
       cap.meta ??= {};
       cap.callback = id;
     }),
-    label: m('label', 1, (s, cfg) => {
+    label: member('label', (s, cfg) => {
       host.setupOptions(
         cfg,
         ['naming', 'activation'],

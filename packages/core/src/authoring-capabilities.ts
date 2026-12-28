@@ -21,6 +21,8 @@ import type {
   PartScalar,
   PartView,
   PointerFacts,
+  ReadContext,
+  ReadHandle,
   PressCommitFacts,
   PreferenceValues,
   TableCoordinates,
@@ -157,6 +159,55 @@ export function getAnatomyRoles(family: unknown) {
   return typeof family === 'object' && family !== null
     ? anatomySpecs.get(family)?.roles
     : undefined;
+}
+
+export function labelOptions(
+  options: { naming: boolean | ReadHandle<boolean>; activation: boolean | ReadHandle<boolean> },
+  owned: (value: unknown) => boolean
+) {
+  if (
+    !options ||
+    (typeof options.naming !== 'boolean' && !owned(options.naming)) ||
+    (typeof options.activation !== 'boolean' && !owned(options.activation))
+  )
+    throw new TypeError(
+      '[Authoring] asControlLabel().label requires boolean or owned read handle naming and activation'
+    );
+  function value(read: ReadContext, key: 'naming' | 'activation') {
+    const input = options[key];
+    const result = typeof input === 'boolean' ? input : read.get(input);
+    if (typeof result !== 'boolean')
+      throw new TypeError(`[Authoring] asControlLabel().label ${key} requires a boolean value`);
+    return result;
+  }
+  return (read: ReadContext) => ({
+    naming: value(read, 'naming'),
+    activation: value(read, 'activation'),
+  });
+}
+
+export function validateLabelPair(
+  pair: import('./control-label.ts').ControlLabelAnatomyPair | undefined,
+  claims: ReadonlyMap<object, string>,
+  kind: 'label' | 'target'
+) {
+  if (pair === undefined) return;
+  const roles = getAnatomyRoles(pair?.family);
+  if (
+    !roles ||
+    !isPlainRecord(pair) ||
+    Reflect.ownKeys(pair).length !== 3 ||
+    !['family', 'labelRole', 'targetRole'].every((key) => Object.hasOwn(pair, key)) ||
+    typeof pair.labelRole !== 'string' ||
+    typeof pair.targetRole !== 'string' ||
+    pair.labelRole === pair.targetRole ||
+    !Object.hasOwn(roles, pair.labelRole) ||
+    !Object.hasOwn(roles, pair.targetRole) ||
+    claims.get(pair.family) !== (kind === 'label' ? pair.labelRole : pair.targetRole)
+  )
+    throw new TypeError(
+      '[Authoring] control-label requires a matching anatomy claim and distinct roles'
+    );
 }
 
 const fallbackPartIds = new WeakMap<object, string>();

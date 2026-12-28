@@ -889,6 +889,62 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     }
   });
 
+  it('标签配对只接受已声明的本族角色，并把同一配对交给模块', () => {
+    const family = createAnatomyFamily('fields', { roles: { root: {}, label: {}, control: {} } });
+    const pair = { family, labelRole: 'label', targetRole: 'control' } as const;
+    const options = { naming: false, activation: true };
+    const received: unknown[] = [];
+    const harness = createTestHarness({
+      facades: {
+        'control-label': {
+          label: (value: unknown) => {
+            received.push(value);
+            return { sync: () => {} };
+          },
+          target: (_action: unknown, value: unknown) => {
+            received.push(value);
+          },
+        },
+      },
+    });
+    const label = definePrototype({
+      name: 'paired-label',
+      setup(def) {
+        const control = asControlLabel();
+        expect(() => control.label(options, pair)).toThrow(/matching anatomy claim/);
+        def.anatomy.claim(family, { role: 'label' });
+        expect(() => control.label(options, { ...pair, targetRole: 'label' })).toThrow(
+          /distinct roles/
+        );
+        expect(() => control.label(options, { ...pair, extra: true } as typeof pair)).toThrow(
+          /distinct roles/
+        );
+        expect(() =>
+          control.target(
+            def.action('activate', () => {}),
+            pair
+          )
+        ).toThrow(/matching anatomy claim/);
+        control.label(options, pair);
+        return (r) => r.el('div');
+      },
+    });
+    const target = definePrototype({
+      name: 'paired-control',
+      setup(def) {
+        def.anatomy.claim(family, { role: 'control' });
+        asControlLabel().target(
+          def.action('activate', () => {}),
+          pair
+        );
+        return (r) => r.el('div');
+      },
+    });
+    harness.mount(label).dispose();
+    harness.mount(target).dispose();
+    expect(received).toEqual([pair, pair]);
+  });
+
   it('asAccessible, asTrigger, asControlLabel, and asFocusScope bridge cleanly to runtime facades', () => {
     expect(() => asAccessible()).toThrow(/requires setup/);
     expect(() => asTrigger()).toThrow(/requires setup/);

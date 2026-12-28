@@ -1,3 +1,4 @@
+import { createWebAnatomyLabelParticipant } from '../src/web';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createAnatomyFamily, createControlLabelRef, definePrototype } from '@proto.ui/core';
 import { asAccessible, asControlLabel, asFocusable } from '@proto.ui/hooks';
@@ -114,6 +115,37 @@ afterEach(async () => {
   await flush();
 });
 describe('ControlLabel module-only anatomy pair bridge', () => {
+  it('重新加入同域会撤销旧激活，旧清理不影响当前目标', async () => {
+    const label = createWebAnatomyLabelParticipant('label', 'target');
+    const target = createWebAnatomyLabelParticipant('label', 'target');
+    const domain = {};
+    const signal = new AbortController();
+    const source = document.createElement('span');
+    const control = document.createElement('button');
+    document.body.append(source, control);
+    const options = { naming: false, activation: true };
+    const active: Array<() => boolean> = [];
+    label.attach(source, signal.signal, options);
+    target.attach(control, signal.signal, options, (current) => active.push(current));
+    const leaveLabel = label.join(domain);
+    const leaveFirst = target.join(domain);
+    expect(() => label.update({ controlLabel: createControlLabelRef() })).toThrow(/conflicts/);
+    await flush();
+    click(source);
+    await flush();
+    expect(active.map((check) => check())).toEqual([true]);
+    const leaveNext = target.join(domain);
+    leaveFirst();
+    click(source);
+    await flush();
+    expect(active.map((check) => check())).toEqual([false, true]);
+    leaveNext();
+    click(source);
+    await flush();
+    expect(active.map((check) => check())).toEqual([false, false]);
+    leaveLabel();
+    signal.abort();
+  });
   it('reuses the actual host input guard and exact opaque nearest-root scope', async () => {
     const outer = fixture(),
       inner = fixture();

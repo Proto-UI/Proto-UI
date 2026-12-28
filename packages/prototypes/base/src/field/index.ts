@@ -1,7 +1,11 @@
+import fieldLabelProto, { asFieldLabel as asFieldLabelProto } from './label.proto';
 import fieldErrorProto, { asFieldError as asFieldErrorProto } from './error.proto';
 import fieldValidityProto, { asFieldValidity as asFieldValidityProto } from './validity.proto';
 import type {
+  FieldLabelExposes,
   FieldDescriptionExposes,
+  FieldLabelProps,
+  FieldLabelAsHookContract,
   FieldDescriptionProps,
   FieldErrorAsHookContract,
   FieldErrorExposes,
@@ -20,7 +24,17 @@ export { FIELD_FAMILY, FIELD_CONTEXT, FIELD_LABEL_PAIR } from './shared';
 export { asFieldControl, asOptionalFieldControl } from './control-binding.proto';
 export { default as fieldRoot, asFieldRoot } from './root.proto';
 export { default as fieldControl, asFieldTextControl } from './control.proto';
-export { default as fieldLabel, asFieldLabel } from './label.proto';
+export const fieldLabel: Prototype<FieldLabelProps, FieldLabelExposes> =
+  fieldLabelProto as Prototype<FieldLabelProps, FieldLabelExposes>;
+export const asFieldLabel: AsHookCaller<
+  FieldLabelProps,
+  FieldLabelExposes,
+  FieldLabelAsHookContract
+> = asFieldLabelProto as unknown as AsHookCaller<
+  FieldLabelProps,
+  FieldLabelExposes,
+  FieldLabelAsHookContract
+>;
 export const asFieldDescription: AsHookCaller<FieldDescriptionProps, FieldDescriptionExposes> =
   asFieldDescriptionProto as unknown as AsHookCaller<
     FieldDescriptionProps,

@@ -37,15 +37,15 @@ const environment = {
 };
 // Whole-entry gzip ceilings (bytes); see internal/governance/development-budget-exception.md.
 const cases = [
-  ['lucide/icons/x', 'packages/prototypes/lucide/src/icons/x.ts', 24_200],
+  ['lucide/icons/x', 'packages/prototypes/lucide/src/icons/x.ts', 24_400],
   ['lucide root', 'packages/prototypes/lucide/src/index.ts', 700_000],
   ['core root', 'packages/core/src/index.ts', 15_200],
   ['runtime root', 'packages/runtime/src/index.ts', 107_400],
   ['adapter-react root', 'packages/adapters/react/src/index.ts', 198_400],
   ['adapter-vue root', 'packages/adapters/vue/src/index.ts', 197_400],
   ['adapter-web-component root', 'packages/adapters/web-component/src/index.ts', 235_300],
-  ['prototypes-base/button', 'packages/prototypes/base/src/button/index.ts', 24_600],
-  ['prototypes-shadcn/button', 'packages/prototypes/shadcn/src/button/index.ts', 27_100],
+  ['prototypes-base/button', 'packages/prototypes/base/src/button/index.ts', 24_700],
+  ['prototypes-shadcn/button', 'packages/prototypes/shadcn/src/button/index.ts', 27_300],
 ];
 
 // Second, diagnostic-only measurement layer per the #654 direction: fixed

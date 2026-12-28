@@ -92,13 +92,18 @@ export function emitPartClaimAttachBindings(ctx: LowerBodyContext): void {
       id(signal),
       f.createObjectLiteralExpression(surfaceMembers),
     ];
-    if (claim.subs.length || partRelationsName) {
+    const label =
+      ctx.label?.meta?.pair?.family === claim.family.family.id
+        ? (ctx.anatomyLabelName = names.take('$labelParticipant'))
+        : undefined;
+    if (claim.subs.length || partRelationsName || label) {
       const subScope = names.scope();
       const domainParam = subScope.take('$d');
       attachArgs.push(
         functionArrow(
           [param(domainParam)],
           f.createArrayLiteralExpression([
+            ...(label ? [call(member(id(label), 'join'), [id(domainParam)])] : []),
             ...(partRelationsName
               ? [
                   call(member(id(partRelationsName), 'join'), [
