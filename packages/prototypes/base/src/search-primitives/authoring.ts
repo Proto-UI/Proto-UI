@@ -247,3 +247,66 @@ export function setupTrigger(
   );
   return button;
 }
+
+export function setupChips(def: Definition, family: SearchFamily, key: ContextKey<SearchContext>) {
+  def.anatomy.claim(family, { role: 'chips' });
+  const props = def.props.define({
+    a11yLabel: { type: 'string', default: '', empty: 'fallback' },
+  });
+  const context = def.context.consume(key);
+  const count = def.derive('count', (read) => list.length(read.get(context).values));
+  const label = def.derive('label', (read) => {
+    const own = read.get(props.a11yLabel);
+    return own === '' ? read.get(context).label : own;
+  });
+  const accessible = asAccessible();
+  accessible.role('list');
+  accessible.name(label);
+  def.expose.state('count', count);
+  return { count };
+}
+
+export function setupChipRemove(
+  def: Definition,
+  family: SearchFamily,
+  key: ContextKey<SearchContext>,
+  chipKey: ContextKey<SearchChipContext>
+) {
+  def.anatomy.claim(family, { role: 'chipRemove' });
+  const props = def.props.define({
+    a11yLabel: { type: 'string', default: '', empty: 'fallback' },
+    disabled: { type: 'boolean', default: false, empty: 'fallback' },
+  });
+  const context = def.context.consume(key);
+  const chip = def.context.consumeOptional(chipKey);
+  const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
+  const sync = def.action('syncDisabled', (run) => {
+    const owner = run.get(context);
+    const item = run.get(chip);
+    run.set(
+      disabled,
+      owner.disabled ||
+        owner.readOnly ||
+        (item.kind === 'some' && item.value.disabled) ||
+        run.get(props.disabled)
+    );
+  });
+  def.observe([context, chip, props.disabled], sync);
+  def.lifecycle.onCreated(sync);
+  const button = setupSearchButton(def, disabled);
+  asAccessible().name(props.a11yLabel);
+  const pending = setupInputReturn(def, family);
+  def.event.on(
+    'press.commit',
+    def.action('removeChip', (run) => {
+      const item = run.get(chip);
+      if (run.get(disabled) || item.kind === 'none' || item.value.value === '') return;
+      if (!list.contains(run.get(context).values, item.value.value)) return;
+      const roots = run.anatomy.order.partsOf(family, 'root');
+      if (roots.length === 0) return;
+      roots.at(0).call('removeValue', item.value.value, 'chip-remove');
+      run.set(pending, true);
+    })
+  );
+  return button;
+}

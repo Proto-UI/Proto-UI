@@ -110,6 +110,24 @@ it('keeps independently created Combobox families isolated and their leaf hooks 
   expect(other.family).not.toBe(family.family);
   expect(other.context).not.toBe(family.context);
   expect(other.triggerHook).not.toBe(family.triggerHook);
+  const emptyProjection = definePrototype({
+    name: 'custom-picker-empty',
+    setup() {
+      const handle = family.emptyHook();
+      expect(handle.getState?.('visible')).toBeDefined();
+      expect(typeof handle.render).toBe('function');
+      return handle.render;
+    },
+  });
+  const chipsProjection = definePrototype({
+    name: 'custom-picker-chips',
+    setup() {
+      const handle = family.chipsHook();
+      expect(handle.getState?.('count')).toBeDefined();
+      expect(typeof handle.render).toBe('function');
+      return handle.render;
+    },
+  });
   const trigger = definePrototype({
     name: 'custom-picker-opener',
     setup: () => family.triggerHook().render,
@@ -118,17 +136,23 @@ it('keeps independently created Combobox families isolated and their leaf hooks 
     family.root,
     family.input,
     family.content,
-    family.empty,
+    emptyProjection,
     family.group,
     family.item,
+    family.label,
+    family.separator,
+    chipsProjection,
+    family.chip,
+    family.chipRemove,
     trigger,
   ])
     adapt(proto);
   const root = document.createElement(family.root.name) as PublicElement;
+  setElementProps(root, { multiple: true, defaultValues: ['apple'] });
   const input = document.createElement(family.input.name);
   const opener = document.createElement(trigger.name);
   const content = document.createElement(family.content.name);
-  const empty = document.createElement(family.empty.name) as PublicElement;
+  const empty = document.createElement(emptyProjection.name) as PublicElement;
   content.append(empty);
   root.append(input, opener, content);
   roots.add(root);
@@ -147,14 +171,37 @@ it('keeps independently created Combobox families isolated and their leaf hooks 
   content.append(group);
   await flush();
   expect(group.getExposes().visible.get()).toBe(false);
-  group.append(item);
+  const label = document.createElement(family.label.name);
+  label.textContent = 'Fruit';
+  const separator = document.createElement(family.separator.name);
+  group.append(label, item);
+  content.append(separator);
   await flush();
   expect(group.getExposes().visible.get()).toBe(true);
+  expect(label.id).not.toBe('');
+  expect(group.getAttribute('aria-labelledby')).toBe(label.id);
+  expect(separator.getAttribute('aria-hidden')).toBe('true');
   expect(empty.getExposes().visible.get()).toBe(false);
   content.append(item);
   await flush();
   expect(group.getExposes().visible.get()).toBe(false);
   expect(empty.getExposes().visible.get()).toBe(false);
+  const chips = document.createElement(chipsProjection.name) as PublicElement;
+  const chip = document.createElement(family.chip.name) as PublicElement;
+  const remove = document.createElement(family.chipRemove.name);
+  setElementProps(chip, { value: 'apple' });
+  setElementProps(remove, { a11yLabel: 'Remove apple' });
+  chip.append(remove);
+  chips.append(chip);
+  root.prepend(chips);
+  await flush();
+  expect(chips.getExposes().count.get()).toBe(1);
+  expect(remove.getAttribute('aria-label')).toBe('Remove apple');
+  remove.click();
+  await flush();
+  expect(chips.getExposes().count.get()).toBe(0);
+  expect(chip.getExposes().selected.get()).toBe(false);
+  expect(document.activeElement).toBe(input.querySelector('input'));
 });
 
 describe('Base Combobox accessible grouping (P-BASE-COMBOBOX-GROUPING)', () => {
