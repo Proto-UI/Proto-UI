@@ -437,8 +437,7 @@ export function colorSchemeObserver() {
       reset?.();
       if (ticket !== generation || signal.aborted) return;
       let last: PreferenceValue | undefined,
-        current: Source,
-        doc: Document | undefined,
+        current: Source | Document,
         off: (() => void) | undefined;
       function retire() {
         const release = off;
@@ -451,10 +450,9 @@ export function colorSchemeObserver() {
         retire();
       }
       function bind(next?: Source) {
-        if (current === next && (next || doc === (root?.ownerDocument ?? globalThis.document)))
-          return;
-        current = next;
-        doc = next ? undefined : (root?.ownerDocument ?? globalThis.document);
+        const key = next ?? root?.ownerDocument ?? globalThis.document;
+        if (current === key) return;
+        current = key;
         const id = ++generation;
         retire();
         if (id !== generation || signal.aborted) return;
@@ -472,7 +470,7 @@ export function colorSchemeObserver() {
           };
           unsubscribe = next.subscribe([scheme], sync, signal);
         } else {
-          const owner = doc!;
+          const owner = key as Document;
           const src = channelsFor(owner),
             entry = src.acquire(scheme, (changed) => openScheme(owner, changed));
           get = entry.read;

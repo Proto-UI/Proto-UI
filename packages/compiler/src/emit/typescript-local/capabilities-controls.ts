@@ -382,6 +382,7 @@ export function buildViewLifecycle(ctx: LowerBodyContext): void {
         cap.kind === 'axis'
     )
   );
+  const reattachable = cleanup.length && host.reattachableRoot;
   const bind =
     viewGroups.length || cleanup.length
       ? {
@@ -393,8 +394,10 @@ export function buildViewLifecycle(ctx: LowerBodyContext): void {
               imports.add(
                 '@proto.ui/compiler/support/elements',
                 ir.view.kind === 'slot' && !ctx.unit.description.hostRoot
-                  ? 'bindOwnerEpoch'
-                  : cleanup.length && host.reattachableRoot
+                  ? reattachable
+                    ? 'bindReattachableOwnerEpoch'
+                    : 'bindOwnerEpoch'
+                  : reattachable
                     ? 'bindReattachableViewEpoch'
                     : 'bindViewEpoch'
               )

@@ -8,24 +8,19 @@ import {
 
 const HOST_DISPLAY_STYLE = 'proto-ui-compiled-host-display';
 type Fn = () => void;
-type Attach = (root: HTMLElement, signal: AbortSignal) => void;
+type Attach<T> = (root: T, signal: AbortSignal) => void;
 type Handlers = Partial<
   Record<'start' | 'end' | 'cancel' | 'commit', readonly ((e: Event) => void)[]>
 >;
 type Receive<T> = (read: () => T, unsub?: Fn) => void;
 type Ctx<T> = ElementContext<T>;
 
-export function bindViewEpoch(attach?: Attach, cleanup?: Fn) {
-  return bindEpoch<Element>(
-    attach && ((node, signal) => attach(node as HTMLElement, signal)),
-    cleanup
-  );
-}
-export function bindOwnerEpoch(attach?: (root: null, signal: AbortSignal) => void, cleanup?: Fn) {
+export const bindViewEpoch = bindEpoch<Element, HTMLElement>;
+export function bindOwnerEpoch(attach?: Attach<null>, cleanup?: Fn) {
   return bindEpoch<true>(attach && ((_, signal) => attach(null, signal)), cleanup);
 }
-function bindEpoch<T extends Element | true>(
-  attach?: (root: T, signal: AbortSignal) => void,
+function bindEpoch<T extends Element | true, Root extends T = T>(
+  attach?: Attach<Root>,
   cleanup?: Fn
 ) {
   let current: T | null = null,
@@ -51,7 +46,7 @@ function bindEpoch<T extends Element | true>(
         if (attach) {
           controller = new AbortController();
           try {
-            attach(next, controller.signal);
+            attach(next as Root, controller.signal);
           } catch (error) {
             controller.abort();
             controller = undefined;
@@ -74,23 +69,30 @@ function bindEpoch<T extends Element | true>(
  * so a failing cleanup throws from that microtask. `view` is the ref; instance end calls
  * the binder, which ends a live or pending epoch synchronously.
  */
-export function bindReattachableViewEpoch(attach?: Attach, cleanup?: Fn) {
-  let root: Element | null = null,
+export const bindReattachableViewEpoch = reattachableEpoch<Element, HTMLElement>;
+export function bindReattachableOwnerEpoch(attach?: Attach<null>, cleanup?: Fn) {
+  return reattachableEpoch<true>(attach && ((_, signal) => attach(null, signal)), cleanup);
+}
+function reattachableEpoch<T extends Element | true, Root extends T = T>(
+  attach?: Attach<Root>,
+  cleanup?: Fn
+) {
+  let root: T | null = null,
     epoch: AbortSignal | undefined;
   let live: AbortController | undefined,
     armed = false;
-  const open = (el: Element) => {
+  const open = (el: T) => {
     const own = (live = new AbortController());
     epoch!.addEventListener('abort', () => own.abort(), { once: true, signal: own.signal });
     try {
-      attach!(el as HTMLElement, own.signal);
+      attach!(el as Root, own.signal);
     } catch (error) {
       own.abort();
       live = undefined;
       throw error;
     }
   };
-  const bind = bindViewEpoch(
+  const bind = bindEpoch<T>(
     attach &&
       ((el, signal) => {
         epoch = signal;
@@ -98,13 +100,13 @@ export function bindReattachableViewEpoch(attach?: Attach, cleanup?: Fn) {
       }),
     cleanup
   );
-  const end = (next: Element | null) => {
+  const end = (next: T | null) => {
     armed = false;
     root = null;
     bind(next);
     root = next;
   };
-  const view = (el: Element | null) => {
+  const view = (el: T | null) => {
     if (el === null) {
       if (root && !armed) {
         armed = true;
