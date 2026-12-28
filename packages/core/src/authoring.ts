@@ -381,7 +381,12 @@ interface Installation {
   def: Definition;
   hooks: Map<object, unknown>;
   active: Set<object>;
-  traits: Map<string, unknown>;
+  traits: {
+    focusable?: Focusable;
+    accessible?: Accessible;
+    trigger?: boolean;
+    controlLabel?: ControlLabel;
+  };
   sourceName: string;
   focusable(): Focusable;
   accessible(): Accessible;
@@ -407,33 +412,24 @@ function requireSetup(name: string): Installation {
 }
 export function asFocusable(): Focusable {
   const owner = requireSetup('asFocusable');
-  if (owner.traits.has('asFocusable')) return owner.traits.get('asFocusable') as Focusable;
-  const facade = owner.focusable();
-  owner.traits.set('asFocusable', facade);
-  return facade;
+  return (owner.traits.focusable ??= owner.focusable());
 }
 
 export function asAccessible(): Accessible {
   const owner = requireSetup('asAccessible');
-  if (owner.traits.has('asAccessible')) return owner.traits.get('asAccessible') as Accessible;
-  const facade = owner.accessible();
-  owner.traits.set('asAccessible', facade);
-  return facade;
+  return (owner.traits.accessible ??= owner.accessible());
 }
 
 export function asTrigger(): void {
   const owner = requireSetup('asTrigger');
-  if (owner.traits.has('asTrigger')) return;
+  if (owner.traits.trigger) return;
   owner.trigger();
-  owner.traits.set('asTrigger', true);
+  owner.traits.trigger = true;
 }
 
 export function asControlLabel(): ControlLabel {
   const owner = requireSetup('asControlLabel');
-  if (owner.traits.has('asControlLabel')) return owner.traits.get('asControlLabel') as ControlLabel;
-  const facade = owner.controlLabel();
-  owner.traits.set('asControlLabel', facade);
-  return facade;
+  return (owner.traits.controlLabel ??= owner.controlLabel());
 }
 
 export function asFocusScope(options: FocusScopeOptions): void {
@@ -523,7 +519,7 @@ function discoverAuthoringModules(
     def: probeDef,
     hooks: new Map(),
     active: new Set(),
-    traits: new Map(),
+    traits: {},
     sourceName: '<module-probe>',
     focusable: () => probeStub as unknown as Focusable,
     accessible: () => probeStub as unknown as Accessible,
@@ -862,8 +858,7 @@ function createAuthoringOwner(
   const commands = new Map<object, (...args: unknown[]) => unknown>();
   const exposedCommands = new Set<object>();
   const preferences = new Map<AuthoringPreferenceKey, PreferenceHandle>();
-  const focusFacts: { handle: object; read: () => boolean }[] = [];
-  const coreFocusStates = new Map<object, unknown>();
+  const focusFacts = new Map<object, FocusableHandle<PropsBaseType>['focused'] | undefined>();
   const bridgedStates = new Map<object, unknown>();
   let installedFocusable: FocusableHandle<PropsBaseType> | undefined;
   let focusableDeclared = false;
@@ -921,150 +916,95 @@ function createAuthoringOwner(
     if (typeof statePort?.set === 'function') statePort.set(state, next);
     else (state as { set?: (value: unknown) => void }).set?.(next);
   }
-  function inferDefaultValue(
-    target: object,
-    seen = new Set<object>()
-  ): { known: true; value: unknown } | { known: false } {
-    if (seen.has(target)) return { known: false };
+  // snapshot 拒绝 undefined，因此可用它表示初始化时尚无法推导的值。null 是合法数据。
+  function inferDefaultValue(target: object, seen = new Set<object>()): unknown {
+    if (seen.has(target)) return undefined;
     seen.add(target);
-    for (const entry of inputs.values()) {
-      if (entry.key === target) {
-        if ('optional' in entry.spec && entry.spec.optional) {
-          return { known: true, value: { kind: 'omitted' } };
-        }
-        if ('default' in entry.spec && entry.spec.default !== undefined) {
-          return { known: true, value: entry.spec.default };
-        }
-        if (entry.spec.type === 'boolean') return { known: true, value: false };
-        if (entry.spec.type === 'string') return { known: true, value: '' };
-        if (entry.spec.type === 'number') return { known: true, value: 0 };
-        if (entry.spec.type === 'number-list') return { known: true, value: [] };
-        if (entry.spec.type === 'enum') {
-          return { known: true, value: entry.spec.options[0] ?? '' };
-        }
-        return { known: false };
+    for (const { key, spec } of inputs.values()) {
+      if (key !== target) continue;
+      if (spec.optional) return { kind: 'omitted' };
+      if (spec.default !== undefined) return spec.default;
+      switch (spec.type) {
+        case 'boolean':
+          return false;
+        case 'string':
+          return '';
+        case 'number':
+          return 0;
+        case 'number-list':
+          return [];
+        case 'enum':
+          return spec.options[0] ?? '';
+        default:
+          return undefined;
       }
     }
-    for (const pref of preferences.values()) {
-      if (pref === target) return { known: true, value: 'unknown' };
-    }
-    if (focusFacts.some((fact) => fact.handle === target)) {
-      return { known: true, value: false };
-    }
-    for (const [field, entry] of consumed) {
-      if (field === target) {
-        return entry.optional ? { known: true, value: OPTION_NONE } : { known: false };
-      }
-    }
+    for (const pref of preferences.values()) if (pref === target) return 'unknown';
+    if (focusFacts.has(target)) return false;
+    if (consumed.get(target)?.optional) return OPTION_NONE;
+    const compute = initializers.get(target) ?? derivations.get(target);
+    if (!compute) return undefined;
     const dryRead: ReadContext = {
       get: ((dep: object) => {
         const resolved = inferDefaultValue(dep, seen);
-        if (!resolved.known) throw new Error('unresolved');
-        return resolved.value;
+        if (resolved === undefined) throw new Error('unresolved');
+        return resolved;
       }) as ReadContext['get'],
     };
-    const init = initializers.get(target);
-    if (init) {
-      try {
-        return { known: true, value: snapshot(init(dryRead)) };
-      } catch {
-        return { known: false };
-      }
+    try {
+      return snapshot(compute(dryRead));
+    } catch {
+      return undefined;
     }
-    const derive = derivations.get(target);
-    if (derive) {
-      try {
-        return { known: true, value: snapshot(derive(dryRead)) };
-      } catch {
-        return { known: false };
-      }
-    }
-    return { known: false };
   }
   function createCoreState(name: string, handle: object): { set(v: never): void } | null {
-    if (typeof def.state?.bool !== 'function') return null;
-    for (const entry of inputs.values()) {
-      if (entry.key === handle) {
-        if ('optional' in entry.spec && entry.spec.optional) return null;
-        if (entry.spec.type === 'boolean') {
-          return def.state.bool(name, Boolean(entry.spec.default ?? false));
-        }
-        if (entry.spec.type === 'enum' && typeof def.state.enum === 'function') {
-          const opts = [...entry.spec.options];
-          const fallback = (entry.spec.default as string | undefined) ?? opts[0] ?? '';
-          return def.state.enum(name, fallback, { options: opts });
-        }
-        if (entry.spec.type === 'string' && typeof def.state.string === 'function') {
-          return def.state.string(name, String(entry.spec.default ?? ''));
-        }
-        if (entry.spec.type === 'number' && typeof def.state.numberDiscrete === 'function') {
-          return def.state.numberDiscrete(name, Number(entry.spec.default ?? 0));
-        }
-        if (entry.spec.type === 'number-list' && typeof def.state.numberList === 'function') {
-          return def.state.numberList(
-            name,
-            Array.isArray(entry.spec.default) ? [...entry.spec.default] : []
+    const state = def.state;
+    if (typeof state?.bool !== 'function') return null;
+    for (const { key, spec } of inputs.values()) {
+      if (key !== handle) continue;
+      if (spec.optional) return null;
+      const value = spec.default;
+      switch (spec.type) {
+        case 'boolean':
+          return state.bool(name, Boolean(value));
+        case 'enum':
+          return (
+            state.enum?.(name, (value as string | undefined) ?? spec.options[0] ?? '', {
+              options: [...spec.options],
+            }) ?? null
           );
-        }
-        return null;
+        case 'string':
+          return state.string?.(name, String(value ?? '')) ?? null;
+        case 'number':
+          return state.numberDiscrete?.(name, Number(value ?? 0)) ?? null;
+        case 'number-list':
+          return state.numberList?.(name, Array.isArray(value) ? [...value] : []) ?? null;
+        default:
+          return null;
       }
     }
-    const constraint = stateConstraints.get(handle);
+    const constraint = stateConstraints.get(handle)?.spec;
+    const value = inferDefaultValue(handle);
     if (constraint) {
-      const inferred = inferDefaultValue(handle);
+      if (hasNumberListOnlyConstraints(constraint) || Array.isArray(value))
+        return state.numberList?.(name, Array.isArray(value) ? [...value] : []) ?? null;
+      const { min, max } = constraint;
+      const initial = typeof value === 'number' ? value : (min ?? 0);
       if (
-        hasNumberListOnlyConstraints(constraint.spec) ||
-        (inferred.known && Array.isArray(inferred.value))
-      ) {
-        return typeof def.state.numberList === 'function'
-          ? def.state.numberList(
-              name,
-              inferred.known && Array.isArray(inferred.value)
-                ? [...(inferred.value as number[])]
-                : []
-            )
-          : null;
-      }
-      const initNum =
-        inferred.known && typeof inferred.value === 'number'
-          ? inferred.value
-          : (constraint.spec.min ?? 0);
-      if (
-        typeof constraint.spec.min === 'number' &&
-        typeof constraint.spec.max === 'number' &&
-        typeof def.state.numberRange === 'function'
-      ) {
-        return def.state.numberRange(name, initNum, {
-          min: constraint.spec.min,
-          max: constraint.spec.max,
-        });
-      }
-      return typeof def.state.numberDiscrete === 'function'
-        ? def.state.numberDiscrete(name, initNum)
-        : null;
+        typeof min === 'number' &&
+        typeof max === 'number' &&
+        typeof state.numberRange === 'function'
+      )
+        return state.numberRange(name, initial, { min, max });
+      return state.numberDiscrete?.(name, initial) ?? null;
     }
-    const inferred = inferDefaultValue(handle);
-    if (inferred.known) {
-      if (typeof inferred.value === 'boolean') {
-        return def.state.bool(name, inferred.value);
-      }
-      if (typeof inferred.value === 'string' && typeof def.state.string === 'function') {
-        return def.state.string(name, inferred.value);
-      }
-      if (typeof inferred.value === 'number' && typeof def.state.numberDiscrete === 'function') {
-        return def.state.numberDiscrete(name, inferred.value);
-      }
-      if (
-        Array.isArray(inferred.value) &&
-        inferred.value.length > 0 &&
-        inferred.value.every((v) => typeof v === 'number') &&
-        typeof def.state.numberList === 'function'
-      ) {
-        return def.state.numberList(name, [...inferred.value]);
-      }
-      return null;
-    }
-    return def.state.bool(name, false);
+    if (value === undefined) return state.bool(name, false);
+    if (typeof value === 'boolean') return state.bool(name, value);
+    if (typeof value === 'string') return state.string?.(name, value) ?? null;
+    if (typeof value === 'number') return state.numberDiscrete?.(name, value) ?? null;
+    if (isNumberArray(value) && value.length > 0)
+      return state.numberList?.(name, [...value]) ?? null;
+    return null;
   }
   let runtime: RunHandle<PropsBaseType>;
   let alive = false;
@@ -1169,7 +1109,7 @@ function createAuthoringOwner(
     if (initializers.has(value) || derivations.has(value) || consumed.has(value)) return true;
     for (const entry of inputs.values()) if (entry.key === value) return true;
     for (const pref of preferences.values()) if (pref === value) return true;
-    return focusFacts.some((fact) => fact.handle === value);
+    return focusFacts.has(value);
   }
   function projectAccessibleStateValue(key: AuthoringAccessibleStateKey, raw: unknown): unknown {
     const spec = AUTHORING_ACCESSIBLE_STATE_SPECS[key];
@@ -1311,7 +1251,7 @@ function createAuthoringOwner(
         // exposed fact updates at once, while authored reactions wait for the
         // mount so a pre-mount observation cannot leak across an unmount/remount.
         const focusObservation =
-          !viewMounted && observer.keys.some((key) => coreFocusStates.has(key as object));
+          !viewMounted && observer.keys.some((key) => focusFacts.get(key as object) !== undefined);
         if (focusObservation) {
           if (!deferredFocusObservers.includes(observer.signal))
             deferredFocusObservers.push(observer.signal);
@@ -1719,24 +1659,18 @@ function createAuthoringOwner(
     const focusVisible = make<Focusable['focusVisible']>();
     const focusSelf = make<Focusable['focusSelf']>();
     const blurSelf = make<Focusable['blurSelf']>();
-    if (focusable) {
-      coreFocusStates.set(focused, focusable.focused);
-      coreFocusStates.set(focusVisible, focusable.focusVisible);
-    }
-    focusFacts.push(
-      { handle: focused, read: () => Boolean(focusable?.focused.get()) },
-      { handle: focusVisible, read: () => Boolean(focusable?.focusVisible.get()) }
-    );
-    if (focusable) {
-      const offFocused = focusable.focused.watch((_run, ev) => {
-        if (ev.type === 'next' && alive)
-          observeDelivery(dispatch(() => publish(new Map([[focused, Boolean(ev.next)]]), [])));
-      });
-      const offVisible = focusable.focusVisible.watch((_run, ev) => {
-        if (ev.type === 'next' && alive)
-          observeDelivery(dispatch(() => publish(new Map([[focusVisible, Boolean(ev.next)]]), [])));
-      });
-      disposers.push(offFocused, offVisible);
+    for (const [handle, state] of [
+      [focused, focusable?.focused],
+      [focusVisible, focusable?.focusVisible],
+    ] as const) {
+      focusFacts.set(handle, state);
+      if (!state) continue;
+      disposers.push(
+        state.watch((_run, ev) => {
+          if (ev.type === 'next' && alive)
+            observeDelivery(dispatch(() => publish(new Map([[handle, Boolean(ev.next)]]), [])));
+        })
+      );
     }
     commands.set(focusSelf, (options?: unknown) => {
       focusable?.focusSelf(options as FocusRequestOptions | undefined);
@@ -1939,49 +1873,25 @@ function createAuthoringOwner(
         const spec = AUTHORING_ACCESSIBLE_STATE_SPECS[stateKey];
         const compute = (read: ReadContext) =>
           projectAccessibleStateValue(stateKey, read.get(value));
-        if (spec.kind === 'boolean') {
-          if (a11y && def.state?.bool) {
-            const bridge = def.state.bool(`__authoring_a11y_${stateKey}_${bridgeSeq++}`, false);
-            a11y.state(stateKey, bridge);
-            addSync(compute, (next) => {
-              setCoreState(bridge, next);
-            });
-            return;
-          }
-        } else if (spec.kind === 'enum' || spec.kind === 'bool-or-enum') {
-          if (a11y && def.state?.string) {
+        const createBridge = () => {
+          if (!a11y) return;
+          const name = () => `__authoring_a11y_${stateKey}_${bridgeSeq++}`;
+          if (spec.kind === 'boolean') return def.state?.bool?.(name(), false);
+          if (spec.kind === 'enum' || spec.kind === 'bool-or-enum') {
             const allowEmpty = spec.kind === 'enum' && 'allowEmpty' in spec && spec.allowEmpty;
             const fallback = allowEmpty ? '' : spec.kind === 'enum' ? spec.values[0] : 'false';
             const options = allowEmpty ? [...spec.values, ''] : [...spec.values];
-            const bridge = def.state.string(
-              `__authoring_a11y_${stateKey}_${bridgeSeq++}`,
-              fallback,
-              { options }
-            );
-            a11y.state(stateKey, bridge);
-            addSync(compute, (next) => {
-              setCoreState(bridge, next);
-            });
-            return;
+            return def.state?.string?.(name(), fallback, { options });
           }
-        } else if (spec.kind === 'text' || spec.kind === 'finite-number') {
-          if (a11y && def.state?.string) {
-            const bridge = def.state.string(`__authoring_a11y_${stateKey}_${bridgeSeq++}`, '');
-            a11y.state(stateKey, bridge);
-            addSync(compute, (next) => {
-              setCoreState(bridge, next);
-            });
-            return;
-          }
-        } else if (a11y && def.state?.numberDiscrete) {
-          const bridge = def.state.numberDiscrete(`__authoring_a11y_${stateKey}_${bridgeSeq++}`, 0);
-          a11y.state(stateKey, bridge);
-          addSync(compute, (next) => {
-            setCoreState(bridge, next);
-          });
-          return;
-        }
-        addSync(compute, () => undefined);
+          if (spec.kind === 'text' || spec.kind === 'finite-number')
+            return def.state?.string?.(name(), '');
+          return def.state?.numberDiscrete?.(name(), 0);
+        };
+        const bridge = createBridge();
+        if (bridge) a11y?.state<boolean | string | number>(stateKey, bridge);
+        addSync(compute, (next) => {
+          if (bridge) setCoreState(bridge, next);
+        });
       },
       tree(options: { hidden: boolean | ReadHandle<boolean> }) {
         ensureSetup('asAccessible.tree');
@@ -2871,12 +2781,9 @@ function createAuthoringOwner(
       },
       state(name, handle) {
         claimExposeName(name);
-        if (coreFocusStates.has(handle) && def.expose?.state) {
-          def.expose.state(name, coreFocusStates.get(handle) as never);
-          return;
-        }
-        if (bridgedStates.has(handle) && def.expose?.state) {
-          def.expose.state(name, bridgedStates.get(handle) as never);
+        const existing = focusFacts.get(handle) ?? bridgedStates.get(handle);
+        if (existing && def.expose?.state) {
+          def.expose.state(name, existing as never);
           return;
         }
         if (statePort && typeof def.state?.bool === 'function' && def.expose?.state) {
@@ -2945,7 +2852,7 @@ function createAuthoringOwner(
     def: definition,
     hooks: new Map(),
     active: new Set(),
-    traits: new Map(),
+    traits: {},
     sourceName: ownerName,
     focusable: installFocusable,
     accessible: installAccessible,
@@ -2999,7 +2906,7 @@ function createAuthoringOwner(
       for (const [key, handle] of preferences) {
         writes.set(handle, readPreferenceValue(key, run));
       }
-      for (const fact of focusFacts) writes.set(fact.handle, fact.read());
+      for (const [handle, state] of focusFacts) writes.set(handle, Boolean(state?.get()));
       let initializing = true;
       const read = readView(writes, () => initializing);
       try {
