@@ -1,0 +1,35 @@
+---
+import Head from '@astrojs/starlight/components/Head.astro';
+
+const { entry, lang, head } = Astro.locals.starlightRoute;
+const canonical = head.find(({ attrs }) => attrs?.rel === 'canonical')?.attrs?.href;
+const home = /^\/(en|zh-cn)\/?$/.test(Astro.url.pathname);
+const privatePage = /\/(?:test|404)(?:\/|$)/.test(Astro.url.pathname) || entry.data.draft;
+const indexable = canonical && !privatePage && !head.some(({ attrs }) =>
+  attrs?.name === 'robots' && String(attrs.content).includes('noindex')
+);
+const metadata = {
+  '@context': 'https://schema.org',
+  '@type': home ? 'WebSite' : 'TechArticle',
+  url: canonical,
+  inLanguage: lang,
+  name: home ? 'Proto UI' : entry.data.title,
+  headline: entry.data.title,
+  description: entry.data.description,
+  about: {
+    '@type': 'SoftwareSourceCode',
+    name: 'Proto UI',
+    codeRepository: 'https://github.com/Proto-UI/Proto-UI',
+    programmingLanguage: 'TypeScript',
+  },
+};
+---
+
+<Head />
+{privatePage && <meta name="robots" content="noindex" />}
+{indexable && (
+  <>
+    <link rel="help" type="text/plain" href="/llms.txt" title="Proto UI documentation index" />
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(metadata).replaceAll('<', '\\u003c')} />
+  </>
+)}

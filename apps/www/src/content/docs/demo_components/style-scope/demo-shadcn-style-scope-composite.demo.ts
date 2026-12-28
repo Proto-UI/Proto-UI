@@ -1,15 +1,17 @@
+import type { ShadcnStyleId } from '@proto.ui/prototypes-shadcn/style-scope';
 import type {
   DemoSetupContext,
   DemoSpec,
 } from '../../../../components/PrototypePreviewer/demo-types';
 import { bindInputShellControl } from '@proto.ui/prototypes-shadcn/input-shell';
-import { withShadcnRheaDemo } from '../../shadcn-demo-style';
+import { CARD_PROFILES, withShadcnRheaDemo } from '../../shadcn-demo-style';
 
 const COMPOSITE_CHOICES = ['rhea', 'new-york', 'new-york-v4', 'inherit'] as const;
-type CompositeChoice = (typeof COMPOSITE_CHOICES)[number];
+type CompositeChoice = ShadcnStyleId | 'inherit' | 'new-york';
 
 export default withShadcnRheaDemo({
   type: 'demo',
+  shadcnProfiles: CARD_PROFILES,
   root: {
     kind: 'box',
     className: 'grid w-full min-w-0 max-w-xl gap-4',
@@ -121,8 +123,9 @@ export default withShadcnRheaDemo({
       },
     ],
   },
-  setup({ refs, api }: DemoSetupContext) {
+  setup({ refs, api, onStyleProfile }: DemoSetupContext) {
     let current = true;
+    let outer: ShadcnStyleId = 'rhea';
     let active: CompositeChoice = 'rhea';
     const disposers = new Set<() => void>();
 
@@ -149,7 +152,7 @@ export default withShadcnRheaDemo({
         return 'scope="new-york" → normalized to { style: "new-york-v4" }';
       }
       if (choice === 'inherit') {
-        return 'scope="inherit" → resumes outer scope ("rhea"; without an ancestor it publishes { style: null })';
+        return `scope="inherit" → { style: "${outer}" }`;
       }
       return `scope="${choice}" → { style: "${choice}" } (Card, Input Shell & Button unified)`;
     };
@@ -166,6 +169,10 @@ export default withShadcnRheaDemo({
       refs.compositeStatus.textContent = statusFor(next);
     };
 
+    onStyleProfile?.((next) => {
+      outer = next;
+      select(next);
+    });
     for (const choice of COMPOSITE_CHOICES) {
       api.setProps(`choice-${choice}`, { onClick: () => select(choice) });
     }

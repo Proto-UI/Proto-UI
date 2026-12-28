@@ -1,4 +1,4 @@
-/// Liquid Glass, drawn from the backdrop that Impeller hands to a shader.
+/// Liquid Glass, drawn from an Impeller backdrop or an app-provided picture.
 library;
 
 import 'dart:ui' as ui;
@@ -13,7 +13,7 @@ enum ProtoGlassVariant { regular, clear }
 
 /// Why a part shows its opaque fallback instead of glass.
 enum ProtoGlassRefusal {
-  /// The renderer has no backdrop shader, as Skia and every browser.
+  /// The renderer has no backdrop shader and no usable picture is available.
   engineUnsupported,
 
   /// The user asks for less transparency or more contrast.
@@ -42,6 +42,36 @@ class ProtoGlassPreferences extends InheritedWidget {
   bool updateShouldNotify(ProtoGlassPreferences old) =>
       old.reducedTransparency != reducedTransparency;
 }
+
+/// A snapshot of the app background for renderers without Impeller (including
+/// Flutter Web). Supply an opaque image of the whole view
+/// and preload [ProtoGlass.load]. The caller owns the image and replaces it
+/// when the background changes. Keep other content out from under the glass.
+class ProtoGlassBackdrop extends InheritedWidget {
+  const ProtoGlassBackdrop({
+    super.key,
+    required this.image,
+    this.pixelRatio,
+    this.onRefusal,
+    required super.child,
+  });
+
+  final ui.Image? image;
+
+  /// Pixels per logical pixel. Defaults to the device pixel ratio.
+  final double? pixelRatio;
+
+  /// Reports changes in the admission of each glass part over this backdrop.
+  final ValueChanged<ProtoGlassRefusal?>? onRefusal;
+
+  @override
+  bool updateShouldNotify(ProtoGlassBackdrop old) =>
+      old.image != image ||
+      old.pixelRatio != pixelRatio ||
+      old.onRefusal != onRefusal;
+}
+
+typedef _Backdrop = ({ui.Image image, double scale, double ratio});
 
 /// Paints glass below [child]. No ancestor may clip the shadow or save a layer around it with a
 /// clip. Parts below one [BackdropGroup] share a copy of the backdrop; they must not overlap.
@@ -136,14 +166,38 @@ class _ProtoGlassState extends State<ProtoGlass> {
         .dependOnInheritedWidgetOfExactType<ProtoGlassPreferences>()
         ?.reducedTransparency;
     final contrast = MediaQuery.maybeHighContrastOf(context);
-    final refusal = !ui.ImageFilter.isShaderFilterSupported
+    final impeller = ui.ImageFilter.isShaderFilterSupported;
+    final source = context
+        .dependOnInheritedWidgetOfExactType<ProtoGlassBackdrop>();
+    final image = source?.image;
+    _Backdrop? backdrop;
+    if (!impeller && image != null && ProtoGlass._program != null) {
+      final view = View.of(context);
+      final ratio = source?.pixelRatio ?? view.devicePixelRatio;
+      final scale = ratio / view.devicePixelRatio;
+      final size = view.physicalSize * scale;
+      if (size.isFinite &&
+          image.width == size.width.round() &&
+          image.height == size.height.round()) {
+        backdrop = (image: image, scale: scale, ratio: ratio);
+      }
+    }
+    final refusal = !impeller && backdrop == null
         ? ProtoGlassRefusal.engineUnsupported
         : reduced == true || contrast == true
         ? ProtoGlassRefusal.preference
         : null;
+    if (!impeller) {
+      if (refusal == null) {
+        _shader ??= ProtoGlass._program!.fragmentShader();
+      } else {
+        _shader?.dispose();
+        _shader = null;
+      }
+    }
     final shader = refusal == null ? _shader : null;
     if (refusal != null || shader != null) {
-      _report(refusal, {
+      _report(refusal, source?.onRefusal, {
         if (shader != null && reduced == null)
           ProtoGlassNotice.transparencyUnknown,
         if (shader != null && contrast == null)
@@ -152,6 +206,7 @@ class _ProtoGlassState extends State<ProtoGlass> {
     }
     final surface = _GlassSurface(
       shader: shader,
+      backdrop: backdrop,
       variant: widget.variant,
       scheme: widget.scheme,
       radius: widget.radius,
@@ -174,14 +229,21 @@ class _ProtoGlassState extends State<ProtoGlass> {
     );
   }
 
-  void _report(ProtoGlassRefusal? refusal, Set<ProtoGlassNotice> notices) {
+  void _report(
+    ProtoGlassRefusal? refusal,
+    ValueChanged<ProtoGlassRefusal?>? report,
+    Set<ProtoGlassNotice> notices,
+  ) {
     final refused = _reported != (refusal,);
     final noticed = !setEquals(_noticed, notices);
     if (!refused && !noticed) return;
     _reported = (refusal,);
     _noticed = notices;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && refused) widget.onRefusal?.call(refusal);
+      if (mounted && refused) {
+        widget.onRefusal?.call(refusal);
+        report?.call(refusal);
+      }
       if (mounted && noticed) widget.onNotice?.call(notices);
     });
   }
@@ -190,6 +252,7 @@ class _ProtoGlassState extends State<ProtoGlass> {
 class _GlassSurface extends SingleChildRenderObjectWidget {
   const _GlassSurface({
     required this.shader,
+    required this.backdrop,
     required this.variant,
     required this.scheme,
     required this.radius,
@@ -201,6 +264,7 @@ class _GlassSurface extends SingleChildRenderObjectWidget {
     super.child,
   });
   final ui.FragmentShader? shader;
+  final _Backdrop? backdrop;
   final ProtoGlassVariant variant;
   final Brightness scheme;
   final double radius;
@@ -225,6 +289,7 @@ class _RenderGlass extends RenderProxyBox {
     final old = _surface;
     _surface = value;
     if (old.shader == value.shader &&
+        old.backdrop == value.backdrop &&
         old.variant == value.variant &&
         old.scheme == value.scheme &&
         old.radius == value.radius &&
@@ -299,6 +364,7 @@ class _RenderGlass extends RenderProxyBox {
                       .clamp(0.0, 1.0),
                 )!,
           offset,
+          _surface.backdrop,
         );
       // Beyond this distance the shadow changes no channel by half a level.
       const shadow = glassShadowGrow + 2.5 * glassShadowBlur;
@@ -324,12 +390,56 @@ const _engineBlur = 0.85;
 /// ancestor needs no build and no paint.
 class _GlassLayer extends BackdropFilterLayer {
   late ui.FragmentShader _shader;
-  late double _blur;
+  double _blur = 0;
   late Offset _corner;
   List<double>? _place;
   ui.ImageFilter? _current;
 
-  void show(ui.FragmentShader shader, double blur, Offset corner) {
+  _Backdrop? _backdrop;
+  ui.Image? _sample;
+  ui.Picture? _frame;
+
+  @override
+  void dispose() {
+    _sample?.dispose();
+    _frame?.dispose();
+    super.dispose();
+  }
+
+  void show(
+    ui.FragmentShader shader,
+    double blur,
+    Offset corner,
+    _Backdrop? backdrop,
+  ) {
+    if (_backdrop != backdrop || _blur != blur) {
+      _sample?.dispose();
+      _sample = null;
+      _backdrop = backdrop;
+      if (backdrop != null) {
+        // The native backdrop filter supplies a blurred texture automatically.
+        // On Skia, cache the equivalent texture while the glass moves over it.
+        final recorder = ui.PictureRecorder();
+        final image = backdrop.image;
+        Canvas(recorder).drawImage(
+          image,
+          Offset.zero,
+          Paint()
+            ..imageFilter = ui.ImageFilter.blur(
+              sigmaX: blur * backdrop.ratio,
+              sigmaY: blur * backdrop.ratio,
+              tileMode: TileMode.clamp,
+            ),
+        );
+        final picture = recorder.endRecording();
+        _sample = picture.toImageSync(image.width, image.height);
+        picture.dispose();
+        shader
+          ..setFloat(0, image.width.toDouble())
+          ..setFloat(1, image.height.toDouble())
+          ..setImageSampler(0, _sample!, filterQuality: FilterQuality.low);
+      }
+    }
     _shader = shader;
     _blur = blur;
     _corner = corner;
@@ -352,7 +462,8 @@ class _GlassLayer extends BackdropFilterLayer {
     for (var at = parent; at != null; at = at.parent) {
       path.add(at);
     }
-    final transform = Matrix4.identity();
+    final scale = _backdrop?.scale ?? 1;
+    final transform = Matrix4.diagonal3Values(scale, scale, 1);
     for (var i = path.length - 1; i > 0; i--) {
       path[i].applyTransform(path[i - 1], transform);
     }
@@ -373,13 +484,41 @@ class _GlassLayer extends BackdropFilterLayer {
       for (final (index, value) in place.indexed) {
         _shader.setFloat(index + 2, value);
       }
-      _current = ui.ImageFilter.compose(
-        outer: ui.ImageFilter.shader(_shader),
-        inner: ui.ImageFilter.blur(
-          sigmaX: _blur / _engineBlur,
-          sigmaY: _blur / _engineBlur,
-        ),
-      );
+      final image = _sample;
+      if (image != null) {
+        final inverse = Matrix4.tryInvert(transform);
+        _frame?.dispose();
+        _frame = null;
+        if (inverse != null) {
+          // Fragment coordinates must address the same physical pixels as the
+          // source texture, including during a parent's transform animation.
+          final recorder = ui.PictureRecorder();
+          Canvas(recorder)
+            ..transform(inverse.storage)
+            ..drawRect(
+              Rect.fromLTWH(
+                0,
+                0,
+                image.width.toDouble(),
+                image.height.toDouble(),
+              ),
+              Paint()..shader = _shader,
+            );
+          _frame = recorder.endRecording();
+        }
+      } else {
+        _current = ui.ImageFilter.compose(
+          outer: ui.ImageFilter.shader(_shader),
+          inner: ui.ImageFilter.blur(
+            sigmaX: _blur / _engineBlur,
+            sigmaY: _blur / _engineBlur,
+          ),
+        );
+      }
+    }
+    if (_sample != null) {
+      if (_frame != null) builder.addPicture(Offset.zero, _frame!);
+      return;
     }
     super.addToScene(builder);
   }

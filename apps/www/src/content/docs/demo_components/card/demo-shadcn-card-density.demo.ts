@@ -1,4 +1,4 @@
-import { withShadcnRheaDemo } from '../../shadcn-demo-style';
+import { COMPACT_CARD_PROFILES, withShadcnRheaDemo } from '../../shadcn-demo-style';
 import type { DemoNode, DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 
 function densityCard(
@@ -63,6 +63,7 @@ function densityCard(
 
 export default withShadcnRheaDemo({
   type: 'demo',
+  shadcnProfiles: COMPACT_CARD_PROFILES,
   root: {
     kind: 'box',
     className: 'grid w-full max-w-2xl items-start gap-5 md:grid-cols-2',

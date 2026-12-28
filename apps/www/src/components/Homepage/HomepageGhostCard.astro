@@ -1,18 +1,17 @@
 ---
 import LibraryCardPart from '../LibraryCardPart.astro';
-import { homepageGhostThemeCss } from './homepage-ghost-theme';
 import { panelSurfaceLayout, panelSurfaceProps } from '../surface-recipes';
 interface Props {
   tall?: boolean;
+  emittedStyles: Set<string>;
 }
-const { tall = false } = Astro.props;
+const { tall = false, emittedStyles } = Astro.props;
 const families = ['shadcn', 'brutalist', 'duostrap'] as const;
 const colorSchemes = ['light', 'dark'] as const;
 ---
 
 <!-- Passive continuation, not a loading state or simulated interactive demo.
      Public family parts own the same outer paint/anatomy as the real cards. -->
-<style is:inline set:html={homepageGhostThemeCss()}></style>
 <div class:list={['ghost-card', { 'ghost-card--tall': tall }]}>
   {
     families.map((family) => (
@@ -20,16 +19,16 @@ const colorSchemes = ['light', 'dark'] as const;
         {family === 'shadcn' ? (
           colorSchemes.map((colorScheme) => (
             <div class="ghost-card__scheme" data-home-ghost-scheme={colorScheme}>
-              <LibraryCardPart
+              <LibraryCardPart emittedStyles={emittedStyles}
                 part="shadcn-card"
                 props={{ styleProfile: 'luma' }}
                 colorScheme={colorScheme}
               >
-                <LibraryCardPart part="shadcn-header" props={{ styleProfile: 'luma' }}>
+                <LibraryCardPart emittedStyles={emittedStyles} part="shadcn-header" props={{ styleProfile: 'luma' }}>
                   <span class="ghost-card__line ghost-card__title" />
                   <span class="ghost-card__line" />
                 </LibraryCardPart>
-                <LibraryCardPart part="shadcn-content" props={{ styleProfile: 'luma' }}>
+                <LibraryCardPart emittedStyles={emittedStyles} part="shadcn-content" props={{ styleProfile: 'luma' }}>
                   <div class="ghost-card__body">
                     <span class="ghost-card__media" />
                     <span class="ghost-card__line" />
@@ -39,14 +38,14 @@ const colorSchemes = ['light', 'dark'] as const;
             </div>
           ))
         ) : family === 'brutalist' ? (
-          <LibraryCardPart part="brutalist-card">
-            <LibraryCardPart part="brutalist-header">
+          <LibraryCardPart emittedStyles={emittedStyles} part="brutalist-card">
+            <LibraryCardPart emittedStyles={emittedStyles} part="brutalist-header">
               <div class="ghost-card__heading">
                 <span class="ghost-card__line ghost-card__title" />
                 <span class="ghost-card__line" />
               </div>
             </LibraryCardPart>
-            <LibraryCardPart part="brutalist-content">
+            <LibraryCardPart emittedStyles={emittedStyles} part="brutalist-content">
               <div class="ghost-card__body">
                 <span class="ghost-card__media" />
                 <span class="ghost-card__line" />
@@ -54,7 +53,7 @@ const colorSchemes = ['light', 'dark'] as const;
             </LibraryCardPart>
           </LibraryCardPart>
         ) : (
-          <LibraryCardPart
+          <LibraryCardPart emittedStyles={emittedStyles}
             part={`${family}-surface`}
             props={panelSurfaceProps('card')}
             layout={{ ...panelSurfaceLayout, padding: '1.25rem' }}

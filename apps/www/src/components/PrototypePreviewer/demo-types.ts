@@ -1,4 +1,5 @@
 import { normalizeStyleChoice04 } from './shadcn-style-scope-bridge';
+import type { ShadcnStyleId } from '@proto.ui/prototypes-shadcn/style-scope';
 import type { RuntimeId } from './runtimes/ids';
 
 export type DemoTextNode = {
@@ -113,11 +114,15 @@ export type DemoSetupContext = {
   host: HTMLElement;
   refs: Record<string, HTMLElement>;
   api: DemoRuntimeApi;
+  /** Profile comparison demos can drive their own nested scope from a toolbar choice. */
+  onStyleProfile?(apply: (profile: ShadcnStyleId) => void): void;
 };
 
 export type DemoSpec = {
   type: 'demo';
   root: DemoNode;
+  /** Narrow the previewer's choices to the intersection supported by this composition. */
+  shadcnProfiles?: readonly ShadcnStyleId[];
   setup?: (ctx: DemoSetupContext) => void | (() => void);
 };
 

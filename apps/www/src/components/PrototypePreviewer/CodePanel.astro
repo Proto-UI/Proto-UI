@@ -1,4 +1,5 @@
 ---
+import { highlightAsset } from './highlight-assets';
 import { codeFileIcon, type CodeFileIcon } from '../code-file-icon';
 import StaticLucideIcon from '../StaticLucideIcon.astro';
 import CodeScrollArea from './CodeScrollArea.astro';
@@ -20,6 +21,7 @@ interface Props {
   id?: string;
   labelledBy?: string;
   hidden?: boolean;
+  deferHighlight?: boolean;
   fileIndex?: number;
   framed?: boolean;
   /** Required instructions stay readable, including before hydration. */
@@ -65,7 +67,10 @@ const {
 } = Astro.props;
 const effectiveControlFamily = resolvePreviewControlFamily(Astro.url.pathname, controlFamily);
 const Button = siteButtonTag(effectiveControlFamily);
-const highlighted = await highlightCode(code, lang, { highlightLines });
+const deferred = import.meta.env.PREVIEW_SOURCE_DIR && code && (hidden || Astro.props.deferHighlight)
+  ? await highlightAsset(code, lang, highlightLines)
+  : undefined;
+const highlighted = deferred ? undefined : await highlightCode(code, lang, { highlightLines });
 ---
 
 <SiteCopyBootstrap />
@@ -142,7 +147,13 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
       limit={scrollLimit}
       label={title ?? (isChinese ? '示例代码' : 'Example source')}
     >
-      <div class="min-w-0 max-w-full" data-code-content set:html={highlighted} />
+      {deferred ? (
+        <div class="min-w-0 max-w-full" data-code-content>
+          <pre class="proto-previewer__code shiki" tabindex="0" data-highlight-src={deferred}><code data-raw-code={code?.includes('\r') ? code : undefined}>{code}</code></pre>
+        </div>
+      ) : (
+        <div class="min-w-0 max-w-full" data-code-content set:html={highlighted} />
+      )}
     </CodeScrollArea>
 
     {

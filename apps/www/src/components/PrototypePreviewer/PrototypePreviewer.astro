@@ -3,16 +3,13 @@ import { AdapterIds, InternalAdapterIds, selectRuntimeIds, type RuntimeId } from
 import PreviewSettings from './PreviewSettings.astro';
 import CodePanel from './CodePanel.astro';
 import { formatPreviewCode } from './code-format';
-import { highlightCode, type CodeLang } from './code-highlight';
+import { codeLangForRuntime, previewCode } from './preview-code-catalog';
 import { resolvePreviewControlFamily } from '../site-library-family';
 
-function codeLangForRuntime(runtime: RuntimeId): CodeLang {
-  if (runtime === 'vue' || runtime === 'vue2') return 'vue';
-  if (runtime === 'react') return 'tsx';
-  return 'html';
-}
+import { nativeNames, type NativeTarget } from './native-targets';
 
 interface Props {
+  native?: NativeTarget[];
   prototypeId?: string; // 原型 ID（与 demoId 二选一）
   demoId?: string; // demo ID（*.demo.ts）
   initialRuntime?: RuntimeId; // 默认 'wc'
@@ -64,31 +61,10 @@ function assertJsonLike(value: unknown, path: string[] = []) {
   fail(`不支持的类型 "${t}"`);
 }
 
-// 自动扫描 demo_components 下的所有 codeMap 文件
-const codeMapModules = import.meta.glob('../../content/docs/demo_components/**/*Code.ts', {
-  eager: true,
-});
-
-function findCodeMapForDemo(targetDemoId: string): Partial<Record<RuntimeId, string>> | undefined {
-  for (const mod of Object.values(codeMapModules)) {
-    const map = (mod as { codeMap?: Partial<Record<RuntimeId, Record<string, string>>> }).codeMap;
-    if (!map) continue;
-    const hasDemo = Object.values(map).some((runtimeMap) => targetDemoId in runtimeMap);
-    if (!hasDemo) continue;
-    const result: Partial<Record<RuntimeId, string>> = {};
-    for (const [runtime, runtimeMap] of Object.entries(map)) {
-      if (runtimeMap[targetDemoId]) {
-        result[runtime as RuntimeId] = runtimeMap[targetDemoId];
-      }
-    }
-    return result;
-  }
-  return undefined;
-}
-
 const {
   prototypeId,
   demoId,
+  native = [],
   initialRuntime = 'wc',
   props: protoProps = {},
   class: className = '',
@@ -106,26 +82,15 @@ const effectiveRuntimes = selectRuntimeIds(runtimes, permittedRuntimes);
 const effectiveInitialRuntime = effectiveRuntimes.includes(initialRuntime)
   ? initialRuntime
   : effectiveRuntimes[0]!;
-const autoCodeMap = demoId && codePanel ? findCodeMapForDemo(demoId) : undefined;
-const formattedCodeMap: Partial<Record<RuntimeId, string>> | undefined = autoCodeMap
-  ? {}
+const sources = demoId && codePanel
+  ? await previewCode(demoId, effectiveInitialRuntime, effectiveRuntimes)
   : undefined;
-if (autoCodeMap && formattedCodeMap) {
-  for (const [runtime, raw] of Object.entries(autoCodeMap)) {
-    formattedCodeMap[runtime as RuntimeId] = await formatPreviewCode(
-      raw,
-      codeLangForRuntime(runtime as RuntimeId)
-    );
-  }
-}
 const formattedSnippet =
   codeSnippet !== undefined
     ? await formatPreviewCode(codeSnippet, codeLangForRuntime(effectiveInitialRuntime))
     : undefined;
-const effectiveHasCode = codePanel && (hasCode || !!formattedCodeMap || !!formattedSnippet);
-const effectiveCode = formattedCodeMap
-  ? formattedCodeMap[effectiveInitialRuntime]
-  : formattedSnippet;
+const effectiveHasCode = codePanel && (hasCode || !!sources || !!formattedSnippet);
+const effectiveCode = sources ? sources.code : formattedSnippet;
 function inferDemoControlFamily(
   demoId?: string,
   prototypeId?: string
@@ -142,13 +107,6 @@ const controlFamily = resolvePreviewControlFamily(
   inferDemoControlFamily(demoId, prototypeId)
 );
 
-const highlights: Record<string, string> = {};
-if (formattedCodeMap) {
-  for (const [runtime, raw] of Object.entries(formattedCodeMap)) {
-    highlights[runtime] = await highlightCode(raw, codeLangForRuntime(runtime as RuntimeId));
-  }
-}
-
 if (!prototypeId && !demoId) {
   throw new Error('[PrototypePreviewer] "prototypeId" or "demoId" is required.');
 }
@@ -160,6 +118,7 @@ if (prototypeId && demoId) {
 assertJsonLike(protoProps);
 
 const runtimeLabels: Record<string, string> = {
+  ...nativeNames,
   wc: 'Web Components',
   react: 'React',
   vue: 'Vue',
@@ -176,9 +135,9 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
   data-demo-id={demoId || ''}
   data-initial-runtime={effectiveInitialRuntime}
   data-props={JSON.stringify(protoProps)}
+  data-native-targets={native.length ? native.join(' ') : undefined}
   data-runtimes={JSON.stringify(effectiveRuntimes)}
-  data-code-map={formattedCodeMap ? JSON.stringify(formattedCodeMap) : ''}
-  data-code-highlights={Object.keys(highlights).length ? JSON.stringify(highlights) : ''}
+  data-code-sources={sources ? JSON.stringify(sources.links) : undefined}
   data-lazy={lazy === undefined ? 'auto' : String(lazy)}
   data-preview-control-family={controlFamily}
 >
@@ -186,7 +145,7 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
     toolbar && (
       <div class="proto-previewer__runtime-tabs" data-runtime-tabs-mount>
         <div class="proto-previewer__runtime-fallback" aria-label="Runtime">
-          {effectiveRuntimes.map((runtime) => (
+          {[...effectiveRuntimes, ...native].map((runtime) => (
             <span aria-current={runtime === effectiveInitialRuntime ? 'true' : undefined}>
               {runtimeLabels[runtime] ?? runtime}
             </span>
@@ -198,8 +157,16 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
 
   {toolbar && controlFamily === 'liquid-glass' && <PreviewSettings />}
 
+  {
+    toolbar && controlFamily === 'shadcn' && (
+      <div class="proto-previewer__profile" data-preview-profile hidden>
+        <span id={`${rid}-profile-label`}>{isZh ? '样式预设' : 'Style preset'}</span>
+      </div>
+    )
+  }
+
   <div id={`${rid}-preview`} class="proto-previewer__preview-panel" data-panel="preview">
-    <div class="proto-previewer__preview" role="region" aria-live="polite">
+    <div class="proto-previewer__preview" role="region" aria-label={isZh ? '交互预览' : 'Interactive preview'} aria-live="polite">
       <div class="host">
         <div class="proto-previewer__skeleton" role="status">
           <span class="proto-previewer__loading-title">
@@ -254,6 +221,41 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
     .proto-previewer__runtime-tabs {
       min-width: 0;
       overflow: visible;
+    }
+    .proto-previewer :global([data-runtime-toolbar]),
+    .proto-previewer__profile:not([hidden]) {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      min-width: 0;
+      gap: 0.5rem 0.75rem;
+    }
+    .proto-previewer__profile {
+      margin-inline-start: auto;
+      color: var(--color-muted-foreground);
+      font-size: 0.8125rem;
+    }
+    .proto-previewer__profile :global([data-site-select-trigger]) {
+      min-inline-size: min(8.75rem, 100%);
+      color: var(--color-foreground);
+    }
+    .proto-previewer :global([data-preview-scope-note]) {
+      margin: 0;
+      padding: 0.65rem 1rem;
+      color: var(--color-muted-foreground);
+      font-size: 0.8125rem;
+      overflow-wrap: anywhere;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .proto-previewer__profile:not([hidden]) {
+        animation: profile-enter 160ms ease-out;
+      }
+      @keyframes profile-enter {
+        from {
+          opacity: 0;
+          transform: translateY(-0.2rem);
+        }
+      }
     }
     .proto-previewer__runtime-fallback::-webkit-scrollbar {
       display: none;
@@ -333,6 +335,31 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
       display: contents;
     }
 
+    .host :global([data-native-scene]) {
+      display: grid;
+      width: 100%;
+      min-width: 0;
+      place-items: center;
+      overflow: hidden;
+      border-radius: var(--radius-lg, 1rem);
+      color: var(--color-muted-foreground);
+      background: var(--color-muted);
+      font-size: .875rem;
+    }
+    .host :global([data-native-scene] > *) {
+      grid-area: 1 / 1;
+    }
+    .host :global(iframe[data-native-preview]) {
+      border: 0;
+      width: 100%;
+      height: 220px;
+      min-width: 0;
+    }
+    .host :global(iframe[data-native-preview]:not([data-ready])) {
+      opacity: 0;
+      pointer-events: none;
+    }
+
     .proto-previewer__skeleton {
       display: flex;
       align-items: center;
@@ -342,6 +369,27 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
       color: var(--color-muted-foreground);
       font-size: 0.875rem;
       line-height: 1.5;
+    }
+    .proto-previewer__loading-detail {
+      font-size: 0.8125rem;
+      max-inline-size: 36ch;
+    }
+    .proto-previewer[data-native-targets] {
+      --runtime-box-content-min: 220px;
+    }
+    .proto-previewer[data-native-targets] :global([role='tablist']) {
+      scrollbar-width: thin !important;
+      overscroll-behavior-inline: contain;
+      scroll-padding-inline: .5rem;
+    }
+    .proto-previewer[data-native-targets] :global([data-runtime-tab]) {
+      flex-shrink: 0;
+    }
+    .proto-previewer[data-native-targets]:has(iframe) :global([data-preview-setting='controlProfile']) {
+      display: none;
+    }
+    .proto-previewer[data-native-targets]:has(iframe) :global(.preview-settings__group:has([data-preview-setting='controlProfile'])) {
+      display: none;
     }
 
     @media (max-width: 640px) {

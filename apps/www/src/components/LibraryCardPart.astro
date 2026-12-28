@@ -6,6 +6,8 @@ import { renderSnapshotTokenCss } from './snapshot-prototype-style';
 import type { PropsBaseType } from '@proto.ui/types';
 interface Props {
   part: LibraryPart;
+  /** Shared only by passive snapshots which live and leave together. */
+  emittedStyles?: Set<string>;
   props?: PropsBaseType;
   class?: string;
   /** Build-time environment for a passive theme endpoint, not Prototype Props. */
@@ -17,6 +19,7 @@ interface Props {
 }
 const {
   part,
+  emittedStyles,
   props = {},
   class: className,
   colorScheme,
@@ -47,9 +50,11 @@ const snapshotId = createHash('sha256')
   .update(cssTokens.join('\0'))
   .digest('hex');
 const snapshotScope = `[data-library-snapshot="${snapshotId}"]`;
+const emitStyle = !emittedStyles?.has(snapshotId);
+emittedStyles?.add(snapshotId);
 ---
 
-<style is:inline set:html={renderSnapshotTokenCss(cssTokens, snapshotScope)}></style>
+{emitStyle && <style is:inline set:html={renderSnapshotTokenCss(cssTokens, snapshotScope)}></style>}
 <Tag
   class={className}
   style={layout}

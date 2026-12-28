@@ -1,3 +1,4 @@
+import type { ShadcnStyleId } from '@proto.ui/prototypes-shadcn/style-scope';
 import type { DemoSpec } from '../../../../components/PrototypePreviewer/demo-types';
 import { withShadcnRheaDemo } from '../../shadcn-demo-style';
 import { createTabsPresetDemo } from './demo-shadcn-tabs-preset.shared';
@@ -39,8 +40,8 @@ export default withShadcnRheaDemo({
       },
     ],
   },
-  setup({ host, refs, api }) {
-    let current: (typeof TABS_EXHIBITION_PROFILES)[number] = 'rhea';
+  setup({ host, refs, api, onStyleProfile }) {
+    let current: ShadcnStyleId = 'rhea';
     let disposed = false;
     const select = (profile: typeof current) => {
       if (disposed || profile === current) return;
@@ -48,6 +49,7 @@ export default withShadcnRheaDemo({
       current = profile;
       refs.profileStatus.textContent = `Active preset: ${profile}`;
     };
+    onStyleProfile?.(select);
     for (const profile of TABS_EXHIBITION_PROFILES)
       api.setProps(`profile-${profile}`, { onClick: () => select(profile) });
     const onKey = (event: KeyboardEvent) => {

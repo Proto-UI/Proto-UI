@@ -1,5 +1,8 @@
 ---
 import HomepageGhostCard from '../Homepage/HomepageGhostCard.astro';
+import { homepageGhostThemeCss } from '../Homepage/homepage-ghost-theme';
+
+const emittedStyles = new Set<string>();
 interface Props {
   id?: string;
   class?: string;
@@ -29,6 +32,7 @@ const copy =
 const projectionOwner = `${id}-projection-${Math.random().toString(36).slice(2)}`;
 ---
 
+<style is:inline set:html={homepageGhostThemeCss()}></style>
 <section
   id={id}
   class:list={['home-demo-previewer', className]}
@@ -49,7 +53,7 @@ const projectionOwner = `${id}-projection-${Math.random().toString(36).slice(2)}
         ['left', 'right'].map((side) => (
           <div class:list={['home-demo-previewer__rail', `home-demo-previewer__rail--${side}`]}>
             {[0, 1, 2, 3].map((index) => (
-              <HomepageGhostCard tall={index === 1 || index === 3} />
+              <HomepageGhostCard emittedStyles={emittedStyles} tall={index === 1 || index === 3} />
             ))}
           </div>
         ))
@@ -66,8 +70,8 @@ const projectionOwner = `${id}-projection-${Math.random().toString(36).slice(2)}
     {
       [0, 1, 2, 3, 4].map((col) => (
         <div class="home-demo-previewer__skeleton-col">
-          <HomepageGhostCard tall={col % 2 === 1} />
-          <HomepageGhostCard tall={col % 2 === 0} />
+          <HomepageGhostCard emittedStyles={emittedStyles} tall={col % 2 === 1} />
+          <HomepageGhostCard emittedStyles={emittedStyles} tall={col % 2 === 0} />
         </div>
       ))
     }

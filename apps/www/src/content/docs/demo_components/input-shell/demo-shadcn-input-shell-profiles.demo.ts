@@ -1,3 +1,4 @@
+import type { ShadcnStyleId } from '@proto.ui/prototypes-shadcn/style-scope';
 import type {
   DemoSetupContext,
   DemoSpec,
@@ -13,9 +14,9 @@ const PRESETS = ['rhea', 'new-york-v4', 'nova', 'maia', 'lyra', 'sera'] as const
 /** Switches Style Scope presets live without recreating the editor or losing selection. */
 export default withShadcnRheaDemo({
   type: 'demo',
-  setup({ refs, api }: DemoSetupContext) {
+  setup({ refs, api, onStyleProfile }: DemoSetupContext) {
     let current = true;
-    let activePreset: (typeof PRESETS)[number] = 'rhea';
+    let activePreset: ShadcnStyleId = 'rhea';
     const disposers = new Set<() => void>();
     const shellProps: InputShellProps = { focusIndicator: 'ring' };
     const control = { getExposes: () => api.getExposes('control') };
@@ -36,7 +37,7 @@ export default withShadcnRheaDemo({
       control
     );
 
-    const selectPreset = (preset: (typeof PRESETS)[number]) => {
+    const selectPreset = (preset: ShadcnStyleId) => {
       if (!current || preset === activePreset) return;
       activePreset = preset;
       api.setProps('profileScope', { styleProfile: preset });
@@ -50,6 +51,7 @@ export default withShadcnRheaDemo({
       }
     };
 
+    onStyleProfile?.(selectPreset);
     for (const item of PRESETS) {
       api.setProps(`preset-${item}`, {
         variant: item === activePreset ? 'default' : 'outline',

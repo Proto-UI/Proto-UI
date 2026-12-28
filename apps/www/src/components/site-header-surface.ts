@@ -12,7 +12,7 @@ import {
 } from './site-header-disclosure';
 import { contentsCommandParticipant } from './site-contents-command';
 import { contentsPanelParticipant } from './site-contents-panel';
-import { PREFERRED_ADAPTER_EVENT, PREFERRED_ADAPTER_KEY } from './adapter-preference';
+import { PREFERRED_ADAPTER_EVENT, PREFERRED_ADAPTER_KEY } from './adapter-preference-key';
 import { isRuntimeId, type RuntimeId } from './PrototypePreviewer/runtimes/ids';
 import type { DemoRuntimeApi } from './PrototypePreviewer/demo-types';
 import {

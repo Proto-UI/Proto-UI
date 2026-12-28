@@ -3,6 +3,7 @@ title: 'Liquid Glass Toggle'
 description: 'A two-state Liquid Glass toggle button with three pill sizes, persistent active tint, and readable opaque fallback.'
 ---
 
+import NativeToggle from '@/components/PrototypePreviewer/NativeToggle.astro';
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
@@ -15,6 +16,8 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 Liquid Glass Toggle inherits persistent selection semantics from [Base Toggle](/en/ui-libraries/base/toggle/). Inactive toggles render neutral `regular` glass, while active toggles turn to blue tinted glass. Nothing is added to the label, as in Apple's button toggle.
 
 ## Preview
+
+<NativeToggle />
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-toggle"

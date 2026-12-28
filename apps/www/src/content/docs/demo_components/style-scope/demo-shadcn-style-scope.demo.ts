@@ -130,7 +130,7 @@ export default withShadcnRheaDemo({
       },
     ],
   },
-  setup({ refs, api }: DemoSetupContext) {
+  setup({ refs, api, onStyleProfile }: DemoSetupContext) {
     let current = true;
     let active: StylePreset = 'rhea';
     const disposers = new Set<() => void>();
@@ -165,6 +165,7 @@ export default withShadcnRheaDemo({
       refs.activePreset.textContent = `styleProfile="${next}"`;
     };
 
+    onStyleProfile?.(select);
     for (const preset of STYLE_PRESETS) {
       api.setProps(`preset-${preset}`, { onClick: () => select(preset) });
     }

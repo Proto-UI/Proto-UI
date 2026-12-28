@@ -1,3 +1,4 @@
+import type { ShadcnStyleId } from '@proto.ui/prototypes-shadcn/style-scope';
 import type {
   DemoSetupContext,
   DemoSpec,
@@ -6,7 +7,6 @@ import { bindInputShellControl } from '@proto.ui/prototypes-shadcn/input-shell';
 import { withShadcnRheaDemo } from '../../shadcn-demo-style';
 
 const PRESERVATION_PRESETS = ['rhea', 'nova', 'lyra', 'luma', 'new-york-v4'] as const;
-type PreservationPreset = (typeof PRESERVATION_PRESETS)[number];
 
 export default withShadcnRheaDemo({
   type: 'demo',
@@ -141,9 +141,9 @@ export default withShadcnRheaDemo({
       },
     ],
   },
-  setup({ host, refs, api }: DemoSetupContext) {
+  setup({ host, refs, api, onStyleProfile }: DemoSetupContext) {
     let current = true;
-    let active: PreservationPreset = 'rhea';
+    let active: ShadcnStyleId = 'rhea';
     const disposers = new Set<() => void>();
 
     const control = { getExposes: () => api.getExposes('stateControl') };
@@ -164,7 +164,7 @@ export default withShadcnRheaDemo({
       control
     );
 
-    const select = (next: PreservationPreset) => {
+    const select = (next: ShadcnStyleId) => {
       if (!current || next === active) return;
       active = next;
       api.setProps('stateScope', { styleProfile: next });
@@ -176,6 +176,7 @@ export default withShadcnRheaDemo({
       refs.preservationStatus.textContent = `Active preset: ${next} · Shortcut: Alt+1–5`;
     };
 
+    onStyleProfile?.(select);
     for (const preset of PRESERVATION_PRESETS) {
       api.setProps(`keep-${preset}`, { onClick: () => select(preset) });
     }

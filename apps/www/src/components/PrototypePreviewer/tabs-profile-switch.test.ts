@@ -4,6 +4,7 @@ import { collectPrototypeIds, type DemoSetupContext } from './demo-types';
 import { loadPrototypes } from './prototype-modules';
 import demo from '../../content/docs/demo_components/tabs/demo-shadcn-tabs-profile-switch.demo';
 import { normalizeShadcnStyle } from '@proto.ui/prototypes-shadcn/style-scope';
+import { prepareProfileDemo } from './preview-profile';
 
 // Replace only network framework acquisition with each Adapter's pinned dependency.
 vi.mock('./runtimes/react-runtime', async (original) => {
@@ -45,6 +46,26 @@ afterEach(async () => {
   document.body.replaceChildren();
 });
 for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {
+  it(`${runtime}: preview toolbar writes reach the live nested profile owner and retire with it`, async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const session = prepareProfileDemo(demo, 'nova')!;
+    const view = await renderDemo({ runtime, host, demo: session.demo });
+    views.push(view);
+    const tab = host.querySelectorAll<HTMLElement>('[role="tab"]')[1]!;
+    tab.click();
+    await vi.waitFor(() => expect(tab.getAttribute('aria-selected')).toBe('true'));
+    await vi.waitFor(() => expect(host.textContent).toContain('Active preset: nova'));
+    expect(session.select('rhea')).toBe(true);
+    await vi.waitFor(() =>
+      expect(tab.getAttribute('data-pui-style')?.split(/\s+/)).toContain('rounded-2xl')
+    );
+    expect(host.textContent).toContain('Active preset: rhea');
+    expect(tab.isConnected).toBe(true);
+    expect(tab.getAttribute('aria-selected')).toBe('true');
+    await view.destroy();
+    expect(session.select('nova')).toBe(false);
+  }, 20_000);
   it(`${runtime}: switches a live profile without resetting selected value, focus, handles or children`, async () => {
     const host = document.createElement('div');
     document.body.append(host);
