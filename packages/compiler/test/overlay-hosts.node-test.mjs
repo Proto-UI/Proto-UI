@@ -407,3 +407,172 @@ test('独立焦点观察只接受当前外部目标并在卸载时释放监听�
       assert.deepEqual(steps, { counts: ['0', '1', '1', '2'], released: true });
     });
 });
+
+test('无关闭策略的焦点观察跟随同一所有者实时注册的触发器和锚点', async (t) => {
+  const fileName = fileURLToPath(source);
+  const probe = `import {createAnatomyFamily,definePrototype,text} from "@proto.ui/core/authoring";
+    const family = createAnatomyFamily("regions",{roles:{root:{},trigger:{},anchor:{},content:{}}});
+    export const Group = definePrototype({name:"region-group",setup(def){
+      def.anatomy.claim(family,{role:"root"});
+      return v=>v.el("div",{},[v.slot()]);
+    }});
+    export const Trigger = definePrototype({name:"region-trigger",setup(def){
+      def.anatomy.claim(family,{role:"trigger"});
+      return v=>v.el("button",{},["trigger"]);
+    }});
+    export const Anchor = definePrototype({name:"region-anchor",setup(def){
+      def.anatomy.claim(family,{role:"anchor"});
+      return v=>v.el("button",{},["anchor"]);
+    }});
+    export const Content = definePrototype({name:"region-content",setup(def){
+      const p = def.props.define({open:{type:"boolean",default:true}});
+      const count = def.state.define<number>("count",{initialize:()=>0});
+      def.anatomy.claim(family,{role:"content"});
+      def.view.overlay({open:p.open,portal:true,family,trigger:"trigger",anchor:"anchor"});
+      def.view.presence({present:p.open});
+      def.view.boundary({onFocusOutside:def.action("left",run=>run.set(count,run.get(count)+1))});
+      return v=>v.el("section",{},[v.el("button",{},["inside"]),v.el("span",{},[text.fromNumber(v.get(count))])]);
+    }});
+    export default definePrototype({name:"region-example",setup(){return v=>v.el("div",{},[
+      v.child(Group,{key:"g",props:{}}),v.child(Trigger,{key:"t",props:{}}),
+      v.child(Anchor,{key:"a",props:{}}),v.child(Content,{key:"c",props:{}})
+    ]);}});`;
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const withPresence of [false, true]) {
+    const sourceText = withPresence
+      ? probe
+      : probe.replace('def.view.presence({present:p.open});', '');
+    const program = createProtoProgram({
+      rootNames: [fileName],
+      project: fileURLToPath(new URL('tsconfig.json', source)),
+      sourceOverrides: { [fileName]: sourceText },
+    });
+    const result = produceComponentIR(program, { fileName, publicName: 'Regions' });
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    for (const [target, emit] of Object.entries(emitters))
+      await t.test(`${target} ${withPresence ? '带 presence' : '仅 overlay'}`, async () => {
+        const authored = emit(result.component);
+        typecheckNativeModule([authored], target);
+        const { authored: steps } = await inputTraces(
+          browser,
+          target,
+          ['Group', 'Trigger', 'Anchor', 'Content'],
+          { authored },
+          async ({ target }) => {
+            const {
+              Group,
+              Trigger,
+              Anchor,
+              Content,
+              createElement,
+              createRoot,
+              flushSync,
+              createApp,
+              h,
+              ref,
+              Vue,
+            } = window.consumer;
+            const host = document.body.appendChild(document.createElement('main'));
+            const outside = document.body.appendChild(document.createElement('button'));
+            const settle = () =>
+              new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const signals = [];
+            const listen = document.addEventListener.bind(document);
+            document.addEventListener = (type, listener, options) => {
+              if (type === 'focusin' && options?.signal) signals.push(options.signal);
+              listen(type, listener, options);
+            };
+            let render, dispose;
+            const children = (make, key) => [
+              make(Content, { key: 'content' }),
+              ...(key ? [make(Trigger, { key: 't' + key }), make(Anchor, { key: 'a' + key })] : []),
+            ];
+            if (target === 'react') {
+              const app = createRoot(host);
+              render = (key) =>
+                flushSync(() =>
+                  app.render(createElement(Group, null, ...children(createElement, key)))
+                );
+              dispose = () => flushSync(() => app.unmount());
+            } else if (target === 'vue3') {
+              const key = ref(1);
+              const app = createApp({
+                setup: () => () => h(Group, null, () => children(h, key.value)),
+              });
+              app.mount(host);
+              render = (value) => {
+                key.value = value;
+              };
+              dispose = () => app.unmount();
+            } else if (target === 'vue2') {
+              const app = new Vue({
+                data: () => ({ epoch: 1 }),
+                render(make) {
+                  return make(Group, children(make, this.epoch));
+                },
+              }).$mount(host.appendChild(document.createElement('div')));
+              render = (value) => {
+                app.epoch = value;
+              };
+              dispose = () => app.$destroy();
+            } else {
+              for (const [name, part] of Object.entries({ Group, Trigger, Anchor, Content }))
+                customElements.define('region-' + name.toLowerCase(), part);
+              const group = new Group();
+              group.append(new Content());
+              host.append(group);
+              let parts = [];
+              render = (key) => {
+                for (const part of parts) part.remove();
+                parts = key ? [new Trigger(), new Anchor()] : [];
+                group.append(...parts);
+              };
+              dispose = () => host.remove();
+            }
+            render(1);
+            await settle();
+            const content = document.querySelector('section');
+            const inside = content.querySelector('button');
+            const counts = [];
+            async function focus(button) {
+              button.focus();
+              await settle();
+              if (document.activeElement !== button) throw new Error('focus did not move');
+              counts.push(content.querySelector('span').textContent);
+            }
+            const [trigger, anchor] = host.querySelectorAll('button');
+            await focus(inside);
+            await focus(trigger);
+            await focus(anchor);
+            await focus(outside);
+            render(0);
+            await settle();
+            document.body.append(trigger, anchor);
+            await focus(trigger);
+            await focus(anchor);
+            render(2);
+            await settle();
+            const [nextTrigger, nextAnchor] = host.querySelectorAll('button');
+            await focus(nextTrigger);
+            await focus(nextAnchor);
+            await focus(inside);
+            await focus(outside);
+            dispose();
+            host.remove();
+            await settle();
+            trigger.focus();
+            await settle();
+            return {
+              counts,
+              released: signals.length > 0 && signals.every((signal) => signal.aborted),
+            };
+          }
+        );
+        assert.deepEqual(steps, {
+          counts: ['0', '0', '0', '1', '2', '3', '3', '3', '3', '4'],
+          released: true,
+        });
+      });
+  }
+});

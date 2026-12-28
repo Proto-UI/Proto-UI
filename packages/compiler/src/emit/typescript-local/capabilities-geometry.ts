@@ -284,8 +284,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
   const geometryCap = capabilityOf(ir.capabilities, 'geometry');
   const positioningCap = capabilityOf(ir.capabilities, 'positioning');
   const focusScopeCap = capabilityOf(ir.capabilities, 'focusScope');
-  const boundary = capabilityOf(ir.capabilities, 'boundary');
-  const boundaryCap = boundary?.meta?.observation ? undefined : boundary;
+  const boundaryCap = capabilityOf(ir.capabilities, 'boundary');
   const viewInputsCap = positioningCap ?? focusScopeCap;
   const compositeOverlay = Boolean(
     overlay && (presenceCap || positioningCap || focusScopeCap || boundaryCap)
@@ -302,13 +301,6 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
   const helpers = createFollowerHelpers(ctx);
   const { viewCommitFor, controller, viewGeometry, reporter, follow, followGeometry, reportFacts } =
     helpers;
-
-  if (boundary?.meta?.observation === 'focus.move') {
-    const observe = ctx.imports.add('@proto.ui/compiler/support/overlay', 'observeFocusOutside');
-    ctx.viewGroups.push(
-      exprStmt(call(id(observe), [id(root), id(signal), reporter(boundary.callback)]))
-    );
-  }
 
   // The end of a presence phase asks the motion of the same part, so that one has to exist first.
   const presenceMotion =

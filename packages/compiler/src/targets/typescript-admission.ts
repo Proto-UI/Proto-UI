@@ -253,8 +253,9 @@ function capabilityBlocker(
   const { capabilities, view } = body;
   const observing = (use: CapabilityUse) =>
     use.kind === 'boundary' && use.meta?.observation === 'focus.move';
-  const kinds = new Set(capabilities.filter((use) => !observing(use)).map((use) => use.kind));
+  const kinds = new Set(capabilities.map((use) => use.kind));
   const surface = kinds.has('overlay') && SURFACE.some((kind) => kinds.has(kind));
+  if (!surface && capabilities.some(observing)) kinds.delete('boundary');
   const activates = capabilities.some(
     (use) => (use.kind === 'accessible' || use.kind === 'control-label') && use.callback
   );

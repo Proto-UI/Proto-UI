@@ -7,15 +7,21 @@ import {
 
 import { createWebBoundaryHostBridge } from '@proto.ui/module-boundary';
 
-export function observeFocusOutside(root: HTMLElement, signal: AbortSignal, report: () => void) {
+export function observeFocusOutside(
+  root: HTMLElement,
+  signal: AbortSignal,
+  report: () => void,
+  registered: OverlayRegions = {}
+) {
   const bridge = createWebBoundaryHostBridge();
-  const regions = [{ target: root }];
   root.ownerDocument.addEventListener(
     'focusin',
     (event) => {
       if (signal.aborted || !root.isConnected) return;
       const sample = bridge.sampleFocus?.(event);
-      if (sample && bridge.classify({ regions, sample }) === 'outside') report();
+      if (!sample) return;
+      const regions = [root, ...targets(registered)].map((target) => ({ target }));
+      if (bridge.classify({ regions, sample }) === 'outside') report();
     },
     { capture: true, signal }
   );
@@ -60,7 +66,10 @@ interface Layer {
 
 const stackKey = Symbol.for('@proto.ui/compiler/overlay-stack');
 type LayerDocument = Document & { [stackKey]?: LayerStack };
-const targets = (l: Layer) => [...(l.regions.trigger?.() ?? []), ...(l.regions.anchor?.() ?? [])];
+const targets = (regions: OverlayRegions) => [
+  ...(regions.trigger?.() ?? []),
+  ...(regions.anchor?.() ?? []),
+];
 
 function ownerDoc(node: Node): Document | null {
   return node.nodeType === 9 ? (node as Document) : node.ownerDocument;
@@ -258,7 +267,7 @@ class LayerStack {
       if (
         cur &&
         (path.some((n) => inside(item.root, n)) ||
-          (regions && targets(item).some((r) => path.some((n) => inside(r, n)))))
+          (regions && targets(item.regions).some((r) => path.some((n) => inside(r, n)))))
       )
         return true;
     }
@@ -266,7 +275,7 @@ class LayerStack {
   }
   add(layer: Layer) {
     const owns = (p: Layer, c: Layer) =>
-      p.root.contains(c.owner) || targets(c).some((n) => p.root.contains(n));
+      p.root.contains(c.owner) || targets(c.regions).some((n) => p.root.contains(n));
     layer.parent = [...this.layers].reverse().find((p) => owns(p, layer));
     const child = this.layers.findIndex((c) => owns(layer, c));
     if (child < 0) this.layers.push(layer);
