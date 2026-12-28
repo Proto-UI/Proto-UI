@@ -1,5 +1,5 @@
 ---
-import { highlightAsset } from './highlight-assets';
+import { highlightAsset, highlightInline } from './highlight-assets';
 import { codeFileIcon, type CodeFileIcon } from '../code-file-icon';
 import StaticLucideIcon from '../StaticLucideIcon.astro';
 import CodeScrollArea from './CodeScrollArea.astro';
@@ -10,7 +10,7 @@ import {
   type PreviewControlFamily,
 } from '../site-library-family';
 const isChinese = Astro.url.pathname.startsWith('/zh-cn/');
-import { highlightCode, type CodeLang, type HighlightLinesInput } from './code-highlight';
+import type { CodeLang, HighlightLinesInput } from './code-highlight';
 
 export type { CodeLang, HighlightLinesInput } from './code-highlight';
 
@@ -70,7 +70,7 @@ const Button = siteButtonTag(effectiveControlFamily);
 const deferred = import.meta.env.PREVIEW_SOURCE_DIR && code && (hidden || Astro.props.deferHighlight)
   ? await highlightAsset(code, lang, highlightLines)
   : undefined;
-const highlighted = deferred ? undefined : await highlightCode(code, lang, { highlightLines });
+const highlighted = deferred ? undefined : await highlightInline(code, lang, highlightLines);
 ---
 
 <SiteCopyBootstrap />
