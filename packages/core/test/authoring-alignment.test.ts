@@ -866,6 +866,77 @@ it('部件请求区分 false、缺席和撤销，排队完成后仅向同代发�
   view.dispose();
 });
 
+it('部件请求和单向调用在投递前拒绝孤立代理项，合法代理对原样送达', async () => {
+  const family = createAnatomyFamily('unicode-parts', {
+    roles: {
+      root: {
+        actions: { inspect: ['string'] },
+        requests: { adopt: { params: ['string'], result: 'boolean' } },
+      },
+      item: {},
+    },
+  });
+  const inspect = vi.fn();
+  const adopt = vi.fn(() => true);
+  const receive = vi.fn();
+  const root: AnatomyPartView = {
+    role: 'root',
+    hasExpose: () => true,
+    getExpose: (name) => (name === 'inspect' ? inspect : adopt),
+    hasHook: () => false,
+  };
+  const h = createTestHarness({ anatomyParts: { root: [root] } });
+  let text = '';
+  const errors: unknown[] = [];
+  const view = h.mount(
+    definePrototype({
+      name: 'unicode-item',
+      setup(def) {
+        def.anatomy.claim(family, { role: 'item' });
+        const reply = def.action<[PartRequestResult<boolean>], void>('reply', (_, result) =>
+          receive(result)
+        );
+        def.expose.action(
+          'send',
+          def.action('send', (run) => {
+            const part = run.anatomy.order.partsOf(family, 'root').at(0);
+            for (const send of [
+              () => part.call('inspect', text),
+              () => part.request('adopt', reply, text),
+            ]) {
+              try {
+                send();
+              } catch (error) {
+                errors.push(error);
+              }
+            }
+          })
+        );
+        return (r) => r.el('div');
+      },
+    })
+  );
+  const send = h.exposes.get('send') as () => void;
+  for (text of ['\uD800', '\uDC00', 'a\uD800b']) {
+    send();
+    await Promise.resolve();
+    expect(adopt).not.toHaveBeenCalled();
+    expect(inspect).not.toHaveBeenCalled();
+    expect(receive).not.toHaveBeenCalled();
+    expect(errors.splice(0)).toEqual([
+      new TypeError('[Authoring] invalid Unicode'),
+      new TypeError('[Authoring] invalid Unicode'),
+    ]);
+  }
+  text = 'a\uD83D\uDE80b';
+  send();
+  expect(errors).toEqual([]);
+  expect(inspect.mock.calls).toEqual([[text]]);
+  expect(adopt.mock.calls).toEqual([[text]]);
+  expect(receive.mock.calls).toEqual([[{ kind: 'ok', value: true }]]);
+  view.dispose();
+});
+
 it('拒绝非标量请求和同名的请求与单向动作', () => {
   for (const request of [
     { params: [], result: 'object' },

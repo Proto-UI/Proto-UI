@@ -43,8 +43,10 @@ criteria:
       zh-CN: >-
         0.4 角色以 requests 静态声明请求参数列表和一个标量结果，均限于 string、boolean 或 number。目标必须以同名公开同步 action 实现。PartView.request(name, onResult, ...args) 在当前段成功发布后按声明顺序投递，立即返回 void，保持 call 原有时序。已排队的请求等待目标实际完成，禁止把任务或 Promise 视为同步结果。发起者仍在同一视图代时，独立 action 至多收到一次完成通知。ok 携带实际值（包括 false），invalid 表示投递时无有效目标，cancelled 表示已发起但被撤销。旧视图的待执行动作和回调不得在重新挂载后写入，新错误不得被解释成业务拒绝。
 
+
       en: >-
         A role declares requests with scalar parameters and a scalar result (string, boolean or number) supplied by a same-name exposed synchronous action. PartView.request(name, onResult, ...args) returns void and stages delivery in order after successful publication. Existing call timing is unchanged. Queued invocations await real completion. Tasks and promises cannot supply synchronous results. The same caller view generation receives at most one completion in a separate action. The ok case carries the actual value including false, invalid denotes a missing target at delivery, and cancelled denotes withdrawal after admission. Pending work and callbacks cannot write through a retired view after remount. Errors remain distinct from a negative business result.
+
 
 sources:
   - path: internal/contracts/anatomy/base-text/01.terminology.v0.zh-CN.md

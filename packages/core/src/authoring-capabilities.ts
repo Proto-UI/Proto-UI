@@ -525,8 +525,9 @@ function wrapOrderedParts<R extends PartRole>(
           args.some((arg, i) => typeof arg !== spec.params[i])
         )
           throw new TypeError(`[Authoring] invalid request ${name}`);
+        const captured = snapshot(args) as unknown[];
         const reply = bindReply(action);
-        stage(() => deliverRequest(part, name, args, spec, reply));
+        stage(() => deliverRequest(part, name, captured, spec, reply));
       },
       call(name: string, ...args: unknown[]) {
         check();
