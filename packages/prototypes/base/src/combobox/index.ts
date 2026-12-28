@@ -1,7 +1,8 @@
-import type { Prototype } from '@proto.ui/core';
+import type { AsHookCaller, Prototype } from '@proto.ui/core';
 import type * as Contracts from '../search-primitives/types';
 import comboboxEmptyProto from './empty.proto';
 import comboboxTriggerProto from './trigger.proto';
+import comboboxGroupProto, { asComboboxGroup as asComboboxGroupProto } from './group.proto';
 import comboboxLabelProto from './label.proto';
 import comboboxSeparatorProto from './separator.proto';
 import comboboxChipsProto from './chips.proto';
@@ -38,8 +39,15 @@ export const comboboxTrigger = comboboxTriggerProto as Prototype<
   Contracts.SearchTriggerExposes
 >;
 export { asComboboxTrigger } from './trigger.proto';
-export const comboboxGroup = protocol.group;
-export const asComboboxGroup = protocol.groupHook;
+export const comboboxGroup = comboboxGroupProto as Prototype<
+  Contracts.SearchGroupProps,
+  Contracts.SearchGroupExposes
+>;
+export const asComboboxGroup = asComboboxGroupProto as unknown as AsHookCaller<
+  Contracts.SearchGroupProps,
+  Contracts.SearchGroupExposes,
+  Contracts.SearchGroupAsHookContract
+>;
 export const comboboxLabel = comboboxLabelProto as Prototype<
   Contracts.SearchLabelProps,
   Contracts.SearchLabelExposes

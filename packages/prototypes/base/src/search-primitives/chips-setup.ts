@@ -1,6 +1,7 @@
 import type { DefHandle, RenderFn, RunHandle } from '@proto.ui/core';
 import { asAccessible, asFocusable, asTrigger } from '@proto.ui/hooks';
 import type { SearchChipContext, SearchContext, SearchFamilyEnv } from './family';
+import { searchIncludes } from './membership';
 import type * as T from './types';
 
 export function setupSearchChips(
@@ -64,7 +65,7 @@ export function setupSearchChip(
     const p = run.props.get();
     const val = p.value ?? '';
     const isDisabled = ctx.disabled || ctx.readOnly || !!p.disabled;
-    selected.set(!!val && ctx.values.includes(val), 'reason: combobox chip selected');
+    selected.set(!!val && searchIncludes(ctx.values, val), 'reason: combobox chip selected');
     disabled.set(isDisabled, 'reason: combobox chip disabled');
     const next: SearchChipContext = { value: val, disabled: isDisabled };
     if (next.value !== chipState.value || next.disabled !== chipState.disabled) {

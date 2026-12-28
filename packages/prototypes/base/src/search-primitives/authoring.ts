@@ -44,7 +44,9 @@ export type SearchChipContext = {
 
 export const SEARCH_SPEC = {
   roles: {
-    root: { actions: { openPopup: [], close: [], removeValue: ['string', 'string'] } },
+    root: {
+      actions: { __refresh: [], openPopup: [], close: [], removeValue: ['string', 'string'] },
+    },
     input: { focusSelf: true },
     trigger: {},
     content: {},
@@ -96,8 +98,46 @@ export const SEARCH_GROUP_SCOPE_SPEC = {
   ],
 } as const;
 
-type SearchFamily = AnatomyFamily<typeof SEARCH_SPEC.roles>;
-type SearchGroupScopeFamily = AnatomyFamily<typeof SEARCH_GROUP_SCOPE_SPEC.roles>;
+export type SearchFamily = AnatomyFamily<typeof SEARCH_SPEC.roles>;
+export type SearchGroupScopeFamily = AnatomyFamily<typeof SEARCH_GROUP_SCOPE_SPEC.roles>;
+
+export function setupGroup(
+  def: Definition,
+  family: SearchFamily,
+  groupScopeFamily: SearchGroupScopeFamily,
+  key: ContextKey<SearchContext>
+) {
+  def.anatomy.claim(family, { role: 'group' });
+  def.anatomy.claim(groupScopeFamily, { role: 'root' });
+  const context = def.context.consume(key);
+  const visible = def.state.define<boolean>('visible', { initialize: () => false });
+  const hidden = def.derive<boolean>('hidden', (read) => !read.get(visible));
+  const sync = def.action('syncVisibility', (run) => {
+    const id = run.anatomy.order.idOfSelf(family);
+    run.set(visible, id !== '' && list.contains(run.get(context).visibleGroups, id));
+  });
+  const refresh = def.action('refreshGroups', (run) => {
+    const roots = run.anatomy.order.partsOf(family, 'root');
+    if (roots.length > 0) roots.at(0).call('__refresh');
+  });
+  def.observe(context, sync);
+  def.lifecycle.onCreated(sync);
+  def.lifecycle.onCreated(refresh);
+  def.anatomy.subscribeParts(groupScopeFamily, 'item', refresh);
+  const accessible = asAccessible();
+  accessible.role('group');
+  accessible.relation('labelledBy', {
+    target: { kind: 'part', family: groupScopeFamily, role: 'label', key: 'label' },
+  });
+  accessible.tree({ hidden });
+  def.expose.state('visible', visible);
+  def.rule({ when: (read) => read.get(hidden), style: tw('hidden') });
+  return { visible };
+}
+
+export function projectGroup(_captured: unknown, result: { visible: StateHandle<boolean> }) {
+  return { ...result, render: (renderer: { slot(): unknown }) => [renderer.slot()] };
+}
 
 export function setupLabel(
   def: Definition,

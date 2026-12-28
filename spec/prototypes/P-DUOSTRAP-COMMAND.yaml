@@ -36,6 +36,7 @@ verifies:
     - T-DUOSTRAP-HISTORICAL-SEARCH-NAV-0001
 sources:
   - path: packages/prototypes/duostrap/src/command/
+  - path: packages/prototypes/duostrap/src/command/group.proto.ts
   - path: packages/prototypes/duostrap/src/command/label.proto.ts
   - path: packages/prototypes/duostrap/src/command/separator.proto.ts
   - path: packages/prototypes/duostrap/src/command/index.ts
