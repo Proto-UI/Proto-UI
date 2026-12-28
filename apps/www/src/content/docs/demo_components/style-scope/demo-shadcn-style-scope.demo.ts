@@ -165,9 +165,9 @@ export default withShadcnRheaDemo({
       refs.activePreset.textContent = `styleProfile="${next}"`;
     };
 
-    onStyleProfile?.(select);
+    const choose = onStyleProfile?.(select) ?? select;
     for (const preset of STYLE_PRESETS) {
-      api.setProps(`preset-${preset}`, { onClick: () => select(preset) });
+      api.setProps(`preset-${preset}`, { onClick: () => choose(preset) });
     }
 
     return () => {

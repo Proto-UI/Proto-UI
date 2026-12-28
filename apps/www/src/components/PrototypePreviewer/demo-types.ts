@@ -114,8 +114,11 @@ export type DemoSetupContext = {
   host: HTMLElement;
   refs: Record<string, HTMLElement>;
   api: DemoRuntimeApi;
-  /** Profile comparison demos can drive their own nested scope from a toolbar choice. */
-  onStyleProfile?(apply: (profile: ShadcnStyleId) => void): void;
+  /** Register the nested scope writer. When a toolbar owns this preview, its
+   * returned selector also handles preset buttons and shortcuts in the demo. */
+  onStyleProfile?(
+    apply: (profile: ShadcnStyleId) => void
+  ): ((profile: ShadcnStyleId) => void) | undefined;
 };
 
 export type DemoSpec = {

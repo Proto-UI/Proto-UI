@@ -202,9 +202,9 @@ export default withShadcnRheaDemo({
       api.setProps('outerScope', { styleProfile: outer });
       syncStatus();
     };
-    onStyleProfile?.(selectOuter);
+    const choose = onStyleProfile?.(selectOuter) ?? selectOuter;
     api.setProps('toggleOuter', {
-      onClick: () => selectOuter(outer === 'rhea' ? 'new-york-v4' : 'rhea'),
+      onClick: () => choose(outer === 'rhea' ? 'new-york-v4' : 'rhea'),
     });
 
     api.setProps('toggleInner', {

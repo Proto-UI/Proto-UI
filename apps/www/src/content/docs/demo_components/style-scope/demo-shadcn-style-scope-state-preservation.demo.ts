@@ -176,9 +176,9 @@ export default withShadcnRheaDemo({
       refs.preservationStatus.textContent = `Active preset: ${next} · Shortcut: Alt+1–5`;
     };
 
-    onStyleProfile?.(select);
+    const choose = onStyleProfile?.(select) ?? select;
     for (const preset of PRESERVATION_PRESETS) {
-      api.setProps(`keep-${preset}`, { onClick: () => select(preset) });
+      api.setProps(`keep-${preset}`, { onClick: () => choose(preset) });
     }
 
     const onKey = (event: KeyboardEvent) => {
@@ -187,7 +187,7 @@ export default withShadcnRheaDemo({
       const index = ['1', '2', '3', '4', '5'].indexOf(event.key);
       if (index < 0) return;
       event.preventDefault();
-      select(PRESERVATION_PRESETS[index]!);
+      choose(PRESERVATION_PRESETS[index]!);
     };
     host.addEventListener('keydown', onKey);
 

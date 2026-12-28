@@ -80,9 +80,9 @@ export default withShadcnRheaDemo({
       api.setProps('previewScope', { styleProfile: profile });
       refs.activeProfile.textContent = `Active styleProfile: ${profile}`;
     };
-    onStyleProfile?.(select);
+    const choose = onStyleProfile?.(select) ?? select;
     for (const profile of BUTTON_PROFILES) {
-      api.setProps(`select-${profile}`, { onClick: () => select(profile) });
+      api.setProps(`select-${profile}`, { onClick: () => choose(profile) });
     }
   },
 } satisfies DemoSpec);

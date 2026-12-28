@@ -16,7 +16,11 @@ const SCOPE_REF = '__website_preview_profile__';
 
 /** A live preview owns a fresh scope input. Never mutate the cached module or
  * duplicate its children, setup or logical Context tree across Previewers. */
-export function prepareProfileDemo(demo: DemoSpec, selected?: ShadcnStyleId) {
+export function prepareProfileDemo(
+  demo: DemoSpec,
+  selected?: ShadcnStyleId,
+  request?: (profile: ShadcnStyleId) => void
+) {
   const scoped: DemoSpec | undefined =
     demo.root.kind === 'proto' && demo.root.prototypeId === 'shadcn-style-scope'
       ? demo
@@ -44,6 +48,10 @@ export function prepareProfileDemo(demo: DemoSpec, selected?: ShadcnStyleId) {
         onStyleProfile(apply) {
           applyNested = apply;
           apply(value);
+          if (!request) return;
+          return (next) => {
+            if (api === context.api) request(next);
+          };
         },
       });
       api = context.api;
@@ -147,9 +155,13 @@ export function createPreviewProfile(root: HTMLElement) {
   function change(event: Event) {
     if (busy || !control || event.target !== control.root || !current) return;
     const next = (event as CustomEvent<{ value?: ShadcnStyleId }>).detail?.value;
-    if (!next || selected === next || !current.select(next)) return;
+    if (next) choose(next);
+  }
+
+  function choose(next: ShadcnStyleId) {
+    if (busy || selected === next || !current?.select(next)) return;
     selected = next;
-    setSelectValue(control.root, next);
+    if (control) setSelectValue(control.root, next);
     syncCode();
     // Animate only the app-owned viewport. Avoid any layout or focus changes
     // inside the mounted recipe, including native editors and open overlays.
@@ -183,7 +195,9 @@ export function createPreviewProfile(root: HTMLElement) {
   return {
     mount,
     prepare(demo: DemoSpec) {
-      const session = prepareProfileDemo(demo, selected);
+      const session = prepareProfileDemo(demo, selected, (next) => {
+        if (current === session) choose(next);
+      });
       if (!session) return;
       return {
         demo: session.demo,
@@ -193,7 +207,7 @@ export function createPreviewProfile(root: HTMLElement) {
           if (control) return;
           const enhance = () => {
             if (current !== session || control || !mount.isConnected) return;
-            control = mountSelect(mount, session.presets, session.value);
+            control = mountSelect(mount, session.presets, selected ?? session.value);
             control.root.addEventListener('valueChange', change);
             mount.hidden = false;
           };

@@ -46,17 +46,17 @@ export default withShadcnRheaDemo({
         api.setProps(`preset-${item}`, {
           variant: item === preset ? 'default' : 'outline',
           size: 'sm',
-          onClick: () => selectPreset(item),
+          onClick: () => choose(item),
         });
       }
     };
 
-    onStyleProfile?.(selectPreset);
+    const choose = onStyleProfile?.(selectPreset) ?? selectPreset;
     for (const item of PRESETS) {
       api.setProps(`preset-${item}`, {
         variant: item === activePreset ? 'default' : 'outline',
         size: 'sm',
-        onClick: () => selectPreset(item),
+        onClick: () => choose(item),
       });
     }
 

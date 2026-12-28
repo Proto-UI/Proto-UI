@@ -49,16 +49,16 @@ export default withShadcnRheaDemo({
       current = profile;
       refs.profileStatus.textContent = `Active preset: ${profile}`;
     };
-    onStyleProfile?.(select);
+    const choose = onStyleProfile?.(select) ?? select;
     for (const profile of TABS_EXHIBITION_PROFILES)
-      api.setProps(`profile-${profile}`, { onClick: () => select(profile) });
+      api.setProps(`profile-${profile}`, { onClick: () => choose(profile) });
     const onKey = (event: KeyboardEvent) => {
       if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing)
         return;
       const index = ['1', '2', '3'].indexOf(event.key);
       if (index < 0) return;
       event.preventDefault();
-      select(TABS_EXHIBITION_PROFILES[index]!);
+      choose(TABS_EXHIBITION_PROFILES[index]!);
     };
     host.addEventListener('keydown', onKey);
     return () => {

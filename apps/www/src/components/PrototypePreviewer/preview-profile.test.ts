@@ -73,7 +73,7 @@ it('retains a nested explicit override even after caching a matching outer choic
   expect(content.textContent).toBe('styleProfile="lyra" styleProfile="nova"');
 });
 
-async function mount() {
+async function mount(demoId = 'demo-shadcn-tabs') {
   const root = previewerFixture('shadcn') as Root;
   const label = `preset-${roots.length}`;
   root.dataset.previewerId = label;
@@ -89,7 +89,7 @@ async function mount() {
   roots.push(root);
   initPreviewer({
     root,
-    demoId: 'demo-shadcn-tabs',
+    demoId,
     initialRuntime: 'wc',
     runtimeList: ['wc', 'vue'],
     demoProps: {},
@@ -153,4 +153,30 @@ it('a real local Select keeps the selected tab, sibling preview and runtime inde
   await root.__previewer__.destroy();
   expect(control.isConnected).toBe(false);
   expect(content.isConnected).toBe(false);
+}, 20000);
+
+it('routes in-demo preset clicks and shortcuts through the live toolbar and copy source', async () => {
+  const { root, control } = await mount('demo-shadcn-tabs-profile-switch');
+  const host = root.querySelector<HTMLElement>('.host')!;
+  const code = root.querySelector('code')!;
+  const toolbar = (value: string) =>
+    control.dispatchEvent(new CustomEvent('valueChange', { detail: { value } }));
+  const verify = async (value: string) => {
+    await vi.waitFor(() => {
+      expect(selectValue(control)).toBe(value);
+      expect(host.textContent).toContain(`Active preset: ${value}`);
+      expect(code.dataset.rawCode).toBe(`style-profile="${value}"`);
+      expect(code.textContent).toBe(code.dataset.rawCode);
+    });
+  };
+  toolbar('luma');
+  await verify('luma');
+  host.querySelector<HTMLElement>('[data-demo-ref="profile-nova"]')!.click();
+  await verify('nova');
+  toolbar('luma');
+  await verify('luma');
+  host.dispatchEvent(new KeyboardEvent('keydown', { key: '3', altKey: true, bubbles: true }));
+  await verify('new-york-v4');
+  await root.__previewer__.reload();
+  await verify('new-york-v4');
 }, 20000);

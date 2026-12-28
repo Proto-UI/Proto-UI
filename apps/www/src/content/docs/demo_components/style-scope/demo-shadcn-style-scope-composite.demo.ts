@@ -169,12 +169,19 @@ export default withShadcnRheaDemo({
       refs.compositeStatus.textContent = statusFor(next);
     };
 
-    onStyleProfile?.((next) => {
+    const choose = onStyleProfile?.((next) => {
       outer = next;
       select(next);
     });
     for (const choice of COMPOSITE_CHOICES) {
-      api.setProps(`choice-${choice}`, { onClick: () => select(choice) });
+      api.setProps(`choice-${choice}`, {
+        onClick: () => {
+          // Only explicit presets change the outer scope. Keep the actual
+          // alias or inheritance input visible in this normalization example.
+          if (choice !== 'inherit') choose?.(choice === 'new-york' ? 'new-york-v4' : choice);
+          select(choice);
+        },
+      });
     }
 
     return () => {
