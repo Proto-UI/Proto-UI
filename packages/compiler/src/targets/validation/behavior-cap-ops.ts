@@ -297,6 +297,40 @@ export function checkCapCallStmt(
   forEachArgument(state, stmt.args, stmt.source, (arg) =>
     args.push(evalExpr(arg, scope, stmt.source))
   );
+  if (stmt.cap === 'positioning' && stmt.op === 'targetAlignment') {
+    const caps = state.body.capabilities;
+    const family = caps.find((c) => c.kind === 'overlay')?.meta?.regions?.family;
+    if (!family || !caps.some((c) => c.kind === 'positioning' && c.meta?.targetAlignment))
+      state.fail('ir-shape', stmt.source, 'Undeclared positioning.targetAlignment.');
+    if (!args.length) return;
+    if (args.length !== 13 && args.length !== 15)
+      state.fail('ir-shape', stmt.source, 'Invalid targetAlignment arity.');
+    for (const i of [0, 1, 2, 3, 4, 5, ...(args.length === 15 ? [13, 14] : [])]) {
+      const d = dataTypeOf(state, args[i]);
+      if (
+        (d?.kind !== 'part' && d?.kind !== 'parts') ||
+        d.kind !== (i === 14 ? 'parts' : 'part') ||
+        d.family !== family ||
+        !roleOf(state, d)
+      )
+        state.fail('type-mismatch', stmt.source, 'Expected current overlay family parts.');
+    }
+    if (
+      args[6] !== 'bool' ||
+      args[7] !== 'bool' ||
+      literalText(state, stmt.args[8], stmt.source) !== 'layout-viewport' ||
+      args[9] !== 'number' ||
+      args[10] !== 'number' ||
+      literalText(state, stmt.args[11], stmt.source) !== 'preserve-start' ||
+      args[12] !== 'bool'
+    )
+      state.fail(
+        'type-mismatch',
+        stmt.source,
+        'Invalid targetAlignment constraints or endpoint facts.'
+      );
+    return;
+  }
   if (stmt.cap === 'focus') {
     if (
       stmt.op !== 'focusSelf' ||

@@ -15,6 +15,21 @@ export class PartDomain<Roles> {
   readonly #listeners = new Map<keyof Roles, Set<Listener<Roles>>>();
   readonly #trees = new Map<Node, () => void>();
   #pending = false;
+  readonly #entries = new WeakMap<object, Entry<Roles[keyof Roles]>>();
+  readonly #changes = new Set<() => void>();
+  watchMembers(refresh: () => void) {
+    this.#changes.add(refresh);
+    this.#observe();
+    return () => {
+      this.#changes.delete(refresh);
+      this.#observe();
+    };
+  }
+  resolveMember(lease: unknown) {
+    const entry = this.#entries.get(lease as object);
+    if (!entry) return;
+    return { node: entry.node, target: entry.surface ? entry.surface() : entry.node };
+  }
 
   #ordered<K extends keyof Roles>(role: K) {
     const parts: Entry<Roles[keyof Roles]>[] = [];
@@ -63,6 +78,7 @@ export class PartDomain<Roles> {
     queueMicrotask(() => {
       this.#pending = false;
       this.#observe();
+      for (const refresh of this.#changes) refresh();
       for (const [role, listeners] of this.#listeners) {
         const next = this.partsOf(role);
         for (const check of [...listeners]) if (listeners.has(check)) check(next);
@@ -71,7 +87,7 @@ export class PartDomain<Roles> {
   };
   #observe() {
     const trees = new Set<Node>();
-    for (const role of this.#listeners.keys()) {
+    for (const role of this.#changes.size ? this.#members.keys() : this.#listeners.keys()) {
       for (const { node } of this.#members.get(role) ?? []) {
         if (node === null) continue;
         const tree = node.isConnected ? node.getRootNode() : node.ownerDocument;
@@ -98,8 +114,10 @@ export class PartDomain<Roles> {
     if (!group) this.#members.set(role, (group = new Set()));
     const entry = { node, read, surface };
     group.add(entry);
+    this.#entries.set(read, entry);
     this.#changed();
     return () => {
+      if (this.#entries.get(read) === entry) this.#entries.delete(read);
       group.delete(entry);
       if (!group.size) this.#members.delete(role);
       this.#changed();

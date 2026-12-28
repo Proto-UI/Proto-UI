@@ -12,22 +12,6 @@ export class OverlayTargetAlignment extends OverlaySurfaceBindingBase<OverlayTar
     this.setBinding(binding);
   }
 
-  private isDescendant(
-    binding: OverlayTargetAlignmentBinding,
-    parent: AnatomyPartView,
-    child: AnatomyPartView
-  ): boolean {
-    if (
-      !this.anatomy.isCurrentPart(binding.family, parent) ||
-      !this.anatomy.isCurrentPart(binding.family, child)
-    )
-      return false;
-    const instance = this.anatomy.resolvePartInstance(child);
-    return this.anatomy
-      .descendantsOf(binding.family, parent, child.role)
-      .some((part) => this.anatomy.resolvePartInstance(part) === instance);
-  }
-
   private valid(binding: OverlayTargetAlignmentBinding): boolean {
     const parts = [
       binding.surface,
@@ -44,11 +28,7 @@ export class OverlayTargetAlignment extends OverlaySurfaceBindingBase<OverlayTar
       (this.anatomy.isCurrentPart(binding.family, sizing.reference) &&
         this.anatomy.resolvePartInstance(sizing.reference) ===
           this.anatomy.resolvePartInstance(binding.blockReference) &&
-        sizing.targets.length > 0 &&
-        sizing.targets.every((part) => this.anatomy.isCurrentPart(binding.family, part)) &&
-        new Set(sizing.targets.map((part) => this.anatomy.resolvePartInstance(part))).size ===
-          sizing.targets.length &&
-        sizing.targets.every((part) => this.isDescendant(binding, binding.scrollport, part)));
+        this.validTargets(binding, binding.scrollport, sizing.targets));
     const sameOrDescendant = (parent: AnatomyPartView, child: AnatomyPartView) =>
       this.anatomy.resolvePartInstance(parent) === this.anatomy.resolvePartInstance(child) ||
       this.isDescendant(binding, parent, child);

@@ -4,7 +4,7 @@
 import ts from 'typescript';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import { isAuthHandle, unwrap } from '../frontend.ts';
-import { lookupDataType } from '../ir.ts';
+import { alignmentFields, alignmentConstraints, alignmentSize, lookupDataType } from '../ir.ts';
 import type * as IR from '../ir.ts';
 import {
   BIN_OPS,
@@ -280,6 +280,37 @@ function focusRequest(env: BehaviorEnv, argument?: ts.Expression): IR.Expr[] {
   return o ? [env.text(JSON.stringify({ reason: o.reason, preventScroll: o.preventScroll }))] : [];
 }
 
+/** Keep opaque leases out of ordinary data snapshots. The IR carries typed operands. */
+function alignmentArguments(env: BehaviorEnv, node: ts.Expression): IR.Expr[] {
+  if (unwrap(node).kind === SK.NullKeyword) return [];
+  function fields(value: ts.Expression, names: readonly string[], optional?: string) {
+    const obj = unwrap(value);
+    if (!ts.isObjectLiteralExpression(obj))
+      fail('producer/positioning', value, 'Expected an inline target alignment object.');
+    const result = new Map<string, ts.Expression>();
+    for (const p of obj.properties) {
+      if (!ts.isPropertyAssignment(p) && !ts.isShorthandPropertyAssignment(p))
+        fail('producer/positioning', p, 'Expected a target field.');
+      const name = env.host.keyOf(p.name);
+      if (!name || result.has(name) || (!names.includes(name) && name !== optional))
+        fail('producer/positioning', p, 'Unexpected target field.');
+      result.set(name, ts.isPropertyAssignment(p) ? p.initializer : p.name);
+    }
+    const get = (key: string) =>
+      result.get(key) ?? fail('producer/positioning', obj, `Missing ${key}.`);
+    return { get, optional: optional && result.get(optional) };
+  }
+  const request = fields(node, [...alignmentFields, 'constraints'], 'sizeMatch');
+  const constraints = fields(request.get('constraints'), alignmentConstraints);
+  const values = [
+    ...alignmentFields.map(request.get),
+    ...alignmentConstraints.map(constraints.get),
+  ];
+  if (request.optional)
+    values.push(...alignmentSize.map(fields(request.optional, alignmentSize).get));
+  return values.map((value) => lowerExpr(env, value).expr);
+}
+
 function lowerCallStmt(
   env: BehaviorEnv,
   callExpr: ts.CallExpression,
@@ -306,6 +337,18 @@ function lowerCallStmt(
       };
     }
     if (env.isCtx(recv)) {
+      if (m === 'targetAlignment') {
+        checkArguments(callExpr, 1);
+        return {
+          kind: 'call',
+          fn: 'positioning.targetAlignment',
+          effect: 'cap',
+          cap: 'positioning',
+          op: m,
+          args: alignmentArguments(env, callExpr.arguments[0]!),
+          source,
+        };
+      }
       if (m === 'set' || m === 'emit') checkArguments(callExpr, 2);
       if (m === 'cancel') checkArguments(callExpr, 1);
       const h = callExpr.arguments[0] && host.lookupHandle(comp, callExpr.arguments[0], bound);

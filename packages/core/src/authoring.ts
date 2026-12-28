@@ -24,7 +24,11 @@ import {
   type ImageViewRuntimeFacade,
   type TextControlRuntimeFacade,
 } from './authoring-motion.ts';
-import type { AuthoringLayer, AuthoringLayerHost } from './authoring-layer';
+import {
+  createAuthoringAlignment,
+  type AuthoringLayer,
+  type AuthoringLayerHost,
+} from './authoring-layer';
 import type { ImageViewHandle } from './image-view';
 import {
   declareModule,
@@ -56,6 +60,7 @@ import {
 } from './authoring-contract.ts';
 import {
   createAnatomyOrder,
+  type AlignmentParts,
   createAnatomyFamily,
   getAnatomyRoles,
   normalizeKeyFacts,
@@ -63,102 +68,55 @@ import {
   normalizePreferenceValue,
   normalizePressCommitFacts,
   normalizeTextEditFacts,
+  captureAlignment,
   type BindReply,
   type Reply,
 } from './authoring-capabilities.ts';
 import type {
   Accessible,
-  AccessibleAutocompleteValue,
-  AccessibleCheckedValue,
-  AccessibleHasPopupValue,
-  AccessibleLiveValue,
-  AccessibleOrientationValue,
   AccessibleRole,
   AccessibleRoleValue,
   AccessibleStateKey,
-  AccessibleStateValues,
   ActionContext,
   ActionHandle,
-  AnatomyDefinition,
-  AnatomyCardinality,
-  AnatomyFamilySpec,
-  AnatomyRelation,
   AnatomyFamily,
-  AnatomyOrder,
   AsHook,
   AuthoringTemplateNode,
-  AxisSample,
   ConsumedContext,
-  ContextDefinition,
   ContextKey,
   ControlLabel,
   Definition,
   DerivedHandle,
-  DismissReason,
-  EventDefinition,
   EventHandle,
-  ExposeDefinition,
   Field,
-  FileSelectionFacts,
   Focusable,
   FocusRequestOptions,
   FocusRoving,
   FocusRovingOptions,
   FocusScopeOptions,
-  GeometrySample,
   Handle,
-  HitParticipationMode,
-  ImageStatus,
-  InputEvent,
   InputReadContext,
   InputResponse,
-  KeyFacts,
-  LifecycleDefinition,
-  MaterialBackend,
   MaterialCandidate,
-  MaterialDecision,
-  MaterialIntent,
-  MaterialMotion,
-  MaterialSample,
-  MaterialSourceRequest,
-  MetaDefinition,
-  NativeDefinition,
   NumberConstraints,
   NumberListConstraints,
-  NumberListSortOrder,
   Option,
   OrderedParts,
-  OverlayAlign,
-  OverlayPlacement,
   PartRoles,
-  PartView,
-  PointerFacts,
-  PositionSample,
+  TargetAlignmentStatus,
   PreferenceHandle,
   PreferenceKey,
   PreferenceValues,
   Presence,
-  PresenceSample,
-  PressCommitFacts,
-  PropHandle,
   Props,
-  PropsDefinition,
   ReadContext,
   ReadHandle,
   Renderer,
-  ScrollSample,
-  StateDefinition,
   StateHandle,
-  StyleTokens,
-  TableCoordinates,
-  TextEditFacts,
   TextOperations,
   ListOperations,
-  TextSelectionFacts,
   ViewDefinition,
-  ViewStamp,
   WatchedHandle,
-  WindowSample,
 } from './authoring-types.ts';
 import { registerAuthoringPrototype } from './internal/authoring-host.ts';
 import { bindings } from './authoring-bindings.ts';
@@ -186,8 +144,8 @@ import { snapshotMaterialCandidate, snapshotMaterialSlot } from './material.ts';
 
 export { equals } from './authoring-values.ts';
 export { createAnatomyFamily };
-export type { PartRequestResult } from './authoring-types.ts';
 export type {
+  PartRequestResult,
   Accessible,
   AccessibleAutocompleteValue,
   AccessibleCheckedValue,
@@ -251,6 +209,9 @@ export type {
   PartView,
   PointerFacts,
   PositionSample,
+  TargetAlignmentConstraints,
+  TargetAlignmentStatus,
+  TargetAlignmentRequest,
   PreferenceHandle,
   PreferenceKey,
   PreferenceValues,
@@ -274,7 +235,7 @@ export type {
   ViewDefinition,
   ViewStamp,
   WindowSample,
-};
+} from './authoring-types.ts';
 export {
   bindTaskExtern,
   declareExtern,
@@ -933,6 +894,7 @@ function createAuthoringOwner(
   const deferredFocusObservers: Signal[] = [];
   function releaseView() {
     if (viewPhase !== 'detached') viewGeneration++;
+    alignment?.withdraw();
     viewPhase = 'detached';
     deferredFocusObservers.length = 0;
     epoch?.abort();
@@ -1270,7 +1232,11 @@ function createAuthoringOwner(
         );
       };
     };
+    const refs: AlignmentParts | undefined = alignment
+      ? { family: overlayFamily!, parts: new WeakMap() }
+      : undefined;
     const anatomyOrder = createAnatomyOrder({
+      refs,
       bindReply,
       getOrder: () => runtime?.anatomy?.order,
       isCleanup: () => lifecycleCleanupDepth > 0,
@@ -1286,6 +1252,12 @@ function createAuthoringOwner(
         return performance.now();
       },
       anatomy: Object.freeze({ order: anatomyOrder }),
+      targetAlignment(request) {
+        check();
+        if (!refs) throw new TypeError('[Authoring] positioning.targetAlignment required');
+        const binding = captureAlignment(request, refs, snapshot);
+        stagePart(() => alignment!.submit(binding));
+      },
       set(state, next) {
         check();
         if (!initializers.has(state)) throw new TypeError('[Authoring] expected an owned state');
@@ -1325,6 +1297,7 @@ function createAuthoringOwner(
     return {
       run,
       stagePart,
+      refs,
       check,
       bindReply,
       publish(result?: unknown, shouldEmit?: () => boolean) {
@@ -1970,6 +1943,9 @@ function createAuthoringOwner(
     });
   }
 
+  let alignment: ReturnType<typeof createAuthoringAlignment> | undefined;
+  let onAlignment: ActionHandle<[TargetAlignmentStatus], void> | undefined;
+  let overlayFamily: import('./anatomy').AnatomyFamily | undefined;
   let layer: AuthoringLayer | undefined;
   // Only the overlay module knows how to run a layer, so a part without one does not carry it.
   const layerOf = (input: keyof AuthoringLayer): AuthoringLayer => {
@@ -1986,6 +1962,7 @@ function createAuthoringOwner(
       sync: addSync,
       preference: (key) => definition.meta.preference(key),
       run: () => runtime,
+      withdrawAlignment: () => alignment?.withdraw(),
       deliver: (action, value) => observeDelivery(submit(action, value)),
     }));
   };
@@ -2009,6 +1986,7 @@ function createAuthoringOwner(
           throw new TypeError('[Authoring] view.overlay requires open');
         if (options.family !== undefined && !getAnatomyRoles(options.family))
           throw new TypeError('[Authoring] view.overlay family must come from createAnatomyFamily');
+        overlayFamily = options.family;
         layerOf('overlay').overlay(options as Parameters<ViewDefinition['overlay']>[0]);
       },
       positioning(options) {
@@ -2017,6 +1995,10 @@ function createAuthoringOwner(
         if ((options.x !== undefined) !== (options.y !== undefined))
           throw new TypeError('[Authoring] view.positioning requires x and y together');
         if (options.onSample !== undefined) actions.get(options.onSample);
+        if (options.targetAlignment !== undefined) {
+          actions.get(options.targetAlignment);
+          onAlignment = options.targetAlignment;
+        }
         layerOf('positioning').positioning(options);
       },
       boundary(options) {
@@ -2440,7 +2422,8 @@ function createAuthoringOwner(
                           tx.stagePart,
                           snapshot,
                           tx.check,
-                          tx.bindReply
+                          tx.bindReply,
+                          tx.refs?.family === family ? tx.refs.parts : undefined
                         )
                       );
                       return tx.publish();
@@ -2866,6 +2849,20 @@ function createAuthoringOwner(
   let lifecycleInstalled = false;
   function installLifecycle() {
     if (lifecycleInstalled) return;
+    const report = onAlignment;
+    if (report) {
+      if (!overlayFamily || !claimedRoles.has(overlayFamily))
+        throw new TypeError('[Authoring] targetAlignment requires a claimed overlay family');
+      alignment = createAuthoringAlignment(layer!, overlayFamily, (current, status) =>
+        observeDelivery(
+          dispatch(() =>
+            current()
+              ? runSegment(current, report, [status] as [TargetAlignmentStatus])
+              : { status: 'disposed' }
+          )
+        )
+      );
+    }
     lifecycleInstalled = true;
     def.props.watchRawAll((run, raw) => {
       if (!alive || !inputs.size) return;
@@ -2969,6 +2966,7 @@ function createAuthoringOwner(
     }
     def.lifecycle.onBeforeDispose(() => {
       alive = false;
+      alignment?.withdraw();
       viewPhase = 'detached';
       deferredFocusObservers.length = 0;
       const effects: Effect[] = [...disposers];

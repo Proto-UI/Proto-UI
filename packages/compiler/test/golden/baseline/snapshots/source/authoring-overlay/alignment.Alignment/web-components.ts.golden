@@ -1,0 +1,790 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { ElementProvider, bindContentSlot, bindViewEpoch, createChild, createElementContext, keyFacts, requestContext } from "@proto.ui/compiler/support/elements";
+import { OverlaySurface, WebTargetAlignment, bridgePortal } from "@proto.ui/compiler/support/overlay";
+import { ownMember, readBool, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+interface Floating_geometryParts {
+    readonly root: {};
+    readonly reference: {};
+    readonly frame: {};
+    readonly surface: {};
+    readonly scroll: {};
+    readonly row: {};
+}
+const Floating_geometryDomain = createElementContext<PartDomain<Floating_geometryParts>>("Floating_geometryDomain");
+type Data2 = {
+    readonly status: "applied";
+} | {
+    readonly status: "pending-target";
+    readonly reason: string;
+} | {
+    readonly status: "unavailable";
+    readonly reason: string;
+};
+function readData2($v: unknown, $o: string): Data2 {
+    return (o => {
+        switch (readEnum(ownMember(o, "status", $o), ["applied", "pending-target", "unavailable"], $o)) {
+            case "applied": return Object.freeze({ status: "applied" as const });
+            case "pending-target": return Object.freeze({ status: "pending-target" as const, reason: readText(ownMember(o, "reason", $o), $o + ".reason") });
+            case "unavailable": return Object.freeze({ status: "unavailable" as const, reason: readText(ownMember(o, "reason", $o), $o + ".reason") });
+        }
+    })(readObject($v, $o));
+}
+type Data3 = {
+    readonly altKey: boolean;
+    readonly code: string;
+    readonly ctrlKey: boolean;
+    readonly key: string;
+    readonly metaKey: boolean;
+    readonly repeat: boolean;
+    readonly shiftKey: boolean;
+};
+function readData3($v: unknown, $o: string): Data3 {
+    return (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", $o), $o + ".altKey"), code: readText(ownMember(o, "code", $o), $o + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", $o), $o + ".ctrlKey"), key: readText(ownMember(o, "key", $o), $o + ".key"), metaKey: readBool(ownMember(o, "metaKey", $o), $o + ".metaKey"), repeat: readBool(ownMember(o, "repeat", $o), $o + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", $o), $o + ".shiftKey") }))(readObject($v, $o));
+}
+type Data5 = Lease<Floating_geometryParts["reference"]>;
+type Data6 = readonly Lease<Floating_geometryParts["row"]>[];
+type Data7 = Lease<Floating_geometryParts["row"]>;
+type Data9 = Lease<Floating_geometryParts["surface"]>;
+type Data11 = Lease<Floating_geometryParts["scroll"]>;
+class Alignment extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        const _root = this.ownerDocument.createElement("div");
+        const child_7 = createChild(Group, "Group");
+        _root.append(child_7);
+        const child_8 = createChild(Reference, "Reference");
+        _root.append(child_8);
+        const child_9 = createChild(Frame, "Frame");
+        _root.append(child_9);
+        const child_10 = createChild(Surface, "Surface");
+        _root.append(child_10);
+        const child_11 = createChild(Scroll, "Scroll");
+        _root.append(child_11);
+        const child_12 = createChild(Row, "Row");
+        _root.append(child_12);
+        this.#root = _root;
+        this.append(_root);
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            this.#root = undefined;
+            _root.remove();
+        });
+    }
+}
+export { Alignment };
+type GroupView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
+    readonly retire: () => void;
+};
+class Group extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, Floating_geometryDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: GroupView | undefined;
+    #open(): GroupView {
+        const $part_fam_0 = new PartParticipant<Floating_geometryParts, "root">("root", true);
+        const $owner_2 = new LiveInputs(() => undefined);
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0.domain!;
+        };
+        const $bindView = bindViewEpoch((_root_9, $signal_2) => {
+            $part_fam_0.attach(_root_9, $signal_2, {});
+        });
+        let $unslot: (() => void) | undefined;
+        const _root_2 = this.ownerDocument.createElement("div");
+        const slotStart = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const $render_2 = () => {
+            _root_2.className = "geo-root";
+        };
+        return this.#view = {
+            root: _root_2,
+            owner: $owner_2,
+            render: $render_2,
+            bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root_2, slotStart, slotEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
+            retire: () => {
+                $owner_2.release();
+            }
+        };
+    }
+    #anatomyProvide0: (() => PartDomain<Floating_geometryParts>) | undefined;
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.slot();
+        view.render();
+        view.bind(view.root);
+    }
+    disconnectedCallback(): void {
+        this.#view?.bind(null);
+        const _root_2 = this.#root;
+        if (!_root_2)
+            return;
+        const $epoch_3 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_3 !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            view.unslot();
+            this.#root = undefined;
+            _root_2.remove();
+            view.retire();
+        });
+    }
+}
+export { Group };
+type ReferenceView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
+    readonly rebindAnatomy: () => void;
+    readonly retire: () => void;
+};
+class Reference extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: ReferenceView | undefined;
+    #open(): ReferenceView {
+        const $part_fam_0_2 = new PartParticipant<Floating_geometryParts, "reference">("reference", false);
+        const $owner_3 = new LiveInputs(() => undefined);
+        const $bindView_2 = bindViewEpoch((_root_10, $signal_3) => {
+            $part_fam_0_2.attach(_root_10, $signal_3, {});
+        });
+        let $unslot_2: (() => void) | undefined;
+        const _root_3 = this.ownerDocument.createElement("button");
+        _root_3.type = "button";
+        const slotStart_2 = _root_3.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd_2 = _root_3.appendChild(this.ownerDocument.createTextNode(""));
+        const $render_3 = () => {
+            _root_3.className = "geo-reference";
+        };
+        return this.#view = {
+            root: _root_3,
+            owner: $owner_3,
+            render: $render_3,
+            bind: $bindView_2,
+            slot: () => {
+                $unslot_2 ??= bindContentSlot(this, _root_3, slotStart_2, slotEnd_2);
+            },
+            unslot: () => {
+                $unslot_2?.();
+                $unslot_2 = undefined;
+            },
+            rebindAnatomy: () => {
+                {
+                    const $previous = this.#anatomyOff0;
+                    this.#anatomyOff0 = undefined;
+                    $previous?.();
+                }
+                this.#anatomyOff0 = requestContext(this, Floating_geometryDomain, read => {
+                    $part_fam_0_2.bind(read());
+                });
+                if (this.#anatomyOff0 === undefined)
+                    $part_fam_0_2.bind(undefined);
+            },
+            retire: () => {
+                $owner_3.release();
+                $part_fam_0_2.bind(undefined);
+            }
+        };
+    }
+    #anatomyOff0: (() => void) | undefined;
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view_2 = this.#view;
+        if (this.#root) {
+            view_2!.rebindAnatomy();
+            view_2!.bind(this.#root);
+            return;
+        }
+        if (!view_2?.owner.active())
+            view_2 = this.#open();
+        view_2.rebindAnatomy();
+        this.#root = view_2.root;
+        this.append(view_2.root);
+        view_2.slot();
+        view_2.render();
+        view_2.bind(view_2.root);
+    }
+    disconnectedCallback(): void {
+        this.#view?.bind(null);
+        const _root_3 = this.#root;
+        if (!_root_3) {
+            this.#anatomyOff0?.();
+            return;
+        }
+        const $epoch_5 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_5 !== this.#epoch || this.isConnected)
+                return;
+            const view_2 = this.#view!;
+            this.#anatomyOff0?.();
+            this.#anatomyOff0 = undefined;
+            view_2.unslot();
+            this.#root = undefined;
+            _root_3.remove();
+            view_2.retire();
+        });
+    }
+}
+export { Reference };
+type FrameView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
+    readonly rebindAnatomy: () => void;
+    readonly retire: () => void;
+    readonly publishView: () => void;
+};
+class Frame extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: FrameView | undefined;
+    #open(): FrameView {
+        const $host_4 = this;
+        const $part_fam_0_3 = new PartParticipant<Floating_geometryParts, "frame">("frame", false);
+        const $owner_4 = new LiveInputs(() => undefined);
+        let result: string = "idle";
+        const $alignment = new WebTargetAlignment();
+        const $geometry = new ViewGeometry();
+        const $overlay = new OverlaySurface();
+        function $publishView(): void {
+            $geometry.publishInputs(true, true);
+        }
+        function aligned(s: Data2): ActionDispatch<void> {
+            if (!$owner_4.active())
+                return disposed;
+            s = readData2(s, "Frame.aligned.s");
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(result, result = s.status))
+                    $invalidate_4();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner_4, $run);
+            return $run();
+        }
+        const readConnection = () => this.#epoch;
+        function position(key: Data3): ActionDispatch<void> {
+            if (!$owner_4.active())
+                return disposed;
+            key = readData3(key, "Frame.position.key");
+            return dispatchAction($owner_4, () => {
+                let pendingEffect: [
+                ] | undefined;
+                let pendingEffect_2: [
+                    Data9,
+                    Data11,
+                    Data5,
+                    Data5,
+                    Data7,
+                    Data7,
+                    boolean,
+                    boolean,
+                    Data5,
+                    Data6
+                ] | undefined;
+                if (key.key === "Escape") {
+                    pendingEffect = [];
+                    const sourceView = readConnection();
+                    return sendSignals($owner_4, pendingEffect === undefined ? undefined : () => {
+                        sourceView === readConnection() && $alignment.submit(null);
+                    });
+                }
+                const reference = $part_fam_0_3.partsOf("reference")[0]!;
+                const rows = $part_fam_0_3.partsOf("row");
+                const last = key.key === "End";
+                const row = rows[last ? 1 : 0]!;
+                pendingEffect_2 = [$part_fam_0_3.partsOf("surface")[0]!, $part_fam_0_3.partsOf("scroll")[0]!, reference, reference, row, row, !last, last, reference, rows];
+                const sourceView = readConnection();
+                return sendSignals($owner_4, pendingEffect_2 === undefined ? undefined : () => {
+                    sourceView === readConnection() && $alignment.submit({
+                        surface: pendingEffect_2![0],
+                        scrollport: pendingEffect_2![1],
+                        blockReference: pendingEffect_2![2],
+                        inlineReference: pendingEffect_2![3],
+                        blockTarget: pendingEffect_2![4],
+                        inlineTarget: pendingEffect_2![5],
+                        atStart: pendingEffect_2![6],
+                        atEnd: pendingEffect_2![7],
+                        constraints: { boundary: "layout-viewport", margin: 8, minimumTargetSpanCount: 1, inlineOverflow: "preserve-start", expandOnScroll: true },
+                        sizeMatch: { reference: pendingEffect_2![8], targets: pendingEffect_2![9] }
+                    });
+                });
+            });
+        }
+        const $bindView_3 = bindViewEpoch((_root_11, $signal_4) => {
+            $geometry.attach(_root_11, $signal_4, undefined);
+            bridgePortal(_root_11, $host_4, $signal_4);
+            $overlay.attach($geometry, _root_11, $host_4, $signal_4, () => {
+                return {
+                    open: true,
+                    portal: true,
+                    shown: true,
+                    position: {}
+                };
+            }, {
+                trigger: () => {
+                    return $part_fam_0_3.domain ? $part_fam_0_3.domain.surfacesOf("reference") : [];
+                }
+            }, undefined, undefined, $alignment, $part_fam_0_3, $sample => {
+                observeNativeAction(aligned($sample));
+            }, () => this.#epoch);
+            _root_11.addEventListener("keydown", sample => {
+                const facts = keyFacts(sample);
+                if ($signal_4.aborted)
+                    return;
+                observeNativeAction(position(facts));
+            }, { signal: $signal_4 });
+            $part_fam_0_3.attach(_root_11, $signal_4, {});
+        });
+        let $unslot_3: (() => void) | undefined;
+        const _root_4 = this.ownerDocument.createElement("section");
+        const node = this.ownerDocument.createElement("span");
+        const text = node.appendChild(this.ownerDocument.createTextNode(""));
+        _root_4.append(node);
+        const slotStart_3 = _root_4.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd_3 = _root_4.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale_4 = false;
+        const $invalidate_4 = () => {
+            if ($stale_4 || this.#root !== _root_4)
+                return;
+            $stale_4 = true;
+            queueMicrotask(() => {
+                $stale_4 = false;
+                if (this.#root === _root_4)
+                    $render_4();
+            });
+        };
+        const $render_4 = () => {
+            const $rendered: readonly unknown[] = [true, true];
+            $geometry.land();
+            _root_4.className = "geo-frame";
+            text.data = result;
+            $overlay.project();
+            $geometry.commitRender($rendered, $publishView);
+        };
+        return this.#view = {
+            root: _root_4,
+            owner: $owner_4,
+            render: $render_4,
+            bind: $bindView_3,
+            slot: () => {
+                $unslot_3 ??= bindContentSlot(this, _root_4, slotStart_3, slotEnd_3);
+            },
+            unslot: () => {
+                $unslot_3?.();
+                $unslot_3 = undefined;
+            },
+            rebindAnatomy: () => {
+                {
+                    const $previous_2 = this.#anatomyOff0;
+                    this.#anatomyOff0 = undefined;
+                    $previous_2?.();
+                }
+                this.#anatomyOff0 = requestContext(this, Floating_geometryDomain, read => {
+                    $part_fam_0_3.bind(read());
+                });
+                if (this.#anatomyOff0 === undefined)
+                    $part_fam_0_3.bind(undefined);
+            },
+            retire: () => {
+                $owner_4.release();
+                $part_fam_0_3.bind(undefined);
+            },
+            publishView: () => {
+                if (!this.#root)
+                    return;
+                $geometry.publishInputs(true, true);
+            }
+        };
+    }
+    #anatomyOff0: (() => void) | undefined;
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view_3 = this.#view;
+        if (this.#root) {
+            view_3!.rebindAnatomy();
+            view_3!.bind(this.#root);
+            view_3!.render();
+            return;
+        }
+        if (!view_3?.owner.active())
+            view_3 = this.#open();
+        view_3.rebindAnatomy();
+        this.#root = view_3.root;
+        this.append(view_3.root);
+        view_3.slot();
+        view_3.bind(view_3.root);
+        view_3.render();
+    }
+    disconnectedCallback(): void {
+        const _root_4 = this.#root;
+        if (!_root_4) {
+            this.#anatomyOff0?.();
+            return;
+        }
+        const $epoch_7 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_7 !== this.#epoch || this.isConnected)
+                return;
+            const view_3 = this.#view!;
+            try {
+                view_3.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#anatomyOff0?.();
+                    this.#anatomyOff0 = undefined;
+                    view_3.unslot();
+                    this.#root = undefined;
+                    _root_4.remove();
+                    view_3.retire();
+                }
+            }
+        });
+    }
+}
+export { Frame };
+type SurfaceView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
+    readonly rebindAnatomy: () => void;
+    readonly retire: () => void;
+};
+class Surface extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: SurfaceView | undefined;
+    #open(): SurfaceView {
+        const $part_fam_0_4 = new PartParticipant<Floating_geometryParts, "surface">("surface", false);
+        const $owner_5 = new LiveInputs(() => undefined);
+        const $bindView_4 = bindViewEpoch((_root_12, $signal_5) => {
+            $part_fam_0_4.attach(_root_12, $signal_5, {});
+        });
+        let $unslot_4: (() => void) | undefined;
+        const _root_5 = this.ownerDocument.createElement("div");
+        const slotStart_4 = _root_5.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd_4 = _root_5.appendChild(this.ownerDocument.createTextNode(""));
+        const $render_5 = () => {
+            _root_5.className = "geo-surface";
+        };
+        return this.#view = {
+            root: _root_5,
+            owner: $owner_5,
+            render: $render_5,
+            bind: $bindView_4,
+            slot: () => {
+                $unslot_4 ??= bindContentSlot(this, _root_5, slotStart_4, slotEnd_4);
+            },
+            unslot: () => {
+                $unslot_4?.();
+                $unslot_4 = undefined;
+            },
+            rebindAnatomy: () => {
+                {
+                    const $previous_3 = this.#anatomyOff0;
+                    this.#anatomyOff0 = undefined;
+                    $previous_3?.();
+                }
+                this.#anatomyOff0 = requestContext(this, Floating_geometryDomain, read => {
+                    $part_fam_0_4.bind(read());
+                });
+                if (this.#anatomyOff0 === undefined)
+                    $part_fam_0_4.bind(undefined);
+            },
+            retire: () => {
+                $owner_5.release();
+                $part_fam_0_4.bind(undefined);
+            }
+        };
+    }
+    #anatomyOff0: (() => void) | undefined;
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view_4 = this.#view;
+        if (this.#root) {
+            view_4!.rebindAnatomy();
+            view_4!.bind(this.#root);
+            return;
+        }
+        if (!view_4?.owner.active())
+            view_4 = this.#open();
+        view_4.rebindAnatomy();
+        this.#root = view_4.root;
+        this.append(view_4.root);
+        view_4.slot();
+        view_4.render();
+        view_4.bind(view_4.root);
+    }
+    disconnectedCallback(): void {
+        this.#view?.bind(null);
+        const _root_5 = this.#root;
+        if (!_root_5) {
+            this.#anatomyOff0?.();
+            return;
+        }
+        const $epoch_9 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_9 !== this.#epoch || this.isConnected)
+                return;
+            const view_4 = this.#view!;
+            this.#anatomyOff0?.();
+            this.#anatomyOff0 = undefined;
+            view_4.unslot();
+            this.#root = undefined;
+            _root_5.remove();
+            view_4.retire();
+        });
+    }
+}
+export { Surface };
+type ScrollView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
+    readonly rebindAnatomy: () => void;
+    readonly retire: () => void;
+};
+class Scroll extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: ScrollView | undefined;
+    #open(): ScrollView {
+        const $part_fam_0_5 = new PartParticipant<Floating_geometryParts, "scroll">("scroll", false);
+        const $owner_6 = new LiveInputs(() => undefined);
+        const $bindView_5 = bindViewEpoch((_root_13, $signal_6) => {
+            $part_fam_0_5.attach(_root_13, $signal_6, {});
+        });
+        let $unslot_5: (() => void) | undefined;
+        const _root_6 = this.ownerDocument.createElement("section");
+        const slotStart_5 = _root_6.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd_5 = _root_6.appendChild(this.ownerDocument.createTextNode(""));
+        const $render_6 = () => {
+            _root_6.className = "geo-scroll";
+        };
+        return this.#view = {
+            root: _root_6,
+            owner: $owner_6,
+            render: $render_6,
+            bind: $bindView_5,
+            slot: () => {
+                $unslot_5 ??= bindContentSlot(this, _root_6, slotStart_5, slotEnd_5);
+            },
+            unslot: () => {
+                $unslot_5?.();
+                $unslot_5 = undefined;
+            },
+            rebindAnatomy: () => {
+                {
+                    const $previous_4 = this.#anatomyOff0;
+                    this.#anatomyOff0 = undefined;
+                    $previous_4?.();
+                }
+                this.#anatomyOff0 = requestContext(this, Floating_geometryDomain, read => {
+                    $part_fam_0_5.bind(read());
+                });
+                if (this.#anatomyOff0 === undefined)
+                    $part_fam_0_5.bind(undefined);
+            },
+            retire: () => {
+                $owner_6.release();
+                $part_fam_0_5.bind(undefined);
+            }
+        };
+    }
+    #anatomyOff0: (() => void) | undefined;
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view_5 = this.#view;
+        if (this.#root) {
+            view_5!.rebindAnatomy();
+            view_5!.bind(this.#root);
+            return;
+        }
+        if (!view_5?.owner.active())
+            view_5 = this.#open();
+        view_5.rebindAnatomy();
+        this.#root = view_5.root;
+        this.append(view_5.root);
+        view_5.slot();
+        view_5.render();
+        view_5.bind(view_5.root);
+    }
+    disconnectedCallback(): void {
+        this.#view?.bind(null);
+        const _root_6 = this.#root;
+        if (!_root_6) {
+            this.#anatomyOff0?.();
+            return;
+        }
+        const $epoch_11 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_11 !== this.#epoch || this.isConnected)
+                return;
+            const view_5 = this.#view!;
+            this.#anatomyOff0?.();
+            this.#anatomyOff0 = undefined;
+            view_5.unslot();
+            this.#root = undefined;
+            _root_6.remove();
+            view_5.retire();
+        });
+    }
+}
+export { Scroll };
+type RowView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
+    readonly rebindAnatomy: () => void;
+    readonly retire: () => void;
+};
+class Row extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: RowView | undefined;
+    #open(): RowView {
+        const $part_fam_0_6 = new PartParticipant<Floating_geometryParts, "row">("row", false);
+        const $owner_7 = new LiveInputs(() => undefined);
+        const $bindView_6 = bindViewEpoch((_root_14, $signal_7) => {
+            $part_fam_0_6.attach(_root_14, $signal_7, {});
+        });
+        let $unslot_6: (() => void) | undefined;
+        const _root_7 = this.ownerDocument.createElement("div");
+        const slotStart_6 = _root_7.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd_6 = _root_7.appendChild(this.ownerDocument.createTextNode(""));
+        const $render_7 = () => {
+            _root_7.className = "geo-row";
+        };
+        return this.#view = {
+            root: _root_7,
+            owner: $owner_7,
+            render: $render_7,
+            bind: $bindView_6,
+            slot: () => {
+                $unslot_6 ??= bindContentSlot(this, _root_7, slotStart_6, slotEnd_6);
+            },
+            unslot: () => {
+                $unslot_6?.();
+                $unslot_6 = undefined;
+            },
+            rebindAnatomy: () => {
+                {
+                    const $previous_5 = this.#anatomyOff0;
+                    this.#anatomyOff0 = undefined;
+                    $previous_5?.();
+                }
+                this.#anatomyOff0 = requestContext(this, Floating_geometryDomain, read => {
+                    $part_fam_0_6.bind(read());
+                });
+                if (this.#anatomyOff0 === undefined)
+                    $part_fam_0_6.bind(undefined);
+            },
+            retire: () => {
+                $owner_7.release();
+                $part_fam_0_6.bind(undefined);
+            }
+        };
+    }
+    #anatomyOff0: (() => void) | undefined;
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view_6 = this.#view;
+        if (this.#root) {
+            view_6!.rebindAnatomy();
+            view_6!.bind(this.#root);
+            return;
+        }
+        if (!view_6?.owner.active())
+            view_6 = this.#open();
+        view_6.rebindAnatomy();
+        this.#root = view_6.root;
+        this.append(view_6.root);
+        view_6.slot();
+        view_6.render();
+        view_6.bind(view_6.root);
+    }
+    disconnectedCallback(): void {
+        this.#view?.bind(null);
+        const _root_7 = this.#root;
+        if (!_root_7) {
+            this.#anatomyOff0?.();
+            return;
+        }
+        const $epoch_13 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_13 !== this.#epoch || this.isConnected)
+                return;
+            const view_6 = this.#view!;
+            this.#anatomyOff0?.();
+            this.#anatomyOff0 = undefined;
+            view_6.unslot();
+            this.#root = undefined;
+            _root_7.remove();
+            view_6.retire();
+        });
+    }
+}
+export { Row };

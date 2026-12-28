@@ -163,6 +163,14 @@ function lowerTsDelivery(
     if (effect.kind === 'emit') return binding.signal(effect.target, () => ex(effect.value));
     if (effect.effect !== 'cap')
       return binding.task(effect.effect, effect.fn, effect.args.map(ex), scope);
+    if (effect.cap === 'positioning') {
+      if (!sourceView || !binding.capability)
+        reject('host-lowering', effect.source, 'Missing target alignment owner.');
+      return f.createLogicalAnd(
+        f.createStrictEquality(sourceView, binding.partView()),
+        binding.capability(effect.cap, effect.op, effect.args.map(ex), scope)
+      );
+    }
     if (effect.cap === 'anatomy') {
       const [receiver, name, ...args] = effect.args;
       const part = call(ex(receiver!));
@@ -352,7 +360,9 @@ export function lowerTsStatements(
                 )
               );
           }
-          const sourceView = s.effects.some((e) => e.kind === 'call' && e.cap === 'anatomy')
+          const sourceView = s.effects.some(
+            (e) => e.kind === 'call' && (e.cap === 'anatomy' || e.cap === 'positioning')
+          )
             ? id(ctx.scope.take('sourceView'))
             : undefined;
           if (sourceView) ctx.nodes.push(tsVariable(sourceView.text, delivery.partView()));

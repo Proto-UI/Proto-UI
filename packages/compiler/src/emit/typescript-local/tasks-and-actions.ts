@@ -1,5 +1,6 @@
 /** Owned tasks, segment publishing, projections, public actions, and imperative handle commands. */
 import ts from 'typescript';
+import { alignmentFields, alignmentConstraints, alignmentSize } from '../../ir.ts';
 import { affectedObservers } from '../../middle/body-facts.ts';
 import { reject } from '../../targets/validate.ts';
 import {
@@ -160,9 +161,35 @@ export function emitOwnedTasks(
           ? { run: id(fnNames.get(target)!), args, observe: taskSupport('observeNativeTask') }
           : undefined
       ),
-    ...(focusRovingProvider || focusTarget
+    ...(focusRovingProvider || focusTarget || ctx.targetAlignment
       ? {
           capability: (cap: string, op: string | undefined, args: readonly ts.Expression[]) => {
+            if (cap === 'positioning' && op === 'targetAlignment' && ctx.targetAlignment) {
+              let offset = 0;
+              const fields = (names: readonly string[]) =>
+                names.map((name) => property(name, args[offset++]!));
+              const request = args.length
+                ? f.createObjectLiteralExpression(
+                    [
+                      ...fields(alignmentFields),
+                      property(
+                        'constraints',
+                        f.createObjectLiteralExpression(fields(alignmentConstraints))
+                      ),
+                      ...(offset < args.length
+                        ? [
+                            property(
+                              'sizeMatch',
+                              f.createObjectLiteralExpression(fields(alignmentSize))
+                            ),
+                          ]
+                        : []),
+                    ],
+                    true
+                  )
+                : f.createNull();
+              return call(member(ctx.targetAlignment, 'submit'), [request]);
+            }
             if (cap === 'focusRoving' && op && focusRovingProvider) {
               return call(member(focusRovingProvider, op), args);
             }

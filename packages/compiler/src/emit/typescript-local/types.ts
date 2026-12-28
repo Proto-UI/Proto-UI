@@ -524,6 +524,7 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   triggerLeaf: boolean;
   hasTriggerChild: boolean;
   focusTarget: ts.Identifier | undefined;
+  targetAlignment?: ts.Identifier;
   focusRovingProvider: ts.Identifier | undefined;
   focusRovingMember: ts.Identifier | undefined;
   publicHandle: LocalPublicHandle | undefined;

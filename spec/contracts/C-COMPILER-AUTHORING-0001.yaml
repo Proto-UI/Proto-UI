@@ -95,7 +95,7 @@ criteria:
 
   - id: C-COMPILER-AUTHORING-0001-POSITIONING
     text: >-
-      def.view.positioning samples the open surface and its anchor on a committed measurable view. An explicit viewport point requires both x and y. Placement selects top, right, bottom or left, with start, center or end alignment. Both take a constant, or a read handle whose values are only those choices, and the surface follows it. The side and alignment offsets apply on their respective axes. Collision avoidance can flip to the opposite side and shift across the padded viewport. The sample carries the actual ViewStamp, positioned coordinates, resolved placement and alignment, available dimensions and anchor availability. The fixed strategy uses viewport coordinates and absolute uses the containing block. Observations follow resize and scroll for the open view.
+      def.view.positioning samples the open surface and its anchor on a committed measurable view. An explicit viewport point requires both x and y. Placement selects top, right, bottom or left, with start, center or end alignment. Both take a constant, or a read handle whose values are only those choices, and the surface follows it. The side and alignment offsets apply on their respective axes. Collision avoidance can flip to the opposite side and shift across the padded viewport. The sample carries the actual ViewStamp, positioned coordinates, resolved placement and alignment, available dimensions and anchor availability. The fixed strategy uses viewport coordinates and absolute uses the containing block. Observations follow resize and scroll for the open view. Optional positioning.targetAlignment declares an action receiving TargetAlignmentStatus for the claimed overlay family. An action commits run.targetAlignment with the six current PartView references, atStart, atEnd, constraints and optional sizeMatch with OrderedParts targets, or passes null to withdraw. C-TARGET-ALIGNMENT-BINDING-0001 governs associations, boundary and geometry. The prototype selects the targets. A request replaces edge sampling until withdrawal. Only the current request of the open view may deliver applied, pending-target or unavailable, including after synchronous reentry. Replacement, withdrawal, close and view retirement invalidate queued reports. Missing support yields unsupported-host or a target admission diagnostic. Without the declaration the existing positioning behavior is unchanged.
 
 
   - id: C-COMPILER-AUTHORING-0001-BOUNDARY-FOCUS
@@ -159,6 +159,8 @@ dependsOn:
       C-AS-OVERLAY-0001,
       C-BOUNDARY-0001,
       C-ANCHORED-POSITIONING-0001,
+      C-TARGET-ALIGNMENT-BINDING-0001,
+      C-TARGET-SIZE-MATCH-0001,
       C-A11Y-0001,
       C-AS-TRIGGER-0001,
       C-CONTROL-LABEL-0001,

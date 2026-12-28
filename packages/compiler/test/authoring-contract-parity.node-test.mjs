@@ -163,6 +163,7 @@ import {
   type NumberListSortOrder,
   type PointerFacts,
   type PositionSample,
+  type TargetAlignmentStatus,
   type PresenceSample,
   type Result,
   type ScrollSample,
@@ -309,6 +310,10 @@ export const ParitySurface = definePrototype({
       const idx = run.anatomy.order.indexOfSelf(family);
       const selfId = run.anatomy.order.idOfSelf(family);
       const active = run.anatomy.order.partsOf(family, 'item').where('selected', true);
+      const part = active.at(0);
+      run.targetAlignment({surface:part,scrollport:part,blockReference:part,inlineReference:part,blockTarget:part,inlineTarget:part,
+        atStart:true,atEnd:false,constraints:{boundary:'layout-viewport',margin:8,minimumTargetSpanCount:1,inlineOverflow:'preserve-start',expandOnScroll:false},sizeMatch:{reference:part,targets:active}});
+      run.targetAlignment(null);
       const coords: TableCoordinates = run.anatomy.order.tableCell(
         family,
         { rowRole: 'row', cellRole: 'item', rowIdState: 'label', rowSpanState: 'span', columnSpanState: 'span' },
@@ -342,7 +347,7 @@ export const ParitySurface = definePrototype({
     const onMat = def.action<[MaterialSample], void>('mat', () => undefined);
 
     def.view.overlay({ open: selected, portal: true, family, trigger: 'item', anchor: 'item' });
-    def.view.positioning({ placement: 'bottom', align: 'start', onSample: onPos });
+    def.view.positioning({ placement: 'bottom', align: 'start', onSample: onPos, targetAlignment:def.action<[TargetAlignmentStatus], void>('align',(_run, status)=>{if(status.status!=='applied') void status.reason;}) });
     def.view.boundary({ closeOnEscape: true, onDismiss });
     def.view.geometry({ revision: 1, onSample: onGeo });
     def.view.axis({ mode: 'horizontal', onSample: onAxis });
@@ -426,6 +431,18 @@ export const NativeControlsSurface = definePrototype({
 `;
 
 const NEGATIVE_TYPE_CASES = [
+  {
+    name: 'target alignment rejects strings as part references',
+    source: `
+    import type {TargetAlignmentRequest} from '@proto.ui/core/authoring';
+    const invalid:TargetAlignmentRequest['blockTarget'] = 'row';`,
+  },
+  {
+    name: 'target alignment does not report placement samples',
+    source: `
+    import type {TargetAlignmentStatus} from '@proto.ui/core/authoring';
+    const invalid:TargetAlignmentStatus={status:'applied',placement:'top'};`,
+  },
   {
     name: 'rejects dismissal policy on a focus observer',
     source: `
