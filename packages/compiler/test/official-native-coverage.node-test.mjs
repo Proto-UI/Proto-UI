@@ -272,6 +272,7 @@ const targets = {
     rejects: {
       'host-lowering': [
         'shadcn/select/surface',
+        'shadcn/tabs/trigger',
         ...alertDialogCommands,
         ...checkboxGroupParts,
         ...searchButtons,
@@ -360,6 +361,7 @@ const targets = {
     rejects: {
       'host-lowering': [
         'shadcn/select/surface',
+        'shadcn/tabs/trigger',
         ...alertDialogCommands,
         ...checkboxGroupParts,
         ...searchButtons,
@@ -438,6 +440,7 @@ const targets = {
     rejects: {
       'host-lowering': [
         'shadcn/select/surface',
+        'shadcn/tabs/trigger',
         ...checkboxGroupParts,
         ...searchButtons,
         ...searchChips,
@@ -691,7 +694,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 690;
+const partCount = 691;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
