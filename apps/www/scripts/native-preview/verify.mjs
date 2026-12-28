@@ -79,6 +79,19 @@ try {
     await page.keyboard.press('Space');
     await active(true);
     await page.setViewportSize({ width: 390, height: 844 });
+    // A desktop selection must still be visible when the viewport narrows.
+    // Checking before a locator click prevents Playwright auto-scroll masking it.
+    const visible = await tab(target).evaluate((trigger) => {
+      const list = trigger.closest('[role="tablist"]').getBoundingClientRect();
+      const box = trigger.getBoundingClientRect();
+      return (
+        box.left >= list.left - 1 &&
+        box.right <= list.right + 1 &&
+        box.top >= list.top - 1 &&
+        box.bottom <= list.bottom + 1
+      );
+    });
+    assert(visible, target + ' clipped by mobile tablist');
     await frame.scrollIntoViewIfNeeded();
     await frame.click();
     await active(false);
