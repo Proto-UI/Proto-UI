@@ -29,7 +29,8 @@ const SHADCN_STYLE_CHOICES = [
 /** Portable 0.4 style selection: explicit prop -> nearest scope -> compatibility baseline. */
 export function setupShadcnStyleSelection04(
   def: Definition,
-  compatibilityStyle: ShadcnStyleId
+  compatibilityStyle: ShadcnStyleId,
+  options?: { supportedStyles?: readonly ShadcnStyleId[] }
 ): DerivedHandle<ShadcnStyleId> {
   const props = def.props.define({
     styleProfile: {
@@ -39,7 +40,7 @@ export function setupShadcnStyleSelection04(
     },
   });
   const inherited = def.context.consumeOptional(SHADCN_STYLE_SCOPE_04);
-  return def.derive<ShadcnStyleId>('shadcnStyleSelection', (read) => {
+  const style = def.derive<ShadcnStyleId>('shadcnStyleSelection', (read) => {
     const explicit = read.get(props.styleProfile);
     if (explicit === 'new-york') return 'new-york-v4';
     if (explicit !== 'inherit') return explicit;
@@ -47,6 +48,20 @@ export function setupShadcnStyleSelection04(
     if (scope.kind === 'some' && scope.value !== 'inherit') return scope.value;
     return compatibilityStyle;
   });
+  const supported = options?.supportedStyles;
+  // The compiler requires a boolean condition; a present allowlist is the opt-in.
+  if (supported as unknown as boolean) {
+    return def.derive<ShadcnStyleId>('s', (read) => {
+      const selected = read.get(style);
+      if (
+        (supported as unknown as { includes(style: ShadcnStyleId): boolean }).includes(selected)
+      ) {
+        return selected;
+      }
+      throw new Error(selected);
+    });
+  }
+  return style;
 }
 
 /** One paint rule per profile, after the caller's shared rules. Returns the selected profile. */
