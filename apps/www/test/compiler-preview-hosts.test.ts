@@ -1,3 +1,7 @@
+import { missingBackend } from './compiler-preview-gaps';
+import { loadReact } from '../src/components/PrototypePreviewer/runtimes/react-runtime';
+import { loadVue } from '../src/components/PrototypePreviewer/runtimes/vue-runtime';
+import { loadVue2 } from '../src/components/PrototypePreviewer/runtimes/vue2-runtime';
 import { afterEach, expect, it } from 'vitest';
 import {
   compilerPreviewWc,
@@ -60,10 +64,17 @@ for (const [host, registry] of Object.entries({ react, vue, vue2 }))
   it(`${host} 编译模式按需加载扩展，默认入口保持不变`, async () => {
     expect([...registry.default.keys()].sort()).toEqual(frameworkEntries.map((e) => e.id).sort());
     expect([...registry.compilerHosts.keys()].sort()).toEqual(
-      compilerEntries.map((e) => e.id).sort()
+      compilerEntries
+        .map((e) => e.id)
+        .filter((id) => !missingBackend(host).includes(id))
+        .sort()
     );
+    const reactRuntime = host === 'react' ? await loadReact() : undefined;
+    const runtime = reactRuntime?.React ?? (host === 'vue' ? await loadVue() : await loadVue2());
     for (const [id, entry] of registry.compilerHosts) {
       if (registry.default.has(id)) expect(entry).toBe(registry.default.get(id));
-      else expect((await entry.load()).default, id).toBeTypeOf('function');
+      const { default: bind } = await entry.load();
+      expect(bind, id).toBeTypeOf('function');
+      expect(bind(runtime, reactRuntime?.ReactDOM), id).toBeTruthy();
     }
   }, 120000);

@@ -87,6 +87,8 @@ export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
     'alert-dialog/action',
     'alert-dialog/cancel',
     'autocomplete/empty',
+    'autocomplete/label',
+    'autocomplete/separator',
     'autocomplete/trigger',
     'calendar/caption',
     'calendar/weekdays',
@@ -97,6 +99,8 @@ export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
     'combobox/separator',
     'combobox/trigger',
     'command/empty',
+    'command/label',
+    'command/separator',
     'dialog/close',
     'field/error',
     'field/validity',
@@ -166,10 +170,10 @@ export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
   ...familyEntries(['base'], ['drawer/footer', 'drawer/header']),
   ...familyEntries(
     ['base', 'duostrap', 'liquid-glass', 'shadcn'],
-    ['alert-dialog/trigger', 'dialog/trigger', 'drawer/close', 'drawer/trigger']
+    ['dialog/trigger', 'drawer/close', 'drawer/trigger']
   ),
   ...familyEntries(['base'], ['checkbox-group/all', 'checkbox-group/item']),
-  ...familyEntries(['base', 'brutalist', 'duostrap', 'liquid-glass'], ['tooltip/trigger']),
+  ...familyEntries(FAMILIES, ['alert-dialog/trigger', 'tooltip/trigger']),
   ...familyEntries(['brutalist', 'liquid-glass', 'shadcn'], ['drawer/header']),
   ...familyEntries(['duostrap', 'shadcn'], ['dialog/close-icon']),
   ...familyEntries(['liquid-glass'], ['popover/close', 'popover/trigger']),
