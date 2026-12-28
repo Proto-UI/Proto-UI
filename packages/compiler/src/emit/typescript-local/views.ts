@@ -103,7 +103,9 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     if (node.kind === 'slot') {
       if (node === ir.view) {
         const slotAttrs: [string, ts.Expression][] = [];
-        const rules = ir.capabilities.filter((cap) => cap.kind === 'style-rule');
+        const rules = ir.capabilities
+          .filter((cap) => cap.kind === 'style-rule')
+          .filter((rule) => !rule.meta?.target);
         if (rules.length) {
           slotAttrs.push(['className', lowerStyleRuleClassName(ctx, undefined, rules)]);
         }
@@ -219,9 +221,25 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
           attributes.push(['defaultValue', readBehavior(ctx, defaultValueInput.fn, rendered)]);
       }
     }
-    // Rules contribute to the root in authored order; a withdrawn rule restores earlier tokens.
+    const decoration = node.kind === 'element' ? node.decoration : undefined;
+    if (decoration) {
+      attributes.push(
+        ['aria-hidden', f.createStringLiteral('true')],
+        ['inert', f.createTrue()],
+        [
+          'style',
+          f.createObjectLiteralExpression([
+            property('pointerEvents', f.createStringLiteral('none')),
+          ]),
+        ]
+      );
+    }
     const rules =
-      node === ir.view ? ir.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
+      node === ir.view || decoration
+        ? ir.capabilities
+            .filter((cap) => cap.kind === 'style-rule')
+            .filter((rule) => rule.meta?.target === decoration)
+        : [];
     const style = node.kind === 'svg' ? undefined : node.style;
     const authored = style || rules.length ? lowerStyleRuleClassName(ctx, style, rules) : undefined;
     const className =

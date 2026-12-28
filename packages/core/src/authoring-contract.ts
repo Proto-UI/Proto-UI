@@ -269,7 +269,14 @@ export const AUTHORING_DEF_NAMESPACES = [
   'meta',
 ] as const;
 
-export const AUTHORING_DEF_METHODS = ['rule', 'observe', 'derive', 'action', 'task'] as const;
+export const AUTHORING_DEF_METHODS = [
+  'declareDecoration',
+  'rule',
+  'observe',
+  'derive',
+  'action',
+  'task',
+] as const;
 
 export const AUTHORING_NAMESPACE_MEMBERS = /* @__PURE__ */ Object.freeze({
   view: [
@@ -339,6 +346,7 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'Option',
   'Result',
   'StyleTokens',
+  'OwnedDecorationTarget',
   'TextOperations',
   'ListOperations',
   'PropHandle',
@@ -505,7 +513,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'retain',
       'withoutAll',
     ] as const,
-    Renderer: ['get', 'nativeControl', 'svg', 'slot', 'el', 'child'] as const,
+    Renderer: ['decoration', 'get', 'nativeControl', 'svg', 'slot', 'el', 'child'] as const,
     SvgFactories: [
       'root',
       'g',

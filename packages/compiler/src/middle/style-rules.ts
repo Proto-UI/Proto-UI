@@ -616,7 +616,7 @@ export function analyzeBodyStyleRules(
   expressionTypes: ReadonlyMap<Expr, ValueType>
 ): StyleRulePlan | undefined {
   const rules = body.capabilities.filter(
-    (cap): cap is CapabilityUse<'style-rule'> => cap.kind === 'style-rule'
+    (cap): cap is CapabilityUse<'style-rule'> => cap.kind === 'style-rule' && !cap.meta?.target
   );
   if (!rules.length) return undefined;
 
