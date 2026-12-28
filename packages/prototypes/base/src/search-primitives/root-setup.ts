@@ -273,8 +273,7 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
     if (groupParts.length > 0 && items.length > 0) {
       const visibleItemIds = new Set(items.map((i) => i.id));
       for (const groupPart of groupParts) {
-        const getGroupId = groupPart.getExpose('__groupId');
-        const gid = typeof getGroupId === 'function' ? getGroupId() : undefined;
+        const gid = groupPart.id;
         if (typeof gid !== 'string' || !gid) continue;
         const hasVisibleItem = run.anatomy
           .descendantsOf(family, groupPart, 'item')

@@ -29,6 +29,13 @@ const searchButtons = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'
     `${library}/combobox/chip-remove`,
   ]
 );
+const searchGroups = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap(
+  (library) => [
+    `${library}/autocomplete/group`,
+    `${library}/combobox/group`,
+    `${library}/command/group`,
+  ]
+);
 const searchChips = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
   (library) => `${library}/combobox/chips`
 );
@@ -267,6 +274,7 @@ const targets = {
         ...alertDialogCommands,
         ...checkboxGroupParts,
         ...searchButtons,
+        ...searchGroups,
         ...dialogCommands,
         ...drawerCommands,
         ...tooltipTriggers,
@@ -348,6 +356,7 @@ const targets = {
         ...alertDialogCommands,
         ...checkboxGroupParts,
         ...searchButtons,
+        ...searchGroups,
         ...dialogCommands,
         ...drawerCommands,
         ...tooltipTriggers,
@@ -432,6 +441,7 @@ const targets = {
       ],
     },
     compiles: [
+      ...searchGroups,
       ...both,
       ...numberFieldSteps,
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -584,6 +594,7 @@ const targets = {
       ]),
     ],
     warns: [
+      ...searchGroups.map((id) => `${id} labelledBy`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/input/root labelledBy`,
         `${library}/input/root describedBy`,
@@ -751,7 +762,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 649;
+const partCount = 664;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
