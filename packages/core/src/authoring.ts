@@ -28,7 +28,7 @@ import {
   createAuthoringAlignment,
   type AuthoringLayer,
   type AuthoringLayerHost,
-} from './authoring-layer';
+} from './authoring-layer.ts';
 import type { ImageViewHandle } from './image-view';
 import {
   declareModule,
