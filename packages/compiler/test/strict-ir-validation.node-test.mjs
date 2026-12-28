@@ -1839,7 +1839,21 @@ test('focus and preferences publishers remain private host entries', () => {
     source,
   };
   asImageView.capabilities.push(imageView);
-  asImageView.view = { kind: 'element', tag: 'native-control', children: [], source };
+  asImageView.rootSurface = {
+    resolution: { kind: 'declared', tag: 'img' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'inline',
+        vue3: 'inline',
+        vue2: 'inline',
+        'web-components': 'inline',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
+  };
+  asImageView.view = { kind: 'empty', source };
   assert.doesNotThrow(() => validateComponent(asImageView));
   imageView.callback = 'publishPreferences';
   rejectPrivate(asImageView, 'publishPreferences');

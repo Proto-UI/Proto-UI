@@ -102,11 +102,12 @@ test('local React lowering produces a complete synthetic TypeScript tree', async
   );
   const source = printFile(file);
   assert.equal(emitReact(ir), source);
-  assert.equal(
+  assert.deepEqual(
     file.statements
       .filter(ts.isImportDeclaration)
-      .every((statement) => statement.moduleSpecifier.text === 'react'),
-    true
+      .map((statement) => statement.moduleSpecifier.text)
+      .sort(),
+    ['@proto.ui/compiler/support/root-surface', 'react']
   );
   assert.equal(
     file.statements
@@ -139,6 +140,9 @@ test('unreachable statements do not resurrect helpers excluded from reachability
     const output = emitReact(ir);
     const directory = await mkdtemp(path.join(tmpdir(), 'proto-react-ast-dead-'));
     t.after(() => rm(directory, { recursive: true, force: true }));
+    const compilerTarget = path.join(directory, 'node_modules', '@proto.ui/compiler');
+    await mkdir(path.dirname(compilerTarget), { recursive: true });
+    await symlink(compiler, compilerTarget, 'dir');
     const feedbackTarget = path.join(directory, 'node_modules', '@proto.ui/module-feedback');
     await mkdir(path.dirname(feedbackTarget), { recursive: true });
     await symlink(
@@ -181,7 +185,7 @@ test('unreachable statements do not resurrect helpers excluded from reachability
     const { renderToStaticMarkup } = require('react-dom/server');
     assert.equal(
       renderToStaticMarkup(createElement(module.exports.Reachable)),
-      '<span>live</span>'
+      '<div data-pui-root-layout="contents">live</div>'
     );
   }
 });
@@ -197,6 +201,9 @@ test('native AST modules type-check and preserve state, captures, slots and butt
   assert.ok(lowerLocalReact(analyzeComponent(slot, 'react')));
   const directory = await mkdtemp(path.join(tmpdir(), 'proto-react-ast-consumer-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
+  const compilerTarget = path.join(directory, 'node_modules', '@proto.ui/compiler');
+  await mkdir(path.dirname(compilerTarget), { recursive: true });
+  await symlink(compiler, compilerTarget, 'dir');
   const feedbackTarget = path.join(directory, 'node_modules', '@proto.ui/module-feedback');
   await mkdir(path.dirname(feedbackTarget), { recursive: true });
   await symlink(

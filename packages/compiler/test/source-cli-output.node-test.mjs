@@ -26,11 +26,11 @@ test('compile preserves its entry, helpers, project configuration, and bindings'
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const entry = 'badge.proto.ts';
   const source = readFileSync(badge, 'utf8');
-  assert.match(source, /badgeStyle\(read\.get\(props\.tone\)\)/);
+  assert.match(source, /badgeStyle\(tone\)/);
   const inputs = {
     [entry]: `import { labelTone } from './helper';\n${source.replace(
-      'badgeStyle(read.get(props.tone))',
-      'badgeStyle(labelTone(read.get(props.tone)))'
+      'badgeStyle(tone)',
+      'badgeStyle(labelTone(tone))'
     )}`,
     'helper.ts': 'export function labelTone(tone: string): string { return tone; }\n',
     'tsconfig.json': JSON.stringify({ extends: './base.json' }),
