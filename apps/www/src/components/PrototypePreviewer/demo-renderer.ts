@@ -179,23 +179,64 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
       !!findPreviewMaterialProvider(opt.host)
     );
     if (!ownsLease(opt, lease)) return abandonLease(lease);
+    // Stage reporting observes real module, adapter-binding and mount boundaries
+    // without reordering or serializing any load.
+    const hasAdaptStage = !plan.compiledOnly;
+    const stagePlan = hasAdaptStage
+      ? (['load', 'adapt', 'render'] as const)
+      : (['load', 'render'] as const);
+    let pendingCompiledModules = 0;
+    let mountStarted = false;
+    let lastStage: string | undefined;
+    const syncStage = () => {
+      const stage = mountStarted
+        ? 'render'
+        : pendingCompiledModules === 0 && hasAdaptStage
+          ? 'adapt'
+          : 'load';
+      if (stage === lastStage) return;
+      lastStage = stage;
+      opt.onProgress?.({ plan: stagePlan, stage });
+    };
+    const trackModule = (request: Promise<unknown>): Promise<unknown> => {
+      pendingCompiledModules++;
+      return request.then(
+        (value) => {
+          pendingCompiledModules--;
+          syncStage();
+          return value;
+        },
+        (error) => {
+          pendingCompiledModules--;
+          throw error;
+        }
+      );
+    };
+    // Compiled chunks download concurrently with runtime and adapter modules.
+    const compiledModulesReady = plan.preloadModules(trackModule);
+    syncStage();
     const prepareFramework = async (runtime: object, dom?: object) => {
       const [compiled, material] = await Promise.all([
         plan.load(runtime, dom),
         plan.compiledOnly ? undefined : import('./preview-material-sink'),
       ]);
+      syncStage();
       return {
         compiled,
         createVisualSink: material?.createPreviewMaterialSink,
         context: prepareDemoContext(opt.demo, { isCompiled: (id) => compiled.has(id) }),
       };
     };
+    const enterMount = () => {
+      mountStarted = true;
+      syncStage();
+    };
     switch (opt.runtime) {
       case 'react': {
-        const [adapter, runtime] = await reactModules(
-          () => ownsLease(opt, lease),
-          plan.compiledOnly
-        );
+        const [[adapter, runtime]] = await Promise.all([
+          reactModules(() => ownsLease(opt, lease), plan.compiledOnly),
+          compiledModulesReady,
+        ]);
         if (!runtime || !ownsLease(opt, lease)) {
           return abandonLease(lease);
         }
@@ -207,6 +248,7 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
           context.dispose();
           return abandonLease(lease);
         }
+        enterMount();
         return await renderDemoReact(opt, lease, context, {
           compiled,
           createVisualSink,
@@ -215,7 +257,10 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
         });
       }
       case 'vue': {
-        const [adapter, { loadVue }] = await vueModules(plan.compiledOnly);
+        const [[adapter, { loadVue }]] = await Promise.all([
+          vueModules(plan.compiledOnly),
+          compiledModulesReady,
+        ]);
         if (!ownsLease(opt, lease)) {
           return abandonLease(lease);
         }
@@ -228,6 +273,7 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
           context.dispose();
           return abandonLease(lease);
         }
+        enterMount();
         return await renderDemoVue(opt, lease, context, {
           compiled,
           createVisualSink,
@@ -236,9 +282,10 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
         });
       }
       case 'vue2': {
-        const [adapter, { loadVue2, toVue2ComponentData, toVue2Runtime }] = await vue2Modules(
-          plan.compiledOnly
-        );
+        const [[adapter, { loadVue2, toVue2ComponentData, toVue2Runtime }]] = await Promise.all([
+          vue2Modules(plan.compiledOnly),
+          compiledModulesReady,
+        ]);
         if (!ownsLease(opt, lease)) {
           return abandonLease(lease);
         }
@@ -251,6 +298,7 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
           context.dispose();
           return abandonLease(lease);
         }
+        enterMount();
         return await renderDemoVue2(opt, lease, context, {
           compiled,
           createVisualSink,

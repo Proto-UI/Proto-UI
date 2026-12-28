@@ -73,9 +73,31 @@ export async function planCompiledHosts(
   // 预览场景通过 Adapter 的 VisualFeedbackSink 为输入框提供背景。
   const isCompiled = (id: string) =>
     !(material && id === 'liquid-glass-input-root') && !grouped.has(id) && registry.has(id);
+  // Reuse the imports started for this plan. A new render gets a fresh plan
+  // so a rejected request cannot poison a later switch or a different host.
+  const modules = new Map<HostEntry, ReturnType<HostEntry['load']>>();
+  function loadModule(entry: HostEntry) {
+    let request = modules.get(entry);
+    if (!request) {
+      request = entry.load();
+      modules.set(entry, request);
+    }
+    return request;
+  }
   return {
     isCompiled,
-    compiledOnly: ids.length > 0 && ids.every(isCompiled),
+    // A recipe with only plain boxes and text needs no framework Adapter either.
+    compiledOnly: ids.every(isCompiled),
+    /** Start compiled host chunk downloads without binding so they overlap runtime loading. */
+    preloadModules(track?: (request: Promise<unknown>) => Promise<unknown>) {
+      return Promise.all(
+        ids.map((id) => {
+          if (!isCompiled(id)) return undefined;
+          const request = loadModule(registry.get(id)!);
+          return track ? track(request) : request;
+        })
+      );
+    },
     async load(runtime: object, dom?: object) {
       const result = new Map<string, CompiledHost>();
       let cache = caches.get(runtime);
@@ -86,7 +108,7 @@ export async function planCompiledHosts(
           const entry = registry.get(id);
           if (!entry) return;
           if (!cache.has(entry)) {
-            const { default: bind } = await entry.load();
+            const { default: bind } = await loadModule(entry);
             if (!cache.has(entry)) cache.set(entry, { ...entry, Component: bind(runtime, dom) });
           }
           result.set(id, cache.get(entry)!);

@@ -269,8 +269,10 @@ export async function renderDemoReact(
   // mount. A fixed number of animation frames is not a readiness guarantee
   // when Demo Matrix mounts many React roots concurrently.
   flushReact(() => root.render(renderTree()));
-
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  // flushSync drains React's queued passive effects synchronously; fall back to
+  // one macrotask turn when flushSync is unavailable instead of fixed frames.
+  flushReact(() => {});
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
   if (!ownsLease(opt, lease)) return abandonLease(lease);
   const initialRefCollection = collectOwnedDemoRefs(host, owner);
   publishDemoRefs(refs, initialRefCollection.refs);

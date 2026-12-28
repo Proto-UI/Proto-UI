@@ -217,7 +217,8 @@ export async function renderDemoVue(
     return EMPTY_DEMO_RENDER;
   }
 
-  await new Promise((resolve) => requestAnimationFrame(resolve));
+  // app.mount commits synchronously; nextTick drains Vue's post-flush queue.
+  await Vue.nextTick();
   if (!ownsLease(opt, lease)) return abandonLease(lease);
   const initialRefCollection = collectOwnedDemoRefs(host, owner);
   publishDemoRefs(refs, initialRefCollection.refs);

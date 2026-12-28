@@ -82,9 +82,10 @@ const effectiveRuntimes = selectRuntimeIds(runtimes, permittedRuntimes);
 const effectiveInitialRuntime = effectiveRuntimes.includes(initialRuntime)
   ? initialRuntime
   : effectiveRuntimes[0]!;
-const sources = demoId && codePanel
-  ? await previewCode(demoId, effectiveInitialRuntime, effectiveRuntimes)
-  : undefined;
+const sources =
+  demoId && codePanel
+    ? await previewCode(demoId, effectiveInitialRuntime, effectiveRuntimes)
+    : undefined;
 const formattedSnippet =
   codeSnippet !== undefined
     ? await formatPreviewCode(codeSnippet, codeLangForRuntime(effectiveInitialRuntime))
@@ -166,7 +167,12 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
   }
 
   <div id={`${rid}-preview`} class="proto-previewer__preview-panel" data-panel="preview">
-    <div class="proto-previewer__preview" role="region" aria-label={isZh ? '交互预览' : 'Interactive preview'} aria-live="polite">
+    <div
+      class="proto-previewer__preview"
+      role="region"
+      aria-label={isZh ? '交互预览' : 'Interactive preview'}
+      aria-live="polite"
+    >
       <div class="host">
         <div class="proto-previewer__skeleton" role="status">
           <span class="proto-previewer__loading-title">
@@ -320,6 +326,7 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
     }
 
     .proto-previewer__preview {
+      position: relative;
       padding: 0;
       min-height: 0;
       min-width: 0;
@@ -337,10 +344,6 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
       justify-content: center;
     }
 
-    .proto-previewer :global([data-runtime-tabs-root] [role='tablist'] > div) {
-      display: contents;
-    }
-
     .host :global([data-native-scene]) {
       display: grid;
       width: 100%;
@@ -350,7 +353,7 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
       border-radius: var(--radius-lg, 1rem);
       color: var(--color-muted-foreground);
       background: var(--color-muted);
-      font-size: .875rem;
+      font-size: 0.875rem;
     }
     .host :global([data-native-scene] > *) {
       grid-area: 1 / 1;
@@ -383,18 +386,20 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
     .proto-previewer[data-native-targets] {
       --runtime-box-content-min: 220px;
     }
-    .proto-previewer[data-native-targets] :global([role='tablist']) {
+    .proto-previewer[data-native-targets] :global([data-runtime-tablist]) {
       scrollbar-width: thin !important;
       overscroll-behavior-inline: contain;
-      scroll-padding-inline: .5rem;
+      scroll-padding-inline: 0.5rem;
     }
     .proto-previewer[data-native-targets] :global([data-runtime-tab]) {
       flex-shrink: 0;
     }
-    .proto-previewer[data-native-targets]:has(iframe) :global([data-preview-setting='controlProfile']) {
+    .proto-previewer[data-native-targets]:has(iframe)
+      :global([data-preview-setting='controlProfile']) {
       display: none;
     }
-    .proto-previewer[data-native-targets]:has(iframe) :global(.preview-settings__group:has([data-preview-setting='controlProfile'])) {
+    .proto-previewer[data-native-targets]:has(iframe)
+      :global(.preview-settings__group:has([data-preview-setting='controlProfile'])) {
       display: none;
     }
 

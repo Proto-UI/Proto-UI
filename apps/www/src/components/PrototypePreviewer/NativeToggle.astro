@@ -39,7 +39,7 @@ const names = built.map((target) => nativeNames[target]).join(zh ? ' 和 ' : ' a
   /* Six choices exceed a phone's width. Keep the selected target in view
      after a rotation, including before the live Tabs replace the labels. */
   #wasm-preview :global(.proto-previewer__runtime-fallback),
-  #wasm-preview :global([data-runtime-tabs-root] [role='tablist']) {
+  #wasm-preview :global([data-runtime-tablist]) {
     flex-wrap: wrap !important;
     height: auto !important;
     row-gap: 0.25rem !important;
