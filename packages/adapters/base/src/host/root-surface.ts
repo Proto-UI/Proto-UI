@@ -60,13 +60,12 @@ export function resolveRuntimeRootSurface(
   const contract = normalizeRootSurfaceContract(proto.rootSurface);
   const { resolution, layout, contentModel } = contract;
   const customElementIsSurface = target === 'web-components' && resolution.kind === 'host';
-  const tag =
-    resolution.kind === 'declared'
-      ? resolution.tag
-      : resolution.kind === 'host'
-        ? (options.rootTag ?? 'div')
-        : 'div';
-  if (options.rootTag && options.rootTag !== tag)
+  // The host/materialized surface owns the renderer's default carrier; only an
+  // adapter-selected tag equal to that carrier (or the declared tag) may be
+  // adopted. An explicit override — including an empty string — that differs
+  // from the resolved tag is a conflict, never a silent fallback.
+  const tag = resolution.kind === 'declared' ? resolution.tag : 'div';
+  if (options.rootTag !== undefined && options.rootTag !== tag)
     throw new TypeError(
       `[RootSurface] ${target}: rootTag conflicts with ${resolution.kind}(${tag}).`
     );

@@ -22,15 +22,22 @@ describe('runtime Root Surface resolution', () => {
       }
     }
   });
-  it('lets the runtime adapter choose a host surface tag but rejects declared-root conflicts', () => {
+  it('keeps the default host carrier and rejects explicit rootTag overrides, including empty strings', () => {
     const host: { rootSurface: RootSurfaceContract } = {
       rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },
     };
-    expect(resolveRuntimeRootSurface(host, 'react', { rootTag: 'span' })).toMatchObject({
-      tag: 'span',
+    expect(resolveRuntimeRootSurface(host, 'react')).toMatchObject({
+      tag: 'div',
       display: 'contents',
     });
-    expect(resolveRuntimeRootSurface(host, 'react')).toMatchObject({ tag: 'div' });
+    expect(resolveRuntimeRootSurface(host, 'react', { rootTag: 'div' })).toMatchObject({
+      tag: 'div',
+      display: 'contents',
+    });
+    for (const rootTag of ['', 'span', 'article'])
+      expect(() => resolveRuntimeRootSurface(host, 'react', { rootTag })).toThrow(
+        /rootTag conflicts with host\(div\)/
+      );
     expect(() =>
       resolveRuntimeRootSurface(
         {
