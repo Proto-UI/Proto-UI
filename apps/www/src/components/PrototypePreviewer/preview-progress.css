@@ -123,12 +123,10 @@
   }
 }
 
+/* Keep the family track defaults below the specificity of each segment state. */
 /* Shadcn: thin rounded track, low-contrast neutral palette. */
-.pui-preview-progress[data-projection='shadcn'] {
-  --pui-progress-fill: color-mix(in srgb, var(--pui-primary, #18181b) 82%, transparent);
-}
-
 .pui-preview-progress[data-projection='shadcn'] .pui-preview-progress__card {
+  --pui-progress-fill: color-mix(in srgb, var(--pui-primary, #18181b) 82%, transparent);
   background: var(--pui-card, var(--color-card, var(--color-background, #fff)));
   color: var(--pui-card-foreground, var(--color-foreground, #18181b));
   border: 1px solid color-mix(in srgb, var(--pui-border, #e4e4e7) 80%, transparent);
@@ -141,16 +139,13 @@
   border-radius: 999px;
 }
 
-.pui-preview-progress[data-projection='shadcn'] .pui-preview-progress__seg {
+:where(.pui-preview-progress[data-projection='shadcn']) .pui-preview-progress__seg {
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
 /* Brutalist: black border, hard offset shadow, paper color blocks. */
-.pui-preview-progress[data-projection='brutalist'] {
-  --pui-progress-fill: var(--pui-foreground, #000);
-}
-
 .pui-preview-progress[data-projection='brutalist'] .pui-preview-progress__card {
+  --pui-progress-fill: var(--pui-foreground, #000);
   background: var(--pui-card, #fffef8);
   color: var(--pui-foreground, #000);
   border: 2px solid var(--pui-foreground, #000);
@@ -168,7 +163,7 @@
   border-radius: 0;
 }
 
-.pui-preview-progress[data-projection='brutalist'] .pui-preview-progress__seg {
+:where(.pui-preview-progress[data-projection='brutalist']) .pui-preview-progress__seg {
   background: var(--pui-card, #fffef8);
   border: 1px solid var(--pui-foreground, #000);
   border-radius: 0;
@@ -183,16 +178,13 @@
 }
 
 /* Duostrap: two-tone Bootstrap blue with raised/beveled borders. */
-.pui-preview-progress[data-projection='duostrap'] {
+.pui-preview-progress[data-projection='duostrap'] .pui-preview-progress__card {
   --pui-progress-fill: var(--pui-primary, #0d6efd);
   --pui-progress-fill-image: linear-gradient(
     180deg,
     color-mix(in srgb, var(--pui-primary, #0d6efd) 72%, #ffffff) 0%,
     var(--pui-primary, #0d6efd) 100%
   );
-}
-
-.pui-preview-progress[data-projection='duostrap'] .pui-preview-progress__card {
   background: var(--pui-card, #fff);
   color: var(--pui-card-foreground, #212529);
   border: 1px solid var(--pui-border, #ced4da);
@@ -208,7 +200,7 @@
   border-radius: 3px;
 }
 
-.pui-preview-progress[data-projection='duostrap'] .pui-preview-progress__seg {
+:where(.pui-preview-progress[data-projection='duostrap']) .pui-preview-progress__seg {
   border-radius: 2px;
   background: color-mix(in srgb, var(--pui-primary, #0d6efd) 12%, var(--pui-muted, #e9ecef));
   box-shadow: inset 0 1px 2px rgb(0 0 0 / 14%);
@@ -244,7 +236,7 @@
   border-radius: 999px;
 }
 
-.pui-preview-progress[data-projection='liquid-glass'] .pui-preview-progress__seg {
+:where(.pui-preview-progress[data-projection='liquid-glass']) .pui-preview-progress__seg {
   background: color-mix(in srgb, currentColor 12%, transparent);
   border-radius: 999px;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 28%);

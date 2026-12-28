@@ -150,7 +150,13 @@ export function createPreviewProgress(
     timer = null;
     if (disposed || !state || root) return;
     // Resolve theme tokens just once and only for an overlay that will be shown.
-    const theme = state.theme?.();
+    let theme: Readonly<Record<string, string>> | undefined;
+    try {
+      theme = state.theme?.();
+    } catch {
+      // A loading indicator can use its CSS defaults. The switch owns any
+      // required theme validation, error reporting and retry state.
+    }
     const view = container.ownerDocument.defaultView;
     if (view && view.getComputedStyle(container).position === 'static') {
       container.style.position = 'relative';

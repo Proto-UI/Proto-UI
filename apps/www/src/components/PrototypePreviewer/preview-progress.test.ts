@@ -39,6 +39,27 @@ describe('preview progress', () => {
     expect(theme).not.toHaveBeenCalled();
   });
 
+  it('falls back when delayed theme input fails and releases the generation for retry', () => {
+    const progress = createPreviewProgress(container);
+    const init = { family: 'shadcn', language: 'en', runtime: 'react' } as const;
+    progress.begin({
+      ...init,
+      generation: 1,
+      theme: () => {
+        throw new Error('missing required --pui-primary');
+      },
+    });
+    vi.advanceTimersByTime(120);
+    expect(labelOf(progress.element())).toBe('Loading component');
+    progress.done(1);
+    expect(progress.element()).toBeNull();
+    progress.begin({ ...init, generation: 2, theme: () => ({ '--pui-primary': 'red' }) });
+    vi.advanceTimersByTime(120);
+    const card = progress.element()?.querySelector<HTMLElement>('.pui-preview-progress__card');
+    expect(card?.style.getPropertyValue('--pui-primary')).toBe('red');
+    progress.dispose();
+  });
+
   it('shows only stage text before the plan is known and adds denominator once planned', () => {
     const progress = createPreviewProgress(container);
     progress.begin({ generation: 1, family: 'shadcn', language: 'zh', runtime: 'react' });

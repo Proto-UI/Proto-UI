@@ -345,16 +345,6 @@ export function initPreviewer(options: PreviewerOptions) {
     const native = isNativeTarget(runtime);
     if (native) progress.done(version);
     const myVersion = ++version;
-    if (!native) {
-      const family = runtimePreviewFamily(root);
-      progress.begin({
-        generation: myVersion,
-        family,
-        language: progressLanguage,
-        runtime,
-        theme: () => resolveProjectionThemeSurfaceStyle(family, root),
-      });
-    }
     // Invalidate a runtime that is still awaiting its loader before this
     // switch reaches the next runtime's mount() call.
     releaseHostMount(host);
@@ -364,11 +354,24 @@ export function initPreviewer(options: PreviewerOptions) {
     setPreviewerSelectDisabled(!native);
     profile?.setBusy(true);
 
-    // Recipe acquisition is pure module work; overlap it with tearing down the
-    // previous runtime tree instead of serializing network/chunk latency.
-    const demoRequest = !native && demoId ? loadDemo(demoId) : null;
-    void demoRequest?.catch(() => {});
     try {
+      // Share the validated surface tokens. A timer that fires before the
+      // recipe resolves uses CSS defaults and never performs a second read.
+      let progressTheme: ProjectionThemeSurfaceStyle | undefined;
+      if (!native) {
+        const family = runtimePreviewFamily(root);
+        progress.begin({
+          generation: myVersion,
+          family,
+          language: progressLanguage,
+          runtime,
+          theme: () => progressTheme ?? {},
+        });
+      }
+      // Recipe acquisition is pure module work; overlap it with tearing down the
+      // previous runtime tree instead of serializing network/chunk latency.
+      const demoRequest = !native && demoId ? loadDemo(demoId) : null;
+      void demoRequest?.catch(() => {});
       stopThemeWatcher?.();
       stopThemeWatcher = null;
       stopFamilyObserver?.();
@@ -406,10 +409,11 @@ export function initPreviewer(options: PreviewerOptions) {
         if (destroyed || myVersion !== version) return;
         let family = runtimePreviewFamily(root);
         const profiled = profile?.prepare(demo);
+        progressTheme = resolveProjectionThemeSurfaceStyle(family, root);
         const surface = createRuntimePreviewSurface(
           profiled?.demo ?? demo,
           family,
-          resolveProjectionThemeSurfaceStyle(family, root),
+          progressTheme,
           runtime
         );
         const { ids, compiledOnly } = await previewSources(surface.demo.root, runtime);
