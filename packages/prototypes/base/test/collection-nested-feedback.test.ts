@@ -64,11 +64,9 @@ const hasDynamicLiquidFeedback = (family: string, component: string, part: strin
     component === 'data-table' ||
     component === 'message-scroller' ||
     (component === 'date-picker' && part === 'trigger'));
-// Carousel navigation and Message Scroller Jump are authored on the pure 0.4
-// Authoring API: their state paint is resolved into computed tokens rather than
-// static `data-[state]:` variants.
+// 0.4 命令根据当前状态增撤样式。
 const isAuthoring04 = (component: string) =>
-  component === 'carousel' || component === 'message-scroller';
+  component === 'carousel' || component === 'message-scroller' || component === 'data-table';
 const disabledTokens = (family: string, component: string, part: string): string[] => {
   if (family === 'liquid-glass' && component === 'date-picker' && part === 'trigger')
     return ['cursor-default', 'shadow-none', 'bg-secondary', 'text-disabled-foreground'];
@@ -87,6 +85,8 @@ const disabledTokens = (family: string, component: string, part: string): string
     // opacity (README: no opacity suppression for disabled commands).
     return ['data-[disabled]:cursor-default', 'data-[disabled]:shadow-none'];
   if (isAuthoring04(component)) {
+    if (family === 'shadcn' && component === 'data-table')
+      return ['opacity-50', 'pointer-events-none', 'cursor-default'];
     if (family === 'shadcn')
       return component === 'carousel'
         ? ['opacity-50', 'pointer-events-none']
@@ -141,10 +141,12 @@ const dynamicPressed: Record<string, Record<string, string[]>> = {
   brutalist: {
     carousel: ['translate-x-1', 'translate-y-1', 'shadow-[0_0_0_0_#000]'],
     'message-scroller': ['translate-x-1', 'translate-y-1', 'shadow-[0_0_0_0_#000]'],
+    'data-table': ['translate-x-1', 'translate-y-1', 'shadow-[0_0_0_0_#000]'],
   },
   duostrap: {
     carousel: [pressToken.duostrap],
     'message-scroller': [pressToken.duostrap],
+    'data-table': [pressToken.duostrap],
   },
   shadcn: {
     tree: ['translate-y-px'],
@@ -255,11 +257,20 @@ for (const [family, modules] of Object.entries(families)) {
       await flush();
       expect(exposed.disabled.get()).toBe(false);
       if (dynamicLiquid) expectLiquidEnabled(false);
+      if (component === 'data-table') {
+        for (const token of disabledTokens(family, component, part))
+          expect(tokens()).not.toContain(token);
+        expect(tokens()).not.toContain('forced-colors-focus-outline');
+      }
       exposed.focusSelf({ reason: 'keyboard' });
       await flush();
       expect(exposed.focusVisible.get()).toBe(true);
       expect(control.hasAttribute('data-focus-visible')).toBe(true);
       if (dynamicLiquid) for (const token of liquidFocusTokens) expect(tokens()).toContain(token);
+      if (component === 'data-table') {
+        expect(tokens()).toContain('forced-colors-focus-outline');
+        if (family !== 'shadcn') expect(tokens()).toContain('ring-2');
+      }
       if (family === 'shadcn') {
         // Profile-driven focus paint applies dynamically while focusVisible.
         expect(tokens()).toContain('ring-3');
@@ -293,6 +304,8 @@ for (const [family, modules] of Object.entries(families)) {
       expect(exposed.pressed.get()).toBe(false);
       expect(control.hasAttribute('data-pressed')).toBe(false);
       if (dynamicLiquid) expectLiquidEnabled(false);
+      if (component === 'data-table')
+        for (const token of gained ?? []) expect(tokens()).not.toContain(token);
       control.dispatchEvent(new Event('pointerdown'));
       await flush();
       if (dynamicLiquid) {
@@ -305,6 +318,11 @@ for (const [family, modules] of Object.entries(families)) {
       expect(exposed.disabled.get()).toBe(true);
       expect(exposed.pressed.get()).toBe(false);
       expect(control.tabIndex).toBe(-1);
+      if (component === 'data-table') {
+        for (const token of disabledTokens(family, component, part))
+          expect(tokens()).toContain(token);
+        for (const token of gained ?? []) expect(tokens()).not.toContain(token);
+      }
       if (dynamicLiquid) {
         expect(control.hasAttribute('data-pressed')).toBe(false);
         expectLiquidDisabled();
