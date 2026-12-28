@@ -126,6 +126,7 @@ function validateBodyShape(body: Raw, source: SourceSpan | undefined): void {
   requireText(body, 'id', source, 'Component IR body requires a nonempty id.');
   requireText(body, 'name', source, 'Component IR body requires a nonempty name.');
   requireStrings(body, 'created', source);
+  requireStrings(body, 'mounted', source, true);
   requireStrings(body, 'unmounted', source, true);
   for (const [prop, at] of requireRecords(body, 'props', source))
     requireBindingFields(prop, at, 'Prop');

@@ -359,10 +359,12 @@ export function buildViewLifecycle(ctx: LowerBodyContext): void {
   const created = ir.created.map((key) =>
     exprStmt(call(actions('observeNativeAction'), [call(id(fnNames.get(key)!))]))
   );
+  const mounted = ir.mounted?.map((key) => call(id(fnNames.get(key)!))) ?? [];
   const cleanup =
     ir.unmounted?.map((key) => call(id(fnNames.get(key)!), [actions('dispatchViewCleanup')])) ?? [];
   const deferDetach = Boolean(
     cleanup.length ||
+    mounted.length ||
     focus ||
     scroll ||
     material ||
@@ -383,12 +385,13 @@ export function buildViewLifecycle(ctx: LowerBodyContext): void {
         cap.kind === 'axis'
     )
   );
-  const reattachable = cleanup.length && host.reattachableRoot;
+  const reattachable = (cleanup.length || mounted.length) && host.reattachableRoot;
   const bind =
-    viewGroups.length || cleanup.length
+    viewGroups.length || cleanup.length || mounted.length
       ? {
           name: names.take('$bindView'),
           cleanup: cleanup.length > 0,
+          mounted: mounted.length > 0,
           ...(deferDetach ? { deferDetach: true } : {}),
           initializer: call(
             id(
@@ -416,10 +419,22 @@ export function buildViewLifecycle(ctx: LowerBodyContext): void {
                       )
                     ),
                   ]
+                : mounted.length
+                  ? [id('undefined')]
+                  : []),
+              ...(mounted.length
+                ? [
+                    f.createArrayLiteralExpression(
+                      mounted.map((invoke) => arrow(call(actions('observeCallback'), [invoke])))
+                    ),
+                    ...(created.length && host.reattachableRoot ? [f.createTrue()] : []),
+                  ]
                 : []),
             ]
           ),
         }
       : undefined;
+  if (bind && mounted.length && created.length && host.reattachableRoot)
+    created.push(exprStmt(call(member(id(bind.name), 'created'))));
   if (bind || created.length || retire.length) ctx.lifecycle = { bind, created, retire };
 }

@@ -154,7 +154,10 @@ function collectBodyFeatures(
   const viewTasks = reachedTasks.filter((task) => task.lifetime === 'view');
   const hasCreated = body.created.length > 0;
   const hasViewEpoch =
-    (body.unmounted?.length ?? 0) > 0 || globalConnections.length > 0 || viewTasks.length > 0;
+    (body.mounted?.length ?? 0) > 0 ||
+    (body.unmounted?.length ?? 0) > 0 ||
+    globalConnections.length > 0 ||
+    viewTasks.length > 0;
   const featureDispatcher =
     watchedInputs.length > 0 ||
     info.observers.observers.length > 0 ||

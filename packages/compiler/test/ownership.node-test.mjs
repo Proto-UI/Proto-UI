@@ -95,6 +95,16 @@ test('authored registration and IR validation preserve values, instances, action
   }
 });
 
+test('mounted IR requires an existing nullary unit action', () => {
+  for (const [mounted, code] of [
+    [42, 'ir-shape'],
+    [['foreign'], 'unknown-binding'],
+    [[ir.actions.find((a) => a.name === 'publish').fn], 'wrong-arity'],
+    [[ir.observers[0].watched[0]], 'invalid-phase'],
+  ])
+    assert.throws(() => validateComponent({ ...ir, mounted }), { code });
+});
+
 test('observer comparisons enter only matching publication points and default fixed ownership omits handoff code', () => {
   const plan = analyzeComponent(ir, 'react');
   const observers = plan.bodies.get(ir.id).observers;

@@ -729,6 +729,7 @@ function selectBody(
   const serialized = [
     ...body.actions.map((a) => a.fn),
     ...body.created,
+    ...(body.mounted ?? []),
     ...(body.unmounted ?? []),
     ...obsList.map((o) => o.fn),
     ...(body.connections?.map((c) => c.fn) ?? []),
@@ -750,6 +751,7 @@ function selectBody(
     !body.consumes.length &&
     !body.provides.length &&
     !body.created.length &&
+    !body.mounted?.length &&
     !body.unmounted?.length &&
     !obsList.length &&
     !body.tasks.length &&

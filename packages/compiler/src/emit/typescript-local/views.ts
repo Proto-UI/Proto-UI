@@ -196,7 +196,9 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
       const epoch = id(lifecycle.bind.name);
       attributes.push([
         'ref',
-        lifecycle.bind.cleanup ? (host.reattachableRoot?.(epoch) ?? epoch) : epoch,
+        lifecycle.bind.cleanup || lifecycle.bind.mounted
+          ? (host.reattachableRoot?.(epoch) ?? epoch)
+          : epoch,
       ]);
     }
     if (node.kind === 'svg') {

@@ -7,6 +7,7 @@ use std::{cell::RefCell, panic::Location, rc::Rc};
 struct State {
     attachments: usize,
     generation: usize,
+    painted: bool,
     ended: bool,
 }
 
@@ -75,8 +76,21 @@ pub fn view_epoch<T: 'static, E: IntoElement>(
     owner: Entity<T>,
     unmounted: fn(&mut T, &mut Context<T>),
 ) -> impl IntoElement {
+    view_epoch_with_mount(element, epoch, owner, unmounted, None)
+}
+
+type ViewHook<T> = fn(&mut T, &mut Context<T>);
+
+pub fn view_epoch_with_mount<T: 'static, E: IntoElement>(
+    element: E,
+    epoch: ViewEpoch,
+    owner: Entity<T>,
+    unmounted: ViewHook<T>,
+    mounted: Option<ViewHook<T>>,
+) -> impl IntoElement {
     Mounted {
         element: element.into_element(),
+        mounted,
         epoch,
         owner,
         unmounted,
@@ -87,7 +101,8 @@ struct Mounted<T: 'static, E> {
     element: E,
     epoch: ViewEpoch,
     owner: Entity<T>,
-    unmounted: fn(&mut T, &mut Context<T>),
+    unmounted: ViewHook<T>,
+    mounted: Option<ViewHook<T>>,
 }
 
 impl<T: 'static, E: Element> Element for Mounted<T, E> {
@@ -126,6 +141,7 @@ impl<T: 'static, E: Element> Element for Mounted<T, E> {
                 let mut state = self.epoch.0.borrow_mut();
                 if state.attachments == 0 {
                     state.generation += 1;
+                    state.painted = false;
                     state.ended = false;
                 }
                 state.attachments += 1;
@@ -166,5 +182,31 @@ impl<T: 'static, E: Element> Element for Mounted<T, E> {
     ) {
         self.element
             .paint(id, inspector, bounds, layout, prepaint, window, app);
+        let Some(mounted) = self.mounted else {
+            return;
+        };
+        let generation = {
+            let mut state = self.epoch.0.borrow_mut();
+            if state.painted || state.ended || state.attachments == 0 {
+                return;
+            }
+            state.painted = true;
+            state.generation
+        };
+        // 绘制结束后再进入实体，已撤销或替换的视图不能接收旧回调。
+        let epoch = self.epoch.clone();
+        let owner = self.owner.clone();
+        let async_app = app.to_async();
+        app.foreground_executor()
+            .spawn(async move {
+                {
+                    let state = epoch.0.borrow();
+                    if state.attachments == 0 || state.generation != generation || state.ended {
+                        return;
+                    }
+                }
+                async_app.update(|app| owner.update(app, mounted));
+            })
+            .detach();
     }
 }

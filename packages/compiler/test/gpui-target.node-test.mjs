@@ -42,7 +42,11 @@ import {
 import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
 import { observerProbe, observedTask } from './fixtures/native-observers.mjs';
-import { lifecycleProbe, lifecycleTree } from './fixtures/native-lifecycle.mjs';
+import {
+  confirmedLifecycleCounter,
+  lifecycleProbe,
+  lifecycleTree,
+} from './fixtures/native-lifecycle.mjs';
 import {
   nativeGlobalInputs,
   nativeInputs,
@@ -1099,6 +1103,7 @@ test('external Rust consumer renders and interacts with generated views in headl
       ).component,
     ],
     ['lifecycle_counter', lifecycleCounter()],
+    ['confirmed_counter', confirmedLifecycleCounter()],
     [
       'conditional_task_flow',
       conditionalTaskFlow(),
@@ -1490,6 +1495,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test scoped_mount::context_reader_requires_its_provider_and_repaints_on_publication_and_rebind \.\.\. ok\r?$/m,
     /^test scoped_mount::a_style_rule_follows_the_context_it_reads \.\.\. ok\r?$/m,
     /^test scoped_mount::context_relay_publishes_its_own_value_to_the_scope_it_hands_children \.\.\. ok\r?$/m,
+    /^test scoped_mount::mounted_after_paint_once_per_epoch \.\.\. ok\r?$/m,
     /^test scoped_mount::created_and_unmounted_hooks_bracket_the_view_and_outlive_the_last_handle \.\.\. ok\r?$/m,
     /^test slot_content::content_keeps_its_element_state_through_an_input_change_and_a_style_rule \.\.\. ok\r?$/m,
     /^test slot_content::a_root_slot_draws_the_current_content_and_releases_what_it_replaced \.\.\. ok\r?$/m,
