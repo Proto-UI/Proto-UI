@@ -1,12 +1,12 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
-import { type InjectionKey, type PropType, Teleport, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef, watch } from "vue";
+import { type InjectionKey, type PropType, Teleport, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, provide, shallowRef, watch } from "vue";
 interface Floating_partsParts {
     readonly root: {
         readonly open: () => void;
@@ -18,7 +18,7 @@ interface Floating_partsParts {
 const Open: InjectionKey<() => boolean> = Symbol("open");
 const Caption: InjectionKey<() => string> = Symbol("caption");
 export { Caption as Caption };
-const Floating_partsDomain: InjectionKey<PartDomain<Floating_partsParts> | undefined> = Symbol("Floating_partsDomain");
+const Floating_partsDomain: InjectionKey<PartScope<Floating_partsParts> | undefined> = Symbol("Floating_partsDomain");
 type Data2 = {
     readonly align: string;
     readonly anchored: boolean;
@@ -97,6 +97,7 @@ const Panel = defineComponent({
                 });
             });
         }
+        provide(Floating_partsDomain, $part_fam_0);
         let $needsNativeCommit = false;
         let $mountedRoot: HTMLElement | null = null;
         let $mountedOwner: HTMLElement | null = null;

@@ -2,9 +2,9 @@
 // Source: packages/prototypes/base/src/progress/label.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { checkConstrainedNumber, readCallback } from "@proto.ui/compiler/support/values";
 interface Base_progressParts {
     readonly root: {};
@@ -14,7 +14,7 @@ interface Base_progressParts {
     readonly value: {};
 }
 const PROGRESS_CONTEXT = createElementContext<Data0>("base-progress");
-const Base_progressDomain = createElementContext<PartDomain<Base_progressParts>>("Base_progressDomain");
+const Base_progressDomain = createElementContext<PartScope<Base_progressParts>>("Base_progressDomain");
 type Data0 = {
     readonly indeterminate: boolean;
     readonly percentage: number;
@@ -49,6 +49,11 @@ type BaseProgressLabelView = {
 class BaseProgressLabel extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_progressDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -155,6 +160,9 @@ class BaseProgressLabel extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {}, $d => [$partRelations.join("fam:0", $d)]);
@@ -251,6 +259,7 @@ class BaseProgressLabel extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-progress", "BaseProgressLabel.base-progress"));
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_progressParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

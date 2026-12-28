@@ -2,8 +2,8 @@
 // Source: packages/prototypes/liquid-glass/src/scroll-area/thumb.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { prevProp, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
@@ -16,7 +16,7 @@ interface Base_scroll_areaParts {
     };
     readonly thumb: {};
 }
-const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaParts>>("Base_scroll_areaDomain");
+const Base_scroll_areaDomain = createElementContext<PartScope<Base_scroll_areaParts>>("Base_scroll_areaDomain");
 type LiquidGlassScrollAreaThumbMaterial = ("auto" | "opaque");
 const $tokens = ["relative", "h-full", "w-full", "rounded-full", "border", "border-transparent", "bg-muted-foreground", "text-background", "transition-shadow", "ring-1", "ring-inset", "ring-foreground/10", "bg-foreground", "border-border", "box-border", "border-current", "transition-none"];
 const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 6, 5, 12, 5, 8];
@@ -31,6 +31,11 @@ type LiquidGlassScrollAreaThumbView = {
 class LiquidGlassScrollAreaThumb extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_scroll_areaDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["material", "preferenceSource", "materialProvider"]);
     }
     #invalidate: (() => void) | undefined;
@@ -155,6 +160,9 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
                 return deferAction($owner, $run);
             return $run();
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         this.#sync = () => {
             $renderInputs = $owner.read();
             $sync();
@@ -241,6 +249,7 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
         };
     }
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_scroll_areaParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

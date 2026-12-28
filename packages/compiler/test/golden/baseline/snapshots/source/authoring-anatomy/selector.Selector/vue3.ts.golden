@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
@@ -19,7 +19,7 @@ interface SelectorParts {
     readonly indicator: {};
 }
 const selection: InjectionKey<() => string> = Symbol("current choice");
-const SelectorDomain: InjectionKey<PartDomain<SelectorParts> | undefined> = Symbol("SelectorDomain");
+const SelectorDomain: InjectionKey<PartScope<SelectorParts> | undefined> = Symbol("SelectorDomain");
 type Data4 = {};
 type Data5 = {
     readonly altKey: boolean;
@@ -167,7 +167,7 @@ const Group = defineComponent({
             });
         }
         provide(selection, () => stateCell.value["st_active:1"]);
-        provide(SelectorDomain, $part_fam_0.domain);
+        provide(SelectorDomain, $part_fam_0);
         const $viewEpoch = bindViewEpoch((_root_2, $signal_2) => {
             $part_fam_0.attach(_root_2, $signal_2, { reconcile: () => observeNativeAction(reconcile()), navigate: (a0: string) => observeNativeAction(navigate(a0)) }, $d => [$d.subscribe("choice", $p => observeNativeAction(sub_choice($p)))]);
         });
@@ -342,6 +342,7 @@ const Choice = defineComponent({
                 return;
             });
         }
+        provide(SelectorDomain, $part_fam_0_2);
         const $viewEpoch_2 = bindViewEpoch((_root_3, $signal_3) => {
             $focusTarget.attach(_root_3, $signal_3, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
                 const $inputs_3 = $owner_3.read();
@@ -427,6 +428,7 @@ const Indicator = defineComponent({
         const $owner_4 = new LiveInputs(() => ({
             context_current_choice_2: context_current_choice_2
         }));
+        provide(SelectorDomain, $part_fam_0_3);
         const $viewEpoch_3 = bindViewEpoch((_root_4, $signal_4) => {
             $part_fam_0_3.attach(_root_4, $signal_4, {});
         });

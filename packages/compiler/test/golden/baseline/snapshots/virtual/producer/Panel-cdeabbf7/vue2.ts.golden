@@ -43,7 +43,7 @@ const Panel = Vue.extend({
                 render: (h: CreateElement): VNode => h("i", {}, [depthOf(3) > 2 ? "deep" : "shallow"]),
                 provide() {
                     return {
-                        [FDomain]: $part_fam_0.domain
+                        [FDomain]: $part_fam_0
                     };
                 },
                 mounted() {

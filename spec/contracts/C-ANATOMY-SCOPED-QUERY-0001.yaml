@@ -16,6 +16,9 @@ criteria:
   - id: C-ANATOMY-SCOPED-QUERY-0001-PHASE
     text:
       en: The author query is available on callback RunHandle and readonly RenderReadHandle and is runtime-only like ordinary Anatomy queries. The module and admitted native source lowering implement the same current-domain logical query. No Adapter or component-specific compiler branch selects descendants or exposes physical targets.
+  - id: C-ANATOMY-SCOPED-QUERY-0001-ORDERED-PARTS
+    text:
+      en: In a 0.4 action, run.anatomy.order.descendantsOf(family, ancestor, role) projects the same query as OrderedParts of the declared role. An invalid ancestor yields an empty projection. Commands and focus requests obey the initiating segment and view lifetime of partsOf. A subscription callback can repeat the query against current membership and order.
 dependsOn:
   contracts: [C-ANATOMY-0001, C-ANATOMY-0002]
 verifies:
@@ -23,6 +26,9 @@ verifies:
 sources:
   - path: packages/modules/anatomy/src/impl.ts
   - path: packages/core/src/handles.ts
+  - path: packages/core/src/authoring-capabilities.ts
+  - path: packages/compiler/src/producer/behavior-expr.ts
+  - path: packages/modules/anatomy/src/web/index.ts
   - path: https://github.com/Proto-UI/Proto-UI/blob/67fd94f58372cf35fa929f24ef731416b5817e31/packages/compiler/src/operations.ts
   - path: https://github.com/Proto-UI/Proto-UI/blob/67fd94f58372cf35fa929f24ef731416b5817e31/packages/compiler/src/native-support/dom-modules.template.ts
 revisions:

@@ -1,10 +1,10 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
 interface Wave9_probe_familyParts {
     readonly root: {};
 }
-const Wave9_probe_familyDomain = createElementContext<PartDomain<Wave9_probe_familyParts>>("Wave9_probe_familyDomain");
+const Wave9_probe_familyDomain = createElementContext<PartScope<Wave9_probe_familyParts>>("Wave9_probe_familyDomain");
 type SampleView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -28,7 +28,7 @@ class Sample extends HTMLElement {
         const $part_fam_0 = new PartParticipant<Wave9_probe_familyParts, "root">("root", true);
         const $owner = new LiveInputs(() => undefined);
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
@@ -48,7 +48,7 @@ class Sample extends HTMLElement {
             }
         };
     }
-    #anatomyProvide0: (() => PartDomain<Wave9_probe_familyParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<Wave9_probe_familyParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

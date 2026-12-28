@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
@@ -60,6 +60,7 @@ const TriggerKey = Symbol();
 const readTriggerOwner = (vm: object) => (vm as {
     [TriggerKey]: {
         readonly render: (h: CreateElement) => VNode;
+        readonly provide: () => Record<PropertyKey, unknown>;
         readonly mounted: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
@@ -67,7 +68,7 @@ const readTriggerOwner = (vm: object) => (vm as {
     };
 })[TriggerKey];
 const Trigger = (Vue as VueConstructor<Vue & {
-    readonly $inj_part_fam_0?: PartDomain<Floating_partsParts>;
+    readonly $inj_part_fam_0?: PartScope<Floating_partsParts>;
 }>).extend({
     name: "Trigger",
     props: {
@@ -121,6 +122,11 @@ const Trigger = (Vue as VueConstructor<Vue & {
                         }
                     }, [$renderInputs_2.label]);
                 },
+                provide() {
+                    return {
+                        [Floating_partsDomain]: $part_fam_0
+                    };
+                },
                 mounted() {
                     $viewEpoch($vm_2.$el);
                 },
@@ -140,6 +146,9 @@ const Trigger = (Vue as VueConstructor<Vue & {
     },
     render(h: CreateElement): VNode {
         return readTriggerOwner(this).render(h);
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readTriggerOwner(this).provide();
     },
     mounted() {
         readTriggerOwner(this).mounted();
@@ -235,7 +244,7 @@ const Group = Vue.extend({
                             return $inputs_3.label;
                         },
                         [Open]: () => open_2.value,
-                        [Floating_partsDomain]: $part_fam_0_2.domain
+                        [Floating_partsDomain]: $part_fam_0_2
                     };
                 },
                 handle: Object.freeze({
@@ -319,6 +328,7 @@ const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
         readonly render: (h: CreateElement) => VNode;
+        readonly provide: () => Record<PropertyKey, unknown>;
         readonly mounted: () => void;
         readonly updated: () => void;
         readonly activated: () => void;
@@ -328,7 +338,7 @@ const readPanelOwner = (vm: object) => (vm as {
 })[PanelKey];
 const Panel = (Vue as VueConstructor<Vue & {
     readonly context_open_2?: () => boolean;
-    readonly $inj_part_fam_0_2?: PartDomain<Floating_partsParts>;
+    readonly $inj_part_fam_0_2?: PartScope<Floating_partsParts>;
 }>).extend({
     name: "Panel",
     props: {
@@ -459,6 +469,11 @@ const Panel = (Vue as VueConstructor<Vue & {
                             class: "layer"
                         }, [...(context_open() || $presence.keepsContent(context_open()) ? [h_5(Label, { key: ":caption" }), ...$vm_5.$slots.default ?? []] : [])])]);
                 },
+                provide() {
+                    return {
+                        [Floating_partsDomain]: $part_fam_0_3
+                    };
+                },
                 mounted() {
                     $viewEpoch_3($vm_5.$refs.overlaySurface as HTMLElement);
                     $commitView();
@@ -484,6 +499,9 @@ const Panel = (Vue as VueConstructor<Vue & {
     render(h: CreateElement): VNode {
         return readPanelOwner(this).render(h);
     },
+    provide(): Record<PropertyKey, unknown> {
+        return readPanelOwner(this).provide();
+    },
     mounted() {
         readPanelOwner(this).mounted();
     },
@@ -505,6 +523,7 @@ const DialogKey = Symbol();
 const readDialogOwner = (vm: object) => (vm as {
     [DialogKey]: {
         readonly render: (h: CreateElement) => VNode;
+        readonly provide: () => Record<PropertyKey, unknown>;
         readonly mounted: () => void;
         readonly updated: () => void;
         readonly activated: () => void;
@@ -514,7 +533,7 @@ const readDialogOwner = (vm: object) => (vm as {
 })[DialogKey];
 const Dialog = (Vue as VueConstructor<Vue & {
     readonly context_open_4?: () => boolean;
-    readonly $inj_part_fam_0_3?: PartDomain<Floating_partsParts>;
+    readonly $inj_part_fam_0_3?: PartScope<Floating_partsParts>;
 }>).extend({
     name: "Dialog",
     props: {
@@ -628,6 +647,11 @@ const Dialog = (Vue as VueConstructor<Vue & {
                             class: "layer"
                         }, [...(context_open_3() || $presence_2.keepsContent(context_open_3()) ? [h_6(Label, { key: ":caption" }), ...$vm_6.$slots.default ?? []] : [])])]);
                 },
+                provide() {
+                    return {
+                        [Floating_partsDomain]: $part_fam_0_4
+                    };
+                },
                 mounted() {
                     $viewEpoch_4($vm_6.$refs.overlaySurface as HTMLElement);
                     $commitView_2();
@@ -652,6 +676,9 @@ const Dialog = (Vue as VueConstructor<Vue & {
     },
     render(h: CreateElement): VNode {
         return readDialogOwner(this).render(h);
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readDialogOwner(this).provide();
     },
     mounted() {
         readDialogOwner(this).mounted();

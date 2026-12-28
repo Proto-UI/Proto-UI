@@ -1,5 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type InjectionKey, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
 interface SameParts {
@@ -10,8 +10,8 @@ interface SameParts_2 {
     readonly root: {};
     readonly member: {};
 }
-const SameDomain: InjectionKey<PartDomain<SameParts> | undefined> = Symbol("SameDomain");
-const SameDomain_2: InjectionKey<PartDomain<SameParts_2> | undefined> = Symbol("SameDomain_2");
+const SameDomain: InjectionKey<PartScope<SameParts> | undefined> = Symbol("SameDomain");
+const SameDomain_2: InjectionKey<PartScope<SameParts_2> | undefined> = Symbol("SameDomain_2");
 const Selector = defineComponent({
     name: "Selector",
     setup(_props) {
@@ -20,7 +20,8 @@ const Selector = defineComponent({
         const $inj_part_fam_1 = inject(SameDomain_2, undefined);
         $part_fam_1.bind($inj_part_fam_1);
         const $owner = new LiveInputs(() => undefined);
-        provide(SameDomain, $part_fam_0.domain);
+        provide(SameDomain, $part_fam_0);
+        provide(SameDomain_2, $part_fam_1);
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $part_fam_0.attach(_root, $signal, {});
             $part_fam_1.attach(_root, $signal, {});

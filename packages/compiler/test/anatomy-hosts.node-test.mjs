@@ -180,9 +180,30 @@ async function exercise(page, portal, host) {
 }
 
 test('同族部件在五条宿主路径按 key 重排，公开调用与键盘焦点服从最近根', async (t) => {
-  const result = authoredSource(source, 'Selector', 'default', (source) =>
-    withLabelPair(withRequests(source))
-  );
+  const result = authoredSource(source, 'Selector', 'default', (text) => {
+    const choices = "run.anatomy.order.partsOf(family, 'choice')";
+    const scoped =
+      "run.anatomy.order.descendantsOf(family, run.anatomy.order.partsOf(family, 'root').at(0), 'choice')";
+    // Keep reconciliation on partsOf. Navigation, requests and mark/focus use scoped views.
+    return withLabelPair(
+      withRequests(text)
+        .replace(`const first = ${choices}`, `const first = ${scoped}`)
+        .replace(`const target = ${choices}.at(0)`, `const target = ${scoped}.at(0)`)
+        .replace(
+          `const choices = ${choices}.where('disabled', false);
+      if (choices.length === 0) return;`,
+          `const choices = ${scoped}.where('disabled', false);
+      if (choices.length === 0) return;`
+        )
+        .replace(
+          "target.request('admit', reply, label);",
+          `
+        const sibling = run.anatomy.order.partsOf(family, 'indicator').at(0);
+        if (run.anatomy.order.descendantsOf(family, sibling, 'choice').length === 0)
+          target.request('admit', reply, label);`
+        )
+    );
+  });
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   const authored = structuredClone(result.component);
   // Force the segment to fail after it stages a state change, a part action and a focus request.
@@ -231,7 +252,13 @@ test('同角色的逻辑成员保留注册位置，实体重排同时更新订�
     { parts: `export { PartParticipant } from "@proto.ui/compiler/support/anatomy";` },
     async () => {
       const { PartParticipant } = window.consumer;
-      const { domain } = new PartParticipant('root', true);
+      const root = new PartParticipant('root', true);
+      const { domain } = root;
+      const section = new PartParticipant('section', false);
+      const scope = new AbortController();
+      section.bind(root);
+      section.attach(null, scope.signal, {});
+      const [ancestor] = domain.partsOf('section');
       const a = document.createElement('button'),
         b = document.createElement('button');
       a.id = 'A';
@@ -240,23 +267,25 @@ test('同角色的逻辑成员保留注册位置，实体重排同时更新订�
       const changes = [];
       const labels = (reads) => reads.map((read) => read().label).join('');
       const off = domain.subscribe('item', (reads) => changes.push(labels(reads)));
-      const add = (node, label) => {
+      const add = (parent, node, label) => {
         const part = new PartParticipant('item', false);
         const life = new AbortController();
-        part.bind(domain);
+        part.bind(parent);
         part.attach(node, life.signal, { label }, undefined, () => {
           if (!node) throw new Error('逻辑成员没有物理目标');
           return node;
         });
         return life;
       };
-      const first = add(a, 'A'),
-        logical = add(null, 'L'),
-        last = add(b, 'B');
+      // B 在分组外。它移到 A 前时，完整顺序变成 BLA，分组内也必须从 AL 变成 LA。
+      const first = add(section, a, 'A'),
+        logical = add(section, null, 'L'),
+        last = add(root, b, 'B');
       const sample = async () => {
         await new Promise(requestAnimationFrame);
         return [
           labels(domain.partsOf('item')),
+          labels(domain.descendantsOf(ancestor, 'item')),
           domain
             .surfacesOf('item')
             .map((node) => node.id)
@@ -269,17 +298,20 @@ test('同角色的逻辑成员保留注册位置，实体重排同时更新订�
       logical.abort();
       order.push(await sample());
       off();
+      scope.abort();
+      const retired = labels(domain.descendantsOf(ancestor, 'item'));
       first.abort();
       last.abort();
-      return { order, changes };
+      return { order, changes, retired };
     }
   );
   assert.deepEqual(parts, {
     order: [
-      ['ALB', 'AB'],
-      ['BLA', 'BA'],
-      ['BA', 'BA'],
+      ['ALB', 'AL', 'AB'],
+      ['BLA', 'LA', 'BA'],
+      ['BA', 'A', 'BA'],
     ],
     changes: ['ALB', 'BLA', 'BA'],
+    retired: '',
   });
 });

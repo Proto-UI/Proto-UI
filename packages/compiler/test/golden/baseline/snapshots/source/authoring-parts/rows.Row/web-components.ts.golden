@@ -1,6 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { ElementProvider, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 interface RowsParts {
     readonly root: {};
@@ -10,7 +10,7 @@ interface RowsParts {
         readonly noticed: () => number;
     };
 }
-const RowsDomain = createElementContext<PartDomain<RowsParts>>("RowsDomain");
+const RowsDomain = createElementContext<PartScope<RowsParts>>("RowsDomain");
 interface RowEvents {
     readonly relabel: globalThis.CustomEvent<string>;
 }
@@ -55,6 +55,11 @@ type RowView = {
 class Row extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, RowsDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["label", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -157,6 +162,9 @@ class Row extends HTMLElement {
                 return;
             });
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, { label: () => {
                     const $inputs = $owner.read();
@@ -262,6 +270,7 @@ class Row extends HTMLElement {
         return (this.#view ?? this.#open()).handle.locate(...args);
     }
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<RowsParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

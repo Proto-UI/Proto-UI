@@ -2,7 +2,7 @@
 // Source: packages/prototypes/duostrap/src/collapsible/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type WebPreferenceSource, colorSchemeObserver } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
@@ -25,7 +25,7 @@ interface Base_collapsibleParts {
     };
 }
 const COLLAPSIBLE_CONTEXT = createElementContext<Data2>("base-collapsible");
-const Base_collapsibleDomain = createElementContext<PartDomain<Base_collapsibleParts>>("Base_collapsibleDomain");
+const Base_collapsibleDomain = createElementContext<PartScope<Base_collapsibleParts>>("Base_collapsibleDomain");
 interface DuostrapCollapsibleRootEvents {
     readonly openChange: globalThis.CustomEvent<Data1>;
 }
@@ -409,7 +409,7 @@ class DuostrapCollapsibleRoot extends HTMLElement {
             return Object.freeze({ open: open, controlled: $inputs.open.kind === "present", disabled: disabled });
         };
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         this.#sync = () => {
             $renderInputs = $owner.read();
@@ -504,7 +504,7 @@ class DuostrapCollapsibleRoot extends HTMLElement {
             this.#open();
         return this.#provide0!();
     });
-    #anatomyProvide0: (() => PartDomain<Base_collapsibleParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_collapsibleParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

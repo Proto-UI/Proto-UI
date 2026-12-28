@@ -1240,7 +1240,7 @@ function createAuthoringOwner(
     const anatomyOrder = createAnatomyOrder({
       refs,
       bindReply,
-      getOrder: () => runtime?.anatomy?.order,
+      getAnatomy: () => runtime?.anatomy,
       isCleanup: () => lifecycleCleanupDepth > 0,
       claimedRoles,
       stage: stagePart,

@@ -2,9 +2,9 @@
 // Source: packages/prototypes/liquid-glass/src/tabs/trigger.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
@@ -47,8 +47,8 @@ interface Liquid_glass_barParts {
 }
 const TABS_AUTHORING_CONTEXT = createElementContext<Data0>("base-tabs");
 const LIQUID_GLASS_TABS_LIST_VARIANT = createElementContext<Data9>("liquid-glass-tabs-list-variant");
-const Base_tabsDomain = createElementContext<PartDomain<Base_tabsParts>>("Base_tabsDomain");
-const Liquid_glass_barDomain = createElementContext<PartDomain<Liquid_glass_barParts>>("Liquid_glass_barDomain");
+const Base_tabsDomain = createElementContext<PartScope<Base_tabsParts>>("Base_tabsDomain");
+const Liquid_glass_barDomain = createElementContext<PartScope<Liquid_glass_barParts>>("Liquid_glass_barDomain");
 type LiquidGlassTabsTriggerAppearance = ("default" | "underline");
 interface LiquidGlassTabsTriggerEvents {
     readonly click: globalThis.CustomEvent<null>;
@@ -163,6 +163,16 @@ type LiquidGlassTabsTriggerView = {
 class LiquidGlassTabsTrigger extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_tabsDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+        new ElementProvider(this, Liquid_glass_barDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide1!();
+        });
         upgradeProperties(this, ["appearance", "value", "disabled", "puiTriggerParent", "preferenceSource", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -636,6 +646,12 @@ class LiquidGlassTabsTrigger extends HTMLElement {
             $prevDeps_2 = $nextDeps_2;
             $syncEffect_2();
         };
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
+        this.#anatomyProvide1 = () => {
+            return $part_fam_1!;
+        };
         this.#sync = () => {
             $renderInputs = $owner.read();
             $sync();
@@ -964,6 +980,8 @@ class LiquidGlassTabsTrigger extends HTMLElement {
     readonly #ctx2 = new ContextSlot<ContextOption<Data9>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
     #anatomyOff1: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_tabsParts>) | undefined;
+    #anatomyProvide1: (() => PartScope<Liquid_glass_barParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

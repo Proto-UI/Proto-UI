@@ -1,5 +1,5 @@
 import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
 import { createNativeContext, createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
@@ -22,7 +22,7 @@ const Open = createNativeContext<boolean, typeof OpenId>(OpenId, "open", $contex
 const CaptionId = Symbol();
 const Caption = createTextContext(CaptionId, "caption");
 export { Caption as Caption };
-const Floating_partsDomain = createContext<PartDomain<Floating_partsParts> | undefined>(undefined);
+const Floating_partsDomain = createContext<PartScope<Floating_partsParts> | undefined>(undefined);
 export interface PanelProps {
     readonly destination?: string;
     readonly exitMs?: number;
@@ -147,7 +147,9 @@ function Panel(props: PanelProps) {
             });
         });
     }
-    return createElement(Fragment, null, createElement("span", {
+    return createElement(Floating_partsDomain.Provider, {
+        value: $part_fam_0
+    }, createElement(Fragment, null, createElement("span", {
         ref: $setPortalOwner,
         style: {
             display: "contents"
@@ -155,7 +157,7 @@ function Panel(props: PanelProps) {
     }), $portalOwner ? createPortal(createElement("section", {
         ref: $bindView,
         className: ["layer", props.className].filter(Boolean).join(" ")
-    }, ...(context_openValue || $presence.keepsContent(context_openValue) ? [createElement(Label, { key: "caption" }), props.children] : [])), $overlay.target($portalOwner)) : null);
+    }, ...(context_openValue || $presence.keepsContent(context_openValue) ? [createElement(Label, { key: "caption" }), props.children] : [])), $overlay.target($portalOwner)) : null));
 }
 export { Panel };
 function Label(props_2: LabelProps) {

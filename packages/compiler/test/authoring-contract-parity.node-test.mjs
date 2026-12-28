@@ -310,6 +310,8 @@ export const ParitySurface = definePrototype({
       const idx = run.anatomy.order.indexOfSelf(family);
       const selfId = run.anatomy.order.idOfSelf(family);
       const active = run.anatomy.order.partsOf(family, 'item').where('selected', true);
+      const nested = run.anatomy.order.descendantsOf(family, active.at(0), 'item');
+      nested.at(0).get('label');
       const part = active.at(0);
       run.targetAlignment({surface:part,scrollport:part,blockReference:part,inlineReference:part,blockTarget:part,inlineTarget:part,
         atStart:true,atEnd:false,constraints:{boundary:'layout-viewport',margin:8,minimumTargetSpanCount:1,inlineOverflow:'preserve-start',expandOnScroll:false},sizeMatch:{reference:part,targets:active}});

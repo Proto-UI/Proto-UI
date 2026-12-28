@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
@@ -11,7 +11,7 @@ interface RowsParts {
         readonly noticed: () => number;
     };
 }
-const RowsDomain: InjectionKey<PartDomain<RowsParts> | undefined> = Symbol("RowsDomain");
+const RowsDomain: InjectionKey<PartScope<RowsParts> | undefined> = Symbol("RowsDomain");
 type Data0 = readonly Lease<RowsParts["row"]>[];
 export interface ListProjection {
     readonly count: number;
@@ -92,7 +92,7 @@ const List = defineComponent({
                 return;
             });
         }
-        provide(RowsDomain, $part_fam_0.domain);
+        provide(RowsDomain, $part_fam_0);
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $part_fam_0.attach(_root, $signal, {}, $d => [$d.subscribe("row", $p => observeNativeAction(sub_row($p)))]);
         });

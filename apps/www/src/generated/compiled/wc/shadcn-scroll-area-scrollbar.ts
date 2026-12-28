@@ -2,9 +2,9 @@
 // Source: packages/prototypes/shadcn/src/scroll-area/scrollbar.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { prevProp, readCallback, readEnum, readFallbackEnum, readText, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_scroll_areaParts {
@@ -16,7 +16,7 @@ interface Base_scroll_areaParts {
     readonly thumb: {};
 }
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
-const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaParts>>("Base_scroll_areaDomain");
+const Base_scroll_areaDomain = createElementContext<PartScope<Base_scroll_areaParts>>("Base_scroll_areaDomain");
 type ShadcnScrollAreaScrollbarOrientation = ("horizontal" | "vertical");
 type ShadcnScrollAreaScrollbarStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 export interface ShadcnScrollAreaScrollbarProjection {
@@ -41,6 +41,11 @@ type ShadcnScrollAreaScrollbarView = {
 class ShadcnScrollAreaScrollbar extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_scroll_areaDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["orientation", "styleProfile", "preferenceSource", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -194,6 +199,9 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
                 return;
             });
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $preferences.attach(_root_2, $signal, $preferenceValues => {
@@ -270,6 +278,7 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_scroll_areaParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

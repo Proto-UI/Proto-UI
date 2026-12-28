@@ -306,6 +306,21 @@ describe('AnatomyModuleImpl', () => {
     expect(itemImplA.indexOfSelf(family, 'item')).toBe(1);
     expect(itemImplA.prevOfSelf(family, 'item')?.getExpose('id')).toBe('b');
     expect(itemImplA.nextOfSelf(family, 'item')).toBeNull();
+    // Registration order differs from host order. Both the guarded facade
+    // and the port must preserve that distinction across a host reorder.
+    expect(rootImpl.parts(family)?.map((part) => part.getExpose('id'))).toEqual([null, 'a', 'b']);
+    expect(
+      rootImpl.port.order.partsOf(family, 'item')?.map((part) => part.getExpose('id'))
+    ).toEqual(['b', 'a']);
+    expect(itemImplA.tryIndexOfSelf(family, 'item')).toBe(1);
+    expect(itemImplA.tryPrevOfSelf(family, 'item')?.getExpose('id')).toBe('b');
+    expect(rootImpl.port.order.indexOfSelf(family, 'item')).toBe(-1);
+    expect(rootImpl.port.order.nextOfSelf(family, 'item')).toBeNull();
+    order.set(itemB, 3);
+    expect(itemImplA.port.order.tryIndexOfSelf(family, 'item')).toBe(0);
+    expect(itemImplA.port.order.prevOfSelf(family, 'item')).toBeNull();
+    expect(itemImplA.nextOfSelf(family, 'item')?.getExpose('id')).toBe('b');
+    expect(itemImplA.tryNextOfSelf(family, 'item')?.getExpose('id')).toBe('b');
   });
 
   it('binds exposed PartView method calls to the target part callback dispatcher', () => {
@@ -577,6 +592,10 @@ describe('AnatomyModuleImpl', () => {
     expect(impl.indexOfSelf(family, 'item', { missing: 'null' })).toBeNull();
     expect(impl.prevOfSelf(family, 'item', { missing: 'null' })).toBeNull();
     expect(impl.nextOfSelf(family, 'item', { missing: 'null' })).toBeNull();
+    expect(impl.port.order.parts(family, { missing: 'empty' })).toEqual([]);
+    expect(impl.port.order.tryPartsOf(family, 'item')).toBeNull();
+    expect(() => impl.port.order.nextOfSelf(family, 'item')).toThrow(/valid domain/);
+    expect(() => impl.orderedParts(family, { missing: 'throw' })).toThrow(/valid domain/);
   });
 
   it('auto-registers embedded family declarations on first claim', () => {

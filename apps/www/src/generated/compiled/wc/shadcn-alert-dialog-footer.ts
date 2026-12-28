@@ -2,9 +2,9 @@
 // Source: packages/prototypes/shadcn/src/alert-dialog/footer.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readEnum } from "@proto.ui/compiler/support/values";
 interface Base_alert_dialogParts {
     readonly root: {
@@ -21,7 +21,7 @@ interface Base_alert_dialogParts {
     readonly cancel: {};
 }
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
-const Base_alert_dialogDomain = createElementContext<PartDomain<Base_alert_dialogParts>>("Base_alert_dialogDomain");
+const Base_alert_dialogDomain = createElementContext<PartScope<Base_alert_dialogParts>>("Base_alert_dialogDomain");
 type ShadcnAlertDialogFooterStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type Data2 = {
     readonly kind: "none";
@@ -54,6 +54,11 @@ type ShadcnAlertDialogFooterView = {
 class ShadcnAlertDialogFooter extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_alert_dialogDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["styleProfile"]);
     }
     #invalidate: (() => void) | undefined;
@@ -93,6 +98,9 @@ class ShadcnAlertDialogFooter extends HTMLElement {
             $ctx: $ctx
         }));
         $owner.read();
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
         });
@@ -138,6 +146,7 @@ class ShadcnAlertDialogFooter extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_alert_dialogParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

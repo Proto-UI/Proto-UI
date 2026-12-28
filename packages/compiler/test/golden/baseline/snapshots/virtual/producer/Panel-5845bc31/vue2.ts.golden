@@ -52,7 +52,7 @@ const Panel = (Vue as VueConstructor<Vue & {
                 render: (h: CreateElement): VNode => h("div", {}, []),
                 provide() {
                     return {
-                        [ProviderPartsDomain]: $part_fam_0.domain
+                        [ProviderPartsDomain]: $part_fam_0
                     };
                 },
                 mounted() {

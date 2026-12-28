@@ -2,7 +2,7 @@
 // Source: packages/prototypes/shadcn/src/tabs/list.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
@@ -41,7 +41,7 @@ interface Base_tabsParts {
 const TABS_AUTHORING_CONTEXT = createElementContext<Data0>("base-tabs");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const TABS_LIST_VARIANT = createElementContext<Data6>("shadcn-tabs-list-variant");
-const Base_tabsDomain = createElementContext<PartDomain<Base_tabsParts>>("Base_tabsDomain");
+const Base_tabsDomain = createElementContext<PartScope<Base_tabsParts>>("Base_tabsDomain");
 type ShadcnTabsListAppearance = ("default" | "underline");
 type ShadcnTabsListVariant = ("default" | "line");
 type ShadcnTabsListOrientation = ("horizontal" | "vertical");
@@ -123,6 +123,11 @@ type ShadcnTabsListView = {
 class ShadcnTabsList extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_tabsDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["appearance", "variant", "orientation", "loop", "a11yLabel", "styleProfile", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -373,6 +378,9 @@ class ShadcnTabsList extends HTMLElement {
             const $inputs = $accepted();
             return shadcnStyleScope($inputs.styleProfile, $inputs.$ctx_2());
         };
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $focusRoving.attach(_root_2, $signal, () => ({
                 orientation: orientation as RovingOrientation,
@@ -539,6 +547,7 @@ class ShadcnTabsList extends HTMLElement {
         return this.#provide0!();
     });
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_tabsParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

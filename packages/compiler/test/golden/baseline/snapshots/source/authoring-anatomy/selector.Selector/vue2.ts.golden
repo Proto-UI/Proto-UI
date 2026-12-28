@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
@@ -213,7 +213,7 @@ const Group = Vue.extend({
                 provide() {
                     return {
                         [selection]: () => stateCell.value["st_active:1"],
-                        [SelectorDomain]: $part_fam_0.domain
+                        [SelectorDomain]: $part_fam_0
                     };
                 },
                 handle: Object.freeze({
@@ -288,6 +288,7 @@ const readChoiceOwner = (vm: object) => (vm as {
     [ChoiceKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: ChoiceHandle;
+        readonly provide: () => Record<PropertyKey, unknown>;
         readonly created: () => void;
         readonly mounted: () => void;
         readonly activated: () => void;
@@ -297,7 +298,7 @@ const readChoiceOwner = (vm: object) => (vm as {
 })[ChoiceKey];
 const Choice = (Vue as VueConstructor<Vue & {
     readonly context_current_choice_2?: () => string;
-    readonly $inj_part_fam_0?: PartDomain<SelectorParts>;
+    readonly $inj_part_fam_0?: PartScope<SelectorParts>;
 }>).extend({
     name: "Choice",
     props: {
@@ -475,6 +476,11 @@ const Choice = (Vue as VueConstructor<Vue & {
                         }
                     }, [$renderInputs_3.label]);
                 },
+                provide() {
+                    return {
+                        [SelectorDomain]: $part_fam_0_2
+                    };
+                },
                 handle: Object.freeze({
                     get marks(): number {
                         $owner_3.read();
@@ -535,6 +541,9 @@ const Choice = (Vue as VueConstructor<Vue & {
             return readChoiceOwner(this).handle;
         }
     },
+    provide(): Record<PropertyKey, unknown> {
+        return readChoiceOwner(this).provide();
+    },
     created() {
         readChoiceOwner(this).created();
     },
@@ -556,6 +565,7 @@ const IndicatorKey = Symbol();
 const readIndicatorOwner = (vm: object) => (vm as {
     [IndicatorKey]: {
         readonly render: (h: CreateElement) => VNode;
+        readonly provide: () => Record<PropertyKey, unknown>;
         readonly mounted: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
@@ -564,7 +574,7 @@ const readIndicatorOwner = (vm: object) => (vm as {
 })[IndicatorKey];
 const Indicator = (Vue as VueConstructor<Vue & {
     readonly context_current_choice_4?: () => string;
-    readonly $inj_part_fam_0_2?: PartDomain<SelectorParts>;
+    readonly $inj_part_fam_0_2?: PartScope<SelectorParts>;
 }>).extend({
     name: "Indicator",
     inject: {
@@ -591,6 +601,11 @@ const Indicator = (Vue as VueConstructor<Vue & {
         Object.defineProperty($vm_4, IndicatorKey, {
             value: {
                 render: (h_4: CreateElement): VNode => h_4("span", {}, [context_current_choice_3()]),
+                provide() {
+                    return {
+                        [SelectorDomain]: $part_fam_0_3
+                    };
+                },
                 mounted() {
                     $viewEpoch_3($vm_4.$el);
                 },
@@ -610,6 +625,9 @@ const Indicator = (Vue as VueConstructor<Vue & {
     },
     render(h: CreateElement): VNode {
         return readIndicatorOwner(this).render(h);
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readIndicatorOwner(this).provide();
     },
     mounted() {
         readIndicatorOwner(this).mounted();

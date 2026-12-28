@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface, WebTargetAlignment } from "@proto.ui/compiler/support/overlay";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
@@ -15,7 +15,7 @@ interface Floating_geometryParts {
     readonly scroll: {};
     readonly row: {};
 }
-const Floating_geometryDomain = createContext<PartDomain<Floating_geometryParts> | undefined>(undefined);
+const Floating_geometryDomain = createContext<PartScope<Floating_geometryParts> | undefined>(undefined);
 export interface AlignmentProps {
     readonly className?: string;
 }
@@ -92,7 +92,7 @@ function Group(props_2: GroupProps) {
     const [$part_fam_0] = useState(() => new PartParticipant<Floating_geometryParts, "root">("root", true));
     usePublishedInputs(undefined);
     return createElement(Floating_geometryDomain.Provider, {
-        value: $part_fam_0.domain
+        value: $part_fam_0
     }, createElement("div", {
         ref: $bindView,
         className: ["geo-root", props_2.className].filter(Boolean).join(" ")
@@ -108,11 +108,13 @@ function Reference(props_3: ReferenceProps) {
     const $inj_part_fam_0 = useContext(Floating_geometryDomain);
     useLayoutEffect(() => $part_fam_0_2.bind($inj_part_fam_0), [$inj_part_fam_0]);
     usePublishedInputs(undefined);
-    return createElement("button", {
+    return createElement(Floating_geometryDomain.Provider, {
+        value: $part_fam_0_2
+    }, createElement("button", {
         ref: $bindView_2,
         type: "button",
         className: ["geo-reference", props_3.className].filter(Boolean).join(" ")
-    }, props_3.children);
+    }, props_3.children));
 }
 export { Reference };
 function Frame(props_4: FrameProps) {
@@ -222,7 +224,9 @@ function Frame(props_4: FrameProps) {
             });
         });
     }
-    return createElement(Fragment, null, createElement("span", {
+    return createElement(Floating_geometryDomain.Provider, {
+        value: $part_fam_0_3
+    }, createElement(Fragment, null, createElement("span", {
         ref: $setPortalOwner,
         style: {
             display: "contents"
@@ -230,7 +234,7 @@ function Frame(props_4: FrameProps) {
     }), $portalOwner ? createPortal(createElement("section", {
         ref: $bindView_3,
         className: ["geo-frame", props_4.className].filter(Boolean).join(" ")
-    }, ...(true ? [createElement("span", null, result), props_4.children] : [])), $overlay.target($portalOwner)) : null);
+    }, ...(true ? [createElement("span", null, result), props_4.children] : [])), $overlay.target($portalOwner)) : null));
 }
 export { Frame };
 function Surface(props_5: SurfaceProps) {
@@ -242,10 +246,12 @@ function Surface(props_5: SurfaceProps) {
     const $inj_part_fam_0_3 = useContext(Floating_geometryDomain);
     useLayoutEffect(() => $part_fam_0_4.bind($inj_part_fam_0_3), [$inj_part_fam_0_3]);
     usePublishedInputs(undefined);
-    return createElement("div", {
+    return createElement(Floating_geometryDomain.Provider, {
+        value: $part_fam_0_4
+    }, createElement("div", {
         ref: $bindView_4,
         className: ["geo-surface", props_5.className].filter(Boolean).join(" ")
-    }, props_5.children);
+    }, props_5.children));
 }
 export { Surface };
 function Scroll(props_6: ScrollProps) {
@@ -257,10 +263,12 @@ function Scroll(props_6: ScrollProps) {
     const $inj_part_fam_0_4 = useContext(Floating_geometryDomain);
     useLayoutEffect(() => $part_fam_0_5.bind($inj_part_fam_0_4), [$inj_part_fam_0_4]);
     usePublishedInputs(undefined);
-    return createElement("section", {
+    return createElement(Floating_geometryDomain.Provider, {
+        value: $part_fam_0_5
+    }, createElement("section", {
         ref: $bindView_5,
         className: ["geo-scroll", props_6.className].filter(Boolean).join(" ")
-    }, props_6.children);
+    }, props_6.children));
 }
 export { Scroll };
 function Row(props_7: RowProps) {
@@ -272,9 +280,11 @@ function Row(props_7: RowProps) {
     const $inj_part_fam_0_5 = useContext(Floating_geometryDomain);
     useLayoutEffect(() => $part_fam_0_6.bind($inj_part_fam_0_5), [$inj_part_fam_0_5]);
     usePublishedInputs(undefined);
-    return createElement("div", {
+    return createElement(Floating_geometryDomain.Provider, {
+        value: $part_fam_0_6
+    }, createElement("div", {
         ref: $bindView_6,
         className: ["geo-row", props_7.className].filter(Boolean).join(" ")
-    }, props_7.children);
+    }, props_7.children));
 }
 export { Row };

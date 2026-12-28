@@ -2,7 +2,7 @@
 // Source: packages/prototypes/shadcn/src/progress/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { checkConstrainedNumber, omittedInput, presentInput, prevProp, readCallback, readFallbackBool, readFallbackEnum, readFallbackFinite, readFallbackText, readNumber, retainInputs } from "@proto.ui/compiler/support/values";
@@ -15,7 +15,7 @@ interface Base_progressParts {
 }
 const PROGRESS_CONTEXT = createElementContext<Data1>("base-progress");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
-const Base_progressDomain = createElementContext<PartDomain<Base_progressParts>>("Base_progressDomain");
+const Base_progressDomain = createElementContext<PartScope<Base_progressParts>>("Base_progressDomain");
 type ShadcnProgressRootStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type ShadcnProgressRootDir = ("" | "ltr" | "rtl");
 type Data0 = {
@@ -433,7 +433,7 @@ class ShadcnProgressRoot extends HTMLElement {
             return Object.freeze({ value: value, percentage: percentage, indeterminate: indeterminate, status: status, valueText: valueText($inputs.valueText, value, indeterminate) });
         };
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         this.#sync = () => {
             $renderInputs = $owner.read();
@@ -540,7 +540,7 @@ class ShadcnProgressRoot extends HTMLElement {
             this.#open();
         return this.#provide0!();
     });
-    #anatomyProvide0: (() => PartDomain<Base_progressParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_progressParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

@@ -2,9 +2,9 @@
 // Source: packages/prototypes/shadcn/src/progress/indicator.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { checkConstrainedNumber, readCallback, readEnum, readText } from "@proto.ui/compiler/support/values";
 interface Base_progressParts {
@@ -16,7 +16,7 @@ interface Base_progressParts {
 }
 const PROGRESS_CONTEXT = createElementContext<Data0>("base-progress");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
-const Base_progressDomain = createElementContext<PartDomain<Base_progressParts>>("Base_progressDomain");
+const Base_progressDomain = createElementContext<PartScope<Base_progressParts>>("Base_progressDomain");
 type ShadcnProgressIndicatorStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type Data0 = {
     readonly indeterminate: boolean;
@@ -54,6 +54,11 @@ type ShadcnProgressIndicatorView = {
 class ShadcnProgressIndicator extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_progressDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["styleProfile", "preferenceSource", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -210,6 +215,9 @@ class ShadcnProgressIndicator extends HTMLElement {
                 return;
             });
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $preferences.attach(_root_2, $signal, $preferenceValues => {
@@ -326,6 +334,7 @@ class ShadcnProgressIndicator extends HTMLElement {
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-progress", "ShadcnProgressIndicator.base-progress"));
     readonly #ctx1 = new ContextSlot<ContextOption<string>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_progressParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

@@ -2,9 +2,9 @@
 // Source: packages/prototypes/base/src/fieldset/legend.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
 interface Base_fieldsetParts {
     readonly root: {};
@@ -12,7 +12,7 @@ interface Base_fieldsetParts {
     readonly description: {};
 }
 const FIELDSET_CONTEXT = createElementContext<Data0>("base-fieldset");
-const Base_fieldsetDomain = createElementContext<PartDomain<Base_fieldsetParts>>("Base_fieldsetDomain");
+const Base_fieldsetDomain = createElementContext<PartScope<Base_fieldsetParts>>("Base_fieldsetDomain");
 type Data0 = {
     readonly disabled: boolean;
 };
@@ -43,6 +43,11 @@ type BaseFieldsetLegendView = {
 class BaseFieldsetLegend extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_fieldsetDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -133,6 +138,9 @@ class BaseFieldsetLegend extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {}, $d => [$partRelations.join("fam:0", $d)]);
@@ -205,6 +213,7 @@ class BaseFieldsetLegend extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-fieldset", "BaseFieldsetLegend.base-fieldset"));
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_fieldsetParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

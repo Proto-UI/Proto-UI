@@ -2,7 +2,7 @@
 // Source: packages/prototypes/brutalist/src/scroll-area/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
 interface Base_scroll_areaParts {
     readonly root: {};
@@ -13,7 +13,7 @@ interface Base_scroll_areaParts {
     readonly thumb: {};
 }
 const SCROLL_AREA_CONTEXT = createElementContext<Data1>("base-scroll-area");
-const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaParts>>("Base_scroll_areaDomain");
+const Base_scroll_areaDomain = createElementContext<PartScope<Base_scroll_areaParts>>("Base_scroll_areaDomain");
 type Data0 = "base-scroll-area";
 type Data1 = {
     readonly family: Data0;
@@ -52,7 +52,7 @@ class BrutalistScrollAreaRoot extends HTMLElement {
         const $owner = new LiveInputs(() => undefined);
         this.#provide0 = () => Object.freeze({ family: "base-scroll-area" });
         this.#anatomyProvide0 = () => {
-            return $part_fam_0.domain!;
+            return $part_fam_0!;
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
@@ -72,7 +72,7 @@ class BrutalistScrollAreaRoot extends HTMLElement {
         };
     }
     #provide0: (() => Data1) | undefined;
-    #anatomyProvide0: (() => PartDomain<Base_scroll_areaParts>) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_scroll_areaParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispatchAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type InjectionKey, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
 interface Evaluation_familyParts {
@@ -9,7 +9,7 @@ interface Evaluation_familyParts {
         readonly activate: () => void;
     };
 }
-const Evaluation_familyDomain: InjectionKey<PartDomain<Evaluation_familyParts> | undefined> = Symbol("Evaluation_familyDomain");
+const Evaluation_familyDomain: InjectionKey<PartScope<Evaluation_familyParts> | undefined> = Symbol("Evaluation_familyDomain");
 type Data1 = Lease<Evaluation_familyParts["member"]>;
 function name(value: number): string {
     return "member";
@@ -46,7 +46,7 @@ const Probe = defineComponent({
                 }), operand);
             });
         }
-        provide(Evaluation_familyDomain, $part_fam_0.domain);
+        provide(Evaluation_familyDomain, $part_fam_0);
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $part_fam_0.attach(_root, $signal, {});
         });

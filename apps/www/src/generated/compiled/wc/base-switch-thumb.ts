@@ -2,9 +2,9 @@
 // Source: packages/prototypes/base/src/switch/thumb.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { checkConstrainedNumber, readCallback } from "@proto.ui/compiler/support/values";
 interface Base_switchParts {
     readonly root: {
@@ -21,7 +21,7 @@ interface Base_switchParts {
     };
 }
 const SWITCH_CONTEXT = createElementContext<Data0>("base-switch");
-const Base_switchDomain = createElementContext<PartDomain<Base_switchParts>>("Base_switchDomain");
+const Base_switchDomain = createElementContext<PartScope<Base_switchParts>>("Base_switchDomain");
 type Data0 = {
     readonly checked: boolean;
     readonly direction: string;
@@ -58,6 +58,11 @@ type BaseSwitchThumbView = {
 class BaseSwitchThumb extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_switchDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -170,6 +175,9 @@ class BaseSwitchThumb extends HTMLElement {
                 return actionValue(committed, operand);
             });
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, { checked: () => checked, percentage: () => percentage, dragging: () => dragging });
         });
@@ -260,6 +268,7 @@ class BaseSwitchThumb extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-switch", "BaseSwitchThumb.base-switch"));
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_switchParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

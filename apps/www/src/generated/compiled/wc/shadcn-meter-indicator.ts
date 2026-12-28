@@ -2,9 +2,9 @@
 // Source: packages/prototypes/shadcn/src/meter/indicator.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { checkConstrainedNumber, readCallback, readEnum } from "@proto.ui/compiler/support/values";
 interface Base_meterParts {
     readonly root: {};
@@ -15,7 +15,7 @@ interface Base_meterParts {
 }
 const METER_CONTEXT = createElementContext<Data0>("base-meter");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
-const Base_meterDomain = createElementContext<PartDomain<Base_meterParts>>("Base_meterDomain");
+const Base_meterDomain = createElementContext<PartScope<Base_meterParts>>("Base_meterDomain");
 type ShadcnMeterIndicatorStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type Data0 = {
     readonly indeterminate: boolean;
@@ -51,6 +51,11 @@ type ShadcnMeterIndicatorView = {
 class ShadcnMeterIndicator extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_meterDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["styleProfile", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -165,6 +170,9 @@ class ShadcnMeterIndicator extends HTMLElement {
                 return;
             });
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
         });
@@ -265,6 +273,7 @@ class ShadcnMeterIndicator extends HTMLElement {
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-meter", "ShadcnMeterIndicator.base-meter"));
     readonly #ctx1 = new ContextSlot<ContextOption<string>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_meterParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

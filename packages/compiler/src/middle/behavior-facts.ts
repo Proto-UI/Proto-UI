@@ -38,7 +38,7 @@ export function collectRawBehaviorFacts(body: ComponentBody, description: Target
   );
   const lookupMayFail = ({ op, args: [family] }: Extract<Expr, { kind: 'capOp' }>) =>
     op === 'at' ||
-    ((op === 'partsOf' || op === 'indexOfSelf') &&
+    ((op === 'partsOf' || op === 'descendantsOf' || op === 'indexOfSelf') &&
       !(
         family?.kind === 'lit' &&
         family.value.kind === 'text' &&
@@ -125,7 +125,7 @@ function scanBehaviorRaw(
         raw.capOps.add(`${node.cap}.${node.op}`);
         if (
           node.cap === 'anatomy' &&
-          (node.op === 'partsOf' || node.op === 'indexOfSelf') &&
+          (node.op === 'partsOf' || node.op === 'descendantsOf' || node.op === 'indexOfSelf') &&
           node.args[0]?.kind === 'lit' &&
           node.args[0].value.kind === 'text'
         )

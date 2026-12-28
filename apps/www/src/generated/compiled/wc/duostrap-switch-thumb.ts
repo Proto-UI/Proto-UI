@@ -2,9 +2,9 @@
 // Source: packages/prototypes/duostrap/src/switch/thumb.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, disposed, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { checkConstrainedNumber, readCallback, readText } from "@proto.ui/compiler/support/values";
@@ -23,7 +23,7 @@ interface Base_switchParts {
     };
 }
 const SWITCH_CONTEXT = createElementContext<Data0>("base-switch");
-const Base_switchDomain = createElementContext<PartDomain<Base_switchParts>>("Base_switchDomain");
+const Base_switchDomain = createElementContext<PartScope<Base_switchParts>>("Base_switchDomain");
 type Data0 = {
     readonly checked: boolean;
     readonly direction: string;
@@ -60,6 +60,11 @@ type DuostrapSwitchThumbView = {
 class DuostrapSwitchThumb extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_switchDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["preferenceSource", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -218,6 +223,9 @@ class DuostrapSwitchThumb extends HTMLElement {
                 return;
             });
         }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
         this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $preferences.attach(_root_2, $signal, $preferenceValues => {
@@ -315,6 +323,7 @@ class DuostrapSwitchThumb extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-switch", "DuostrapSwitchThumb.base-switch"));
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<Base_switchParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

@@ -198,6 +198,11 @@ export interface AnatomyOrder {
     family: AnatomyFamily<R>,
     role: K
   ): OrderedParts<R[K]>;
+  descendantsOf<R extends PartRoles, A extends keyof R & string, K extends keyof R & string>(
+    family: AnatomyFamily<R>,
+    ancestor: PartView<R[A]>,
+    role: K
+  ): OrderedParts<R[K]>;
   indexOfSelf<R extends PartRoles>(family: AnatomyFamily<R>): number;
   idOfSelf<R extends PartRoles>(family: AnatomyFamily<R>): string;
   tableCell<
