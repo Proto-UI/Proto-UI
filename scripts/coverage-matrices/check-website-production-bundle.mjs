@@ -116,6 +116,10 @@ const REVIEWED_WEBSITE_CONTROL_ADAPTER_MODULES = new Set([
   // Exact input helpers reached by the existing router, instance tree and move gesture host.
   'packages/adapters/base/src/events/keyboard-press-owner.ts',
   'packages/adapters/base/src/events/pointer-sample.ts',
+  // Browser-safe authoring helper reached by the reviewed control bridge:
+  // resolveAdapterAuthoringPrototype only calls bindUnboundAuthoring with the
+  // supplied authoring target; it performs no DOM, network or framework work.
+  'packages/adapters/base/src/authoring.ts',
   'packages/adapters/base/src/gate/event-gate.ts',
   'packages/adapters/base/src/gestures/web-move-gesture-host.ts',
   'packages/adapters/base/src/host/adapter-host.ts',
@@ -144,6 +148,10 @@ const REVIEWED_WEBSITE_CONTROL_ADAPTER_MODULES = new Set([
   'packages/adapters/base/src/platform/instance-tree.ts',
   'packages/adapters/base/src/platform/layout-ready.ts',
   'packages/adapters/base/src/platform/web-color-scheme-source.ts',
+  // DOM-only document color-scheme signal hub: a WeakMap keyed by Document
+  // observes documentElement class/data-theme mutations and prefers-color-scheme
+  // MediaQueryList changes; it imports no framework runtime or optical renderer.
+  'packages/adapters/base/src/platform/web-color-scheme-signals.ts',
   'packages/adapters/base/src/platform/web-preferences.ts',
   'packages/adapters/base/src/platform/web-preference-source.ts',
   'packages/adapters/base/src/platform/web-style-support-source.ts',
@@ -152,6 +160,9 @@ const REVIEWED_WEBSITE_CONTROL_ADAPTER_MODULES = new Set([
   'packages/adapters/base/src/wiring/caps-builder.ts',
   'packages/adapters/base/src/wiring/host-wiring.ts',
   'packages/adapters/web-component/src/adapt.ts',
+  // Web Component child reconciler: keyed child Map, createElementProps and DOM
+  // relocation helpers only; it imports no framework runtime or optical renderer.
+  'packages/adapters/web-component/src/authored-children.ts',
   // Rebindable provider imported only by the reviewed public WC adapt entry.
   'packages/adapters/web-component/src/color-scheme-source.ts',
   'packages/adapters/web-component/src/commit.ts',
@@ -214,6 +225,20 @@ const REVIEWED_WEBSITE_CONTROL_ADAPTER_MODULES = new Set([
   'packages/adapters/web-component/src/owned-decoration.ts',
   'packages/adapters/web-component/src/owned-relocation.ts',
   'packages/adapters/web-component/src/runtime/scroll-target.ts',
+]);
+// Exact Adapter modules that may occupy a standalone static chunk imported by
+// the reviewed site-control bridge. This is not a family-wide allowance: the
+// checker admits only a non-entry static dependency chunk whose emitted Adapter
+// modules all appear here, with no framework module, and only when the shell
+// also reaches the reviewed bridge chunk.
+const REVIEWED_WEBSITE_CONTROL_STATIC_ADAPTER_MODULES = new Set([
+  'packages/adapters/base/src/material/shader-scene-host.ts',
+]);
+// Exact entry/owner pairs whose reviewed runtime owner and renderer are reached
+// through the entry's complete (static plus dynamic) chunk closure.
+const REVIEWED_DYNAMIC_SITE_RUNTIME_OWNERS = new Set([
+  'apps/www/src/components/SiteCopyBootstrap.astro?astro&type=script&index=0&lang.ts',
+  'apps/www/src/components/SiteTypographyBootstrap.astro?astro&type=script&index=0&lang.ts',
 ]);
 
 export class WebsiteProductionBundleValidationError extends Error {
@@ -280,6 +305,9 @@ function isProtoUiAdapterModule(moduleId) {
 }
 function isReviewedWebsiteControlAdapterModule(moduleId) {
   return REVIEWED_WEBSITE_CONTROL_ADAPTER_MODULES.has(moduleIdWithoutQuery(moduleId));
+}
+function isReviewedWebsiteControlStaticAdapterModule(moduleId) {
+  return REVIEWED_WEBSITE_CONTROL_STATIC_ADAPTER_MODULES.has(moduleIdWithoutQuery(moduleId));
 }
 
 function reviewedNullFacadeRuntimeModules(chunk) {
@@ -576,6 +604,29 @@ export function collectWebsiteProductionBundleIssues({
       )
       .map((chunk) => chunk.fileName)
   );
+  // Rollup hoists shared static dependencies onto shell entries, so a support
+  // chunk can be a direct entry import even though its module edge belongs to
+  // the reviewed bridge. Admission therefore requires the exact bridge chunk in
+  // the shell closure and this chunk in the bridge's static dependency closure.
+  const reviewedWebsiteControlSupportChunks = new Map();
+  if (reviewedWebsiteControlChunks.size === 1) {
+    const [bridgeFileName] = reviewedWebsiteControlChunks;
+    for (const fileName of closure(chunksByFileName, bridgeFileName, ['imports'])) {
+      if (fileName === bridgeFileName) continue;
+      const chunk = chunksByFileName.get(fileName);
+      if (!chunk || chunk.isEntry || chunk.isDynamicEntry || chunk.facadeModuleId !== null)
+        continue;
+      const emitted = emittedModuleIds(chunk);
+      const adapterModules = emitted.filter(isProtoUiAdapterModule).map(moduleIdWithoutQuery);
+      if (adapterModules.length === 0) continue;
+      if (
+        adapterModules.some((moduleId) => !isReviewedWebsiteControlStaticAdapterModule(moduleId)) ||
+        emitted.some((moduleId) => forbiddenFrameworkFamily(moduleId) !== null)
+      )
+        continue;
+      reviewedWebsiteControlSupportChunks.set(fileName, new Set(adapterModules));
+    }
+  }
   const approvedDemoRoots = chunks.filter(
     (chunk) =>
       (chunk.isEntry || chunk.isDynamicEntry) &&
@@ -643,8 +694,11 @@ export function collectWebsiteProductionBundleIssues({
   for (const root of shellRoots) {
     const owner = REVIEWED_SITE_RUNTIME_OWNERS.get(root.facadeModuleId);
     if (!owner) continue;
+    const admissionEdgeFields = REVIEWED_DYNAMIC_SITE_RUNTIME_OWNERS.has(root.facadeModuleId)
+      ? ['imports', 'dynamicImports']
+      : ['imports'];
     const modules = new Set(
-      [...closure(chunksByFileName, root.fileName, ['imports'])]
+      [...closure(chunksByFileName, root.fileName, admissionEdgeFields)]
         .flatMap((file) => chunksByFileName.get(file)?.moduleIds ?? [])
         .map(moduleIdWithoutQuery)
     );
@@ -805,18 +859,27 @@ export function collectWebsiteProductionBundleIssues({
   ) {
     issues.push('no Website shell statically reaches the reviewed Website control bridge');
   }
+  const controlBridgeFileName =
+    reviewedWebsiteControlChunks.size === 1 ? [...reviewedWebsiteControlChunks][0] : null;
   for (const shellRoot of shellRoots) {
     const shellClosure = closure(chunksByFileName, shellRoot.fileName, ['imports']);
+    const shellReachesBridge =
+      controlBridgeFileName !== null && shellClosure.has(controlBridgeFileName);
     const leakedModules = new Set();
     for (const fileName of shellClosure) {
       const chunk = chunksByFileName.get(fileName);
       for (const moduleId of emittedModuleIds(chunk)) {
         const isFrameworkModule = forbiddenFrameworkFamily(moduleId) !== null;
+        const isReviewedStaticSupportModule =
+          shellReachesBridge &&
+          reviewedWebsiteControlSupportChunks.get(fileName)?.has(moduleIdWithoutQuery(moduleId)) ===
+            true;
         const isUnapprovedAdapter =
           isProtoUiAdapterModule(moduleId) &&
           !(
-            reviewedWebsiteControlChunks.has(fileName) &&
-            isReviewedWebsiteControlAdapterModule(moduleId)
+            (reviewedWebsiteControlChunks.has(fileName) &&
+              isReviewedWebsiteControlAdapterModule(moduleId)) ||
+            isReviewedStaticSupportModule
           );
         if (isFrameworkModule || isUnapprovedAdapter) leakedModules.add(moduleId);
       }
@@ -834,12 +897,24 @@ export function collectWebsiteProductionBundleIssues({
       'imports',
       'dynamicImports',
     ]);
+    const completeReachesBridge =
+      controlBridgeFileName !== null && completeClosure.has(controlBridgeFileName);
     const dynamicallyReachedModules = new Set();
     for (const fileName of completeClosure) {
       if (staticClosure.has(fileName)) continue;
       const chunk = chunksByFileName.get(fileName);
       for (const moduleId of emittedModuleIds(chunk)) {
-        if (forbiddenFrameworkFamily(moduleId) !== null || isProtoUiAdapterModule(moduleId)) {
+        const isFrameworkModule = forbiddenFrameworkFamily(moduleId) !== null;
+        const isAdapterModule = isProtoUiAdapterModule(moduleId);
+        if (!isFrameworkModule && !isAdapterModule) continue;
+        const isReviewedBridgeModule =
+          reviewedWebsiteControlChunks.has(fileName) &&
+          isReviewedWebsiteControlAdapterModule(moduleId);
+        const isReviewedStaticSupportModule =
+          completeReachesBridge &&
+          reviewedWebsiteControlSupportChunks.get(fileName)?.has(moduleIdWithoutQuery(moduleId)) ===
+            true;
+        if (isFrameworkModule || !(isReviewedBridgeModule || isReviewedStaticSupportModule)) {
           dynamicallyReachedModules.add(moduleId);
         }
       }
@@ -900,6 +975,16 @@ export function collectWebsiteProductionBundleIssues({
             .flatMap((fileName) => chunksByFileName.get(fileName)?.moduleIds ?? [])
             .filter(isReviewedWebsiteControlAdapterModule)
         );
+        const siteRootReachesBridge =
+          controlBridgeFileName !== null && completeClosure.has(controlBridgeFileName);
+        if (siteRootReachesBridge) {
+          for (const [fileName, modules] of reviewedWebsiteControlSupportChunks) {
+            if (!completeClosure.has(fileName)) continue;
+            for (const moduleId of chunksByFileName.get(fileName)?.moduleIds ?? []) {
+              if (modules.has(moduleIdWithoutQuery(moduleId))) reviewedBridgeModules.add(moduleId);
+            }
+          }
+        }
         const pending = [];
         for (const fileName of completeClosure) {
           for (const id of emittedModuleIds(chunksByFileName.get(fileName))) {
