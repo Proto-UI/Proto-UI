@@ -11,6 +11,7 @@ use generated_gpui_consumer::{
 };
 use gpui::{App, AppContext as _, Entity, TestAppContext, TestDispatcher};
 use proto_ui_gpui_support::ActionOutcome;
+use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{cell::RefCell, rc::Rc};
 
@@ -100,6 +101,7 @@ fn snapshot(
             };
             json!({
                 "selected": request.selected(),
+                "withdrawn": request.was_withdrawn(),
                 "atIssue": issues.get(index).cloned().unwrap_or(Value::Null),
                 "result": result,
             })
@@ -113,12 +115,30 @@ fn snapshot(
     })
 }
 
-fn reload(view: &Entity<AsyncTabPanel>, cx: &mut TestAppContext) {
-    assert_eq!(
-        view.update(cx, |view, cx| view.actions(cx).reload()),
-        ActionOutcome::Committed
-    );
-    cx.run_until_parked();
+#[derive(Deserialize)]
+#[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
+enum Input {
+    Mount { selected: String },
+    Rebind { selected: String },
+    Reload { cancellable: bool },
+    Release { request: usize },
+    Cancel,
+    Replace { selected: String },
+}
+
+fn mount(
+    cx: &mut TestAppContext,
+    loader: &TabsLoader,
+    at_issue: &AtIssue,
+    selected: &str,
+) -> Entity<AsyncTabPanel> {
+    let provider = scope(cx, selected);
+    loader.plan(Delivery::Cancellable);
+    let view = cx
+        .update(|app| AsyncTabPanel::mount(AsyncTabPanelProps::default(), &provider, app))
+        .unwrap();
+    observe_start(loader, &view, at_issue);
+    view
 }
 
 #[test]
@@ -127,106 +147,83 @@ fn longitudinal_trace() {
     let loader = TabsLoader::default();
     cx.update(|app: &mut App| app.set_global(loader.clone()));
     let at_issue: AtIssue = Rc::new(RefCell::new(Vec::new()));
-    let mut trace = Vec::new();
+    let recording: Vec<(String, Input)> =
+        serde_json::from_str(include_str!("tabs-replay.json")).unwrap();
+    let mut trace = Vec::with_capacity(recording.len());
+    let mut view: Option<Entity<AsyncTabPanel>> = None;
+    let mut cancellable = true;
 
-    let alpha_scope = scope(&mut cx, "alpha");
-    loader.plan(Delivery::Cancellable);
-    let view = cx
-        .update(|app| AsyncTabPanel::mount(AsyncTabPanelProps::default(), &alpha_scope, app))
-        .unwrap();
-    observe_start(&loader, &view, &at_issue);
-    cx.run_until_parked();
-    trace.push(snapshot(&cx, &view, &loader, &at_issue, "mount"));
-
-    let beta_scope = scope(&mut cx, "beta");
-    view.update(&mut cx, |view, cx| view.rebind(&beta_scope, cx))
-        .unwrap();
-    cx.run_until_parked();
-    trace.push(snapshot(
-        &cx,
-        &view,
-        &loader,
-        &at_issue,
-        "rebound-pending",
-    ));
-
-    loader.request(0).release();
-    cx.run_until_parked();
-    trace.push(snapshot(
-        &cx,
-        &view,
-        &loader,
-        &at_issue,
-        "stale-late-completion",
-    ));
-
-    loader.plan(Delivery::Cancellable);
-    observe_start(&loader, &view, &at_issue);
-    reload(&view, &mut cx);
-    trace.push(snapshot(&cx, &view, &loader, &at_issue, "loading-beta"));
-    loader.request(1).release();
-    cx.run_until_parked();
-    trace.push(snapshot(&cx, &view, &loader, &at_issue, "ready-beta"));
-
-    let missing_scope = scope(&mut cx, "missing");
-    view.update(&mut cx, |view, cx| view.rebind(&missing_scope, cx))
-        .unwrap();
-    cx.run_until_parked();
-    loader.plan(Delivery::Cancellable);
-    observe_start(&loader, &view, &at_issue);
-    reload(&view, &mut cx);
-    trace.push(snapshot(&cx, &view, &loader, &at_issue, "loading-missing"));
-    loader.request(2).release();
-    cx.run_until_parked();
-    trace.push(snapshot(&cx, &view, &loader, &at_issue, "failed-business"));
-
-    let alpha_again = scope(&mut cx, "alpha");
-    view.update(&mut cx, |view, cx| view.rebind(&alpha_again, cx))
-        .unwrap();
-    cx.run_until_parked();
-    loader.plan(Delivery::Uncancellable);
-    observe_start(&loader, &view, &at_issue);
-    reload(&view, &mut cx);
-    let beta_again = scope(&mut cx, "beta");
-    view.update(&mut cx, |view, cx| view.rebind(&beta_again, cx))
-        .unwrap();
-    cx.run_until_parked();
-    loader.plan(Delivery::Cancellable);
-    observe_start(&loader, &view, &at_issue);
-    reload(&view, &mut cx);
-    trace.push(snapshot(
-        &cx,
-        &view,
-        &loader,
-        &at_issue,
-        "latest-superseded-loading",
-    ));
-    loader.request(4).release();
-    cx.run_until_parked();
-    trace.push(snapshot(&cx, &view, &loader, &at_issue, "latest-ready"));
-    loader.request(3).release();
-    cx.run_until_parked();
-    trace.push(snapshot(
-        &cx,
-        &view,
-        &loader,
-        &at_issue,
-        "latest-late-ignored",
-    ));
-
-    loader.plan(Delivery::Cancellable);
-    observe_start(&loader, &view, &at_issue);
-    reload(&view, &mut cx);
-    trace.push(snapshot(&cx, &view, &loader, &at_issue, "loading-cancel"));
-    assert_eq!(
-        view.update(&mut cx, |view, cx| view.actions(cx).cancel()),
-        ActionOutcome::Committed
-    );
-    cx.run_until_parked();
-    trace.push(snapshot(&cx, &view, &loader, &at_issue, "cancelled"));
-    loader.request(5).release();
-    cx.run_until_parked();
-    trace.push(snapshot(&cx, &view, &loader, &at_issue, "cancelled-late"));
+    for (step, input) in recording {
+        match input {
+            Input::Mount { selected } => {
+                assert!(view.is_none(), "{step}: already mounted");
+                view = Some(mount(&mut cx, &loader, &at_issue, &selected));
+            }
+            Input::Replace { selected } => {
+                let old = view.take().expect("replace needs a mounted panel");
+                let weak = old.downgrade();
+                drop(old);
+                cx.update(|_| {});
+                assert!(weak.upgrade().is_none(), "{step}: retired panel still live");
+                cancellable = true;
+                view = Some(mount(&mut cx, &loader, &at_issue, &selected));
+            }
+            Input::Rebind { selected } => {
+                let provider = scope(&mut cx, &selected);
+                view.as_ref()
+                    .unwrap()
+                    .update(&mut cx, |view, cx| view.rebind(&provider, cx))
+                    .unwrap();
+            }
+            Input::Reload {
+                cancellable: enabled,
+            } => {
+                cancellable = enabled;
+                loader.plan(if enabled {
+                    Delivery::Cancellable
+                } else {
+                    Delivery::Uncancellable
+                });
+                let panel = view.as_ref().unwrap();
+                observe_start(&loader, panel, &at_issue);
+                assert_eq!(
+                    panel.update(&mut cx, |view, cx| view.actions(cx).reload()),
+                    ActionOutcome::Committed,
+                    "{step}"
+                );
+            }
+            Input::Release { request } => {
+                assert!(
+                    request < loader.call_count(),
+                    "{step}: missing request {request}"
+                );
+                loader.request(request).release();
+            }
+            Input::Cancel => {
+                assert_eq!(
+                    view.as_ref()
+                        .unwrap()
+                        .update(&mut cx, |view, cx| view.actions(cx).cancel()),
+                    ActionOutcome::Committed,
+                    "{step}"
+                );
+                cx.run_until_parked();
+                assert_eq!(
+                    loader.request(loader.call_count() - 1).was_withdrawn(),
+                    cancellable,
+                    "{step}"
+                );
+            }
+        }
+        cx.run_until_parked();
+        trace.push(snapshot(
+            &cx,
+            view.as_ref().unwrap(),
+            &loader,
+            &at_issue,
+            &step,
+        ));
+    }
 
     println!(
         "__PROTO_UI_LONGITUDINAL_TRACE__{}",

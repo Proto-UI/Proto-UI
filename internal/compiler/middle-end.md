@@ -19,7 +19,7 @@ The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) 
 | Controlled inputs | `middle.ts: lowerControlledInputs` | Fixed mode defaults and dynamic local initialization |
 | Segment realization | `segments.ts: resolveSegments` | Operand captures, staged writes, explicit `commit` and failure exits |
 | Analysis and selection | `middle.ts: analyzeComponent` | Reachability, execution decisions, publication cells, observer plans, task plans and Rust last-use facts |
-| Source emission | `emit/*` | Shared TypeScript AST modules for admitted React and Vue owners, plus remaining host shells |
+| Source emission | `emit/*` | Host bindings and native TypeScript, Rust or Dart trees |
 
 `planComponentPasses` binds each rewrite to its checked prerequisites and result. Each run owns its target, warnings and body facts.
 
@@ -38,13 +38,13 @@ Each language entry owns its source-file form and ownership analysis. `TargetDes
 - The Web dispatcher consumes ordered `commit.effects`. Each host binds signal payloads, task operations and anatomy. React and Vue share structural view traversal and geometry choices. `ViewBindings` separates those operations from behavior and storage in `HostHooks`.
 - Storage assignments use TypeScript expressions. Vue and Web Components provide places. React builds assignments, held values and equality guards as statements. Child name scopes inherit parent names and first-free suffixes to avoid repeated scans.
 
-### TypeScript modules and remaining shells
+### TypeScript modules and host bindings
 
 `emit/typescript-local.ts` builds complete modules for local components, passive fields and signals, and admitted public owners. A passive module can initialize fields from props and render both. React checks unused listeners after ordinary props on every render. Vue declares native events without requiring an active owner. Only reached behaviors participate in the passive phase check.
 
 The module compiler uses checked execution, commit, task and storage plans for ordered initializers, retained handles, projections, actions, staged failure, signals, Context and owned tasks with supported externs.
 
-`hosts/react.ts` and `hosts/vue.ts` bind storage, public inputs, callbacks, lifecycle and view operations. React selects its compatibility lease through 19.1 and the retained path at the 19.2 floor. `emit/typescript-data.ts` owns type and equality helpers. Native modules use the TypeScript printer directly. General shells still bridge isolated host expressions, types and publication statements.
+`hosts/react.ts` and `hosts/vue.ts` bind storage, public inputs, callbacks, lifecycle and view operations. React selects its compatibility lease through 19.1 and the retained path at the 19.2 floor. `emit/typescript-data.ts` owns type and equality helpers. Native modules use the TypeScript printer directly. Host bindings supply expressions, types and publication statements as syntax nodes.
 
 `targets/host-props.ts` checks public channel names. `emit/typescript-input.ts` supplies value checks, defaults, presence and dynamic input selection. A supplied dynamic value sets its local before dependent fields. A replacement publishes inputs and locals together. Omission keeps the local.
 
@@ -192,9 +192,9 @@ Web action outcomes carry the declared return type through both immediate execut
 | Vue 3 / Vue 2 | Resolved action/task commits and publication cells; task continuations use shared split plans |
 | Web Components | Resolved action/task commits; element lifecycle, input binding and task support remain |
 | GPUI | Shared commits and task plans; committed observers, dynamic controlled publication, view-epoch cleanup and a bounded native input subset |
-| Flutter | Experimental probe with shared commits, owned tasks, committed observers, focus and explicit remaining capability boundaries |
+| Flutter | Official target in pre-acceptance with shared commits, owned tasks, committed observers, focus and explicit remaining capability boundaries |
 
-The shared TypeScript backend prints complete factory-built modules for admitted React, Vue 2 and Vue 3 components. The general shells still use `CodeWriter` and host expression bridges. GPUI and Flutter print Rust and Dart ASTs.
+The four Web targets print TypeScript ASTs. GPUI and Flutter print Rust and Dart ASTs. Keep host selection in checked plans and cover each removed specialization with a consumer test.
 
 ## Independent reference lowering
 
@@ -218,11 +218,11 @@ The reference imports no production passes, emitters or schedulers. Its executor
 | Host input | Immutable local facts, synchronous default prevention and queued actions tied to a live view |
 | Lifetime | Creation, hiding, detach and reattach, zero-duration presence, cleanup, view and instance tasks |
 
-The host supplies logical attachment and input events. Physical portals, rendering, timed transitions, global input, native widgets, handles and controlled or optional inputs remain outside this reference. It rejects realized `commit` input to preserve independence from production segment lowering.
+The host supplies logical attachment and input events. Root inputs include bounded optional and controlled pairs. Physical portals, paint, timed transitions, global input, native widgets and handles require host tests. It rejects realized `commit` input to preserve independence from production segment lowering.
 
 ### Differential evidence
 
-The Web segment traces run through the reference and all four real Web hosts. The observer-order test first checks the reference against contract-derived expected observations, then compares each generated Web host with it. Native consumer tests keep their independent expected observations; reference coverage currently applies to Web traces.
+The Web segment traces run through the reference and all four real Web hosts. The observer-order test first checks the reference against contract-derived expected observations, then compares each generated Web host with it. The [Tabs replay](application-consumers.md#existing-shared-workflow) checks React and GPUI against a hand-authored expectation independent of the HIR executor.
 
 ## Verification and remaining work
 

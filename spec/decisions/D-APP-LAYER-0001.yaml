@@ -5,11 +5,11 @@ status: draft
 since: 0.4.0-alpha.0
 lifecycleRationale:
   zh-CN: >-
-    维护者已确定应用层方向，并将共享范围扩展至可移植的功能、页面组合、状态和用户流程。此决策保持 draft，直至 Shenko（React）和 Verdant（GPUI）将编译单元迁入清单，在各自的宿主应用中运行生成的组件，并完成相应功能轨迹验证。宿主命令编排不代表集合、页面组合或完整应用能力已经交付。因 0.4.0-alpha.0 是首个包含此项工作的版本，引入版本由 0.4.0 改为该版本。
+    应用层保持 draft，直至 Shenko（React）和 Verdant（GPUI）均通过清单构建并在真实应用内执行生成的组件，验证相应功能轨迹。C43 已有 Shenko 的 React Adapter 验收，C44 已有 Verdant 的 GPUI 生成组件验收，两者的执行路径分别记录。因 0.4.0-alpha.0 是首个包含此项工作的版本，引入版本由 0.4.0 改为该版本。
 
 
   en: >-
-    The maintainer chose an application layer whose shared scope includes portable features, screen composition, state and user workflows. The decision stays draft until Shenko (React) and Verdant (GPUI) move their compile units onto the manifest, run the generated components in their host applications and execute the corresponding feature traces. Host command orchestration does not establish delivered collections, screen composition or complete application support. The introduction is dated at 0.4.0-alpha.0 instead of 0.4.0, because that alpha is the first version that contains this work.
+    The decision stays draft until both Shenko (React) and Verdant (GPUI) build through the manifest, execute generated components in their applications and verify their feature traces. Record the C43 Shenko React Adapter evidence and the C44 Verdant generated GPUI evidence under their respective execution paths. The introduction is dated at 0.4.0-alpha.0, the first version that contains this work.
 
 
 summary: Share feature state and workflows through native components and use pui to orchestrate host builds, runs and packages.
@@ -60,21 +60,21 @@ criteria:
   - id: D-APP-LAYER-0001-CONSUMER-DRIVEN
     text:
       zh-CN: >-
-        每一步都由真实应用的需要拉动，优先使用 internal/compiler/application-consumers.md 列出的消费方和已有 React、GPUI 路径。共享功能的验收包括同一份源码在 Web 与原生宿主中的状态、输入、效果、失败和生命周期轨迹，以及真实宿主构建与运行结果。源码生成、宿主编译、运行与打包证据分别记录。
+        优先验证 Shenko 的会话切换与迟到结果、Verdant 的连续预览与最终提交。跨宿主功能用同一份源码和输入录制，按独立期望检查状态、效果顺序、失败与清理。在各应用内另行验证焦点、可读性、布局层次和输入反馈，采用符合宿主习惯的原创视觉设计。按版本和执行路径区分组件回放、真实应用交互、源码生成、宿主构建、运行与打包证据。
 
 
       en: >-
-        Each step is pulled by a real application, prioritizing the consumers in internal/compiler/application-consumers.md and the existing React and GPUI paths. Shared feature acceptance covers state, input, effect, failure and lifetime traces from the same source on Web and native hosts, together with real host builds and execution. Source generation, host compilation, execution and packaging evidence are recorded separately.
+        Prioritize conversation changes and late results in Shenko, and continuous previews and final commits in Verdant. Exercise shared features from the same source and input recording against independent expectations for state, effect order, failure and cleanup. Review focus, legibility, hierarchy and input feedback in each application with original visual design suited to its host. Distinguish component replay, application interaction, generation, host build, execution and packaging by revision and execution path.
 
 
   - id: D-APP-LAYER-0001-ORDER
     text:
       zh-CN: >-
-        （1）提供清单、源码生成、监听与 `pui create` 模板。（2）由 `pui dev` 使用宿主开发进程与热更新，并通过宿主命令贯通构建、运行和打包。（3）从已有 Context 与自有异步任务组合开始，以 React 和 GPUI 上的真实功能验证共享状态和流程。（4）按该功能需要补齐类型化集合、键控行构造和页面组合；平台 I/O 经原子 extern 绑定。（5）Shenko 和 Verdant 将相应编译单元迁入清单并运行生成物。（6）由实际消费方需要驱动更多原生宿主。
+        用 `pui create`、清单和源码生成接入项目，由 `pui dev` 复用宿主热更新，通过宿主命令构建、运行和打包。以异步 Tabs 验证 React 与 GPUI 的 Context 和任务归属，再用列表、详情和编辑流程验证共享规则变更。由应用需求驱动类型化集合、键控行、页面组合与原子 extern。Shenko 和 Verdant 各自用清单构建，并在实际应用内回放相应功能。新增原生宿主须有实际消费方。
 
 
       en: >-
-        (1) Deliver manifest, source generation, watch and `pui create` templates. (2) Use the host's development process and hot reload under `pui dev`, and connect build, run and package through host commands. (3) Start with existing Context and owned-async composition and validate shared state and workflows in a real feature on React and GPUI. (4) Add typed collections, keyed row construction and screen composition as that feature requires, with platform I/O bound through atomic externs. (5) Move Shenko and Verdant units onto the manifest and execute their output. (6) Add further native hosts when a real consumer needs them.
+        Start with `pui create`, manifest-driven generation, host hot reload through `pui dev` and host build, run and package commands. Replay async Tabs on React and GPUI to check Context and task ownership, then exercise a shared rule change through list, detail and edit workflows. Let the applications drive typed collections, keyed rows, screens and atomic extern requirements. Build Shenko and Verdant from their manifests and replay each feature inside its application. Additional native hosts require a real consumer.
 
 
 relates:
@@ -82,7 +82,7 @@ relates:
 references:
   contracts:
     - id: C-COMPILER-FOUNDATION-0001
-      anchors: [C-COMPILER-FOUNDATION-0001-EXTERNS, C-COMPILER-FOUNDATION-0001-NATIVE]
+      anchors: [C-COMPILER-FOUNDATION-0001-EXTERNS, C-COMPILER-FOUNDATION-0001-NATIVE, C-COMPILER-FOUNDATION-0001-CONFORMANCE]
       note: The application layer binds host operations and writes the compiler's native output.
 notes: ./D-APP-LAYER-0001.md
 sources:
@@ -104,4 +104,7 @@ revisions:
   - version: 0.4.0-alpha.0
     change: clarified
     summary: Dated the introduction at 0.4.0-alpha.0, the first version that contains it. Earlier revisions keep the 0.4.0 they were recorded with.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Separate cross-host replay from application evidence in Shenko and Verdant and specify host-native design review.
 tags: [application, cli, compiler, architecture]

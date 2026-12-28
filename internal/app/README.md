@@ -122,12 +122,8 @@ await watcher.close();
 
 `check` returns `ok`, `exitCode` and per-unit paths, status, diagnostics and optional audit metrics; a `warning` stops nothing. The `build` API generates source with write/removal results; the CLI owns host commands. `watch` resolves after its first build and reports builds, failures and removals. [API types](../../packages/app/src/index.ts)
 
-## Next steps
+## Application checks
 
-1. **Delivered:** Manifest, generation, watch, React/Vue Vite templates and `host.dev`. GPUI scaffolding follows.
-2. **Host build/run/package:** Exercise Context/owned-async Tabs through each stage and record its execution separately.
-3. **Shared feature:** Compile list/detail/edit and save/failure/cancel flows on React and GPUI; add needed collections, keyed rows and page semantics. Externs bind platform I/O.
-4. **Consumer adoption:** Keep the decision draft until Shenko and Verdant use the manifest, run generated components and validate feature traces. [Scenarios](../compiler/application-consumers.md)
-5. **Further native hosts** follow consumer demand.
+Run `corepack pnpm@10.32.1 test:app` for manifest and watch checks. The [C45 toolchain tests](../../packages/compiler/test/c45-app-toolchain.node-test.mjs) exercise shared editing rules in generated React and GPUI projects. Follow the [Tabs replay and toolchain commands](../compiler/application-consumers.md#existing-shared-workflow) to run Chromium and Cargo.
 
-Run the checks with `corepack pnpm@10.32.1 test:app`.
+For Shenko, verify selection, reading position and late replies in a conversation. For Verdant, verify preview, commit, cancellation and undo in the editor. The application decision remains draft until both projects use the manifest and execute the generated components in their own workflows. New hosts follow application needs.

@@ -1,10 +1,5 @@
-// One authored Proto (the Context-owned async Tabs panel) compiled through both native
-// targets and driven through the same longitudinal sequence: a pending load whose provider
-// changes before completion, an already-committed reload, a typed business failure, a
-// superseded late result, and explicit cancellation with a late host response. Both hosts
-// must produce one identical trace, an independent expectation, and a different trace when
-// each generated artifact loses the post-await selection guard.
-//
+// Both generated consumers execute the same input-only recording. The oracle below is
+// written from the authored Tabs contract, independent of either driver or generated code.
 // Requires Chromium (PUI_CHROMIUM_EXECUTABLE) and the pinned GPUI SDK like the existing
 // tabs-source-react and gpui-target consumer tests.
 import assert from 'node:assert/strict';
@@ -23,6 +18,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
@@ -35,6 +31,8 @@ import { openTabsServer } from './consumers/react/tabs-server.mjs';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
+const replayFile = new URL('./fixtures/tabs-replay.json', import.meta.url);
+const recording = JSON.parse(readFileSync(replayFile, 'utf8'));
 const input = 'context-owned-async-tabs.proto.ts.txt';
 const loaderName = 'authoring.load-tab';
 const staleLabel = 'Selection changed; reload requested content';
@@ -103,7 +101,7 @@ function expectedTrace() {
     });
   const atIssue = (panelState) => ({ panel: panelState, label: labelOf(panelState) });
   const pending = (selected, panelState) => {
-    const request = { selected, atIssue: atIssue(panelState), result: null };
+    const request = { selected, atIssue: atIssue(panelState), result: null, withdrawn: false };
     requests.push(request);
     return request;
   };
@@ -121,13 +119,17 @@ function expectedTrace() {
   beta.result = { kind: 'ok', value: BETA };
   record('ready-beta', ready('beta', BETA));
 
+  record('select-missing', ready('beta', BETA));
   const loadingMissing = loading('missing');
   const missing = pending('missing', loadingMissing);
   record('loading-missing', loadingMissing);
   missing.result = { kind: 'err', message: MISSING };
   record('failed-business', failed('missing', MISSING));
 
+  record('select-alpha', failed('missing', MISSING));
   const old = pending('alpha', loadingAlpha);
+  record('latest-first-loading', loadingAlpha);
+  record('select-beta', loadingAlpha);
   const loadingBetaAgain = loading('beta');
   const current = pending('beta', loadingBetaAgain);
   record('latest-superseded-loading', loadingBetaAgain);
@@ -136,10 +138,24 @@ function expectedTrace() {
   old.result = { kind: 'ok', value: ALPHA };
   record('latest-late-ignored', ready('beta', BETA));
 
-  pending('beta', loadingBetaAgain);
+  const stopped = pending('beta', loadingBetaAgain);
   record('loading-cancel', loadingBetaAgain);
+  stopped.withdrawn = true;
+  record('cancelled-transport-closed', cancelled());
+  const late = pending('beta', loadingBeta);
+  record('loading-uncancellable', loadingBeta);
   record('cancelled', cancelled());
+  late.result = { kind: 'ok', value: BETA };
   record('cancelled-late', cancelled());
+
+  const retired = pending('beta', loadingBeta);
+  record('retiring-pending', loadingBeta);
+  const fresh = pending('alpha', loadingAlpha);
+  record('replacement-loading', loadingAlpha);
+  fresh.result = { kind: 'ok', value: ALPHA };
+  record('replacement-ready', ready('alpha', ALPHA));
+  retired.result = { kind: 'ok', value: BETA };
+  record('retired-late-ignored', ready('alpha', ALPHA));
   return trace;
 }
 
@@ -247,6 +263,7 @@ async function snapshot(page, step, count) {
     if (!current) throw new Error('the panel is not mounted');
     const requests = window.tabsTrace.calls().map((call) => ({
       selected: call.selected,
+      withdrawn: call.delivery === 'rejected',
       atIssue: call.atIssue ? { panel: call.atIssue.panel, label: call.atIssue.label } : null,
       result:
         call.result === null
@@ -278,67 +295,68 @@ async function reactScenario(browser, script) {
         cancellable,
       });
 
-    const alpha = server.resource('alpha', ALPHA);
-    await enqueue(alpha, true);
-    await page.evaluate(() => window.tabsTrace.mountPanel('alpha'));
-    assert.equal(await alpha.requested(), 'alpha');
-    trace.push(await snapshot(page, 'mount', 1));
-
-    await page.evaluate(() => window.tabsTrace.replaceProvider('beta'));
-    trace.push(await snapshot(page, 'rebound-pending', 1));
-    alpha.release();
-    await waitDelivery(page, 0, 'returned');
-    trace.push(await snapshot(page, 'stale-late-completion', 1));
-
-    const beta = server.resource('beta', BETA);
-    await enqueue(beta, true);
-    assert.equal(await page.evaluate(() => window.tabsTrace.reload()), 'committed');
-    assert.equal(await beta.requested(), 'beta');
-    trace.push(await snapshot(page, 'loading-beta', 2));
-    beta.release();
-    await waitDelivery(page, 1, 'returned');
-    trace.push(await snapshot(page, 'ready-beta', 2));
-
-    await page.evaluate(() => window.tabsTrace.replaceProvider('missing'));
-    const missing = server.resource('missing', MISSING, { status: 404 });
-    await enqueue(missing, true);
-    assert.equal(await page.evaluate(() => window.tabsTrace.reload()), 'committed');
-    assert.equal(await missing.requested(), 'missing');
-    trace.push(await snapshot(page, 'loading-missing', 3));
-    missing.release();
-    await waitDelivery(page, 2, 'returned');
-    trace.push(await snapshot(page, 'failed-business', 3));
-
-    await page.evaluate(() => window.tabsTrace.replaceProvider('alpha'));
-    const oldAlpha = server.resource('alpha', ALPHA);
-    await enqueue(oldAlpha, false);
-    assert.equal(await page.evaluate(() => window.tabsTrace.reload()), 'committed');
-    assert.equal(await oldAlpha.requested(), 'alpha');
-    await waitCalls(page, 4);
-    await page.evaluate(() => window.tabsTrace.replaceProvider('beta'));
-    const currentBeta = server.resource('beta', BETA);
-    await enqueue(currentBeta, true);
-    assert.equal(await page.evaluate(() => window.tabsTrace.reload()), 'committed');
-    assert.equal(await currentBeta.requested(), 'beta');
-    trace.push(await snapshot(page, 'latest-superseded-loading', 5));
-    currentBeta.release();
-    await waitDelivery(page, 4, 'returned');
-    trace.push(await snapshot(page, 'latest-ready', 5));
-    oldAlpha.release();
-    await waitDelivery(page, 3, 'returned');
-    trace.push(await snapshot(page, 'latest-late-ignored', 5));
-
-    const cancelledResource = server.resource('beta', BETA);
-    await enqueue(cancelledResource, true);
-    assert.equal(await page.evaluate(() => window.tabsTrace.reload()), 'committed');
-    assert.equal(await cancelledResource.requested(), 'beta');
-    trace.push(await snapshot(page, 'loading-cancel', 6));
-    assert.equal(await page.evaluate(() => window.tabsTrace.cancel()), 'committed');
-    trace.push(await snapshot(page, 'cancelled', 6));
-    await waitDelivery(page, 5, 'rejected');
-    assert.deepEqual(await cancelledResource.closed(), { finished: false });
-    trace.push(await snapshot(page, 'cancelled-late', 6));
-
+    const resources = [];
+    let selection;
+    for (const [step, action] of recording) {
+      try {
+        switch (action.op) {
+          case 'mount':
+          case 'replace':
+          case 'reload': {
+            const reload = action.op === 'reload';
+            if (!reload) selection = action.selected;
+            const resource = server.resource(
+              selection,
+              { alpha: ALPHA, beta: BETA, missing: MISSING }[selection],
+              { status: selection === 'missing' ? 404 : 200 }
+            );
+            const cancellable = reload ? action.cancellable : true;
+            await enqueue(resource, cancellable);
+            if (reload) {
+              assert.equal(await page.evaluate(() => window.tabsTrace.reload()), 'committed');
+            } else {
+              if (action.op === 'replace') {
+                await page.evaluate(() => {
+                  window.tabsTrace.remember();
+                  window.tabsTrace.remove();
+                });
+                await settle(page);
+                assert.deepEqual(await page.evaluate(() => window.tabsTrace.savedAfterRemoval()), {
+                  read: 'disposed',
+                  reload: 'disposed',
+                });
+              }
+              await page.evaluate((key) => window.tabsTrace.mountPanel(key), selection);
+            }
+            assert.equal(await resource.requested(), selection);
+            resources.push({ resource, cancellable });
+            break;
+          }
+          case 'rebind':
+            selection = action.selected;
+            await page.evaluate((key) => window.tabsTrace.replaceProvider(key), selection);
+            break;
+          case 'release':
+            resources[action.request].resource.release();
+            await waitDelivery(page, action.request, 'returned');
+            break;
+          case 'cancel': {
+            const { resource, cancellable } = resources.at(-1);
+            assert.equal(await page.evaluate(() => window.tabsTrace.cancel()), 'committed');
+            if (cancellable) {
+              await waitDelivery(page, resources.length - 1, 'rejected');
+              assert.deepEqual(await resource.closed(), { finished: false });
+            }
+            break;
+          }
+          default:
+            assert.fail(`Unknown Tabs operation ${action.op}`);
+        }
+        trace.push(await snapshot(page, step, resources.length));
+      } catch (cause) {
+        throw new Error(`React replay failed at ${step}`, { cause });
+      }
+    }
     assert.deepEqual(errors, []);
     return trace;
   } finally {
@@ -369,10 +387,11 @@ function createGpuiWorkspace(t) {
     path.join(directory, 'src', 'lib.rs'),
     'pub mod async_tab_panel;\npub mod tabs_loader;\npub mod tabs_owner;\n'
   );
+  copyFileSync(replayFile, path.join(directory, 'tests', 'tabs-replay.json'));
   writeGpuiPackage(directory, {
     name: 'gpui-longitudinal-consumer',
     lib: 'generated_gpui_consumer',
-    devDependencies: 'serde_json = "1"\n',
+    devDependencies: 'serde_json = "1"\nserde = { version = "1", features = ["derive"] }\n',
   });
   writeGpuiSources(directory, { owner: gpuiOwner, panel: gpuiPanel });
   return directory;
@@ -418,6 +437,40 @@ const reactStaleGuard = 'if (current !== requested) {';
 // The Rust printer emits conditions without JavaScript-style parentheses.
 const gpuiStaleGuard = 'if local_1.as_str() != cap_0.as_str() {';
 
+function firstDifference(actual, expected) {
+  for (let index = 0; index < Math.max(actual.length, expected.length); index++) {
+    if (!isDeepStrictEqual(actual[index], expected[index])) return index;
+  }
+  return -1;
+}
+
+function checkTrace(host, actual, expected) {
+  const index = firstDifference(actual, expected);
+  if (index < 0) return;
+  const step = expected[index]?.step ?? actual[index]?.step;
+  assert.deepEqual(
+    actual[index],
+    expected[index],
+    `${host} first diverged at step ${index + 1} (${step})\nexpected: ${JSON.stringify(expected[index])}\nactual: ${JSON.stringify(actual[index])}`
+  );
+}
+
+test('the input recording covers every checkpoint and detects truncated or extra traces', () => {
+  const expected = expectedTrace();
+  const names = recording.map(([step]) => step);
+  assert.ok(names.length > 0);
+  assert.equal(new Set(names).size, names.length);
+  assert.deepEqual(
+    names,
+    expected.map(({ step }) => step)
+  );
+  assert.throws(
+    () => checkTrace('truncated', expected.slice(0, -1), expected),
+    /retired-late-ignored/
+  );
+  assert.throws(() => checkTrace('extra', [...expected, expected[0]], expected), /mount/);
+});
+
 test('React and GPUI keep one authored Proto longitudinal trace and reject generated-artifact mutation', async (t) => {
   const expected = expectedTrace();
   assert.equal(reactPanel.split(reactStaleGuard).length - 1, 1);
@@ -439,29 +492,28 @@ test('React and GPUI keep one authored Proto longitudinal trace and reject gener
   await t.test('both generated artifacts follow the same expected longitudinal trace', async () => {
     const reactTrace = await reactScenario(browser, reactBundle);
     const gpuiTrace = gpuiScenario(gpuiDirectory);
-    assert.deepEqual(reactTrace, expected);
-    assert.deepEqual(gpuiTrace, expected);
-    assert.deepEqual(reactTrace, gpuiTrace);
+    checkTrace('React', reactTrace, expected);
+    checkTrace('GPUI', gpuiTrace, expected);
+    t.diagnostic(
+      `${expected.length} checkpoints, ${expected.at(-1).requests.length} requests per host`
+    );
   });
 
   await t.test(
-    'losing the post-await selection guard is visible in both generated artifacts',
+    'inverting both post-await selection guards first diverges on stale-late-completion',
     async () => {
       const reactMutantTrace = await reactScenario(browser, reactMutantBundle);
       const gpuiMutantTrace = gpuiScenario(gpuiDirectory, { panel: gpuiMutant });
-      assert.notDeepEqual(reactMutantTrace, expected);
-      assert.notDeepEqual(gpuiMutantTrace, expected);
-      assert.deepEqual(reactMutantTrace, gpuiMutantTrace);
-      const changed = [];
-      for (let index = 0; index < expected.length; index++) {
-        try {
-          assert.deepEqual(reactMutantTrace[index], expected[index]);
-        } catch {
-          changed.push(reactMutantTrace[index].step);
-        }
+      for (const [host, trace] of [
+        ['React', reactMutantTrace],
+        ['GPUI', gpuiMutantTrace],
+      ]) {
+        assert.equal(trace.length, expected.length);
+        const index = firstDifference(trace, expected);
+        assert.equal(trace[index]?.step, 'stale-late-completion', host);
+        assert.deepEqual(trace[index].panel, ready('beta', ALPHA), host);
       }
-      assert.ok(changed.includes('stale-late-completion'));
-      assert.equal(changed[0], 'stale-late-completion');
+      checkTrace('mutant host comparison', reactMutantTrace, gpuiMutantTrace);
       // Restore the generated artifact in the shared crate for any later consumer.
       writeGpuiSources(gpuiDirectory, { owner: gpuiOwner, panel: gpuiPanel });
     }

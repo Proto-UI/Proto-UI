@@ -256,21 +256,21 @@ criteria:
   - id: C-COMPILER-FOUNDATION-0001-EMISSION
     text:
       zh-CN: >-
-        生成目标 AST 并使用成熟目标语言 printer/formatter，不以整段字符串模板、字符串源码切片或自制平行打印器构造程序。 产物是可正常导入、类型检查、格式化和调试的宿主组件，保留源位置与语义名称。React 和 GPUI 首先形成完整路径，Vue 2、Vue 3 和 Web Components 按同一语义完成。 首期源码路径不依赖 LLVM；组件 HIR 不先丢失为低层机器操作再反推框架源码。
+        生成目标 AST 并使用成熟目标语言 printer/formatter，不以整段字符串模板、字符串源码切片或自制平行打印器构造程序。 产物是可正常导入、类型检查、格式化和调试的宿主组件，保留源位置与语义名称。React 和 GPUI 先验证共享路径，Vue 2、Vue 3、Web Components 和 Flutter 遵循同一语义。 首期源码路径不依赖 LLVM；组件 HIR 不先丢失为低层机器操作再反推框架源码。
 
 
       en: >-
-        Build target ASTs and use mature target-language printers/formatters rather than whole-program string templates, source-text slices or duplicate printer infrastructure. Outputs are ordinary importable, type-checkable, formatted and debuggable host components with source positions and semantic names. React and GPUI form the first complete paths; Vue 2, Vue 3 and Web Components implement the same semantics. The first source paths do not require LLVM or destroy component HIR into low-level machine operations before reconstructing framework source.
+        Build target ASTs and use mature target-language printers/formatters rather than whole-program string templates, source-text slices or duplicate printer infrastructure. Outputs are ordinary importable, type-checkable, formatted and debuggable host components with source positions and semantic names. Validate shared paths on React and GPUI first. Vue 2, Vue 3, Web Components and Flutter follow the same semantics. The first source paths do not require LLVM or destroy component HIR into low-level machine operations before reconstructing framework source.
 
 
   - id: C-COMPILER-FOUNDATION-0001-SUPPORT
     text:
       zh-CN: >-
-        调度、事务、异步、资源管理和宿主操作所需支持作为真实模块或 crate 存在，组件只使用可达闭包中的能力。 编译产物的支持代码不解释原型声明或编译 IR（Adapter 执行同一份源属于 SOURCE-COMPATIBILITY 规定的另一条路径），不复制完整框架，也不把运行时源码倾倒进每个组件。 静态可消解的管理在编译期消除；运行期留下的只是已到达能力的语义所必需、而宿主未提供的部分。
+        调度、事务、异步、资源管理和宿主操作所需支持作为真实模块或 crate 存在，组件只使用可达闭包中的能力。可达性分析包含由宿主调用的入口。裁剪与审计共用受检的依赖和生命周期事实。 编译产物的支持代码不解释原型声明或编译 IR（Adapter 执行同一份源属于 SOURCE-COMPATIBILITY 规定的另一条路径），不复制完整框架，也不把运行时源码倾倒进每个组件。 静态可消解的管理在编译期消除；运行期留下的只是已到达能力的语义所必需、而宿主未提供的部分。
 
 
       en: >-
-        Necessary scheduling, transaction, async, resource and host support resides in real modules or crates and is selected from the reached capability closure. Support for compiled output does not interpret prototype declarations or compiler IR (Adapter execution of the same source is the separate path governed by SOURCE-COMPATIBILITY), duplicate a framework or dump runtime source into each component. Statically resolvable management is eliminated at compile time. What remains at run time is what the semantics of the reached capabilities require and the host does not provide.
+        Necessary scheduling, transaction, async, resource and host support resides in real modules or crates and is selected from the reached capability closure. Include host-callable entry points in reachability. Use the same checked dependency and lifetime facts for pruning and audit. Support for compiled output does not interpret prototype declarations or compiler IR (Adapter execution of the same source is the separate path governed by SOURCE-COMPATIBILITY), duplicate a framework or dump runtime source into each component. Statically resolvable management is eliminated at compile time. What remains at run time is what the semantics of the reached capabilities require and the host does not provide.
 
 
   - id: C-COMPILER-FOUNDATION-0001-DIAGNOSTICS
@@ -286,11 +286,11 @@ criteria:
   - id: C-COMPILER-FOUNDATION-0001-CONFORMANCE
     text:
       zh-CN: >-
-        从本合同和适用的独立行为定义建立输入、状态、输出、效果顺序与释放轨迹，再实际执行生成消费者。 旧实现、旧生成物、旧测试与现有 Adapter 均不作为 golden；多个新后端一致也不能单独证明正确。 能力分批交付时公布实际分母、已实现与未实现范围；未执行和拒绝不算通过，也不凭空增加独立审批或仪式化验收门禁。
+        从本合同和适用的独立行为定义建立输入、状态、输出、效果顺序与释放轨迹，再实际执行生成消费者。 旧实现、旧生成物、旧测试与现有 Adapter 均不作为 golden；多个新后端一致也不能单独证明正确。跨宿主回放由同一份有序输入驱动，显式指定外部操作的完成顺序。各宿主独立对照预先定义的观测，报告首次分歧的宿主、步骤、期望与实测值。离散结果与顺序精确比较，连续量的单位和容差须预先声明。宿主特有的绘制和物理输入另行验证。 能力分批交付时公布实际分母、已实现与未实现范围；未执行和拒绝不算通过，也不凭空增加独立审批或仪式化验收门禁。
 
 
       en: >-
-        Derive input, state, output, effect-order and cleanup traces from this contract and applicable independent behavior definitions, then execute generated consumers. The old implementation, artifacts, tests and existing Adapters are not goldens; agreement between new backends alone is not correctness. Incremental delivery reports actual denominators and implemented/missing scope. Unrun and rejected cases are not passes, and no invented approval or ceremonial gate replaces substantive verification.
+        Derive input, state, output, effect-order and cleanup traces from this contract and applicable independent behavior definitions, then execute generated consumers. The old implementation, artifacts, tests and existing Adapters are not goldens; agreement between new backends alone is not correctness. A cross-host replay drives each host from one ordered input recording with explicit external completion order. Compare each host independently with predefined observations. Report the host, step, expected and actual values at the first divergence. Compare discrete results and order exactly. Declare units and tolerances for continuous quantities in advance. Verify host-specific painting and physical input separately. Incremental delivery reports actual denominators and implemented/missing scope. Unrun and rejected cases are not passes, and no invented approval or ceremonial gate replaces substantive verification.
 
 
   - id: C-COMPILER-FOUNDATION-0001-SOURCE-COMPATIBILITY
@@ -381,4 +381,7 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Reference the explicit Root Surface contract as the target-independent HIR, IR, and emission semantics for capability and layout ownership across all six targets.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Specify common replay inputs, independent observations and first divergence. Include host entry points in reachability and align the six target obligations.
 tags: [compiler, language, foundation, reactivity, transaction, async, context, native-source]
