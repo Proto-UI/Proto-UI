@@ -1,7 +1,7 @@
 import type { AnatomyPartView, OverlayHandle, RunHandle } from '@proto.ui/core';
 import type { SelectContentProps } from './types';
 import { SELECT_CONTEXT, SELECT_FAMILY } from './shared';
-import { resolveCurrentSelectAlignment, resolveInitialSelectAlignment } from './alignment-intent';
+import { resolveSelectAlignment } from './alignment-intent';
 
 type Run = RunHandle<SelectContentProps>;
 export type SelectPresentationPhase =
@@ -129,6 +129,9 @@ export function createSelectAlignmentController(options: {
     const ctx = readContext(run);
     if (!ctx) return;
     const mode = run.props.get().position ?? 'popper';
+    // 同批打开和赋值可先后发布。首个定位请求发出后再换值才算打开期间更新。
+    if (wasOpen && phase === 'full-pending' && ctx.value !== lastObservedFocusValue)
+      initial = false;
     // A semantic excursion retires the old focus exemption immediately, even
     // when its request stays pending or cannot be admitted. Returning to an old
     // value later is a genuine value replacement, not a sizing-only refresh.
@@ -299,30 +302,17 @@ export function createSelectAlignmentController(options: {
       initialFallback.structureVersion === structureVersion
         ? initialFallback
         : null;
-    const input = {
+    const intent = resolveSelectAlignment({
       mode,
-      phase: initial ? ('initial-settled' as const) : ('open-update' as const),
-      edge: {
-        side: 'bottom' as const,
-        align: 'center' as const,
-        sideOffset: 4,
-        alignOffset: 0,
-        avoidCollisions: true,
-        collisionBoundary: 'viewport' as const,
-        collisionPadding: 10,
-        strategy: 'fixed' as const,
-      },
+      phase: initial ? 'initial-settled' : 'open-update',
       committed: retainedFallback
-        ? { kind: 'value' as const, value: retainedFallback.candidateValue }
+        ? { kind: 'value', value: retainedFallback.candidateValue }
         : ctx.value
-          ? { kind: 'value' as const, value: ctx.value }
-          : { kind: 'unset' as const },
+          ? { kind: 'value', value: ctx.value }
+          : { kind: 'unset' },
       records,
       reference: { trigger: triggers[0] ?? null, value: values[0] ?? null },
-    };
-    const intent = initial
-      ? resolveInitialSelectAlignment(input)
-      : resolveCurrentSelectAlignment(input);
+    });
     if (intent.kind !== 'target-pair') {
       if (recoveringGeometry) return;
       const reason = intent.kind === 'unresolved' ? intent.reason : 'unexpected-edge';
@@ -340,13 +330,10 @@ export function createSelectAlignmentController(options: {
       prepareDetachedView(run);
       return;
     }
-    const firstEnabled = records.find((record) => !record.disabled);
     const fallback =
-      initial &&
-      (!ctx.value || !records.some((record) => record.value === ctx.value)) &&
-      firstEnabled
-        ? { rootValue: ctx.value, candidateValue: firstEnabled.value, structureVersion }
-        : null;
+      intent.fallbackValue === null
+        ? null
+        : { rootValue: ctx.value, candidateValue: intent.fallbackValue, structureVersion };
     const preserveFocus = !initial && lastAcceptedFocusShape === focusShape;
     notify(run, 'full-pending');
     if (!current()) return;
@@ -354,16 +341,7 @@ export function createSelectAlignmentController(options: {
       family: SELECT_FAMILY,
       surface: surfaces[0]!,
       scrollport: viewports[0]!,
-      blockReference: intent.reference.block,
-      inlineReference: intent.reference.inline,
-      blockTarget: intent.floating.block,
-      inlineTarget: intent.floating.inline,
-      // The selected row still owns placement; every same-list row owns the
-      // same Trigger-referenced size, including disabled siblings. The neutral
-      // host retains its overflow/conflict checks rather than clipping labels.
-      sizeMatch: { reference: intent.reference.block, targets: records.map(({ row }) => row) },
-      ...intent.contentEdges,
-      constraints: intent.constraints,
+      ...intent.targetAlignment,
       onAlignment(status) {
         if (!current()) return;
         if (status.status === 'pending-target') return;
@@ -388,7 +366,7 @@ export function createSelectAlignmentController(options: {
         applied = {
           id,
           run,
-          row: intent.floating.block,
+          row: intent.targetAlignment.blockTarget,
           fallback,
           focusShape,
           preserveFocus,

@@ -219,6 +219,56 @@ function full(
   return { ...f, surface, viewport };
 }
 describe('Select alignment presentation owner', () => {
+  it('受控选择与关闭均未提交时保留当前键盘焦点、滚动和选值', async () => {
+    vi.useFakeTimers();
+    facts();
+    const f = full({ controlled: true });
+    const dismissals: string[] = [];
+    f.root.addEventListener('openChange', (event: Event) => {
+      const { open, reason } = (event as CustomEvent).detail;
+      if (!open) dismissals.push(reason);
+    });
+    const proposals: string[] = [];
+    f.root.addEventListener('valueChange', (event: Event) =>
+      proposals.push((event as CustomEvent).detail.value)
+    );
+    await settle();
+    setElementProps(f.root, { open: true, value: 'beta' });
+    await settle();
+    expect(document.activeElement).toBe(f.items[1]);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    await flush();
+    expect(document.activeElement).toBe(f.items[2]);
+    f.viewport.scrollTop = 37;
+    f.items[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await settle();
+    expect(proposals).toEqual(['gamma']);
+    expect(dismissals).toEqual(['item.select']);
+    expect(f.root.getExposes().value.get()).toBe('beta');
+    expect(f.content.getExposes().transitionState.get()).toBe('entered');
+    expect(document.activeElement).toBe(f.items[2]);
+    expect(f.viewport.scrollTop).toBe(37);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle();
+    expect(dismissals).toEqual(['item.select', 'escape']);
+    expect(document.activeElement).toBe(f.items[2]);
+    expect(f.viewport.scrollTop).toBe(37);
+    setElementProps(f.root, { open: false, value: 'beta' });
+    await settle();
+    expect(f.content.getExposes().transitionState.get()).toBe('closed');
+    expect(document.activeElement).toBe(f.trigger);
+  });
+  it('同批打开并清空选值仍可在首次结算时对齐首个可用行', async () => {
+    vi.useFakeTimers();
+    facts();
+    const f = full({ controlled: true });
+    await settle();
+    setElementProps(f.root, { open: true, value: '' });
+    await settle();
+    expect(f.root.getExposes().value.get()).toBe('');
+    expect(f.content.getExposes().alignmentDiagnostic.get()).toBe('');
+    expect(document.activeElement).toBe(f.items[0]);
+  });
   it('aligns a complete real composition and focuses its selected option', async () => {
     vi.useFakeTimers();
     facts();
