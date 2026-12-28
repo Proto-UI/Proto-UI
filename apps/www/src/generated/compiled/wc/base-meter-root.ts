@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { checkConstrainedNumber, omittedInput, presentInput, prevProp, readCallback, readFallbackNumber, readFallbackText, readNumber, retainInputs } from "@proto.ui/compiler/support/values";
+import { checkConstrainedNumber, omittedInput, presentInput, prevProp, readCallback, readFallbackFinite, readFallbackText, readNumber, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_meterParts {
     readonly root: {};
     readonly label: {};
@@ -312,8 +312,8 @@ class BaseMeterRoot extends HTMLElement {
         const $part_fam_0 = new PartParticipant<Base_meterParts, "root">("root", true);
         const $readInputs = retainInputs(($prev?: unknown) => ({
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readNumber(this.#in_value, "BaseMeterRoot.value")),
-            min: readFallbackNumber(this.#has_min, this.#in_min, prevProp($prev, "min"), 0),
-            max: readFallbackNumber(this.#has_max, this.#in_max, prevProp($prev, "max"), 100),
+            min: readFallbackFinite(this.#has_min, this.#in_min, prevProp($prev, "min"), 0),
+            max: readFallbackFinite(this.#has_max, this.#in_max, prevProp($prev, "max"), 100),
             ariaLabel: readFallbackText(this.#has_ariaLabel, this.#in_ariaLabel, prevProp($prev, "ariaLabel"), ""),
             valueText: readFallbackText(this.#has_valueText, this.#in_valueText, prevProp($prev, "valueText"), ""),
             low: this.#in_low as unknown === undefined ? omittedInput : presentInput(readNumber(this.#in_low, "BaseMeterRoot.low")),
