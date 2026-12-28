@@ -661,3 +661,148 @@ test('focus observation keeps the original stack owner in both the mounting and 
     );
   }
 });
+
+test('焦点采样在当前文档按浮层仲裁，独立观察不参与栈', async (t) => {
+  const fileName = fileURLToPath(source);
+  const part = (
+    name,
+    overlay
+  ) => `export const ${name} = definePrototype({name:"${name.toLowerCase()}",setup(def){
+    const count = def.state.define<number>("count",{initialize:()=>0});
+    ${overlay}
+    def.view.boundary({onFocusOutside:def.action("left",run=>run.set(count,run.get(count)+1))});
+    return v=>v.el("section",{},[v.el("button",{},["inside"]),v.el("span",{},[text.fromNumber(v.get(count))])]);
+  }});`;
+  const probe = `import {definePrototype,text} from "@proto.ui/core/authoring";
+    ${part('Standalone', '')}
+    ${part(
+      'Layer',
+      `const p = def.props.define({open:{type:"boolean",default:true}});
+                     def.view.overlay({open:p.open,portal:false});`
+    )}
+    export default definePrototype({name:"example",setup(){return v=>v.el("div",{},[
+      v.child(Standalone,{key:"s",props:{}}),v.child(Layer,{key:"l",props:{}})
+    ]);}});`;
+  const program = createProtoProgram({
+    rootNames: [fileName],
+    project: fileURLToPath(new URL('tsconfig.json', source)),
+    sourceOverrides: { [fileName]: probe },
+  });
+  const result = produceComponentIR(program, { fileName, publicName: 'Observers' });
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries(emitters)) {
+    const authored = emit(result.component);
+    typecheckNativeModule([authored], target);
+    const { authored: steps } = await inputTraces(
+      browser,
+      target,
+      ['Standalone', 'Layer'],
+      { authored },
+      async ({ target }) => {
+        const { Standalone, Layer, createElement, createRoot, flushSync, createApp, Vue } =
+          window.consumer;
+        if (target === 'web-components') {
+          customElements.define('trace-standalone', Standalone);
+          customElements.define('trace-layer', Layer);
+        }
+        const settle = () =>
+          new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        async function mount(doc, Part) {
+          const host = doc.body.appendChild(doc.createElement('main'));
+          let dispose;
+          if (target === 'react') {
+            const app = createRoot(host);
+            flushSync(() => app.render(createElement(Part)));
+            dispose = () => flushSync(() => app.unmount());
+          } else if (target === 'vue3') {
+            const app = createApp(Part);
+            app.mount(host);
+            dispose = () => app.unmount();
+          } else if (target === 'vue2') {
+            const app = new Vue({ render: (h) => h(Part) }).$mount(
+              host.appendChild(doc.createElement('div'))
+            );
+            dispose = () => app.$destroy();
+          } else {
+            host.append(new Part());
+            dispose = () => host.remove();
+          }
+          await settle();
+          const node = host.querySelector('section');
+          return {
+            node,
+            read: () => Number(node.querySelector('span').textContent),
+            remove: async () => {
+              dispose();
+              host.remove();
+              await settle();
+            },
+          };
+        }
+        async function outside(doc) {
+          const button = doc.body.appendChild(doc.createElement('button'));
+          button.focus();
+          await settle();
+          if (doc.activeElement !== button) throw new Error('focus did not move');
+        }
+        async function run(doc) {
+          const single = await mount(doc, Standalone);
+          const linked = doc.body.appendChild(doc.createElement('button'));
+          linked[Symbol.for('@proto.ui/adapter-base/__proto_parent_instance')] = single.node;
+          const shadowHost = single.node.appendChild(doc.createElement('div'));
+          const deep = shadowHost
+            .attachShadow({ mode: 'open' })
+            .appendChild(doc.createElement('button'));
+          deep.focus();
+          if (doc.activeElement !== shadowHost || shadowHost.shadowRoot.activeElement !== deep)
+            throw new Error('shadow focus did not move');
+          linked.focus();
+          if (doc.activeElement !== linked) throw new Error('linked focus did not move');
+          await settle();
+          const proof = [single.read()];
+          await outside(doc);
+          proof.push(single.read());
+          const lower = await mount(doc, Layer);
+          const upper = await mount(doc, Layer);
+          await outside(doc);
+          const stack = [[lower.read(), upper.read(), single.read()]];
+          const press = (type) =>
+            doc.activeElement.dispatchEvent(
+              new doc.defaultView.PointerEvent(type, { bubbles: true })
+            );
+          press('pointerdown');
+          await upper.remove();
+          await outside(doc);
+          stack.push([lower.read(), single.read()]);
+          press('pointerup');
+          await outside(doc);
+          stack.push([lower.read(), single.read()]);
+          const replacement = await mount(doc, Layer);
+          await outside(doc);
+          stack.push([lower.read(), replacement.read(), single.read()]);
+          await lower.remove();
+          await outside(doc);
+          stack.push([replacement.read(), single.read()]);
+          await replacement.remove();
+          await outside(doc);
+          stack.push([single.read()]);
+          await single.remove();
+          await outside(doc);
+          return { proof, stack };
+        }
+        const local = await run(document);
+        const frame = document.body.appendChild(document.createElement('iframe'));
+        const foreign = await run(frame.contentDocument);
+        frame.remove();
+        return { local, foreign };
+      }
+    );
+    for (const where of ['local', 'foreign'])
+      await t.test(`${target} ${where}`, () => {
+        assert.deepEqual(steps[where].proof, [0, 1]);
+        assert.deepEqual(steps[where].stack, [[0, 1, 2], [0, 3], [1, 4], [1, 1, 5], [2, 6], [7]]);
+      });
+  }
+});
