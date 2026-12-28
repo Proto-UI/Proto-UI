@@ -103,6 +103,55 @@ function opLabel(op) {
   return op.type;
 }
 
+test('reattachment before retirement confirms a pending view exactly once', async () => {
+  const log = [];
+  const binding = withMountConfirmation(bindReattachableViewEpoch)(
+    undefined,
+    () => log.push('ended'),
+    [() => log.push('mounted')]
+  );
+  const node = { isConnected: true };
+  binding.view(node);
+  queueMicrotask(() => binding.view(node));
+  binding.view(null);
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(log, ['mounted']);
+  binding.view(node);
+  binding.view(null);
+  queueMicrotask(() => binding.view(node));
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(log, ['mounted', 'ended', 'mounted']);
+  binding(null);
+  assert.deepEqual(log, ['mounted', 'ended', 'mounted', 'ended']);
+});
+
+test('pending reattachment only resumes unfinished confirmation actions', async () => {
+  const log = [],
+    node = { isConnected: true };
+  const binding = withMountConfirmation(bindReattachableViewEpoch)(
+    undefined,
+    () => log.push('ended'),
+    [
+      () => {
+        log.push('first');
+        queueMicrotask(() => binding.view(node));
+        binding.view(null);
+      },
+      () => log.push('second'),
+    ]
+  );
+  binding.view(node);
+  await Promise.resolve();
+  assert.deepEqual(log, ['first']);
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(log, ['first', 'second']);
+  binding(null);
+  assert.deepEqual(log, ['first', 'second', 'ended']);
+});
+
 test('a stale confirmation cannot commit a replacement on the same node', async () => {
   for (const make of [bindViewEpoch, bindReattachableViewEpoch].map(withMountConfirmation)) {
     let calls = 0;

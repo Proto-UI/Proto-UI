@@ -28,6 +28,7 @@ const bodyDeclarations = [
   'behaviors',
   'tasks',
   'created',
+  'mounted',
   'unmounted',
   'observers',
   'connections',

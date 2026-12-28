@@ -138,29 +138,24 @@ export function withMountConfirmation<Root extends Element | null, T extends obj
     waitForCreation = false
   ) => {
     let ready = !waitForCreation;
-    let current: { view: Root; signal: AbortSignal; confirmed: boolean } | undefined;
+    let current: { view: Root; signal: AbortSignal; next: number } | undefined;
     const confirm = () => {
       const ticket = current;
-      if (!ready || !ticket || ticket.confirmed) return;
+      if (!ready || !ticket || ticket.next === mounted.length) return;
       queueMicrotask(() => {
-        if (ticket.confirmed) return;
-        ticket.confirmed = true;
-        for (const action of mounted) {
+        while (ticket.next < mounted.length) {
           if (current !== ticket || ticket.signal.aborted || ticket.view?.isConnected === false)
             return;
-          action();
+          mounted[ticket.next++]!();
         }
       });
     };
     const bind = make(
       (view, signal) => {
         attach?.(view, signal);
-        if (current) {
-          current.signal = signal;
-        } else {
-          current = { view, signal, confirmed: false };
-          confirm();
-        }
+        if (current) current.signal = signal;
+        else current = { view, signal, next: 0 };
+        confirm();
       },
       () => {
         current = undefined;
