@@ -155,12 +155,6 @@ export const missingCatalogOnly = [
 ];
 
 // 官方覆盖测试逐目标验证 backend-missing 诊断，站点核对这些目标确实没有发布宿主。
-export function missingBackend(host: string) {
-  if (host === 'wc') return [];
-  return [
-    ...parts(host === 'react' ? families : ['brutalist', 'liquid-glass', 'shadcn'], [
-      'popover-root',
-    ]),
-    'base-selectable-row',
-  ];
+export function missingBackend(_host: string): string[] {
+  return [];
 }
