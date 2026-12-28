@@ -1,5 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindContentSlot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -137,7 +139,9 @@ class Fade extends HTMLElement {
             });
         });
         let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("section");
+        _root.setAttribute("data-pui-root-layout", "block");
         let $park: globalThis.DocumentFragment | undefined;
         const node = this.ownerDocument.createElement("span");
         const slotStart = node.appendChild(this.ownerDocument.createTextNode(""));
@@ -159,6 +163,7 @@ class Fade extends HTMLElement {
             const $renderInputs = $owner.read();
             const $revision: number = $renderInputs.noise;
             $geometry.publish($renderInputs.noise);
+            _root.setAttribute("part", "surface");
             if ($presence.keepsContent($renderInputs.shown)) {
                 if ($park) {
                     _root.append($park);
@@ -196,6 +201,8 @@ class Fade extends HTMLElement {
         };
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -213,6 +220,8 @@ class Fade extends HTMLElement {
         view.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;

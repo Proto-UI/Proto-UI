@@ -106,7 +106,10 @@ class SynchronousCreatedState extends State<SynchronousCreated> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_phase);
+    return KeyedSubtree(
+      key: ValueKey('SynchronousCreated-root'),
+      child: Text(_phase),
+    );
   }
 }
 

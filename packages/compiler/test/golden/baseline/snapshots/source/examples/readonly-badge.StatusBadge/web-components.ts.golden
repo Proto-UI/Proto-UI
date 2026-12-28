@@ -1,31 +1,23 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
-function badgeStyle(tone_2: string): readonly string[] {
-    if (tone_2 === "online") {
-        return Object.freeze(["shenko-status-chip", "shenko-status-online"]);
-    }
-    if (tone_2 === "connecting") {
-        return Object.freeze(["shenko-status-chip", "shenko-status-connecting"]);
-    }
-    if (tone_2 === "reconnecting") {
-        return Object.freeze(["shenko-status-chip", "shenko-status-reconnecting"]);
-    }
-    if (tone_2 === "local") {
-        return Object.freeze(["shenko-status-chip", "shenko-status-local"]);
-    }
-    return Object.freeze(["shenko-status-chip"]);
-}
 export interface StatusBadgeProjection {
     readonly label: string;
     readonly tone: string;
 }
 export interface StatusBadgeHandle extends StatusBadgeProjection {
 }
+const $tw = new Map<string, number[]>([["online", [0, 1]], ["connecting", [0, 2]], ["reconnecting", [0, 3]], ["local", [0, 4]]]);
+const $tokens = ["shenko-status-chip", "shenko-status-online", "shenko-status-connecting", "shenko-status-reconnecting", "shenko-status-local"];
+const $groups = [0, 1, 2, 3, 4];
 type StatusBadgeView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: StatusBadgeHandle;
 };
@@ -86,10 +78,17 @@ class StatusBadge extends HTMLElement {
             tone: this.#in_tone as unknown === undefined ? "offline" : readText(this.#in_tone, "StatusBadge.tone")
         }));
         $owner.read();
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("span");
+        _root.setAttribute("data-pui-root-layout", "inline");
         const node = this.ownerDocument.createElement("i");
         _root.append(node);
         const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -104,12 +103,21 @@ class StatusBadge extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.className = badgeStyle($renderInputs.tone).join(" ");
+            const $t: number[] = [];
+            $t.push(0);
+            const $m = $tw.get($renderInputs.tone);
+            if ($m)
+                $t.push(...$m);
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
+            _root.className = [...$merged.values()].join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "StatusBadge.styleProjection")?.(Object.freeze({
                 label: $renderInputs.label,
                 tone: $renderInputs.tone
             })));
+            _root.setAttribute("part", "surface");
             node.className = "shenko-status-dot";
             text.data = $renderInputs.label;
         };
@@ -117,6 +125,13 @@ class StatusBadge extends HTMLElement {
             root: _root,
             owner: $owner,
             render: $render,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
             },
@@ -139,6 +154,8 @@ class StatusBadge extends HTMLElement {
         return (this.#view ?? this.#open()).handle.tone;
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
         let view = this.#view;
@@ -146,9 +163,12 @@ class StatusBadge extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -157,6 +177,7 @@ class StatusBadge extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
+            view.unslot();
             this.#root = undefined;
             _root.remove();
             view.retire();

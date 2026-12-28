@@ -364,7 +364,10 @@ class ConditionalTaskFlowState extends State<ConditionalTaskFlow> {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return SizedBox(
+      key: ValueKey('ConditionalTaskFlow-root'),
+      child: const SizedBox.shrink(),
+    );
   }
 }
 

@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import Vue, { type CreateElement, type VNode } from "vue";
@@ -98,7 +99,16 @@ const Exact = Vue.extend({
                 render: (h: CreateElement): VNode => {
                     $revision = revision.value.value;
                     $geometry.publish(revision.value.value);
-                    return h("section", {}, [revision.value.value === 1 ? "one" : "other"]);
+                    return h("section", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "block"
+                        }
+                    }, [...revision.value.value === 1 ? ["one"] : ["other"]]);
                 },
                 handle: Object.freeze({
                     advance: advance

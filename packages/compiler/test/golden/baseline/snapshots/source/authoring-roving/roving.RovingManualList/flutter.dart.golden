@@ -148,7 +148,10 @@ class RovingManualListState extends State<RovingManualList> {
     return ProtoFocus(
       focusNode: _roving,
       includeSemantics: false,
-      child: widget.child ?? const SizedBox.shrink(),
+      child: SizedBox(
+        key: ValueKey('RovingManualList-root'),
+        child: widget.child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

@@ -5,7 +5,7 @@
   "source": {
     "file": "entry.ts",
     "start": 241,
-    "end": 460
+    "end": 513
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "bool",
         "source": {
           "file": "entry.ts",
-          "start": 318,
-          "end": 379
+          "start": 394,
+          "end": 455
         }
       },
       "init": "init_flag:2"
@@ -36,8 +36,8 @@
         "type": "bool",
         "source": {
           "file": "entry.ts",
-          "start": 366,
-          "end": 376
+          "start": 442,
+          "end": 452
         }
       },
       "phase": "init",
@@ -54,8 +54,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 372,
-            "end": 376
+            "start": 448,
+            "end": 452
           }
         }
       ],
@@ -156,8 +156,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 425,
-          "end": 446
+          "start": 480,
+          "end": 501
         }
       },
       "phase": "pure",
@@ -177,8 +177,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 425,
-            "end": 446
+            "start": 480,
+            "end": 501
           }
         }
       ],
@@ -191,24 +191,36 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 259,
+      "end": 333
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:3",
         "source": {
           "file": "entry.ts",
-          "start": 425,
-          "end": 446
+          "start": 480,
+          "end": 501
         }
       }
     ],
     "source": {
       "file": "entry.ts",
-      "start": 404,
-      "end": 448
+      "start": 480,
+      "end": 501
     }
   },
   "types": [],

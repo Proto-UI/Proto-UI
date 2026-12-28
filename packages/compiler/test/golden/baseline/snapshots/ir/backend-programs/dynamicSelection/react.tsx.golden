@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, actionValue, deferAction, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
 import { useInputState } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { omittedInput, presentInput, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
 export interface DynamicSelectionProps {
@@ -73,11 +74,13 @@ const DynamicSelection = forwardRef<DynamicSelectionHandle, DynamicSelectionProp
         },
         choose: choose,
         discard: discard
-    }), [$owner], createElement("span", {
+    }), [$owner], createElement("div", {
         className: props.className,
         style: readCallback(props.styleProjection, "DynamicSelection.styleProjection")?.(Object.freeze({
             current: accepted
-        }))
-    }, accepted));
+        })),
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("span", null, accepted)));
 });
 export { DynamicSelection };

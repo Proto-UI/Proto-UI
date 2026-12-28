@@ -4,6 +4,7 @@ import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
 import { createNativeContext, createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { ownMember, readBool, readCallback, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -153,8 +154,9 @@ function Panel(props: PanelProps) {
             display: "contents"
         }
     }), $portalOwner ? createPortal(createElement("section", {
-        ref: $bindView,
-        className: ["layer", props.className].filter(Boolean).join(" ")
+        ref: rootSurfaceLayoutRef($bindView),
+        className: ["layer", props.className].filter(Boolean).join(" "),
+        "data-pui-root-layout": "block"
     }, ...(context_openValue || $presence.keepsContent(context_openValue) ? [createElement(Label, { key: "caption" }), props.children] : [])), $overlay.target($portalOwner)) : null);
 }
 export { Panel };
@@ -162,7 +164,9 @@ function Label(props_2: LabelProps) {
     const context_caption = useRequiredContext(Caption, "Label.caption");
     const context_captionValue = useContextSnapshot(context_caption);
     return createElement("i", {
-        className: props_2.className
+        className: props_2.className,
+        "data-pui-root-layout": "inline",
+        ref: rootSurfaceLayoutRef()
     }, context_captionValue);
 }
 export { Label };

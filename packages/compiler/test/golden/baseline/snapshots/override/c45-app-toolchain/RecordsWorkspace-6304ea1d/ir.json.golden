@@ -4,8 +4,8 @@
   "name": "RecordsWorkspace",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-    "start": 11018,
-    "end": 14858
+    "start": 11470,
+    "end": 15543
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 11127,
-        "end": 11180
+        "start": 11856,
+        "end": 11909
       },
       "default": {
         "kind": "text",
@@ -28,8 +28,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 11188,
-        "end": 11239
+        "start": 11917,
+        "end": 11968
       },
       "default": {
         "kind": "text",
@@ -44,8 +44,8 @@
       "fn": "prov_c45-workspace-context:26",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 12634,
-        "end": 12835
+        "start": 13363,
+        "end": 13564
       }
     }
   ],
@@ -58,8 +58,8 @@
         "type": "data:4",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 11266,
-          "end": 11538
+          "start": 11995,
+          "end": 12267
         }
       },
       "init": "init_rows:2"
@@ -72,8 +72,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 11563,
-          "end": 11671
+          "start": 12292,
+          "end": 12400
         }
       },
       "init": "init_selectedId:4"
@@ -86,8 +86,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 11692,
-          "end": 11767
+          "start": 12421,
+          "end": 12496
         }
       },
       "init": "init_screen:6"
@@ -100,8 +100,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 11791,
-          "end": 11893
+          "start": 12520,
+          "end": 12622
         }
       },
       "init": "init_activeTab:8"
@@ -117,8 +117,8 @@
         "type": "data:4",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 11321,
-          "end": 11530
+          "start": 12050,
+          "end": 12259
         }
       },
       "phase": "init",
@@ -233,8 +233,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 11327,
-            "end": 11530
+            "start": 12056,
+            "end": 12259
           }
         }
       ],
@@ -247,8 +247,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 11622,
-          "end": 11663
+          "start": 12351,
+          "end": 12392
         }
       },
       "phase": "init",
@@ -262,8 +262,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 11632,
-            "end": 11663
+            "start": 12361,
+            "end": 12392
           }
         }
       ],
@@ -278,8 +278,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 11747,
-          "end": 11759
+          "start": 12476,
+          "end": 12488
         }
       },
       "phase": "init",
@@ -296,8 +296,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 11753,
-            "end": 11759
+            "start": 12482,
+            "end": 12488
           }
         }
       ],
@@ -310,8 +310,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 11849,
-          "end": 11885
+          "start": 12578,
+          "end": 12614
         }
       },
       "phase": "init",
@@ -325,8 +325,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 11859,
-            "end": 11885
+            "start": 12588,
+            "end": 12614
           }
         }
       ],
@@ -574,8 +574,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 11948,
-          "end": 11983
+          "start": 12677,
+          "end": 12712
         }
       },
       "phase": "pure",
@@ -595,8 +595,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 11958,
-            "end": 11983
+            "start": 12687,
+            "end": 12712
           }
         }
       ],
@@ -1061,8 +1061,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 12034,
-          "end": 12072
+          "start": 12763,
+          "end": 12801
         }
       },
       "phase": "pure",
@@ -1082,8 +1082,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 12044,
-            "end": 12072
+            "start": 12773,
+            "end": 12801
           }
         }
       ],
@@ -1098,8 +1098,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 12139,
-          "end": 12212
+          "start": 12868,
+          "end": 12941
         }
       },
       "phase": "pure",
@@ -1139,8 +1139,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 12155,
-            "end": 12212
+            "start": 12884,
+            "end": 12941
           }
         }
       ],
@@ -1156,8 +1156,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 12274,
-          "end": 12368
+          "start": 13003,
+          "end": 13097
         }
       },
       "phase": "pure",
@@ -1208,8 +1208,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 12290,
-            "end": 12368
+            "start": 13019,
+            "end": 13097
           }
         }
       ],
@@ -1225,8 +1225,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 12457,
-          "end": 12621
+          "start": 13186,
+          "end": 13350
         }
       },
       "phase": "pure",
@@ -1297,8 +1297,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 12475,
-            "end": 12621
+            "start": 13204,
+            "end": 13350
           }
         }
       ],
@@ -1316,8 +1316,8 @@
         "type": "data:5",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 12669,
-          "end": 12834
+          "start": 13398,
+          "end": 13563
         }
       },
       "phase": "pure",
@@ -1361,8 +1361,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 12679,
-            "end": 12834
+            "start": 13408,
+            "end": 13563
           }
         }
       ],
@@ -1727,8 +1727,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 12884,
-          "end": 12992
+          "start": 13613,
+          "end": 13721
         }
       },
       "phase": "action",
@@ -1739,8 +1739,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 12890,
-            "end": 12900
+            "start": 13619,
+            "end": 13629
           }
         }
       ],
@@ -1771,16 +1771,16 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 12954,
-                "end": 12978
+                "start": 13683,
+                "end": 13707
               }
             }
           ],
           "else": [],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 12913,
-            "end": 12986
+            "start": 13642,
+            "end": 13715
           }
         }
       ],
@@ -2198,8 +2198,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 13035,
-          "end": 13236
+          "start": 13764,
+          "end": 13965
         }
       },
       "phase": "action",
@@ -2210,8 +2210,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 13041,
-            "end": 13051
+            "start": 13770,
+            "end": 13780
           }
         },
         {
@@ -2220,8 +2220,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 13053,
-            "end": 13066
+            "start": 13782,
+            "end": 13795
           }
         }
       ],
@@ -2234,8 +2234,8 @@
             "type": "data:4",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 13085,
-              "end": 13131
+              "start": 13814,
+              "end": 13860
             }
           },
           "value": {
@@ -2258,8 +2258,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 13079,
-            "end": 13132
+            "start": 13808,
+            "end": 13861
           }
         },
         {
@@ -2271,8 +2271,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 13139,
-            "end": 13159
+            "start": 13868,
+            "end": 13888
           }
         },
         {
@@ -2301,16 +2301,16 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 13198,
-                "end": 13222
+                "start": 13927,
+                "end": 13951
               }
             }
           ],
           "else": [],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 13166,
-            "end": 13230
+            "start": 13895,
+            "end": 13959
           }
         }
       ],
@@ -2982,8 +2982,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 13285,
-          "end": 13526
+          "start": 14014,
+          "end": 14255
         }
       },
       "phase": "action",
@@ -2994,8 +2994,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 13291,
-            "end": 13301
+            "start": 14020,
+            "end": 14030
           }
         }
       ],
@@ -3008,8 +3008,8 @@
             "type": "data:4",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 13320,
-              "end": 13364
+              "start": 14049,
+              "end": 14093
             }
           },
           "value": {
@@ -3028,8 +3028,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 13314,
-            "end": 13365
+            "start": 14043,
+            "end": 14094
           }
         },
         {
@@ -3041,8 +3041,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 13372,
-            "end": 13392
+            "start": 14101,
+            "end": 14121
           }
         },
         {
@@ -3076,8 +3076,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 13441,
-                "end": 13479
+                "start": 14170,
+                "end": 14208
               }
             },
             {
@@ -3092,16 +3092,16 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 13488,
-                "end": 13512
+                "start": 14217,
+                "end": 14241
               }
             }
           ],
           "else": [],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 13399,
-            "end": 13520
+            "start": 14128,
+            "end": 14249
           }
         }
       ],
@@ -3117,8 +3117,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 13577,
-          "end": 13720
+          "start": 14306,
+          "end": 14449
         }
       },
       "phase": "action",
@@ -3129,8 +3129,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 13583,
-            "end": 13593
+            "start": 14312,
+            "end": 14322
           }
         }
       ],
@@ -3161,8 +3161,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 13647,
-                "end": 13671
+                "start": 14376,
+                "end": 14400
               }
             },
             {
@@ -3177,16 +3177,16 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 13680,
-                "end": 13706
+                "start": 14409,
+                "end": 14435
               }
             }
           ],
           "else": [],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 13606,
-            "end": 13714
+            "start": 14335,
+            "end": 14443
           }
         }
       ],
@@ -3201,8 +3201,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 13771,
-          "end": 13818
+          "start": 14500,
+          "end": 14547
         }
       },
       "phase": "action",
@@ -3220,8 +3220,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 13788,
-            "end": 13812
+            "start": 14517,
+            "end": 14541
           }
         }
       ],
@@ -3234,8 +3234,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 13867,
-          "end": 13927
+          "start": 14596,
+          "end": 14656
         }
       },
       "phase": "action",
@@ -3246,8 +3246,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 13873,
-            "end": 13884
+            "start": 14602,
+            "end": 14613
           }
         }
       ],
@@ -3261,8 +3261,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 13897,
-            "end": 13921
+            "start": 14626,
+            "end": 14650
           }
         }
       ],
@@ -3275,8 +3275,8 @@
         "type": "data:4",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 13960,
-          "end": 13964
+          "start": 14689,
+          "end": 14693
         }
       },
       "phase": "pure",
@@ -3293,8 +3293,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 13960,
-            "end": 13964
+            "start": 14689,
+            "end": 14693
           }
         }
       ]
@@ -3306,8 +3306,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 14002,
-          "end": 14012
+          "start": 14731,
+          "end": 14741
         }
       },
       "phase": "pure",
@@ -3324,8 +3324,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 14002,
-            "end": 14012
+            "start": 14731,
+            "end": 14741
           }
         }
       ]
@@ -3337,8 +3337,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 14046,
-          "end": 14052
+          "start": 14775,
+          "end": 14781
         }
       },
       "phase": "pure",
@@ -3355,8 +3355,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 14046,
-            "end": 14052
+            "start": 14775,
+            "end": 14781
           }
         }
       ]
@@ -3368,8 +3368,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 14089,
-          "end": 14098
+          "start": 14818,
+          "end": 14827
         }
       },
       "phase": "pure",
@@ -3386,8 +3386,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 14089,
-            "end": 14098
+            "start": 14818,
+            "end": 14827
           }
         }
       ]
@@ -3399,8 +3399,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 14590,
-          "end": 14620
+          "start": 15288,
+          "end": 15318
         }
       },
       "phase": "pure",
@@ -3414,8 +3414,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 14590,
-            "end": 14620
+            "start": 15288,
+            "end": 15318
           }
         }
       ],
@@ -3430,8 +3430,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 14667,
-          "end": 14673
+          "start": 15363,
+          "end": 15369
         }
       },
       "phase": "pure",
@@ -3448,8 +3448,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 14667,
-            "end": 14673
+            "start": 15363,
+            "end": 15369
           }
         }
       ],
@@ -3462,8 +3462,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 14743,
-          "end": 14766
+          "start": 15435,
+          "end": 15458
         }
       },
       "phase": "pure",
@@ -3477,8 +3477,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 14743,
-            "end": 14766
+            "start": 15435,
+            "end": 15458
           }
         }
       ],
@@ -3493,8 +3493,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 14797,
-          "end": 14825
+          "start": 15487,
+          "end": 15515
         }
       },
       "phase": "pure",
@@ -3508,8 +3508,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 14797,
-            "end": 14825
+            "start": 15487,
+            "end": 15515
           }
         }
       ],
@@ -3576,17 +3576,37 @@
       "fn": "act_selectTab:52"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+      "start": 11490,
+      "end": 11763
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "div",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:57",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 14590,
-          "end": 14620
+          "start": 15288,
+          "end": 15318
         }
       },
       {
@@ -3596,8 +3616,8 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 14630,
-          "end": 14687
+          "start": 15326,
+          "end": 15383
         }
       },
       {
@@ -3610,22 +3630,22 @@
             "fn": "cp_recordId:60",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 14787,
-              "end": 14825
+              "start": 15477,
+              "end": 15515
             }
           }
         ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 14697,
-          "end": 14839
+          "start": 15391,
+          "end": 15527
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-      "start": 14557,
-      "end": 14849
+      "start": 15280,
+      "end": 15534
     }
   },
   "types": [
@@ -3634,8 +3654,8 @@
       "fields": [],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 11266,
-        "end": 11538
+        "start": 11995,
+        "end": 12267
       }
     },
     {
@@ -3646,8 +3666,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 11266,
-            "end": 11538
+            "start": 11995,
+            "end": 12267
           }
         },
         {
@@ -3655,15 +3675,15 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 11266,
-            "end": 11538
+            "start": 11995,
+            "end": 12267
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 11266,
-        "end": 11538
+        "start": 11995,
+        "end": 12267
       }
     },
     {
@@ -3674,15 +3694,15 @@
           "type": "data:1",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 11266,
-            "end": 11538
+            "start": 11995,
+            "end": 12267
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 11266,
-        "end": 11538
+        "start": 11995,
+        "end": 12267
       }
     },
     {
@@ -3694,8 +3714,8 @@
           "payload": "data:0",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 11266,
-            "end": 11538
+            "start": 11995,
+            "end": 12267
           }
         },
         {
@@ -3703,15 +3723,15 @@
           "payload": "data:2",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 11266,
-            "end": 11538
+            "start": 11995,
+            "end": 12267
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 11266,
-        "end": 11538
+        "start": 11995,
+        "end": 12267
       }
     },
     {
@@ -3722,8 +3742,8 @@
           "type": "data:3",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 11266,
-            "end": 11538
+            "start": 11995,
+            "end": 12267
           }
         },
         {
@@ -3731,8 +3751,8 @@
           "type": "data:3",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 11266,
-            "end": 11538
+            "start": 11995,
+            "end": 12267
           }
         },
         {
@@ -3740,15 +3760,15 @@
           "type": "data:3",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 11266,
-            "end": 11538
+            "start": 11995,
+            "end": 12267
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 11266,
-        "end": 11538
+        "start": 11995,
+        "end": 12267
       }
     },
     {
@@ -3805,15 +3825,15 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 3835,
-            "end": 3928
+            "start": 4102,
+            "end": 4195
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 3835,
-        "end": 3928
+        "start": 4102,
+        "end": 4195
       }
     },
     {
@@ -3824,8 +3844,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 3835,
-            "end": 3928
+            "start": 4102,
+            "end": 4195
           }
         },
         {
@@ -3833,15 +3853,15 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 3835,
-            "end": 3928
+            "start": 4102,
+            "end": 4195
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 3835,
-        "end": 3928
+        "start": 4102,
+        "end": 4195
       }
     },
     {
@@ -3852,8 +3872,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 3835,
-            "end": 3928
+            "start": 4102,
+            "end": 4195
           }
         },
         {
@@ -3861,15 +3881,15 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 3835,
-            "end": 3928
+            "start": 4102,
+            "end": 4195
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 3835,
-        "end": 3928
+        "start": 4102,
+        "end": 4195
       }
     },
     {
@@ -3880,8 +3900,8 @@
           "type": "data:8",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 3835,
-            "end": 3928
+            "start": 4102,
+            "end": 4195
           }
         },
         {
@@ -3889,15 +3909,15 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 3835,
-            "end": 3928
+            "start": 4102,
+            "end": 4195
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 3835,
-        "end": 3928
+        "start": 4102,
+        "end": 4195
       }
     },
     {
@@ -3908,8 +3928,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 3835,
-            "end": 3928
+            "start": 4102,
+            "end": 4195
           }
         },
         {
@@ -3917,15 +3937,15 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 3835,
-            "end": 3928
+            "start": 4102,
+            "end": 4195
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 3835,
-        "end": 3928
+        "start": 4102,
+        "end": 4195
       }
     },
     {
@@ -3937,8 +3957,8 @@
           "payload": "data:0",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 3835,
-            "end": 3928
+            "start": 4102,
+            "end": 4195
           }
         },
         {
@@ -3946,8 +3966,8 @@
           "payload": "data:9",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 3835,
-            "end": 3928
+            "start": 4102,
+            "end": 4195
           }
         },
         {
@@ -3955,8 +3975,8 @@
           "payload": "data:0",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 3835,
-            "end": 3928
+            "start": 4102,
+            "end": 4195
           }
         },
         {
@@ -3964,8 +3984,8 @@
           "payload": "data:6",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 3835,
-            "end": 3928
+            "start": 4102,
+            "end": 4195
           }
         },
         {
@@ -3973,8 +3993,8 @@
           "payload": "data:7",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 3835,
-            "end": 3928
+            "start": 4102,
+            "end": 4195
           }
         },
         {
@@ -3982,15 +4002,15 @@
           "payload": "data:10",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 3835,
-            "end": 3928
+            "start": 4102,
+            "end": 4195
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 3835,
-        "end": 3928
+        "start": 4102,
+        "end": 4195
       }
     },
     {
@@ -4068,8 +4088,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 5505,
-            "end": 5607
+            "start": 6033,
+            "end": 6135
           }
         },
         {
@@ -4077,8 +4097,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 5505,
-            "end": 5607
+            "start": 6033,
+            "end": 6135
           }
         },
         {
@@ -4086,8 +4106,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 5505,
-            "end": 5607
+            "start": 6033,
+            "end": 6135
           }
         },
         {
@@ -4095,15 +4115,15 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 5505,
-            "end": 5607
+            "start": 6033,
+            "end": 6135
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 5505,
-        "end": 5607
+        "start": 6033,
+        "end": 6135
       }
     },
     {
@@ -4114,15 +4134,15 @@
           "type": "data:15",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 5505,
-            "end": 5607
+            "start": 6033,
+            "end": 6135
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 5505,
-        "end": 5607
+        "start": 6033,
+        "end": 6135
       }
     },
     {
@@ -4134,8 +4154,8 @@
           "payload": "data:0",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 5505,
-            "end": 5607
+            "start": 6033,
+            "end": 6135
           }
         },
         {
@@ -4143,15 +4163,15 @@
           "payload": "data:16",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 5505,
-            "end": 5607
+            "start": 6033,
+            "end": 6135
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 5505,
-        "end": 5607
+        "start": 6033,
+        "end": 6135
       }
     },
     {
@@ -4162,15 +4182,15 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 5909,
-            "end": 6006
+            "start": 6437,
+            "end": 6534
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 5909,
-        "end": 6006
+        "start": 6437,
+        "end": 6534
       }
     },
     {
@@ -4182,8 +4202,8 @@
           "payload": "data:0",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 5909,
-            "end": 6006
+            "start": 6437,
+            "end": 6534
           }
         },
         {
@@ -4191,8 +4211,8 @@
           "payload": "data:8",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 5909,
-            "end": 6006
+            "start": 6437,
+            "end": 6534
           }
         },
         {
@@ -4200,8 +4220,8 @@
           "payload": "data:0",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 5909,
-            "end": 6006
+            "start": 6437,
+            "end": 6534
           }
         },
         {
@@ -4209,8 +4229,8 @@
           "payload": "data:8",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 5909,
-            "end": 6006
+            "start": 6437,
+            "end": 6534
           }
         },
         {
@@ -4218,8 +4238,8 @@
           "payload": "data:18",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 5909,
-            "end": 6006
+            "start": 6437,
+            "end": 6534
           }
         },
         {
@@ -4227,15 +4247,15 @@
           "payload": "data:8",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 5909,
-            "end": 6006
+            "start": 6437,
+            "end": 6534
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 5909,
-        "end": 6006
+        "start": 6437,
+        "end": 6534
       }
     },
     {
@@ -4247,8 +4267,8 @@
           "payload": "data:8",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 6037,
-            "end": 6195
+            "start": 6565,
+            "end": 6723
           }
         },
         {
@@ -4256,15 +4276,15 @@
           "payload": "data:0",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 6037,
-            "end": 6195
+            "start": 6565,
+            "end": 6723
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 6037,
-        "end": 6195
+        "start": 6565,
+        "end": 6723
       }
     },
     {
@@ -4447,8 +4467,8 @@
       "name": "AsyncTabPanel",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 3695,
-        "end": 5157
+        "start": 3665,
+        "end": 5388
       },
       "props": [],
       "consumes": [
@@ -4460,8 +4480,8 @@
             "type": "data:5",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 3781,
-              "end": 3815
+              "start": 4048,
+              "end": 4082
             }
           }
         }
@@ -4476,8 +4496,8 @@
             "type": "data:11",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 3835,
-              "end": 3928
+              "start": 4102,
+              "end": 4195
             }
           },
           "init": "init_panel:3"
@@ -4493,8 +4513,8 @@
             "type": "data:11",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 3896,
-              "end": 3920
+              "start": 4163,
+              "end": 4187
             }
           },
           "phase": "init",
@@ -4514,8 +4534,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 3902,
-                "end": 3920
+                "start": 4169,
+                "end": 4187
               }
             }
           ],
@@ -4790,8 +4810,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 3968,
-              "end": 4003
+              "start": 4235,
+              "end": 4270
             }
           },
           "phase": "pure",
@@ -4811,8 +4831,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 3978,
-                "end": 4003
+                "start": 4245,
+                "end": 4270
               }
             }
           ],
@@ -4827,8 +4847,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 4063,
-              "end": 4658
+              "start": 4330,
+              "end": 4925
             }
           },
           "phase": "task",
@@ -4842,8 +4862,8 @@
                 "type": "text",
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                  "start": 4093,
-                  "end": 4134
+                  "start": 4360,
+                  "end": 4401
                 }
               },
               "value": {
@@ -4856,8 +4876,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 4087,
-                "end": 4135
+                "start": 4354,
+                "end": 4402
               }
             },
             {
@@ -4883,8 +4903,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 4142,
-                "end": 4190
+                "start": 4409,
+                "end": 4457
               }
             },
             {
@@ -4895,8 +4915,8 @@
                 "type": "data:14",
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                  "start": 4203,
-                  "end": 4209
+                  "start": 4470,
+                  "end": 4476
                 }
               },
               "extern": "loadTab",
@@ -4908,8 +4928,8 @@
               ],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 4212,
-                "end": 4248
+                "start": 4479,
+                "end": 4515
               }
             },
             {
@@ -4920,8 +4940,8 @@
                 "type": "text",
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                  "start": 4262,
-                  "end": 4301
+                  "start": 4529,
+                  "end": 4568
                 }
               },
               "value": {
@@ -4934,8 +4954,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 4256,
-                "end": 4302
+                "start": 4523,
+                "end": 4569
               }
             },
             {
@@ -4984,24 +5004,24 @@
                   },
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                    "start": 4346,
-                    "end": 4401
+                    "start": 4613,
+                    "end": 4668
                   }
                 },
                 {
                   "kind": "return",
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                    "start": 4410,
-                    "end": 4417
+                    "start": 4677,
+                    "end": 4684
                   }
                 }
               ],
               "else": [],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 4309,
-                "end": 4425
+                "start": 4576,
+                "end": 4692
               }
             },
             {
@@ -5050,16 +5070,16 @@
                       },
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                        "start": 4469,
-                        "end": 4547
+                        "start": 4736,
+                        "end": 4814
                       }
                     },
                     {
                       "kind": "return",
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                        "start": 4556,
-                        "end": 4563
+                        "start": 4823,
+                        "end": 4830
                       }
                     }
                   ]
@@ -5071,8 +5091,8 @@
               ],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 4432,
-                "end": 4571
+                "start": 4699,
+                "end": 4838
               }
             },
             {
@@ -5109,8 +5129,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 4578,
-                "end": 4652
+                "start": 4845,
+                "end": 4919
               }
             }
           ],
@@ -5125,8 +5145,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 4702,
-              "end": 4741
+              "start": 4969,
+              "end": 5008
             }
           },
           "phase": "action",
@@ -5139,8 +5159,8 @@
               "args": [],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 4719,
-                "end": 4735
+                "start": 4986,
+                "end": 5002
               }
             }
           ],
@@ -5153,8 +5173,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 4784,
-              "end": 4869
+              "start": 5051,
+              "end": 5136
             }
           },
           "phase": "action",
@@ -5167,8 +5187,8 @@
               "args": [],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 4801,
-                "end": 4818
+                "start": 5068,
+                "end": 5085
               }
             },
             {
@@ -5186,8 +5206,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 4825,
-                "end": 4863
+                "start": 5092,
+                "end": 5130
               }
             }
           ],
@@ -5200,8 +5220,8 @@
             "type": "data:11",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 4939,
-              "end": 4944
+              "start": 5206,
+              "end": 5211
             }
           },
           "phase": "pure",
@@ -5218,8 +5238,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 4939,
-                "end": 4944
+                "start": 5206,
+                "end": 5211
               }
             }
           ]
@@ -5231,8 +5251,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 5127,
-              "end": 5146
+              "start": 5360,
+              "end": 5379
             }
           },
           "phase": "pure",
@@ -5246,8 +5266,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 5127,
-                "end": 5146
+                "start": 5360,
+                "end": 5379
               }
             }
           ],
@@ -5262,8 +5282,8 @@
           "policy": "latest",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 4024,
-            "end": 4659
+            "start": 4291,
+            "end": 4926
           }
         }
       ],
@@ -5290,24 +5310,45 @@
           "fn": "act_cancel:11"
         }
       ],
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "section"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        },
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 3685,
+          "end": 3978
+        }
+      },
       "view": {
-        "kind": "element",
-        "tag": "section",
+        "kind": "fragment",
         "children": [
           {
             "kind": "text",
             "value": "text:13",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 5127,
-              "end": 5146
+              "start": 5360,
+              "end": 5379
             }
           }
         ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 5099,
-          "end": 5148
+          "start": 5360,
+          "end": 5379
         }
       }
     },
@@ -5316,8 +5357,8 @@
       "name": "RecordEditor",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-        "start": 5188,
-        "end": 11000
+        "start": 5419,
+        "end": 11452
       },
       "props": [
         {
@@ -5326,8 +5367,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 5293,
-            "end": 5334
+            "start": 5821,
+            "end": 5862
           },
           "default": {
             "kind": "text",
@@ -5344,8 +5385,8 @@
             "type": "data:5",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 5366,
-              "end": 5400
+              "start": 5894,
+              "end": 5928
             }
           }
         }
@@ -5360,8 +5401,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 5419,
-              "end": 5481
+              "start": 5947,
+              "end": 6009
             }
           },
           "init": "init_mode:3"
@@ -5374,8 +5415,8 @@
             "type": "data:17",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 5505,
-              "end": 5607
+              "start": 6033,
+              "end": 6135
             }
           },
           "init": "init_committed:5"
@@ -5388,8 +5429,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 5632,
-              "end": 5696
+              "start": 6160,
+              "end": 6224
             }
           },
           "init": "init_draftTitle:7"
@@ -5402,8 +5443,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 5724,
-              "end": 5790
+              "start": 6252,
+              "end": 6318
             }
           },
           "init": "init_draftPriority:9"
@@ -5416,8 +5457,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 5816,
-              "end": 5886
+              "start": 6344,
+              "end": 6414
             }
           },
           "init": "init_draftStatus:11"
@@ -5430,8 +5471,8 @@
             "type": "data:19",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 5909,
-              "end": 6006
+              "start": 6437,
+              "end": 6534
             }
           },
           "init": "init_feedback:13"
@@ -5447,8 +5488,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 5466,
-              "end": 5478
+              "start": 5994,
+              "end": 6006
             }
           },
           "phase": "init",
@@ -5465,8 +5506,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 5472,
-                "end": 5478
+                "start": 6000,
+                "end": 6006
               }
             }
           ],
@@ -5479,8 +5520,8 @@
             "type": "data:17",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 5575,
-              "end": 5599
+              "start": 6103,
+              "end": 6127
             }
           },
           "phase": "init",
@@ -5500,8 +5541,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 5581,
-                "end": 5599
+                "start": 6109,
+                "end": 6127
               }
             }
           ],
@@ -5514,8 +5555,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 5685,
-              "end": 5693
+              "start": 6213,
+              "end": 6221
             }
           },
           "phase": "init",
@@ -5532,8 +5573,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 5691,
-                "end": 5693
+                "start": 6219,
+                "end": 6221
               }
             }
           ],
@@ -5546,8 +5587,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 5780,
-              "end": 5787
+              "start": 6308,
+              "end": 6315
             }
           },
           "phase": "init",
@@ -5564,8 +5605,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 5786,
-                "end": 5787
+                "start": 6314,
+                "end": 6315
               }
             }
           ],
@@ -5578,8 +5619,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 5870,
-              "end": 5883
+              "start": 6398,
+              "end": 6411
             }
           },
           "phase": "init",
@@ -5596,8 +5637,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 5876,
-                "end": 5883
+                "start": 6404,
+                "end": 6411
               }
             }
           ],
@@ -5610,8 +5651,8 @@
             "type": "data:19",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 5974,
-              "end": 5998
+              "start": 6502,
+              "end": 6526
             }
           },
           "phase": "init",
@@ -5631,8 +5672,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 5980,
-                "end": 5998
+                "start": 6508,
+                "end": 6526
               }
             }
           ],
@@ -6101,8 +6142,8 @@
             "type": "data:20",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 6084,
-              "end": 6189
+              "start": 6612,
+              "end": 6717
             }
           },
           "phase": "pure",
@@ -6130,8 +6171,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 6100,
-                "end": 6189
+                "start": 6628,
+                "end": 6717
               }
             }
           ],
@@ -6148,8 +6189,8 @@
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 6261,
-              "end": 6400
+              "start": 6789,
+              "end": 6928
             }
           },
           "phase": "pure",
@@ -6219,8 +6260,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 6279,
-                "end": 6400
+                "start": 6807,
+                "end": 6928
               }
             }
           ],
@@ -6236,8 +6277,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 6491,
-              "end": 6531
+              "start": 7019,
+              "end": 7059
             }
           },
           "phase": "pure",
@@ -6255,8 +6296,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 6501,
-                "end": 6531
+                "start": 7029,
+                "end": 7059
               }
             }
           ],
@@ -6669,7 +6710,7 @@
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
               "start": 2595,
-              "end": 3664
+              "end": 3634
             }
           },
           "phase": "pure",
@@ -7068,7 +7109,7 @@
                               "source": {
                                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
                                 "start": 3454,
-                                "end": 3602
+                                "end": 3572
                               }
                             }
                           ]
@@ -7077,7 +7118,7 @@
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
                         "start": 3376,
-                        "end": 3610
+                        "end": 3580
                       }
                     },
                     {
@@ -7118,8 +7159,8 @@
                       },
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                        "start": 3617,
-                        "end": 3658
+                        "start": 3587,
+                        "end": 3628
                       }
                     }
                   ]
@@ -7270,7 +7311,7 @@
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
                 "start": 2896,
-                "end": 3662
+                "end": 3632
               }
             }
           ],
@@ -7283,8 +7324,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 6597,
-              "end": 6747
+              "start": 7125,
+              "end": 7235
             }
           },
           "phase": "pure",
@@ -7316,8 +7357,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 6613,
-                "end": 6747
+                "start": 7141,
+                "end": 7235
               }
             }
           ],
@@ -7335,8 +7376,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 6812,
-              "end": 7544
+              "start": 7300,
+              "end": 8032
             }
           },
           "phase": "task",
@@ -7350,8 +7391,8 @@
                 "type": "text",
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                  "start": 6842,
-                  "end": 6871
+                  "start": 7330,
+                  "end": 7359
                 }
               },
               "value": {
@@ -7360,8 +7401,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 6836,
-                "end": 6872
+                "start": 7324,
+                "end": 7360
               }
             },
             {
@@ -7376,8 +7417,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 6879,
-                "end": 6905
+                "start": 7367,
+                "end": 7393
               }
             },
             {
@@ -7395,8 +7436,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 6912,
-                "end": 6949
+                "start": 7400,
+                "end": 7437
               }
             },
             {
@@ -7407,8 +7448,8 @@
                 "type": "data:21",
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                  "start": 6962,
-                  "end": 6968
+                  "start": 7450,
+                  "end": 7456
                 }
               },
               "extern": "loadRecord",
@@ -7420,8 +7461,8 @@
               ],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 6971,
-                "end": 7003
+                "start": 7459,
+                "end": 7491
               }
             },
             {
@@ -7448,8 +7489,8 @@
                       },
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                        "start": 7048,
-                        "end": 7073
+                        "start": 7536,
+                        "end": 7561
                       }
                     },
                     {
@@ -7498,16 +7539,16 @@
                       },
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                        "start": 7082,
-                        "end": 7220
+                        "start": 7570,
+                        "end": 7708
                       }
                     },
                     {
                       "kind": "return",
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                        "start": 7229,
-                        "end": 7236
+                        "start": 7717,
+                        "end": 7724
                       }
                     }
                   ]
@@ -7519,8 +7560,8 @@
               ],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 7011,
-                "end": 7244
+                "start": 7499,
+                "end": 7732
               }
             },
             {
@@ -7550,8 +7591,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 7251,
-                "end": 7310
+                "start": 7739,
+                "end": 7798
               }
             },
             {
@@ -7571,8 +7612,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 7317,
-                "end": 7358
+                "start": 7805,
+                "end": 7846
               }
             },
             {
@@ -7592,8 +7633,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 7365,
-                "end": 7412
+                "start": 7853,
+                "end": 7900
               }
             },
             {
@@ -7613,8 +7654,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 7419,
-                "end": 7462
+                "start": 7907,
+                "end": 7950
               }
             },
             {
@@ -7629,8 +7670,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 7469,
-                "end": 7494
+                "start": 7957,
+                "end": 7982
               }
             },
             {
@@ -7648,8 +7689,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 7501,
-                "end": 7538
+                "start": 7989,
+                "end": 8026
               }
             }
           ],
@@ -7664,8 +7705,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 7697,
-              "end": 8656
+              "start": 8185,
+              "end": 9144
             }
           },
           "phase": "task",
@@ -7676,8 +7717,8 @@
               "type": "text",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 7710,
-                "end": 7718
+                "start": 8198,
+                "end": 8206
               }
             },
             {
@@ -7686,8 +7727,8 @@
               "type": "text",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 7720,
-                "end": 7725
+                "start": 8208,
+                "end": 8213
               }
             },
             {
@@ -7696,8 +7737,8 @@
               "type": "number",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 7727,
-                "end": 7735
+                "start": 8215,
+                "end": 8223
               }
             },
             {
@@ -7706,8 +7747,8 @@
               "type": "text",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 7737,
-                "end": 7743
+                "start": 8225,
+                "end": 8231
               }
             }
           ],
@@ -7724,8 +7765,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 7756,
-                "end": 7781
+                "start": 8244,
+                "end": 8269
               }
             },
             {
@@ -7743,8 +7784,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 7788,
-                "end": 7825
+                "start": 8276,
+                "end": 8313
               }
             },
             {
@@ -7755,8 +7796,8 @@
                 "type": "data:21",
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                  "start": 7838,
-                  "end": 7844
+                  "start": 8326,
+                  "end": 8332
                 }
               },
               "extern": "saveRecord",
@@ -7780,8 +7821,8 @@
               ],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 7847,
-                "end": 7910
+                "start": 8335,
+                "end": 8398
               }
             },
             {
@@ -7808,8 +7849,8 @@
                       },
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                        "start": 8047,
-                        "end": 8073
+                        "start": 8535,
+                        "end": 8561
                       }
                     },
                     {
@@ -7858,16 +7899,16 @@
                       },
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                        "start": 8082,
-                        "end": 8220
+                        "start": 8570,
+                        "end": 8708
                       }
                     },
                     {
                       "kind": "return",
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                        "start": 8229,
-                        "end": 8236
+                        "start": 8717,
+                        "end": 8724
                       }
                     }
                   ]
@@ -7879,8 +7920,8 @@
               ],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 7918,
-                "end": 8244
+                "start": 8406,
+                "end": 8732
               }
             },
             {
@@ -7891,8 +7932,8 @@
                 "type": "data:15",
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                  "start": 8257,
-                  "end": 8277
+                  "start": 8745,
+                  "end": 8765
                 }
               },
               "value": {
@@ -7905,8 +7946,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 8251,
-                "end": 8278
+                "start": 8739,
+                "end": 8766
               }
             },
             {
@@ -7932,8 +7973,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 8285,
-                "end": 8337
+                "start": 8773,
+                "end": 8825
               }
             },
             {
@@ -7949,8 +7990,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 8344,
-                "end": 8378
+                "start": 8832,
+                "end": 8866
               }
             },
             {
@@ -7966,8 +8007,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 8385,
-                "end": 8425
+                "start": 8873,
+                "end": 8913
               }
             },
             {
@@ -7983,8 +8024,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 8432,
-                "end": 8468
+                "start": 8920,
+                "end": 8956
               }
             },
             {
@@ -7999,8 +8040,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 8475,
-                "end": 8500
+                "start": 8963,
+                "end": 8988
               }
             },
             {
@@ -8060,8 +8101,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 8507,
-                "end": 8650
+                "start": 8995,
+                "end": 9138
               }
             }
           ],
@@ -8074,8 +8115,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 8700,
-              "end": 8883
+              "start": 9188,
+              "end": 9371
             }
           },
           "phase": "action",
@@ -8112,8 +8153,8 @@
                   },
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                    "start": 8763,
-                    "end": 8785
+                    "start": 9251,
+                    "end": 9273
                   }
                 },
                 {
@@ -8131,24 +8172,24 @@
                   },
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                    "start": 8794,
-                    "end": 8830
+                    "start": 9282,
+                    "end": 9318
                   }
                 },
                 {
                   "kind": "return",
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                    "start": 8839,
-                    "end": 8846
+                    "start": 9327,
+                    "end": 9334
                   }
                 }
               ],
               "else": [],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 8717,
-                "end": 8854
+                "start": 9205,
+                "end": 9342
               }
             },
             {
@@ -8158,8 +8199,8 @@
               "args": [],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 8861,
-                "end": 8877
+                "start": 9349,
+                "end": 9365
               }
             }
           ],
@@ -8174,8 +8215,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 8932,
-              "end": 9023
+              "start": 9420,
+              "end": 9511
             }
           },
           "phase": "action",
@@ -8193,8 +8234,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 8949,
-                "end": 8974
+                "start": 9437,
+                "end": 9462
               }
             },
             {
@@ -8212,8 +8253,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 8981,
-                "end": 9017
+                "start": 9469,
+                "end": 9505
               }
             }
           ],
@@ -8226,8 +8267,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 9089,
-              "end": 9351
+              "start": 9577,
+              "end": 9839
             }
           },
           "phase": "action",
@@ -8238,8 +8279,8 @@
               "type": "text",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 9095,
-                "end": 9108
+                "start": 9583,
+                "end": 9596
               }
             },
             {
@@ -8248,8 +8289,8 @@
               "type": "number",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 9110,
-                "end": 9126
+                "start": 9598,
+                "end": 9614
               }
             },
             {
@@ -8258,8 +8299,8 @@
               "type": "text",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 9128,
-                "end": 9142
+                "start": 9616,
+                "end": 9630
               }
             }
           ],
@@ -8273,8 +8314,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 9157,
-                "end": 9184
+                "start": 9645,
+                "end": 9672
               }
             },
             {
@@ -8286,8 +8327,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 9193,
-                "end": 9226
+                "start": 9681,
+                "end": 9714
               }
             },
             {
@@ -8299,8 +8340,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 9235,
-                "end": 9264
+                "start": 9723,
+                "end": 9752
               }
             },
             {
@@ -8315,8 +8356,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 9273,
-                "end": 9298
+                "start": 9761,
+                "end": 9786
               }
             },
             {
@@ -8334,8 +8375,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 9307,
-                "end": 9343
+                "start": 9795,
+                "end": 9831
               }
             }
           ],
@@ -8348,8 +8389,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 9407,
-              "end": 9927
+              "start": 9895,
+              "end": 10415
             }
           },
           "phase": "action",
@@ -8363,8 +8404,8 @@
                 "type": "text",
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                  "start": 9430,
-                  "end": 9457
+                  "start": 9918,
+                  "end": 9945
                 }
               },
               "value": {
@@ -8373,8 +8414,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 9424,
-                "end": 9458
+                "start": 9912,
+                "end": 9946
               }
             },
             {
@@ -8385,8 +8426,8 @@
                 "type": "number",
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                  "start": 9471,
-                  "end": 9504
+                  "start": 9959,
+                  "end": 9992
                 }
               },
               "value": {
@@ -8395,8 +8436,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 9465,
-                "end": 9505
+                "start": 9953,
+                "end": 9993
               }
             },
             {
@@ -8407,8 +8448,8 @@
                 "type": "text",
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                  "start": 9518,
-                  "end": 9547
+                  "start": 10006,
+                  "end": 10035
                 }
               },
               "value": {
@@ -8417,8 +8458,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 9512,
-                "end": 9548
+                "start": 10000,
+                "end": 10036
               }
             },
             {
@@ -8429,8 +8470,8 @@
                 "type": "data:20",
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                  "start": 9561,
-                  "end": 9613
+                  "start": 10049,
+                  "end": 10101
                 }
               },
               "value": {
@@ -8453,8 +8494,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 9555,
-                "end": 9614
+                "start": 10043,
+                "end": 10102
               }
             },
             {
@@ -8481,8 +8522,8 @@
                       },
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                        "start": 9661,
-                        "end": 9686
+                        "start": 10149,
+                        "end": 10174
                       }
                     },
                     {
@@ -8523,16 +8564,16 @@
                       },
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                        "start": 9695,
-                        "end": 9824
+                        "start": 10183,
+                        "end": 10312
                       }
                     },
                     {
                       "kind": "return",
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                        "start": 9833,
-                        "end": 9840
+                        "start": 10321,
+                        "end": 10328
                       }
                     }
                   ]
@@ -8544,8 +8585,8 @@
               ],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 9621,
-                "end": 9848
+                "start": 10109,
+                "end": 10336
               }
             },
             {
@@ -8572,8 +8613,8 @@
               ],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 9855,
-                "end": 9921
+                "start": 10343,
+                "end": 10409
               }
             }
           ],
@@ -8591,8 +8632,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 9984,
-              "end": 10130
+              "start": 10472,
+              "end": 10618
             }
           },
           "phase": "action",
@@ -8605,8 +8646,8 @@
               "args": [],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 10001,
-                "end": 10018
+                "start": 10489,
+                "end": 10506
               }
             },
             {
@@ -8616,8 +8657,8 @@
               "args": [],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 10025,
-                "end": 10042
+                "start": 10513,
+                "end": 10530
               }
             },
             {
@@ -8632,8 +8673,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 10049,
-                "end": 10076
+                "start": 10537,
+                "end": 10564
               }
             },
             {
@@ -8651,8 +8692,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 10083,
-                "end": 10124
+                "start": 10571,
+                "end": 10612
               }
             }
           ],
@@ -8665,8 +8706,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 10200,
-              "end": 10204
+              "start": 10688,
+              "end": 10692
             }
           },
           "phase": "pure",
@@ -8683,8 +8724,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 10200,
-                "end": 10204
+                "start": 10688,
+                "end": 10692
               }
             }
           ]
@@ -8696,8 +8737,8 @@
             "type": "data:17",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 10241,
-              "end": 10250
+              "start": 10729,
+              "end": 10738
             }
           },
           "phase": "pure",
@@ -8714,8 +8755,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 10241,
-                "end": 10250
+                "start": 10729,
+                "end": 10738
               }
             }
           ]
@@ -8727,8 +8768,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 10288,
-              "end": 10298
+              "start": 10776,
+              "end": 10786
             }
           },
           "phase": "pure",
@@ -8745,8 +8786,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 10288,
-                "end": 10298
+                "start": 10776,
+                "end": 10786
               }
             }
           ]
@@ -8758,8 +8799,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 10339,
-              "end": 10352
+              "start": 10827,
+              "end": 10840
             }
           },
           "phase": "pure",
@@ -8776,8 +8817,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 10339,
-                "end": 10352
+                "start": 10827,
+                "end": 10840
               }
             }
           ]
@@ -8789,8 +8830,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 10391,
-              "end": 10402
+              "start": 10879,
+              "end": 10890
             }
           },
           "phase": "pure",
@@ -8807,8 +8848,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 10391,
-                "end": 10402
+                "start": 10879,
+                "end": 10890
               }
             }
           ]
@@ -8820,8 +8861,8 @@
             "type": "data:19",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 10438,
-              "end": 10446
+              "start": 10926,
+              "end": 10934
             }
           },
           "phase": "pure",
@@ -8838,8 +8879,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 10438,
-                "end": 10446
+                "start": 10926,
+                "end": 10934
               }
             }
           ]
@@ -8851,8 +8892,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 10964,
-              "end": 10989
+              "start": 11418,
+              "end": 11443
             }
           },
           "phase": "pure",
@@ -8866,8 +8907,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                "start": 10964,
-                "end": 10989
+                "start": 11418,
+                "end": 11443
               }
             }
           ],
@@ -8882,8 +8923,8 @@
           "policy": "latest",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 6773,
-            "end": 7545
+            "start": 7261,
+            "end": 8033
           }
         },
         {
@@ -8891,8 +8932,8 @@
           "policy": "serial",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-            "start": 7565,
-            "end": 8657
+            "start": 8053,
+            "end": 9145
           }
         }
       ],
@@ -8963,24 +9004,45 @@
           "fn": "act_cancelPending:37"
         }
       ],
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "section"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        },
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 5439,
+          "end": 5732
+        }
+      },
       "view": {
-        "kind": "element",
-        "tag": "section",
+        "kind": "fragment",
         "children": [
           {
             "kind": "text",
             "value": "text:44",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-              "start": 10964,
-              "end": 10989
+              "start": 11418,
+              "end": 11443
             }
           }
         ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-          "start": 10936,
-          "end": 10991
+          "start": 11418,
+          "end": 11443
         }
       }
     }

@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data0 = {
@@ -71,7 +72,15 @@ const HTMLDivElement = Vue.extend({
                     return h("div", {
                         style: readCallback($vm.styleProjection, "HTMLDivElement.styleProjection")?.(Object.freeze({
                             phase: phase.value
-                        }))
+                        })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "contents"
+                        }
                     }, [phase.value]);
                 },
                 handle: Object.freeze({

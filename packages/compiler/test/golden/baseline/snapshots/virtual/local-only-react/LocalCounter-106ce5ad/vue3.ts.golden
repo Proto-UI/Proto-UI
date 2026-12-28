@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
 const LocalCounter = defineComponent({
     name: "LocalCounter",
@@ -23,8 +24,10 @@ const LocalCounter = defineComponent({
                 if (!$viewActive)
                     return;
                 increment();
-            }
-        }, [count.value === 2 ? "two" : count.value === 1 ? "one" : "zero"]);
+            },
+            "data-pui-root-layout": "inline-block",
+            ref: rootSurfaceLayoutRef()
+        }, [...count.value === 2 ? ["two"] : [...count.value === 1 ? ["one"] : ["zero"]]]);
     }
 });
 export { LocalCounter };

@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
     "start": 168,
-    "end": 1517
+    "end": 1576
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "data:2",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-          "start": 252,
-          "end": 364
+          "start": 330,
+          "end": 442
         }
       },
       "init": "init_outcome:2"
@@ -36,8 +36,8 @@
         "type": "data:2",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-          "start": 324,
-          "end": 356
+          "start": 402,
+          "end": 434
         }
       },
       "phase": "init",
@@ -68,8 +68,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-            "start": 330,
-            "end": 356
+            "start": 408,
+            "end": 434
           }
         }
       ],
@@ -82,8 +82,8 @@
         "type": "data:3",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-          "start": 414,
-          "end": 456
+          "start": 492,
+          "end": 534
         }
       },
       "phase": "pure",
@@ -106,8 +106,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-            "start": 424,
-            "end": 456
+            "start": 502,
+            "end": 534
           }
         }
       ],
@@ -122,8 +122,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-          "start": 497,
-          "end": 629
+          "start": 575,
+          "end": 707
         }
       },
       "phase": "pure",
@@ -137,8 +137,8 @@
             "type": "data:3",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-              "start": 521,
-              "end": 548
+              "start": 599,
+              "end": 626
             }
           },
           "value": {
@@ -147,8 +147,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-            "start": 515,
-            "end": 549
+            "start": 593,
+            "end": 627
           }
         },
         {
@@ -201,8 +201,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-            "start": 556,
-            "end": 623
+            "start": 634,
+            "end": 701
           }
         }
       ],
@@ -217,8 +217,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-          "start": 670,
-          "end": 785
+          "start": 748,
+          "end": 863
         }
       },
       "phase": "pure",
@@ -232,8 +232,8 @@
             "type": "data:2",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-              "start": 694,
-              "end": 721
+              "start": 772,
+              "end": 799
             }
           },
           "value": {
@@ -242,8 +242,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-            "start": 688,
-            "end": 722
+            "start": 766,
+            "end": 800
           }
         },
         {
@@ -288,8 +288,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-            "start": 729,
-            "end": 779
+            "start": 807,
+            "end": 857
           }
         }
       ],
@@ -304,8 +304,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-          "start": 840,
-          "end": 979
+          "start": 918,
+          "end": 1057
         }
       },
       "phase": "pure",
@@ -319,8 +319,8 @@
             "type": "data:2",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-              "start": 864,
-              "end": 891
+              "start": 942,
+              "end": 969
             }
           },
           "value": {
@@ -329,8 +329,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-            "start": 858,
-            "end": 892
+            "start": 936,
+            "end": 970
           }
         },
         {
@@ -341,8 +341,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-              "start": 905,
-              "end": 924
+              "start": 983,
+              "end": 1002
             }
           },
           "value": {
@@ -355,8 +355,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-            "start": 899,
-            "end": 925
+            "start": 977,
+            "end": 1003
           }
         },
         {
@@ -397,8 +397,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-            "start": 932,
-            "end": 973
+            "start": 1010,
+            "end": 1051
           }
         }
       ],
@@ -413,8 +413,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-          "start": 1024,
-          "end": 1135
+          "start": 1102,
+          "end": 1213
         }
       },
       "phase": "pure",
@@ -428,8 +428,8 @@
             "type": "data:2",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-              "start": 1048,
-              "end": 1075
+              "start": 1126,
+              "end": 1153
             }
           },
           "value": {
@@ -438,8 +438,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-            "start": 1042,
-            "end": 1076
+            "start": 1120,
+            "end": 1154
           }
         },
         {
@@ -466,8 +466,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-            "start": 1083,
-            "end": 1129
+            "start": 1161,
+            "end": 1207
           }
         }
       ],
@@ -482,8 +482,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-          "start": 1176,
-          "end": 1252
+          "start": 1254,
+          "end": 1330
         }
       },
       "phase": "action",
@@ -494,8 +494,8 @@
           "type": "data:2",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-            "start": 1182,
-            "end": 1210
+            "start": 1260,
+            "end": 1288
           }
         }
       ],
@@ -509,8 +509,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-            "start": 1223,
-            "end": 1246
+            "start": 1301,
+            "end": 1324
           }
         }
       ],
@@ -543,14 +543,25 @@
       "fn": "act_apply:13"
     }
   ],
-  "view": {
-    "kind": "element",
-    "tag": "span",
-    "children": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-      "start": 1485,
-      "end": 1508
+      "start": 188,
+      "end": 262
+    }
+  },
+  "view": {
+    "kind": "empty",
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
+      "start": 1563,
+      "end": 1567
     }
   },
   "types": [
@@ -562,15 +573,15 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-            "start": 252,
-            "end": 364
+            "start": 330,
+            "end": 442
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-        "start": 252,
-        "end": 364
+        "start": 330,
+        "end": 442
       }
     },
     {
@@ -581,15 +592,15 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-            "start": 252,
-            "end": 364
+            "start": 330,
+            "end": 442
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-        "start": 252,
-        "end": 364
+        "start": 330,
+        "end": 442
       }
     },
     {
@@ -601,8 +612,8 @@
           "payload": "data:1",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-            "start": 252,
-            "end": 364
+            "start": 330,
+            "end": 442
           }
         },
         {
@@ -610,15 +621,15 @@
           "payload": "data:0",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-            "start": 252,
-            "end": 364
+            "start": 330,
+            "end": 442
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-        "start": 252,
-        "end": 364
+        "start": 330,
+        "end": 442
       }
     },
     {
@@ -629,15 +640,15 @@
           "type": "data:2",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-            "start": 385,
-            "end": 457
+            "start": 463,
+            "end": 535
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/nested-tagged.proto.ts.txt",
-        "start": 385,
-        "end": 457
+        "start": 463,
+        "end": 535
       }
     }
   ],

@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 export interface StateNamesProjection {
@@ -70,12 +71,14 @@ const StateNames = defineComponent({
             "set-left": set_left,
             "set-right": set_right
         });
-        return () => h("span", {
+        return () => h("div", {
             style: readCallback(_props.styleProjection, "StateNames.styleProjection")?.(Object.freeze({
                 left: stateCell.value["st_value:1"],
                 right: stateCell.value["st_value:3"]
-            }))
-        }, [stateCell.value["st_value:1"] === 2 ? "left2" : "left1", ":", stateCell.value["st_value:3"] === 20 ? "right20" : "right10"]);
+            })),
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [...stateCell.value["st_value:1"] === 2 ? ["left2"] : ["left1"], ":", ...stateCell.value["st_value:3"] === 20 ? ["right20"] : ["right10"]]);
     }
 });
 export { StateNames };

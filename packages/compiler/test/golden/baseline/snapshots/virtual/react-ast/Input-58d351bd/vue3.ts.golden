@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
 const Input = defineComponent({
@@ -11,7 +12,10 @@ const Input = defineComponent({
     setup(props) {
         return () => {
             const label = props.label as unknown === undefined ? "input" : readText(props.label, "Input.label");
-            return h("span", null, [label]);
+            return h("div", {
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
+            }, [label]);
         };
     }
 });

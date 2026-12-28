@@ -502,8 +502,8 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: "ctxk:1",
                     file: "packages/compiler/test/fixtures/authoring-context/owner.proto.ts.txt",
-                    start: 434,
-                    end: 460,
+                    start: 741,
+                    end: 767,
                 });
             }
             Ok(Self::__pui_mount(props, scope, app))
@@ -560,8 +560,8 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: "ctxk:1",
                     file: "packages/compiler/test/fixtures/authoring-context/owner.proto.ts.txt",
-                    start: 434,
-                    end: 460,
+                    start: 741,
+                    end: 767,
                 });
             }
             if !self.retired {
@@ -658,7 +658,7 @@ mod __pui_generated {
             let text_1 = Str::from(self.field_0.as_str());
             let text_2 = Str::from(" / ");
             let text_3 = Str::from(Self::__pui_fn_3((*self.context_1.read()).as_str()));
-            let mut node = g::div().flex().flex_row();
+            let mut node = g::div();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }

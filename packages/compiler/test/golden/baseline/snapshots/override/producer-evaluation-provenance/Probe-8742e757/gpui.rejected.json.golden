@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/evaluation-provenance/main.ts:674-713: GPUI: no part in this module claims the role member. Compile the family as a shared module to find parts of other modules."
+  "message": "packages/compiler/test/fixtures/evaluation-provenance/main.ts:750-789: GPUI: no part in this module claims the role member. Compile the family as a shared module to find parts of other modules."
 }

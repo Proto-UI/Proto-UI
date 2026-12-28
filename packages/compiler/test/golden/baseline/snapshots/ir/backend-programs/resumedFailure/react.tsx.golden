@@ -3,6 +3,7 @@ import { type ActionDispatch, ActionFailure, dispatchAction, disposed, finishAct
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 const documentKeyId = Symbol();
@@ -113,13 +114,15 @@ const FailureReader = forwardRef<FailureReaderHandle, FailureReaderProps>((props
         begin: begin,
         cancelAndFail: cancelAndFail,
         startAndFail: startAndFail
-    }), [$owner], createElement("span", {
+    }), [$owner], createElement("div", {
         className: props.className,
         style: readCallback(props.styleProjection, "FailureReader.styleProjection")?.(Object.freeze({
             stage: stage,
             accepted: accepted,
             expected: context_expectedValue
-        }))
-    }, stage), true);
+        })),
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("span", null, stage)), true);
 });
 export { FailureReader };

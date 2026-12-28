@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type InjectionKey, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, provide, shallowRef } from "vue";
 const SPAN: InjectionKey<() => string> = Symbol("span");
@@ -39,7 +40,10 @@ const NoteOwner = defineComponent({
         $expose({
             move: move
         });
-        return () => h("div", null, [h(NoteReader, { key: "reader" })]);
+        return () => h("div", {
+            "data-pui-root-layout": "block",
+            ref: rootSurfaceLayoutRef()
+        }, [h(NoteReader, { key: "reader" })]);
     }
 });
 export { NoteOwner };
@@ -83,7 +87,9 @@ const NoteReader = defineComponent({
                 if (!$owner_2.active())
                     return;
                 observeNativeAction(note());
-            }
+            },
+            "data-pui-root-layout": "inline-block",
+            ref: rootSurfaceLayoutRef()
         }, [noted.value]);
     }
 });

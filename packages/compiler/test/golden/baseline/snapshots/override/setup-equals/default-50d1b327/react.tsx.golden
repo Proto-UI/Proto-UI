@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, readBool } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface ParityProps {
@@ -15,7 +16,9 @@ function Parity(props: ParityProps) {
     const nested_true = Object.hasOwn(props, "nested_true") ? readBool(props.nested_true, "Parity.nested_true") : missingInput("Parity.nested_true");
     const nested_different_false = Object.hasOwn(props, "nested_different_false") ? readBool(props.nested_different_false, "Parity.nested_different_false") : missingInput("Parity.nested_different_false");
     return createElement("div", {
-        className: props.className
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
     });
 }
 export { Parity };

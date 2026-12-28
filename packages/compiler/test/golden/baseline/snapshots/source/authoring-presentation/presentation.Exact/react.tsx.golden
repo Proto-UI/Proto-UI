@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readBool, readCallback, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
@@ -83,8 +84,9 @@ const Exact = forwardRef<ExactHandle, ExactProps>((props, ref) => {
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         advance: advance
     }), [$owner], createElement("section", {
-        ref: $bindView,
-        className: props.className
-    }, revision === 1 ? "one" : "other"));
+        ref: rootSurfaceLayoutRef($bindView),
+        className: props.className,
+        "data-pui-root-layout": "block"
+    }, ...revision === 1 ? ["one"] : ["other"]));
 });
 export { Exact };

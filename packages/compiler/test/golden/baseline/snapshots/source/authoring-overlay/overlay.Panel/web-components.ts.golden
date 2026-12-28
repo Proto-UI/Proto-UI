@@ -3,6 +3,8 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { ContextSlot, bindContentSlot, bindViewEpoch, createChild, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface, bridgePortal } from "@proto.ui/compiler/support/overlay";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -200,9 +202,11 @@ class Panel extends HTMLElement {
             $part_fam_0.attach(_root_3, $signal, {});
         });
         let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("section");
+        _root.setAttribute("data-pui-root-layout", "block");
         let $park: globalThis.DocumentFragment | undefined;
-        let child_2: Label | undefined;
+        let child_3: Label | undefined;
         const childAnchor = _root.appendChild(this.ownerDocument.createTextNode(""));
         const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
         const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
@@ -223,14 +227,15 @@ class Panel extends HTMLElement {
             const $rendered: readonly unknown[] = [context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true];
             $geometry.land();
             _root.className = "layer";
+            _root.setAttribute("part", "surface");
             if (context_open() || $presence.keepsContent(context_open())) {
                 if ($park) {
                     _root.append($park);
                     $park = undefined;
                 }
-                if (child_2 === undefined) {
-                    child_2 = createChild(Label, "caption");
-                    childAnchor.replaceWith(child_2);
+                if (child_3 === undefined) {
+                    child_3 = createChild(Label, "caption");
+                    childAnchor.replaceWith(child_3);
                 }
             }
             else if (!$park) {
@@ -284,6 +289,8 @@ class Panel extends HTMLElement {
     readonly #ctx0 = new ContextSlot<boolean>(missingProvider("open", "Panel.open"));
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
@@ -312,6 +319,8 @@ class Panel extends HTMLElement {
         view.rerender();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root) {
             this.#ctx0.unsubscribe();
@@ -346,8 +355,11 @@ class Label extends HTMLElement {
     #rerender: (() => void) | undefined;
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #unslot: (() => void) | undefined;
     readonly #ctx0 = new ContextSlot<string>(missingProvider("caption", "Label.caption"));
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         const $epoch_4 = ++this.#epoch;
@@ -361,8 +373,14 @@ class Label extends HTMLElement {
         const context_caption = () => {
             return this.#ctx0.read();
         };
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root_2 = this.ownerDocument.createElement("i");
+        _root_2.setAttribute("data-pui-root-layout", "inline");
         const text = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale_2 = false;
         const $invalidate_2 = () => {
             if ($stale_2 || this.#root !== _root_2)
@@ -376,6 +394,7 @@ class Label extends HTMLElement {
         };
         this.#invalidate = $invalidate_2;
         const $render_2 = () => {
+            _root_2.setAttribute("part", "surface");
             text.data = context_caption();
         };
         this.#rerender = () => {
@@ -384,9 +403,12 @@ class Label extends HTMLElement {
         };
         this.#root = _root_2;
         this.append(_root_2);
+        this.#unslot = bindContentSlot(this, _root_2, contentStart, contentEnd);
         $render_2();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root_2 = this.#root;
         if (!_root_2) {
             this.#ctx0.unsubscribe();
@@ -398,6 +420,8 @@ class Label extends HTMLElement {
                 return;
             this.#ctx0.unsubscribe(true);
             this.#rerender = undefined;
+            this.#unslot?.();
+            this.#unslot = undefined;
             this.#root = undefined;
             _root_2.remove();
         });

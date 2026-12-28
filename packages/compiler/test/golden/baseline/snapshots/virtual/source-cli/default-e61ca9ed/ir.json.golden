@@ -4,8 +4,8 @@
   "name": "Toggle",
   "source": {
     "file": "toggle.proto.ts",
-    "start": 235,
-    "end": 1791
+    "start": 238,
+    "end": 2104
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "data:0",
       "source": {
         "file": "toggle.proto.ts",
-        "start": 432,
-        "end": 506
+        "start": 759,
+        "end": 833
       },
       "controlMode": "fixed-instance"
     },
@@ -25,8 +25,8 @@
       "type": "bool",
       "source": {
         "file": "toggle.proto.ts",
-        "start": 514,
-        "end": 564
+        "start": 841,
+        "end": 891
       },
       "default": {
         "kind": "bool",
@@ -39,8 +39,8 @@
       "type": "bool",
       "source": {
         "file": "toggle.proto.ts",
-        "start": 572,
-        "end": 617
+        "start": 899,
+        "end": 944
       },
       "default": {
         "kind": "bool",
@@ -59,8 +59,8 @@
         "type": "bool",
         "source": {
           "file": "toggle.proto.ts",
-          "start": 651,
-          "end": 759
+          "start": 978,
+          "end": 1086
         }
       },
       "init": "init_localActive:2"
@@ -73,12 +73,41 @@
       "type": "data:1",
       "source": {
         "file": "toggle.proto.ts",
-        "start": 967,
-        "end": 1020
+        "start": 1294,
+        "end": 1347
       }
     }
   ],
-  "capabilities": [],
+  "capabilities": [
+    {
+      "kind": "style-rule",
+      "source": {
+        "file": "toggle.proto.ts",
+        "start": 1970,
+        "end": 2031
+      },
+      "inputs": [
+        {
+          "name": "when",
+          "fn": "rule_when:9",
+          "source": {
+            "file": "toggle.proto.ts",
+            "start": 1979,
+            "end": 2030
+          }
+        },
+        {
+          "name": "style",
+          "fn": "rule_style:10",
+          "source": {
+            "file": "toggle.proto.ts",
+            "start": 2006,
+            "end": 2028
+          }
+        }
+      ]
+    }
+  ],
   "behaviors": [
     {
       "binding": {
@@ -87,8 +116,8 @@
         "type": "bool",
         "source": {
           "file": "toggle.proto.ts",
-          "start": 712,
-          "end": 751
+          "start": 1039,
+          "end": 1078
         }
       },
       "phase": "init",
@@ -102,8 +131,8 @@
           },
           "source": {
             "file": "toggle.proto.ts",
-            "start": 722,
-            "end": 751
+            "start": 1049,
+            "end": 1078
           }
         }
       ],
@@ -118,8 +147,8 @@
         "type": "bool",
         "source": {
           "file": "toggle.proto.ts",
-          "start": 801,
-          "end": 939
+          "start": 1128,
+          "end": 1266
         }
       },
       "phase": "pure",
@@ -133,8 +162,8 @@
             "type": "data:0",
             "source": {
               "file": "toggle.proto.ts",
-              "start": 825,
-              "end": 855
+              "start": 1152,
+              "end": 1182
             }
           },
           "value": {
@@ -143,8 +172,8 @@
           },
           "source": {
             "file": "toggle.proto.ts",
-            "start": 819,
-            "end": 856
+            "start": 1146,
+            "end": 1183
           }
         },
         {
@@ -186,8 +215,8 @@
           },
           "source": {
             "file": "toggle.proto.ts",
-            "start": 863,
-            "end": 933
+            "start": 1190,
+            "end": 1260
           }
         }
       ],
@@ -203,8 +232,8 @@
         "type": "unit",
         "source": {
           "file": "toggle.proto.ts",
-          "start": 1067,
-          "end": 1369
+          "start": 1394,
+          "end": 1696
         }
       },
       "phase": "action",
@@ -221,16 +250,16 @@
               "kind": "return",
               "source": {
                 "file": "toggle.proto.ts",
-                "start": 1113,
-                "end": 1120
+                "start": 1440,
+                "end": 1447
               }
             }
           ],
           "else": [],
           "source": {
             "file": "toggle.proto.ts",
-            "start": 1084,
-            "end": 1120
+            "start": 1411,
+            "end": 1447
           }
         },
         {
@@ -241,8 +270,8 @@
             "type": "bool",
             "source": {
               "file": "toggle.proto.ts",
-              "start": 1133,
-              "end": 1156
+              "start": 1460,
+              "end": 1483
             }
           },
           "value": {
@@ -255,8 +284,8 @@
           },
           "source": {
             "file": "toggle.proto.ts",
-            "start": 1127,
-            "end": 1157
+            "start": 1454,
+            "end": 1484
           }
         },
         {
@@ -291,16 +320,16 @@
               },
               "source": {
                 "file": "toggle.proto.ts",
-                "start": 1210,
-                "end": 1237
+                "start": 1537,
+                "end": 1564
               }
             }
           ],
           "else": [],
           "source": {
             "file": "toggle.proto.ts",
-            "start": 1164,
-            "end": 1237
+            "start": 1491,
+            "end": 1564
           }
         },
         {
@@ -321,8 +350,8 @@
           },
           "source": {
             "file": "toggle.proto.ts",
-            "start": 1322,
-            "end": 1363
+            "start": 1649,
+            "end": 1690
           }
         }
       ],
@@ -339,8 +368,8 @@
         "type": "bool",
         "source": {
           "file": "toggle.proto.ts",
-          "start": 1446,
-          "end": 1460
+          "start": 1773,
+          "end": 1787
         }
       },
       "phase": "pure",
@@ -357,21 +386,21 @@
           },
           "source": {
             "file": "toggle.proto.ts",
-            "start": 1446,
-            "end": 1460
+            "start": 1773,
+            "end": 1787
           }
         }
       ]
     },
     {
       "binding": {
-        "id": "text:9",
-        "name": "text",
-        "type": "text",
+        "id": "rule_when:9",
+        "name": "when",
+        "type": "bool",
         "source": {
           "file": "toggle.proto.ts",
-          "start": 1737,
-          "end": 1772
+          "start": 1987,
+          "end": 1997
         }
       },
       "phase": "pure",
@@ -380,46 +409,30 @@
         {
           "kind": "return",
           "value": {
-            "kind": "cond",
-            "test": {
-              "kind": "derived",
-              "id": "drv_active:3"
-            },
-            "then": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "On"
-              }
-            },
-            "else": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "Off"
-              }
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
             }
           },
           "source": {
             "file": "toggle.proto.ts",
-            "start": 1737,
-            "end": 1772
+            "start": 1993,
+            "end": 1997
           }
         }
       ],
-      "dependencies": [
-        "drv_active:3"
-      ]
+      "dependencies": []
     },
     {
       "binding": {
-        "id": "style:10",
-        "name": "style",
+        "id": "rule_style:10",
+        "name": "rule_style",
         "type": "tokens",
         "source": {
           "file": "toggle.proto.ts",
-          "start": 1701,
-          "end": 1723
+          "start": 2006,
+          "end": 2028
         }
       },
       "phase": "pure",
@@ -438,12 +451,107 @@
           },
           "source": {
             "file": "toggle.proto.ts",
-            "start": 1701,
-            "end": 1723
+            "start": 2006,
+            "end": 2028
           }
         }
       ],
       "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:11",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "toggle.proto.ts",
+          "start": 2082,
+          "end": 2086
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "On"
+            }
+          },
+          "source": {
+            "file": "toggle.proto.ts",
+            "start": 2082,
+            "end": 2086
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:12",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "toggle.proto.ts",
+          "start": 2089,
+          "end": 2094
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "Off"
+            }
+          },
+          "source": {
+            "file": "toggle.proto.ts",
+            "start": 2089,
+            "end": 2094
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "view_cond:13",
+        "name": "view_cond",
+        "type": "bool",
+        "source": {
+          "file": "toggle.proto.ts",
+          "start": 2059,
+          "end": 2079
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_active:3"
+          },
+          "source": {
+            "file": "toggle.proto.ts",
+            "start": 2059,
+            "end": 2079
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_active:3"
+      ]
     }
   ],
   "tasks": [],
@@ -454,8 +562,8 @@
       "fn": "act_activate:6",
       "source": {
         "file": "toggle.proto.ts",
-        "start": 1598,
-        "end": 1636
+        "start": 1925,
+        "end": 1963
       }
     }
   ],
@@ -475,26 +583,68 @@
       "fn": "act_activate:6"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "button"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "inline-block",
+        "vue3": "inline-block",
+        "vue2": "inline-block",
+        "web-components": "inline-block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "toggle.proto.ts",
+      "start": 297,
+      "end": 617
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "button",
+    "kind": "fragment",
     "children": [
       {
-        "kind": "text",
-        "value": "text:9",
+        "kind": "view-choice",
+        "selector": "view_cond:13",
+        "whenTrue": [
+          {
+            "kind": "text",
+            "value": "text:11",
+            "source": {
+              "file": "toggle.proto.ts",
+              "start": 2082,
+              "end": 2086
+            }
+          }
+        ],
+        "whenFalse": [
+          {
+            "kind": "text",
+            "value": "text:12",
+            "source": {
+              "file": "toggle.proto.ts",
+              "start": 2089,
+              "end": 2094
+            }
+          }
+        ],
         "source": {
           "file": "toggle.proto.ts",
-          "start": 1737,
-          "end": 1772
+          "start": 2059,
+          "end": 2094
         }
       }
     ],
     "source": {
       "file": "toggle.proto.ts",
-      "start": 1670,
-      "end": 1782
-    },
-    "style": "style:10"
+      "start": 2058,
+      "end": 2095
+    }
   },
   "types": [
     {
@@ -502,8 +652,8 @@
       "value": "bool",
       "source": {
         "file": "toggle.proto.ts",
-        "start": 432,
-        "end": 506
+        "start": 759,
+        "end": 833
       }
     },
     {
@@ -514,15 +664,15 @@
           "type": "bool",
           "source": {
             "file": "toggle.proto.ts",
-            "start": 967,
-            "end": 1020
+            "start": 1294,
+            "end": 1347
           }
         }
       ],
       "source": {
         "file": "toggle.proto.ts",
-        "start": 967,
-        "end": 1020
+        "start": 1294,
+        "end": 1347
       }
     }
   ],

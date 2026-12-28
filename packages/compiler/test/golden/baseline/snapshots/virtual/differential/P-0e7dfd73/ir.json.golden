@@ -5,7 +5,7 @@
   "source": {
     "file": "main.ts",
     "start": 122,
-    "end": 605
+    "end": 683
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "main.ts",
-        "start": 203,
-        "end": 243
+        "start": 281,
+        "end": 321
       },
       "default": {
         "kind": "text",
@@ -28,8 +28,8 @@
       "type": "number",
       "source": {
         "file": "main.ts",
-        "start": 245,
-        "end": 281
+        "start": 323,
+        "end": 359
       },
       "default": {
         "kind": "number",
@@ -48,8 +48,8 @@
         "type": "number",
         "source": {
           "file": "main.ts",
-          "start": 302,
-          "end": 377
+          "start": 380,
+          "end": 455
         }
       },
       "init": "init_n:2"
@@ -65,8 +65,8 @@
         "type": "number",
         "source": {
           "file": "main.ts",
-          "start": 346,
-          "end": 374
+          "start": 424,
+          "end": 452
         }
       },
       "phase": "init",
@@ -91,8 +91,8 @@
           },
           "source": {
             "file": "main.ts",
-            "start": 353,
-            "end": 374
+            "start": 431,
+            "end": 452
           }
         }
       ],
@@ -107,8 +107,8 @@
         "type": "text",
         "source": {
           "file": "main.ts",
-          "start": 411,
-          "end": 477
+          "start": 489,
+          "end": 555
         }
       },
       "phase": "pure",
@@ -169,8 +169,8 @@
           },
           "source": {
             "file": "main.ts",
-            "start": 418,
-            "end": 477
+            "start": 496,
+            "end": 555
           }
         }
       ],
@@ -186,8 +186,8 @@
         "type": "text",
         "source": {
           "file": "main.ts",
-          "start": 536,
-          "end": 547
+          "start": 614,
+          "end": 625
         }
       },
       "phase": "pure",
@@ -201,8 +201,8 @@
           },
           "source": {
             "file": "main.ts",
-            "start": 536,
-            "end": 547
+            "start": 614,
+            "end": 625
           }
         }
       ],
@@ -217,8 +217,8 @@
         "type": "text",
         "source": {
           "file": "main.ts",
-          "start": 570,
-          "end": 591
+          "start": 648,
+          "end": 669
         }
       },
       "phase": "pure",
@@ -232,8 +232,8 @@
           },
           "source": {
             "file": "main.ts",
-            "start": 570,
-            "end": 591
+            "start": 648,
+            "end": 669
           }
         }
       ],
@@ -248,8 +248,8 @@
         "type": "number",
         "source": {
           "file": "main.ts",
-          "start": 530,
-          "end": 531
+          "start": 608,
+          "end": 609
         }
       },
       "phase": "pure",
@@ -266,8 +266,8 @@
           },
           "source": {
             "file": "main.ts",
-            "start": 530,
-            "end": 531
+            "start": 608,
+            "end": 609
           }
         }
       ],
@@ -278,6 +278,19 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "materialized"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "main.ts",
+      "start": 151,
+      "end": 227
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "div",
@@ -287,8 +300,8 @@
         "value": "text:4",
         "source": {
           "file": "main.ts",
-          "start": 536,
-          "end": 547
+          "start": 614,
+          "end": 625
         }
       },
       {
@@ -300,22 +313,22 @@
             "value": "text:5",
             "source": {
               "file": "main.ts",
-              "start": 570,
-              "end": 591
+              "start": 648,
+              "end": 669
             }
           }
         ],
         "source": {
           "file": "main.ts",
-          "start": 549,
-          "end": 593
+          "start": 627,
+          "end": 671
         }
       }
     ],
     "source": {
       "file": "main.ts",
-      "start": 503,
-      "end": 595
+      "start": 581,
+      "end": 673
     },
     "tabIndex": "tabIndex:6"
   },

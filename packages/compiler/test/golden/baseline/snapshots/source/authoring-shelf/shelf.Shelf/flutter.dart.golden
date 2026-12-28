@@ -26,13 +26,16 @@ class ShelfState extends State<Shelf> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _press,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Tally(key: ValueKey<String>(widget.first), label: widget.first),
-            Text('|'),
-            Tally(key: ValueKey<String>(widget.second), label: widget.second),
-          ],
+        child: SizedBox(
+          key: ValueKey('Shelf-root'),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Tally(key: ValueKey<String>(widget.first), label: widget.first),
+              Text('|'),
+              Tally(key: ValueKey<String>(widget.second), label: widget.second),
+            ],
+          ),
         ),
       ),
     );
@@ -78,9 +81,16 @@ class TallyState extends State<Tally> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _flip,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [Text(widget.label), Text(_on ? '+' : '-')],
+        child: SizedBox(
+          key: ValueKey('Tally-root'),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(widget.label),
+              if (_on) Text('+'),
+              if (!_on) Text('-'),
+            ],
+          ),
         ),
       ),
     );

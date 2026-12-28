@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
@@ -73,15 +74,21 @@ const Panel = Vue.extend({
         });
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => h("span", {
+                render: (h: CreateElement): VNode => h("div", {
                     style: readCallback($vm.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                         count: count.value.value,
                         left: left
                     })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
                     attrs: {
-                        tabindex: String(0)
+                        tabindex: String(0),
+                        "data-pui-root-layout": "block"
                     }
-                }, ["x"]),
+                }, [h("span", {}, ["x"])]),
                 handle: Object.freeze({
                     get count(): number {
                         $owner.read();

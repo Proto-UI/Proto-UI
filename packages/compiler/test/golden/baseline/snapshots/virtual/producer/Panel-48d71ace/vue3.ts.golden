@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
@@ -81,14 +82,15 @@ const Panel = defineComponent({
                 $focusTarget.focusSelf(options);
             }
         });
-        return () => h("span", {
-            ref: $bindView,
+        return () => h("div", {
+            ref: rootSurfaceLayoutRef($bindView),
             style: readCallback(_props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                 count: count.value,
                 left: left
             })),
-            tabindex: String(0)
-        }, ["x"]);
+            tabindex: String(0),
+            "data-pui-root-layout": "block"
+        }, [h("span", null, ["x"])]);
     }
 });
 export { Panel };

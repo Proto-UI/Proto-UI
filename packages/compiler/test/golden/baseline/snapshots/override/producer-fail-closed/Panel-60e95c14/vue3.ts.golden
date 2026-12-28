@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
 const Panel = defineComponent({
     name: "Panel",
@@ -36,8 +37,9 @@ const Panel = defineComponent({
             }
         });
         return () => h("div", {
-            ref: $bindView
-        }, []);
+            ref: rootSurfaceLayoutRef($bindView),
+            "data-pui-root-layout": "block"
+        }, [h("div", null, [])]);
     }
 });
 export { Panel };

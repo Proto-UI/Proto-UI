@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { defineComponent, h } from "vue";
 type Data2 = {
     readonly kind: "err";
@@ -18,7 +19,10 @@ const Input = defineComponent({
         done: (_v: Data3) => true
     },
     setup(_props) {
-        return () => h("div", null, []);
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h("div", null, [])]);
     }
 });
 export { Input };

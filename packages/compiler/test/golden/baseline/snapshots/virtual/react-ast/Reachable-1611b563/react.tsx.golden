@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { createElement, useState } from "react";
 export interface ReachableProps {
     readonly className?: string;
@@ -12,8 +13,10 @@ function label(value: boolean): string {
 }
 function Reachable(props: ReachableProps) {
     const [flag] = useState<boolean>(() => true);
-    return createElement("span", {
-        className: props.className
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
     }, label(flag));
 }
 export { Reachable };

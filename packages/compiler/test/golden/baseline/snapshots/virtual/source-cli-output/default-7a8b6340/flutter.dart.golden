@@ -15,39 +15,45 @@ class Linked extends StatefulWidget {
 class LinkedState extends State<Linked> {
   late final LinkedHandle handle = LinkedHandle._(this);
 
-  List<String> _badgeStyle(String tone) {
-    if (tone == 'online') {
-      return const <String>['shenko-status-chip', 'shenko-status-online'];
-    }
-    if (tone == 'connecting') {
-      return const <String>['shenko-status-chip', 'shenko-status-connecting'];
-    }
-    if (tone == 'reconnecting') {
-      return const <String>['shenko-status-chip', 'shenko-status-reconnecting'];
-    }
-    if (tone == 'local') {
-      return const <String>['shenko-status-chip', 'shenko-status-local'];
-    }
-    return const <String>['shenko-status-chip'];
-  }
-
   String _labelTone(String tone) {
     return tone;
   }
 
   @override
   Widget build(BuildContext context) {
+    final p = widget.tone;
     return TokenStyle(
-      tokens: _badgeStyle(_labelTone(widget.tone)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TokenStyle(
-            tokens: const <String>['shenko-status-dot'],
-            child: const SizedBox.shrink(),
-          ),
-          Text(widget.label),
+      tokens: <String>[
+        ...const <String>['shenko-status-chip'],
+        if (_labelTone(p) == 'online') ...const <String>[
+          'shenko-status-chip',
+          'shenko-status-online',
         ],
+        if (_labelTone(p) == 'connecting') ...const <String>[
+          'shenko-status-chip',
+          'shenko-status-connecting',
+        ],
+        if (_labelTone(p) == 'reconnecting') ...const <String>[
+          'shenko-status-chip',
+          'shenko-status-reconnecting',
+        ],
+        if (_labelTone(p) == 'local') ...const <String>[
+          'shenko-status-chip',
+          'shenko-status-local',
+        ],
+      ],
+      child: SizedBox(
+        key: ValueKey('Linked-root'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TokenStyle(
+              tokens: const <String>['shenko-status-dot'],
+              child: const SizedBox.shrink(),
+            ),
+            Text(widget.label),
+          ],
+        ),
       ),
     );
   }

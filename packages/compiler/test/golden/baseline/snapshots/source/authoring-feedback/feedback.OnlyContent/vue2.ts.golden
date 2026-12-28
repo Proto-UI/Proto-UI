@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import Vue, { type CreateElement, type VNode } from "vue";
 const OnlyContentKey = Symbol();
 const readOnlyContentOwner = (vm: object) => (vm as {
@@ -11,14 +12,16 @@ const OnlyContent = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, OnlyContentKey, {
             value: {
-                render: (h: CreateElement): VNode => {
-                    const children = $vm.$slots.default ?? [];
-                    return children.length === 1 ? children[0]! : h("span", {
-                        style: {
-                            display: "contents"
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
                         }
-                    }, children);
-                }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [$vm.$slots.default ?? []])
             }
         });
         return {};

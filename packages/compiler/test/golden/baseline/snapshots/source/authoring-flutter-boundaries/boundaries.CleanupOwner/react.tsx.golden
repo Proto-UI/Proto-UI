@@ -1,6 +1,7 @@
 import { type ActionDispatch, dispatchAction, dispatchViewCleanup, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindReattachableViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface CleanupOwnerProps {
@@ -50,12 +51,13 @@ const CleanupOwner = forwardRef<CleanupOwnerHandle, CleanupOwnerProps>((props, r
             return valueRef.current;
         },
         increment: increment
-    }), [$owner], createElement("span", {
-        ref: $bindView.view,
+    }), [$owner], createElement("div", {
+        ref: rootSurfaceLayoutRef($bindView.view),
         className: props.className,
         style: readCallback(props.styleProjection, "CleanupOwner.styleProjection")?.(Object.freeze({
             value: value
-        }))
+        })),
+        "data-pui-root-layout": "contents"
     }, "cleanup"));
 });
 export { CleanupOwner };

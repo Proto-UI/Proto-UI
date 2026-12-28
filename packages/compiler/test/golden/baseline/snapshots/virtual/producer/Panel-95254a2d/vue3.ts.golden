@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
 function select(value_2: string, prefix: string): string {
@@ -22,7 +23,10 @@ const Panel = defineComponent({
         return () => {
             const value = props.value as unknown === undefined ? "" : readText(props.value, "Panel.value");
             const second = props.second as unknown === undefined ? "right" : readText(props.second, "Panel.second");
-            return h("span", null, [select(value, "1:"), "|", select_2(second, "2:")]);
+            return h("div", {
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
+            }, [h("span", null, [select(value, "1:"), "|", select_2(second, "2:")])]);
         };
     }
 });

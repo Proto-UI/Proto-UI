@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
     "start": 140,
-    "end": 996
+    "end": 1054
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-        "start": 336,
-        "end": 369
+        "start": 412,
+        "end": 445
       }
     },
     {
@@ -24,8 +24,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-        "start": 511,
-        "end": 544
+        "start": 587,
+        "end": 620
       }
     },
     {
@@ -34,8 +34,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-        "start": 708,
-        "end": 741
+        "start": 784,
+        "end": 817
       }
     },
     {
@@ -44,8 +44,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-        "start": 905,
-        "end": 938
+        "start": 981,
+        "end": 1014
       }
     }
   ],
@@ -59,14 +59,25 @@
   "created": [],
   "projections": [],
   "actions": [],
-  "view": {
-    "kind": "element",
-    "tag": "div",
-    "children": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-      "start": 964,
-      "end": 986
+      "start": 158,
+      "end": 232
+    }
+  },
+  "view": {
+    "kind": "empty",
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+      "start": 1040,
+      "end": 1044
     }
   },
   "types": [],

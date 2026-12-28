@@ -1,5 +1,6 @@
 import { useInputState } from "@proto.ui/compiler/support/react";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { omittedInput, presentInput, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface PassiveSelectionProps {
@@ -31,8 +32,10 @@ function PassiveSelection(props: PassiveSelectionProps) {
     };
     usePublishedInputs($published);
     const [acceptedCell, accepted] = useInputState($published, () => initialize_accepted(selection), ($before, $after, $local) => $after.selection.kind === "present" && ($before.selection.kind === "omitted" || !($before.selection.value === $after.selection.value)) ? $after.selection.value : $local);
-    return createElement("span", {
-        className: props.className
-    }, accepted);
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("span", null, accepted));
 }
 export { PassiveSelection };

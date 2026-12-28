@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 export interface PanelProjection {
@@ -58,11 +59,13 @@ const Panel = defineComponent({
         });
         return () => {
             $owner.read();
-            return h("span", {
+            return h("div", {
                 style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                     first: stateCell.value["st_first:1"],
                     second: stateCell.value["st_second:3"]
-                }))
+                })),
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
             }, ["ok"]);
         };
     }

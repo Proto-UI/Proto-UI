@@ -16,6 +16,9 @@ class ReachableState extends State<Reachable> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_label(_flag));
+    return KeyedSubtree(
+      key: ValueKey('Reachable-root'),
+      child: Text(_label(_flag)),
+    );
   }
 }

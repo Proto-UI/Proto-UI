@@ -100,13 +100,15 @@ class ToggleState extends State<Toggle> {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      enabled: !_inputs.disabled,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: _inputs.disabled ? null : _activate,
+        onTap: _activate,
         child: TokenStyle(
-          tokens: const <String>['authoring-toggle'],
-          child: Text(_active() ? 'On' : 'Off'),
+          tokens: <String>[...const <String>['authoring-toggle']],
+          child: SizedBox(
+            key: ValueKey('Toggle-root'),
+            child: _active() ? Text('On') : Text('Off'),
+          ),
         ),
       ),
     );

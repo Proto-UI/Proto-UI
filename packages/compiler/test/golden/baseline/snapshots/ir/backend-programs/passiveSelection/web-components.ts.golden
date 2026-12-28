@@ -1,5 +1,7 @@
 import { LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { omittedInput, presentInput, readText } from "@proto.ui/compiler/support/values";
 interface PassiveSelectionEvents {
     readonly request: globalThis.CustomEvent<string>;
@@ -41,6 +43,8 @@ type PassiveSelectionView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly publish0: () => void;
 };
@@ -79,8 +83,17 @@ class PassiveSelection extends HTMLElement {
         }));
         const $initialInputs = $owner.read();
         let accepted: string = initialize_accepted($initialInputs.selection);
-        const _root = this.ownerDocument.createElement("span");
-        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root = this.ownerDocument.createElement("div");
+        _root.setAttribute("data-pui-root-layout", "block");
+        const node = this.ownerDocument.createElement("span");
+        const text = node.appendChild(this.ownerDocument.createTextNode(""));
+        _root.append(node);
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -95,12 +108,20 @@ class PassiveSelection extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
+            _root.setAttribute("part", "surface");
             text.data = accepted;
         };
         return this.#view = {
             root: _root,
             owner: $owner,
             render: $render,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
             },
@@ -118,6 +139,8 @@ class PassiveSelection extends HTMLElement {
         };
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
         let view = this.#view;
@@ -125,9 +148,12 @@ class PassiveSelection extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -136,6 +162,7 @@ class PassiveSelection extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
+            view.unslot();
             this.#root = undefined;
             _root.remove();
             view.retire();

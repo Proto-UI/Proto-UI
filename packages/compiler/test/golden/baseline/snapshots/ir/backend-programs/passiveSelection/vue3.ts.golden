@@ -1,4 +1,5 @@
 import { LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { omittedInput, presentInput, readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h, onBeforeUnmount, shallowRef, watch } from "vue";
 type Data0 = {
@@ -48,7 +49,10 @@ const PassiveSelection = defineComponent({
         });
         return () => {
             $owner.read();
-            return h("span", null, [stateCell.value.accepted]);
+            return h("div", {
+                "data-pui-root-layout": "block",
+                ref: rootSurfaceLayoutRef()
+            }, [h("span", null, [stateCell.value.accepted])]);
         };
     }
 });

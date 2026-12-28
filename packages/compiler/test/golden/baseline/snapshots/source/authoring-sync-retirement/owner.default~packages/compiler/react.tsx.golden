@@ -1,6 +1,7 @@
 import { type ActionDispatch, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 const SYNC_TONEId = Symbol();
@@ -30,7 +31,9 @@ function Owner(props: OwnerProps) {
     const first = Object.hasOwn(props, "first") ? readText(props.first, "Owner.first") : "A";
     const second = Object.hasOwn(props, "second") ? readText(props.second, "Owner.second") : "B";
     return createElement("div", {
-        className: props.className
+        className: props.className,
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
     }, createElement(SyncBranch, { key: first, id: first }), createElement(SyncBranch, { key: second, id: second }));
 }
 export { Owner };
@@ -72,7 +75,9 @@ const SyncLeaf = forwardRef<SyncLeafHandle, SyncLeafProps>((props_2, ref) => {
             id: id,
             tone: context_toneValue,
             choice: context_branch_choiceValue
-        }))
+        })),
+        "data-pui-root-layout": "inline",
+        ref: rootSurfaceLayoutRef()
     }, id, ":", context_toneValue, "/", context_branch_choiceValue));
 });
 export { SyncLeaf };
@@ -127,7 +132,9 @@ const SyncBranch = forwardRef<SyncBranchHandle, SyncBranchProps>((props_3, ref_2
             id: id_2,
             tone: context_tone_2Value,
             choice: choice
-        }))
+        })),
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
     }, createElement(SyncLeaf, { key: "detail", id: id_2 }))));
 });
 export { SyncBranch };

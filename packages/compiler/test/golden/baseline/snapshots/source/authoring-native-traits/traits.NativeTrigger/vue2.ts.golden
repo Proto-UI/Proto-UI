@@ -1,5 +1,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { TriggerRoute } from "@proto.ui/compiler/support/traits";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 const NativeTriggerKey = Symbol();
@@ -32,7 +33,16 @@ const NativeTrigger = Vue.extend({
         });
         Object.defineProperty($vm, NativeTriggerKey, {
             value: {
-                render: (h: CreateElement): VNode => h("div", {}, ["Trigger"]),
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "block"
+                    }
+                }, ["Trigger"]),
                 mounted() {
                     $viewEpoch($vm.$el);
                 },

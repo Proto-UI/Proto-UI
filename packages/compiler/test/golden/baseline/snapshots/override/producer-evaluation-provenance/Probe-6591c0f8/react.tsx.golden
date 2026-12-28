@@ -2,6 +2,7 @@ import { type ActionDispatch, type ActionResult, actionValue, committed, deferAc
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool } from "@proto.ui/compiler/support/values";
 import { type Ref, createContext, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
@@ -80,9 +81,10 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((props, ref) => {
     }), [$owner], createElement(Focus_evaluationDomain.Provider, {
         value: $part_fam_0.domain
     }, createElement("button", {
-        ref: $bindView,
+        ref: rootSurfaceLayoutRef($bindView),
+        className: props.className,
         type: "button",
-        className: props.className
+        "data-pui-root-layout": "inline-block"
     })));
 });
 export { Probe };

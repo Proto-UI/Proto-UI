@@ -4,6 +4,7 @@ import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useInputPublication } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createContext, createElement, forwardRef, useContext, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 interface RowsParts {
@@ -121,15 +122,16 @@ const Row = forwardRef<RowHandle, RowProps>((props, ref) => {
         },
         disable: disable,
         locate: locate
-    }), [$owner], createElement("span", {
-        ref: $bindView,
+    }), [$owner], createElement("div", {
+        ref: rootSurfaceLayoutRef($bindView),
         className: props.className,
         style: readCallback(props.styleProjection, "Row.styleProjection")?.(Object.freeze({
             noticed: noticed,
             label: label,
             disabled: disabled,
             index: index
-        }))
+        })),
+        "data-pui-root-layout": "contents"
     }, label));
 });
 export { Row };

@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
     "start": 194,
-    "end": 604
+    "end": 680
   },
   "props": [],
   "consumes": [],
@@ -165,8 +165,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
-          "start": 372,
-          "end": 384
+          "start": 448,
+          "end": 460
         }
       },
       "phase": "pure",
@@ -183,8 +183,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
-            "start": 372,
-            "end": 384
+            "start": 448,
+            "end": 460
           }
         }
       ]
@@ -196,8 +196,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
-          "start": 415,
-          "end": 429
+          "start": 491,
+          "end": 505
         }
       },
       "phase": "pure",
@@ -214,8 +214,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
-            "start": 415,
-            "end": 429
+            "start": 491,
+            "end": 505
           }
         }
       ]
@@ -227,8 +227,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
-          "start": 464,
-          "end": 476
+          "start": 540,
+          "end": 552
         }
       },
       "phase": "pure",
@@ -245,8 +245,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
-            "start": 464,
-            "end": 476
+            "start": 540,
+            "end": 552
           }
         }
       ]
@@ -258,8 +258,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
-          "start": 511,
-          "end": 524
+          "start": 587,
+          "end": 600
         }
       },
       "phase": "pure",
@@ -276,8 +276,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
-            "start": 511,
-            "end": 524
+            "start": 587,
+            "end": 600
           }
         }
       ]
@@ -313,14 +313,27 @@
       "fn": "act_increment:3"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
+      "start": 212,
+      "end": 286
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "span",
     "children": [],
     "source": {
       "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
-      "start": 571,
-      "end": 594
+      "start": 647,
+      "end": 670
     }
   },
   "types": [],

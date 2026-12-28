@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
     "start": 223,
-    "end": 449
+    "end": 525
   },
   "props": [],
   "consumes": [],
@@ -21,8 +21,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 320,
-          "end": 331
+          "start": 396,
+          "end": 407
         }
       },
       "phase": "pure",
@@ -39,8 +39,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-            "start": 320,
-            "end": 331
+            "start": 396,
+            "end": 407
           }
         }
       ],
@@ -149,8 +149,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 414,
-          "end": 426
+          "start": 490,
+          "end": 502
         }
       },
       "phase": "pure",
@@ -167,8 +167,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-            "start": 414,
-            "end": 426
+            "start": 490,
+            "end": 502
           }
         }
       ],
@@ -179,13 +179,26 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+      "start": 241,
+      "end": 315
+    }
+  },
   "view": {
     "kind": "svg",
     "tag": "svg",
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-      "start": 295,
-      "end": 439
+      "start": 371,
+      "end": 515
     },
     "attributes": [
       {
@@ -193,8 +206,8 @@
         "fn": "svg_viewBox:1",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 311,
-          "end": 331
+          "start": 387,
+          "end": 407
         }
       },
       {
@@ -202,8 +215,8 @@
         "fn": "svg_width:2",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 333,
-          "end": 348
+          "start": 409,
+          "end": 424
         }
       },
       {
@@ -211,8 +224,8 @@
         "fn": "svg_height:3",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 350,
-          "end": 366
+          "start": 426,
+          "end": 442
         }
       },
       {
@@ -220,8 +233,8 @@
         "fn": "svg_strokeLinecap:4",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 368,
-          "end": 381
+          "start": 444,
+          "end": 457
         }
       }
     ],
@@ -231,8 +244,8 @@
         "tag": "path",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 395,
-          "end": 429
+          "start": 471,
+          "end": 505
         },
         "attributes": [
           {
@@ -240,8 +253,8 @@
             "fn": "svg_d:5",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-              "start": 411,
-              "end": 426
+              "start": 487,
+              "end": 502
             }
           }
         ],

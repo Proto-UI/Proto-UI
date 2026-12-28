@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readNumber, readText } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface OtherProps {
@@ -12,7 +13,11 @@ function Other(props: OtherProps) {
     const strokeWidth = Object.hasOwn(props, "strokeWidth") ? readNumber(props.strokeWidth, "Other.strokeWidth") : 2;
     const stroke = Object.hasOwn(props, "stroke") ? readText(props.stroke, "Other.stroke") : "currentColor";
     const fill = Object.hasOwn(props, "fill") ? readText(props.fill, "Other.fill") : "none";
-    return createElement("svg", {
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("svg", {
         viewBox: "0 0 24 24",
         width: size,
         height: size,
@@ -20,8 +25,7 @@ function Other(props: OtherProps) {
         stroke: stroke,
         fill: fill,
         strokeLinecap: "round",
-        strokeLinejoin: "round",
-        className: props.className
+        strokeLinejoin: "round"
     }, createElement("g", {
         transform: "translate(1 1)"
     }, createElement("circle", {
@@ -30,6 +34,6 @@ function Other(props: OtherProps) {
         r: 3
     }), createElement("path", {
         d: "M8 8L7 7"
-    })));
+    }))));
 }
 export { Other };

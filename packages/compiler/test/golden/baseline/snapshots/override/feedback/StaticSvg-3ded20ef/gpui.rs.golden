@@ -40,23 +40,11 @@ mod __pui_generated {
 
     pub struct StaticSvg {
         props: StaticSvgProps,
-        style_projection: Option<Box<dyn Fn(&StaticSvgProjection, &mut Sty)>>,
     }
 
     impl StaticSvg {
         pub fn new(props: StaticSvgProps) -> Self {
-            Self {
-                props,
-                style_projection: None,
-            }
-        }
-
-        pub fn with_style_projection(
-            mut self,
-            s: impl Fn(&StaticSvgProjection, &mut Sty) + 'static,
-        ) -> Self {
-            self.style_projection = Some(Box::new(s));
-            self
+            Self { props }
         }
 
         pub fn projection(&self) -> StaticSvgProjection {
@@ -75,20 +63,19 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let mut node = g::div();
-            if let Some(a) = &self.style_projection {
-                a(&self.projection(), node.style());
-            }
-            node = node.child(
-                p::SvgBuilder::new("svg")
-                    .attr("viewBox", "0 0 16 16")
-                    .attr("width", 12.0)
-                    .attr("height", 16.0)
-                    .attr("stroke-linecap", "round")
-                    .child(p::SvgBuilder::new("path").attr("d", "M0 0L12 12"))
-                    .build(),
-            );
-            node
+            p::carrier_neutral({
+                let mut node = g::div();
+                node = node.child(
+                    p::SvgBuilder::new("svg")
+                        .attr("viewBox", "0 0 16 16")
+                        .attr("width", 12.0)
+                        .attr("height", 16.0)
+                        .attr("stroke-linecap", "round")
+                        .child(p::SvgBuilder::new("path").attr("d", "M0 0L12 12"))
+                        .build(),
+                );
+                node
+            })
         }
     }
 }

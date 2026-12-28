@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, actionValue, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
 import { createNativeContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readEnum } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type ReactNode, type Ref, createElement, forwardRef, useRef, useState } from "react";
 const TONEId = Symbol();
@@ -101,7 +102,9 @@ const TonePicker = forwardRef<TonePickerHandle, TonePickerProps>((props, ref) =>
             label: label,
             warm: warm(tone),
             fixed: "warm"
-        }))
+        })),
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
     }, tone, props.children)));
 });
 export { TonePicker };

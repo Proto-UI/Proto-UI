@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
     "start": 79,
-    "end": 298
+    "end": 364
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 132,
-          "end": 185
+          "start": 198,
+          "end": 251
         }
       },
       "init": "init_sample:2"
@@ -36,8 +36,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 178,
-          "end": 183
+          "start": 244,
+          "end": 249
         }
       },
       "phase": "init",
@@ -54,8 +54,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 182,
-            "end": 183
+            "start": 248,
+            "end": 249
           }
         }
       ],
@@ -68,8 +68,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 234,
-          "end": 263
+          "start": 300,
+          "end": 329
         }
       },
       "phase": "action",
@@ -85,14 +85,14 @@
             "args": [],
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 253,
-              "end": 262
+              "start": 319,
+              "end": 328
             }
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 239,
-            "end": 263
+            "start": 305,
+            "end": 329
           }
         }
       ],
@@ -108,14 +108,27 @@
       "fn": "act_sample:3"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+      "start": 96,
+      "end": 159
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "span",
     "children": [],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-      "start": 279,
-      "end": 294
+      "start": 345,
+      "end": 360
     }
   },
   "types": [],

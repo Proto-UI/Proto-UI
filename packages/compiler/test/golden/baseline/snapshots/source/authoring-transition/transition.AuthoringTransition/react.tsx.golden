@@ -3,6 +3,7 @@ import { type ActionDispatch, dispatchAction, disposed, finishAction, observeNat
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface AuthoringTransitionProps {
@@ -223,12 +224,14 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
         leave: leave,
         complete: complete
     }), [$owner], createElement("div", {
-        className: [(present(phase) ? Object.freeze(["transition-present"]) : Object.freeze(["transition-closed"])).join(" "), props.className].filter(Boolean).join(" "),
+        className: [present(phase) ? "transition-present" : "transition-closed", props.className].filter(Boolean).join(" "),
         style: readCallback(props.styleProjection, "AuthoringTransition.styleProjection")?.(Object.freeze({
             phase: phase,
             present: present(phase),
             generation: generation
-        }))
+        })),
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
     }, phase), true);
 });
 export { AuthoringTransition };

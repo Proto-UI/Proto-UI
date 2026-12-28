@@ -1,5 +1,6 @@
 import { type ActionDispatch, dispatchAction } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface ClockProps {
     readonly className?: string;
@@ -25,8 +26,10 @@ const Clock = forwardRef<ClockHandle, ClockProps>((props, ref) => {
     const $handle = useRef<ClockHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         sample: sample
-    }), [$owner], createElement("span", {
-        className: props.className
-    }));
+    }), [$owner], createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("span", null)));
 });
 export { Clock };

@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 function label_2(count_2: number, copied_2: number, value_2: number, active_2: boolean): string {
     const c = count_2;
     const n = value_2;
@@ -7,10 +8,16 @@ function label_2(count_2: number, copied_2: number, value_2: number, active_2: b
 }
 class $Element extends HTMLElement {
     #root?: HTMLButtonElement;
+    #rootRef?: (element: HTMLElement | null) => void;
     #epoch: number = 0;
     connectedCallback() {
-        if (this.#root || !this.isConnected)
+        if (!this.isConnected)
             return;
+        if (this.#root) {
+            if (this.#rootRef)
+                this.#rootRef(this.#root);
+            return;
+        }
         let count: number = 0;
         let copied: number = 0;
         let value: number = 0;
@@ -58,10 +65,14 @@ class $Element extends HTMLElement {
         const button = this.ownerDocument.createElement("button");
         const label = this.ownerDocument.createTextNode("");
         button.type = "button";
+        button.setAttribute("data-pui-root-layout", "inline-block");
+        button.setAttribute("part", "surface");
+        this.#rootRef = rootSurfaceLayoutRef();
         button.append(label);
         let pending = false;
         const render = () => {
             button.disabled = count >= 4;
+            button.setAttribute("aria-disabled", count >= 4 ? "true" : "false");
             label.data = label_2(count, copied, value, active);
         };
         const invalidate = () => {
@@ -84,12 +95,16 @@ class $Element extends HTMLElement {
         render();
         this.#root = button;
         this.append(this.#root);
+        this.#rootRef(this.#root);
     }
     disconnectedCallback() {
         const $epoch = ++this.#epoch;
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || (this.isConnected || !this.#root))
                 return;
+            if (this.#rootRef)
+                this.#rootRef(null);
+            this.#rootRef = undefined;
             this.#root.remove();
             this.#root = undefined;
         });

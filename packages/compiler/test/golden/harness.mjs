@@ -32,6 +32,8 @@ import { MANIFEST } from './manifest.mjs';
 
 export {
   ARCHIVE_FILE,
+  HASH_GATE_FILE,
+  HASH_GATE_FORMAT,
   INDEX_FILE,
   MAX_BASELINE_BYTES,
   SNAPSHOTS_DIR,
@@ -45,6 +47,17 @@ export {
   readBaseline,
   writeBaseline,
 } from './archive.mjs';
+export {
+  compareHashGate,
+  computeHashGate,
+  hashGateBytes,
+  hashGateCanonicalBytes,
+  programDigest,
+  readHashGate,
+  readHashGateText,
+  serializeHashGate,
+} from './hash-gate.mjs';
+export { isScoped, SCOPED_IDS } from './scope.mjs';
 
 export const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
 

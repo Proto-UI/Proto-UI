@@ -18,9 +18,12 @@ class PState extends State<P> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [Text(_fmt('!')), Text(_fmt_2('!'))],
+    return KeyedSubtree(
+      key: ValueKey('P-root'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [Text(_fmt('!')), Text(_fmt_2('!'))],
+      ),
     );
   }
 }

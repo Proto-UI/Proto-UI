@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 export interface BadgeProjection {
 }
@@ -29,7 +30,10 @@ const Badge = defineComponent({
         $expose({
             act: act
         });
-        return () => h("span", null, []);
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h("span", null, [])]);
     }
 });
 export { Badge };

@@ -94,9 +94,12 @@ class TaskHelperTransactionState extends State<TaskHelperTransaction> {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [Text(_message), Text(' / '), Text(_observed)],
+    return SizedBox(
+      key: ValueKey('TaskHelperTransaction-root'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [Text(_message), Text(' / '), Text(_observed)],
+      ),
     );
   }
 }

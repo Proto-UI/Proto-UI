@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface BusyPanelProps {
@@ -8,7 +9,9 @@ function BusyPanel(props: BusyPanelProps) {
     const loading = Object.hasOwn(props, "loading") ? readBool(props.loading, "BusyPanel.loading") : false;
     return createElement("div", {
         className: props.className,
-        "aria-busy": loading ? "true" : "false"
+        "aria-busy": loading ? "true" : "false",
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
     }, "Panel");
 }
 export { BusyPanel };

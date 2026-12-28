@@ -3,6 +3,7 @@ import { type ActionDispatch, dispatchAction, finishAction, observeNativeAction,
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { useRetainedInputs, useRetainedView, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { createElement, useRef, useState } from "react";
 export interface LabelProps {
@@ -45,8 +46,10 @@ function Label(props: LabelProps) {
     useCreatedActions($owner, () => {
         observeNativeAction(refresh());
     });
-    return useRetainedView($owner, createElement("span", {
-        className: props.className
+    return useRetainedView($owner, createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
     }, label));
 }
 export { Label };

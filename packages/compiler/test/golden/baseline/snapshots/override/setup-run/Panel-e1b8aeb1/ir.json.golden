@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/setup-call.proto.ts",
     "start": 88,
-    "end": 337
+    "end": 413
   },
   "props": [],
   "consumes": [],
@@ -18,8 +18,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/setup-call.proto.ts",
-        "start": 223,
-        "end": 278
+        "start": 299,
+        "end": 354
       }
     }
   ],
@@ -29,14 +29,27 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/setup-call.proto.ts",
+      "start": 106,
+      "end": 180
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "div",
     "children": [],
     "source": {
       "file": "packages/compiler/test/fixtures/setup-call.proto.ts",
-      "start": 303,
-      "end": 325
+      "start": 379,
+      "end": 401
     }
   },
   "types": [],

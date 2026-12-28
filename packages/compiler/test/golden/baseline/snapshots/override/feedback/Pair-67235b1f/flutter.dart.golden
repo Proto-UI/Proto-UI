@@ -14,7 +14,10 @@ class PairState extends State<Pair> {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return KeyedSubtree(
+      key: ValueKey('Pair-root'),
+      child: const SizedBox.shrink(),
+    );
   }
 }
 

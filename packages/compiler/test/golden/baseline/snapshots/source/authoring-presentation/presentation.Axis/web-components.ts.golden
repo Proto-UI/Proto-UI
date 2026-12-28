@@ -1,6 +1,8 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindAxis } from "@proto.ui/compiler/support/axis-gesture";
-import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 interface AxisEvents {
@@ -43,6 +45,8 @@ type AxisView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly publishView: () => void;
 };
@@ -122,7 +126,14 @@ class Axis extends HTMLElement {
                 observeNativeAction(drag($sample));
             });
         });
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("section");
+        _root.setAttribute("data-pui-root-layout", "block");
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -139,6 +150,7 @@ class Axis extends HTMLElement {
             const $renderInputs = $owner.read();
             const $rendered: readonly unknown[] = [$renderInputs.reverse, $renderInputs.disabled];
             $geometry.land();
+            _root.setAttribute("part", "surface");
             $geometry.commitRender($rendered);
         };
         return this.#view = {
@@ -146,6 +158,13 @@ class Axis extends HTMLElement {
             owner: $owner,
             render: $render,
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
             },
@@ -157,6 +176,8 @@ class Axis extends HTMLElement {
         };
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -169,10 +190,13 @@ class Axis extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.bind(view.root);
         view.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -186,6 +210,7 @@ class Axis extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view.unslot();
                     this.#root = undefined;
                     _root.remove();
                     view.retire();

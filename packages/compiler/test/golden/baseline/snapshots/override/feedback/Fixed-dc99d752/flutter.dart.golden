@@ -23,12 +23,15 @@ class Fixed extends StatefulWidget {
 class FixedState extends State<Fixed> {
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size(widget.size * 2.0, widget.size),
-      painter: _FixedPainter(
-        fill: protoSvgColor(context, widget.fill, const Color(0xFF000000)),
-        strokeWidth: protoSvgWidth(widget.strokeWidth),
-        stroke: protoSvgColor(context, widget.stroke),
+    return KeyedSubtree(
+      key: ValueKey('Fixed-root'),
+      child: CustomPaint(
+        size: Size(widget.size * 2.0, widget.size),
+        painter: _FixedPainter(
+          fill: protoSvgColor(context, widget.fill, const Color(0xFF000000)),
+          strokeWidth: protoSvgWidth(widget.strokeWidth),
+          stroke: protoSvgColor(context, widget.stroke),
+        ),
       ),
     );
   }

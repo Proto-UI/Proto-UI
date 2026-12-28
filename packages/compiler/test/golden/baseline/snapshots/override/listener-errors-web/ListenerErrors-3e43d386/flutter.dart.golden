@@ -54,7 +54,10 @@ class ListenerErrorsState extends State<ListenerErrors> {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return KeyedSubtree(
+      key: ValueKey('ListenerErrors-root'),
+      child: const SizedBox.shrink(),
+    );
   }
 }
 

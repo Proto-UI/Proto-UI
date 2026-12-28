@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface StateEditorProjection {
@@ -57,7 +58,15 @@ const StateEditor = Vue.extend({
                 render: (h: CreateElement): VNode => h("input", {
                     style: readCallback($vm.styleProjection, "StateEditor.styleProjection")?.(Object.freeze({
                         initial: initial.value
-                    }))
+                    })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "inline-block"
+                    }
                 }, []),
                 handle: Object.freeze({
                     get initial(): string {

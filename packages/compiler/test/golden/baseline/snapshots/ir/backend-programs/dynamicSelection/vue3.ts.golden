@@ -1,4 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispatchAction, disposed, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { omittedInput, presentInput, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef, watch } from "vue";
 type Data0 = {
@@ -89,11 +90,13 @@ const DynamicSelection = defineComponent({
         });
         return () => {
             $owner.read();
-            return h("span", {
+            return h("div", {
                 style: readCallback(props.styleProjection, "DynamicSelection.styleProjection")?.(Object.freeze({
                     current: stateCell.value.accepted
-                }))
-            }, [stateCell.value.accepted]);
+                })),
+                "data-pui-root-layout": "block",
+                ref: rootSurfaceLayoutRef()
+            }, [h("span", null, [stateCell.value.accepted])]);
         };
     }
 });

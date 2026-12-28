@@ -89,7 +89,10 @@ class ReturnedValuesState extends State<ReturnedValues> {
 
   @override
   Widget build(BuildContext context) {
-    return Text('ready');
+    return KeyedSubtree(
+      key: ValueKey('ReturnedValues-root'),
+      child: Text('ready'),
+    );
   }
 }
 

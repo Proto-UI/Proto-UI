@@ -2,6 +2,7 @@ import { type ActionDispatch, dispatchAction, dispatchViewCleanup, disposed, obs
 import { bindReattachableViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createNativeContext, useContextSnapshot, useFixedInputs, useInputPublication, useInputState, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { HostValueError, omittedInput, presentInput, readBool, readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 const LEVELId = Symbol();
@@ -277,15 +278,16 @@ const LifecycleProbe = forwardRef<LifecycleProbeHandle, LifecycleProbeProps>((pr
         publish: publish,
         discard: discard
     }), [$owner], createElement("button", {
-        ref: $bindView.view,
-        type: "button",
+        ref: rootSurfaceLayoutRef($bindView.view),
         className: props.className,
         style: $published.styleProjection?.(Object.freeze({
             active: active,
             pressed: pressed,
             left: left,
             right: right
-        }))
-    }, active ? "On" : "Off"));
+        })),
+        type: "button",
+        "data-pui-root-layout": "inline-block"
+    }, ...active ? ["On"] : ["Off"]));
 });
 export { LifecycleProbe };

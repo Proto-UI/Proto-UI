@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
 export interface ChoiceProjection {
@@ -80,7 +81,7 @@ const Choice = defineComponent({
         return () => {
             const $renderInputs = $owner.read();
             return h("div", {
-                ref: $bindView,
+                ref: rootSurfaceLayoutRef($bindView),
                 style: readCallback(props.styleProjection, "Choice.styleProjection")?.(Object.freeze({
                     checked: checked.value,
                     mounts: mounts.value
@@ -88,7 +89,8 @@ const Choice = defineComponent({
                 role: "checkbox",
                 "aria-disabled": $renderInputs.disabled ? "true" : "false",
                 "aria-checked": checked.value ? "true" : "false",
-                "data-pui-a11y-actions": "activate"
+                "data-pui-a11y-actions": "activate",
+                "data-pui-root-layout": "block"
             }, [$renderInputs.label]);
         };
     }

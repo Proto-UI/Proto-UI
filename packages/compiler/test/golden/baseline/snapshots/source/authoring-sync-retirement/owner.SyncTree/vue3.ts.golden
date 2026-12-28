@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, provide, shallowRef } from "vue";
 const SYNC_TONE: InjectionKey<() => string> = Symbol("tone");
@@ -22,7 +23,10 @@ const SyncTree = defineComponent({
         return () => {
             const first = props.first as unknown === undefined ? "A" : readText(props.first, "SyncTree.first");
             const second = props.second as unknown === undefined ? "B" : readText(props.second, "SyncTree.second");
-            return h("div", null, [h(SyncBranch, { key: first, id: first }), h(SyncBranch, { key: second, id: second })]);
+            return h("div", {
+                "data-pui-root-layout": "block",
+                ref: rootSurfaceLayoutRef()
+            }, [h(SyncBranch, { key: first, id: first }), h(SyncBranch, { key: second, id: second })]);
         };
     }
 });
@@ -80,7 +84,9 @@ const SyncLeaf = defineComponent({
                     id: $renderInputs_2.id,
                     tone: context_tone(),
                     choice: context_branch_choice()
-                }))
+                })),
+                "data-pui-root-layout": "inline",
+                ref: rootSurfaceLayoutRef()
             }, [$renderInputs_2.id, ":", context_tone(), "/", context_branch_choice()]);
         };
     }
@@ -149,7 +155,9 @@ const SyncBranch = defineComponent({
                     id: $renderInputs_3.id,
                     tone: context_tone_2(),
                     choice: choice.value
-                }))
+                })),
+                "data-pui-root-layout": "block",
+                ref: rootSurfaceLayoutRef()
             }, [h(SyncLeaf, { key: "detail", id: $renderInputs_3.id })]);
         };
     }

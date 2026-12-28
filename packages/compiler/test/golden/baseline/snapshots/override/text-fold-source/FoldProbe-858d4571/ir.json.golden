@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
     "start": 85,
-    "end": 488
+    "end": 564
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
-        "start": 260,
-        "end": 303
+        "start": 336,
+        "end": 379
       },
       "default": {
         "kind": "text",
@@ -36,8 +36,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
-          "start": 358,
-          "end": 398
+          "start": 434,
+          "end": 474
         }
       },
       "phase": "pure",
@@ -57,14 +57,14 @@
             ],
             "source": {
               "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
-              "start": 366,
-              "end": 398
+              "start": 442,
+              "end": 474
             }
           },
           "source": {
             "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
-            "start": 366,
-            "end": 398
+            "start": 442,
+            "end": 474
           }
         }
       ],
@@ -79,8 +79,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
-          "start": 443,
-          "end": 451
+          "start": 519,
+          "end": 527
         }
       },
       "phase": "pure",
@@ -97,8 +97,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
-            "start": 443,
-            "end": 451
+            "start": 519,
+            "end": 527
           }
         }
       ],
@@ -111,8 +111,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
-          "start": 453,
-          "end": 458
+          "start": 529,
+          "end": 534
         }
       },
       "phase": "pure",
@@ -129,8 +129,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
-            "start": 453,
-            "end": 458
+            "start": 529,
+            "end": 534
           }
         }
       ],
@@ -143,8 +143,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
-          "start": 460,
-          "end": 476
+          "start": 536,
+          "end": 552
         }
       },
       "phase": "pure",
@@ -158,8 +158,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
-            "start": 460,
-            "end": 476
+            "start": 536,
+            "end": 552
           }
         }
       ],
@@ -172,6 +172,19 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
+      "start": 103,
+      "end": 177
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "span",
@@ -181,8 +194,8 @@
         "value": "text:2",
         "source": {
           "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
-          "start": 443,
-          "end": 451
+          "start": 519,
+          "end": 527
         }
       },
       {
@@ -190,8 +203,8 @@
         "value": "text:3",
         "source": {
           "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
-          "start": 453,
-          "end": 458
+          "start": 529,
+          "end": 534
         }
       },
       {
@@ -199,15 +212,15 @@
         "value": "text:4",
         "source": {
           "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
-          "start": 460,
-          "end": 476
+          "start": 536,
+          "end": 552
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/fold-source.proto.ts",
-      "start": 422,
-      "end": 478
+      "start": 498,
+      "end": 554
     }
   },
   "types": [],

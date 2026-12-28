@@ -12,6 +12,6 @@ class UnitEvent extends StatefulWidget {
 class UnitEventState extends State<UnitEvent> {
   @override
   Widget build(BuildContext context) {
-    return Text('unit');
+    return KeyedSubtree(key: ValueKey('UnitEvent-root'), child: Text('unit'));
   }
 }

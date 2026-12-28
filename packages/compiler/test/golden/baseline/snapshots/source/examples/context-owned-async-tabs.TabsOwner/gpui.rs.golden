@@ -403,8 +403,8 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    start: 4171,
-                    end: 4191,
+                    start: 4686,
+                    end: 4745,
                 });
             }
             Ok(Self::__pui_mount(props, scope, app))
@@ -466,8 +466,8 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    start: 4171,
-                    end: 4191,
+                    start: 4686,
+                    end: 4745,
                 });
             }
             if !self.retired {
@@ -774,16 +774,16 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    start: 1692,
-                    end: 1726,
+                    start: 1985,
+                    end: 2019,
                 });
             }
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    start: 3485,
-                    end: 3510,
+                    start: 3719,
+                    end: 3783,
                 });
             }
             Ok(Self::__pui_mount(props, scope, app))
@@ -856,16 +856,16 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    start: 1692,
-                    end: 1726,
+                    start: 1985,
+                    end: 2019,
                 });
             }
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    start: 3485,
-                    end: 3510,
+                    start: 3719,
+                    end: 3783,
                 });
             }
             if !self.retired {
@@ -1166,9 +1166,7 @@ mod __pui_generated {
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
             let text_1 = Str::from(Self::__pui_fn_1(&self.field_0));
-            let mut node = g::div()
-                .id(("AsyncTabPanel", cx.entity_id()))
-                .role(g::Role::Section);
+            let mut node = g::div();
             p::style_tokens(
                 &["authoring-tab-panel"],
                 self.scope.resolve_token.as_deref(),

@@ -90,10 +90,13 @@ class ControlledSwitchState extends State<ControlledSwitch> {
       enabled: !_inputs.disabled,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: _inputs.disabled ? null : _activate,
+        onTap: _activate,
         child: TokenStyle(
-          tokens: const <String>['controlled-switch'],
-          child: Text(_active() ? 'On' : 'Off'),
+          tokens: <String>[...const <String>['controlled-switch']],
+          child: SizedBox(
+            key: ValueKey('ControlledSwitch-root'),
+            child: _active() ? Text('On') : Text('Off'),
+          ),
         ),
       ),
     );

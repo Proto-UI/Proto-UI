@@ -5,7 +5,7 @@
   "source": {
     "file": "entry.ts",
     "start": 79,
-    "end": 560
+    "end": 636
   },
   "props": [],
   "consumes": [],
@@ -21,8 +21,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 277,
-          "end": 345
+          "start": 353,
+          "end": 421
         }
       },
       "phase": "pure",
@@ -50,8 +50,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 291,
-            "end": 345
+            "start": 367,
+            "end": 421
           }
         }
       ],
@@ -64,8 +64,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 396,
-          "end": 489
+          "start": 472,
+          "end": 565
         }
       },
       "phase": "pure",
@@ -131,8 +131,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 412,
-            "end": 489
+            "start": 488,
+            "end": 565
           }
         }
       ],
@@ -147,8 +147,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 533,
-          "end": 548
+          "start": 609,
+          "end": 624
         }
       },
       "phase": "pure",
@@ -162,8 +162,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 533,
-            "end": 548
+            "start": 609,
+            "end": 624
           }
         }
       ],
@@ -176,6 +176,19 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 97,
+      "end": 171
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "div",
@@ -185,15 +198,15 @@
         "value": "text:3",
         "source": {
           "file": "entry.ts",
-          "start": 533,
-          "end": 548
+          "start": 609,
+          "end": 624
         }
       }
     ],
     "source": {
       "file": "entry.ts",
-      "start": 513,
-      "end": 550
+      "start": 589,
+      "end": 626
     }
   },
   "types": [],

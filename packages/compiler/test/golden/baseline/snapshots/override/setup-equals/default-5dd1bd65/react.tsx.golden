@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, readBool } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface ParityProps {
@@ -33,7 +34,9 @@ function Parity(props: ParityProps) {
     const nan_list_false = Object.hasOwn(props, "nan_list_false") ? readBool(props.nan_list_false, "Parity.nan_list_false") : missingInput("Parity.nan_list_false");
     const null_proto_true = Object.hasOwn(props, "null_proto_true") ? readBool(props.null_proto_true, "Parity.null_proto_true") : missingInput("Parity.null_proto_true");
     return createElement("div", {
-        className: props.className
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
     });
 }
 export { Parity };

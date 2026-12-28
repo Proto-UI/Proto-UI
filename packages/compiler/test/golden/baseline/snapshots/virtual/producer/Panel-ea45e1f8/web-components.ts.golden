@@ -1,29 +1,106 @@
+import { HostRoot, bindContentSlot } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 class Panel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "data-pui-root-layout"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
+    #unslot: (() => void) | undefined;
+    #template: HTMLElement | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("span");
-        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_4 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_5 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_6 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const start = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const end = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const start_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const end_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const start_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const end_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const start_4 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const end_4 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const start_5 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const end_5 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const start_6 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const end_6 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         const $render = () => {
-            text.data = -1 + -1 === -2 ? "matched" : "wrong";
-            text_2.data = true ? "on" : "off";
-            text_3.data = false ? "on" : "off";
-            text_4.data = true ? "on" : "off";
-            text_5.data = true ? "on" : "off";
-            text_6.data = true ? "on" : "off";
+            this.#hostRoot.classes("");
+            {
+                const $s = -1 + -1 === -2 ? ["matched"] : ["wrong"];
+                const $r = this.ownerDocument.createRange();
+                $r.setStartAfter(start);
+                $r.setEndBefore(end);
+                $r.deleteContents();
+                end.before(...$s);
+            }
+            {
+                const $s_2 = true ? ["on"] : ["off"];
+                const $r_2 = this.ownerDocument.createRange();
+                $r_2.setStartAfter(start_2);
+                $r_2.setEndBefore(end_2);
+                $r_2.deleteContents();
+                end_2.before(...$s_2);
+            }
+            {
+                const $s_3 = false ? ["on"] : ["off"];
+                const $r_3 = this.ownerDocument.createRange();
+                $r_3.setStartAfter(start_3);
+                $r_3.setEndBefore(end_3);
+                $r_3.deleteContents();
+                end_3.before(...$s_3);
+            }
+            {
+                const $s_4 = true ? ["on"] : ["off"];
+                const $r_4 = this.ownerDocument.createRange();
+                $r_4.setStartAfter(start_4);
+                $r_4.setEndBefore(end_4);
+                $r_4.deleteContents();
+                end_4.before(...$s_4);
+            }
+            {
+                const $s_5 = true ? ["on"] : ["off"];
+                const $r_5 = this.ownerDocument.createRange();
+                $r_5.setStartAfter(start_5);
+                $r_5.setEndBefore(end_5);
+                $r_5.deleteContents();
+                end_5.before(...$s_5);
+            }
+            {
+                const $s_6 = true ? ["on"] : ["off"];
+                const $r_6 = this.ownerDocument.createRange();
+                $r_6.setStartAfter(start_6);
+                $r_6.setEndBefore(end_6);
+                $r_6.deleteContents();
+                end_6.before(...$s_6);
+            }
+            this.#hostRoot.attribute("data-pui-root-layout", "contents");
         };
-        this.#root = _root;
+        this.#template = _root;
+        this.#root = this;
         this.append(_root);
-        $render();
+        this.#unslot = bindContentSlot(this, _root, contentStart, contentEnd);
+        try {
+            $render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -31,8 +108,12 @@ class Panel extends HTMLElement {
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
+            this.#unslot?.();
+            this.#unslot = undefined;
+            this.#hostRoot.release();
             this.#root = undefined;
-            _root.remove();
+            this.#template?.remove();
+            this.#template = undefined;
         });
     }
 }

@@ -14,9 +14,12 @@ class Dynamic extends StatefulWidget {
 class DynamicState extends State<Dynamic> {
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size.square(18),
-      painter: _DynamicPainter(geometry: widget.name),
+    return KeyedSubtree(
+      key: ValueKey('Dynamic-root'),
+      child: CustomPaint(
+        size: const Size.square(18),
+        painter: _DynamicPainter(geometry: widget.name),
+      ),
     );
   }
 }

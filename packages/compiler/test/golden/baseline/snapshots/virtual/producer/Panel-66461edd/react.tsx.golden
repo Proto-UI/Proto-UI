@@ -1,4 +1,5 @@
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface PanelProps {
@@ -34,11 +35,13 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
             $owner.read();
             return m(b);
         }
-    }), [$owner], createElement("i", {
+    }), [$owner], createElement("div", {
         className: props.className,
         style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
             mb: m(b)
-        }))
-    }, depthOf(3) > 2 ? "deep" : "shallow"));
+        })),
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("i", null, ...depthOf(3) > 2 ? ["deep"] : ["shallow"])));
 });
 export { Panel };

@@ -169,12 +169,15 @@ class NativeTaskResultState extends State<NativeTaskResult> {
       key: _viewKey,
       onMounted: _beginView,
       onUnmounted: _endView,
-      child: Semantics(
-        button: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _begin,
-          child: Text(_status),
+      child: SizedBox(
+        key: ValueKey('NativeTaskResult-root'),
+        child: Semantics(
+          button: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _begin,
+            child: Text(_status),
+          ),
         ),
       ),
     );

@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
     "start": 303,
-    "end": 1405
+    "end": 1662
   },
   "props": [],
   "consumes": [],
@@ -15,8 +15,8 @@
       "fn": "prov_tone:11",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-        "start": 1050,
-        "end": 1101
+        "start": 1327,
+        "end": 1378
       }
     }
   ],
@@ -29,8 +29,8 @@
         "type": "data:0",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-          "start": 376,
-          "end": 436
+          "start": 653,
+          "end": 713
         }
       },
       "init": "init_tone:2"
@@ -43,8 +43,8 @@
         "type": "data:3",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-          "start": 456,
-          "end": 530
+          "start": 733,
+          "end": 807
         }
       },
       "init": "init_paint:4"
@@ -57,8 +57,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-          "start": 550,
-          "end": 625
+          "start": 827,
+          "end": 902
         }
       },
       "init": "init_label:6"
@@ -71,8 +71,8 @@
       "type": "data:0",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-        "start": 779,
-        "end": 811
+        "start": 1056,
+        "end": 1088
       }
     }
   ],
@@ -85,8 +85,8 @@
         "type": "data:0",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-          "start": 421,
-          "end": 433
+          "start": 698,
+          "end": 710
         }
       },
       "phase": "init",
@@ -103,8 +103,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 427,
-            "end": 433
+            "start": 704,
+            "end": 710
           }
         }
       ],
@@ -117,8 +117,8 @@
         "type": "data:3",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-          "start": 503,
-          "end": 527
+          "start": 780,
+          "end": 804
         }
       },
       "phase": "init",
@@ -138,8 +138,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 509,
-            "end": 527
+            "start": 786,
+            "end": 804
           }
         }
       ],
@@ -152,8 +152,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-          "start": 598,
-          "end": 622
+          "start": 875,
+          "end": 899
         }
       },
       "phase": "init",
@@ -167,8 +167,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 608,
-            "end": 622
+            "start": 885,
+            "end": 899
           }
         }
       ],
@@ -183,8 +183,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-          "start": 663,
-          "end": 698
+          "start": 940,
+          "end": 975
         }
       },
       "phase": "pure",
@@ -210,8 +210,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 673,
-            "end": 698
+            "start": 950,
+            "end": 975
           }
         }
       ],
@@ -226,8 +226,8 @@
         "type": "data:0",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-          "start": 745,
-          "end": 757
+          "start": 1022,
+          "end": 1034
         }
       },
       "phase": "pure",
@@ -244,8 +244,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 751,
-            "end": 757
+            "start": 1028,
+            "end": 1034
           }
         }
       ],
@@ -258,8 +258,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-          "start": 849,
-          "end": 1043
+          "start": 1126,
+          "end": 1320
         }
       },
       "phase": "action",
@@ -270,8 +270,8 @@
           "type": "data:0",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 855,
-            "end": 865
+            "start": 1132,
+            "end": 1142
           }
         }
       ],
@@ -285,8 +285,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 878,
-            "end": 898
+            "start": 1155,
+            "end": 1175
           }
         },
         {
@@ -312,8 +312,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 905,
-            "end": 950
+            "start": 1182,
+            "end": 1227
           }
         },
         {
@@ -336,8 +336,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 957,
-            "end": 988
+            "start": 1234,
+            "end": 1265
           }
         },
         {
@@ -349,8 +349,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 995,
-            "end": 1018
+            "start": 1272,
+            "end": 1295
           }
         },
         {
@@ -361,8 +361,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 1025,
-            "end": 1037
+            "start": 1302,
+            "end": 1314
           }
         }
       ],
@@ -375,8 +375,8 @@
         "type": "data:0",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-          "start": 1076,
-          "end": 1100
+          "start": 1353,
+          "end": 1377
         }
       },
       "phase": "pure",
@@ -390,8 +390,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 1086,
-            "end": 1100
+            "start": 1363,
+            "end": 1377
           }
         }
       ],
@@ -406,8 +406,8 @@
         "type": "data:0",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-          "start": 1169,
-          "end": 1173
+          "start": 1446,
+          "end": 1450
         }
       },
       "phase": "pure",
@@ -424,8 +424,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 1169,
-            "end": 1173
+            "start": 1446,
+            "end": 1450
           }
         }
       ]
@@ -437,8 +437,8 @@
         "type": "data:3",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-          "start": 1206,
-          "end": 1211
+          "start": 1483,
+          "end": 1488
         }
       },
       "phase": "pure",
@@ -455,8 +455,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 1206,
-            "end": 1211
+            "start": 1483,
+            "end": 1488
           }
         }
       ]
@@ -468,8 +468,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-          "start": 1244,
-          "end": 1249
+          "start": 1521,
+          "end": 1526
         }
       },
       "phase": "pure",
@@ -486,8 +486,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 1244,
-            "end": 1249
+            "start": 1521,
+            "end": 1526
           }
         }
       ]
@@ -499,8 +499,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-          "start": 1367,
-          "end": 1381
+          "start": 1625,
+          "end": 1639
         }
       },
       "phase": "pure",
@@ -514,8 +514,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 1367,
-            "end": 1381
+            "start": 1625,
+            "end": 1639
           }
         }
       ],
@@ -554,32 +554,52 @@
       "fn": "act_pick:10"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+      "start": 346,
+      "end": 619
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "div",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:15",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-          "start": 1367,
-          "end": 1381
+          "start": 1625,
+          "end": 1639
         }
       },
       {
         "kind": "slot",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-          "start": 1383,
-          "end": 1394
+          "start": 1641,
+          "end": 1652
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-      "start": 1347,
-      "end": 1396
+      "start": 1624,
+      "end": 1653
     }
   },
   "types": [
@@ -588,8 +608,8 @@
       "value": "warm",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-        "start": 376,
-        "end": 436
+        "start": 653,
+        "end": 713
       }
     },
     {
@@ -600,15 +620,15 @@
           "type": "data:0",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 456,
-            "end": 530
+            "start": 733,
+            "end": 807
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-        "start": 456,
-        "end": 530
+        "start": 733,
+        "end": 807
       }
     },
     {
@@ -616,8 +636,8 @@
       "fields": [],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-        "start": 456,
-        "end": 530
+        "start": 733,
+        "end": 807
       }
     },
     {
@@ -629,8 +649,8 @@
           "payload": "data:1",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 456,
-            "end": 530
+            "start": 733,
+            "end": 807
           }
         },
         {
@@ -638,15 +658,15 @@
           "payload": "data:2",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-            "start": 456,
-            "end": 530
+            "start": 733,
+            "end": 807
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
-        "start": 456,
-        "end": 530
+        "start": 733,
+        "end": 807
       }
     }
   ],

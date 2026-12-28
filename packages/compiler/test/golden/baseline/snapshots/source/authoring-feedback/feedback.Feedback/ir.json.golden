@@ -4,8 +4,8 @@
   "name": "Feedback",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-    "start": 2931,
-    "end": 3206
+    "start": 3371,
+    "end": 3704
   },
   "props": [],
   "consumes": [],
@@ -21,8 +21,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 3041,
-          "end": 3044
+          "start": 3540,
+          "end": 3543
         }
       },
       "phase": "pure",
@@ -39,8 +39,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-            "start": 3041,
-            "end": 3044
+            "start": 3540,
+            "end": 3543
           }
         }
       ],
@@ -53,8 +53,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 3085,
-          "end": 3088
+          "start": 3584,
+          "end": 3587
         }
       },
       "phase": "pure",
@@ -71,8 +71,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-            "start": 3085,
-            "end": 3088
+            "start": 3584,
+            "end": 3587
           }
         }
       ],
@@ -85,8 +85,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 3131,
-          "end": 3134
+          "start": 3630,
+          "end": 3633
         }
       },
       "phase": "pure",
@@ -103,8 +103,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-            "start": 3131,
-            "end": 3134
+            "start": 3630,
+            "end": 3633
           }
         }
       ],
@@ -117,8 +117,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 3181,
-          "end": 3184
+          "start": 3680,
+          "end": 3683
         }
       },
       "phase": "pure",
@@ -135,8 +135,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-            "start": 3181,
-            "end": 3184
+            "start": 3680,
+            "end": 3683
           }
         }
       ],
@@ -147,9 +147,21 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+      "start": 3391,
+      "end": 3465
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "div",
+    "kind": "fragment",
     "children": [
       {
         "kind": "child",
@@ -158,8 +170,8 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 3014,
-          "end": 3058
+          "start": 3513,
+          "end": 3557
         }
       },
       {
@@ -169,8 +181,8 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 3060,
-          "end": 3102
+          "start": 3559,
+          "end": 3601
         }
       },
       {
@@ -180,8 +192,8 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 3104,
-          "end": 3148
+          "start": 3603,
+          "end": 3647
         }
       },
       {
@@ -191,15 +203,15 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 3150,
-          "end": 3198
+          "start": 3649,
+          "end": 3697
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-      "start": 2994,
-      "end": 3200
+      "start": 3512,
+      "end": 3698
     }
   },
   "types": [],
@@ -211,8 +223,8 @@
       "name": "Wrapper",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-        "start": 2285,
-        "end": 2803
+        "start": 2457,
+        "end": 3165
       },
       "props": [
         {
@@ -221,8 +233,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-            "start": 2368,
-            "end": 2412
+            "start": 2754,
+            "end": 2798
           },
           "default": {
             "kind": "text",
@@ -241,8 +253,8 @@
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-              "start": 2434,
-              "end": 2498
+              "start": 2820,
+              "end": 2884
             }
           },
           "init": "init_active:2"
@@ -254,8 +266,8 @@
           "kind": "style-rule",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-            "start": 2622,
-            "end": 2687
+            "start": 3008,
+            "end": 3073
           },
           "inputs": [
             {
@@ -263,8 +275,8 @@
               "fn": "rule_when:4",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-                "start": 2631,
-                "end": 2686
+                "start": 3017,
+                "end": 3072
               }
             },
             {
@@ -272,8 +284,8 @@
               "fn": "rule_style:5",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-                "start": 2672,
-                "end": 2684
+                "start": 3058,
+                "end": 3070
               }
             }
           ]
@@ -287,8 +299,8 @@
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-              "start": 2484,
-              "end": 2495
+              "start": 2870,
+              "end": 2881
             }
           },
           "phase": "init",
@@ -305,8 +317,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-                "start": 2490,
-                "end": 2495
+                "start": 2876,
+                "end": 2881
               }
             }
           ],
@@ -319,8 +331,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-              "start": 2538,
-              "end": 2578
+              "start": 2924,
+              "end": 2964
             }
           },
           "phase": "action",
@@ -339,8 +351,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-                "start": 2545,
-                "end": 2578
+                "start": 2931,
+                "end": 2964
               }
             }
           ],
@@ -355,8 +367,8 @@
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-              "start": 2639,
-              "end": 2663
+              "start": 3025,
+              "end": 3049
             }
           },
           "phase": "pure",
@@ -370,8 +382,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-                "start": 2647,
-                "end": 2663
+                "start": 3033,
+                "end": 3049
               }
             }
           ],
@@ -386,8 +398,8 @@
             "type": "tokens",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-              "start": 2672,
-              "end": 2684
+              "start": 3058,
+              "end": 3070
             }
           },
           "phase": "pure",
@@ -406,8 +418,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-                "start": 2672,
-                "end": 2684
+                "start": 3058,
+                "end": 3070
               }
             }
           ],
@@ -420,8 +432,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-              "start": 2730,
-              "end": 2751
+              "start": 3093,
+              "end": 3114
             }
           },
           "phase": "pure",
@@ -435,8 +447,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-                "start": 2730,
-                "end": 2751
+                "start": 3093,
+                "end": 3114
               }
             }
           ],
@@ -451,8 +463,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-              "start": 2788,
-              "end": 2795
+              "start": 3151,
+              "end": 3158
             }
           },
           "phase": "pure",
@@ -469,8 +481,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-                "start": 2788,
-                "end": 2795
+                "start": 3151,
+                "end": 3158
               }
             }
           ],
@@ -486,17 +498,38 @@
           "fn": "act_toggle:3"
         }
       ],
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "section"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        },
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 2477,
+          "end": 2687
+        }
+      },
       "view": {
-        "kind": "element",
-        "tag": "section",
+        "kind": "fragment",
         "children": [
           {
             "kind": "text",
             "value": "text:6",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-              "start": 2730,
-              "end": 2751
+              "start": 3093,
+              "end": 3114
             }
           },
           {
@@ -507,15 +540,15 @@
                 "kind": "slot",
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-                  "start": 2773,
-                  "end": 2784
+                  "start": 3136,
+                  "end": 3147
                 }
               }
             ],
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-              "start": 2753,
-              "end": 2786
+              "start": 3116,
+              "end": 3149
             }
           },
           {
@@ -523,15 +556,15 @@
             "value": "text:7",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-              "start": 2788,
-              "end": 2795
+              "start": 3151,
+              "end": 3158
             }
           }
         ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 2706,
-          "end": 2797
+          "start": 3092,
+          "end": 3159
         }
       }
     },
@@ -541,7 +574,7 @@
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
         "start": 1354,
-        "end": 1608
+        "end": 1694
       },
       "props": [
         {
@@ -895,6 +928,19 @@
       "created": [],
       "projections": [],
       "actions": [],
+      "rootSurface": {
+        "resolution": {
+          "kind": "materialized"
+        },
+        "layout": {
+          "kind": "neutral"
+        },
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 1374,
+          "end": 1456
+        }
+      },
       "view": {
         "kind": "svg",
         "tag": "svg",
@@ -1007,8 +1053,8 @@
       "name": "Dynamic",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-        "start": 2039,
-        "end": 2260
+        "start": 2125,
+        "end": 2432
       },
       "props": [
         {
@@ -1017,8 +1063,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-            "start": 2124,
-            "end": 2192
+            "start": 2296,
+            "end": 2364
           },
           "default": {
             "kind": "text",
@@ -1299,8 +1345,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-              "start": 2233,
-              "end": 2253
+              "start": 2405,
+              "end": 2425
             }
           },
           "phase": "pure",
@@ -1314,8 +1360,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-                "start": 2233,
-                "end": 2253
+                "start": 2405,
+                "end": 2425
               }
             }
           ],
@@ -1520,6 +1566,19 @@
       "created": [],
       "projections": [],
       "actions": [],
+      "rootSurface": {
+        "resolution": {
+          "kind": "materialized"
+        },
+        "layout": {
+          "kind": "neutral"
+        },
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 2145,
+          "end": 2227
+        }
+      },
       "view": {
         "kind": "svg",
         "tag": "svg",
@@ -1735,8 +1794,8 @@
       "name": "OnlyContent",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-        "start": 2832,
-        "end": 2914
+        "start": 3194,
+        "end": 3354
       },
       "props": [],
       "consumes": [],
@@ -1749,12 +1808,25 @@
       "created": [],
       "projections": [],
       "actions": [],
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "neutral"
+        },
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 3214,
+          "end": 3288
+        }
+      },
       "view": {
         "kind": "slot",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 2897,
-          "end": 2908
+          "start": 3337,
+          "end": 3348
         }
       }
     }

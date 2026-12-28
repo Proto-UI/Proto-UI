@@ -4,8 +4,8 @@
   "name": "NoteOwner",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-    "start": 647,
-    "end": 1191
+    "start": 954,
+    "end": 1759
   },
   "props": [],
   "consumes": [],
@@ -15,8 +15,8 @@
       "fn": "prov_span:6",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-        "start": 979,
-        "end": 1050
+        "start": 1563,
+        "end": 1636
       }
     }
   ],
@@ -29,8 +29,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-          "start": 719,
-          "end": 778
+          "start": 1303,
+          "end": 1362
         }
       },
       "init": "init_from:2"
@@ -43,8 +43,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-          "start": 795,
-          "end": 852
+          "start": 1379,
+          "end": 1436
         }
       },
       "init": "init_to:4"
@@ -60,8 +60,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-          "start": 766,
-          "end": 775
+          "start": 1350,
+          "end": 1359
         }
       },
       "phase": "init",
@@ -78,8 +78,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-            "start": 772,
-            "end": 775
+            "start": 1356,
+            "end": 1359
           }
         }
       ],
@@ -92,8 +92,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-          "start": 840,
-          "end": 849
+          "start": 1424,
+          "end": 1433
         }
       },
       "phase": "init",
@@ -110,8 +110,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-            "start": 846,
-            "end": 849
+            "start": 1430,
+            "end": 1433
           }
         }
       ],
@@ -124,8 +124,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-          "start": 890,
-          "end": 972
+          "start": 1474,
+          "end": 1556
         }
       },
       "phase": "action",
@@ -136,8 +136,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-            "start": 896,
-            "end": 908
+            "start": 1480,
+            "end": 1492
           }
         }
       ],
@@ -151,8 +151,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-            "start": 921,
-            "end": 941
+            "start": 1505,
+            "end": 1525
           }
         },
         {
@@ -164,8 +164,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-            "start": 948,
-            "end": 966
+            "start": 1532,
+            "end": 1550
           }
         }
       ],
@@ -178,8 +178,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-          "start": 1005,
-          "end": 1049
+          "start": 1589,
+          "end": 1635
         }
       },
       "phase": "pure",
@@ -212,8 +212,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-            "start": 1013,
-            "end": 1049
+            "start": 1599,
+            "end": 1635
           }
         }
       ],
@@ -229,8 +229,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-          "start": 1158,
-          "end": 1166
+          "start": 1727,
+          "end": 1735
         }
       },
       "phase": "pure",
@@ -247,8 +247,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-            "start": 1158,
-            "end": 1166
+            "start": 1727,
+            "end": 1735
           }
         }
       ],
@@ -264,9 +264,29 @@
       "fn": "act_move:5"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+      "start": 996,
+      "end": 1269
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "div",
+    "kind": "fragment",
     "children": [
       {
         "kind": "child",
@@ -275,15 +295,15 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-          "start": 1128,
-          "end": 1180
+          "start": 1697,
+          "end": 1749
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-      "start": 1108,
-      "end": 1182
+      "start": 1696,
+      "end": 1750
     }
   },
   "types": [],
@@ -311,7 +331,7 @@
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
         "start": 238,
-        "end": 629
+        "end": 936
       },
       "props": [],
       "consumes": [
@@ -323,8 +343,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-              "start": 311,
-              "end": 336
+              "start": 635,
+              "end": 660
             }
           }
         }
@@ -339,8 +359,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-              "start": 356,
-              "end": 429
+              "start": 680,
+              "end": 755
             }
           },
           "init": "init_noted:3"
@@ -356,8 +376,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-              "start": 404,
-              "end": 426
+              "start": 728,
+              "end": 752
             }
           },
           "phase": "init",
@@ -371,8 +391,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-                "start": 412,
-                "end": 426
+                "start": 738,
+                "end": 752
               }
             }
           ],
@@ -387,8 +407,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-              "start": 467,
-              "end": 518
+              "start": 793,
+              "end": 846
             }
           },
           "phase": "action",
@@ -403,8 +423,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-                "start": 482,
-                "end": 512
+                "start": 810,
+                "end": 840
               }
             }
           ],
@@ -419,8 +439,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-              "start": 603,
-              "end": 618
+              "start": 911,
+              "end": 926
             }
           },
           "phase": "pure",
@@ -434,8 +454,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-                "start": 603,
-                "end": 618
+                "start": 911,
+                "end": 926
               }
             }
           ],
@@ -452,31 +472,52 @@
           "fn": "act_note:4",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-            "start": 525,
-            "end": 559
+            "start": 853,
+            "end": 887
           }
         }
       ],
       "projections": [],
       "actions": [],
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "button"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        },
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
+          "start": 281,
+          "end": 601
+        }
+      },
       "view": {
-        "kind": "element",
-        "tag": "button",
+        "kind": "fragment",
         "children": [
           {
             "kind": "text",
             "value": "text:5",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-              "start": 603,
-              "end": 618
+              "start": 911,
+              "end": 926
             }
           }
         ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-          "start": 580,
-          "end": 620
+          "start": 910,
+          "end": 927
         }
       }
     }

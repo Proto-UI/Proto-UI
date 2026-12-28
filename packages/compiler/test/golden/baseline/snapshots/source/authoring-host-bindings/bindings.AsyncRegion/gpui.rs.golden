@@ -85,11 +85,11 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(if self.props.loading {
-                String::from("Loading")
+            let text_1 = if self.props.loading {
+                Str::from("Loading")
             } else {
-                String::from("Ready")
-            });
+                Str::from("Ready")
+            };
             let mut node = g::div()
                 .id(("AsyncRegion", cx.entity_id()))
                 .role(g::Role::Region);

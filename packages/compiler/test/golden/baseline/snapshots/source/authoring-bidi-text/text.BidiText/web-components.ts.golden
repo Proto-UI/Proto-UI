@@ -1,5 +1,7 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 export interface BidiTextProjection {
     readonly label: string;
@@ -10,6 +12,8 @@ type BidiTextView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: BidiTextHandle;
 };
@@ -42,8 +46,15 @@ class BidiText extends HTMLElement {
     #view: BidiTextView | undefined;
     #open(): BidiTextView {
         const $owner = new LiveInputs(() => undefined);
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("span");
+        _root.setAttribute("data-pui-root-layout", "inline");
         const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -61,12 +72,20 @@ class BidiText extends HTMLElement {
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BidiText.styleProjection")?.(Object.freeze({
                 label: "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c"
             })));
+            _root.setAttribute("part", "surface");
             text.data = "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c";
         };
         return this.#view = {
             root: _root,
             owner: $owner,
             render: $render,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
             },
@@ -82,6 +101,8 @@ class BidiText extends HTMLElement {
         return (this.#view ?? this.#open()).handle.label;
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
         let view = this.#view;
@@ -89,9 +110,12 @@ class BidiText extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -100,6 +124,7 @@ class BidiText extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
+            view.unslot();
             this.#root = undefined;
             _root.remove();
             view.retire();

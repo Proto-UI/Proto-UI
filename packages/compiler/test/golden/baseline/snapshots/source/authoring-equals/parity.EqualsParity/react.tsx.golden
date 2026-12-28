@@ -1,4 +1,5 @@
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { omittedInput, presentInput, readBool, readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
 export interface EqualsParityProps {
@@ -128,7 +129,9 @@ const EqualsParity = forwardRef<EqualsParityHandle, EqualsParityProps>((props, r
             presence: presence(optA, optB),
             outcome: outcome(leftNum, rightNum, leftText, ok),
             branded: branded(leftText, rightText)
-        }))
+        })),
+        "data-pui-root-layout": "inline",
+        ref: rootSurfaceLayoutRef()
     }, records(leftNum, rightNum, leftText, rightText), presence(optA, optB), outcome(leftNum, rightNum, leftText, ok), branded(leftText, rightText)));
 });
 export { EqualsParity };

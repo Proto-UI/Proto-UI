@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface PanelProps {
@@ -27,8 +28,12 @@ function levelOf(label_2: string): Data2 {
 function Panel(props: PanelProps) {
     const label = Object.hasOwn(props, "label") ? readText(props.label, "Panel.label") : "";
     const fallback = Object.hasOwn(props, "fallback") ? readText(props.fallback, "Panel.fallback") : "Idle";
-    return createElement("span", {
-        className: ["chip", props.className].filter(Boolean).join(" ")
-    }, describe(levelOf(label), fallback));
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("span", {
+        className: "chip"
+    }, describe(levelOf(label), fallback)));
 }
 export { Panel };

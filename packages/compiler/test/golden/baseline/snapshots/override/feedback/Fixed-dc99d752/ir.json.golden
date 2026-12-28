@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
     "start": 1584,
-    "end": 1838
+    "end": 1924
   },
   "props": [
     {
@@ -850,6 +850,19 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "materialized"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+      "start": 1604,
+      "end": 1686
+    }
+  },
   "view": {
     "kind": "svg",
     "tag": "svg",

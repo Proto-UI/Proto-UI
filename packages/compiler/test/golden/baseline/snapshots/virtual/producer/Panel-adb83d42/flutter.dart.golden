@@ -65,7 +65,10 @@ class PanelState extends State<Panel> {
       child: Semantics(
         child: ProtoControlTarget(
           controlLabel: widget.instanceAssociations?.controlLabel,
-          child: Text(_n == 0.0 ? 'own' : 'n'),
+          child: SizedBox(
+            key: ValueKey('Panel-root'),
+            child: Text(_n == 0.0 ? 'own' : 'n'),
+          ),
         ),
       ),
     );

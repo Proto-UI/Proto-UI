@@ -5,7 +5,7 @@
   "source": {
     "file": "entry.ts",
     "start": 93,
-    "end": 448
+    "end": 501
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "bool",
         "source": {
           "file": "entry.ts",
-          "start": 176,
-          "end": 240
+          "start": 252,
+          "end": 316
         }
       },
       "init": "init_closed:2"
@@ -36,8 +36,8 @@
         "type": "bool",
         "source": {
           "file": "entry.ts",
-          "start": 226,
-          "end": 237
+          "start": 302,
+          "end": 313
         }
       },
       "phase": "init",
@@ -54,8 +54,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 232,
-            "end": 237
+            "start": 308,
+            "end": 313
           }
         }
       ],
@@ -68,8 +68,8 @@
         "type": "unit",
         "source": {
           "file": "entry.ts",
-          "start": 282,
-          "end": 315
+          "start": 358,
+          "end": 391
         }
       },
       "phase": "action",
@@ -87,8 +87,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 291,
-            "end": 313
+            "start": 367,
+            "end": 389
           }
         }
       ],
@@ -101,8 +101,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 400,
-          "end": 436
+          "start": 474,
+          "end": 482
         }
       },
       "phase": "pure",
@@ -111,30 +111,77 @@
         {
           "kind": "return",
           "value": {
-            "kind": "cond",
-            "test": {
-              "kind": "state",
-              "id": "st_closed:1"
-            },
-            "then": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "closed"
-              }
-            },
-            "else": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "open"
-              }
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "closed"
             }
           },
           "source": {
             "file": "entry.ts",
-            "start": 400,
-            "end": 436
+            "start": 474,
+            "end": 482
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:5",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 485,
+          "end": 491
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "open"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 485,
+            "end": 491
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "view_cond:6",
+        "name": "view_cond",
+        "type": "bool",
+        "source": {
+          "file": "entry.ts",
+          "start": 455,
+          "end": 471
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_closed:1"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 455,
+            "end": 471
           }
         }
       ],
@@ -150,24 +197,58 @@
   ],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 111,
+      "end": 185
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
-        "kind": "text",
-        "value": "text:4",
+        "kind": "view-choice",
+        "selector": "view_cond:6",
+        "whenTrue": [
+          {
+            "kind": "text",
+            "value": "text:4",
+            "source": {
+              "file": "entry.ts",
+              "start": 474,
+              "end": 482
+            }
+          }
+        ],
+        "whenFalse": [
+          {
+            "kind": "text",
+            "value": "text:5",
+            "source": {
+              "file": "entry.ts",
+              "start": 485,
+              "end": 491
+            }
+          }
+        ],
         "source": {
           "file": "entry.ts",
-          "start": 400,
-          "end": 436
+          "start": 455,
+          "end": 491
         }
       }
     ],
     "source": {
       "file": "entry.ts",
-      "start": 379,
-      "end": 438
+      "start": 455,
+      "end": 491
     }
   },
   "types": [],

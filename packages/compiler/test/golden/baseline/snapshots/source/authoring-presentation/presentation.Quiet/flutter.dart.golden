@@ -18,7 +18,10 @@ class QuietState extends State<Quiet> {
     return ProtoPresenceTransition(
       present: widget.shown,
       milliseconds: widget.ms,
-      child: const SizedBox.shrink(),
+      child: SizedBox(
+        key: ValueKey('Quiet-root'),
+        child: const SizedBox.shrink(),
+      ),
     );
   }
 }

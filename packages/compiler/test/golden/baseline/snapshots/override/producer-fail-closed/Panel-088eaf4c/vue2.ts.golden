@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
@@ -86,14 +87,20 @@ const Panel = Vue.extend({
         Object.defineProperty($vm, PanelKey, {
             value: {
                 render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
                     attrs: {
-                        tabindex: String(0),
+                        tabindex: String(false ? -1 : 0),
                         role: "heading",
                         "aria-label": "Control",
                         "aria-disabled": flag ? "true" : "false",
-                        "data-pui-a11y-actions": "activate"
+                        "data-pui-a11y-actions": "activate",
+                        "data-pui-root-layout": "block"
                     }
-                }, []),
+                }, [h("div", {}, [])]),
                 created() {
                     $vm.$watch(() => [$vm.instanceAssociations, $vm.instanceAssociations?.controlLabel], () => $labelParticipant.update($vm.instanceAssociations), {
                         immediate: true

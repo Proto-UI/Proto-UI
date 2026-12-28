@@ -2,6 +2,7 @@ import { type ActionDispatch, type ActionResult, committed, deferAction, dispose
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
@@ -99,7 +100,7 @@ const DomainPanel = forwardRef<DomainPanelHandle, DomainPanelProps>((props, ref)
             return initialFocus;
         }
     }), [$owner], createElement("div", {
-        ref: $bindView,
+        ref: rootSurfaceLayoutRef($bindView),
         className: props.className,
         style: readCallback(props.styleProjection, "DomainPanel.styleProjection")?.(Object.freeze({
             focused: focused,
@@ -109,7 +110,8 @@ const DomainPanel = forwardRef<DomainPanelHandle, DomainPanelProps>((props, ref)
             motion: preference_reducedMotion,
             initialFocus: initialFocus
         })),
-        tabIndex: 0
-    }, preference_contrast));
+        tabIndex: 0,
+        "data-pui-root-layout": "block"
+    }, createElement("div", null, preference_contrast)));
 });
 export { DomainPanel };

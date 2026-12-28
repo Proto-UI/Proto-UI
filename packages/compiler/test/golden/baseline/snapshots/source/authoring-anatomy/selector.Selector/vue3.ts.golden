@@ -2,6 +2,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallb
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef, watch, watchEffect } from "vue";
@@ -39,7 +40,10 @@ type Data3 = () => SelectorParts["root"];
 const Selector = defineComponent({
     name: "Selector",
     setup(_props) {
-        return () => h("div", null, [h(Group, { key: "owner" }), h(Choice, { key: "choice" }), h(Indicator, { key: "indicator" })]);
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h(Group, { key: "owner" }), h(Choice, { key: "choice" }), h(Indicator, { key: "indicator" })]);
     }
 });
 export { Selector };
@@ -201,13 +205,15 @@ const Group = defineComponent({
         });
         return () => {
             $owner_2.read();
+            readCallback(props.styleProjection, "Group.styleProjection");
             return h("section", {
-                ref: $bindView,
+                ref: rootSurfaceLayoutRef($bindView),
                 style: readCallback(props.styleProjection, "Group.styleProjection")?.(Object.freeze({
                     active: stateCell.value["st_active:1"],
                     orderChanges: stateCell.value["st_orderChanges:3"]
-                }))
-            }, [...$slots_2.default?.() ?? []]);
+                })),
+                "data-pui-root-layout": "block"
+            }, [$slots_2.default?.() ?? []]);
         };
     }
 });
@@ -402,16 +408,17 @@ const Choice = defineComponent({
         return () => {
             const $renderInputs_3 = $owner_3.read();
             return h("button", {
-                ref: $bindView_2,
-                type: "button",
+                ref: rootSurfaceLayoutRef($bindView_2),
                 style: readCallback(publishedProps.value!.styleProjection, "Choice.styleProjection")?.(Object.freeze({
                     marks: marks.value,
                     index: index.value,
                     label: $renderInputs_3.label,
                     disabled: $renderInputs_3.disabled
                 })),
-                disabled: $renderInputs_3.disabled,
-                tabindex: String(context_current_choice() === $renderInputs_3.label ? 0 : -1)
+                type: "button",
+                tabindex: String($renderInputs_3.disabled || (context_current_choice() === $renderInputs_3.label ? "auto" : "none") === "none" ? -1 : 0),
+                "aria-disabled": $renderInputs_3.disabled ? "true" : "false",
+                "data-pui-root-layout": "block"
             }, [$renderInputs_3.label]);
         };
     }
@@ -444,8 +451,9 @@ const Indicator = defineComponent({
             $viewEpoch_3(null);
             $owner_4.release();
         });
-        return () => h("span", {
-            ref: $bindView_3
+        return () => h("div", {
+            ref: rootSurfaceLayoutRef($bindView_3),
+            "data-pui-root-layout": "contents"
         }, [context_current_choice_2()]);
     }
 });

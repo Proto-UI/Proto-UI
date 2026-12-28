@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface LifecycleCounterProjection {
@@ -48,11 +49,19 @@ const LifecycleCounter = Vue.extend({
         const $viewEpoch = bindViewEpoch(undefined, () => observeCallback(unmounted(dispatchViewCleanup)));
         Object.defineProperty($vm, LifecycleCounterKey, {
             value: {
-                render: (h: CreateElement): VNode => h("span", {
+                render: (h: CreateElement): VNode => h("div", {
                     style: readCallback($vm.styleProjection, "LifecycleCounter.styleProjection")?.(Object.freeze({
                         count: count.value
-                    }))
-                }, [count.value]),
+                    })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "block"
+                    }
+                }, [h("span", {}, [count.value])]),
                 handle: Object.freeze({
                     get count(): string {
                         $owner.read();

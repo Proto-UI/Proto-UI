@@ -1,20 +1,38 @@
+import { bindContentSlot } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 class Sample extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #unslot: (() => void) | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("div");
-        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        _root.setAttribute("data-pui-root-layout", "contents");
+        const node = this.ownerDocument.createElement("div");
+        const text = node.appendChild(this.ownerDocument.createTextNode(""));
+        _root.append(node);
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         const $render = () => {
-            _root.setAttribute("tabindex", String(0));
+            _root.setAttribute("part", "surface");
+            node.setAttribute("tabindex", String(0));
             text.data = "ok";
         };
         this.#root = _root;
         this.append(_root);
+        this.#unslot = bindContentSlot(this, _root, contentStart, contentEnd);
         $render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -22,6 +40,8 @@ class Sample extends HTMLElement {
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
+            this.#unslot?.();
+            this.#unslot = undefined;
             this.#root = undefined;
             _root.remove();
         });

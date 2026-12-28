@@ -12,6 +12,9 @@ class Content extends StatefulWidget {
 class ContentState extends State<Content> {
   @override
   Widget build(BuildContext context) {
-    return widget.child ?? const SizedBox.shrink();
+    return KeyedSubtree(
+      key: ValueKey('Content-root'),
+      child: widget.child ?? const SizedBox.shrink(),
+    );
   }
 }

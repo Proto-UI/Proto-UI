@@ -69,7 +69,10 @@ class DynamicSelectionState extends State<DynamicSelection> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_accepted);
+    return SizedBox(
+      key: ValueKey('DynamicSelection-root'),
+      child: Text(_accepted),
+    );
   }
 }
 

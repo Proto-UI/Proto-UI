@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 const NativeControlTargetKey = Symbol();
 const readNativeControlTargetOwner = (vm: object) => (vm as {
@@ -44,7 +45,16 @@ const NativeControlTarget = Vue.extend({
         });
         Object.defineProperty($vm, NativeControlTargetKey, {
             value: {
-                render: (h: CreateElement): VNode => h("div", {}, ["Target"]),
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "block"
+                    }
+                }, ["Target"]),
                 created() {
                     $vm.$watch(() => [$vm.instanceAssociations, $vm.instanceAssociations?.controlLabel], () => $labelParticipant.update($vm.instanceAssociations), {
                         immediate: true

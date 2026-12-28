@@ -10,6 +10,11 @@ class Panel extends StatefulWidget {
 class PanelState extends State<Panel> {
   @override
   Widget build(BuildContext context) {
-    return FocusScope(child: const SizedBox.shrink());
+    return FocusScope(
+      child: SizedBox(
+        key: ValueKey('Panel-root'),
+        child: const SizedBox.shrink(),
+      ),
+    );
   }
 }

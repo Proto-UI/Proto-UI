@@ -120,7 +120,10 @@ class ControlledNumberState extends State<ControlledNumber> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_local == 0.0 ? 'zero' : 'nonzero');
+    return SizedBox(
+      key: ValueKey('ControlledNumber-root'),
+      child: Text(_local == 0.0 ? 'zero' : 'nonzero'),
+    );
   }
 }
 

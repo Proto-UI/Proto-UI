@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data1 = {
@@ -60,8 +61,14 @@ const Toggle = Vue.extend({
                                 observeNativeAction(activate());
                             }
                         },
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
                         attrs: {
-                            type: "button"
+                            type: "button",
+                            "data-pui-root-layout": "inline-block"
                         }
                     }, ["Toggle"]);
                 },

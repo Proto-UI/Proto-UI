@@ -26,7 +26,10 @@ class InputState extends State<Input> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _inc,
-        child: const SizedBox.shrink(),
+        child: SizedBox(
+          key: ValueKey('Input-root'),
+          child: const SizedBox.shrink(),
+        ),
       ),
     );
   }

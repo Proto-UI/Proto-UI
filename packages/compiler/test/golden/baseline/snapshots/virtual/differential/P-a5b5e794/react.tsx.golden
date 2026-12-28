@@ -1,10 +1,13 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { createElement } from "react";
 export interface PProps {
     readonly className?: string;
 }
 function P(props: PProps) {
-    return createElement("i", {
-        className: props.className
-    }, "ok");
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("i", null, "ok"));
 }
 export { P };

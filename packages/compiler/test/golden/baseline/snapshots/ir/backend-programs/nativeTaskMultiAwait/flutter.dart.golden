@@ -195,12 +195,15 @@ class NativeTaskMultiAwaitState extends State<NativeTaskMultiAwait> {
       key: _viewKey,
       onMounted: _beginView,
       onUnmounted: _endView,
-      child: Semantics(
-        button: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _begin,
-          child: Text(_status),
+      child: SizedBox(
+        key: ValueKey('NativeTaskMultiAwait-root'),
+        child: Semantics(
+          button: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _begin,
+            child: Text(_status),
+          ),
         ),
       ),
     );

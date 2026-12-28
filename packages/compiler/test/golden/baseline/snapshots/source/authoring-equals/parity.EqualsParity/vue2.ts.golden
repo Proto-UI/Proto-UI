@@ -1,4 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { omittedInput, presentInput, readBool, readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data0 = {
@@ -154,7 +155,15 @@ const EqualsParity = Vue.extend({
                             presence: presence($renderInputs.optA, $renderInputs.optB),
                             outcome: outcome($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok),
                             branded: branded($renderInputs.leftText, $renderInputs.rightText)
-                        }))
+                        })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "inline"
+                        }
                     }, [records($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.rightText), presence($renderInputs.optA, $renderInputs.optB), outcome($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok), branded($renderInputs.leftText, $renderInputs.rightText)]);
                 },
                 handle: Object.freeze({

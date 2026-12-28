@@ -1,5 +1,5 @@
 {
   "code": "host-name",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt:487-522: web-components cannot expose \"id\". HTMLElement member, lifecycle callback, or reserved property already uses this name."
+  "message": "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt:785-820: web-components cannot expose \"id\". HTMLElement member, lifecycle callback, or reserved property already uses this name."
 }

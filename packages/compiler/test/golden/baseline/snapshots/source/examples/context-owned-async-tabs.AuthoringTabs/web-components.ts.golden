@@ -1,8 +1,10 @@
 import { authoringLoadTab as loadTab } from "./externs";
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, ElementProvider, createChild, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, TemplateRange, bindContentSlot, createChild, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
 const TAB_SELECTION = createElementContext<Data0>("authoring-tab-selection");
 export { TAB_SELECTION };
@@ -61,9 +63,12 @@ export interface AuthoringTabsHandle extends AuthoringTabsProjection {
 }
 type AuthoringTabsView = {
     readonly root: HTMLElement;
+    readonly template: TemplateRange;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly rerender: () => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: AuthoringTabsHandle;
 };
@@ -108,6 +113,11 @@ class AuthoringTabs extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "data-pui-root-layout"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: AuthoringTabsView | undefined;
     #open(): AuthoringTabsView {
         const $host = this;
@@ -131,44 +141,59 @@ class AuthoringTabs extends HTMLElement {
             });
         }
         this.#provide0 = () => Object.freeze({ value: value });
-        const _root = this.ownerDocument.createElement("div");
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root = new TemplateRange(this.ownerDocument);
         const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let child_2: AsyncTabPanel | undefined;
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
-            _root.className = "authoring-tabs";
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "AuthoringTabs.styleProjection")?.(Object.freeze({
-                value: value
-            })));
+            this.#hostRoot.classes("authoring-tabs");
             text.data = value;
             if (child_2 === undefined) {
                 child_2 = createChild(AsyncTabPanel, "panel");
                 _root.append(child_2);
             }
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "AuthoringTabs.styleProjection")?.(Object.freeze({
+                value: value
+            })));
+            this.#hostRoot.attribute("data-pui-root-layout", "block");
         };
         return this.#view = {
-            root: _root,
+            root: this,
+            template: _root,
             owner: $owner,
             render: $render,
             rerender: () => {
                 if (!$stale)
                     $render();
             },
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             handle: Object.freeze({
                 get value(): string {
@@ -192,16 +217,27 @@ class AuthoringTabs extends HTMLElement {
         return this.#provide0!();
     });
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.rerender();
+        this.#root = this;
+        view.template.mount(this);
+        view.slot();
+        try {
+            view.rerender();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -210,8 +246,9 @@ class AuthoringTabs extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
+            view.unslot();
             this.#root = undefined;
-            _root.remove();
+            view.template.remove();
             view.retire();
         });
     }
@@ -262,6 +299,8 @@ type AsyncTabPanelView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly mount: ($draw_2: boolean) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: AsyncTabPanelHandle;
 };
@@ -359,8 +398,15 @@ class AsyncTabPanel extends HTMLElement {
             });
         }
         let $created_2 = false;
+        let $unslot_2: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root_2 = this.ownerDocument.createElement("section");
+        _root_2.setAttribute("data-pui-root-layout", "block");
         const text_2 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected_2 = this.ownerDocument.createDocumentFragment();
+        const contentStart_2 = this.ownerDocument.createTextNode("");
+        const contentEnd_2 = this.ownerDocument.createTextNode("");
+        $unprojected_2.append(contentStart_2, contentEnd_2);
         let $stale_2 = false;
         const $invalidate_2 = () => {
             if ($stale_2 || this.#root !== _root_2)
@@ -380,6 +426,7 @@ class AsyncTabPanel extends HTMLElement {
                 panel: panel,
                 label: label(panel)
             })));
+            _root_2.setAttribute("part", "surface");
             text_2.data = label(panel);
         };
         return this.#view = {
@@ -395,6 +442,13 @@ class AsyncTabPanel extends HTMLElement {
                     return;
                 $created_2 = true;
                 observeNativeAction(reload());
+            },
+            slot: () => {
+                $unslot_2 ??= bindContentSlot(this, _root_2, contentStart_2, contentEnd_2);
+            },
+            unslot: () => {
+                $unslot_2?.();
+                $unslot_2 = undefined;
             },
             retire: () => {
                 $owner_2.release();
@@ -428,6 +482,8 @@ class AsyncTabPanel extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("authoring-tab-selection", "AsyncTabPanel.authoring-tab-selection"));
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         const $epoch_4 = ++this.#epoch;
@@ -443,10 +499,13 @@ class AsyncTabPanel extends HTMLElement {
             view_2 = this.#open();
         this.#root = view_2.root;
         this.append(view_2.root);
+        view_2.slot();
         view_2.render();
         view_2.mount(false);
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root_2 = this.#root;
         if (!_root_2) {
             this.#ctx0.unsubscribe();
@@ -458,6 +517,7 @@ class AsyncTabPanel extends HTMLElement {
                 return;
             const view_2 = this.#view!;
             this.#ctx0.unsubscribe(true);
+            view_2.unslot();
             this.#root = undefined;
             _root_2.remove();
             view_2.retire();

@@ -2,6 +2,7 @@ import { fixtureNamedLoad as loadExtern } from "./externs";
 import { type ActionDispatch, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface TaskNamesProps {
@@ -110,12 +111,14 @@ const TaskNames = forwardRef<TaskNamesHandle, TaskNamesProps>((props, ref) => {
         "begin-load": begin_load,
         "begin-other": begin_other,
         "cancel-load": cancel_load
-    }), [$owner], createElement("span", {
+    }), [$owner], createElement("div", {
         className: props.className,
         style: readCallback(props.styleProjection, "TaskNames.styleProjection")?.(Object.freeze({
             current: value,
             other: other
-        }))
-    }, value > 0 ? "loaded" : "waiting"), true);
+        })),
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, ...value > 0 ? ["loaded"] : ["waiting"]), true);
 });
 export { TaskNames };

@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
 function add(value: number, increment_2: number): number {
     return value + increment_2;
@@ -49,8 +50,10 @@ const Counter = defineComponent({
                 if (!$viewActive)
                     return;
                 increment();
-            }
-        }, [label(_props_2.value), reached.value ? ":yes" : ":no"]);
+            },
+            "data-pui-root-layout": "inline-block",
+            ref: rootSurfaceLayoutRef()
+        }, [label(_props_2.value), ...reached.value ? [":yes"] : [":no"]]);
     }
 });
 export { Counter };

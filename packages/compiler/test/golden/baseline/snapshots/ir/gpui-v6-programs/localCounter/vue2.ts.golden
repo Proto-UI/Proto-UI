@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface LocalCounterProjection {
@@ -50,11 +51,19 @@ const LocalCounter = Vue.extend({
             value: {
                 render: (h: CreateElement): VNode => {
                     $owner.read();
-                    return h("span", {
+                    return h("div", {
                         style: readCallback($vm.styleProjection, "LocalCounter.styleProjection")?.(Object.freeze({
                             count: count.value.value
-                        }))
-                    }, []);
+                        })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "block"
+                        }
+                    }, [h("span", {}, [])]);
                 },
                 handle: Object.freeze({
                     get count(): number {

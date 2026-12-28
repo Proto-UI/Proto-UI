@@ -132,10 +132,14 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let mut node = g::div().flex().flex_row();
+            let mut node = g::div();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
+            node = node.child({
+                let mut node = g::div().flex().flex_row();
+                node
+            });
             node
         }
     }

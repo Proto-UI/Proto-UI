@@ -351,15 +351,18 @@ class SingleState extends State<Single> {
     return Focus(
       canRequestFocus: !p,
       focusNode: _focusNode,
-      child: Semantics(
-        identifier: widget.fieldName + _suffix,
-        child: TextField(
-          controller: _textCtrl,
-          maxLines: 1,
-          enabled: !p,
-          readOnly: widget.readOnly,
-          maxLength: protoMaxLength(widget.maxLength),
-          decoration: InputDecoration(hintText: widget.placeholder),
+      child: SizedBox(
+        key: ValueKey('Single-root'),
+        child: Semantics(
+          identifier: widget.fieldName + _suffix,
+          child: TextField(
+            controller: _textCtrl,
+            maxLines: 1,
+            enabled: !p,
+            readOnly: widget.readOnly,
+            maxLength: protoMaxLength(widget.maxLength),
+            decoration: InputDecoration(hintText: widget.placeholder),
+          ),
         ),
       ),
     );

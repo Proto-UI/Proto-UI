@@ -1,9 +1,13 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { defineComponent, h } from "vue";
 const P = defineComponent({
     name: "P",
     setup(_props) {
         const n: number = 2;
-        return () => h("i", null, [n > 1 ? "big" : "small"]);
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h("i", null, [...n > 1 ? ["big"] : ["small"]])]);
     }
 });
 export { P };

@@ -1,4 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface RustStringsProjection {
@@ -32,7 +33,7 @@ const RustStrings = Vue.extend({
         const $owner = new LiveInputs(() => undefined);
         Object.defineProperty($vm, RustStringsKey, {
             value: {
-                render: (h: CreateElement): VNode => h("span", {
+                render: (h: CreateElement): VNode => h("div", {
                     style: readCallback($vm.styleProjection, "RustStrings.styleProjection")?.(Object.freeze({
                         paths: "C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\",
                         controls: "\0\u0001\b\f\n\r\t\v\u001F\u0085\u009F",
@@ -40,7 +41,15 @@ const RustStrings = Vue.extend({
                         delimiters: "\"quotes\" 'apostrophe' # {} /* text */ \\n",
                         lines: "a\r\nb\u2028c\u2029d",
                         empty: ""
-                    }))
+                    })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
                 }, ["C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\"]),
                 handle: Object.freeze({
                     get paths(): string {

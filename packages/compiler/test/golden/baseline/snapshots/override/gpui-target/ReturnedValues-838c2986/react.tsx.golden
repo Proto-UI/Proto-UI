@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, actionValue, committed, deferAction, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface ReturnedValuesProps {
@@ -105,11 +106,13 @@ const ReturnedValues = forwardRef<ReturnedValuesHandle, ReturnedValuesProps>((pr
         announce: announce,
         echo: echo,
         idle: idle
-    }), [$owner], createElement("span", {
+    }), [$owner], createElement("div", {
         className: props.className,
         style: readCallback(props.styleProjection, "ReturnedValues.styleProjection")?.(Object.freeze({
             current: count
-        }))
+        })),
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
     }, "ready"));
 });
 export { ReturnedValues };

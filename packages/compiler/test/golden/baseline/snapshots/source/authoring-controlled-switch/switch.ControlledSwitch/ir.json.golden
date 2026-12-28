@@ -4,8 +4,8 @@
   "name": "ControlledSwitch",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-    "start": 80,
-    "end": 1467
+    "start": 94,
+    "end": 1711
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "data:0",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-        "start": 185,
-        "end": 259
+        "start": 508,
+        "end": 582
       },
       "controlMode": "fixed-instance"
     },
@@ -25,8 +25,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-        "start": 267,
-        "end": 317
+        "start": 590,
+        "end": 640
       },
       "default": {
         "kind": "bool",
@@ -39,8 +39,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-        "start": 325,
-        "end": 370
+        "start": 648,
+        "end": 693
       },
       "default": {
         "kind": "bool",
@@ -54,52 +54,166 @@
     {
       "kind": "state",
       "binding": {
-        "id": "st_localActive:1",
+        "id": "st_localActive:3",
         "name": "localActive",
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-          "start": 404,
-          "end": 512
+          "start": 727,
+          "end": 835
         }
       },
-      "init": "init_localActive:2"
+      "init": "init_localActive:4"
     }
   ],
   "signals": [
     {
-      "id": "ev_activeChange:5",
+      "id": "ev_activeChange:7",
       "name": "activeChange",
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-        "start": 720,
-        "end": 761
+        "start": 1043,
+        "end": 1084
       }
     }
   ],
   "controlled": [
     {
       "prop": "prop:active",
-      "signal": "ev_activeChange:5",
+      "signal": "ev_activeChange:7",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-        "start": 1028,
-        "end": 1077
+        "start": 1351,
+        "end": 1400
       }
     }
   ],
-  "capabilities": [],
+  "capabilities": [
+    {
+      "kind": "style-rule",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+        "start": 401,
+        "end": 463
+      },
+      "inputs": [
+        {
+          "name": "when",
+          "fn": "rule_when:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+            "start": 410,
+            "end": 462
+          }
+        },
+        {
+          "name": "style",
+          "fn": "rule_style:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+            "start": 437,
+            "end": 460
+          }
+        }
+      ]
+    },
+    {
+      "kind": "accessible",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+        "start": 1586,
+        "end": 1600
+      },
+      "inputs": [
+        {
+          "name": "disabled",
+          "fn": "acc_disabled:11",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+            "start": 1586,
+            "end": 1634
+          }
+        }
+      ]
+    }
+  ],
   "behaviors": [
     {
       "binding": {
-        "id": "init_localActive:2",
+        "id": "rule_when:1",
+        "name": "when",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+          "start": 418,
+          "end": 428
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+            "start": 424,
+            "end": 428
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "rule_style:2",
+        "name": "rule_style",
+        "type": "tokens",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+          "start": 437,
+          "end": 460
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "controlled-switch"
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+            "start": 437,
+            "end": 460
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_localActive:4",
         "name": "init_localActive",
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-          "start": 465,
-          "end": 504
+          "start": 788,
+          "end": 827
         }
       },
       "phase": "init",
@@ -113,8 +227,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-            "start": 475,
-            "end": 504
+            "start": 798,
+            "end": 827
           }
         }
       ],
@@ -124,13 +238,13 @@
     },
     {
       "binding": {
-        "id": "drv_active:3",
+        "id": "drv_active:5",
         "name": "active",
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-          "start": 554,
-          "end": 692
+          "start": 877,
+          "end": 1015
         }
       },
       "phase": "pure",
@@ -139,13 +253,13 @@
         {
           "kind": "let",
           "binding": {
-            "id": "v_input:4",
+            "id": "v_input:6",
             "name": "input",
             "type": "data:0",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-              "start": 578,
-              "end": 608
+              "start": 901,
+              "end": 931
             }
           },
           "value": {
@@ -154,8 +268,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-            "start": 572,
-            "end": 609
+            "start": 895,
+            "end": 932
           }
         },
         {
@@ -169,7 +283,7 @@
                 "kind": "tag",
                 "value": {
                   "kind": "ref",
-                  "id": "v_input:4"
+                  "id": "v_input:6"
                 },
                 "discriminant": "kind"
               },
@@ -186,36 +300,36 @@
               "kind": "field",
               "value": {
                 "kind": "ref",
-                "id": "v_input:4"
+                "id": "v_input:6"
               },
               "field": "value"
             },
             "else": {
               "kind": "state",
-              "id": "st_localActive:1"
+              "id": "st_localActive:3"
             }
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-            "start": 616,
-            "end": 686
+            "start": 939,
+            "end": 1009
           }
         }
       ],
       "dependencies": [
         "prop:active",
-        "st_localActive:1"
+        "st_localActive:3"
       ]
     },
     {
       "binding": {
-        "id": "act_activate:6",
+        "id": "act_activate:8",
         "name": "activate",
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-          "start": 808,
-          "end": 1020
+          "start": 1131,
+          "end": 1343
         }
       },
       "phase": "action",
@@ -232,28 +346,28 @@
               "kind": "return",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-                "start": 854,
-                "end": 861
+                "start": 1177,
+                "end": 1184
               }
             }
           ],
           "else": [],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-            "start": 825,
-            "end": 861
+            "start": 1148,
+            "end": 1184
           }
         },
         {
           "kind": "let",
           "binding": {
-            "id": "v_next:7",
+            "id": "v_next:9",
             "name": "next",
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-              "start": 874,
-              "end": 897
+              "start": 1197,
+              "end": 1220
             }
           },
           "value": {
@@ -261,13 +375,13 @@
             "op": "not",
             "value": {
               "kind": "derived",
-              "id": "drv_active:3"
+              "id": "drv_active:5"
             }
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-            "start": 868,
-            "end": 898
+            "start": 1191,
+            "end": 1221
           }
         },
         {
@@ -295,54 +409,54 @@
           "then": [
             {
               "kind": "set",
-              "target": "st_localActive:1",
+              "target": "st_localActive:3",
               "value": {
                 "kind": "ref",
-                "id": "v_next:7"
+                "id": "v_next:9"
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-                "start": 951,
-                "end": 978
+                "start": 1274,
+                "end": 1301
               }
             }
           ],
           "else": [],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-            "start": 905,
-            "end": 978
+            "start": 1228,
+            "end": 1301
           }
         },
         {
           "kind": "emit",
-          "target": "ev_activeChange:5",
+          "target": "ev_activeChange:7",
           "value": {
             "kind": "ref",
-            "id": "v_next:7"
+            "id": "v_next:9"
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-            "start": 985,
-            "end": 1014
+            "start": 1308,
+            "end": 1337
           }
         }
       ],
       "dependencies": [
         "prop:disabled",
-        "drv_active:3",
+        "drv_active:5",
         "prop:active"
       ]
     },
     {
       "binding": {
-        "id": "proj_disabled:8",
+        "id": "proj_disabled:10",
         "name": "proj_disabled",
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-          "start": 1152,
-          "end": 1166
+          "start": 1475,
+          "end": 1489
         }
       },
       "phase": "pure",
@@ -359,69 +473,52 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-            "start": 1152,
-            "end": 1166
+            "start": 1475,
+            "end": 1489
           }
         }
       ]
     },
     {
       "binding": {
-        "id": "text:9",
-        "name": "text",
-        "type": "text",
+        "id": "acc_disabled:11",
+        "name": "acc_disabled",
+        "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-          "start": 1414,
-          "end": 1449
+          "start": 1619,
+          "end": 1633
         }
       },
       "phase": "pure",
       "params": [],
+      "dependencies": [
+        "prop:disabled"
+      ],
       "body": [
         {
           "kind": "return",
           "value": {
-            "kind": "cond",
-            "test": {
-              "kind": "derived",
-              "id": "drv_active:3"
-            },
-            "then": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "On"
-              }
-            },
-            "else": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "Off"
-              }
-            }
+            "kind": "prop",
+            "id": "prop:disabled"
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-            "start": 1414,
-            "end": 1449
+            "start": 1619,
+            "end": 1633
           }
         }
-      ],
-      "dependencies": [
-        "drv_active:3"
       ]
     },
     {
       "binding": {
-        "id": "style:10",
-        "name": "style",
-        "type": "tokens",
+        "id": "text:12",
+        "name": "text",
+        "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-          "start": 1338,
-          "end": 1361
+          "start": 1690,
+          "end": 1694
         }
       },
       "phase": "pure",
@@ -432,16 +529,14 @@
           "value": {
             "kind": "lit",
             "value": {
-              "kind": "tokens",
-              "values": [
-                "controlled-switch"
-              ]
+              "kind": "text",
+              "value": "On"
             }
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-            "start": 1338,
-            "end": 1361
+            "start": 1690,
+            "end": 1694
           }
         }
       ],
@@ -449,13 +544,13 @@
     },
     {
       "binding": {
-        "id": "disabled:11",
-        "name": "disabled",
-        "type": "bool",
+        "id": "text:13",
+        "name": "text",
+        "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-          "start": 1373,
-          "end": 1401
+          "start": 1697,
+          "end": 1702
         }
       },
       "phase": "pure",
@@ -464,18 +559,50 @@
         {
           "kind": "return",
           "value": {
-            "kind": "prop",
-            "id": "prop:disabled"
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "Off"
+            }
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-            "start": 1373,
-            "end": 1401
+            "start": 1697,
+            "end": 1702
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "view_cond:14",
+        "name": "view_cond",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+          "start": 1667,
+          "end": 1687
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_active:5"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+            "start": 1667,
+            "end": 1687
           }
         }
       ],
       "dependencies": [
-        "prop:disabled"
+        "drv_active:5"
       ]
     }
   ],
@@ -484,51 +611,92 @@
   "connections": [
     {
       "event": "press.commit",
-      "fn": "act_activate:6",
+      "fn": "act_activate:8",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-        "start": 1218,
-        "end": 1256
+        "start": 1541,
+        "end": 1579
       }
     }
   ],
   "projections": [
     {
       "name": "active",
-      "fn": "drv_active:3"
+      "fn": "drv_active:5"
     },
     {
       "name": "disabled",
-      "fn": "proj_disabled:8"
+      "fn": "proj_disabled:10"
     }
   ],
   "actions": [
     {
       "name": "activate",
-      "fn": "act_activate:6"
+      "fn": "act_activate:8"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "button"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "inline-block",
+        "vue3": "inline-block",
+        "vue2": "inline-block",
+        "web-components": "inline-block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+      "start": 114,
+      "end": 351
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "button",
+    "kind": "fragment",
     "children": [
       {
-        "kind": "text",
-        "value": "text:9",
+        "kind": "view-choice",
+        "selector": "view_cond:14",
+        "whenTrue": [
+          {
+            "kind": "text",
+            "value": "text:12",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+              "start": 1690,
+              "end": 1694
+            }
+          }
+        ],
+        "whenFalse": [
+          {
+            "kind": "text",
+            "value": "text:13",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
+              "start": 1697,
+              "end": 1702
+            }
+          }
+        ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-          "start": 1414,
-          "end": 1449
+          "start": 1667,
+          "end": 1702
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-      "start": 1290,
-      "end": 1458
-    },
-    "style": "style:10",
-    "disabled": "disabled:11"
+      "start": 1667,
+      "end": 1702
+    }
   },
   "types": [
     {
@@ -536,8 +704,8 @@
       "value": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
-        "start": 185,
-        "end": 259
+        "start": 508,
+        "end": 582
       }
     }
   ],

@@ -467,8 +467,8 @@ mod __pui_generated {
                     key: "ctxk:1",
                     file:
                         "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-                    start: 294,
-                    end: 320,
+                    start: 592,
+                    end: 618,
                 });
             }
             Ok(Self::__pui_mount(props, scope, app))
@@ -524,8 +524,8 @@ mod __pui_generated {
                     key: "ctxk:1",
                     file:
                         "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-                    start: 294,
-                    end: 320,
+                    start: 592,
+                    end: 618,
                 });
             }
             if !self.retired {
@@ -613,7 +613,7 @@ mod __pui_generated {
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
             let text_1 = Str::from((*self.context_1.read()).as_str());
-            let mut node = g::div().flex().flex_row();
+            let mut node = g::div();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
@@ -688,8 +688,8 @@ mod __pui_generated {
                     key: "ctxk:0",
                     file:
                         "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-                    start: 543,
-                    end: 569,
+                    start: 1097,
+                    end: 1123,
                 });
             }
             Ok(Self::__pui_mount(props, scope, app))
@@ -752,8 +752,8 @@ mod __pui_generated {
                     key: "ctxk:0",
                     file:
                         "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-                    start: 543,
-                    end: 569,
+                    start: 1097,
+                    end: 1123,
                 });
             }
             if !self.retired {

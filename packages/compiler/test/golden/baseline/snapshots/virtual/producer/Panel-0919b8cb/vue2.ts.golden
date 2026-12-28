@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface PanelProjection {
@@ -44,11 +45,19 @@ const Panel = Vue.extend({
         }
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => h("span", {
+                render: (h: CreateElement): VNode => h("div", {
                     style: readCallback($vm.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                         value: value.value.value
-                    }))
-                }, ["visible"]),
+                    })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h("span", {}, ["visible"])]),
                 handle: Object.freeze({
                     get value(): number {
                         $owner.read();

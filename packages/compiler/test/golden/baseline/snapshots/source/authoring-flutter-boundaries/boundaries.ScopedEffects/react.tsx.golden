@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, actionValue, dispatchAction, disposed, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface ScopedEffectsProps {
@@ -93,11 +94,13 @@ const ScopedEffects = forwardRef<ScopedEffectsHandle, ScopedEffectsProps>((props
             return valueRef.current;
         },
         run: run
-    }), [$owner], createElement("span", {
+    }), [$owner], createElement("div", {
         className: props.className,
         style: readCallback(props.styleProjection, "ScopedEffects.styleProjection")?.(Object.freeze({
             value: value
-        }))
+        })),
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
     }, "effects"));
 });
 export { ScopedEffects };

@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readNumber } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 function add(a: number, b: number): number {
@@ -23,7 +24,16 @@ const P = Vue.extend({
             value: {
                 render: (h: CreateElement): VNode => {
                     const n = $vm.n as unknown === undefined ? 1 : readNumber($vm.n, "P.n");
-                    return h("span", {}, [add(n, 10) === 11 ? "y" : "n"]);
+                    return h("div", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "contents"
+                        }
+                    }, [h("span", {}, [add(n, 10) === 11 ? "y" : "n"])]);
                 }
             }
         });

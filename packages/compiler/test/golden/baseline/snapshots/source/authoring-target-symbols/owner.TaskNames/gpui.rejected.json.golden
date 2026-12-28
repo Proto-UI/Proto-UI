@@ -1,5 +1,5 @@
 {
-  "code": "extern-unbound",
-  "category": "extern-unbound",
-  "message": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt:1675-1706: Extern fixture.named-load does not declare target gpui."
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt:1418-1492: gpui: Root Surface boxless conditional or composed children; no faithful native carrier mapping is implemented."
 }

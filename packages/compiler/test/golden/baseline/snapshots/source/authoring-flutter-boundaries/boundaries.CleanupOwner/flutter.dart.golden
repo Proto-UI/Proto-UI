@@ -83,7 +83,10 @@ class CleanupOwnerState extends State<CleanupOwner> {
       key: _viewKey,
       onMounted: _beginView,
       onUnmounted: _endView,
-      child: Text('cleanup'),
+      child: KeyedSubtree(
+        key: ValueKey('CleanupOwner-root'),
+        child: Text('cleanup'),
+      ),
     );
   }
 }

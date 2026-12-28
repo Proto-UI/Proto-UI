@@ -12,6 +12,9 @@ class Badge extends StatefulWidget {
 class BadgeState extends State<Badge> {
   @override
   Widget build(BuildContext context) {
-    return Text(widget.caption);
+    return KeyedSubtree(
+      key: ValueKey('Badge-root'),
+      child: Text(widget.caption),
+    );
   }
 }

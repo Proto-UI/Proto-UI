@@ -210,7 +210,7 @@ mod __pui_generated {
                 epoch: None,
             };
             self.view_axis.publish(__pui_axis_options);
-            let mut node = g::div().id(("Axis", cx.entity_id())).role(g::Role::Section);
+            let mut node = g::div();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }

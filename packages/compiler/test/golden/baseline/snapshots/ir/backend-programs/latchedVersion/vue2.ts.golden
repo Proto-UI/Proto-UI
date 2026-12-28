@@ -1,4 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface LatchedVersionProjection {
@@ -54,11 +55,19 @@ const LatchedVersion = Vue.extend({
             value: {
                 render: (h: CreateElement): VNode => {
                     $owner.read();
-                    return h("span", {
+                    return h("div", {
                         style: readCallback($vm.styleProjection, "LatchedVersion.styleProjection")?.(Object.freeze({
                             count: count
-                        }))
-                    }, []);
+                        })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "block"
+                        }
+                    }, [h("span", {}, [])]);
                 },
                 handle: Object.freeze({
                     get count(): number {

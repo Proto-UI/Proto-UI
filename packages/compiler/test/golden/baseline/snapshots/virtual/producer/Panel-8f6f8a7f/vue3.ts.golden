@@ -1,4 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
 export interface PanelProjection {
@@ -29,18 +30,23 @@ const Panel = defineComponent({
                 return count;
             }
         });
-        return () => h("span", {
+        return () => h("div", {
             style: readCallback(_props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                 count: count
-            }))
-        }, [h(Inner, { key: "inner" })]);
+            })),
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h("span", null, [h(Inner, { key: "inner" })])]);
     }
 });
 export { Panel };
 const Inner = defineComponent({
     name: "Inner",
     setup(_props_2) {
-        return () => h("i", null, ["inner"]);
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h("i", null, ["inner"])]);
     }
 });
 export { Inner };

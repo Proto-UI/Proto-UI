@@ -98,7 +98,7 @@ mod __pui_generated {
 
     impl ControlledNumber {
         pub fn new(props: ControlledNumberProps) -> Self {
-            let field_0 = Self::__pui_fn_6(&props.value);
+            let field_0 = Self::__pui_fn_7(&props.value);
             let observer_value_0 = field_0;
             Self {
                 props,
@@ -238,7 +238,7 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
-        fn __pui_fn_6(p0: &ControlledNumberData0) -> f64 {
+        fn __pui_fn_7(p0: &ControlledNumberData0) -> f64 {
             match p0 {
                 Some(local_1) => {
                     return *local_1;

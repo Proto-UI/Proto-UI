@@ -118,23 +118,11 @@ mod __pui_generated {
 
     pub struct Panel {
         props: PanelProps,
-        style_projection: Option<Box<dyn Fn(&PanelProjection, &mut Sty)>>,
     }
 
     impl Panel {
         pub fn new(props: PanelProps) -> Self {
-            Self {
-                props,
-                style_projection: None,
-            }
-        }
-
-        pub fn with_style_projection(
-            mut self,
-            s: impl Fn(&PanelProjection, &mut Sty) + 'static,
-        ) -> Self {
-            self.style_projection = Some(Box::new(s));
-            self
+            Self { props }
         }
 
         pub fn projection(&self) -> PanelProjection {
@@ -221,16 +209,15 @@ mod __pui_generated {
                 __pui_cse_0,
                 self.props.rightNum,
             ));
-            let mut node = g::div().flex().flex_row();
-            if let Some(a) = &self.style_projection {
-                a(&self.projection(), node.style());
-            }
-            node = node.child(g::Text::new(("Panel/1", cx.entity_id()).into(), text_1));
-            node = node.child(g::Text::new(("Panel/2", cx.entity_id()).into(), text_2));
-            node = node.child(g::Text::new(("Panel/3", cx.entity_id()).into(), text_3));
-            node = node.child(g::Text::new(("Panel/4", cx.entity_id()).into(), text_4));
-            node = node.child(g::Text::new(("Panel/5", cx.entity_id()).into(), text_5));
-            node
+            p::carrier_neutral({
+                let mut node = g::div().flex().flex_row();
+                node = node.child(g::Text::new(("Panel/1", cx.entity_id()).into(), text_1));
+                node = node.child(g::Text::new(("Panel/2", cx.entity_id()).into(), text_2));
+                node = node.child(g::Text::new(("Panel/3", cx.entity_id()).into(), text_3));
+                node = node.child(g::Text::new(("Panel/4", cx.entity_id()).into(), text_4));
+                node = node.child(g::Text::new(("Panel/5", cx.entity_id()).into(), text_5));
+                node
+            })
         }
     }
 }

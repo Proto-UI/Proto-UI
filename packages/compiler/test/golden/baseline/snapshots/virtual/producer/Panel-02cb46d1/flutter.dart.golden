@@ -124,15 +124,18 @@ class PanelState extends State<Panel> {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(_recEq()),
-        Text(','),
-        Text(_presEq()),
-        Text(','),
-        Text(_resEq()),
-      ],
+    return KeyedSubtree(
+      key: ValueKey('Panel-root'),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(_recEq()),
+          Text(','),
+          Text(_presEq()),
+          Text(','),
+          Text(_resEq()),
+        ],
+      ),
     );
   }
 }

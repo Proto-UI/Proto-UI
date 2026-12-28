@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
     "start": 496,
-    "end": 599
+    "end": 675
   },
   "props": [],
   "consumes": [],
@@ -183,14 +183,27 @@
     }
   ],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+      "start": 514,
+      "end": 588
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "div",
     "children": [],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-      "start": 579,
-      "end": 593
+      "start": 655,
+      "end": 669
     }
   },
   "types": [],

@@ -1,5 +1,5 @@
 {
-  "code": "host-name",
+  "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt:653-689: GPUI cannot expose \"set-left\" with its exact spelling as a Rust identifier."
+  "message": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt:416-490: gpui: Root Surface multiple boxless children; no faithful native carrier mapping is implemented."
 }

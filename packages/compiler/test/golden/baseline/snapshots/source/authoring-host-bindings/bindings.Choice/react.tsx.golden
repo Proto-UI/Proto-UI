@@ -2,6 +2,7 @@ import { type ActionDispatch, type ActionResult, committed, deferAction, dispose
 import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface ChoiceProps {
@@ -73,7 +74,7 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props, ref) => {
             return mountsRef.current;
         }
     }), [$owner], createElement("div", {
-        ref: $bindView,
+        ref: rootSurfaceLayoutRef($bindView),
         className: props.className,
         style: readCallback(props.styleProjection, "Choice.styleProjection")?.(Object.freeze({
             checked: checked,
@@ -82,7 +83,8 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props, ref) => {
         role: "checkbox",
         "aria-disabled": disabled ? "true" : "false",
         "aria-checked": checked ? "true" : "false",
-        "data-pui-a11y-actions": "activate"
+        "data-pui-a11y-actions": "activate",
+        "data-pui-root-layout": "block"
     }, label));
 });
 export { Choice };

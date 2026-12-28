@@ -31,7 +31,10 @@ class DeliveryBadgeState extends State<DeliveryBadge> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_badgeLabel());
+    return SizedBox(
+      key: ValueKey('DeliveryBadge-root'),
+      child: Text(_badgeLabel()),
+    );
   }
 }
 

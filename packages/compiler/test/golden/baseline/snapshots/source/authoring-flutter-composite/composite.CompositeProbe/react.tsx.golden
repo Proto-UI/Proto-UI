@@ -1,6 +1,7 @@
 import { type ActionDispatch, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
 import { useFixedInputs } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { HostValueError, omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTokens } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface CompositeProbeProps {
@@ -246,7 +247,7 @@ const CompositeProbe = forwardRef<CompositeProbeHandle, CompositeProbeProps>((pr
             return sameOutcome($inputs.leftNum, $inputs.rightNum, $inputs.leftText, $inputs.ok);
         },
         apply: apply
-    }), [$owner], createElement("span", {
+    }), [$owner], createElement("div", {
         className: props.className,
         style: $published.styleProjection?.(Object.freeze({
             summary: summary($published.leftNum, $published.leftText, current, lastOutcome),
@@ -255,7 +256,9 @@ const CompositeProbe = forwardRef<CompositeProbeHandle, CompositeProbeProps>((pr
             sameSelf: sameSelf($published.leftNum, $published.leftText, current, lastOutcome),
             samePresence: samePresence($published.optA, $published.optB),
             sameOutcome: sameOutcome($published.leftNum, $published.rightNum, $published.leftText, $published.ok)
-        }))
+        })),
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
     }, banner($published.leftNum, $published.leftText, current, lastOutcome)));
 });
 export { CompositeProbe };

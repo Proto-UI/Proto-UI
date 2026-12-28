@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface HookProbeProps {
@@ -8,8 +9,10 @@ export interface HookProbeProps {
 function HookProbe(props: HookProbeProps) {
     readCallback(props.onFirst, "HookProbe.onFirst");
     readCallback(props.onSecond, "HookProbe.onSecond");
-    return createElement("span", {
-        className: props.className
-    });
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("span", null));
 }
 export { HookProbe };

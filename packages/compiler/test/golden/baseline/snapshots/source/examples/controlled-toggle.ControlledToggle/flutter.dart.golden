@@ -104,8 +104,11 @@ class ControlledToggleState extends State<ControlledToggle> {
         behavior: HitTestBehavior.opaque,
         onTap: _activate,
         child: TokenStyle(
-          tokens: const <String>['authoring-toggle'],
-          child: Text(_active() ? 'On' : 'Off'),
+          tokens: <String>[...const <String>['authoring-toggle']],
+          child: SizedBox(
+            key: ValueKey('ControlledToggle-root'),
+            child: _active() ? Text('On') : Text('Off'),
+          ),
         ),
       ),
     );

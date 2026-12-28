@@ -1,5 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindPress, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, bindPress, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 interface PressableEvents {
     readonly left: globalThis.CustomEvent<Data0>;
@@ -47,6 +49,8 @@ type PressableView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: PressableHandle;
 };
@@ -245,9 +249,16 @@ class Pressable extends HTMLElement {
                         observeNativeAction(commit());
                     }] });
         });
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("button");
         _root.type = "button";
+        _root.setAttribute("data-pui-root-layout", "inline-block");
         const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -271,6 +282,7 @@ class Pressable extends HTMLElement {
                 leaves: leaves,
                 commits: commits
             })));
+            _root.setAttribute("part", "surface");
             text.data = label(hovered, pressed);
         };
         return this.#view = {
@@ -278,6 +290,13 @@ class Pressable extends HTMLElement {
             owner: $owner,
             render: $render,
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
             },
@@ -321,6 +340,8 @@ class Pressable extends HTMLElement {
         return (this.#view ?? this.#open()).handle.commits;
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -332,10 +353,13 @@ class Pressable extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.render();
         view.bind(view.root);
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root)
@@ -345,6 +369,7 @@ class Pressable extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
+            view.unslot();
             this.#root = undefined;
             _root.remove();
             view.retire();

@@ -31,7 +31,10 @@ class LatchedVersionState extends State<LatchedVersion> {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return SizedBox(
+      key: ValueKey('LatchedVersion-root'),
+      child: const SizedBox.shrink(),
+    );
   }
 }
 

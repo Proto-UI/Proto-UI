@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface CreatedProjection {
@@ -43,7 +44,15 @@ const Created = Vue.extend({
                 render: (h: CreateElement): VNode => h("div", {
                     style: readCallback($vm.styleProjection, "Created.styleProjection")?.(Object.freeze({
                         phase: phase.value
-                    }))
+                    })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
                 }, [phase.value]),
                 handle: Object.freeze({
                     get phase(): string {

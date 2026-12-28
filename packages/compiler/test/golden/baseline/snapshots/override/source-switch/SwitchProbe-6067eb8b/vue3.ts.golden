@@ -1,4 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 export interface SwitchProbeProjection {
@@ -58,10 +59,12 @@ const SwitchProbe = defineComponent({
             },
             choose: choose
         });
-        return () => h("span", {
+        return () => h("div", {
             style: readCallback(_props.styleProjection, "SwitchProbe.styleProjection")?.(Object.freeze({
                 log: log.value
-            }))
+            })),
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
         }, [log.value]);
     }
 });

@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, readBool, readNumber } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
 const Parity = defineComponent({
@@ -83,7 +84,10 @@ const Parity = defineComponent({
             const state_distinct_false = props.state_distinct_false as unknown === undefined ? missingInput("Parity.state_distinct_false") : readBool(props.state_distinct_false, "Parity.state_distinct_false");
             const opaque_same_true = props.opaque_same_true as unknown === undefined ? missingInput("Parity.opaque_same_true") : readBool(props.opaque_same_true, "Parity.opaque_same_true");
             const opaque_distinct_false = props.opaque_distinct_false as unknown === undefined ? missingInput("Parity.opaque_distinct_false") : readBool(props.opaque_distinct_false, "Parity.opaque_distinct_false");
-            return h("div", null, []);
+            return h("div", {
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
+            }, []);
         };
     }
 });

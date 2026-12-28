@@ -2,6 +2,7 @@ import { type ActionDispatch, dispatchAction, dispatchViewCleanup, observeCallba
 import { bindReattachableViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface LifecycleCounterProps {
@@ -45,12 +46,13 @@ const LifecycleCounter = forwardRef<LifecycleCounterHandle, LifecycleCounterProp
             $owner.read();
             return countRef.current;
         }
-    }), [$owner], createElement("span", {
-        ref: $bindView.view,
+    }), [$owner], createElement("div", {
+        ref: rootSurfaceLayoutRef($bindView.view),
         className: props.className,
         style: readCallback(props.styleProjection, "LifecycleCounter.styleProjection")?.(Object.freeze({
             count: count
-        }))
-    }, count));
+        })),
+        "data-pui-root-layout": "block"
+    }, createElement("span", null, count)));
 });
 export { LifecycleCounter };

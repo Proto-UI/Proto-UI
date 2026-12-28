@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
@@ -75,14 +76,15 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
         focusSelf(options?: FocusRequestOptions): void {
             $focusTarget.focusSelf(options);
         }
-    }), [$owner], createElement("span", {
-        ref: $bindView,
+    }), [$owner], createElement("div", {
+        ref: rootSurfaceLayoutRef($bindView),
         className: props.className,
         style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
             count: count,
             left: left
         })),
-        tabIndex: 0
-    }, "x"));
+        tabIndex: 0,
+        "data-pui-root-layout": "block"
+    }, createElement("span", null, "x")));
 });
 export { Panel };

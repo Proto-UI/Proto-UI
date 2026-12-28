@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, readText } from "@proto.ui/compiler/support/values";
 import { type InjectionKey, type PropType, defineComponent, h, provide } from "vue";
 const LEVEL: InjectionKey<() => string> = Symbol("level");
@@ -14,7 +15,10 @@ const ContextProvider = defineComponent({
         provide(LEVEL, () => props.value as unknown === undefined ? missingInput("ContextProvider.value") : readText(props.value, "ContextProvider.value"));
         return () => {
             const value = props.value as unknown === undefined ? missingInput("ContextProvider.value") : readText(props.value, "ContextProvider.value");
-            return $slots.default?.() ?? [];
+            return h("div", {
+                "data-pui-root-layout": "block",
+                ref: rootSurfaceLayoutRef()
+            }, [$slots.default?.() ?? []]);
         };
     }
 });

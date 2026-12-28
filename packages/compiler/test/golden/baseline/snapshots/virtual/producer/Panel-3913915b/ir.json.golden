@@ -5,7 +5,7 @@
   "source": {
     "file": "widget.ts",
     "start": 139,
-    "end": 427
+    "end": 503
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "widget.ts",
-        "start": 234,
-        "end": 272
+        "start": 310,
+        "end": 348
       },
       "default": {
         "kind": "text",
@@ -34,8 +34,8 @@
         "type": "number",
         "source": {
           "file": "widget.ts",
-          "start": 285,
-          "end": 343
+          "start": 361,
+          "end": 419
         }
       },
       "init": "init_count:2"
@@ -134,8 +134,8 @@
         "type": "text",
         "source": {
           "file": "widget.ts",
-          "start": 387,
-          "end": 415
+          "start": 463,
+          "end": 491
         }
       },
       "phase": "pure",
@@ -155,8 +155,8 @@
           },
           "source": {
             "file": "widget.ts",
-            "start": 387,
-            "end": 415
+            "start": 463,
+            "end": 491
           }
         }
       ],
@@ -169,6 +169,19 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "widget.ts",
+      "start": 153,
+      "end": 227
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "span",
@@ -178,15 +191,15 @@
         "value": "text:3",
         "source": {
           "file": "widget.ts",
-          "start": 387,
-          "end": 415
+          "start": 463,
+          "end": 491
         }
       }
     ],
     "source": {
       "file": "widget.ts",
-      "start": 366,
-      "end": 417
+      "start": 442,
+      "end": 493
     }
   },
   "types": [],

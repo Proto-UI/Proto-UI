@@ -13,6 +13,9 @@ class HookProbe extends StatefulWidget {
 class HookProbeState extends State<HookProbe> {
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return KeyedSubtree(
+      key: ValueKey('HookProbe-root'),
+      child: const SizedBox.shrink(),
+    );
   }
 }

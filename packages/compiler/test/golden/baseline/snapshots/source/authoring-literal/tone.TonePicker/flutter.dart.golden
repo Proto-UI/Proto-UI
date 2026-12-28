@@ -137,9 +137,12 @@ class TonePickerState extends State<TonePicker> {
       sourceToken: this,
       value: p0,
       read: () => mounted ? _tone : p0,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [Text(p0), widget.child ?? const SizedBox.shrink()],
+      child: SizedBox(
+        key: ValueKey('TonePicker-root'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [Text(p0), widget.child ?? const SizedBox.shrink()],
+        ),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import Vue, { type CreateElement, type VNode } from "vue";
 function label(): string {
     const r = Object.freeze({ other: 2, value: 3 });
@@ -20,7 +21,16 @@ const Panel = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => h("div", {}, [label()])
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h("div", {}, [label()])])
             }
         });
         return {};

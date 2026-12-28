@@ -177,16 +177,16 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
-                    start: 917,
-                    end: 947,
+                    start: 1496,
+                    end: 1526,
                 });
             }
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
-                    start: 632,
-                    end: 647,
+                    start: 890,
+                    end: 944,
                 });
             }
             Ok(Self::__pui_mount(props, scope, app))
@@ -239,16 +239,16 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
-                    start: 917,
-                    end: 947,
+                    start: 1496,
+                    end: 1526,
                 });
             }
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
-                    start: 632,
-                    end: 647,
+                    start: 890,
+                    end: 944,
                 });
             }
             if !self.retired {
@@ -307,14 +307,14 @@ mod __pui_generated {
                 (
                     &key_0,
                     "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
-                    1756,
-                    1848,
+                    2578,
+                    2670,
                 ),
                 (
                     &key_1,
                     "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
-                    1856,
-                    1950,
+                    2678,
+                    2795,
                 ),
             ];
             for (i, &(k, file, start, end)) in keys.iter().enumerate() {
@@ -484,24 +484,24 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
-                    start: 387,
-                    end: 417,
+                    start: 685,
+                    end: 715,
                 });
             }
             if scope.providers.provider_1.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:1",
                     file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
-                    start: 438,
-                    end: 472,
+                    start: 736,
+                    end: 770,
                 });
             }
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
-                    start: 632,
-                    end: 647,
+                    start: 890,
+                    end: 944,
                 });
             }
             Ok(Self::__pui_mount(props, scope, app))
@@ -557,24 +557,24 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
-                    start: 387,
-                    end: 417,
+                    start: 685,
+                    end: 715,
                 });
             }
             if scope.providers.provider_1.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:1",
                     file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
-                    start: 438,
-                    end: 472,
+                    start: 736,
+                    end: 770,
                 });
             }
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
-                    start: 632,
-                    end: 647,
+                    start: 890,
+                    end: 944,
                 });
             }
             if !self.retired {
@@ -688,7 +688,7 @@ mod __pui_generated {
             let text_3 = Str::from((*self.context_0.read()).as_str());
             let text_4 = Str::from("/");
             let text_5 = Str::from((*self.context_1.read()).as_str());
-            let mut node = g::div().flex().flex_row();
+            let mut node = g::div();
             p::style_tokens(
                 &["sync-leaf"],
                 self.scope.resolve_token.as_deref(),
@@ -816,16 +816,16 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
-                    start: 917,
-                    end: 947,
+                    start: 1496,
+                    end: 1526,
                 });
             }
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
-                    start: 632,
-                    end: 647,
+                    start: 890,
+                    end: 944,
                 });
             }
             Ok(Self::__pui_mount(props, scope, app))
@@ -890,16 +890,16 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
-                    start: 917,
-                    end: 947,
+                    start: 1496,
+                    end: 1526,
                 });
             }
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file: "test/fixtures/authoring-sync-retirement/owner.proto.ts.txt",
-                    start: 632,
-                    end: 647,
+                    start: 890,
+                    end: 944,
                 });
             }
             if !self.retired {

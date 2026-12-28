@@ -50,23 +50,11 @@ mod __pui_generated {
 
     pub struct Fixed {
         props: FixedProps,
-        style_projection: Option<Box<dyn Fn(&FixedProjection, &mut Sty)>>,
     }
 
     impl Fixed {
         pub fn new(props: FixedProps) -> Self {
-            Self {
-                props,
-                style_projection: None,
-            }
-        }
-
-        pub fn with_style_projection(
-            mut self,
-            s: impl Fn(&FixedProjection, &mut Sty) + 'static,
-        ) -> Self {
-            self.style_projection = Some(Box::new(s));
-            self
+            Self { props }
         }
 
         pub fn projection(&self) -> FixedProjection {
@@ -85,51 +73,50 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let mut node = g::div();
-            if let Some(a) = &self.style_projection {
-                a(&self.projection(), node.style());
-            }
-            node = node.child(
-                p::SvgBuilder::new("svg")
-                    .attr("viewBox", "0 0 24 24")
-                    .attr("width", self.props.size * 2.0)
-                    .attr("height", self.props.size)
-                    .attr("stroke-width", self.props.strokeWidth)
-                    .attr("stroke", self.props.stroke.as_str())
-                    .attr("fill", self.props.fill.as_str())
-                    .attr("stroke-linecap", "round")
-                    .attr("stroke-linejoin", "round")
-                    .child(
-                        p::SvgBuilder::new("g")
-                            .attr("opacity", 0.5)
-                            .child(
-                                p::SvgBuilder::new("rect")
-                                    .attr("x", 1.0)
-                                    .attr("y", "2")
-                                    .attr("width", 3.0)
-                                    .attr("height", 4.0)
-                                    .attr("rx", 1.0),
-                            )
-                            .child(
-                                p::SvgBuilder::new("line")
-                                    .attr("x1", 0.0)
-                                    .attr("y1", 1.0)
-                                    .attr("x2", 2.0)
-                                    .attr("y2", 3.0),
-                            )
-                            .child(p::SvgBuilder::new("polyline").attr("points", "0,1 2,3"))
-                            .child(
-                                p::SvgBuilder::new("ellipse")
-                                    .attr("cx", 1.0)
-                                    .attr("cy", 2.0)
-                                    .attr("rx", 3.0)
-                                    .attr("ry", 4.0),
-                            )
-                            .child(p::SvgBuilder::new("polygon").attr("points", "1,2 3,4 5,6")),
-                    )
-                    .build(),
-            );
-            node
+            p::carrier_neutral({
+                let mut node = g::div();
+                node = node.child(
+                    p::SvgBuilder::new("svg")
+                        .attr("viewBox", "0 0 24 24")
+                        .attr("width", self.props.size * 2.0)
+                        .attr("height", self.props.size)
+                        .attr("stroke-width", self.props.strokeWidth)
+                        .attr("stroke", self.props.stroke.as_str())
+                        .attr("fill", self.props.fill.as_str())
+                        .attr("stroke-linecap", "round")
+                        .attr("stroke-linejoin", "round")
+                        .child(
+                            p::SvgBuilder::new("g")
+                                .attr("opacity", 0.5)
+                                .child(
+                                    p::SvgBuilder::new("rect")
+                                        .attr("x", 1.0)
+                                        .attr("y", "2")
+                                        .attr("width", 3.0)
+                                        .attr("height", 4.0)
+                                        .attr("rx", 1.0),
+                                )
+                                .child(
+                                    p::SvgBuilder::new("line")
+                                        .attr("x1", 0.0)
+                                        .attr("y1", 1.0)
+                                        .attr("x2", 2.0)
+                                        .attr("y2", 3.0),
+                                )
+                                .child(p::SvgBuilder::new("polyline").attr("points", "0,1 2,3"))
+                                .child(
+                                    p::SvgBuilder::new("ellipse")
+                                        .attr("cx", 1.0)
+                                        .attr("cy", 2.0)
+                                        .attr("rx", 3.0)
+                                        .attr("ry", 4.0),
+                                )
+                                .child(p::SvgBuilder::new("polygon").attr("points", "1,2 3,4 5,6")),
+                        )
+                        .build(),
+                );
+                node
+            })
         }
     }
 }

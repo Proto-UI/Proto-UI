@@ -10,6 +10,9 @@ class NativeTrigger extends StatefulWidget {
 class NativeTriggerState extends State<NativeTrigger> {
   @override
   Widget build(BuildContext context) {
-    return Text('Trigger');
+    return SizedBox(
+      key: ValueKey('NativeTrigger-root'),
+      child: Text('Trigger'),
+    );
   }
 }

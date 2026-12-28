@@ -1,6 +1,8 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 interface NativeTaskMultiAwaitEvents {
     readonly finished: globalThis.CustomEvent<number>;
@@ -37,6 +39,8 @@ type NativeTaskMultiAwaitView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: NativeTaskMultiAwaitHandle;
 };
@@ -110,16 +114,25 @@ class NativeTaskMultiAwait extends HTMLElement {
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $loadTasks.bindView($signal);
         });
-        const _root = this.ownerDocument.createElement("button");
-        _root.type = "button";
-        _root.addEventListener("click", () => {
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root = this.ownerDocument.createElement("div");
+        _root.setAttribute("data-pui-root-layout", "block");
+        const node = this.ownerDocument.createElement("button");
+        node.type = "button";
+        node.addEventListener("click", () => {
             if (this.#root !== _root)
                 return;
             if (!$owner.active())
                 return;
             observeNativeAction(begin());
         });
-        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = node.appendChild(this.ownerDocument.createTextNode(""));
+        _root.append(node);
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -137,6 +150,7 @@ class NativeTaskMultiAwait extends HTMLElement {
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "NativeTaskMultiAwait.styleProjection")?.(Object.freeze({
                 status: status
             })));
+            _root.setAttribute("part", "surface");
             text.data = status;
         };
         return this.#view = {
@@ -144,6 +158,13 @@ class NativeTaskMultiAwait extends HTMLElement {
             owner: $owner,
             render: $render,
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
                 $loadTasks.dispose();
@@ -164,6 +185,8 @@ class NativeTaskMultiAwait extends HTMLElement {
         return (this.#view ?? this.#open()).handle.begin(...args);
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -175,10 +198,13 @@ class NativeTaskMultiAwait extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.render();
         view.bind(view.root);
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root)
@@ -188,6 +214,7 @@ class NativeTaskMultiAwait extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
+            view.unslot();
             this.#root = undefined;
             _root.remove();
             view.retire();

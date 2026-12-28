@@ -3,6 +3,7 @@ import { type ActionDispatch, dispatchAction, disposed, finishAction, observeNat
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 const LEVELId = Symbol();
@@ -43,7 +44,9 @@ const LevelTaskOwner = forwardRef<LevelTaskOwnerHandle, LevelTaskOwnerProps>((pr
     }), [$owner], createElement(LEVEL.Provider, {
         value: contextValue
     }, createElement("div", {
-        className: props.className
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
     }, createElement(LevelTask, { key: "stable" }))));
 });
 export { LevelTaskOwner };
@@ -102,16 +105,18 @@ const LevelTask = forwardRef<LevelTaskHandle, LevelTaskProps>((props_2, ref_2) =
         },
         start: start
     }), [$owner_2], createElement("button", {
-        type: "button",
         className: props_2.className,
         style: readCallback(props_2.styleProjection, "LevelTask.styleProjection")?.(Object.freeze({
             log: log
         })),
+        type: "button",
         onClick: () => {
             if (!$owner_2.active())
                 return;
             observeNativeAction(start());
-        }
+        },
+        "data-pui-root-layout": "inline-block",
+        ref: rootSurfaceLayoutRef()
     }, log), true);
 });
 export { LevelTask };

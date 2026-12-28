@@ -4,8 +4,8 @@
   "name": "Label",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
-    "start": 4130,
-    "end": 4317
+    "start": 4711,
+    "end": 5069
   },
   "props": [],
   "consumes": [],
@@ -17,8 +17,8 @@
       "kind": "control-label",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
-        "start": 4189,
-        "end": 4205
+        "start": 4964,
+        "end": 4980
       },
       "inputs": [],
       "meta": {
@@ -36,8 +36,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
-          "start": 4291,
-          "end": 4306
+          "start": 5045,
+          "end": 5060
         }
       },
       "phase": "pure",
@@ -54,8 +54,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
-            "start": 4291,
-            "end": 4306
+            "start": 5045,
+            "end": 5060
           }
         }
       ],
@@ -66,24 +66,44 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+      "start": 4731,
+      "end": 4921
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:1",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
-          "start": 4291,
-          "end": 4306
+          "start": 5045,
+          "end": 5060
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
-      "start": 4270,
-      "end": 4308
+      "start": 5045,
+      "end": 5060
     }
   },
   "types": [],

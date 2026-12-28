@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
 const InputTest = defineComponent({
     name: "InputTest",
@@ -46,8 +47,9 @@ const InputTest = defineComponent({
             $owner.release();
         });
         return () => h("button", {
-            ref: $bindView,
-            type: "button"
+            ref: rootSurfaceLayoutRef($bindView),
+            type: "button",
+            "data-pui-root-layout": "inline-block"
         }, ["Test"]);
     }
 });

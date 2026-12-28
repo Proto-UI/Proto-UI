@@ -220,7 +220,7 @@ class CountdownState extends State<Countdown> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_status);
+    return KeyedSubtree(key: ValueKey('Countdown-root'), child: Text(_status));
   }
 }
 

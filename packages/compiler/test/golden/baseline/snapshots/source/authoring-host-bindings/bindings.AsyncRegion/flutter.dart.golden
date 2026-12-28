@@ -17,7 +17,10 @@ class AsyncRegionState extends State<AsyncRegion> {
     return Semantics(
       role: SemanticsRole.region,
       label: widget.label,
-      child: Text(widget.loading ? 'Loading' : 'Ready'),
+      child: SizedBox(
+        key: ValueKey('AsyncRegion-root'),
+        child: widget.loading ? Text('Loading') : Text('Ready'),
+      ),
     );
   }
 }

@@ -5,7 +5,7 @@
   "source": {
     "file": "observed.proto.ts",
     "start": 115,
-    "end": 780
+    "end": 983
   },
   "props": [],
   "consumes": [],
@@ -15,8 +15,8 @@
       "fn": "prov_active:7",
       "source": {
         "file": "observed.proto.ts",
-        "start": 567,
-        "end": 634
+        "start": 770,
+        "end": 837
       }
     }
   ],
@@ -29,8 +29,8 @@
         "type": "bool",
         "source": {
           "file": "observed.proto.ts",
-          "start": 190,
-          "end": 245
+          "start": 393,
+          "end": 448
         }
       },
       "init": "init_active:2"
@@ -43,8 +43,8 @@
       "type": "bool",
       "source": {
         "file": "observed.proto.ts",
-        "start": 269,
-        "end": 305
+        "start": 472,
+        "end": 508
       }
     },
     {
@@ -53,8 +53,8 @@
       "type": "text",
       "source": {
         "file": "observed.proto.ts",
-        "start": 327,
-        "end": 360
+        "start": 530,
+        "end": 563
       }
     }
   ],
@@ -67,8 +67,8 @@
         "type": "bool",
         "source": {
           "file": "observed.proto.ts",
-          "start": 231,
-          "end": 242
+          "start": 434,
+          "end": 445
         }
       },
       "phase": "init",
@@ -85,8 +85,8 @@
           },
           "source": {
             "file": "observed.proto.ts",
-            "start": 237,
-            "end": 242
+            "start": 440,
+            "end": 445
           }
         }
       ],
@@ -99,8 +99,8 @@
         "type": "unit",
         "source": {
           "file": "observed.proto.ts",
-          "start": 400,
-          "end": 433
+          "start": 603,
+          "end": 636
         }
       },
       "phase": "action",
@@ -118,8 +118,8 @@
           },
           "source": {
             "file": "observed.proto.ts",
-            "start": 407,
-            "end": 433
+            "start": 610,
+            "end": 636
           }
         }
       ],
@@ -132,8 +132,8 @@
         "type": "unit",
         "source": {
           "file": "observed.proto.ts",
-          "start": 478,
-          "end": 558
+          "start": 681,
+          "end": 761
         }
       },
       "phase": "action",
@@ -151,8 +151,8 @@
           },
           "source": {
             "file": "observed.proto.ts",
-            "start": 495,
-            "end": 517
+            "start": 698,
+            "end": 720
           }
         },
         {
@@ -167,8 +167,8 @@
           },
           "source": {
             "file": "observed.proto.ts",
-            "start": 526,
-            "end": 550
+            "start": 729,
+            "end": 753
           }
         }
       ],
@@ -181,8 +181,8 @@
         "type": "data:0",
         "source": {
           "file": "observed.proto.ts",
-          "start": 595,
-          "end": 633
+          "start": 798,
+          "end": 836
         }
       },
       "phase": "pure",
@@ -205,8 +205,8 @@
           },
           "source": {
             "file": "observed.proto.ts",
-            "start": 603,
-            "end": 633
+            "start": 806,
+            "end": 836
           }
         }
       ],
@@ -221,8 +221,8 @@
         "type": "text",
         "source": {
           "file": "observed.proto.ts",
-          "start": 760,
-          "end": 768
+          "start": 963,
+          "end": 971
         }
       },
       "phase": "pure",
@@ -239,8 +239,8 @@
           },
           "source": {
             "file": "observed.proto.ts",
-            "start": 760,
-            "end": 768
+            "start": 963,
+            "end": 971
           }
         }
       ],
@@ -258,6 +258,27 @@
       "fn": "act_toggle:6"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "materialized"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "observed.proto.ts",
+      "start": 132,
+      "end": 334
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "button",
@@ -267,15 +288,15 @@
         "value": "text:8",
         "source": {
           "file": "observed.proto.ts",
-          "start": 760,
-          "end": 768
+          "start": 963,
+          "end": 971
         }
       }
     ],
     "source": {
       "file": "observed.proto.ts",
-      "start": 737,
-      "end": 770
+      "start": 940,
+      "end": 973
     }
   },
   "types": [

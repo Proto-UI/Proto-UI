@@ -1,4 +1,6 @@
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { readNumber, readText } from "@proto.ui/compiler/support/values";
 function init_n(size_2: number): number {
     return size_2 + 1;
@@ -44,17 +46,28 @@ class P extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #unslot: (() => void) | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
         const label = this.#in_label as unknown === undefined ? "hi" : readText(this.#in_label, "P.label");
         const size = this.#in_size as unknown === undefined ? 1 : readNumber(this.#in_size, "P.size");
         const n: number = init_n(size);
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("div");
-        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const node = this.ownerDocument.createElement("span");
-        const text_2 = node.appendChild(this.ownerDocument.createTextNode(""));
+        _root.setAttribute("data-pui-root-layout", "contents");
+        const node = this.ownerDocument.createElement("div");
+        const text = node.appendChild(this.ownerDocument.createTextNode(""));
+        const node_2 = this.ownerDocument.createElement("span");
+        const text_2 = node_2.appendChild(this.ownerDocument.createTextNode(""));
+        node.append(node_2);
         _root.append(node);
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -70,15 +83,19 @@ class P extends HTMLElement {
         const $render = () => {
             const label = this.#in_label as unknown === undefined ? "hi" : readText(this.#in_label, "P.label");
             const size = this.#in_size as unknown === undefined ? 1 : readNumber(this.#in_size, "P.size");
-            _root.setAttribute("tabindex", String(0));
+            _root.setAttribute("part", "surface");
+            node.setAttribute("tabindex", String(0));
             text.data = label + ":" + (n > 2 ? "big" : "small");
             text_2.data = label;
         };
         this.#root = _root;
         this.append(_root);
+        this.#unslot = bindContentSlot(this, _root, contentStart, contentEnd);
         $render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -86,6 +103,8 @@ class P extends HTMLElement {
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
+            this.#unslot?.();
+            this.#unslot = undefined;
             this.#root = undefined;
             _root.remove();
         });

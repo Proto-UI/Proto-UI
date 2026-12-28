@@ -61,7 +61,10 @@ class PanelState extends State<Panel> implements _ProviderPartsRootPart {
   Widget build(BuildContext context) {
     return ProtoPartScope(
       parts: _providerParts,
-      child: const SizedBox.shrink(),
+      child: KeyedSubtree(
+        key: ValueKey('Panel-root'),
+        child: const SizedBox.shrink(),
+      ),
     );
   }
 }

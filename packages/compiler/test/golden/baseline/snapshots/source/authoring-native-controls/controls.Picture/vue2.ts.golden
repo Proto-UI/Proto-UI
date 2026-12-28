@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readEnum, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 const PictureKey = Symbol();
@@ -64,7 +65,16 @@ const Picture = Vue.extend({
             value: {
                 render: (h: CreateElement): VNode => {
                     $owner.read();
-                    return h("img", {}, []);
+                    return h("img", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "inline-block"
+                        }
+                    }, []);
                 },
                 created() {
                     $vm.$watch(() => [$owner.read()], () => {

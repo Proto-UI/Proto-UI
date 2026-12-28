@@ -178,6 +178,9 @@ class SharedReadersState extends State<SharedReaders> {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return KeyedSubtree(
+      key: ValueKey('SharedReaders-root'),
+      child: const SizedBox.shrink(),
+    );
   }
 }

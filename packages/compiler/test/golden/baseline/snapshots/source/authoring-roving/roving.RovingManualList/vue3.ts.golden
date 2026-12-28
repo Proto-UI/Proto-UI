@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback, readEnum } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
 export interface RovingManualListProjection {
@@ -138,13 +139,15 @@ const RovingManualList = defineComponent({
             $owner.read();
             void stateCell.value["st_orientation:1"];
             void stateCell.value["st_loop:3"];
+            readCallback(props.styleProjection, "RovingManualList.styleProjection");
             return h("div", {
-                ref: $bindView,
+                ref: rootSurfaceLayoutRef($bindView),
                 style: readCallback(props.styleProjection, "RovingManualList.styleProjection")?.(Object.freeze({
                     orientation: stateCell.value["st_orientation:1"],
                     loop: stateCell.value["st_loop:3"]
-                }))
-            }, [...$slots.default?.() ?? []]);
+                })),
+                "data-pui-root-layout": "block"
+            }, [$slots.default?.() ?? []]);
         };
     }
 });

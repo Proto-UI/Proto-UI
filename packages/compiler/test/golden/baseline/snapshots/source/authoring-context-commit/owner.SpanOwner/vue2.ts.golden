@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
 const SPAN = Symbol("span");
@@ -46,7 +47,16 @@ const SpanOwner = Vue.extend({
         }
         Object.defineProperty($vm, SpanOwnerKey, {
             value: {
-                render: (h: CreateElement): VNode => h("div", {}, [h(SpanReader, { key: ":reader" })]),
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "block"
+                    }
+                }, [h(SpanReader, { key: ":reader" })]),
                 provide() {
                     return {
                         [SPAN]: () => stateCell.value["st_from:1"] + ".." + stateCell.value["st_to:3"]
@@ -118,7 +128,15 @@ const SpanReader = (Vue as VueConstructor<Vue & {
                 render: (h_2: CreateElement): VNode => h_2("span", {
                     style: readCallback($vm_2.styleProjection, "SpanReader.styleProjection")?.(Object.freeze({
                         current: context_span()
-                    }))
+                    })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "inline"
+                    }
                 }, [context_span()]),
                 handle: Object.freeze({
                     get current(): string {

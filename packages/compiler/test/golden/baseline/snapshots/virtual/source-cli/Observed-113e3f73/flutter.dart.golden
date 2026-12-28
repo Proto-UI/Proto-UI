@@ -99,7 +99,7 @@ class ObservedState extends State<Observed> {
       sourceToken: this,
       value: p0,
       read: () => mounted ? ObservedData0(active: _active) : p0,
-      child: Text('Toggle'),
+      child: SizedBox(key: ValueKey('Observed-root'), child: Text('Toggle')),
     );
   }
 }

@@ -71,7 +71,7 @@ class ToggleState extends State<Toggle> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _activate,
-        child: Text('Toggle'),
+        child: SizedBox(key: ValueKey('Toggle-root'), child: Text('Toggle')),
       ),
     );
   }

@@ -1,6 +1,8 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 type copyView = {
     "st_message:1": string;
@@ -18,6 +20,8 @@ type TaskHelperTransactionView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: TaskHelperTransactionHandle;
 };
@@ -100,10 +104,17 @@ class TaskHelperTransaction extends HTMLElement {
             });
         }
         let $created = false;
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("span");
+        _root.setAttribute("data-pui-root-layout", "inline");
         const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
         const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -122,6 +133,7 @@ class TaskHelperTransaction extends HTMLElement {
                 message: message,
                 observed: observed
             })));
+            _root.setAttribute("part", "surface");
             text.data = message;
             text_2.data = " / ";
             text_3.data = observed;
@@ -139,6 +151,13 @@ class TaskHelperTransaction extends HTMLElement {
                     return;
                 $created = true;
                 observeNativeAction(created());
+            },
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
             },
             retire: () => {
                 $owner.release();
@@ -167,6 +186,8 @@ class TaskHelperTransaction extends HTMLElement {
         return (this.#view ?? this.#open()).handle.submit(...args);
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -178,10 +199,13 @@ class TaskHelperTransaction extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.render();
         view.mount(false);
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -190,6 +214,7 @@ class TaskHelperTransaction extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
+            view.unslot();
             this.#root = undefined;
             _root.remove();
             view.retire();

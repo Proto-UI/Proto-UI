@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindPress, bindViewEpoch, keyFacts, pointerFacts } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
 const SAMPLE: InjectionKey<() => string> = Symbol("sample");
@@ -291,11 +292,12 @@ const InputOwner = defineComponent({
             sampleOnce: sampleOnce
         });
         return () => h("button", {
-            ref: $bindView,
-            type: "button",
+            ref: rootSurfaceLayoutRef($bindView),
             style: readCallback(_props.styleProjection, "InputOwner.styleProjection")?.(Object.freeze({
                 eligible: stateCell.value["st_eligible:1"]
-            }))
+            })),
+            type: "button",
+            "data-pui-root-layout": "inline-block"
         }, ["Input"]);
     }
 });

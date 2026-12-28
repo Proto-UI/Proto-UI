@@ -69,7 +69,10 @@ class ProbeState extends State<Probe> {
   Widget build(BuildContext context) {
     return ProtoPartScope(
       parts: _evaluationFamily,
-      child: const SizedBox.shrink(),
+      child: KeyedSubtree(
+        key: ValueKey('Probe-root'),
+        child: const SizedBox.shrink(),
+      ),
     );
   }
 }

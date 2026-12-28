@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
     "start": 264,
-    "end": 717
+    "end": 974
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-        "start": 364,
-        "end": 409
+        "start": 641,
+        "end": 686
       },
       "default": {
         "kind": "text",
@@ -28,8 +28,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-        "start": 417,
-        "end": 461
+        "start": 694,
+        "end": 738
       },
       "default": {
         "kind": "bool",
@@ -46,8 +46,8 @@
       "kind": "accessible",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-        "start": 494,
-        "end": 508
+        "start": 771,
+        "end": 785
       },
       "inputs": [
         {
@@ -55,8 +55,8 @@
           "fn": "acc_name:1",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-            "start": 545,
-            "end": 573
+            "start": 822,
+            "end": 850
           }
         },
         {
@@ -64,8 +64,8 @@
           "fn": "acc_busy:2",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-            "start": 579,
-            "end": 618
+            "start": 856,
+            "end": 895
           }
         }
       ],
@@ -82,8 +82,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-          "start": 561,
-          "end": 572
+          "start": 838,
+          "end": 849
         }
       },
       "phase": "pure",
@@ -100,8 +100,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-            "start": 561,
-            "end": 572
+            "start": 838,
+            "end": 849
           }
         }
       ]
@@ -113,8 +113,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-          "start": 604,
-          "end": 617
+          "start": 881,
+          "end": 894
         }
       },
       "phase": "pure",
@@ -131,8 +131,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-            "start": 604,
-            "end": 617
+            "start": 881,
+            "end": 894
           }
         }
       ]
@@ -144,8 +144,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-          "start": 661,
-          "end": 706
+          "start": 945,
+          "end": 954
         }
       },
       "phase": "pure",
@@ -154,30 +154,77 @@
         {
           "kind": "return",
           "value": {
-            "kind": "cond",
-            "test": {
-              "kind": "prop",
-              "id": "prop:loading"
-            },
-            "then": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "Loading"
-              }
-            },
-            "else": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "Ready"
-              }
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "Loading"
             }
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-            "start": 661,
-            "end": 706
+            "start": 945,
+            "end": 954
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:4",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+          "start": 957,
+          "end": 964
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "Ready"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+            "start": 957,
+            "end": 964
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "view_cond:5",
+        "name": "view_cond",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+          "start": 919,
+          "end": 942
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:loading"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+            "start": 919,
+            "end": 942
           }
         }
       ],
@@ -190,24 +237,66 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+      "start": 284,
+      "end": 557
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "div",
+    "kind": "fragment",
     "children": [
       {
-        "kind": "text",
-        "value": "text:3",
+        "kind": "view-choice",
+        "selector": "view_cond:5",
+        "whenTrue": [
+          {
+            "kind": "text",
+            "value": "text:3",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+              "start": 945,
+              "end": 954
+            }
+          }
+        ],
+        "whenFalse": [
+          {
+            "kind": "text",
+            "value": "text:4",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+              "start": 957,
+              "end": 964
+            }
+          }
+        ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-          "start": 661,
-          "end": 706
+          "start": 919,
+          "end": 964
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-      "start": 641,
-      "end": 708
+      "start": 918,
+      "end": 965
     }
   },
   "types": [],

@@ -10,16 +10,25 @@ class Panel extends StatefulWidget {
 class PanelState extends State<Panel> {
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(-1.0 + -1.0 == -2.0 ? 'matched' : 'wrong'),
-        Text('on'),
-        Text('off'),
-        Text('on'),
-        Text('on'),
-        Text('on'),
-      ],
+    return KeyedSubtree(
+      key: ValueKey('Panel-root'),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (-1.0 + -1.0 == -2.0) Text('matched'),
+          if (!(-1.0 + -1.0 == -2.0)) Text('wrong'),
+          if (true) Text('on'),
+          if (!true) Text('off'),
+          if (false) Text('on'),
+          if (!false) Text('off'),
+          if (true) Text('on'),
+          if (!true) Text('off'),
+          if (true) Text('on'),
+          if (!true) Text('off'),
+          if (true) Text('on'),
+          if (!true) Text('off'),
+        ],
+      ),
     );
   }
 }

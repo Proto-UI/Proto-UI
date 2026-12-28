@@ -10,9 +10,12 @@ class Panel extends StatefulWidget {
 class PanelState extends State<Panel> {
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [Text('a'), Text('b')],
+    return SizedBox(
+      key: ValueKey('Panel-root'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [Text('a'), Text('b')],
+      ),
     );
   }
 }

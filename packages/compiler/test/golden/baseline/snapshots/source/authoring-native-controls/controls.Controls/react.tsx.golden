@@ -3,6 +3,7 @@ import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createFilePicker, createImageView, createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
 import { usePublishedInputs, useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
@@ -113,7 +114,9 @@ function readData9($v: unknown, $o: string): Data9 {
 }
 function Controls(props: ControlsProps) {
     return createElement("div", {
-        className: props.className
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
     }, createElement(Single, { key: "single" }), createElement(Multi, { key: "multi" }), createElement(Picture, { key: "picture" }), createElement(Picker, { key: "picker" }), createElement(Countdown, { key: "countdown" }));
 }
 export { Controls };
@@ -211,9 +214,10 @@ const Single = forwardRef<SingleHandle, SingleProps>((props_2, ref) => {
             $focusTarget.focusSelf(options);
         }
     }), [$owner_2], createElement("input", {
-        ref: $bindView,
+        ref: rootSurfaceLayoutRef($bindView),
         className: props_2.className,
-        tabIndex: disabled ? -1 : 0
+        tabIndex: disabled ? -1 : 0,
+        "data-pui-root-layout": "inline-block"
     }));
 });
 export { Single };
@@ -311,10 +315,11 @@ const Multi = forwardRef<MultiHandle, MultiProps>((props_3, ref_2) => {
             $focusTarget_2.focusSelf(options);
         }
     }), [$owner_3], createElement("textarea", {
-        ref: $bindView_2,
-        defaultValue: defaultValue_2,
+        ref: rootSurfaceLayoutRef($bindView_2),
         className: props_3.className,
-        tabIndex: disabled_2 ? -1 : 0
+        defaultValue: defaultValue_2,
+        tabIndex: disabled_2 ? -1 : 0,
+        "data-pui-root-layout": "inline-block"
     }));
 });
 export { Multi };
@@ -352,8 +357,9 @@ function Picture(props_4: PictureProps) {
         });
     }
     return createElement("img", {
-        ref: $bindView_3,
-        className: props_4.className
+        ref: rootSurfaceLayoutRef($bindView_3),
+        className: props_4.className,
+        "data-pui-root-layout": "inline-block"
     });
 }
 export { Picture };
@@ -401,9 +407,10 @@ const Picker = forwardRef<PickerHandle, PickerProps>((props_5, ref_3) => {
             $nativeControl_4.reset();
         }
     }), [$owner_5], createElement("input", {
-        ref: $bindView_4,
+        ref: rootSurfaceLayoutRef($bindView_4),
+        className: props_5.className,
         type: "file",
-        className: props_5.className
+        "data-pui-root-layout": "inline-block"
     }));
 });
 export { Picker };
@@ -547,13 +554,15 @@ const Countdown = forwardRef<CountdownHandle, CountdownProps>((props_6, ref_4) =
         pause: pause,
         resume: resume,
         stop: stop
-    }), [$owner_6], createElement("span", {
+    }), [$owner_6], createElement("div", {
         className: props_6.className,
         style: readCallback(props_6.styleProjection, "Countdown.styleProjection")?.(Object.freeze({
             remaining: remaining,
             fired: fired,
             status: status
-        }))
+        })),
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
     }, status), true);
 });
 export { Countdown };

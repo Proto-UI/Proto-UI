@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
     "start": 195,
-    "end": 761
+    "end": 953
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-          "start": 271,
-          "end": 333
+          "start": 463,
+          "end": 525
         }
       },
       "init": "init_flag:2"
@@ -35,8 +35,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-          "start": 457,
-          "end": 470
+          "start": 649,
+          "end": 662
         }
       },
       "focusVisible": {
@@ -45,14 +45,14 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-          "start": 457,
-          "end": 470
+          "start": 649,
+          "end": 662
         }
       },
       "source": {
         "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-        "start": 457,
-        "end": 470
+        "start": 649,
+        "end": 662
       }
     }
   ],
@@ -62,8 +62,8 @@
       "kind": "focus",
       "source": {
         "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-        "start": 457,
-        "end": 470
+        "start": 649,
+        "end": 662
       },
       "inputs": [
         {
@@ -71,8 +71,8 @@
           "fn": "focus_disabled:7",
           "source": {
             "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-            "start": 493,
-            "end": 498
+            "start": 685,
+            "end": 690
           }
         }
       ]
@@ -81,8 +81,8 @@
       "kind": "accessible",
       "source": {
         "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-        "start": 526,
-        "end": 540
+        "start": 718,
+        "end": 732
       },
       "inputs": [
         {
@@ -90,8 +90,8 @@
           "fn": "acc_name:8",
           "source": {
             "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-            "start": 578,
-            "end": 599
+            "start": 770,
+            "end": 791
           }
         },
         {
@@ -99,8 +99,8 @@
           "fn": "acc_disabled:9",
           "source": {
             "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-            "start": 605,
-            "end": 639
+            "start": 797,
+            "end": 831
           }
         }
       ],
@@ -113,8 +113,8 @@
       "kind": "control-label",
       "source": {
         "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-        "start": 688,
-        "end": 704
+        "start": 880,
+        "end": 896
       },
       "inputs": [],
       "meta": {},
@@ -129,8 +129,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-          "start": 319,
-          "end": 330
+          "start": 511,
+          "end": 522
         }
       },
       "phase": "init",
@@ -147,8 +147,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-            "start": 325,
-            "end": 330
+            "start": 517,
+            "end": 522
           }
         }
       ],
@@ -161,8 +161,8 @@
         "type": "data:0",
         "source": {
           "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-          "start": 382,
-          "end": 397
+          "start": 574,
+          "end": 589
         }
       },
       "phase": "pure",
@@ -179,8 +179,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-            "start": 388,
-            "end": 397
+            "start": 580,
+            "end": 589
           }
         }
       ],
@@ -193,8 +193,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-          "start": 442,
-          "end": 450
+          "start": 634,
+          "end": 642
         }
       },
       "phase": "action",
@@ -209,8 +209,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-          "start": 493,
-          "end": 498
+          "start": 685,
+          "end": 690
         }
       },
       "phase": "pure",
@@ -227,8 +227,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-            "start": 493,
-            "end": 498
+            "start": 685,
+            "end": 690
           }
         }
       ],
@@ -241,8 +241,8 @@
         "type": "data:0",
         "source": {
           "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-          "start": 594,
-          "end": 598
+          "start": 786,
+          "end": 790
         }
       },
       "phase": "pure",
@@ -259,8 +259,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-            "start": 594,
-            "end": 598
+            "start": 786,
+            "end": 790
           }
         }
       ]
@@ -272,8 +272,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-          "start": 634,
-          "end": 638
+          "start": 826,
+          "end": 830
         }
       },
       "phase": "pure",
@@ -290,8 +290,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-            "start": 634,
-            "end": 638
+            "start": 826,
+            "end": 830
           }
         }
       ]
@@ -301,14 +301,35 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+      "start": 213,
+      "end": 403
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "div",
     "children": [],
     "source": {
       "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-      "start": 737,
-      "end": 748
+      "start": 929,
+      "end": 940
     }
   },
   "types": [
@@ -317,8 +338,8 @@
       "value": "Control",
       "source": {
         "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-        "start": 352,
-        "end": 398
+        "start": 544,
+        "end": 590
       }
     }
   ],

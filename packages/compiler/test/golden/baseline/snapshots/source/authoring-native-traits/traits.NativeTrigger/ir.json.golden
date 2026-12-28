@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
     "start": 155,
-    "end": 289
+    "end": 461
   },
   "props": [],
   "consumes": [],
@@ -17,8 +17,8 @@
       "kind": "trigger",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
-        "start": 215,
-        "end": 226
+        "start": 409,
+        "end": 420
       },
       "inputs": []
     }
@@ -31,8 +31,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
-          "start": 269,
-          "end": 278
+          "start": 443,
+          "end": 452
         }
       },
       "phase": "pure",
@@ -49,8 +49,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
-            "start": 269,
-            "end": 278
+            "start": 443,
+            "end": 452
           }
         }
       ],
@@ -61,24 +61,44 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+      "start": 175,
+      "end": 365
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "div",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:1",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
-          "start": 269,
-          "end": 278
+          "start": 443,
+          "end": 452
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
-      "start": 249,
-      "end": 280
+      "start": 443,
+      "end": 452
     }
   },
   "types": [],

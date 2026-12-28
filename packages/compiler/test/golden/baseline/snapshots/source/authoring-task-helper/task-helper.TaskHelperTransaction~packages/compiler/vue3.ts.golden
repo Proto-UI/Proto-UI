@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, onMounted, shallowRef } from "vue";
 type copyView = {
@@ -95,7 +96,9 @@ const TaskHelperTransaction = defineComponent({
             style: readCallback(_props.styleProjection, "TaskHelperTransaction.styleProjection")?.(Object.freeze({
                 message: stateCell.value["st_message:1"],
                 observed: stateCell.value["st_observed:3"]
-            }))
+            })),
+            "data-pui-root-layout": "inline",
+            ref: rootSurfaceLayoutRef()
         }, [stateCell.value["st_message:1"], " / ", stateCell.value["st_observed:3"]]);
     }
 });

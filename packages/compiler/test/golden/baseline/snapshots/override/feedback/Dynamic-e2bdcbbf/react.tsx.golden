@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readEnum } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface DynamicProps {
@@ -6,7 +7,11 @@ export interface DynamicProps {
 }
 function Dynamic(props: DynamicProps) {
     const name = Object.hasOwn(props, "name") ? readEnum(props.name, ["curve", "ring"], "Dynamic.name") : "curve";
-    return createElement("svg", {
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("svg", {
         viewBox: "0 0 24 24",
         width: 18,
         height: 18,
@@ -14,8 +19,7 @@ function Dynamic(props: DynamicProps) {
         stroke: "black",
         fill: "none",
         strokeLinecap: "round",
-        strokeLinejoin: "round",
-        className: props.className
+        strokeLinejoin: "round"
     }, ...((geometry: string) => {
         switch (geometry) {
             case "curve": return [createElement("path", {
@@ -32,6 +36,6 @@ function Dynamic(props: DynamicProps) {
                 }))];
             default: return [];
         }
-    })(name === "curve" ? "ring" : "curve"));
+    })(name === "curve" ? "ring" : "curve")));
 }
 export { Dynamic };

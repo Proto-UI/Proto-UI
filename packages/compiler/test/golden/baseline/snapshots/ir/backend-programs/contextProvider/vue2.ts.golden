@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 const LEVEL = Symbol("level");
@@ -23,12 +24,16 @@ const ContextProvider = Vue.extend({
             value: {
                 render: (h: CreateElement): VNode => {
                     const value = $vm.value as unknown === undefined ? missingInput("ContextProvider.value") : readText($vm.value, "ContextProvider.value");
-                    const children = $vm.$slots.default ?? [];
-                    return children.length === 1 ? children[0]! : h("span", {
-                        style: {
-                            display: "contents"
+                    return h("div", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "block"
                         }
-                    }, children);
+                    }, [$vm.$slots.default ?? []]);
                 },
                 provide() {
                     return {

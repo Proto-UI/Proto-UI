@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
@@ -22,7 +23,16 @@ const TraitControls = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, TraitControlsKey, {
             value: {
-                render: (h: CreateElement): VNode => h("section", {}, [h(Button, { key: ":button" }), h(Label, { key: ":label" })])
+                render: (h: CreateElement): VNode => h("section", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "block"
+                    }
+                }, [h(Button, { key: ":button" }), h(Label, { key: ":label" })])
             }
         });
         return {};
@@ -117,15 +127,15 @@ const Toggle = Vue.extend({
             })
         });
         const stateCell = Vue.observable({
-            value: Object.freeze({ "st_focused:1": focused, "st_focusVisible:2": focusVisible }) as {
-                readonly "st_focused:1": boolean;
-                readonly "st_focusVisible:2": boolean;
+            value: Object.freeze({ "st_focused:3": focused, "st_focusVisible:4": focusVisible }) as {
+                readonly "st_focused:3": boolean;
+                readonly "st_focusVisible:4": boolean;
             }
         });
         const stateCell_2 = Vue.observable({
-            value: Object.freeze({ $inputs: $initialInputs, "st_active:11": active }) as {
+            value: Object.freeze({ $inputs: $initialInputs, "st_active:13": active }) as {
                 readonly $inputs: typeof $initialInputs;
-                readonly "st_active:11": boolean;
+                readonly "st_active:13": boolean;
             }
         });
         const $triggerRoute = new TriggerRoute();
@@ -133,7 +143,7 @@ const Toggle = Vue.extend({
         const $owner_2 = new LiveInputs(() => stateCell_2.value.$inputs);
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner_2, $inputs_2 => {
-                let active_3: boolean = stateCell_2.value["st_active:11"];
+                let active_3: boolean = stateCell_2.value["st_active:13"];
                 let pendingEffect: [
                     boolean
                 ] | undefined;
@@ -145,7 +155,7 @@ const Toggle = Vue.extend({
                     active_3 = next;
                 }
                 pendingEffect = [next];
-                stateCell_2.value = Object.freeze({ $inputs: stateCell_2.value.$inputs, "st_active:11": active_3 });
+                stateCell_2.value = Object.freeze({ $inputs: stateCell_2.value.$inputs, "st_active:13": active_3 });
                 return sendSignals($owner_2, pendingEffect === undefined ? undefined : () => {
                     $vm_2.$emit("request", pendingEffect![0]);
                 });
@@ -183,11 +193,11 @@ const Toggle = Vue.extend({
             readBool(value0, "Toggle.publishFocus.value0");
             readBool(value1, "Toggle.publishFocus.value1");
             return dispatchAction($owner_2, () => {
-                let focused_2: boolean = stateCell.value["st_focused:1"];
-                let focusVisible_2: boolean = stateCell.value["st_focusVisible:2"];
+                let focused_2: boolean = stateCell.value["st_focused:3"];
+                let focusVisible_2: boolean = stateCell.value["st_focusVisible:4"];
                 focused_2 = value0;
                 focusVisible_2 = value1;
-                stateCell.value = Object.freeze({ "st_focused:1": focused_2, "st_focusVisible:2": focusVisible_2 });
+                stateCell.value = Object.freeze({ "st_focused:3": focused_2, "st_focusVisible:4": focusVisible_2 });
                 return;
             });
         }
@@ -195,7 +205,7 @@ const Toggle = Vue.extend({
         const $viewEpoch = bindViewEpoch((_root_2, $signal_2) => {
             $focusTarget.attach(_root_2, $signal_2, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
                 const $inputs_2 = $owner_2.read();
-                return !($inputs_2.disabled || $inputs_2.disabled || $inputs_2.focusDisabled);
+                return !($inputs_2.disabled || $inputs_2.focusDisabled);
             }, $triggerRoute);
             $triggerRoute.attach(_root_2, $signal_2, $owner_2.read().puiTriggerParent, true, { start: [() => {
                         observeNativeAction(press());
@@ -213,13 +223,13 @@ const Toggle = Vue.extend({
                         observeNativeAction(activate());
                     }] }, () => {
                 const $inputs_2 = $owner_2.read();
-                return !($inputs_2.disabled || $inputs_2.disabled);
+                return !$inputs_2.disabled;
             });
             $labelParticipant.attach(_root_2, $signal_2, { naming: false, activation: false }, (cur, src) => {
                 if (!cur() || !$owner_2.active())
                     return;
                 let $inputs_2 = $owner_2.read();
-                if ($inputs_2.disabled || $inputs_2.disabled)
+                if ($inputs_2.disabled)
                     return;
                 $focusTarget.focusSelf({
                     reason: src === "pointer" ? "pointer" : "programmatic"
@@ -227,7 +237,7 @@ const Toggle = Vue.extend({
                 if (!cur() || !$owner_2.active())
                     return;
                 $inputs_2 = $owner_2.read();
-                if ($inputs_2.disabled || $inputs_2.disabled)
+                if ($inputs_2.disabled)
                     return;
                 observeNativeAction(activate());
             }, $triggerRoute);
@@ -237,33 +247,38 @@ const Toggle = Vue.extend({
                 render: (h_2: CreateElement): VNode => {
                     const $renderInputs_2 = $owner_2.read();
                     return h_2("button", {
-                        class: mergeTwTokensV0(["bg-gray-500", "base", ...(stateCell.value["st_focused:1"] ? ["bg-blue-500", "focused"] : []), ...(stateCell.value["st_focusVisible:2"] ? ["bg-green-500", "visible"] : []), ...(stateCell_2.value["st_active:11"] ? ["bg-red-500", "active"] : [])]).tokens.join(" "),
+                        class: mergeTwTokensV0(["bg-gray-500", "base", ...(stateCell.value["st_focused:3"] ? ["bg-blue-500", "focused"] : []), ...(stateCell.value["st_focusVisible:4"] ? ["bg-green-500", "visible"] : []), ...(stateCell_2.value["st_active:13"] ? ["bg-red-500", "active"] : [])]).tokens.join(" "),
                         style: readCallback($vm_2.styleProjection, "Toggle.styleProjection")?.(Object.freeze({
-                            focused: stateCell.value["st_focused:1"],
-                            focusVisible: stateCell.value["st_focusVisible:2"],
+                            focused: stateCell.value["st_focused:3"],
+                            focusVisible: stateCell.value["st_focusVisible:4"],
                             ended: ended.value.value,
-                            active: stateCell_2.value["st_active:11"],
+                            active: stateCell_2.value["st_active:13"],
                             pressed: pressed.value
                         })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
                         attrs: {
                             type: "button",
-                            disabled: $renderInputs_2.disabled,
                             tabindex: String($renderInputs_2.focusDisabled ? -1 : 0),
                             role: "button",
-                            "aria-pressed": stateCell_2.value["st_active:11"] ? "true" : "false",
+                            "aria-pressed": stateCell_2.value["st_active:13"] ? "true" : "false",
                             "aria-disabled": $renderInputs_2.disabled ? "true" : "false",
-                            "data-pui-a11y-actions": "activate"
+                            "data-pui-a11y-actions": "activate",
+                            "data-pui-root-layout": "inline-block"
                         }
-                    }, [stateCell_2.value["st_active:11"] ? "On" : "Off"]);
+                    }, [...stateCell_2.value["st_active:13"] ? ["On"] : ["Off"]]);
                 },
                 handle: Object.freeze({
                     get focused(): boolean {
                         $owner_2.read();
-                        return stateCell.value["st_focused:1"];
+                        return stateCell.value["st_focused:3"];
                     },
                     get focusVisible(): boolean {
                         $owner_2.read();
-                        return stateCell.value["st_focusVisible:2"];
+                        return stateCell.value["st_focusVisible:4"];
                     },
                     get ended(): number {
                         $owner_2.read();
@@ -271,7 +286,7 @@ const Toggle = Vue.extend({
                     },
                     get active(): boolean {
                         $owner_2.read();
-                        return stateCell_2.value["st_active:11"];
+                        return stateCell_2.value["st_active:13"];
                     },
                     get pressed(): boolean {
                         $owner_2.read();
@@ -284,7 +299,7 @@ const Toggle = Vue.extend({
                 created() {
                     $vm_2.$watch($readInputs, $after => observeCallback(dispatchAction($owner_2, () => {
                         const previous = stateCell_2.value.$inputs.disabled;
-                        stateCell_2.value = Object.freeze({ $inputs: $after, "st_active:11": $after.active.kind === "present" && (stateCell_2.value.$inputs.active.kind === "omitted" || !(stateCell_2.value.$inputs.active.value === $after.active.value)) ? $after.active.value : stateCell_2.value["st_active:11"] });
+                        stateCell_2.value = Object.freeze({ $inputs: $after, "st_active:13": $after.active.kind === "present" && (stateCell_2.value.$inputs.active.kind === "omitted" || !(stateCell_2.value.$inputs.active.value === $after.active.value)) ? $after.active.value : stateCell_2.value["st_active:13"] });
                         const changed = !(previous === $after.disabled);
                         if (changed)
                             observeCallback(clear());
@@ -399,9 +414,9 @@ const Button = Vue.extend({
             })
         });
         const stateCell_3 = Vue.observable({
-            value: Object.freeze({ "st_focused:1": focused_2, "st_focusVisible:2": focusVisible_2 }) as {
-                readonly "st_focused:1": boolean;
-                readonly "st_focusVisible:2": boolean;
+            value: Object.freeze({ "st_focused:3": focused_2, "st_focusVisible:4": focusVisible_2 }) as {
+                readonly "st_focused:3": boolean;
+                readonly "st_focusVisible:4": boolean;
             }
         });
         const $triggerRoute_2 = new TriggerRoute();
@@ -423,11 +438,11 @@ const Button = Vue.extend({
             readBool(value0, "Button.publishFocus.value0");
             readBool(value1, "Button.publishFocus.value1");
             return dispatchAction($owner_3, () => {
-                let focused_3: boolean = stateCell_3.value["st_focused:1"];
-                let focusVisible_3: boolean = stateCell_3.value["st_focusVisible:2"];
+                let focused_3: boolean = stateCell_3.value["st_focused:3"];
+                let focusVisible_3: boolean = stateCell_3.value["st_focusVisible:4"];
                 focused_3 = value0;
                 focusVisible_3 = value1;
-                stateCell_3.value = Object.freeze({ "st_focused:1": focused_3, "st_focusVisible:2": focusVisible_3 });
+                stateCell_3.value = Object.freeze({ "st_focused:3": focused_3, "st_focusVisible:4": focusVisible_3 });
                 return;
             });
         }
@@ -465,12 +480,20 @@ const Button = Vue.extend({
                 render: (h_3: CreateElement): VNode => {
                     const $renderInputs_3 = $owner_3.read();
                     return h_3("div", {
-                        class: ["anchor", stateCell_3.value["st_focused:1"] ? "bg-blue-500 focused" : ""].filter(Boolean).join(" "),
+                        class: ["anchor", stateCell_3.value["st_focused:3"] ? "bg-blue-500 focused" : ""].filter(Boolean).join(" "),
                         style: readCallback($vm_3.styleProjection, "Button.styleProjection")?.(Object.freeze({
-                            focused: stateCell_3.value["st_focused:1"],
-                            focusVisible: stateCell_3.value["st_focusVisible:2"],
+                            focused: stateCell_3.value["st_focused:3"],
+                            focusVisible: stateCell_3.value["st_focusVisible:4"],
                             activationCount: count.value.value
-                        }))
+                        })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "block"
+                        }
                     }, [h_3(Toggle, { key: ":surface", props: {
                                 disabled: $renderInputs_3.disabled,
                                 puiTriggerParent: $triggerRoute_2
@@ -479,11 +502,11 @@ const Button = Vue.extend({
                 handle: Object.freeze({
                     get focused(): boolean {
                         $owner_3.read();
-                        return stateCell_3.value["st_focused:1"];
+                        return stateCell_3.value["st_focused:3"];
                     },
                     get focusVisible(): boolean {
                         $owner_3.read();
-                        return stateCell_3.value["st_focusVisible:2"];
+                        return stateCell_3.value["st_focusVisible:4"];
                     },
                     get activationCount(): number {
                         $owner_3.read();
@@ -567,7 +590,16 @@ const Label = Vue.extend({
         });
         Object.defineProperty($vm_4, LabelKey, {
             value: {
-                render: (h_4: CreateElement): VNode => h_4("span", {}, ["Enable alerts"]),
+                render: (h_4: CreateElement): VNode => h_4("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "block"
+                    }
+                }, ["Enable alerts"]),
                 created() {
                     $vm_4.$watch(() => [$vm_4.instanceAssociations, $vm_4.instanceAssociations?.controlLabel], () => $labelParticipant_3.update($vm_4.instanceAssociations), {
                         immediate: true

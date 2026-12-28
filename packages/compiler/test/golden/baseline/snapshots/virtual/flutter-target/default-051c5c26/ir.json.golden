@@ -3,9 +3,9 @@
   "id": "Badge",
   "name": "Badge",
   "source": {
-    "file": "entry.proto.ts",
+    "file": "packages/compiler/test/golden/virtual/545615e06a8f27f3/entry.proto.ts",
     "start": 81,
-    "end": 408
+    "end": 484
   },
   "props": [],
   "consumes": [],
@@ -18,9 +18,9 @@
         "name": "count",
         "type": "number",
         "source": {
-          "file": "entry.proto.ts",
-          "start": 143,
-          "end": 201
+          "file": "packages/compiler/test/golden/virtual/545615e06a8f27f3/entry.proto.ts",
+          "start": 219,
+          "end": 277
         }
       },
       "init": "init_count:2"
@@ -32,9 +32,9 @@
       "name": "changed",
       "type": "number",
       "source": {
-        "file": "entry.proto.ts",
-        "start": 221,
-        "end": 256
+        "file": "packages/compiler/test/golden/virtual/545615e06a8f27f3/entry.proto.ts",
+        "start": 297,
+        "end": 332
       }
     }
   ],
@@ -46,9 +46,9 @@
         "name": "init_count",
         "type": "number",
         "source": {
-          "file": "entry.proto.ts",
-          "start": 191,
-          "end": 198
+          "file": "packages/compiler/test/golden/virtual/545615e06a8f27f3/entry.proto.ts",
+          "start": 267,
+          "end": 274
         }
       },
       "phase": "init",
@@ -64,9 +64,9 @@
             }
           },
           "source": {
-            "file": "entry.proto.ts",
-            "start": 197,
-            "end": 198
+            "file": "packages/compiler/test/golden/virtual/545615e06a8f27f3/entry.proto.ts",
+            "start": 273,
+            "end": 274
           }
         }
       ],
@@ -78,9 +78,9 @@
         "name": "act",
         "type": "unit",
         "source": {
-          "file": "entry.proto.ts",
-          "start": 290,
-          "end": 341
+          "file": "packages/compiler/test/golden/virtual/545615e06a8f27f3/entry.proto.ts",
+          "start": 366,
+          "end": 417
         }
       },
       "phase": "action",
@@ -97,9 +97,9 @@
             }
           },
           "source": {
-            "file": "entry.proto.ts",
-            "start": 299,
-            "end": 320
+            "file": "packages/compiler/test/golden/virtual/545615e06a8f27f3/entry.proto.ts",
+            "start": 375,
+            "end": 396
           }
         },
         {
@@ -113,9 +113,9 @@
             }
           },
           "source": {
-            "file": "entry.proto.ts",
-            "start": 321,
-            "end": 339
+            "file": "packages/compiler/test/golden/virtual/545615e06a8f27f3/entry.proto.ts",
+            "start": 397,
+            "end": 415
           }
         }
       ],
@@ -131,14 +131,27 @@
       "fn": "act_act:4"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/golden/virtual/545615e06a8f27f3/entry.proto.ts",
+      "start": 99,
+      "end": 173
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "span",
     "children": [],
     "source": {
-      "file": "entry.proto.ts",
-      "start": 391,
-      "end": 403
+      "file": "packages/compiler/test/golden/virtual/545615e06a8f27f3/entry.proto.ts",
+      "start": 467,
+      "end": 479
     }
   },
   "types": [],

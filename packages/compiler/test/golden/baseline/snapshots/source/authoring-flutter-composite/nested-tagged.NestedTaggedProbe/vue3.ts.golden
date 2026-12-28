@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 type Data2 = {
@@ -87,13 +88,15 @@ const NestedTaggedProbe = defineComponent({
             },
             apply: apply
         });
-        return () => h("span", {
+        return () => h("div", {
             style: readCallback(_props.styleProjection, "NestedTaggedProbe.styleProjection")?.(Object.freeze({
                 value: value(outcome.value),
                 error: error(outcome.value),
                 aliasedValue: aliasedValue(outcome.value),
                 missing: missing(outcome.value)
-            }))
+            })),
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
         }, []);
     }
 });

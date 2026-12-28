@@ -21,7 +21,10 @@ class PanelState extends State<Panel> {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return KeyedSubtree(
+      key: ValueKey('Panel-root'),
+      child: const SizedBox.shrink(),
+    );
   }
 }
 

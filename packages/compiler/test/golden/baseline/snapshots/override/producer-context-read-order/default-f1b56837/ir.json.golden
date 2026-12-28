@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
     "start": 98,
-    "end": 712
+    "end": 909
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-        "start": 215,
-        "end": 260
+        "start": 429,
+        "end": 474
       },
       "default": {
         "kind": "bool",
@@ -34,8 +34,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-          "start": 287,
-          "end": 345
+          "start": 501,
+          "end": 559
         }
       },
       "init": "init_count:2"
@@ -47,8 +47,8 @@
       "kind": "accessible",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-        "start": 374,
-        "end": 388
+        "start": 588,
+        "end": 602
       },
       "inputs": [
         {
@@ -56,8 +56,8 @@
           "fn": "acc_disabled:3",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-            "start": 433,
-            "end": 477
+            "start": 647,
+            "end": 691
           }
         }
       ],
@@ -74,8 +74,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-          "start": 335,
-          "end": 342
+          "start": 549,
+          "end": 556
         }
       },
       "phase": "init",
@@ -92,8 +92,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-            "start": 341,
-            "end": 342
+            "start": 555,
+            "end": 556
           }
         }
       ],
@@ -106,8 +106,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-          "start": 462,
-          "end": 476
+          "start": 676,
+          "end": 690
         }
       },
       "phase": "pure",
@@ -124,8 +124,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-            "start": 462,
-            "end": 476
+            "start": 676,
+            "end": 690
           }
         }
       ]
@@ -137,8 +137,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-          "start": 517,
-          "end": 565
+          "start": 731,
+          "end": 779
         }
       },
       "phase": "action",
@@ -164,8 +164,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-            "start": 528,
-            "end": 563
+            "start": 742,
+            "end": 777
           }
         }
       ],
@@ -180,8 +180,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-          "start": 645,
-          "end": 650
+          "start": 859,
+          "end": 864
         }
       },
       "phase": "pure",
@@ -198,8 +198,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-            "start": 645,
-            "end": 650
+            "start": 859,
+            "end": 864
           }
         }
       ]
@@ -213,8 +213,8 @@
       "fn": "act_inc:4",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-        "start": 576,
-        "end": 609
+        "start": 790,
+        "end": 823
       }
     }
   ],
@@ -225,14 +225,34 @@
     }
   ],
   "actions": [],
-  "view": {
-    "kind": "element",
-    "tag": "button",
-    "children": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "button"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "inline-block",
+        "vue3": "inline-block",
+        "vue2": "inline-block",
+        "web-components": "inline-block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-      "start": 678,
-      "end": 695
+      "start": 122,
+      "end": 334
+    }
+  },
+  "view": {
+    "kind": "empty",
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+      "start": 888,
+      "end": 892
     }
   },
   "types": [],

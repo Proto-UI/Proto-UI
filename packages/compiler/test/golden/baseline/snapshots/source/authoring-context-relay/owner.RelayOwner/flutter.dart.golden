@@ -49,7 +49,10 @@ class RelayOwnerState extends State<RelayOwner> {
       sourceToken: this,
       value: p0,
       read: () => mounted ? _value : p0,
-      child: LevelRelay(key: ValueKey<String>('stable')),
+      child: SizedBox(
+        key: ValueKey('RelayOwner-root'),
+        child: LevelRelay(key: ValueKey<String>('stable')),
+      ),
     );
   }
 }
@@ -91,7 +94,10 @@ class LabelReaderState extends State<LabelReader> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_ctx_label.read());
+    return SizedBox(
+      key: ValueKey('LabelReader-root'),
+      child: Text(_ctx_label.read()),
+    );
   }
 }
 
@@ -124,7 +130,10 @@ class LevelRelayState extends State<LevelRelay> {
       sourceToken: this,
       value: p0,
       read: () => mounted ? '[' + _ctx_level.read() + ']' : p0,
-      child: LabelReader(key: ValueKey<String>('stable')),
+      child: SizedBox(
+        key: ValueKey('LevelRelay-root'),
+        child: LabelReader(key: ValueKey<String>('stable')),
+      ),
     );
   }
 }

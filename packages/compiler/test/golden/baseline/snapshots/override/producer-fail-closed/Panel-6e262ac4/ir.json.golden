@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
     "start": 195,
-    "end": 389
+    "end": 581
   },
   "props": [],
   "consumes": [],
@@ -17,8 +17,8 @@
       "kind": "control-label",
       "source": {
         "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-        "start": 258,
-        "end": 274
+        "start": 450,
+        "end": 466
       },
       "inputs": [],
       "meta": {
@@ -31,8 +31,8 @@
       "kind": "accessible",
       "source": {
         "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-        "start": 324,
-        "end": 338
+        "start": 516,
+        "end": 530
       },
       "inputs": [
         {
@@ -40,8 +40,8 @@
           "fn": "acc_name:1",
           "source": {
             "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-            "start": 324,
-            "end": 347
+            "start": 516,
+            "end": 539
           }
         }
       ]
@@ -55,8 +55,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-          "start": 344,
-          "end": 346
+          "start": 536,
+          "end": 538
         }
       },
       "phase": "pure",
@@ -73,8 +73,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-            "start": 344,
-            "end": 346
+            "start": 536,
+            "end": 538
           }
         }
       ],
@@ -85,14 +85,35 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+      "start": 213,
+      "end": 403
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "div",
     "children": [],
     "source": {
       "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-      "start": 365,
-      "end": 376
+      "start": 557,
+      "end": 568
     }
   },
   "types": [],

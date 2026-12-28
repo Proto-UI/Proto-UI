@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface ActionArityProps {
@@ -102,7 +103,9 @@ const ActionArity = forwardRef<ActionArityHandle, ActionArityProps>((props, ref)
         className: props.className,
         style: readCallback(props.styleProjection, "ActionArity.styleProjection")?.(Object.freeze({
             last: last
-        }))
-    }));
+        })),
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("div", null)));
 });
 export { ActionArity };

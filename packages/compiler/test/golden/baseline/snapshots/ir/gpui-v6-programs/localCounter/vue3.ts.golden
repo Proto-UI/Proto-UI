@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 export interface LocalCounterProjection {
@@ -43,11 +44,13 @@ const LocalCounter = defineComponent({
         });
         return () => {
             $owner.read();
-            return h("span", {
+            return h("div", {
                 style: readCallback(props.styleProjection, "LocalCounter.styleProjection")?.(Object.freeze({
                     count: count.value
-                }))
-            }, []);
+                })),
+                "data-pui-root-layout": "block",
+                ref: rootSurfaceLayoutRef()
+            }, [h("span", null, [])]);
         };
     }
 });

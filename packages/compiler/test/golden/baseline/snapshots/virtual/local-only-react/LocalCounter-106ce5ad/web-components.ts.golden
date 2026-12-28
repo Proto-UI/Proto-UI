@@ -1,53 +1,81 @@
-class $Element extends HTMLElement {
-    #root?: HTMLButtonElement;
-    #epoch: number = 0;
-    connectedCallback() {
-        if (this.#root || !this.isConnected)
+import { bindContentSlot } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
+class LocalCounter extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #unslot: (() => void) | undefined;
+    connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
+        if (!this.isConnected || this.#root)
             return;
         let count: number = 0;
         function increment(): void {
             const before = count;
             count = count + 1;
             if (!Object.is(before, count)) {
-                invalidate();
+                $invalidate();
             }
             return;
         }
-        const button = this.ownerDocument.createElement("button");
-        const label = this.ownerDocument.createTextNode("");
-        button.type = "button";
-        button.append(label);
-        let pending = false;
-        const render = () => {
-            label.data = count === 2 ? "two" : count === 1 ? "one" : "zero";
-        };
-        const invalidate = () => {
-            if (pending)
-                return;
-            pending = true;
-            queueMicrotask(() => {
-                pending = false;
-                if (button === this.#root)
-                    render();
-            });
-        };
-        button.addEventListener("click", () => {
-            if (button !== this.#root || !this.isConnected)
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root = this.ownerDocument.createElement("button");
+        _root.type = "button";
+        _root.addEventListener("click", () => {
+            if (this.#root !== _root)
                 return;
             increment();
         });
-        render();
-        this.#root = button;
-        this.append(this.#root);
+        _root.setAttribute("data-pui-root-layout", "inline-block");
+        const start = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const end = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        const $render = () => {
+            _root.setAttribute("part", "surface");
+            {
+                const $s = count === 2 ? ["two"] : [...count === 1 ? ["one"] : ["zero"]];
+                const $r = this.ownerDocument.createRange();
+                $r.setStartAfter(start);
+                $r.setEndBefore(end);
+                $r.deleteContents();
+                end.before(...$s);
+            }
+        };
+        this.#root = _root;
+        this.append(_root);
+        this.#unslot = bindContentSlot(this, _root, contentStart, contentEnd);
+        $render();
     }
-    disconnectedCallback() {
+    disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
+        const _root = this.#root;
+        if (!_root)
+            return;
         const $epoch = ++this.#epoch;
         queueMicrotask(() => {
-            if ($epoch !== this.#epoch || (this.isConnected || !this.#root))
+            if ($epoch !== this.#epoch || this.isConnected)
                 return;
-            this.#root.remove();
+            this.#unslot?.();
+            this.#unslot = undefined;
             this.#root = undefined;
+            _root.remove();
         });
     }
 }
-export { $Element as LocalCounter };
+export { LocalCounter };

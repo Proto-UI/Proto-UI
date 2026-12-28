@@ -1,6 +1,8 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool } from "@proto.ui/compiler/support/values";
-import { type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
+import { type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
 const Panel = defineComponent({
     name: "Panel",
     props: {
@@ -10,7 +12,6 @@ const Panel = defineComponent({
         }
     },
     setup(props) {
-        let $viewActive = true;
         const $owner = new LiveInputs(() => ({
             locked: props.locked as unknown === undefined ? false : readBool(props.locked, "Panel.locked")
         }));
@@ -32,29 +33,34 @@ const Panel = defineComponent({
                 return deferAction($owner, $run);
             return $run($owner.read());
         }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            bindPress(_root, $signal, { commit: [() => {
+                        observeNativeAction(press());
+                    }] });
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+        });
         onActivated(() => {
-            $viewActive = true;
+            $viewEpoch($bindView.value);
         });
         onDeactivated(() => {
-            $viewActive = false;
+            $viewEpoch(null);
         });
         onBeforeUnmount(() => {
-            $viewActive = false;
+            $viewEpoch(null);
             $owner.release();
         });
         return () => {
             $owner.read();
-            return h("button", {
-                type: "button",
-                class: "go",
-                onClick: () => {
-                    if (!$viewActive)
-                        return;
-                    if (!$owner.active())
-                        return;
-                    observeNativeAction(press());
-                }
-            }, [shown.value]);
+            return h("div", {
+                ref: rootSurfaceLayoutRef($bindView),
+                "data-pui-root-layout": "block"
+            }, [h("button", {
+                    type: "button",
+                    class: "go"
+                }, [shown.value])]);
         };
     }
 });

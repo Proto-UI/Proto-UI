@@ -3,6 +3,7 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -174,7 +175,15 @@ const Panel = (Vue as VueConstructor<Vue & {
                         }
                     }, [h("section", {
                             ref: "overlaySurface",
-                            class: "layer"
+                            class: "layer",
+                            hook: {
+                                insert: (vnode: VNode) => {
+                                    rootSurfaceLayoutRef()(vnode.elm);
+                                }
+                            },
+                            attrs: {
+                                "data-pui-root-layout": "block"
+                            }
                         }, [...(context_open() || $presence.keepsContent(context_open()) ? [h(Label, { key: ":caption" }), ...$vm.$slots.default ?? []] : [])])]);
                 },
                 mounted() {
@@ -240,7 +249,16 @@ const Label = (Vue as VueConstructor<Vue & {
         const context_caption = requireContextReader($vm_2.context_caption_2, "caption", "Label.caption", $contextValue => readText($contextValue, "Context \"caption\""));
         Object.defineProperty($vm_2, LabelKey, {
             value: {
-                render: (h_2: CreateElement): VNode => h_2("i", {}, [context_caption()])
+                render: (h_2: CreateElement): VNode => h_2("i", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "inline"
+                    }
+                }, [context_caption()])
             }
         });
         return {};

@@ -23,12 +23,15 @@ class Other extends StatefulWidget {
 class OtherState extends State<Other> {
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size.square(widget.size),
-      painter: _OtherPainter(
-        fill: protoSvgColor(context, widget.fill, const Color(0xFF000000)),
-        strokeWidth: protoSvgWidth(widget.strokeWidth),
-        stroke: protoSvgColor(context, widget.stroke),
+    return KeyedSubtree(
+      key: ValueKey('Other-root'),
+      child: CustomPaint(
+        size: Size.square(widget.size),
+        painter: _OtherPainter(
+          fill: protoSvgColor(context, widget.fill, const Color(0xFF000000)),
+          strokeWidth: protoSvgWidth(widget.strokeWidth),
+          stroke: protoSvgColor(context, widget.stroke),
+        ),
       ),
     );
   }

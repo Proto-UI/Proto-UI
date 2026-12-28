@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 function actual(controlled_2: boolean, accepted_2: string, chosen_2: string): string {
@@ -134,28 +135,37 @@ const SelectionControl = Vue.extend({
             value: {
                 render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
-                    return h("button", {
+                    return h("div", {
                         style: readCallback(publishedProps.value.styleProjection, "SelectionControl.styleProjection")?.(Object.freeze({
                             selection: actual($renderInputs.controlled, $renderInputs.accepted, stateCell.value.chosen),
                             attempts: stateCell.value.editCount
                         })),
-                        on: {
-                            click: () => {
-                                if (!$viewActive)
-                                    return;
-                                if (!$owner.active())
-                                    return;
-                                const $inputs = $owner.read();
-                                if ($inputs.disabled)
-                                    return;
-                                observeNativeAction(activate());
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
                             }
                         },
                         attrs: {
-                            type: "button",
-                            disabled: $renderInputs.disabled
+                            "data-pui-root-layout": "block"
                         }
-                    }, [decorate(capturedPrefix, actual($renderInputs.controlled, $renderInputs.accepted, stateCell.value.chosen))]);
+                    }, [h("button", {
+                            on: {
+                                click: () => {
+                                    if (!$viewActive)
+                                        return;
+                                    if (!$owner.active())
+                                        return;
+                                    const $inputs = $owner.read();
+                                    if ($inputs.disabled)
+                                        return;
+                                    observeNativeAction(activate());
+                                }
+                            },
+                            attrs: {
+                                type: "button",
+                                disabled: $renderInputs.disabled
+                            }
+                        }, [decorate(capturedPrefix, actual($renderInputs.controlled, $renderInputs.accepted, stateCell.value.chosen))])]);
                 },
                 handle: Object.freeze({
                     get selection(): string {

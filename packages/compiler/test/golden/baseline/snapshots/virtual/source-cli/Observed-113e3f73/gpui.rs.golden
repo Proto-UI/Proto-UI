@@ -308,16 +308,20 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from("Toggle");
-            let mut node = g::div()
-                .id(("Observed", cx.entity_id()))
-                .role(g::Role::Button);
-            node = node.aria_label(text_1.clone());
+            let text_2 = Str::from("Toggle");
+            let mut node = g::div();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
-            node = node.tab_index(0);
-            node = node.child(text_1);
+            node = node.child({
+                let mut node = g::div()
+                    .id(("Observed/1", cx.entity_id()))
+                    .role(g::Role::Button);
+                node = node.aria_label(text_2.clone());
+                node = node.tab_index(0);
+                node = node.child(text_2);
+                node
+            });
             node
         }
     }

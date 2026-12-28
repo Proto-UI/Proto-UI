@@ -1,6 +1,7 @@
 import { fixtureLoadKeyedItem as loadItem } from "./externs";
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 export type LoadItemResult = string;
@@ -129,7 +130,9 @@ const PropTaskPolicies = defineComponent({
                 style: readCallback(props.styleProjection, "PropTaskPolicies.styleProjection")?.(Object.freeze({
                     serialLog: serialLog.value,
                     parallelLog: parallelLog.value
-                }))
+                })),
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
             }, [serialLog.value, " | ", parallelLog.value]);
         };
     }

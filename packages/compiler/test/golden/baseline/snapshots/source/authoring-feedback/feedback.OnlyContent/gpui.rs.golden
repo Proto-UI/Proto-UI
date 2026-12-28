@@ -12,6 +12,7 @@
 )]
 mod __pui_generated {
     use ::gpui as g;
+    use ::proto_ui_gpui_support as p;
 
     type Cx<'a, T> = g::Context<'a, T>;
     type Str = g::SharedString;
@@ -74,10 +75,12 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            self.content
-                .as_ref()
-                .map(|content| content(window, cx))
-                .unwrap_or_else(|| g::Empty.into_any_element())
+            p::carrier_neutral(
+                self.content
+                    .as_ref()
+                    .map(|content| content(window, cx))
+                    .unwrap_or_else(|| g::Empty.into_any_element()),
+            )
         }
     }
 }

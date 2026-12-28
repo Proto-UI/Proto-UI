@@ -100,7 +100,7 @@ mod __pui_generated {
                 self.owner,
                 self.cx,
                 move |__pui_v, __pui_c| {
-                    __pui_v.__pui_submit(ControlledSwitchCommand::Action2, __pui_c)
+                    __pui_v.__pui_submit(ControlledSwitchCommand::Action4, __pui_c)
                 },
                 |_, _| {},
             )
@@ -109,7 +109,7 @@ mod __pui_generated {
 
     enum ControlledSwitchCommand {
         Props(ControlledSwitchProps),
-        Action2,
+        Action4,
     }
 
     impl ControlledSwitch {
@@ -137,7 +137,7 @@ mod __pui_generated {
 
         pub fn projection(&self) -> ControlledSwitchProjection {
             ControlledSwitchProjection {
-                active: Self::__pui_fn_1(&self.props.active, self.field_0),
+                active: Self::__pui_fn_3(&self.props.active, self.field_0),
                 disabled: self.props.disabled,
             }
         }
@@ -199,17 +199,17 @@ mod __pui_generated {
                     }
                     ActionOutcome::Committed
                 }
-                ControlledSwitchCommand::Action2 => self.__pui_action_2(cx),
+                ControlledSwitchCommand::Action4 => self.__pui_action_4(cx),
             }
         }
 
-        fn __pui_action_2(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+        fn __pui_action_4(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
             let mut pending_0 = p::PendingWrite::new(&self.field_0);
             let mut effect_1: Option<(bool,)> = None;
             if self.props.disabled {
                 return ActionOutcome::Committed;
             }
-            let local_2: bool = !Self::__pui_fn_1(&self.props.active, *pending_0.read());
+            let local_2: bool = !Self::__pui_fn_3(&self.props.active, *pending_0.read());
             if if (&self.props.active).is_some() {
                 "present"
             } else {
@@ -235,7 +235,7 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
-        fn __pui_fn_1(p0: &ControlledSwitchData0, f0: bool) -> bool {
+        fn __pui_fn_3(p0: &ControlledSwitchData0, f0: bool) -> bool {
             let local_1: ControlledSwitchData0 = p0.clone();
             if if (&local_1).is_some() {
                 "present"
@@ -257,11 +257,11 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(if Self::__pui_fn_1(&self.props.active, self.field_0) {
-                String::from("On")
+            let text_1 = if Self::__pui_fn_3(&self.props.active, self.field_0) {
+                Str::from("On")
             } else {
-                String::from("Off")
-            });
+                Str::from("Off")
+            };
             let mut node = g::div()
                 .id(("ControlledSwitch", cx.entity_id()))
                 .role(g::Role::Button);
@@ -282,7 +282,7 @@ mod __pui_generated {
                         view,
                         cx,
                         move |__pui_v, __pui_c| {
-                            __pui_v.__pui_submit(ControlledSwitchCommand::Action2, __pui_c)
+                            __pui_v.__pui_submit(ControlledSwitchCommand::Action4, __pui_c)
                         },
                         |_, _| {},
                     );

@@ -4,6 +4,7 @@ import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, obser
 import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 const TAB_SELECTIONId = Symbol();
@@ -192,7 +193,9 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((props
         style: readCallback(props.styleProjection, "AsyncTabPanel.styleProjection")?.(Object.freeze({
             panel: panel,
             label: label(panel)
-        }))
+        })),
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
     }, label(panel)), true);
 });
 export { AsyncTabPanel };

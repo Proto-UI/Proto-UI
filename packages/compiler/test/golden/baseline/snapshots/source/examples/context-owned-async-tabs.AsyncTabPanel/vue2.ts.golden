@@ -2,6 +2,7 @@ import { authoringLoadTab as loadTab } from "./externs";
 import { type ActionDispatch, LiveInputs, dispatchAction, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
 const TAB_SELECTION = Symbol("authoring-tab-selection");
@@ -190,7 +191,15 @@ const AsyncTabPanel = (Vue as VueConstructor<Vue & {
                     style: readCallback($vm.styleProjection, "AsyncTabPanel.styleProjection")?.(Object.freeze({
                         panel: panel.value,
                         label: label(panel.value)
-                    }))
+                    })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "block"
+                    }
                 }, [label(panel.value)]),
                 handle: Object.freeze({
                     get panel(): Data8 {

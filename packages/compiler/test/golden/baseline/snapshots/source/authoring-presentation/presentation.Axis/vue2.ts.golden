@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindAxis } from "@proto.ui/compiler/support/axis-gesture";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
@@ -83,7 +84,16 @@ const Axis = Vue.extend({
                     const $renderInputs = $owner.read();
                     $rendered = [$renderInputs.reverse, $renderInputs.disabled];
                     $geometry.land();
-                    return h("section", {}, []);
+                    return h("section", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "block"
+                        }
+                    }, []);
                 },
                 mounted() {
                     $viewEpoch($vm.$el);

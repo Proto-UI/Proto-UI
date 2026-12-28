@@ -28,13 +28,16 @@ class WrapperState extends State<Wrapper> {
       tokens: <String>[
         if (_active) ...const <String>['active'],
       ],
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(widget.label),
-          widget.child ?? const SizedBox.shrink(),
-          Text('after'),
-        ],
+      child: SizedBox(
+        key: ValueKey('Wrapper-root'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(widget.label),
+            widget.child ?? const SizedBox.shrink(),
+            Text('after'),
+          ],
+        ),
       ),
     );
   }

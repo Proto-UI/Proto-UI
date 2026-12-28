@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, readBool, readNumber } from "@proto.ui/compiler/support/values";
 import { createElement, useState } from "react";
 export interface ParityProps {
@@ -37,7 +38,9 @@ function Parity(props: ParityProps) {
     const [s1] = useState<number>(() => 0);
     const [s2] = useState<number>(() => 0);
     return createElement("div", {
-        className: props.className
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
     });
 }
 export { Parity };

@@ -2,6 +2,7 @@ import { type ActionDispatch, dispatchAction, disposed, observeNativeAction } fr
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type ReactNode, type Ref, createContext, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 interface RowsParts {
@@ -122,18 +123,22 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
         },
         survey: survey,
         pick: pick
-    }), [$owner], createElement(RowsDomain.Provider, {
-        value: $part_fam_0.domain
-    }, createElement("div", {
-        ref: $bindView,
-        className: props.className,
-        style: readCallback(props.styleProjection, "List.styleProjection")?.(Object.freeze({
-            count: count,
-            first: first,
-            place: place,
-            changes: changes,
-            last: last
-        }))
-    }, props.children)));
+    }), [$owner], (() => {
+        readCallback(props.styleProjection, "List.styleProjection");
+        return createElement(RowsDomain.Provider, {
+            value: $part_fam_0.domain
+        }, createElement("div", {
+            ref: rootSurfaceLayoutRef($bindView),
+            className: props.className,
+            style: readCallback(props.styleProjection, "List.styleProjection")?.(Object.freeze({
+                count: count,
+                first: first,
+                place: place,
+                changes: changes,
+                last: last
+            })),
+            "data-pui-root-layout": "contents"
+        }, props.children));
+    })());
 });
 export { List };

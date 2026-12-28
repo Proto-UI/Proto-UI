@@ -62,7 +62,10 @@ class LevelOwnerState extends State<LevelOwner> {
         sourceToken: this,
         value: p1,
         read: () => mounted ? _value : p1,
-        child: LevelReader(key: ValueKey<String>('stable')),
+        child: SizedBox(
+          key: ValueKey('LevelOwner-root'),
+          child: LevelReader(key: ValueKey<String>('stable')),
+        ),
       ),
     );
   }
@@ -119,9 +122,12 @@ class LevelReaderState extends State<LevelReader> {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [Text(_initial), Text(' / '), Text(_ctx_level.read())],
+    return SizedBox(
+      key: ValueKey('LevelReader-root'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [Text(_initial), Text(' / '), Text(_ctx_level.read())],
+      ),
     );
   }
 }

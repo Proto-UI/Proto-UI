@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "entry.ts:636-706: GPUI: conditional text children require exactly one text node in each branch."
+}

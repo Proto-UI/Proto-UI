@@ -1,4 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
 export interface BidiTextProjection {
@@ -28,7 +29,9 @@ const BidiText = defineComponent({
         return () => h("span", {
             style: readCallback(_props.styleProjection, "BidiText.styleProjection")?.(Object.freeze({
                 label: "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c"
-            }))
+            })),
+            "data-pui-root-layout": "inline",
+            ref: rootSurfaceLayoutRef()
         }, ["a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c"]);
     }
 });

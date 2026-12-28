@@ -64,7 +64,10 @@ class LifecycleState extends State<Lifecycle> {
       key: _viewKey,
       onMounted: _beginView,
       onUnmounted: _endView,
-      child: Text(_closed ? 'closed' : 'open'),
+      child: KeyedSubtree(
+        key: ValueKey('Lifecycle-root'),
+        child: _closed ? Text('closed') : Text('open'),
+      ),
     );
   }
 }

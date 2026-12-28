@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type guardedView = {
@@ -168,7 +169,15 @@ const TaskBranches = Vue.extend({
                 render: (h: CreateElement): VNode => h("span", {
                     style: readCallback($vm.styleProjection, "TaskBranches.styleProjection")?.(Object.freeze({
                         status: status.value
-                    }))
+                    })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "inline"
+                    }
                 }, [status.value]),
                 handle: Object.freeze({
                     get status(): string {

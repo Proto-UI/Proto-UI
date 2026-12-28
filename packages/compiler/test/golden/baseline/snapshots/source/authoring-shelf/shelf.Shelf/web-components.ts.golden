@@ -1,5 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { KeyedChildren, createChild, ownsInput, placeChildren, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { KeyedChildren, bindContentSlot, createChild, ownsInput, placeChildren, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 export interface ShelfProjection {
     readonly pressed: boolean;
@@ -10,6 +12,8 @@ type ShelfView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: ShelfHandle;
 };
@@ -84,6 +88,8 @@ class Shelf extends HTMLElement {
                 return;
             });
         }
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("button");
         _root.type = "button";
         _root.addEventListener("click", $ev => {
@@ -97,11 +103,16 @@ class Shelf extends HTMLElement {
                 observeNativeAction(press());
             })();
         });
+        _root.setAttribute("data-pui-root-layout", "inline-block");
         const keyed = new KeyedChildren(() => createChild(Tally, "Tally"));
         const anchor = _root.appendChild(this.ownerDocument.createTextNode(""));
         const node = this.ownerDocument.createElement("span");
         const text = node.appendChild(this.ownerDocument.createTextNode(""));
         _root.append(node);
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -120,19 +131,27 @@ class Shelf extends HTMLElement {
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "Shelf.styleProjection")?.(Object.freeze({
                 pressed: pressed
             })));
-            const child_3 = keyed.claim($renderInputs.first);
-            child_3.label = $renderInputs.first;
+            _root.setAttribute("part", "surface");
+            const child_5 = keyed.claim($renderInputs.first);
+            child_5.label = $renderInputs.first;
             text.data = "|";
-            const child_4 = keyed.claim($renderInputs.second);
-            child_4.label = $renderInputs.second;
+            const child_6 = keyed.claim($renderInputs.second);
+            child_6.label = $renderInputs.second;
             keyed.settle();
-            placeChildren(_root, anchor, [child_3]);
-            placeChildren(_root, null, [child_4]);
+            placeChildren(_root, anchor, [child_5]);
+            placeChildren(_root, null, [child_6]);
         };
         return this.#view = {
             root: _root,
             owner: $owner,
             render: $render,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
             },
@@ -148,6 +167,8 @@ class Shelf extends HTMLElement {
         return (this.#view ?? this.#open()).handle.pressed;
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
         let view = this.#view;
@@ -155,9 +176,12 @@ class Shelf extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -166,6 +190,7 @@ class Shelf extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
+            view.unslot();
             this.#root = undefined;
             _root.remove();
             view.retire();
@@ -182,6 +207,8 @@ type TallyView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: TallyHandle;
 };
@@ -245,6 +272,8 @@ class Tally extends HTMLElement {
                 return deferAction($owner_2, $run);
             return $run();
         }
+        let $unslot_2: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root_2 = this.ownerDocument.createElement("button");
         _root_2.type = "button";
         _root_2.addEventListener("click", () => {
@@ -254,8 +283,14 @@ class Tally extends HTMLElement {
                 return;
             observeNativeAction(flip());
         });
+        _root_2.setAttribute("data-pui-root-layout", "inline-block");
         const text_2 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
-        const text_3 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const start = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const end = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected_2 = this.ownerDocument.createDocumentFragment();
+        const contentStart_2 = this.ownerDocument.createTextNode("");
+        const contentEnd_2 = this.ownerDocument.createTextNode("");
+        $unprojected_2.append(contentStart_2, contentEnd_2);
         let $stale_2 = false;
         const $invalidate_2 = () => {
             if ($stale_2 || this.#root !== _root_2)
@@ -274,13 +309,28 @@ class Tally extends HTMLElement {
             Object.assign(_root_2.style, readCallback(this.#in_styleProjection, "Tally.styleProjection")?.(Object.freeze({
                 on: on
             })));
+            _root_2.setAttribute("part", "surface");
             text_2.data = $renderInputs_2.label;
-            text_3.data = on ? "+" : "-";
+            {
+                const $s = on ? ["+"] : ["-"];
+                const $r = this.ownerDocument.createRange();
+                $r.setStartAfter(start);
+                $r.setEndBefore(end);
+                $r.deleteContents();
+                end.before(...$s);
+            }
         };
         return this.#view = {
             root: _root_2,
             owner: $owner_2,
             render: $render_2,
+            slot: () => {
+                $unslot_2 ??= bindContentSlot(this, _root_2, contentStart_2, contentEnd_2);
+            },
+            unslot: () => {
+                $unslot_2?.();
+                $unslot_2 = undefined;
+            },
             retire: () => {
                 $owner_2.release();
             },
@@ -296,6 +346,8 @@ class Tally extends HTMLElement {
         return (this.#view ?? this.#open()).handle.on;
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
         let view_2 = this.#view;
@@ -303,9 +355,12 @@ class Tally extends HTMLElement {
             view_2 = this.#open();
         this.#root = view_2.root;
         this.append(view_2.root);
+        view_2.slot();
         view_2.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root_2 = this.#root;
         if (!_root_2)
             return;
@@ -314,6 +369,7 @@ class Tally extends HTMLElement {
             if ($epoch_3 !== this.#epoch || this.isConnected)
                 return;
             const view_2 = this.#view!;
+            view_2.unslot();
             this.#root = undefined;
             _root_2.remove();
             view_2.retire();

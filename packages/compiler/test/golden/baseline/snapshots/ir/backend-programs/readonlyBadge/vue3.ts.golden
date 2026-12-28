@@ -1,4 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef, watchEffect } from "vue";
 function suffix(labelArg: string): string {
@@ -54,11 +55,13 @@ const DeliveryBadge = defineComponent({
         });
         return () => {
             const $renderInputs = $owner.read();
-            return h("span", {
+            return h("div", {
                 style: readCallback(publishedProps.value!.styleProjection, "DeliveryBadge.styleProjection")?.(Object.freeze({
                     available: $renderInputs.connected
-                }))
-            }, [badgeLabel($renderInputs.connected, $renderInputs.caption)]);
+                })),
+                "data-pui-root-layout": "block",
+                ref: rootSurfaceLayoutRef()
+            }, [h("span", null, [badgeLabel($renderInputs.connected, $renderInputs.caption)])]);
         };
     }
 });

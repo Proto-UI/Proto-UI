@@ -1,5 +1,26 @@
 {
   "version": 6,
+  "rootSurface": {
+    "resolution": {
+      "kind": "materialized"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/backend-programs.ts",
+      "start": 0,
+      "end": 0
+    }
+  },
   "id": "latched-version",
   "name": "LatchedVersion",
   "source": {

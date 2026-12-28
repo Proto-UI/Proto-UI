@@ -502,7 +502,10 @@ class CompositeProbeState extends State<CompositeProbe> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_banner());
+    return KeyedSubtree(
+      key: ValueKey('CompositeProbe-root'),
+      child: Text(_banner()),
+    );
   }
 }
 

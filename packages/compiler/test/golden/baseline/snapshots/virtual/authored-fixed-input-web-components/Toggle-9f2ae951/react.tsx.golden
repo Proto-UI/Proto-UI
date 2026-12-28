@@ -1,6 +1,7 @@
 import { type ActionDispatch, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { useFixedInputs } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { HostValueError, omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
 import { type Ref, createElement, forwardRef, useRef } from "react";
 export interface ToggleProps {
@@ -39,13 +40,15 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         activate: activate
     }), [$owner], createElement("button", {
-        type: "button",
         className: props.className,
+        type: "button",
         onClick: () => {
             if (!$owner.active())
                 return;
             observeNativeAction(activate());
-        }
+        },
+        "data-pui-root-layout": "inline-block",
+        ref: rootSurfaceLayoutRef()
     }, "Toggle"));
 });
 export { Toggle };

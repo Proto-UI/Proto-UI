@@ -1,6 +1,8 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { ElementProvider, HostRoot, bindViewEpoch, createChild, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, HostRoot, TemplateRange, bindContentSlot, bindViewEpoch, createChild, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 interface RowsParts {
     readonly root: {};
@@ -35,18 +37,47 @@ type Data0 = readonly (() => RowsParts["row"])[];
 class Rows extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "data-pui-root-layout"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
+    #unslot: (() => void) | undefined;
+    #template: TemplateRange | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
-        const _root = this.ownerDocument.createElement("div");
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root = new TemplateRange(this.ownerDocument);
         const child_3 = createChild(List, "list");
         _root.append(child_3);
         const child_4 = createChild(Row, "row");
         _root.append(child_4);
-        this.#root = _root;
-        this.append(_root);
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
+        const $render = () => {
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-root-layout", "block");
+        };
+        this.#template = _root;
+        this.#root = this;
+        _root.mount(this);
+        this.#unslot = bindContentSlot(this, _root, contentStart, contentEnd);
+        try {
+            $render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -54,8 +85,12 @@ class Rows extends HTMLElement {
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
+            this.#unslot?.();
+            this.#unslot = undefined;
+            this.#hostRoot.release();
             this.#root = undefined;
-            _root.remove();
+            this.#template?.remove();
+            this.#template = undefined;
         });
     }
 }
@@ -111,7 +146,7 @@ class List extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "style", "data-pui-root-layout"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -188,6 +223,7 @@ class List extends HTMLElement {
         const $bindView = bindViewEpoch((_root_5, $signal_2) => {
             $part_fam_0.attach(_root_5, $signal_2, {}, $d => [$d.subscribe("row", $p => observeNativeAction(sub_row($p)))]);
         });
+        installRootSurfaceLayoutRule(this.ownerDocument);
         let $stale_2 = false;
         const $invalidate_2 = () => {
             if ($stale_2 || this.#root !== this)
@@ -201,6 +237,7 @@ class List extends HTMLElement {
         };
         this.#invalidate = $invalidate_2;
         const $render_2 = () => {
+            readCallback(this.#in_styleProjection, "List.styleProjection");
             this.#hostRoot.classes("");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "List.styleProjection")?.(Object.freeze({
                 count: count,
@@ -209,6 +246,7 @@ class List extends HTMLElement {
                 changes: changes,
                 last: last
             })));
+            this.#hostRoot.attribute("data-pui-root-layout", "contents");
         };
         return this.#view = {
             root: this,
@@ -268,6 +306,8 @@ class List extends HTMLElement {
     }
     #anatomyProvide0: (() => PartDomain<RowsParts>) | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -288,6 +328,8 @@ class List extends HTMLElement {
         }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         this.#view?.bind(null);
         const _root_2 = this.#root;
         if (!_root_2)
@@ -315,10 +357,13 @@ export interface RowHandle extends RowProjection {
 }
 type RowView = {
     readonly root: HTMLElement;
+    readonly template: TemplateRange;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly mount: ($draw_2: boolean) => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
@@ -364,6 +409,11 @@ class Row extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "data-pui-root-layout"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: RowView | undefined;
     #open(): RowView {
         const $host_3 = this;
@@ -436,33 +486,41 @@ class Row extends HTMLElement {
                 }, disabled: () => disabled, noticed: () => noticed });
         });
         let $created_2 = false;
-        const _root_3 = this.ownerDocument.createElement("span");
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root_3 = new TemplateRange(this.ownerDocument);
         const text = _root_3.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected_2 = this.ownerDocument.createDocumentFragment();
+        const contentStart_2 = this.ownerDocument.createTextNode("");
+        const contentEnd_2 = this.ownerDocument.createTextNode("");
+        $unprojected_2.append(contentStart_2, contentEnd_2);
         let $stale_3 = false;
         const $invalidate_3 = () => {
-            if ($stale_3 || this.#root !== _root_3)
+            if ($stale_3 || this.#root !== this)
                 return;
             $stale_3 = true;
             queueMicrotask(() => {
                 $stale_3 = false;
-                if (this.#root === _root_3)
+                if (this.#root === this)
                     $render_3();
             });
         };
         this.#invalidate = $invalidate_3;
         const $render_3 = () => {
             const $renderInputs_3 = $owner_3.read();
-            _root_3.removeAttribute("style");
-            Object.assign(_root_3.style, readCallback(this.#in_styleProjection, "Row.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes("");
+            text.data = $renderInputs_3.label;
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "Row.styleProjection")?.(Object.freeze({
                 noticed: noticed,
                 label: $renderInputs_3.label,
                 disabled: disabled,
                 index: index
             })));
-            text.data = $renderInputs_3.label;
+            this.#hostRoot.attribute("data-pui-root-layout", "contents");
         };
         return this.#view = {
-            root: _root_3,
+            root: this,
+            template: _root_3,
             owner: $owner_3,
             render: $render_3,
             mount: $draw_2 => {
@@ -476,6 +534,13 @@ class Row extends HTMLElement {
                 observeNativeAction(notice());
             },
             bind: $bindView_2,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root_3, contentStart_2, contentEnd_2);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             rebindAnatomy: () => {
                 {
                     const $previous = this.#anatomyOff0;
@@ -491,6 +556,7 @@ class Row extends HTMLElement {
             retire: () => {
                 $owner_3.release();
                 $part_fam_0_2.bind(undefined);
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             handle: Object.freeze({
@@ -535,6 +601,8 @@ class Row extends HTMLElement {
     }
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view_2 = this.#view;
@@ -547,13 +615,22 @@ class Row extends HTMLElement {
         if (!view_2?.owner.active())
             view_2 = this.#open();
         view_2.rebindAnatomy();
-        this.#root = view_2.root;
-        this.append(view_2.root);
-        view_2.render();
-        view_2.bind(view_2.root);
-        view_2.mount(false);
+        this.#root = this;
+        view_2.template.mount(this);
+        view_2.slot();
+        try {
+            view_2.render();
+            view_2.bind(view_2.root);
+            view_2.mount(false);
+        }
+        catch ($error_3) {
+            this.#hostRoot.release();
+            throw $error_3;
+        }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         this.#view?.bind(null);
         const _root_3 = this.#root;
         if (!_root_3) {
@@ -567,8 +644,9 @@ class Row extends HTMLElement {
             const view_2 = this.#view!;
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
+            view_2.unslot();
             this.#root = undefined;
-            _root_3.remove();
+            view_2.template.remove();
             view_2.retire();
         });
     }

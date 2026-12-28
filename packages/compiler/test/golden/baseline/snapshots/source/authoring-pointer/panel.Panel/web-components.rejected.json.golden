@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt:913-947: The web-components target cannot lower pointer.down on a root that composes a child component."
+  "message": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt:1427-1461: The web-components target cannot lower pointer.down on a root that composes a child component."
 }

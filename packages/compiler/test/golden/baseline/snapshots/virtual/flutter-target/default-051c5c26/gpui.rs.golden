@@ -47,7 +47,6 @@ mod __pui_generated {
 
     pub struct Badge {
         props: BadgeProps,
-        style_projection: Option<Box<dyn Fn(&BadgeProjection, &mut Sty)>>,
         field_0: f64,
         publication: p::PublicationQueue<BadgeCommand>,
     }
@@ -79,18 +78,9 @@ mod __pui_generated {
             let field_0 = 0.0;
             Self {
                 props,
-                style_projection: None,
                 field_0,
                 publication: p::PublicationQueue::new(),
             }
-        }
-
-        pub fn with_style_projection(
-            mut self,
-            s: impl Fn(&BadgeProjection, &mut Sty) + 'static,
-        ) -> Self {
-            self.style_projection = Some(Box::new(s));
-            self
         }
 
         pub fn projection(&self) -> BadgeProjection {
@@ -156,11 +146,10 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let mut node = g::div().flex().flex_row();
-            if let Some(a) = &self.style_projection {
-                a(&self.projection(), node.style());
-            }
-            node
+            p::carrier_neutral({
+                let mut node = g::div().flex().flex_row();
+                node
+            })
         }
     }
 }

@@ -148,7 +148,10 @@ class RovingNoArrowListState extends State<RovingNoArrowList> {
     return ProtoFocus(
       focusNode: _roving,
       includeSemantics: false,
-      child: widget.child ?? const SizedBox.shrink(),
+      child: SizedBox(
+        key: ValueKey('RovingNoArrowList-root'),
+        child: widget.child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

@@ -1,6 +1,8 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, ElementProvider, bindPress, bindViewEpoch, createElementContext, keyFacts, pointerFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, bindContentSlot, bindPress, bindViewEpoch, createElementContext, keyFacts, pointerFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 const SAMPLE = createElementContext<string>("sample");
 export { SAMPLE };
@@ -64,6 +66,8 @@ type InputOwnerView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: InputOwnerHandle;
 };
@@ -324,9 +328,16 @@ class InputOwner extends HTMLElement {
                         observeNativeAction(commit());
                     }] });
         });
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("button");
         _root.type = "button";
+        _root.setAttribute("data-pui-root-layout", "inline-block");
         const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -344,6 +355,7 @@ class InputOwner extends HTMLElement {
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "InputOwner.styleProjection")?.(Object.freeze({
                 eligible: eligible
             })));
+            _root.setAttribute("part", "surface");
             text.data = "Input";
         };
         return this.#view = {
@@ -351,6 +363,13 @@ class InputOwner extends HTMLElement {
             owner: $owner,
             render: $render,
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
             },
@@ -389,6 +408,8 @@ class InputOwner extends HTMLElement {
         return this.#provide0!();
     });
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
@@ -404,10 +425,13 @@ class InputOwner extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.render();
         view.bind(view.root);
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
@@ -420,6 +444,7 @@ class InputOwner extends HTMLElement {
                 return;
             const view = this.#view!;
             this.#ctx0.unsubscribe(true);
+            view.unslot();
             this.#root = undefined;
             _root.remove();
             view.retire();

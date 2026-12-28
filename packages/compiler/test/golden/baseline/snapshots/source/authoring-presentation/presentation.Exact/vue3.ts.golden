@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef } from "vue";
@@ -97,8 +98,9 @@ const Exact = defineComponent({
             $revision = revision.value;
             $geometry.publish(revision.value);
             return h("section", {
-                ref: $bindView
-            }, [revision.value === 1 ? "one" : "other"]);
+                ref: rootSurfaceLayoutRef($bindView),
+                "data-pui-root-layout": "block"
+            }, [...revision.value === 1 ? ["one"] : ["other"]]);
         };
     }
 });

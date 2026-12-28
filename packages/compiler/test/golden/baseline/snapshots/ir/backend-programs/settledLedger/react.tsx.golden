@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface LedgerProps {
@@ -151,13 +152,17 @@ const Ledger = forwardRef<LedgerHandle, LedgerProps>((props, ref) => {
         reset: reset,
         silent: silent,
         guarded: guarded
-    }), [$owner], createElement("button", {
-        type: "button",
-        className: [tone.join(" "), props.className].filter(Boolean).join(" "),
+    }), [$owner], createElement("div", {
+        className: props.className,
         style: readCallback(props.styleProjection, "Ledger.styleProjection")?.(Object.freeze({
             value: value,
             count: count
         })),
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("button", {
+        type: "button",
+        className: tone.join(" "),
         disabled: locked,
         onClick: () => {
             if (!$owner.active())
@@ -167,6 +172,6 @@ const Ledger = forwardRef<LedgerHandle, LedgerProps>((props, ref) => {
                 return;
             observeNativeAction(guarded());
         }
-    }, value));
+    }, value)));
 });
 export { Ledger };

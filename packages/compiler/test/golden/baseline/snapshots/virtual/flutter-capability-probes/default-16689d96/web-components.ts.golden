@@ -1,6 +1,8 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { ElementProvider, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 interface Wave9_probe_familyParts {
     readonly root: {};
 }
@@ -10,6 +12,8 @@ type SampleView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class Sample extends HTMLElement {
@@ -33,9 +37,17 @@ class Sample extends HTMLElement {
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
         });
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("div");
+        _root.setAttribute("data-pui-root-layout", "block");
         const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         const $render = () => {
+            _root.setAttribute("part", "surface");
             text.data = "ok";
         };
         return this.#view = {
@@ -43,6 +55,13 @@ class Sample extends HTMLElement {
             owner: $owner,
             render: $render,
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
             }
@@ -50,6 +69,8 @@ class Sample extends HTMLElement {
     }
     #anatomyProvide0: (() => PartDomain<Wave9_probe_familyParts>) | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -61,10 +82,13 @@ class Sample extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.render();
         view.bind(view.root);
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root)
@@ -74,6 +98,7 @@ class Sample extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
+            view.unslot();
             this.#root = undefined;
             _root.remove();
             view.retire();

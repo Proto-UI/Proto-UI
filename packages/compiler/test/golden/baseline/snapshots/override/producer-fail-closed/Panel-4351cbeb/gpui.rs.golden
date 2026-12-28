@@ -74,26 +74,30 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_2 = Str::from("a");
-            let text_4 = Str::from("b");
-            let mut node = g::div()
-                .id(("Panel", cx.entity_id()))
-                .role(g::Role::Section);
+            let text_3 = Str::from("a");
+            let text_5 = Str::from("b");
+            let mut node = g::div();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.child({
                 let mut node = g::div()
                     .id(("Panel/1", cx.entity_id()))
-                    .role(g::Role::Button);
-                node = node.aria_label(text_2.clone());
-                node = node.tab_index(0);
-                node = node.child(text_2);
-                node
-            });
-            node = node.child({
-                let mut node = g::div().flex().flex_row();
-                node = node.child(g::Text::new(("Panel/4", cx.entity_id()).into(), text_4));
+                    .role(g::Role::Section);
+                node = node.child({
+                    let mut node = g::div()
+                        .id(("Panel/2", cx.entity_id()))
+                        .role(g::Role::Button);
+                    node = node.aria_label(text_3.clone());
+                    node = node.tab_index(0);
+                    node = node.child(text_3);
+                    node
+                });
+                node = node.child({
+                    let mut node = g::div().flex().flex_row();
+                    node = node.child(g::Text::new(("Panel/5", cx.entity_id()).into(), text_5));
+                    node
+                });
                 node
             });
             node

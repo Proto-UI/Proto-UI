@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import Vue, { type CreateElement, type VNode } from "vue";
 const LocalCounterKey = Symbol();
 const readLocalCounterOwner = (vm: object) => (vm as {
@@ -32,10 +33,16 @@ const LocalCounter = Vue.extend({
                             increment();
                         }
                     },
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
                     attrs: {
-                        type: "button"
+                        type: "button",
+                        "data-pui-root-layout": "inline-block"
                     }
-                }, [count === 2 ? "two" : count === 1 ? "one" : "zero"]),
+                }, [...count === 2 ? ["two"] : [...count === 1 ? ["one"] : ["zero"]]]),
                 activated() {
                     $viewActive = true;
                 },

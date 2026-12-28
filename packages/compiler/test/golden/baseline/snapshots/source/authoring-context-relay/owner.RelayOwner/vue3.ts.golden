@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type InjectionKey, defineComponent, h, inject, onBeforeUnmount, provide, shallowRef } from "vue";
 const LEVEL: InjectionKey<() => string> = Symbol("level");
@@ -32,7 +33,10 @@ const RelayOwner = defineComponent({
         $expose({
             select: select
         });
-        return () => h("div", null, [h(LevelRelay, { key: "stable" })]);
+        return () => h("div", {
+            "data-pui-root-layout": "block",
+            ref: rootSurfaceLayoutRef()
+        }, [h(LevelRelay, { key: "stable" })]);
     }
 });
 export { RelayOwner };
@@ -40,7 +44,10 @@ const LabelReader = defineComponent({
     name: "LabelReader",
     setup(_props_2) {
         const context_label = requireContextReader(inject(LABEL, undefined), "label", "LabelReader.label", $contextValue => readText($contextValue, "Context \"label\""));
-        return () => h("span", null, [context_label()]);
+        return () => h("span", {
+            "data-pui-root-layout": "inline",
+            ref: rootSurfaceLayoutRef()
+        }, [context_label()]);
     }
 });
 export { LabelReader };
@@ -49,7 +56,10 @@ const LevelRelay = defineComponent({
     setup(_props_3) {
         const context_level = requireContextReader(inject(LEVEL, undefined), "level", "LevelRelay.level", $contextValue => readText($contextValue, "Context \"level\""));
         provide(LABEL, () => "[" + context_level() + "]");
-        return () => h("div", null, [h(LabelReader, { key: "stable" })]);
+        return () => h("div", {
+            "data-pui-root-layout": "block",
+            ref: rootSurfaceLayoutRef()
+        }, [h(LabelReader, { key: "stable" })]);
     }
 });
 export { LevelRelay };

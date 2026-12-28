@@ -1,5 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 interface ExactEvents {
@@ -44,6 +46,8 @@ type ExactView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly publishView: () => void;
     readonly handle: ExactHandle;
@@ -96,8 +100,16 @@ class Exact extends HTMLElement {
             });
             $geometry.publish(revision);
         });
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("section");
-        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        _root.setAttribute("data-pui-root-layout", "block");
+        const start = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const end = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -112,7 +124,15 @@ class Exact extends HTMLElement {
         const $render = () => {
             const $revision: number = revision;
             $geometry.publish(revision);
-            text.data = revision === 1 ? "one" : "other";
+            _root.setAttribute("part", "surface");
+            {
+                const $s = revision === 1 ? ["one"] : ["other"];
+                const $r = this.ownerDocument.createRange();
+                $r.setStartAfter(start);
+                $r.setEndBefore(end);
+                $r.deleteContents();
+                end.before(...$s);
+            }
             $geometry.commit($revision);
         };
         return this.#view = {
@@ -120,6 +140,13 @@ class Exact extends HTMLElement {
             owner: $owner,
             render: $render,
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
             },
@@ -137,6 +164,8 @@ class Exact extends HTMLElement {
         return (this.#view ?? this.#open()).handle.advance(...args);
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -149,10 +178,13 @@ class Exact extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.bind(view.root);
         view.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -166,6 +198,7 @@ class Exact extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view.unslot();
                     this.#root = undefined;
                     _root.remove();
                     view.retire();

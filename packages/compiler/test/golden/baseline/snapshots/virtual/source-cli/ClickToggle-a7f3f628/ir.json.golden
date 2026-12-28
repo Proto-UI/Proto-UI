@@ -4,8 +4,8 @@
   "name": "ClickToggle",
   "source": {
     "file": "click.proto.ts",
-    "start": 235,
-    "end": 1775
+    "start": 238,
+    "end": 2088
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "data:0",
       "source": {
         "file": "click.proto.ts",
-        "start": 432,
-        "end": 506
+        "start": 759,
+        "end": 833
       },
       "controlMode": "fixed-instance"
     },
@@ -25,8 +25,8 @@
       "type": "bool",
       "source": {
         "file": "click.proto.ts",
-        "start": 514,
-        "end": 564
+        "start": 841,
+        "end": 891
       },
       "default": {
         "kind": "bool",
@@ -39,8 +39,8 @@
       "type": "bool",
       "source": {
         "file": "click.proto.ts",
-        "start": 572,
-        "end": 617
+        "start": 899,
+        "end": 944
       },
       "default": {
         "kind": "bool",
@@ -59,8 +59,8 @@
         "type": "bool",
         "source": {
           "file": "click.proto.ts",
-          "start": 651,
-          "end": 759
+          "start": 978,
+          "end": 1086
         }
       },
       "init": "init_localActive:2"
@@ -73,12 +73,41 @@
       "type": "data:1",
       "source": {
         "file": "click.proto.ts",
-        "start": 967,
-        "end": 1013
+        "start": 1294,
+        "end": 1340
       }
     }
   ],
-  "capabilities": [],
+  "capabilities": [
+    {
+      "kind": "style-rule",
+      "source": {
+        "file": "click.proto.ts",
+        "start": 1954,
+        "end": 2015
+      },
+      "inputs": [
+        {
+          "name": "when",
+          "fn": "rule_when:9",
+          "source": {
+            "file": "click.proto.ts",
+            "start": 1963,
+            "end": 2014
+          }
+        },
+        {
+          "name": "style",
+          "fn": "rule_style:10",
+          "source": {
+            "file": "click.proto.ts",
+            "start": 1990,
+            "end": 2012
+          }
+        }
+      ]
+    }
+  ],
   "behaviors": [
     {
       "binding": {
@@ -87,8 +116,8 @@
         "type": "bool",
         "source": {
           "file": "click.proto.ts",
-          "start": 712,
-          "end": 751
+          "start": 1039,
+          "end": 1078
         }
       },
       "phase": "init",
@@ -102,8 +131,8 @@
           },
           "source": {
             "file": "click.proto.ts",
-            "start": 722,
-            "end": 751
+            "start": 1049,
+            "end": 1078
           }
         }
       ],
@@ -118,8 +147,8 @@
         "type": "bool",
         "source": {
           "file": "click.proto.ts",
-          "start": 801,
-          "end": 939
+          "start": 1128,
+          "end": 1266
         }
       },
       "phase": "pure",
@@ -133,8 +162,8 @@
             "type": "data:0",
             "source": {
               "file": "click.proto.ts",
-              "start": 825,
-              "end": 855
+              "start": 1152,
+              "end": 1182
             }
           },
           "value": {
@@ -143,8 +172,8 @@
           },
           "source": {
             "file": "click.proto.ts",
-            "start": 819,
-            "end": 856
+            "start": 1146,
+            "end": 1183
           }
         },
         {
@@ -186,8 +215,8 @@
           },
           "source": {
             "file": "click.proto.ts",
-            "start": 863,
-            "end": 933
+            "start": 1190,
+            "end": 1260
           }
         }
       ],
@@ -203,8 +232,8 @@
         "type": "unit",
         "source": {
           "file": "click.proto.ts",
-          "start": 1060,
-          "end": 1362
+          "start": 1387,
+          "end": 1689
         }
       },
       "phase": "action",
@@ -221,16 +250,16 @@
               "kind": "return",
               "source": {
                 "file": "click.proto.ts",
-                "start": 1106,
-                "end": 1113
+                "start": 1433,
+                "end": 1440
               }
             }
           ],
           "else": [],
           "source": {
             "file": "click.proto.ts",
-            "start": 1077,
-            "end": 1113
+            "start": 1404,
+            "end": 1440
           }
         },
         {
@@ -241,8 +270,8 @@
             "type": "bool",
             "source": {
               "file": "click.proto.ts",
-              "start": 1126,
-              "end": 1149
+              "start": 1453,
+              "end": 1476
             }
           },
           "value": {
@@ -255,8 +284,8 @@
           },
           "source": {
             "file": "click.proto.ts",
-            "start": 1120,
-            "end": 1150
+            "start": 1447,
+            "end": 1477
           }
         },
         {
@@ -291,16 +320,16 @@
               },
               "source": {
                 "file": "click.proto.ts",
-                "start": 1203,
-                "end": 1230
+                "start": 1530,
+                "end": 1557
               }
             }
           ],
           "else": [],
           "source": {
             "file": "click.proto.ts",
-            "start": 1157,
-            "end": 1230
+            "start": 1484,
+            "end": 1557
           }
         },
         {
@@ -321,8 +350,8 @@
           },
           "source": {
             "file": "click.proto.ts",
-            "start": 1315,
-            "end": 1356
+            "start": 1642,
+            "end": 1683
           }
         }
       ],
@@ -339,8 +368,8 @@
         "type": "bool",
         "source": {
           "file": "click.proto.ts",
-          "start": 1439,
-          "end": 1453
+          "start": 1766,
+          "end": 1780
         }
       },
       "phase": "pure",
@@ -357,21 +386,21 @@
           },
           "source": {
             "file": "click.proto.ts",
-            "start": 1439,
-            "end": 1453
+            "start": 1766,
+            "end": 1780
           }
         }
       ]
     },
     {
       "binding": {
-        "id": "text:9",
-        "name": "text",
-        "type": "text",
+        "id": "rule_when:9",
+        "name": "when",
+        "type": "bool",
         "source": {
           "file": "click.proto.ts",
-          "start": 1721,
-          "end": 1756
+          "start": 1971,
+          "end": 1981
         }
       },
       "phase": "pure",
@@ -380,46 +409,30 @@
         {
           "kind": "return",
           "value": {
-            "kind": "cond",
-            "test": {
-              "kind": "derived",
-              "id": "drv_active:3"
-            },
-            "then": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "On"
-              }
-            },
-            "else": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "Off"
-              }
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
             }
           },
           "source": {
             "file": "click.proto.ts",
-            "start": 1721,
-            "end": 1756
+            "start": 1977,
+            "end": 1981
           }
         }
       ],
-      "dependencies": [
-        "drv_active:3"
-      ]
+      "dependencies": []
     },
     {
       "binding": {
-        "id": "style:10",
-        "name": "style",
+        "id": "rule_style:10",
+        "name": "rule_style",
         "type": "tokens",
         "source": {
           "file": "click.proto.ts",
-          "start": 1685,
-          "end": 1707
+          "start": 1990,
+          "end": 2012
         }
       },
       "phase": "pure",
@@ -438,12 +451,107 @@
           },
           "source": {
             "file": "click.proto.ts",
-            "start": 1685,
-            "end": 1707
+            "start": 1990,
+            "end": 2012
           }
         }
       ],
       "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:11",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "click.proto.ts",
+          "start": 2066,
+          "end": 2070
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "On"
+            }
+          },
+          "source": {
+            "file": "click.proto.ts",
+            "start": 2066,
+            "end": 2070
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:12",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "click.proto.ts",
+          "start": 2073,
+          "end": 2078
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "Off"
+            }
+          },
+          "source": {
+            "file": "click.proto.ts",
+            "start": 2073,
+            "end": 2078
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "view_cond:13",
+        "name": "view_cond",
+        "type": "bool",
+        "source": {
+          "file": "click.proto.ts",
+          "start": 2043,
+          "end": 2063
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_active:3"
+          },
+          "source": {
+            "file": "click.proto.ts",
+            "start": 2043,
+            "end": 2063
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_active:3"
+      ]
     }
   ],
   "tasks": [],
@@ -454,8 +562,8 @@
       "fn": "act_activate:6",
       "source": {
         "file": "click.proto.ts",
-        "start": 1582,
-        "end": 1620
+        "start": 1909,
+        "end": 1947
       }
     }
   ],
@@ -475,26 +583,68 @@
       "fn": "act_activate:6"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "button"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "inline-block",
+        "vue3": "inline-block",
+        "vue2": "inline-block",
+        "web-components": "inline-block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "click.proto.ts",
+      "start": 297,
+      "end": 617
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "button",
+    "kind": "fragment",
     "children": [
       {
-        "kind": "text",
-        "value": "text:9",
+        "kind": "view-choice",
+        "selector": "view_cond:13",
+        "whenTrue": [
+          {
+            "kind": "text",
+            "value": "text:11",
+            "source": {
+              "file": "click.proto.ts",
+              "start": 2066,
+              "end": 2070
+            }
+          }
+        ],
+        "whenFalse": [
+          {
+            "kind": "text",
+            "value": "text:12",
+            "source": {
+              "file": "click.proto.ts",
+              "start": 2073,
+              "end": 2078
+            }
+          }
+        ],
         "source": {
           "file": "click.proto.ts",
-          "start": 1721,
-          "end": 1756
+          "start": 2043,
+          "end": 2078
         }
       }
     ],
     "source": {
       "file": "click.proto.ts",
-      "start": 1654,
-      "end": 1766
-    },
-    "style": "style:10"
+      "start": 2042,
+      "end": 2079
+    }
   },
   "types": [
     {
@@ -502,8 +652,8 @@
       "value": "bool",
       "source": {
         "file": "click.proto.ts",
-        "start": 432,
-        "end": 506
+        "start": 759,
+        "end": 833
       }
     },
     {
@@ -514,15 +664,15 @@
           "type": "bool",
           "source": {
             "file": "click.proto.ts",
-            "start": 967,
-            "end": 1013
+            "start": 1294,
+            "end": 1340
           }
         }
       ],
       "source": {
         "file": "click.proto.ts",
-        "start": 967,
-        "end": 1013
+        "start": 1294,
+        "end": 1340
       }
     }
   ],

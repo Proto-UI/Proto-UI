@@ -42,6 +42,9 @@ const HEADER = 'proto-ui-golden v1';
 export const ARCHIVE_FILE = 'snapshots.archive.golden';
 export const SNAPSHOTS_DIR = 'snapshots';
 export const INDEX_FILE = 'snapshots.index.json';
+/** Compact full-manifest digest lock written beside the scoped snapshots. */
+export const HASH_GATE_FILE = 'hash-gate.golden';
+export const HASH_GATE_FORMAT = 'proto-ui-golden-hash-gate v1';
 const INDEX_FORMAT = 'proto-ui-golden-index v2';
 
 /**
@@ -200,7 +203,7 @@ function readIndexedBaseline(dir, stored, files) {
     fail(`unsupported index format ${JSON.stringify(index.format)}`);
   if (index.directory !== SNAPSHOTS_DIR) fail(`index must point at the ${SNAPSHOTS_DIR} directory`);
   if (!Array.isArray(index.entries)) fail('index must contain an entry array');
-  const listed = new Set([INDEX_FILE]);
+  const listed = new Set([INDEX_FILE, HASH_GATE_FILE]);
   let previous;
   for (const name of index.entries) {
     if (typeof name !== 'string') fail('entry must be a logical file name');
@@ -268,16 +271,18 @@ export function readBaseline(dir = baselineDir) {
  *
  * @param {Map<string, Map<string, string>>} rendered
  * @param {string} [dir]
- * @param {{ plain?: boolean }} [options] `plain` writes individual text files
- *   without the index (the `--export` / legacy layout)
+ * @param {{ plain?: boolean, hashGate?: string }} [options] `plain` writes
+ *   individual text files without the index (the `--export` / legacy layout);
+ *   `hashGate` (indexed layout only) commits the compact full-manifest digest
+ *   lock beside the snapshots and counts it against both budgets
  * @returns {{ written: number, removed: string[], bytes: number, canonicalBytes: number }}
  */
-export function writeBaseline(rendered, dir = baselineDir, { plain = false } = {}) {
+export function writeBaseline(rendered, dir = baselineDir, { plain = false, hashGate } = {}) {
   const logical = new Map();
   for (const [id, files] of rendered)
     for (const [name, content] of files) addBaselineFile(logical, `${id}/${name}`, content);
   const entries = [...logical].sort(byName);
-  const canonicalBytes = encodeBaseline(JSON.stringify(entries)).length;
+  let canonicalBytes = encodeBaseline(JSON.stringify(entries)).length;
   /** @type {Map<string, Buffer>} */
   let stored;
   if (plain) {
@@ -291,6 +296,12 @@ export function writeBaseline(rendered, dir = baselineDir, { plain = false } = {
     stored = new Map([[INDEX_FILE, Buffer.from(`${JSON.stringify(index, null, 2)}\n`, 'utf8')]]);
     for (const [name, text] of entries)
       stored.set(`${SNAPSHOTS_DIR}/${name}`, Buffer.from(text, 'utf8'));
+    if (hashGate !== undefined) {
+      if (typeof hashGate !== 'string' || !hashGate.isWellFormed())
+        throw new Error(`${HASH_GATE_FILE}: hash gate content must be well-formed Unicode text`);
+      stored.set(HASH_GATE_FILE, Buffer.from(hashGate, 'utf8'));
+      canonicalBytes += encodeBaseline(hashGate).length;
+    }
   }
   let bytes = 0;
   for (const payload of stored.values()) bytes += payload.length;
@@ -369,5 +380,10 @@ export function baselineBytes(dir = baselineDir) {
  * @returns {number}
  */
 export function canonicalBytes(dir = baselineDir) {
-  return encodeBaseline(JSON.stringify([...readBaseline(dir)])).length;
+  recoverBaselineTransaction(dir);
+  let bytes = encodeBaseline(JSON.stringify([...readBaseline(dir)])).length;
+  const gate = path.join(dir, HASH_GATE_FILE);
+  if (existsSync(gate))
+    bytes += encodeBaseline(decodeUtf8(readFileSync(gate), HASH_GATE_FILE)).length;
+  return bytes;
 }

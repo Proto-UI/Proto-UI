@@ -12,6 +12,7 @@
 )]
 mod __pui_generated {
     use ::gpui as g;
+    use ::proto_ui_gpui_support as p;
 
     type Cx<'a, T> = g::Context<'a, T>;
     type Str = g::SharedString;
@@ -91,49 +92,6 @@ mod __pui_generated {
                 cx.notify();
             }
         }
-
-        fn __pui_fn_0(arg_0: &str) -> g::ArcCow<'static, [Str]> {
-            if arg_0 == "online" {
-                return {
-                    static T: &[Str] = &[
-                        Str::new_static("shenko-status-chip"),
-                        Str::new_static("shenko-status-online"),
-                    ];
-                    g::ArcCow::Borrowed(T)
-                };
-            }
-            if arg_0 == "connecting" {
-                return {
-                    static T: &[Str] = &[
-                        Str::new_static("shenko-status-chip"),
-                        Str::new_static("shenko-status-connecting"),
-                    ];
-                    g::ArcCow::Borrowed(T)
-                };
-            }
-            if arg_0 == "reconnecting" {
-                return {
-                    static T: &[Str] = &[
-                        Str::new_static("shenko-status-chip"),
-                        Str::new_static("shenko-status-reconnecting"),
-                    ];
-                    g::ArcCow::Borrowed(T)
-                };
-            }
-            if arg_0 == "local" {
-                return {
-                    static T: &[Str] = &[
-                        Str::new_static("shenko-status-chip"),
-                        Str::new_static("shenko-status-local"),
-                    ];
-                    g::ArcCow::Borrowed(T)
-                };
-            }
-            {
-                static T: &[Str] = &[Str::new_static("shenko-status-chip")];
-                g::ArcCow::Borrowed(T)
-            }
-        }
     }
 
     impl g::Render for Text {
@@ -144,11 +102,31 @@ mod __pui_generated {
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
             let text_2 = Str::from(self.props.label.as_str());
-            let mut node = g::div().flex().flex_row();
-            let tokens = Self::__pui_fn_0(self.props.tone.as_str());
-            for t in tokens.iter() {
-                (self.resolve_token)(t.as_str(), node.style());
-            }
+            let mut node = g::div();
+            (self.resolve_token)("shenko-status-chip", node.style());
+            let __pui_cse_0 = self.props.tone.as_str();
+            p::style_rules(
+                &[
+                    (
+                        __pui_cse_0 == "online",
+                        &["shenko-status-chip", "shenko-status-online"],
+                    ),
+                    (
+                        __pui_cse_0 == "connecting",
+                        &["shenko-status-chip", "shenko-status-connecting"],
+                    ),
+                    (
+                        __pui_cse_0 == "reconnecting",
+                        &["shenko-status-chip", "shenko-status-reconnecting"],
+                    ),
+                    (
+                        __pui_cse_0 == "local",
+                        &["shenko-status-chip", "shenko-status-local"],
+                    ),
+                ],
+                Some(self.resolve_token.as_ref()),
+                node.style(),
+            );
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }

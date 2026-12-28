@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
 type loadView = {
@@ -82,20 +83,22 @@ const NativeTaskCounter = defineComponent({
             },
             begin: begin
         });
-        return () => h("button", {
-            ref: $bindView,
-            type: "button",
+        return () => h("div", {
+            ref: rootSurfaceLayoutRef($bindView),
             style: readCallback(_props.styleProjection, "NativeTaskCounter.styleProjection")?.(Object.freeze({
                 status: status.value
             })),
-            onClick: () => {
-                if (!$viewActive)
-                    return;
-                if (!$owner.active())
-                    return;
-                observeNativeAction(begin());
-            }
-        }, [status.value]);
+            "data-pui-root-layout": "block"
+        }, [h("button", {
+                type: "button",
+                onClick: () => {
+                    if (!$viewActive)
+                        return;
+                    if (!$owner.active())
+                        return;
+                    observeNativeAction(begin());
+                }
+            }, [status.value])]);
     }
 });
 export { NativeTaskCounter };

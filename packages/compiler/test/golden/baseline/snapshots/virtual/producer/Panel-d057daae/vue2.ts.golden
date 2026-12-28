@@ -1,4 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface PanelProjection {
@@ -29,11 +30,19 @@ const Panel = Vue.extend({
         const s: number = 3;
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => h("section", {
+                render: (h: CreateElement): VNode => h("div", {
                     style: readCallback($vm.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                         s: s
-                    }))
-                }, ["mk"]),
+                    })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h("section", {}, ["mk"])]),
                 handle: Object.freeze({
                     get s(): number {
                         $owner.read();

@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt:3391-3465: flutter: Root Surface multiple boxless children; no faithful native carrier mapping is implemented."
+}

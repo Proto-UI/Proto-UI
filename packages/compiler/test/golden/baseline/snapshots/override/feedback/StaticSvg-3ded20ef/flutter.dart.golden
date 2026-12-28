@@ -10,7 +10,13 @@ class StaticSvg extends StatefulWidget {
 class StaticSvgState extends State<StaticSvg> {
   @override
   Widget build(BuildContext context) {
-    return const CustomPaint(size: Size(12, 16), painter: _StaticSvgPainter());
+    return KeyedSubtree(
+      key: ValueKey('StaticSvg-root'),
+      child: const CustomPaint(
+        size: Size(12, 16),
+        painter: _StaticSvgPainter(),
+      ),
+    );
   }
 }
 

@@ -22,7 +22,10 @@ class NativeControlLabelState extends State<NativeControlLabel> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapUp: p?.controlLabel?.activate,
-        child: Text('Label'),
+        child: SizedBox(
+          key: ValueKey('NativeControlLabel-root'),
+          child: Text('Label'),
+        ),
       ),
     );
   }

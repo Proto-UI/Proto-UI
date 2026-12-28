@@ -3,6 +3,7 @@ import { type ActionDispatch, dispatchAction, disposed, finishAction, sendSignal
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 const PAIR_ZONEId = Symbol();
@@ -78,7 +79,9 @@ const PairReader = forwardRef<PairReaderHandle, PairReaderProps>((props, ref) =>
         className: props.className,
         style: readCallback(props.styleProjection, "PairReader.styleProjection")?.(Object.freeze({
             stage: stage
-        }))
+        })),
+        "data-pui-root-layout": "inline",
+        ref: rootSurfaceLayoutRef()
     }, stage), true);
 });
 export { PairReader };

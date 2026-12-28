@@ -4,8 +4,8 @@
   "name": "ReadonlyBadge",
   "source": {
     "file": "readonly-badge.proto.ts.txt",
-    "start": 807,
-    "end": 1469
+    "start": 654,
+    "end": 2013
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "readonly-badge.proto.ts.txt",
-        "start": 919,
-        "end": 957
+        "start": 1064,
+        "end": 1102
       },
       "default": {
         "kind": "text",
@@ -28,8 +28,8 @@
       "type": "text",
       "source": {
         "file": "readonly-badge.proto.ts.txt",
-        "start": 965,
-        "end": 1009
+        "start": 1110,
+        "end": 1154
       },
       "default": {
         "kind": "text",
@@ -41,213 +41,195 @@
   "provides": [],
   "fields": [],
   "signals": [],
-  "capabilities": [],
+  "capabilities": [
+    {
+      "kind": "style-rule",
+      "source": {
+        "file": "readonly-badge.proto.ts.txt",
+        "start": 1169,
+        "end": 1232
+      },
+      "inputs": [
+        {
+          "name": "when",
+          "fn": "rule_when:1",
+          "source": {
+            "file": "readonly-badge.proto.ts.txt",
+            "start": 1178,
+            "end": 1231
+          }
+        },
+        {
+          "name": "style",
+          "fn": "rule_style:2",
+          "source": {
+            "file": "readonly-badge.proto.ts.txt",
+            "start": 1205,
+            "end": 1229
+          }
+        }
+      ]
+    },
+    {
+      "kind": "style-rule",
+      "source": {
+        "file": "readonly-badge.proto.ts.txt",
+        "start": 1238,
+        "end": 1347
+      },
+      "inputs": [
+        {
+          "name": "when",
+          "fn": "rule_when:3",
+          "source": {
+            "file": "readonly-badge.proto.ts.txt",
+            "start": 1247,
+            "end": 1346
+          }
+        },
+        {
+          "name": "style",
+          "fn": "rule_style:4",
+          "source": {
+            "file": "readonly-badge.proto.ts.txt",
+            "start": 1319,
+            "end": 1339
+          }
+        }
+      ]
+    },
+    {
+      "kind": "style-rule",
+      "source": {
+        "file": "readonly-badge.proto.ts.txt",
+        "start": 1353,
+        "end": 1470
+      },
+      "inputs": [
+        {
+          "name": "when",
+          "fn": "rule_when:5",
+          "source": {
+            "file": "readonly-badge.proto.ts.txt",
+            "start": 1362,
+            "end": 1469
+          }
+        },
+        {
+          "name": "style",
+          "fn": "rule_style:6",
+          "source": {
+            "file": "readonly-badge.proto.ts.txt",
+            "start": 1438,
+            "end": 1462
+          }
+        }
+      ]
+    },
+    {
+      "kind": "style-rule",
+      "source": {
+        "file": "readonly-badge.proto.ts.txt",
+        "start": 1476,
+        "end": 1597
+      },
+      "inputs": [
+        {
+          "name": "when",
+          "fn": "rule_when:7",
+          "source": {
+            "file": "readonly-badge.proto.ts.txt",
+            "start": 1485,
+            "end": 1596
+          }
+        },
+        {
+          "name": "style",
+          "fn": "rule_style:8",
+          "source": {
+            "file": "readonly-badge.proto.ts.txt",
+            "start": 1563,
+            "end": 1589
+          }
+        }
+      ]
+    },
+    {
+      "kind": "style-rule",
+      "source": {
+        "file": "readonly-badge.proto.ts.txt",
+        "start": 1603,
+        "end": 1710
+      },
+      "inputs": [
+        {
+          "name": "when",
+          "fn": "rule_when:9",
+          "source": {
+            "file": "readonly-badge.proto.ts.txt",
+            "start": 1612,
+            "end": 1709
+          }
+        },
+        {
+          "name": "style",
+          "fn": "rule_style:10",
+          "source": {
+            "file": "readonly-badge.proto.ts.txt",
+            "start": 1683,
+            "end": 1702
+          }
+        }
+      ]
+    }
+  ],
   "behaviors": [
     {
       "binding": {
-        "id": "fn_badgeStyle:2",
-        "name": "badgeStyle",
-        "type": "tokens",
+        "id": "rule_when:1",
+        "name": "when",
+        "type": "bool",
         "source": {
           "file": "readonly-badge.proto.ts.txt",
-          "start": 384,
-          "end": 790
+          "start": 1186,
+          "end": 1196
         }
       },
       "phase": "pure",
-      "params": [
+      "params": [],
+      "body": [
         {
-          "id": "p_0_tone",
-          "name": "tone",
-          "type": "text",
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
           "source": {
             "file": "readonly-badge.proto.ts.txt",
-            "start": 404,
-            "end": 416
+            "start": 1192,
+            "end": 1196
           }
         }
       ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "rule_style:2",
+        "name": "rule_style",
+        "type": "tokens",
+        "source": {
+          "file": "readonly-badge.proto.ts.txt",
+          "start": 1205,
+          "end": 1229
+        }
+      },
+      "phase": "pure",
+      "params": [],
       "body": [
-        {
-          "kind": "if",
-          "test": {
-            "kind": "bin",
-            "op": "eq",
-            "left": {
-              "kind": "ref",
-              "id": "p_0_tone"
-            },
-            "right": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "online"
-              }
-            },
-            "operandType": "text"
-          },
-          "then": [
-            {
-              "kind": "return",
-              "value": {
-                "kind": "lit",
-                "value": {
-                  "kind": "tokens",
-                  "values": [
-                    "shenko-status-chip",
-                    "shenko-status-online"
-                  ]
-                }
-              },
-              "source": {
-                "file": "readonly-badge.proto.ts.txt",
-                "start": 445,
-                "end": 498
-              }
-            }
-          ],
-          "else": [],
-          "source": {
-            "file": "readonly-badge.proto.ts.txt",
-            "start": 422,
-            "end": 498
-          }
-        },
-        {
-          "kind": "if",
-          "test": {
-            "kind": "bin",
-            "op": "eq",
-            "left": {
-              "kind": "ref",
-              "id": "p_0_tone"
-            },
-            "right": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "connecting"
-              }
-            },
-            "operandType": "text"
-          },
-          "then": [
-            {
-              "kind": "return",
-              "value": {
-                "kind": "lit",
-                "value": {
-                  "kind": "tokens",
-                  "values": [
-                    "shenko-status-chip",
-                    "shenko-status-connecting"
-                  ]
-                }
-              },
-              "source": {
-                "file": "readonly-badge.proto.ts.txt",
-                "start": 528,
-                "end": 585
-              }
-            }
-          ],
-          "else": [],
-          "source": {
-            "file": "readonly-badge.proto.ts.txt",
-            "start": 501,
-            "end": 585
-          }
-        },
-        {
-          "kind": "if",
-          "test": {
-            "kind": "bin",
-            "op": "eq",
-            "left": {
-              "kind": "ref",
-              "id": "p_0_tone"
-            },
-            "right": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "reconnecting"
-              }
-            },
-            "operandType": "text"
-          },
-          "then": [
-            {
-              "kind": "return",
-              "value": {
-                "kind": "lit",
-                "value": {
-                  "kind": "tokens",
-                  "values": [
-                    "shenko-status-chip",
-                    "shenko-status-reconnecting"
-                  ]
-                }
-              },
-              "source": {
-                "file": "readonly-badge.proto.ts.txt",
-                "start": 617,
-                "end": 676
-              }
-            }
-          ],
-          "else": [],
-          "source": {
-            "file": "readonly-badge.proto.ts.txt",
-            "start": 588,
-            "end": 676
-          }
-        },
-        {
-          "kind": "if",
-          "test": {
-            "kind": "bin",
-            "op": "eq",
-            "left": {
-              "kind": "ref",
-              "id": "p_0_tone"
-            },
-            "right": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "local"
-              }
-            },
-            "operandType": "text"
-          },
-          "then": [
-            {
-              "kind": "return",
-              "value": {
-                "kind": "lit",
-                "value": {
-                  "kind": "tokens",
-                  "values": [
-                    "shenko-status-chip",
-                    "shenko-status-local"
-                  ]
-                }
-              },
-              "source": {
-                "file": "readonly-badge.proto.ts.txt",
-                "start": 701,
-                "end": 753
-              }
-            }
-          ],
-          "else": [],
-          "source": {
-            "file": "readonly-badge.proto.ts.txt",
-            "start": 679,
-            "end": 753
-          }
-        },
         {
           "kind": "return",
           "value": {
@@ -261,8 +243,8 @@
           },
           "source": {
             "file": "readonly-badge.proto.ts.txt",
-            "start": 756,
-            "end": 788
+            "start": 1205,
+            "end": 1229
           }
         }
       ],
@@ -270,13 +252,13 @@
     },
     {
       "binding": {
-        "id": "drv_style:1",
-        "name": "style",
-        "type": "tokens",
+        "id": "rule_when:3",
+        "name": "when",
+        "type": "bool",
         "source": {
           "file": "readonly-badge.proto.ts.txt",
-          "start": 1058,
-          "end": 1100
+          "start": 1261,
+          "end": 1304
         }
       },
       "phase": "pure",
@@ -285,19 +267,25 @@
         {
           "kind": "return",
           "value": {
-            "kind": "call",
-            "fn": "fn_badgeStyle:2",
-            "args": [
-              {
-                "kind": "prop",
-                "id": "prop:tone"
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "prop",
+              "id": "prop:tone"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "online"
               }
-            ]
+            },
+            "operandType": "text"
           },
           "source": {
             "file": "readonly-badge.proto.ts.txt",
-            "start": 1068,
-            "end": 1100
+            "start": 1271,
+            "end": 1304
           }
         }
       ],
@@ -307,13 +295,282 @@
     },
     {
       "binding": {
-        "id": "proj_label:3",
+        "id": "rule_style:4",
+        "name": "rule_style",
+        "type": "tokens",
+        "source": {
+          "file": "readonly-badge.proto.ts.txt",
+          "start": 1319,
+          "end": 1339
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "shenko-status-chip",
+                "shenko-status-online"
+              ]
+            }
+          },
+          "source": {
+            "file": "readonly-badge.proto.ts.txt",
+            "start": 1319,
+            "end": 1339
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "rule_when:5",
+        "name": "when",
+        "type": "bool",
+        "source": {
+          "file": "readonly-badge.proto.ts.txt",
+          "start": 1376,
+          "end": 1423
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "prop",
+              "id": "prop:tone"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "connecting"
+              }
+            },
+            "operandType": "text"
+          },
+          "source": {
+            "file": "readonly-badge.proto.ts.txt",
+            "start": 1386,
+            "end": 1423
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:tone"
+      ]
+    },
+    {
+      "binding": {
+        "id": "rule_style:6",
+        "name": "rule_style",
+        "type": "tokens",
+        "source": {
+          "file": "readonly-badge.proto.ts.txt",
+          "start": 1438,
+          "end": 1462
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "shenko-status-chip",
+                "shenko-status-connecting"
+              ]
+            }
+          },
+          "source": {
+            "file": "readonly-badge.proto.ts.txt",
+            "start": 1438,
+            "end": 1462
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "rule_when:7",
+        "name": "when",
+        "type": "bool",
+        "source": {
+          "file": "readonly-badge.proto.ts.txt",
+          "start": 1499,
+          "end": 1548
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "prop",
+              "id": "prop:tone"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "reconnecting"
+              }
+            },
+            "operandType": "text"
+          },
+          "source": {
+            "file": "readonly-badge.proto.ts.txt",
+            "start": 1509,
+            "end": 1548
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:tone"
+      ]
+    },
+    {
+      "binding": {
+        "id": "rule_style:8",
+        "name": "rule_style",
+        "type": "tokens",
+        "source": {
+          "file": "readonly-badge.proto.ts.txt",
+          "start": 1563,
+          "end": 1589
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "shenko-status-chip",
+                "shenko-status-reconnecting"
+              ]
+            }
+          },
+          "source": {
+            "file": "readonly-badge.proto.ts.txt",
+            "start": 1563,
+            "end": 1589
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "rule_when:9",
+        "name": "when",
+        "type": "bool",
+        "source": {
+          "file": "readonly-badge.proto.ts.txt",
+          "start": 1626,
+          "end": 1668
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "prop",
+              "id": "prop:tone"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "local"
+              }
+            },
+            "operandType": "text"
+          },
+          "source": {
+            "file": "readonly-badge.proto.ts.txt",
+            "start": 1636,
+            "end": 1668
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:tone"
+      ]
+    },
+    {
+      "binding": {
+        "id": "rule_style:10",
+        "name": "rule_style",
+        "type": "tokens",
+        "source": {
+          "file": "readonly-badge.proto.ts.txt",
+          "start": 1683,
+          "end": 1702
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "shenko-status-chip",
+                "shenko-status-local"
+              ]
+            }
+          },
+          "source": {
+            "file": "readonly-badge.proto.ts.txt",
+            "start": 1683,
+            "end": 1702
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_label:11",
         "name": "proj_label",
         "type": "text",
         "source": {
           "file": "readonly-badge.proto.ts.txt",
-          "start": 1133,
-          "end": 1144
+          "start": 1742,
+          "end": 1753
         }
       },
       "phase": "pure",
@@ -330,21 +587,21 @@
           },
           "source": {
             "file": "readonly-badge.proto.ts.txt",
-            "start": 1133,
-            "end": 1144
+            "start": 1742,
+            "end": 1753
           }
         }
       ]
     },
     {
       "binding": {
-        "id": "proj_tone:4",
+        "id": "proj_tone:12",
         "name": "proj_tone",
         "type": "text",
         "source": {
           "file": "readonly-badge.proto.ts.txt",
-          "start": 1176,
-          "end": 1186
+          "start": 1785,
+          "end": 1795
         }
       },
       "phase": "pure",
@@ -361,21 +618,21 @@
           },
           "source": {
             "file": "readonly-badge.proto.ts.txt",
-            "start": 1176,
-            "end": 1186
+            "start": 1785,
+            "end": 1795
           }
         }
       ]
     },
     {
       "binding": {
-        "id": "style:5",
+        "id": "style:13",
         "name": "style",
         "type": "tokens",
         "source": {
           "file": "readonly-badge.proto.ts.txt",
-          "start": 1389,
-          "end": 1412
+          "start": 1938,
+          "end": 1961
         }
       },
       "phase": "pure",
@@ -394,8 +651,8 @@
           },
           "source": {
             "file": "readonly-badge.proto.ts.txt",
-            "start": 1389,
-            "end": 1412
+            "start": 1938,
+            "end": 1961
           }
         }
       ],
@@ -403,13 +660,13 @@
     },
     {
       "binding": {
-        "id": "text:6",
+        "id": "text:14",
         "name": "text",
         "type": "text",
         "source": {
           "file": "readonly-badge.proto.ts.txt",
-          "start": 1425,
-          "end": 1450
+          "start": 1972,
+          "end": 1997
         }
       },
       "phase": "pure",
@@ -423,44 +680,13 @@
           },
           "source": {
             "file": "readonly-badge.proto.ts.txt",
-            "start": 1425,
-            "end": 1450
+            "start": 1972,
+            "end": 1997
           }
         }
       ],
       "dependencies": [
         "prop:label"
-      ]
-    },
-    {
-      "binding": {
-        "id": "style:7",
-        "name": "style",
-        "type": "tokens",
-        "source": {
-          "file": "readonly-badge.proto.ts.txt",
-          "start": 1330,
-          "end": 1349
-        }
-      },
-      "phase": "pure",
-      "params": [],
-      "body": [
-        {
-          "kind": "return",
-          "value": {
-            "kind": "derived",
-            "id": "drv_style:1"
-          },
-          "source": {
-            "file": "readonly-badge.proto.ts.txt",
-            "start": 1330,
-            "end": 1349
-          }
-        }
-      ],
-      "dependencies": [
-        "drv_style:1"
       ]
     }
   ],
@@ -469,17 +695,38 @@
   "projections": [
     {
       "name": "label",
-      "fn": "proj_label:3"
+      "fn": "proj_label:11"
     },
     {
       "name": "tone",
-      "fn": "proj_tone:4"
+      "fn": "proj_tone:12"
     }
   ],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "span"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "inline",
+        "vue3": "inline",
+        "vue2": "inline",
+        "web-components": "inline",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "readonly-badge.proto.ts.txt",
+      "start": 710,
+      "end": 1004
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
         "kind": "element",
@@ -487,27 +734,26 @@
         "children": [],
         "source": {
           "file": "readonly-badge.proto.ts.txt",
-          "start": 1363,
-          "end": 1415
+          "start": 1912,
+          "end": 1964
         },
-        "style": "style:5"
+        "style": "style:13"
       },
       {
         "kind": "text",
-        "value": "text:6",
+        "value": "text:14",
         "source": {
           "file": "readonly-badge.proto.ts.txt",
-          "start": 1425,
-          "end": 1450
+          "start": 1972,
+          "end": 1997
         }
       }
     ],
     "source": {
       "file": "readonly-badge.proto.ts.txt",
-      "start": 1301,
-      "end": 1460
-    },
-    "style": "style:7"
+      "start": 1904,
+      "end": 2004
+    }
   },
   "types": [],
   "keys": [],

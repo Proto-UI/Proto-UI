@@ -1,8 +1,12 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { defineComponent, h } from "vue";
 const OnlyContent = defineComponent({
     name: "OnlyContent",
     setup(props, { slots: $slots }) {
-        return () => $slots.default?.() ?? [];
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [$slots.default?.() ?? []]);
     }
 });
 export { OnlyContent };

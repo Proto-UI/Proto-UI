@@ -1,4 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readEnum } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 const TONE = Symbol("tone");
@@ -84,7 +85,15 @@ const TonePicker = Vue.extend({
                         label: stateCell.value["st_label:5"],
                         warm: warm(stateCell.value["st_tone:1"]),
                         fixed: "warm"
-                    }))
+                    })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "block"
+                    }
                 }, [stateCell.value["st_tone:1"], ...$vm.$slots.default ?? []]),
                 provide() {
                     return {

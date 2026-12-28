@@ -1,6 +1,7 @@
 import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch, pointerFacts } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface FlutterGlobalPointerProbeProps {
@@ -117,11 +118,12 @@ const FlutterGlobalPointerProbe = forwardRef<FlutterGlobalPointerProbeHandle, Fl
             return countRef.current;
         }
     }), [$owner], createElement("div", {
-        ref: $bindView,
+        ref: rootSurfaceLayoutRef($bindView),
         className: props.className,
         style: readCallback(props.styleProjection, "FlutterGlobalPointerProbe.styleProjection")?.(Object.freeze({
             count: count
-        }))
-    }));
+        })),
+        "data-pui-root-layout": "block"
+    }, createElement("div", null)));
 });
 export { FlutterGlobalPointerProbe };

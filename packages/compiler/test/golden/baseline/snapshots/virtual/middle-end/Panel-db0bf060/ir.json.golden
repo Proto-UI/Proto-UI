@@ -5,7 +5,7 @@
   "source": {
     "file": "entry.ts",
     "start": 84,
-    "end": 565
+    "end": 618
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 147,
-          "end": 201
+          "start": 223,
+          "end": 277
         }
       },
       "init": "init_a:2"
@@ -33,8 +33,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 219,
-          "end": 273
+          "start": 295,
+          "end": 349
         }
       },
       "init": "init_b:4"
@@ -50,8 +50,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 191,
-          "end": 198
+          "start": 267,
+          "end": 274
         }
       },
       "phase": "init",
@@ -68,8 +68,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 197,
-            "end": 198
+            "start": 273,
+            "end": 274
           }
         }
       ],
@@ -82,8 +82,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 263,
-          "end": 270
+          "start": 339,
+          "end": 346
         }
       },
       "phase": "init",
@@ -100,8 +100,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 269,
-            "end": 270
+            "start": 345,
+            "end": 346
           }
         }
       ],
@@ -114,8 +114,8 @@
         "type": "unit",
         "source": {
           "file": "entry.ts",
-          "start": 313,
-          "end": 401
+          "start": 389,
+          "end": 477
         }
       },
       "phase": "action",
@@ -141,8 +141,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 330,
-            "end": 357
+            "start": 406,
+            "end": 433
           }
         },
         {
@@ -165,8 +165,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 366,
-            "end": 393
+            "start": 442,
+            "end": 469
           }
         }
       ],
@@ -182,8 +182,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 471,
-          "end": 472
+          "start": 547,
+          "end": 548
         }
       },
       "phase": "pure",
@@ -200,8 +200,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 471,
-            "end": 472
+            "start": 547,
+            "end": 548
           }
         }
       ]
@@ -213,8 +213,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 503,
-          "end": 504
+          "start": 579,
+          "end": 580
         }
       },
       "phase": "pure",
@@ -231,8 +231,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 503,
-            "end": 504
+            "start": 579,
+            "end": 580
           }
         }
       ]
@@ -244,8 +244,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 549,
-          "end": 553
+          "start": 604,
+          "end": 608
         }
       },
       "phase": "pure",
@@ -262,8 +262,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 549,
-            "end": 553
+            "start": 604,
+            "end": 608
           }
         }
       ],
@@ -288,24 +288,36 @@
       "fn": "act_bump:5"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 102,
+      "end": 176
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:8",
         "source": {
           "file": "entry.ts",
-          "start": 549,
-          "end": 553
+          "start": 604,
+          "end": 608
         }
       }
     ],
     "source": {
       "file": "entry.ts",
-      "start": 528,
-      "end": 555
+      "start": 604,
+      "end": 608
     }
   },
   "types": [],

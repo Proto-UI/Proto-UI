@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface PanelProps {
@@ -36,8 +37,10 @@ function Panel(props: PanelProps) {
     const rightBrand = Object.hasOwn(props, "rightBrand") ? readText(props.rightBrand, "Panel.rightBrand") : "ContextKey";
     const leftName = Object.hasOwn(props, "leftName") ? readText(props.leftName, "Panel.leftName") : "same";
     const rightName = Object.hasOwn(props, "rightName") ? readText(props.rightName, "Panel.rightName") : "same";
-    return createElement("span", {
-        className: props.className
-    }, tagEq(leftBrand, rightBrand, leftName, rightName), ",", nestedEq(leftBrand, rightBrand, leftName, rightName));
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("span", null, tagEq(leftBrand, rightBrand, leftName, rightName), ",", nestedEq(leftBrand, rightBrand, leftName, rightName)));
 }
 export { Panel };

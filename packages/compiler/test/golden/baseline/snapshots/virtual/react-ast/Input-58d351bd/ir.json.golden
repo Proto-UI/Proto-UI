@@ -5,7 +5,7 @@
   "source": {
     "file": "entry.ts",
     "start": 93,
-    "end": 314
+    "end": 367
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "entry.ts",
-        "start": 191,
-        "end": 234
+        "start": 267,
+        "end": 310
       },
       "default": {
         "kind": "text",
@@ -36,8 +36,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 281,
-          "end": 302
+          "start": 336,
+          "end": 357
         }
       },
       "phase": "pure",
@@ -51,8 +51,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 281,
-            "end": 302
+            "start": 336,
+            "end": 357
           }
         }
       ],
@@ -65,24 +65,36 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 111,
+      "end": 185
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:1",
         "source": {
           "file": "entry.ts",
-          "start": 281,
-          "end": 302
+          "start": 336,
+          "end": 357
         }
       }
     ],
     "source": {
       "file": "entry.ts",
-      "start": 260,
-      "end": 304
+      "start": 336,
+      "end": 357
     }
   },
   "types": [],

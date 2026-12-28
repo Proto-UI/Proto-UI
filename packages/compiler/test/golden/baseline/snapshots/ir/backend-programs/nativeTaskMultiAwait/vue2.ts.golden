@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type loadView = {
@@ -78,23 +79,32 @@ const NativeTaskMultiAwait = Vue.extend({
         });
         Object.defineProperty($vm, NativeTaskMultiAwaitKey, {
             value: {
-                render: (h: CreateElement): VNode => h("button", {
+                render: (h: CreateElement): VNode => h("div", {
                     style: readCallback($vm.styleProjection, "NativeTaskMultiAwait.styleProjection")?.(Object.freeze({
                         status: status.value
                     })),
-                    on: {
-                        click: () => {
-                            if (!$viewActive)
-                                return;
-                            if (!$owner.active())
-                                return;
-                            observeNativeAction(begin());
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
                         }
                     },
                     attrs: {
-                        type: "button"
+                        "data-pui-root-layout": "block"
                     }
-                }, [status.value]),
+                }, [h("button", {
+                        on: {
+                            click: () => {
+                                if (!$viewActive)
+                                    return;
+                                if (!$owner.active())
+                                    return;
+                                observeNativeAction(begin());
+                            }
+                        },
+                        attrs: {
+                            type: "button"
+                        }
+                    }, [status.value])]),
                 handle: Object.freeze({
                     get status(): string {
                         $owner.read();

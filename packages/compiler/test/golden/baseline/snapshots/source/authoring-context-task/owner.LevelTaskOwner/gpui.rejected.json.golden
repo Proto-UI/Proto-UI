@@ -1,5 +1,5 @@
 {
-  "code": "extern-unbound",
-  "category": "extern-unbound",
-  "message": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt:712-746: Extern fixture.context-turn does not declare target gpui."
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt:1462-1536: gpui: Root Surface boxless conditional or composed children; no faithful native carrier mapping is implemented."
 }

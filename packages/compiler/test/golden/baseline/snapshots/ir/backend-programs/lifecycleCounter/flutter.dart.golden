@@ -90,7 +90,10 @@ class LifecycleCounterState extends State<LifecycleCounter> {
       key: _viewKey,
       onMounted: _beginView,
       onUnmounted: _endView,
-      child: Text(_count),
+      child: SizedBox(
+        key: ValueKey('LifecycleCounter-root'),
+        child: Text(_count),
+      ),
     );
   }
 }

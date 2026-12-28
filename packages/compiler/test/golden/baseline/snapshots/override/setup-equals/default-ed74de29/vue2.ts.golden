@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, readBool, readNumber } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 const ParityKey = Symbol();
@@ -92,7 +93,16 @@ const Parity = Vue.extend({
                     const state_distinct_false = $vm.state_distinct_false as unknown === undefined ? missingInput("Parity.state_distinct_false") : readBool($vm.state_distinct_false, "Parity.state_distinct_false");
                     const opaque_same_true = $vm.opaque_same_true as unknown === undefined ? missingInput("Parity.opaque_same_true") : readBool($vm.opaque_same_true, "Parity.opaque_same_true");
                     const opaque_distinct_false = $vm.opaque_distinct_false as unknown === undefined ? missingInput("Parity.opaque_distinct_false") : readBool($vm.opaque_distinct_false, "Parity.opaque_distinct_false");
-                    return h("div", {}, []);
+                    return h("div", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "contents"
+                        }
+                    }, []);
                 }
             }
         });

@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { bindScroll } from "@proto.ui/compiler/support/viewport";
@@ -76,26 +77,35 @@ const Panel = Vue.extend({
             value: {
                 render: (h: CreateElement): VNode => {
                     $owner.read();
-                    return h("span", {
+                    return h("div", {
                         style: readCallback($vm.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                             bagged: a
                         })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
                         attrs: {
-                            tabindex: String(0)
+                            "data-pui-root-layout": "block"
                         }
-                    }, ["x", h(Kid, { key: ":k" }), h("svg", {
+                    }, [h("span", {
                             attrs: {
-                                viewBox: "0 0 1 1"
+                                tabindex: String(0)
                             }
-                        }, [h("path", {
+                        }, ["x", h(Kid, { key: ":k" }), h("svg", {
                                 attrs: {
-                                    d: "M0 0"
+                                    viewBox: "0 0 1 1"
                                 }
-                            }, [])]), h("span", {
-                            attrs: {
-                                tabindex: String(1)
-                            }
-                        }, [mark(1)])]);
+                            }, [h("path", {
+                                    attrs: {
+                                        d: "M0 0"
+                                    }
+                                }, [])]), h("span", {
+                                attrs: {
+                                    tabindex: String(1)
+                                }
+                            }, [mark(1)])])]);
                 },
                 handle: Object.freeze({
                     get bagged(): number {
@@ -171,7 +181,16 @@ const Kid = Vue.extend({
         const $vm_2 = this;
         Object.defineProperty($vm_2, KidKey, {
             value: {
-                render: (h_2: CreateElement): VNode => h_2("i", {}, ["k"])
+                render: (h_2: CreateElement): VNode => h_2("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h_2("i", {}, ["k"])])
             }
         });
         return {};

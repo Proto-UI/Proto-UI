@@ -93,14 +93,14 @@ mod __pui_generated {
 
     enum PressableCommand {
         Props(PressableProps),
-        Action5,
-        Action6,
         Action7,
         Action8,
         Action9,
         Action10,
         Action11,
         Action12,
+        Action13,
+        Action14,
     }
 
     impl Pressable {
@@ -174,18 +174,18 @@ mod __pui_generated {
                     self.props = props;
                     ActionOutcome::Committed
                 }
-                PressableCommand::Action5 => self.__pui_action_5(cx),
-                PressableCommand::Action6 => self.__pui_action_6(cx),
                 PressableCommand::Action7 => self.__pui_action_7(cx),
                 PressableCommand::Action8 => self.__pui_action_8(cx),
                 PressableCommand::Action9 => self.__pui_action_9(cx),
                 PressableCommand::Action10 => self.__pui_action_10(cx),
                 PressableCommand::Action11 => self.__pui_action_11(cx),
                 PressableCommand::Action12 => self.__pui_action_12(cx),
+                PressableCommand::Action13 => self.__pui_action_13(cx),
+                PressableCommand::Action14 => self.__pui_action_14(cx),
             }
         }
 
-        fn __pui_action_5(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+        fn __pui_action_7(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
             let __prev_0 = self.field_0;
             if self.props.disabled {
                 return ActionOutcome::Committed;
@@ -199,7 +199,7 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
-        fn __pui_action_6(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+        fn __pui_action_8(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
             let mut pending_0 = p::PendingWrite::new(&self.field_0);
             let mut pending_1 = p::PendingWrite::new(&self.field_1);
             let local_1: bool = *pending_1.read();
@@ -224,7 +224,7 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
-        fn __pui_action_7(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+        fn __pui_action_9(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
             let __prev_3 = self.field_3;
             self.field_3 = self.field_3 + 1.0;
             if p::diff_f64(__prev_3, self.field_3) {
@@ -235,7 +235,7 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
-        fn __pui_action_8(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+        fn __pui_action_10(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
             let __prev_1 = self.field_1;
             if self.props.disabled {
                 return ActionOutcome::Committed;
@@ -249,7 +249,7 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
-        fn __pui_action_9(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+        fn __pui_action_11(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
             let __prev_1 = self.field_1;
             self.field_1 = false;
             if __prev_1 != self.field_1 {
@@ -260,7 +260,7 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
-        fn __pui_action_10(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+        fn __pui_action_12(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
             let __prev_2 = self.field_2;
             self.field_2 = self.field_2 + 1.0;
             if p::diff_f64(__prev_2, self.field_2) {
@@ -271,7 +271,7 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
-        fn __pui_action_11(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+        fn __pui_action_13(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
             let __prev_0 = self.field_0;
             let __prev_1 = self.field_1;
             self.field_0 = false;
@@ -284,7 +284,7 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
-        fn __pui_action_12(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+        fn __pui_action_14(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
             let __prev_1 = self.field_1;
             let __prev_4 = self.field_4;
             self.field_1 = false;
@@ -297,7 +297,7 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
-        fn __pui_fn_18(arg_0: bool, arg_1: bool) -> String {
+        fn __pui_fn_20(arg_0: bool, arg_1: bool) -> String {
             if arg_1 {
                 return String::from("pressed");
             }
@@ -315,7 +315,7 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_18(self.field_0, self.field_1));
+            let text_1 = Str::from(Self::__pui_fn_20(self.field_0, self.field_1));
             let mut node = g::div()
                 .id(("Pressable", cx.entity_id()))
                 .role(g::Role::Button);
@@ -331,7 +331,7 @@ mod __pui_generated {
                     view,
                     cx,
                     move |__pui_v, __pui_c| {
-                        __pui_v.__pui_submit(PressableCommand::Action12, __pui_c)
+                        __pui_v.__pui_submit(PressableCommand::Action14, __pui_c)
                     },
                     |_, _| {},
                 );
@@ -343,7 +343,7 @@ mod __pui_generated {
                         view,
                         cx,
                         move |__pui_v, __pui_c| {
-                            __pui_v.__pui_submit(PressableCommand::Action8, __pui_c)
+                            __pui_v.__pui_submit(PressableCommand::Action10, __pui_c)
                         },
                         |_, _| {},
                     );
@@ -354,7 +354,7 @@ mod __pui_generated {
                     view,
                     cx,
                     move |__pui_v, __pui_c| {
-                        __pui_v.__pui_submit(PressableCommand::Action10, __pui_c)
+                        __pui_v.__pui_submit(PressableCommand::Action12, __pui_c)
                     },
                     |_, _| {},
                 );
@@ -366,7 +366,7 @@ mod __pui_generated {
                         view,
                         cx,
                         move |__pui_v, __pui_c| {
-                            __pui_v.__pui_submit(PressableCommand::Action9, __pui_c)
+                            __pui_v.__pui_submit(PressableCommand::Action11, __pui_c)
                         },
                         |_, _| {},
                     );
@@ -384,7 +384,7 @@ mod __pui_generated {
                                     view,
                                     cx,
                                     move |__pui_v, __pui_c| {
-                                        __pui_v.__pui_submit(PressableCommand::Action5, __pui_c)
+                                        __pui_v.__pui_submit(PressableCommand::Action7, __pui_c)
                                     },
                                     |_, _| {},
                                 );
@@ -394,7 +394,7 @@ mod __pui_generated {
                                     view,
                                     cx,
                                     move |__pui_v, __pui_c| {
-                                        __pui_v.__pui_submit(PressableCommand::Action6, __pui_c)
+                                        __pui_v.__pui_submit(PressableCommand::Action8, __pui_c)
                                     },
                                     |_, _| {},
                                 );
@@ -403,7 +403,7 @@ mod __pui_generated {
                                     view,
                                     cx,
                                     move |__pui_v, __pui_c| {
-                                        __pui_v.__pui_submit(PressableCommand::Action7, __pui_c)
+                                        __pui_v.__pui_submit(PressableCommand::Action9, __pui_c)
                                     },
                                     |_, _| {},
                                 );
@@ -418,7 +418,7 @@ mod __pui_generated {
                             view,
                             cx,
                             move |__pui_v, __pui_c| {
-                                __pui_v.__pui_submit(PressableCommand::Action11, __pui_c)
+                                __pui_v.__pui_submit(PressableCommand::Action13, __pui_c)
                             },
                             |_, _| {},
                         );

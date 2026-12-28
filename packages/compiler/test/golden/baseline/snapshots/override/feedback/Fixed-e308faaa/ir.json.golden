@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
     "start": 1292,
-    "end": 1562
+    "end": 1648
   },
   "props": [
     {
@@ -391,6 +391,19 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "materialized"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+      "start": 1312,
+      "end": 1394
+    }
+  },
   "view": {
     "kind": "svg",
     "tag": "svg",
@@ -479,8 +492,8 @@
         "tag": "g",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 1857,
-          "end": 1884
+          "start": 1943,
+          "end": 1970
         },
         "attributes": [],
         "children": [

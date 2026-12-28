@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readEnum, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type ReactNode, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface FeedbackProps {
@@ -23,11 +24,14 @@ export interface DynamicProps {
     readonly className?: string;
 }
 export interface OnlyContentProps {
+    readonly className?: string;
     readonly children?: ReactNode;
 }
 function Feedback(props: FeedbackProps) {
     return createElement("div", {
-        className: props.className
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
     }, createElement(Wrapper, { key: "w" }), createElement(Fixed, { key: "f" }), createElement(Dynamic, { key: "d" }), createElement(OnlyContent, { key: "c" }));
 }
 export { Feedback };
@@ -58,7 +62,9 @@ const Wrapper = forwardRef<WrapperHandle, WrapperProps>((props_2, ref) => {
     return useRetainedHandle($owner_2, ref, () => $handle.current ??= Object.freeze({
         toggle: toggle
     }), [$owner_2], createElement("section", {
-        className: [active ? "active" : "", props_2.className].filter(Boolean).join(" ")
+        className: [active ? "active" : "", props_2.className].filter(Boolean).join(" "),
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
     }, label, createElement("div", null, props_2.children), "after"));
 });
 export { Wrapper };
@@ -67,7 +73,11 @@ function Fixed(props_3: FixedProps) {
     const strokeWidth = Object.hasOwn(props_3, "strokeWidth") ? readNumber(props_3.strokeWidth, "Fixed.strokeWidth") : 2;
     const stroke = Object.hasOwn(props_3, "stroke") ? readText(props_3.stroke, "Fixed.stroke") : "currentColor";
     const fill = Object.hasOwn(props_3, "fill") ? readText(props_3.fill, "Fixed.fill") : "none";
-    return createElement("svg", {
+    return createElement("div", {
+        className: props_3.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("svg", {
         viewBox: "0 0 24 24",
         width: size,
         height: size,
@@ -75,16 +85,19 @@ function Fixed(props_3: FixedProps) {
         stroke: stroke,
         fill: fill,
         strokeLinecap: "round",
-        strokeLinejoin: "round",
-        className: props_3.className
+        strokeLinejoin: "round"
     }, createElement("path", {
         d: "M1 2L9 10"
-    }));
+    })));
 }
 export { Fixed };
 function Dynamic(props_4: DynamicProps) {
     const name = Object.hasOwn(props_4, "name") ? readEnum(props_4.name, ["curve", "ring"], "Dynamic.name") : "curve";
-    return createElement("svg", {
+    return createElement("div", {
+        className: props_4.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("svg", {
         viewBox: "0 0 24 24",
         width: 18,
         height: 18,
@@ -92,8 +105,7 @@ function Dynamic(props_4: DynamicProps) {
         stroke: "black",
         fill: "none",
         strokeLinecap: "round",
-        strokeLinejoin: "round",
-        className: props_4.className
+        strokeLinejoin: "round"
     }, ...((geometry: string) => {
         switch (geometry) {
             case "curve": return [createElement("path", {
@@ -110,10 +122,14 @@ function Dynamic(props_4: DynamicProps) {
                 }))];
             default: return [];
         }
-    })(name));
+    })(name)));
 }
 export { Dynamic };
 function OnlyContent(props_5: OnlyContentProps) {
-    return props_5.children;
+    return createElement("div", {
+        className: props_5.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, props_5.children);
 }
 export { OnlyContent };

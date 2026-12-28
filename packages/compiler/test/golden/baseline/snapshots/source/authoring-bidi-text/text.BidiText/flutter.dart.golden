@@ -12,7 +12,10 @@ class BidiTextState extends State<BidiText> {
 
   @override
   Widget build(BuildContext context) {
-    return Text('a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c');
+    return SizedBox(
+      key: ValueKey('BidiText-root'),
+      child: Text('a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c'),
+    );
   }
 }
 

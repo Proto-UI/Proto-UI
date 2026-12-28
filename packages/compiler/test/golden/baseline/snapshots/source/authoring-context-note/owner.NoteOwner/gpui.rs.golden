@@ -442,8 +442,8 @@ mod __pui_generated {
                     key: "ctxk:0",
                     file:
                         "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-                    start: 311,
-                    end: 336,
+                    start: 635,
+                    end: 660,
                 });
             }
             Ok(Self::__pui_mount(props, scope, app))
@@ -501,8 +501,8 @@ mod __pui_generated {
                     key: "ctxk:0",
                     file:
                         "packages/compiler/test/fixtures/authoring-context-note/owner.proto.ts.txt",
-                    start: 311,
-                    end: 336,
+                    start: 635,
+                    end: 660,
                 });
             }
             if !self.retired {

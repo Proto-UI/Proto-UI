@@ -82,7 +82,10 @@ class PanelState extends State<Panel> {
             _syncFocus();
             _activate();
           },
-          child: const SizedBox.shrink(),
+          child: SizedBox(
+            key: ValueKey('Panel-root'),
+            child: const SizedBox.shrink(),
+          ),
         ),
       ),
     );

@@ -1,4 +1,5 @@
 import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readNumber } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 const LEVELId = Symbol();
@@ -10,8 +11,10 @@ export interface ReaderProps {
 function Reader(props: ReaderProps) {
     const context_level = useRequiredContext(LEVEL, "Reader.level");
     const context_levelValue = useContextSnapshot(context_level);
-    return createElement("span", {
-        className: props.className
-    }, context_levelValue === 1 ? "one" : "many");
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, ...context_levelValue === 1 ? ["one"] : ["many"]);
 }
 export { Reader };

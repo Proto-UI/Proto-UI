@@ -2,22 +2,25 @@
 
 Byte-level baselines for what the compiler generates, so that "the tests are green" also proves the generated artifacts did not move. Generated names are order-dependent (`internType` appends `data:N`, `NameAllocator` appends `_2`/`_3`), so a refactor that only reorders work silently renames output; these baselines make that a test failure.
 
-For every program in `manifest.mjs` the baseline holds two things:
+For every program in `manifest.mjs` (currently 4,283) the baseline holds:
 
-1. `ir.json.golden` — the ComponentIR the producer yields for the program;
-2. one file for each required target and the experimental Flutter probe — `react.tsx.golden`, `vue3.ts.golden`, `vue2.ts.golden`, `web-components.ts.golden`, `gpui.rs.golden`, `flutter.dart.golden` — the code the emitter generates for that IR.
+1. a full-manifest **hash gate** — one compact SHA-256 digest per program over its `ir.json.golden` plus every target outcome (native code, declared rejections and warnings), stored in `baseline/hash-gate.golden`;
+2. for the **scoped full-text corpus** only, byte-exact text snapshots — `ir.json.golden` plus one file per required target and the experimental Flutter probe (`react.tsx.golden`, `vue3.ts.golden`, `vue2.ts.golden`, `web-components.ts.golden`, `gpui.rs.golden`, `flutter.dart.golden`).
+
+Every program is always rendered; the hash gate covers all 4,283 of them byte-for-byte, while the committed text snapshots are a deliberate, reviewable subset that fits the strict storage budgets. See "Scoped full-text corpus".
 
 The emitters are pure string generators, so no Flutter or cargo toolchain is needed. A target that legitimately refuses a produced component (a `ComponentIRDiagnostic`) is recorded as `<target>.rejected.json.golden` instead of being skipped; any other emitter error fails the test. A recorded program that no longer produces ComponentIR fails capture and comparison. Producer failure cannot replace the program's six target snapshots. Each program's logical file set is checked exactly, so old target code cannot coexist silently with a new rejection.
 
 ## Commands
 
 ```sh
-# default: compare, print a readable diff per changed file, exit 1 on change
+# default: check the full-manifest hash gate AND the scoped snapshots, exit 1 on change
 node packages/compiler/test/golden/capture.mjs
 node --test packages/compiler/test/golden-snapshot.node-test.mjs
 node --test packages/compiler/test/golden-storage.node-test.mjs
 
-# after an intended change: rewrite the baselines
+# after an intended, reviewed change: rewrite the hash gate and the scoped snapshots
+# (renders every one of the 4,283 programs; allow it time)
 node packages/compiler/test/golden/capture.mjs --update
 
 # read the baselines as plain text
@@ -36,15 +39,31 @@ node packages/compiler/test/golden/capture.mjs --export /tmp/golden-text
 
 Not covered: programs whose `produceComponentIR` call returns `unavailable` (negative tests) and IR literals a test builds inline and hands straight to an emitter without going through the producer.
 
+Every program — scoped or not — is rendered and hash-gated, so any byte change in any program's IR or target outcome is detected. Only the scoped corpus has committed full text.
+
+## Scoped full-text corpus
+
+The full inventory (4,283 programs, 30,176 logical files) would need about 367 MB stored / 38 MB canonical, far over the strict 16 MiB / 2 MiB budgets. Only a deliberate representative corpus therefore keeps committed full text; every program remains render-covered by the hash gate.
+
+Selection rule:
+
+1. Every program a test reads directly through a golden lookup stays: the six `SELECTED_SNAPSHOTS` in `independent-golden-semantics`, `source/examples/controlled-toggle.ControlledToggle` (read by `common-authoring`), and the authored `source/examples/...` fixtures consumed by the native and admission suites.
+2. The original pre-migration baseline's 343 program IDs (all preserved by the manifest repair) are the representative set; they fit both budgets together with the hash gate, so the whole set is retained rather than shrunk.
+3. The remaining `override/...` and `virtual/...` entries span the target rejection/warning matrix and cross-target/feature coverage (producer fail-closed, provenance, setup-run, source-cli lexical captures, native controls, differential emits, and the React/Web orthogonal corpus).
+
+The list lives in `scope.mjs` as `SCOPED_IDS`, an explicit generated-and-committed allow-list, never an accidental capture-time filter. A program outside the list is still rendered and hash-gated; it simply has no committed full text.
+
 ## Storage
 
 The default layout is one plain UTF-8 text file per logical baseline under `baseline/snapshots/`, named exactly by its logical file name. `baseline/snapshots.index.json` lists those names in sorted order. The files are the sole authority for snapshot bytes. A content change affects only that snapshot in Git. Adding or removing a logical name also changes the index.
+
+Beside the snapshots, `baseline/hash-gate.golden` commits the full-manifest hash gate. It is written atomically by the same directory swap that installs the scoped snapshots, so the gate and the text corpus can never drift apart. The gate's bytes count against both `MAX_BASELINE_BYTES` and `MAX_BASELINE_STORAGE_BYTES`, exactly like the text snapshots.
 
 `readBaseline` loads the index into the same logical file map used by comparison and per-file diffs. It requires the stored files to be exactly the indexed set (no missing, unlisted or duplicate paths) and decodes every file as strict canonical UTF-8 before accepting it. Entries must have unique relative POSIX names. Empty path segments, dot segments, backslashes, drive separators and control characters are rejected, and an index entry may not escape the snapshot directory. Every logical file has a program directory and a `.golden` suffix.
 
 Every recorded baseline is UTF-8 text, so the layout stores no binary snapshot. The writer rejects ill-formed Unicode.
 
-The legacy single `snapshots.archive.golden` (a v1 envelope carrying a raw-deflated JSON array of `[name, text]` pairs) and directories of individual plain or v1-encoded files remain readable. The layouts cannot be mixed. `--update` writes the complete next layout beside the current one, checks both budgets before installation, then swaps the directories and removes stale files from the previous one. An interrupted swap restores the previous layout on the next read if the destination is absent. With both trees present, reads use the installed layout and writes stop until the `.golden-swap` directory is reconciled. An unrelated `.backup` sibling is never used. `--plain` and `--export` preserve the flat individual-file workflow. A shared compiler change can therefore rewrite many per-entry files, which keeps review possible while the diff remains large. `baselineBytes` measures actual stored files, `canonicalBytes` measures the same payload re-encoded as the legacy archive, and `capture.mjs` enforces both the `MAX_BASELINE_BYTES` budget of 2 MiB on canonical content and the `MAX_BASELINE_STORAGE_BYTES` budget of 16 MiB on the committed tree. `verify-archive.mjs` checks the committed layout and can compare it against a legacy archive. These checks protect storage and byte reproducibility. They do not establish that the generated output is semantically correct, so snapshot changes still require an independent semantic review:
+The legacy single `snapshots.archive.golden` (a v1 envelope carrying a raw-deflated JSON array of `[name, text]` pairs) and directories of individual plain or v1-encoded files remain readable. The layouts cannot be mixed. `--update` writes the complete next layout beside the current one, checks both budgets before installation, then swaps the directories and removes stale files from the previous one. An interrupted swap restores the previous layout on the next read if the destination is absent. With both trees present, reads use the installed layout and writes stop until the `.golden-swap` directory is reconciled. An unrelated `.backup` sibling is never used. `--plain` and `--export` preserve the flat individual-file workflow. A shared compiler change can therefore rewrite many per-entry files, which keeps review possible while the diff remains large. `baselineBytes` measures actual stored files (including the hash gate), `canonicalBytes` measures the same payload re-encoded as the legacy archive (also including the hash gate), and `capture.mjs` enforces both the `MAX_BASELINE_BYTES` budget of 2 MiB on canonical content and the `MAX_BASELINE_STORAGE_BYTES` budget of 16 MiB on the committed tree. `verify-archive.mjs` checks the committed layout and can compare it against a legacy archive. These checks protect storage and byte reproducibility. They do not establish that the generated output is semantically correct, so snapshot changes still require an independent semantic review:
 
 ```sh
 node packages/compiler/test/golden/verify-archive.mjs

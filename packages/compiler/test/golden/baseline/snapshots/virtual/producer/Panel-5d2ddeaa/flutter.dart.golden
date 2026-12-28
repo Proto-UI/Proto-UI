@@ -28,11 +28,11 @@ class PanelState extends State<Panel> {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _press,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _press,
+      child: SizedBox(
+        key: ValueKey('Panel-root'),
         child: TokenStyle(tokens: const <String>['go'], child: Text(_shown)),
       ),
     );

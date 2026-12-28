@@ -1,4 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
 function matches(): boolean {
@@ -33,12 +34,14 @@ const CaseLabel = defineComponent({
                 return matches();
             }
         });
-        return () => h("span", {
+        return () => h("div", {
             style: readCallback(_props.styleProjection, "CaseLabel.styleProjection")?.(Object.freeze({
                 value: "\u00E9i\u0307\uFB01\uFF41",
                 matches: matches()
-            }))
-        }, ["\u00E9i\u0307\uFB01\uFF41"]);
+            })),
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h("span", null, ["\u00E9i\u0307\uFB01\uFF41"])]);
     }
 });
 export { CaseLabel };

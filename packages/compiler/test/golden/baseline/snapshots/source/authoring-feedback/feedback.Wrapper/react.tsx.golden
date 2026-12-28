@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type ReactNode, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface WrapperProps {
@@ -35,7 +36,9 @@ const Wrapper = forwardRef<WrapperHandle, WrapperProps>((props, ref) => {
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         toggle: toggle
     }), [$owner], createElement("section", {
-        className: [active ? "active" : "", props.className].filter(Boolean).join(" ")
+        className: [active ? "active" : "", props.className].filter(Boolean).join(" "),
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
     }, label, createElement("div", null, props.children), "after"));
 });
 export { Wrapper };

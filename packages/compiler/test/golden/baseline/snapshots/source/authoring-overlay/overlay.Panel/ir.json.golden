@@ -4,8 +4,8 @@
   "name": "Panel",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-    "start": 1090,
-    "end": 2517
+    "start": 1504,
+    "end": 3160
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-        "start": 1236,
-        "end": 1280
+        "start": 1920,
+        "end": 1964
       },
       "default": {
         "kind": "text",
@@ -28,8 +28,8 @@
       "type": "number",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-        "start": 1288,
-        "end": 1326
+        "start": 1972,
+        "end": 2010
       },
       "default": {
         "kind": "number",
@@ -41,13 +41,13 @@
     {
       "key": "ctxk:0",
       "binding": {
-        "id": "ctx_open:1",
+        "id": "ctx_open:3",
         "name": "open",
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 1166,
-          "end": 1191
+          "start": 1850,
+          "end": 1875
         }
       }
     }
@@ -56,23 +56,51 @@
   "fields": [],
   "signals": [
     {
-      "id": "ev_positioned:13",
+      "id": "ev_positioned:15",
       "name": "positioned",
       "type": "data:2",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-        "start": 2007,
-        "end": 2053
+        "start": 2691,
+        "end": 2737
       }
     }
   ],
   "capabilities": [
     {
+      "kind": "style-rule",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+        "start": 1781,
+        "end": 1831
+      },
+      "inputs": [
+        {
+          "name": "when",
+          "fn": "rule_when:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+            "start": 1790,
+            "end": 1830
+          }
+        },
+        {
+          "name": "style",
+          "fn": "rule_style:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+            "start": 1817,
+            "end": 1828
+          }
+        }
+      ]
+    },
+    {
       "kind": "anatomy",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-        "start": 1340,
-        "end": 1386
+        "start": 2024,
+        "end": 2070
       },
       "inputs": [],
       "meta": {
@@ -84,35 +112,35 @@
       "kind": "overlay",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-        "start": 1392,
-        "end": 1524
+        "start": 2076,
+        "end": 2208
       },
       "inputs": [
         {
           "name": "open",
-          "fn": "overlay_open:2",
+          "fn": "overlay_open:4",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1417,
-            "end": 1421
+            "start": 2101,
+            "end": 2105
           }
         },
         {
           "name": "portal",
-          "fn": "overlay_portal:3",
+          "fn": "overlay_portal:5",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1429,
-            "end": 1441
+            "start": 2113,
+            "end": 2125
           }
         },
         {
           "name": "container",
-          "fn": "overlay_container:4",
+          "fn": "overlay_container:6",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1449,
-            "end": 1477
+            "start": 2133,
+            "end": 2161
           }
         }
       ],
@@ -127,26 +155,26 @@
       "kind": "presence",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-        "start": 1530,
-        "end": 1610
+        "start": 2214,
+        "end": 2294
       },
       "inputs": [
         {
           "name": "present",
-          "fn": "presence_present:5",
+          "fn": "presence_present:7",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1550,
-            "end": 1563
+            "start": 2234,
+            "end": 2247
           }
         },
         {
           "name": "duration",
-          "fn": "presence_duration:6",
+          "fn": "presence_duration:8",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1585,
-            "end": 1607
+            "start": 2269,
+            "end": 2291
           }
         }
       ],
@@ -156,64 +184,64 @@
       "kind": "boundary",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-        "start": 1616,
-        "end": 1901
+        "start": 2300,
+        "end": 2585
       },
       "inputs": [
         {
           "name": "closeOnEscape",
-          "fn": "boundary_closeOnEscape:8",
+          "fn": "boundary_closeOnEscape:10",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1642,
-            "end": 1661
+            "start": 2326,
+            "end": 2345
           }
         },
         {
           "name": "closeOnOutsidePress",
-          "fn": "boundary_closeOnOutsidePress:9",
+          "fn": "boundary_closeOnOutsidePress:11",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1669,
-            "end": 1694
+            "start": 2353,
+            "end": 2378
           }
         },
         {
           "name": "closeOnFocusOutside",
-          "fn": "boundary_closeOnFocusOutside:10",
+          "fn": "boundary_closeOnFocusOutside:12",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1702,
-            "end": 1727
+            "start": 2386,
+            "end": 2411
           }
         }
       ],
-      "callback": "act_dismiss:7"
+      "callback": "act_dismiss:9"
     },
     {
       "kind": "focusScope",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-        "start": 1907,
-        "end": 1984
+        "start": 2591,
+        "end": 2668
       },
       "inputs": [
         {
           "name": "trap",
-          "fn": "focusScope_trap:11",
+          "fn": "focusScope_trap:13",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1958,
-            "end": 1969
+            "start": 2642,
+            "end": 2653
           }
         },
         {
           "name": "loop",
-          "fn": "focusScope_loop:12",
+          "fn": "focusScope_loop:14",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1971,
-            "end": 1981
+            "start": 2655,
+            "end": 2665
           }
         }
       ],
@@ -226,48 +254,48 @@
       "kind": "positioning",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-        "start": 2059,
-        "end": 2359
+        "start": 2743,
+        "end": 3043
       },
       "inputs": [
         {
           "name": "sideOffset",
-          "fn": "positioning_sideOffset:15",
+          "fn": "positioning_sideOffset:17",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2137,
-            "end": 2150
+            "start": 2821,
+            "end": 2834
           }
         },
         {
           "name": "alignOffset",
-          "fn": "positioning_alignOffset:16",
+          "fn": "positioning_alignOffset:18",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2158,
-            "end": 2172
+            "start": 2842,
+            "end": 2856
           }
         },
         {
           "name": "collisionPadding",
-          "fn": "positioning_collisionPadding:17",
+          "fn": "positioning_collisionPadding:19",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2180,
-            "end": 2199
+            "start": 2864,
+            "end": 2883
           }
         },
         {
           "name": "avoidCollisions",
-          "fn": "positioning_avoidCollisions:18",
+          "fn": "positioning_avoidCollisions:20",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2207,
-            "end": 2228
+            "start": 2891,
+            "end": 2912
           }
         }
       ],
-      "callback": "act_measure:14",
+      "callback": "act_measure:16",
       "policies": {
         "placement": "bottom",
         "align": "start",
@@ -278,44 +306,13 @@
   "behaviors": [
     {
       "binding": {
-        "id": "overlay_open:2",
-        "name": "overlay_open",
+        "id": "rule_when:1",
+        "name": "when",
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 1417,
-          "end": 1421
-        }
-      },
-      "phase": "pure",
-      "params": [],
-      "dependencies": [
-        "ctx_open:1"
-      ],
-      "body": [
-        {
-          "kind": "return",
-          "value": {
-            "kind": "context",
-            "id": "ctx_open:1"
-          },
-          "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1417,
-            "end": 1421
-          }
-        }
-      ]
-    },
-    {
-      "binding": {
-        "id": "overlay_portal:3",
-        "name": "overlay_portal",
-        "type": "bool",
-        "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 1437,
-          "end": 1441
+          "start": 1798,
+          "end": 1808
         }
       },
       "phase": "pure",
@@ -332,8 +329,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1437,
-            "end": 1441
+            "start": 1804,
+            "end": 1808
           }
         }
       ],
@@ -341,13 +338,110 @@
     },
     {
       "binding": {
-        "id": "overlay_container:4",
+        "id": "rule_style:2",
+        "name": "rule_style",
+        "type": "tokens",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+          "start": 1817,
+          "end": 1828
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "layer"
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+            "start": 1817,
+            "end": 1828
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "overlay_open:4",
+        "name": "overlay_open",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+          "start": 2101,
+          "end": 2105
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "ctx_open:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "context",
+            "id": "ctx_open:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+            "start": 2101,
+            "end": 2105
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "overlay_portal:5",
+        "name": "overlay_portal",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+          "start": 2121,
+          "end": 2125
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+            "start": 2121,
+            "end": 2125
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "overlay_container:6",
         "name": "overlay_container",
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 1460,
-          "end": 1477
+          "start": 2144,
+          "end": 2161
         }
       },
       "phase": "pure",
@@ -364,52 +458,52 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1460,
-            "end": 1477
+            "start": 2144,
+            "end": 2161
           }
         }
       ]
     },
     {
       "binding": {
-        "id": "presence_present:5",
+        "id": "presence_present:7",
         "name": "presence_present",
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 1559,
-          "end": 1563
+          "start": 2243,
+          "end": 2247
         }
       },
       "phase": "pure",
       "params": [],
       "dependencies": [
-        "ctx_open:1"
+        "ctx_open:3"
       ],
       "body": [
         {
           "kind": "return",
           "value": {
             "kind": "context",
-            "id": "ctx_open:1"
+            "id": "ctx_open:3"
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1559,
-            "end": 1563
+            "start": 2243,
+            "end": 2247
           }
         }
       ]
     },
     {
       "binding": {
-        "id": "presence_duration:6",
+        "id": "presence_duration:8",
         "name": "presence_duration",
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 1595,
-          "end": 1607
+          "start": 2279,
+          "end": 2291
         }
       },
       "phase": "pure",
@@ -426,21 +520,21 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1595,
-            "end": 1607
+            "start": 2279,
+            "end": 2291
           }
         }
       ]
     },
     {
       "binding": {
-        "id": "act_dismiss:7",
+        "id": "act_dismiss:9",
         "name": "dismiss",
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 1791,
-          "end": 1885
+          "start": 2475,
+          "end": 2569
         }
       },
       "phase": "action",
@@ -451,8 +545,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1797,
-            "end": 1803
+            "start": 2481,
+            "end": 2487
           }
         }
       ],
@@ -491,8 +585,8 @@
                   ],
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-                    "start": 1816,
-                    "end": 1857
+                    "start": 2500,
+                    "end": 2541
                   }
                 },
                 {
@@ -505,8 +599,8 @@
               ],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-                "start": 1816,
-                "end": 1863
+                "start": 2500,
+                "end": 2547
               }
             },
             {
@@ -523,8 +617,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1816,
-            "end": 1885
+            "start": 2500,
+            "end": 2569
           }
         }
       ],
@@ -532,13 +626,13 @@
     },
     {
       "binding": {
-        "id": "boundary_closeOnEscape:8",
+        "id": "boundary_closeOnEscape:10",
         "name": "boundary_closeOnEscape",
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 1657,
-          "end": 1661
+          "start": 2341,
+          "end": 2345
         }
       },
       "phase": "pure",
@@ -555,8 +649,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1657,
-            "end": 1661
+            "start": 2341,
+            "end": 2345
           }
         }
       ],
@@ -564,13 +658,13 @@
     },
     {
       "binding": {
-        "id": "boundary_closeOnOutsidePress:9",
+        "id": "boundary_closeOnOutsidePress:11",
         "name": "boundary_closeOnOutsidePress",
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 1690,
-          "end": 1694
+          "start": 2374,
+          "end": 2378
         }
       },
       "phase": "pure",
@@ -587,8 +681,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1690,
-            "end": 1694
+            "start": 2374,
+            "end": 2378
           }
         }
       ],
@@ -596,13 +690,13 @@
     },
     {
       "binding": {
-        "id": "boundary_closeOnFocusOutside:10",
+        "id": "boundary_closeOnFocusOutside:12",
         "name": "boundary_closeOnFocusOutside",
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 1723,
-          "end": 1727
+          "start": 2407,
+          "end": 2411
         }
       },
       "phase": "pure",
@@ -619,8 +713,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1723,
-            "end": 1727
+            "start": 2407,
+            "end": 2411
           }
         }
       ],
@@ -628,13 +722,13 @@
     },
     {
       "binding": {
-        "id": "focusScope_trap:11",
+        "id": "focusScope_trap:13",
         "name": "focusScope_trap",
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 1964,
-          "end": 1969
+          "start": 2648,
+          "end": 2653
         }
       },
       "phase": "pure",
@@ -651,8 +745,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1964,
-            "end": 1969
+            "start": 2648,
+            "end": 2653
           }
         }
       ],
@@ -660,13 +754,13 @@
     },
     {
       "binding": {
-        "id": "focusScope_loop:12",
+        "id": "focusScope_loop:14",
         "name": "focusScope_loop",
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 1977,
-          "end": 1981
+          "start": 2661,
+          "end": 2665
         }
       },
       "phase": "pure",
@@ -683,8 +777,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 1977,
-            "end": 1981
+            "start": 2661,
+            "end": 2665
           }
         }
       ],
@@ -692,13 +786,13 @@
     },
     {
       "binding": {
-        "id": "act_measure:14",
+        "id": "act_measure:16",
         "name": "measure",
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 2317,
-          "end": 2350
+          "start": 3001,
+          "end": 3034
         }
       },
       "phase": "action",
@@ -709,23 +803,23 @@
           "type": "data:2",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2323,
-            "end": 2324
+            "start": 3007,
+            "end": 3008
           }
         }
       ],
       "body": [
         {
           "kind": "emit",
-          "target": "ev_positioned:13",
+          "target": "ev_positioned:15",
           "value": {
             "kind": "ref",
             "id": "p_0_s"
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2329,
-            "end": 2350
+            "start": 3013,
+            "end": 3034
           }
         }
       ],
@@ -733,13 +827,13 @@
     },
     {
       "binding": {
-        "id": "positioning_sideOffset:15",
+        "id": "positioning_sideOffset:17",
         "name": "positioning_sideOffset",
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 2149,
-          "end": 2150
+          "start": 2833,
+          "end": 2834
         }
       },
       "phase": "pure",
@@ -756,8 +850,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2149,
-            "end": 2150
+            "start": 2833,
+            "end": 2834
           }
         }
       ],
@@ -765,13 +859,13 @@
     },
     {
       "binding": {
-        "id": "positioning_alignOffset:16",
+        "id": "positioning_alignOffset:18",
         "name": "positioning_alignOffset",
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 2171,
-          "end": 2172
+          "start": 2855,
+          "end": 2856
         }
       },
       "phase": "pure",
@@ -788,8 +882,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2171,
-            "end": 2172
+            "start": 2855,
+            "end": 2856
           }
         }
       ],
@@ -797,13 +891,13 @@
     },
     {
       "binding": {
-        "id": "positioning_collisionPadding:17",
+        "id": "positioning_collisionPadding:19",
         "name": "positioning_collisionPadding",
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 2198,
-          "end": 2199
+          "start": 2882,
+          "end": 2883
         }
       },
       "phase": "pure",
@@ -820,8 +914,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2198,
-            "end": 2199
+            "start": 2882,
+            "end": 2883
           }
         }
       ],
@@ -829,13 +923,13 @@
     },
     {
       "binding": {
-        "id": "positioning_avoidCollisions:18",
+        "id": "positioning_avoidCollisions:20",
         "name": "positioning_avoidCollisions",
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 2224,
-          "end": 2228
+          "start": 2908,
+          "end": 2912
         }
       },
       "phase": "pure",
@@ -852,8 +946,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2224,
-            "end": 2228
+            "start": 2908,
+            "end": 2912
           }
         }
       ],
@@ -861,13 +955,13 @@
     },
     {
       "binding": {
-        "id": "child_key:19",
+        "id": "child_key:21",
         "name": "child_key",
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 2457,
-          "end": 2466
+          "start": 3101,
+          "end": 3110
         }
       },
       "phase": "pure",
@@ -884,42 +978,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2457,
-            "end": 2466
-          }
-        }
-      ],
-      "dependencies": []
-    },
-    {
-      "binding": {
-        "id": "style:20",
-        "name": "style",
-        "type": "tokens",
-        "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 2410,
-          "end": 2421
-        }
-      },
-      "phase": "pure",
-      "params": [],
-      "body": [
-        {
-          "kind": "return",
-          "value": {
-            "kind": "lit",
-            "value": {
-              "kind": "tokens",
-              "values": [
-                "layer"
-              ]
-            }
-          },
-          "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2410,
-            "end": 2421
+            "start": 3101,
+            "end": 3110
           }
         }
       ],
@@ -930,36 +990,56 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "section"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+      "start": 1524,
+      "end": 1734
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "section",
+    "kind": "fragment",
     "children": [
       {
         "kind": "child",
         "component": "Label",
-        "key": "child_key:19",
+        "key": "child_key:21",
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 2435,
-          "end": 2480
+          "start": 3079,
+          "end": 3124
         }
       },
       {
         "kind": "slot",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 2490,
-          "end": 2498
+          "start": 3134,
+          "end": 3142
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-      "start": 2385,
-      "end": 2508
-    },
-    "style": "style:20"
+      "start": 3069,
+      "end": 3151
+    }
   },
   "families": [
     {
@@ -1035,8 +1115,8 @@
       "role": "root",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-        "start": 1816,
-        "end": 1857
+        "start": 2500,
+        "end": 2541
       }
     },
     {
@@ -1045,8 +1125,8 @@
       "role": "root",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-        "start": 1816,
-        "end": 1863
+        "start": 2500,
+        "end": 2547
       }
     },
     {
@@ -1057,8 +1137,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2007,
-            "end": 2053
+            "start": 2691,
+            "end": 2737
           }
         },
         {
@@ -1066,8 +1146,8 @@
           "type": "bool",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2007,
-            "end": 2053
+            "start": 2691,
+            "end": 2737
           }
         },
         {
@@ -1075,8 +1155,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2007,
-            "end": 2053
+            "start": 2691,
+            "end": 2737
           }
         },
         {
@@ -1084,8 +1164,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2007,
-            "end": 2053
+            "start": 2691,
+            "end": 2737
           }
         },
         {
@@ -1093,8 +1173,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2007,
-            "end": 2053
+            "start": 2691,
+            "end": 2737
           }
         },
         {
@@ -1102,8 +1182,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2007,
-            "end": 2053
+            "start": 2691,
+            "end": 2737
           }
         },
         {
@@ -1111,8 +1191,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2007,
-            "end": 2053
+            "start": 2691,
+            "end": 2737
           }
         },
         {
@@ -1120,8 +1200,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2007,
-            "end": 2053
+            "start": 2691,
+            "end": 2737
           }
         },
         {
@@ -1129,15 +1209,15 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-            "start": 2007,
-            "end": 2053
+            "start": 2691,
+            "end": 2737
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-        "start": 2007,
-        "end": 2053
+        "start": 2691,
+        "end": 2737
       }
     }
   ],
@@ -1177,8 +1257,8 @@
       "name": "Label",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-        "start": 907,
-        "end": 1067
+        "start": 1126,
+        "end": 1481
       },
       "props": [],
       "consumes": [
@@ -1190,8 +1270,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-              "start": 979,
-              "end": 1007
+              "start": 1410,
+              "end": 1438
             }
           }
         }
@@ -1208,8 +1288,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-              "start": 1042,
-              "end": 1056
+              "start": 1458,
+              "end": 1472
             }
           },
           "phase": "pure",
@@ -1223,8 +1303,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-                "start": 1042,
-                "end": 1056
+                "start": 1458,
+                "end": 1472
               }
             }
           ],
@@ -1237,24 +1317,45 @@
       "created": [],
       "projections": [],
       "actions": [],
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "i"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline",
+            "vue3": "inline",
+            "vue2": "inline",
+            "web-components": "inline",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        },
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+          "start": 1146,
+          "end": 1354
+        }
+      },
       "view": {
-        "kind": "element",
-        "tag": "i",
+        "kind": "fragment",
         "children": [
           {
             "kind": "text",
             "value": "text:2",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-              "start": 1042,
-              "end": 1056
+              "start": 1458,
+              "end": 1472
             }
           }
         ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
-          "start": 1027,
-          "end": 1058
+          "start": 1458,
+          "end": 1472
         }
       }
     }

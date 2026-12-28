@@ -603,8 +603,8 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                    start: 5366,
-                    end: 5400,
+                    start: 5894,
+                    end: 5928,
                 });
             }
             Ok(Self::__pui_mount(props, scope, app))
@@ -688,8 +688,8 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
-                    start: 5366,
-                    end: 5400,
+                    start: 5894,
+                    end: 5928,
                 });
             }
             if !self.retired {
@@ -1423,9 +1423,7 @@ mod __pui_generated {
                 &self.field_1,
                 &self.field_5,
             ));
-            let mut node = g::div()
-                .id(("RecordEditor", cx.entity_id()))
-                .role(g::Role::Section);
+            let mut node = g::div();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }

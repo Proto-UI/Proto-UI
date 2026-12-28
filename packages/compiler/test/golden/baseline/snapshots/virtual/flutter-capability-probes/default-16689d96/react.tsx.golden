@@ -1,6 +1,7 @@
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { createContext, createElement, useInsertionEffect, useState } from "react";
 interface Wave9_probe_familyParts {
     readonly root: {};
@@ -19,8 +20,9 @@ function Sample(props: SampleProps) {
     return createElement(Wave9_probe_familyDomain.Provider, {
         value: $part_fam_0.domain
     }, createElement("div", {
-        ref: $bindView,
-        className: props.className
+        ref: rootSurfaceLayoutRef($bindView),
+        className: props.className,
+        "data-pui-root-layout": "block"
     }, "ok"));
 }
 export { Sample };

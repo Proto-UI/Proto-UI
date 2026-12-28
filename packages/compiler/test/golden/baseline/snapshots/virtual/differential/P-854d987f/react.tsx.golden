@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { createElement } from "react";
 export interface PProps {
     readonly className?: string;
@@ -6,14 +7,16 @@ function shout(s: string, times: number): string {
     return times > 1 ? s + "!" + s : s;
 }
 function P(props: PProps) {
-    return createElement("section", {
-        className: props.className
-    }, shout("ok", 2), createElement("svg", {
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("section", null, shout("ok", 2), createElement("svg", {
         viewBox: "0 0 4 4",
         width: 4
     }, createElement("path", {
         d: "M0 0h4",
         strokeWidth: 2
-    })));
+    }))));
 }
 export { P };

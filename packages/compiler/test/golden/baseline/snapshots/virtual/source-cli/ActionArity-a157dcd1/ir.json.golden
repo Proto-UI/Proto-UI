@@ -5,7 +5,7 @@
   "source": {
     "file": "arity.proto.ts",
     "start": 75,
-    "end": 1084
+    "end": 1149
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "text",
         "source": {
           "file": "arity.proto.ts",
-          "start": 143,
-          "end": 201
+          "start": 208,
+          "end": 266
         }
       },
       "init": "init_last:2"
@@ -36,8 +36,8 @@
         "type": "text",
         "source": {
           "file": "arity.proto.ts",
-          "start": 190,
-          "end": 198
+          "start": 255,
+          "end": 263
         }
       },
       "phase": "init",
@@ -54,8 +54,8 @@
           },
           "source": {
             "file": "arity.proto.ts",
-            "start": 196,
-            "end": 198
+            "start": 261,
+            "end": 263
           }
         }
       ],
@@ -68,8 +68,8 @@
         "type": "unit",
         "source": {
           "file": "arity.proto.ts",
-          "start": 249,
-          "end": 294
+          "start": 314,
+          "end": 359
         }
       },
       "phase": "action",
@@ -87,8 +87,8 @@
           },
           "source": {
             "file": "arity.proto.ts",
-            "start": 266,
-            "end": 288
+            "start": 331,
+            "end": 353
           }
         }
       ],
@@ -101,8 +101,8 @@
         "type": "unit",
         "source": {
           "file": "arity.proto.ts",
-          "start": 402,
-          "end": 468
+          "start": 467,
+          "end": 533
         }
       },
       "phase": "action",
@@ -113,8 +113,8 @@
           "type": "data:0",
           "source": {
             "file": "arity.proto.ts",
-            "start": 408,
-            "end": 414
+            "start": 473,
+            "end": 479
           }
         }
       ],
@@ -143,8 +143,8 @@
           },
           "source": {
             "file": "arity.proto.ts",
-            "start": 427,
-            "end": 462
+            "start": 492,
+            "end": 527
           }
         }
       ],
@@ -157,8 +157,8 @@
         "type": "unit",
         "source": {
           "file": "arity.proto.ts",
-          "start": 600,
-          "end": 692
+          "start": 665,
+          "end": 757
         }
       },
       "phase": "action",
@@ -169,8 +169,8 @@
           "type": "data:0",
           "source": {
             "file": "arity.proto.ts",
-            "start": 606,
-            "end": 612
+            "start": 671,
+            "end": 677
           }
         },
         {
@@ -179,8 +179,8 @@
           "type": "data:1",
           "source": {
             "file": "arity.proto.ts",
-            "start": 614,
-            "end": 620
+            "start": 679,
+            "end": 685
           }
         }
       ],
@@ -232,8 +232,8 @@
           },
           "source": {
             "file": "arity.proto.ts",
-            "start": 633,
-            "end": 686
+            "start": 698,
+            "end": 751
           }
         }
       ],
@@ -246,8 +246,8 @@
         "type": "unit",
         "source": {
           "file": "arity.proto.ts",
-          "start": 848,
-          "end": 966
+          "start": 913,
+          "end": 1031
         }
       },
       "phase": "action",
@@ -258,8 +258,8 @@
           "type": "data:0",
           "source": {
             "file": "arity.proto.ts",
-            "start": 854,
-            "end": 860
+            "start": 919,
+            "end": 925
           }
         },
         {
@@ -268,8 +268,8 @@
           "type": "data:1",
           "source": {
             "file": "arity.proto.ts",
-            "start": 862,
-            "end": 868
+            "start": 927,
+            "end": 933
           }
         },
         {
@@ -278,8 +278,8 @@
           "type": "data:2",
           "source": {
             "file": "arity.proto.ts",
-            "start": 870,
-            "end": 876
+            "start": 935,
+            "end": 941
           }
         }
       ],
@@ -354,8 +354,8 @@
           },
           "source": {
             "file": "arity.proto.ts",
-            "start": 889,
-            "end": 960
+            "start": 954,
+            "end": 1025
           }
         }
       ],
@@ -368,8 +368,8 @@
         "type": "text",
         "source": {
           "file": "arity.proto.ts",
-          "start": 1035,
-          "end": 1039
+          "start": 1100,
+          "end": 1104
         }
       },
       "phase": "pure",
@@ -386,8 +386,8 @@
           },
           "source": {
             "file": "arity.proto.ts",
-            "start": 1035,
-            "end": 1039
+            "start": 1100,
+            "end": 1104
           }
         }
       ]
@@ -419,14 +419,27 @@
       "fn": "act_act3:6"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "arity.proto.ts",
+      "start": 93,
+      "end": 156
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "div",
     "children": [],
     "source": {
       "file": "arity.proto.ts",
-      "start": 1061,
-      "end": 1075
+      "start": 1126,
+      "end": 1140
     }
   },
   "types": [
@@ -438,15 +451,15 @@
           "type": "text",
           "source": {
             "file": "arity.proto.ts",
-            "start": 363,
-            "end": 385
+            "start": 428,
+            "end": 450
           }
         }
       ],
       "source": {
         "file": "arity.proto.ts",
-        "start": 363,
-        "end": 385
+        "start": 428,
+        "end": 450
       }
     },
     {
@@ -457,15 +470,15 @@
           "type": "text",
           "source": {
             "file": "arity.proto.ts",
-            "start": 561,
-            "end": 583
+            "start": 626,
+            "end": 648
           }
         }
       ],
       "source": {
         "file": "arity.proto.ts",
-        "start": 561,
-        "end": 583
+        "start": 626,
+        "end": 648
       }
     },
     {
@@ -476,15 +489,15 @@
           "type": "text",
           "source": {
             "file": "arity.proto.ts",
-            "start": 809,
-            "end": 831
+            "start": 874,
+            "end": 896
           }
         }
       ],
       "source": {
         "file": "arity.proto.ts",
-        "start": 809,
-        "end": 831
+        "start": 874,
+        "end": 896
       }
     }
   ],

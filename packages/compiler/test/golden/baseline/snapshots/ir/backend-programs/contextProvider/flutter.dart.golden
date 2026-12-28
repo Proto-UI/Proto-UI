@@ -29,7 +29,10 @@ class ContextProviderState extends State<ContextProvider> {
       sourceToken: this,
       value: p0,
       read: () => mounted ? widget.value : p0,
-      child: widget.child ?? const SizedBox.shrink(),
+      child: SizedBox(
+        key: ValueKey('ContextProvider-root'),
+        child: widget.child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

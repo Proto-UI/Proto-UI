@@ -74,6 +74,9 @@ class Input extends StatefulWidget {
 class InputState extends State<Input> {
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return KeyedSubtree(
+      key: ValueKey('Input-root'),
+      child: const SizedBox.shrink(),
+    );
   }
 }

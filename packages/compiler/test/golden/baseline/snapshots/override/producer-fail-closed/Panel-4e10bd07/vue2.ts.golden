@@ -1,5 +1,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import Vue, { type CreateElement, type VNode } from "vue";
 const PanelKey = Symbol();
@@ -33,7 +34,16 @@ const Panel = Vue.extend({
                 render: (h: CreateElement): VNode => {
                     $rendered = [];
                     $geometry.land();
-                    return h("div", {}, []);
+                    return h("div", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "block"
+                        }
+                    }, [h("div", {}, [])]);
                 },
                 mounted() {
                     $viewEpoch($vm.$el);

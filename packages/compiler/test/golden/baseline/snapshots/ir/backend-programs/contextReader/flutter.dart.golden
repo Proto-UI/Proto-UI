@@ -35,6 +35,9 @@ class ContextReaderState extends State<ContextReader> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_ctx_level.read());
+    return SizedBox(
+      key: ValueKey('ContextReader-root'),
+      child: Text(_ctx_level.read()),
+    );
   }
 }

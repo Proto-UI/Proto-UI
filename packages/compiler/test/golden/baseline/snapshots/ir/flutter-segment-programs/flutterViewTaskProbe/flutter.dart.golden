@@ -320,7 +320,10 @@ class FlutterViewTaskProbeState extends State<FlutterViewTaskProbe> {
         key: _viewKey,
         onMounted: _beginView,
         onUnmounted: _endView,
-        child: Text(_value),
+        child: SizedBox(
+          key: ValueKey('FlutterViewTaskProbe-root'),
+          child: Text(_value),
+        ),
       ),
     );
   }

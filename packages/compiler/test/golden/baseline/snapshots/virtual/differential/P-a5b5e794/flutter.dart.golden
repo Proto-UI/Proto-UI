@@ -10,6 +10,6 @@ class P extends StatefulWidget {
 class PState extends State<P> {
   @override
   Widget build(BuildContext context) {
-    return Text('ok');
+    return KeyedSubtree(key: ValueKey('P-root'), child: Text('ok'));
   }
 }

@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, onMounted, shallowRef } from "vue";
 type Data0 = {
@@ -90,8 +91,10 @@ const Created = defineComponent({
             return h("div", {
                 style: readCallback(props.styleProjection, "Created.styleProjection")?.(Object.freeze({
                     phase: phase.value
-                }))
-            }, [phase.value]);
+                })),
+                "data-pui-root-layout": "block",
+                ref: rootSurfaceLayoutRef()
+            }, [h("div", null, [phase.value])]);
         };
     }
 });

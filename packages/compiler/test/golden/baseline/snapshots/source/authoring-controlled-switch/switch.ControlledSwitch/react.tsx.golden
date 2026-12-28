@@ -1,8 +1,10 @@
 import { type ActionDispatch, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useFixedInputs } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { HostValueError, omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface ControlledSwitchProps {
     readonly active?: boolean;
     readonly defaultActive?: boolean;
@@ -30,6 +32,15 @@ export interface ControlledSwitchHandle extends ControlledSwitchProjection {
     activate(): ActionDispatch<void>;
 }
 const ControlledSwitch = forwardRef<ControlledSwitchHandle, ControlledSwitchProps>((props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        bindPress(_root, $signal, { commit: [() => {
+                    observeNativeAction(activate());
+                }] }, () => {
+            const $inputs = $owner.read();
+            return !$inputs.disabled;
+        });
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $published = useFixedInputs(props, () => ({
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "ControlledSwitch.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "ControlledSwitch.defaultActive") : false,
@@ -75,21 +86,15 @@ const ControlledSwitch = forwardRef<ControlledSwitchHandle, ControlledSwitchProp
         },
         activate: activate
     }), [$owner], createElement("button", {
-        type: "button",
+        ref: rootSurfaceLayoutRef($bindView),
         className: ["controlled-switch", props.className].filter(Boolean).join(" "),
         style: $published.styleProjection?.(Object.freeze({
             active: active($published.active, localActive),
             disabled: $published.disabled
         })),
-        disabled: $published.disabled,
-        onClick: () => {
-            if (!$owner.active())
-                return;
-            const $inputs = $owner.read();
-            if ($inputs.disabled)
-                return;
-            observeNativeAction(activate());
-        }
-    }, active($published.active, localActive) ? "On" : "Off"));
+        type: "button",
+        "aria-disabled": $published.disabled ? "true" : "false",
+        "data-pui-root-layout": "inline-block"
+    }, ...active($published.active, localActive) ? ["On"] : ["Off"]));
 });
 export { ControlledSwitch };

@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data0 = {
@@ -66,10 +67,10 @@ const Pressable = Vue.extend({
         });
         const commits: number = 0;
         const stateCell = Vue.observable({
-            value: Object.freeze({ "st_hovered:1": hovered, "st_pressed:3": pressed, "st_commits:9": commits }) as {
-                readonly "st_hovered:1": boolean;
-                readonly "st_pressed:3": boolean;
-                readonly "st_commits:9": number;
+            value: Object.freeze({ "st_hovered:3": hovered, "st_pressed:5": pressed, "st_commits:11": commits }) as {
+                readonly "st_hovered:3": boolean;
+                readonly "st_pressed:5": boolean;
+                readonly "st_commits:11": number;
             }
         });
         function enter(): ActionDispatch<void> {
@@ -77,19 +78,19 @@ const Pressable = Vue.extend({
                 if ($inputs.disabled) {
                     return;
                 }
-                stateCell.value = Object.freeze({ "st_hovered:1": true, "st_pressed:3": stateCell.value["st_pressed:3"], "st_commits:9": stateCell.value["st_commits:9"] });
+                stateCell.value = Object.freeze({ "st_hovered:3": true, "st_pressed:5": stateCell.value["st_pressed:5"], "st_commits:11": stateCell.value["st_commits:11"] });
                 return;
             });
         }
         function leave(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
-                let hovered_2: boolean = stateCell.value["st_hovered:1"];
-                let pressed_2: boolean = stateCell.value["st_pressed:3"];
+                let hovered_2: boolean = stateCell.value["st_hovered:3"];
+                let pressed_2: boolean = stateCell.value["st_pressed:5"];
                 const abandoned = pressed_2;
                 hovered_2 = false;
                 pressed_2 = false;
                 const operand = Object.freeze({ pressed: abandoned });
-                stateCell.value = Object.freeze({ "st_hovered:1": hovered_2, "st_pressed:3": pressed_2, "st_commits:9": stateCell.value["st_commits:9"] });
+                stateCell.value = Object.freeze({ "st_hovered:3": hovered_2, "st_pressed:5": pressed_2, "st_commits:11": stateCell.value["st_commits:11"] });
                 return sendSignals($owner, () => {
                     $vm.$emit("left", operand);
                 });
@@ -108,13 +109,13 @@ const Pressable = Vue.extend({
                 if ($inputs.disabled) {
                     return;
                 }
-                stateCell.value = Object.freeze({ "st_hovered:1": stateCell.value["st_hovered:1"], "st_pressed:3": true, "st_commits:9": stateCell.value["st_commits:9"] });
+                stateCell.value = Object.freeze({ "st_hovered:3": stateCell.value["st_hovered:3"], "st_pressed:5": true, "st_commits:11": stateCell.value["st_commits:11"] });
                 return;
             });
         }
         function up(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
-                stateCell.value = Object.freeze({ "st_hovered:1": stateCell.value["st_hovered:1"], "st_pressed:3": false, "st_commits:9": stateCell.value["st_commits:9"] });
+                stateCell.value = Object.freeze({ "st_hovered:3": stateCell.value["st_hovered:3"], "st_pressed:5": false, "st_commits:11": stateCell.value["st_commits:11"] });
                 return;
             });
         }
@@ -128,21 +129,21 @@ const Pressable = Vue.extend({
         }
         function cancel(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
-                let hovered_2: boolean = stateCell.value["st_hovered:1"];
-                let pressed_2: boolean = stateCell.value["st_pressed:3"];
+                let hovered_2: boolean = stateCell.value["st_hovered:3"];
+                let pressed_2: boolean = stateCell.value["st_pressed:5"];
                 hovered_2 = false;
                 pressed_2 = false;
-                stateCell.value = Object.freeze({ "st_hovered:1": hovered_2, "st_pressed:3": pressed_2, "st_commits:9": stateCell.value["st_commits:9"] });
+                stateCell.value = Object.freeze({ "st_hovered:3": hovered_2, "st_pressed:5": pressed_2, "st_commits:11": stateCell.value["st_commits:11"] });
                 return;
             });
         }
         function commit(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
-                let pressed_2: boolean = stateCell.value["st_pressed:3"];
-                let commits_2: number = stateCell.value["st_commits:9"];
+                let pressed_2: boolean = stateCell.value["st_pressed:5"];
+                let commits_2: number = stateCell.value["st_commits:11"];
                 pressed_2 = false;
                 commits_2 = commits_2 + 1;
-                stateCell.value = Object.freeze({ "st_hovered:1": stateCell.value["st_hovered:1"], "st_pressed:3": pressed_2, "st_commits:9": commits_2 });
+                stateCell.value = Object.freeze({ "st_hovered:3": stateCell.value["st_hovered:3"], "st_pressed:5": pressed_2, "st_commits:11": commits_2 });
                 return;
             });
         }
@@ -184,25 +185,31 @@ const Pressable = Vue.extend({
                     return h("button", {
                         class: "pressable",
                         style: readCallback($vm.styleProjection, "Pressable.styleProjection")?.(Object.freeze({
-                            hovered: stateCell.value["st_hovered:1"],
-                            pressed: stateCell.value["st_pressed:3"],
+                            hovered: stateCell.value["st_hovered:3"],
+                            pressed: stateCell.value["st_pressed:5"],
                             moves: moves.value.value,
                             leaves: leaves.value.value,
-                            commits: stateCell.value["st_commits:9"]
+                            commits: stateCell.value["st_commits:11"]
                         })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
                         attrs: {
-                            type: "button"
+                            type: "button",
+                            "data-pui-root-layout": "inline-block"
                         }
-                    }, [label(stateCell.value["st_hovered:1"], stateCell.value["st_pressed:3"])]);
+                    }, [label(stateCell.value["st_hovered:3"], stateCell.value["st_pressed:5"])]);
                 },
                 handle: Object.freeze({
                     get hovered(): boolean {
                         $owner.read();
-                        return stateCell.value["st_hovered:1"];
+                        return stateCell.value["st_hovered:3"];
                     },
                     get pressed(): boolean {
                         $owner.read();
-                        return stateCell.value["st_pressed:3"];
+                        return stateCell.value["st_pressed:5"];
                     },
                     get moves(): number {
                         $owner.read();
@@ -214,7 +221,7 @@ const Pressable = Vue.extend({
                     },
                     get commits(): number {
                         $owner.read();
-                        return stateCell.value["st_commits:9"];
+                        return stateCell.value["st_commits:11"];
                     }
                 }),
                 mounted() {

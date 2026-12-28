@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
     "start": 77,
-    "end": 899
+    "end": 975
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-          "start": 151,
-          "end": 209
+          "start": 227,
+          "end": 285
         }
       },
       "init": "init_count:2"
@@ -33,8 +33,8 @@
       "type": "number",
       "source": {
         "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-        "start": 229,
-        "end": 262
+        "start": 305,
+        "end": 338
       }
     },
     {
@@ -43,8 +43,8 @@
       "type": "number",
       "source": {
         "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-        "start": 273,
-        "end": 307
+        "start": 349,
+        "end": 383
       }
     }
   ],
@@ -57,8 +57,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-          "start": 199,
-          "end": 206
+          "start": 275,
+          "end": 282
         }
       },
       "phase": "init",
@@ -75,8 +75,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-            "start": 205,
-            "end": 206
+            "start": 281,
+            "end": 282
           }
         }
       ],
@@ -89,8 +89,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-          "start": 355,
-          "end": 463
+          "start": 431,
+          "end": 539
         }
       },
       "phase": "action",
@@ -101,8 +101,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-            "start": 361,
-            "end": 375
+            "start": 437,
+            "end": 451
           }
         }
       ],
@@ -124,8 +124,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-            "start": 388,
-            "end": 428
+            "start": 464,
+            "end": 504
           }
         },
         {
@@ -136,8 +136,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-            "start": 435,
-            "end": 457
+            "start": 511,
+            "end": 533
           }
         }
       ],
@@ -152,8 +152,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-          "start": 510,
-          "end": 718
+          "start": 586,
+          "end": 794
         }
       },
       "phase": "action",
@@ -164,8 +164,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-            "start": 516,
-            "end": 530
+            "start": 592,
+            "end": 606
           }
         }
       ],
@@ -178,8 +178,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-              "start": 549,
-              "end": 572
+              "start": 625,
+              "end": 648
             }
           },
           "value": {
@@ -188,8 +188,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-            "start": 543,
-            "end": 573
+            "start": 619,
+            "end": 649
           }
         },
         {
@@ -209,8 +209,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-            "start": 580,
-            "end": 612
+            "start": 656,
+            "end": 688
           }
         },
         {
@@ -222,8 +222,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-            "start": 619,
-            "end": 643
+            "start": 695,
+            "end": 719
           }
         },
         {
@@ -235,8 +235,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-            "start": 650,
-            "end": 683
+            "start": 726,
+            "end": 759
           }
         },
         {
@@ -247,8 +247,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-            "start": 690,
-            "end": 712
+            "start": 766,
+            "end": 788
           }
         }
       ],
@@ -263,8 +263,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-          "start": 753,
-          "end": 758
+          "start": 829,
+          "end": 834
         }
       },
       "phase": "pure",
@@ -281,8 +281,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-            "start": 753,
-            "end": 758
+            "start": 829,
+            "end": 834
           }
         }
       ]
@@ -306,14 +306,27 @@
       "fn": "act_announce:6"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+      "start": 95,
+      "end": 169
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "span",
     "children": [],
     "source": {
       "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
-      "start": 868,
-      "end": 891
+      "start": 944,
+      "end": 967
     }
   },
   "types": [],

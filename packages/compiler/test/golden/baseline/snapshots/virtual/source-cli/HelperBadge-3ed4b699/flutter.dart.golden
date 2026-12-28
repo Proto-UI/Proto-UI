@@ -15,35 +15,41 @@ class HelperBadge extends StatefulWidget {
 class HelperBadgeState extends State<HelperBadge> {
   late final HelperBadgeHandle handle = HelperBadgeHandle._(this);
 
-  List<String> _document(String tone) {
-    if (tone == 'online') {
-      return const <String>['shenko-status-chip', 'shenko-status-online'];
-    }
-    if (tone == 'connecting') {
-      return const <String>['shenko-status-chip', 'shenko-status-connecting'];
-    }
-    if (tone == 'reconnecting') {
-      return const <String>['shenko-status-chip', 'shenko-status-reconnecting'];
-    }
-    if (tone == 'local') {
-      return const <String>['shenko-status-chip', 'shenko-status-local'];
-    }
-    return const <String>['shenko-status-chip'];
-  }
-
   @override
   Widget build(BuildContext context) {
+    final p = widget.tone;
     return TokenStyle(
-      tokens: _document(widget.tone),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TokenStyle(
-            tokens: const <String>['shenko-status-dot'],
-            child: const SizedBox.shrink(),
-          ),
-          Text(widget.label),
+      tokens: <String>[
+        ...const <String>['shenko-status-chip'],
+        if (p == 'online') ...const <String>[
+          'shenko-status-chip',
+          'shenko-status-online',
         ],
+        if (p == 'connecting') ...const <String>[
+          'shenko-status-chip',
+          'shenko-status-connecting',
+        ],
+        if (p == 'reconnecting') ...const <String>[
+          'shenko-status-chip',
+          'shenko-status-reconnecting',
+        ],
+        if (p == 'local') ...const <String>[
+          'shenko-status-chip',
+          'shenko-status-local',
+        ],
+      ],
+      child: SizedBox(
+        key: ValueKey('HelperBadge-root'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TokenStyle(
+              tokens: const <String>['shenko-status-dot'],
+              child: const SizedBox.shrink(),
+            ),
+            Text(widget.label),
+          ],
+        ),
       ),
     );
   }

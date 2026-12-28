@@ -1,4 +1,5 @@
 import { LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { omittedInput, presentInput, readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h, onBeforeUnmount, shallowRef, watch } from "vue";
 type Data0 = {
@@ -53,7 +54,10 @@ const Panel = defineComponent({
         });
         return () => {
             $owner.read();
-            return h("span", null, [stateCell.value["st_local:1"]]);
+            return h("div", {
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
+            }, [stateCell.value["st_local:1"]]);
         };
     }
 });

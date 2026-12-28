@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
     "start": 230,
-    "end": 969
+    "end": 1246
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
-        "start": 329,
-        "end": 367
+        "start": 627,
+        "end": 665
       },
       "default": {
         "kind": "text",
@@ -28,8 +28,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
-        "start": 375,
-        "end": 414
+        "start": 673,
+        "end": 712
       },
       "default": {
         "kind": "text",
@@ -50,8 +50,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
-          "start": 470,
-          "end": 666
+          "start": 768,
+          "end": 964
         }
       },
       "phase": "pure",
@@ -65,8 +65,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
-              "start": 494,
-              "end": 518
+              "start": 792,
+              "end": 816
             }
           },
           "value": {
@@ -75,8 +75,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
-            "start": 488,
-            "end": 519
+            "start": 786,
+            "end": 817
           }
         },
         {
@@ -87,8 +87,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
-              "start": 532,
-              "end": 557
+              "start": 830,
+              "end": 855
             }
           },
           "value": {
@@ -97,8 +97,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
-            "start": 526,
-            "end": 558
+            "start": 824,
+            "end": 856
           }
         },
         {
@@ -233,8 +233,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
-            "start": 565,
-            "end": 660
+            "start": 863,
+            "end": 958
           }
         }
       ],
@@ -250,8 +250,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
-          "start": 715,
-          "end": 805
+          "start": 1013,
+          "end": 1103
         }
       },
       "phase": "pure",
@@ -335,8 +335,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
-            "start": 729,
-            "end": 799
+            "start": 1027,
+            "end": 1097
           }
         }
       ],
@@ -349,8 +349,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
-          "start": 926,
-          "end": 941
+          "start": 1204,
+          "end": 1219
         }
       },
       "phase": "pure",
@@ -364,8 +364,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
-            "start": 926,
-            "end": 941
+            "start": 1204,
+            "end": 1219
           }
         }
       ],
@@ -380,8 +380,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
-          "start": 943,
-          "end": 958
+          "start": 1221,
+          "end": 1236
         }
       },
       "phase": "pure",
@@ -395,8 +395,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
-            "start": 943,
-            "end": 958
+            "start": 1221,
+            "end": 1236
           }
         }
       ],
@@ -418,17 +418,38 @@
     }
   ],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "span"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "inline",
+        "vue3": "inline",
+        "vue2": "inline",
+        "web-components": "inline",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+      "start": 273,
+      "end": 567
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:5",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
-          "start": 926,
-          "end": 941
+          "start": 1204,
+          "end": 1219
         }
       },
       {
@@ -436,15 +457,15 @@
         "value": "text:6",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
-          "start": 943,
-          "end": 958
+          "start": 1221,
+          "end": 1236
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
-      "start": 905,
-      "end": 960
+      "start": 1203,
+      "end": 1237
     }
   },
   "types": [],

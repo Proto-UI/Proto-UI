@@ -1,6 +1,7 @@
 import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, ownMember, readBool, readCallback, readNumber, readObject, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { WindowCoordinator, bindScroll } from "@proto.ui/compiler/support/viewport";
@@ -110,8 +111,9 @@ function Rows(props: RowsProps) {
     });
     const $windowRequest = $window.request;
     return createElement("section", {
-        ref: $bindView,
-        className: props.className
+        ref: rootSurfaceLayoutRef($bindView),
+        className: props.className,
+        "data-pui-root-layout": "block"
     }, createElement("div", {
         style: $window.trackStyle
     }, $windowRequest ? $windowRequest.keys.map(($k, $i) => createElement("div", {

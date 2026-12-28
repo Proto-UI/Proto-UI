@@ -4,8 +4,8 @@
   "name": "ControlledNumber",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-    "start": 1998,
-    "end": 2886
+    "start": 2307,
+    "end": 3517
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "data:0",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-        "start": 2103,
-        "end": 2168
+        "start": 2689,
+        "end": 2754
       },
       "controlMode": "dynamic"
     }
@@ -31,8 +31,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-          "start": 2196,
-          "end": 2254
+          "start": 2782,
+          "end": 2840
         }
       },
       "init": "init_local:2"
@@ -45,8 +45,8 @@
       "type": "number",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-        "start": 2276,
-        "end": 2311
+        "start": 2862,
+        "end": 2897
       }
     },
     {
@@ -55,8 +55,8 @@
       "type": "number",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-        "start": 2334,
-        "end": 2370
+        "start": 2920,
+        "end": 2956
       }
     }
   ],
@@ -67,8 +67,8 @@
       "local": "st_local:1",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-        "start": 2376,
-        "end": 2426
+        "start": 2962,
+        "end": 3012
       }
     }
   ],
@@ -81,8 +81,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-          "start": 2244,
-          "end": 2251
+          "start": 2830,
+          "end": 2837
         }
       },
       "phase": "init",
@@ -99,8 +99,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-            "start": 2250,
-            "end": 2251
+            "start": 2836,
+            "end": 2837
           }
         }
       ],
@@ -113,8 +113,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-          "start": 2486,
-          "end": 2529
+          "start": 3072,
+          "end": 3115
         }
       },
       "phase": "action",
@@ -129,8 +129,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-            "start": 2495,
-            "end": 2529
+            "start": 3081,
+            "end": 3115
           }
         }
       ],
@@ -145,8 +145,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-          "start": 2451,
-          "end": 2456
+          "start": 3037,
+          "end": 3042
         }
       },
       "phase": "pure",
@@ -163,8 +163,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-            "start": 2451,
-            "end": 2456
+            "start": 3037,
+            "end": 3042
           }
         }
       ]
@@ -176,8 +176,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-          "start": 2568,
-          "end": 2573
+          "start": 3154,
+          "end": 3159
         }
       },
       "phase": "pure",
@@ -194,8 +194,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-            "start": 2568,
-            "end": 2573
+            "start": 3154,
+            "end": 3159
           }
         }
       ]
@@ -207,8 +207,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-          "start": 2642,
-          "end": 2782
+          "start": 3228,
+          "end": 3368
         }
       },
       "phase": "action",
@@ -219,8 +219,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-            "start": 2648,
-            "end": 2660
+            "start": 3234,
+            "end": 3246
           }
         }
       ],
@@ -257,16 +257,16 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-                "start": 2720,
-                "end": 2741
+                "start": 3306,
+                "end": 3327
               }
             }
           ],
           "else": [],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-            "start": 2675,
-            "end": 2741
+            "start": 3261,
+            "end": 3327
           }
         },
         {
@@ -278,8 +278,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-            "start": 2750,
-            "end": 2774
+            "start": 3336,
+            "end": 3360
           }
         }
       ],
@@ -289,13 +289,13 @@
     },
     {
       "binding": {
-        "id": "text:9",
-        "name": "text",
+        "id": "drv_label:9",
+        "name": "label",
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-          "start": 2833,
-          "end": 2875
+          "start": 3415,
+          "end": 3469
         }
       },
       "phase": "pure",
@@ -338,13 +338,44 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-            "start": 2833,
-            "end": 2875
+            "start": 3425,
+            "end": 3469
           }
         }
       ],
       "dependencies": [
         "st_local:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:10",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+          "start": 3493,
+          "end": 3508
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_label:9"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+            "start": 3493,
+            "end": 3508
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_label:9"
       ]
     }
   ],
@@ -358,8 +389,8 @@
       "fn": "act_changed:5",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-        "start": 2432,
-        "end": 2536
+        "start": 3018,
+        "end": 3122
       }
     }
   ],
@@ -375,24 +406,44 @@
       "fn": "act_change:8"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "row",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
+      "start": 2327,
+      "end": 2600
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
-        "value": "text:9",
+        "value": "text:10",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-          "start": 2833,
-          "end": 2875
+          "start": 3493,
+          "end": 3508
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-      "start": 2812,
-      "end": 2877
+      "start": 3493,
+      "end": 3508
     }
   },
   "types": [
@@ -401,8 +452,8 @@
       "value": "number",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt",
-        "start": 2103,
-        "end": 2168
+        "start": 2689,
+        "end": 2754
       }
     }
   ],

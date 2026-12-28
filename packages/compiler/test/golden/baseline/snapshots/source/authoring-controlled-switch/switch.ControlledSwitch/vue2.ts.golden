@@ -1,4 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data0 = {
@@ -24,6 +26,7 @@ const readControlledSwitchOwner = (vm: object) => (vm as {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: ControlledSwitchHandle;
         readonly created: () => void;
+        readonly mounted: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
         readonly beforeDestroy: () => void;
@@ -64,7 +67,6 @@ const ControlledSwitch = Vue.extend({
         const publishedProps = Vue.observable({
             value: $readProps()
         });
-        let $viewActive = true;
         const $owner = new LiveInputs(acceptedInputs(() => ({
             active: publishedProps.value.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value.active, "ControlledSwitch.active")),
             defaultActive: publishedProps.value.defaultActive as unknown === undefined ? false : readBool(publishedProps.value.defaultActive, "ControlledSwitch.defaultActive"),
@@ -98,6 +100,14 @@ const ControlledSwitch = Vue.extend({
                 });
             });
         }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            bindPress(_root, $signal, { commit: [() => {
+                        observeNativeAction(activate());
+                    }] }, () => {
+                const $inputs = $owner.read();
+                return !$inputs.disabled;
+            });
+        });
         Object.defineProperty($vm, ControlledSwitchKey, {
             value: {
                 render: (h: CreateElement): VNode => {
@@ -108,23 +118,17 @@ const ControlledSwitch = Vue.extend({
                             active: active($renderInputs.active, localActive.value),
                             disabled: $renderInputs.disabled
                         })),
-                        on: {
-                            click: () => {
-                                if (!$viewActive)
-                                    return;
-                                if (!$owner.active())
-                                    return;
-                                const $inputs = $owner.read();
-                                if ($inputs.disabled)
-                                    return;
-                                observeNativeAction(activate());
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
                             }
                         },
                         attrs: {
                             type: "button",
-                            disabled: $renderInputs.disabled
+                            "aria-disabled": $renderInputs.disabled ? "true" : "false",
+                            "data-pui-root-layout": "inline-block"
                         }
-                    }, [active($renderInputs.active, localActive.value) ? "On" : "Off"]);
+                    }, [...active($renderInputs.active, localActive.value) ? ["On"] : ["Off"]]);
                 },
                 handle: Object.freeze({
                     get active(): boolean {
@@ -142,14 +146,17 @@ const ControlledSwitch = Vue.extend({
                         publishedProps.value = $next;
                     });
                 },
+                mounted() {
+                    $viewEpoch($vm.$el);
+                },
                 activated() {
-                    $viewActive = true;
+                    $viewEpoch($vm.$el);
                 },
                 deactivated() {
-                    $viewActive = false;
+                    $viewEpoch(null);
                 },
                 beforeDestroy() {
-                    $viewActive = false;
+                    $viewEpoch(null);
                     $owner.release();
                 }
             }
@@ -166,6 +173,9 @@ const ControlledSwitch = Vue.extend({
     },
     created() {
         readControlledSwitchOwner(this).created();
+    },
+    mounted() {
+        readControlledSwitchOwner(this).mounted();
     },
     activated() {
         readControlledSwitchOwner(this).activated();

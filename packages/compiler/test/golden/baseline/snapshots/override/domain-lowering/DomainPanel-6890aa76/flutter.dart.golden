@@ -85,7 +85,13 @@ class DomainPanelState extends State<DomainPanel> {
 
   @override
   Widget build(BuildContext context) {
-    return Focus(focusNode: _focusNode, child: Text(_preference_contrast));
+    return Focus(
+      focusNode: _focusNode,
+      child: SizedBox(
+        key: ValueKey('DomainPanel-root'),
+        child: Text(_preference_contrast),
+      ),
+    );
   }
 }
 

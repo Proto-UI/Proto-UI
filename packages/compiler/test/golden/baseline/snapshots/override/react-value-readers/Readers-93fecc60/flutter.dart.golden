@@ -191,6 +191,6 @@ class ReadersState extends State<Readers> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_caption());
+    return KeyedSubtree(key: ValueKey('Readers-root'), child: Text(_caption()));
   }
 }

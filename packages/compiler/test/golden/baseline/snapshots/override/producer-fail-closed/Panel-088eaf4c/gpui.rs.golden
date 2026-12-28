@@ -171,6 +171,10 @@ mod __pui_generated {
                     );
                 }));
             }
+            node = node.child({
+                let mut node = g::div();
+                node
+            });
             self.control_label.target(
                 p::button_availability(node, disabled),
                 !Str::from(Self::__pui_fn_4().as_str()).is_empty(),

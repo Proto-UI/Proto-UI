@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
 interface RowsParts {
@@ -134,14 +135,15 @@ const Row = defineComponent({
         });
         return () => {
             const $renderInputs = $owner.read();
-            return h("span", {
-                ref: $bindView,
+            return h("div", {
+                ref: rootSurfaceLayoutRef($bindView),
                 style: readCallback(props.styleProjection, "Row.styleProjection")?.(Object.freeze({
                     noticed: noticed.value,
                     label: $renderInputs.label,
                     disabled: disabled.value,
                     index: index.value
-                }))
+                })),
+                "data-pui-root-layout": "contents"
             }, [$renderInputs.label]);
         };
     }

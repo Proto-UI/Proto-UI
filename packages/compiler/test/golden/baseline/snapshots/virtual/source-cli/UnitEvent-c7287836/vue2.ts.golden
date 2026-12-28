@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import Vue, { type CreateElement, type VNode } from "vue";
 const UnitEventKey = Symbol();
 const readUnitEventOwner = (vm: object) => (vm as {
@@ -11,7 +12,16 @@ const UnitEvent = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, UnitEventKey, {
             value: {
-                render: (h: CreateElement): VNode => h("span", {}, ["unit"])
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h("span", {}, ["unit"])])
             }
         });
         return {};

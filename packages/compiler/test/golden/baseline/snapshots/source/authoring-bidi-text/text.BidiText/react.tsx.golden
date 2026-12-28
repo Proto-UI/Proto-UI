@@ -1,4 +1,5 @@
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
 export interface BidiTextProps {
@@ -23,7 +24,9 @@ const BidiText = forwardRef<BidiTextHandle, BidiTextProps>((props, ref) => {
         className: props.className,
         style: readCallback(props.styleProjection, "BidiText.styleProjection")?.(Object.freeze({
             label: "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c"
-        }))
+        })),
+        "data-pui-root-layout": "inline",
+        ref: rootSurfaceLayoutRef()
     }, "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c"));
 });
 export { BidiText };

@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import Vue, { type CreateElement, type VNode } from "vue";
 function shout(s: string, times: number): string {
     return times > 1 ? s + "!" + s : s;
@@ -14,17 +15,26 @@ const P = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, PKey, {
             value: {
-                render: (h: CreateElement): VNode => h("section", {}, [shout("ok", 2), h("svg", {
-                        attrs: {
-                            viewBox: "0 0 4 4",
-                            width: 4
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
                         }
-                    }, [h("path", {
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h("section", {}, [shout("ok", 2), h("svg", {
                             attrs: {
-                                d: "M0 0h4",
-                                "stroke-width": 2
+                                viewBox: "0 0 4 4",
+                                width: 4
                             }
-                        }, [])])])
+                        }, [h("path", {
+                                attrs: {
+                                    d: "M0 0h4",
+                                    "stroke-width": 2
+                                }
+                            }, [])])])])
             }
         });
         return {};

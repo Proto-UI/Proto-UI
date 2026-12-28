@@ -21,11 +21,14 @@ class Fixed extends StatefulWidget {
 class FixedState extends State<Fixed> {
   @override
   Widget build(BuildContext context) {
-    return const LimitedBox(
-      maxWidth: 300,
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: CustomPaint(painter: _FixedPainter()),
+    return KeyedSubtree(
+      key: ValueKey('Fixed-root'),
+      child: const LimitedBox(
+        maxWidth: 300,
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: CustomPaint(painter: _FixedPainter()),
+        ),
       ),
     );
   }

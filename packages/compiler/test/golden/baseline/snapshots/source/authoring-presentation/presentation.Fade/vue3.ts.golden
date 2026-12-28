@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -96,7 +97,8 @@ const Fade = defineComponent({
             $revision = $renderInputs.noise;
             $geometry.publish($renderInputs.noise);
             return h("section", {
-                ref: $bindView
+                ref: rootSurfaceLayoutRef($bindView),
+                "data-pui-root-layout": "block"
             }, [...($presence.keepsContent($renderInputs.shown) ? [h("span", null, [...$slots.default?.() ?? []])] : [])]);
         };
     }

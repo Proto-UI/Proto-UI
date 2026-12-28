@@ -2,6 +2,6 @@
   {
     "code": "host-unexpressed",
     "category": "host-limit",
-    "message": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt:320-364: flutter compiles this part without its accessible orientation. Flutter Semantics has no orientation property."
+    "message": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt:484-527: flutter compiles this part without its accessible orientation. Flutter Semantics has no orientation property."
   }
 ]

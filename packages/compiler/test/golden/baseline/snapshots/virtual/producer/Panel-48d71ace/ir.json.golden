@@ -5,7 +5,7 @@
   "source": {
     "file": "entry.ts",
     "start": 857,
-    "end": 1343
+    "end": 1535
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 925,
-          "end": 983
+          "start": 1117,
+          "end": 1175
         }
       },
       "init": "init_count:2"
@@ -49,8 +49,8 @@
         "type": "bool",
         "source": {
           "file": "entry.ts",
-          "start": 1089,
-          "end": 1102
+          "start": 1281,
+          "end": 1294
         }
       },
       "focusVisible": {
@@ -59,14 +59,14 @@
         "type": "bool",
         "source": {
           "file": "entry.ts",
-          "start": 1089,
-          "end": 1102
+          "start": 1281,
+          "end": 1294
         }
       },
       "source": {
         "file": "entry.ts",
-        "start": 1089,
-        "end": 1102
+        "start": 1281,
+        "end": 1294
       }
     }
   ],
@@ -87,8 +87,8 @@
       "type": "unit",
       "source": {
         "file": "entry.ts",
-        "start": 1212,
-        "end": 1233
+        "start": 1404,
+        "end": 1425
       }
     }
   ],
@@ -97,8 +97,8 @@
       "kind": "focus",
       "source": {
         "file": "entry.ts",
-        "start": 1089,
-        "end": 1102
+        "start": 1281,
+        "end": 1294
       },
       "inputs": [],
       "meta": {
@@ -114,8 +114,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 973,
-          "end": 980
+          "start": 1165,
+          "end": 1172
         }
       },
       "phase": "init",
@@ -132,8 +132,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 979,
-            "end": 980
+            "start": 1171,
+            "end": 1172
           }
         }
       ],
@@ -146,8 +146,8 @@
         "type": "unit",
         "source": {
           "file": "entry.ts",
-          "start": 1023,
-          "end": 1066
+          "start": 1215,
+          "end": 1258
         }
       },
       "phase": "action",
@@ -173,8 +173,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 1032,
-            "end": 1066
+            "start": 1224,
+            "end": 1258
           }
         }
       ],
@@ -189,8 +189,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 1136,
-          "end": 1141
+          "start": 1328,
+          "end": 1333
         }
       },
       "phase": "pure",
@@ -207,8 +207,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 1136,
-            "end": 1141
+            "start": 1328,
+            "end": 1333
           }
         }
       ]
@@ -283,8 +283,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 1328,
-          "end": 1331
+          "start": 1520,
+          "end": 1523
         }
       },
       "phase": "pure",
@@ -301,8 +301,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 1328,
-            "end": 1331
+            "start": 1520,
+            "end": 1523
           }
         }
       ],
@@ -327,6 +327,27 @@
       "fn": "act_bump:3"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 875,
+      "end": 1065
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "span",
@@ -336,15 +357,15 @@
         "value": "text:12",
         "source": {
           "file": "entry.ts",
-          "start": 1328,
-          "end": 1331
+          "start": 1520,
+          "end": 1523
         }
       }
     ],
     "source": {
       "file": "entry.ts",
-      "start": 1307,
-      "end": 1333
+      "start": 1499,
+      "end": 1525
     }
   },
   "types": [],

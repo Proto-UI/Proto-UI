@@ -2,6 +2,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallb
 import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
@@ -241,10 +242,16 @@ const GlassButton = Vue.extend({
                             pressed: pressed.value,
                             decision: decision.value
                         })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
                         attrs: {
-                            type: "button"
+                            type: "button",
+                            "data-pui-root-layout": "inline-block"
                         }
-                    }, [preference_reducedMotion.value === "reduce" ? "Glass(Reduced)" : "Glass"]);
+                    }, [...preference_reducedMotion.value === "reduce" ? ["Glass(Reduced)"] : ["Glass"]]);
                 },
                 handle: Object.freeze({
                     get reducedMotion(): string {

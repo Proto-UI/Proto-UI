@@ -5,7 +5,7 @@
   "source": {
     "file": "entry.ts",
     "start": 84,
-    "end": 534
+    "end": 587
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 145,
-          "end": 199
+          "start": 221,
+          "end": 275
         }
       },
       "init": "init_n:2"
@@ -33,8 +33,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 217,
-          "end": 271
+          "start": 293,
+          "end": 347
         }
       },
       "init": "init_m:4"
@@ -50,8 +50,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 189,
-          "end": 196
+          "start": 265,
+          "end": 272
         }
       },
       "phase": "init",
@@ -68,8 +68,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 195,
-            "end": 196
+            "start": 271,
+            "end": 272
           }
         }
       ],
@@ -82,8 +82,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 261,
-          "end": 268
+          "start": 337,
+          "end": 344
         }
       },
       "phase": "init",
@@ -100,8 +100,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 267,
-            "end": 268
+            "start": 343,
+            "end": 344
           }
         }
       ],
@@ -114,8 +114,8 @@
         "type": "unit",
         "source": {
           "file": "entry.ts",
-          "start": 313,
-          "end": 370
+          "start": 389,
+          "end": 446
         }
       },
       "phase": "action",
@@ -126,8 +126,8 @@
           "type": "number",
           "source": {
             "file": "entry.ts",
-            "start": 319,
-            "end": 330
+            "start": 395,
+            "end": 406
           }
         }
       ],
@@ -144,8 +144,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 337,
-            "end": 351
+            "start": 413,
+            "end": 427
           }
         },
         {
@@ -157,8 +157,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 352,
-            "end": 368
+            "start": 428,
+            "end": 444
           }
         }
       ],
@@ -171,8 +171,8 @@
         "type": "unit",
         "source": {
           "file": "entry.ts",
-          "start": 407,
-          "end": 438
+          "start": 483,
+          "end": 514
         }
       },
       "phase": "action",
@@ -190,8 +190,8 @@
           ],
           "source": {
             "file": "entry.ts",
-            "start": 418,
-            "end": 436
+            "start": 494,
+            "end": 512
           }
         }
       ],
@@ -206,8 +206,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 518,
-          "end": 522
+          "start": 573,
+          "end": 577
         }
       },
       "phase": "pure",
@@ -224,8 +224,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 518,
-            "end": 522
+            "start": 573,
+            "end": 577
           }
         }
       ],
@@ -241,24 +241,36 @@
       "fn": "act_go:6"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 102,
+      "end": 176
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:7",
         "source": {
           "file": "entry.ts",
-          "start": 518,
-          "end": 522
+          "start": 573,
+          "end": 577
         }
       }
     ],
     "source": {
       "file": "entry.ts",
-      "start": 497,
-      "end": 524
+      "start": 573,
+      "end": 577
     }
   },
   "types": [],

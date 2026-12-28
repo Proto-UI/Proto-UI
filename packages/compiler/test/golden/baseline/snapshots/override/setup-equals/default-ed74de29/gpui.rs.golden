@@ -12,6 +12,7 @@
 )]
 mod __pui_generated {
     use ::gpui as g;
+    use ::proto_ui_gpui_support as p;
 
     type Cx<'a, T> = g::Context<'a, T>;
     type Str = g::SharedString;
@@ -81,7 +82,6 @@ mod __pui_generated {
 
     pub struct Parity {
         props: ParityProps,
-        style_projection: Option<Box<dyn Fn(&ParityProjection, &mut Sty)>>,
         field_0: f64,
         field_1: f64,
     }
@@ -92,18 +92,9 @@ mod __pui_generated {
             let field_1 = 0.0;
             Self {
                 props,
-                style_projection: None,
                 field_0,
                 field_1,
             }
-        }
-
-        pub fn with_style_projection(
-            mut self,
-            s: impl Fn(&ParityProjection, &mut Sty) + 'static,
-        ) -> Self {
-            self.style_projection = Some(Box::new(s));
-            self
         }
 
         pub fn projection(&self) -> ParityProjection {
@@ -122,11 +113,7 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let mut node = g::div();
-            if let Some(a) = &self.style_projection {
-                a(&self.projection(), node.style());
-            }
-            node
+            p::carrier_neutral(g::Empty)
         }
     }
 }

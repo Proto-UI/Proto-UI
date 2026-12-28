@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { createElement, useState } from "react";
 export interface PanelProps {
@@ -17,8 +18,10 @@ function depthOf(n: number): number {
 function Panel(props: PanelProps) {
     readCallback(props.onStatic, "Panel.onStatic");
     const [a] = useState<number>(() => 1);
-    return createElement("i", {
-        className: props.className
-    }, depthOf(3) > 2 ? "deep" : "shallow");
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("i", null, ...depthOf(3) > 2 ? ["deep"] : ["shallow"]));
 }
 export { Panel };

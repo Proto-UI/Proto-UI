@@ -1,4 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 function matches(): boolean {
@@ -31,12 +32,20 @@ const CaseLabel = Vue.extend({
         const $owner = new LiveInputs(() => undefined);
         Object.defineProperty($vm, CaseLabelKey, {
             value: {
-                render: (h: CreateElement): VNode => h("span", {
+                render: (h: CreateElement): VNode => h("div", {
                     style: readCallback($vm.styleProjection, "CaseLabel.styleProjection")?.(Object.freeze({
                         value: "\u00E9i\u0307\uFB01\uFF41",
                         matches: matches()
-                    }))
-                }, ["\u00E9i\u0307\uFB01\uFF41"]),
+                    })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h("span", {}, ["\u00E9i\u0307\uFB01\uFF41"])]),
                 handle: Object.freeze({
                     get value(): string {
                         $owner.read();

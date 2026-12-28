@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindAxis } from "@proto.ui/compiler/support/axis-gesture";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { missingInput, ownMember, readBool, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -75,7 +76,10 @@ const Presentation = defineComponent({
     setup(props, { slots: $slots }) {
         return () => {
             const items = props.items as unknown === undefined ? missingInput("Presentation.items") : readTextList(props.items, "Presentation.items");
-            return h("div", null, [h(Exact, { key: "e" }), h(Later, { key: "l" }), h(Axis, { key: "a" }), h(Rows, { key: "r", items: items }, {
+            return h("div", {
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
+            }, [h(Exact, { key: "e" }), h(Later, { key: "l" }), h(Axis, { key: "a" }), h(Rows, { key: "r", items: items }, {
                     item: $slots.item
                 }), h(Anchored, { key: "s" }), h(Fade, { key: "f" }), h(Quiet, { key: "q" })]);
         };
@@ -164,8 +168,9 @@ const Exact = defineComponent({
             $revision = revision.value;
             $geometry.publish(revision.value);
             return h("section", {
-                ref: $bindView
-            }, [revision.value === 1 ? "one" : "other"]);
+                ref: rootSurfaceLayoutRef($bindView),
+                "data-pui-root-layout": "block"
+            }, [...revision.value === 1 ? ["one"] : ["other"]]);
         };
     }
 });
@@ -252,8 +257,9 @@ const Later = defineComponent({
             $revision_2 = revision_2.value;
             $geometry_2.publish(revision_2.value);
             return h("section", {
-                ref: $bindView_2
-            }, [revision_2.value === 1 ? "one" : "other"]);
+                ref: rootSurfaceLayoutRef($bindView_2),
+                "data-pui-root-layout": "block"
+            }, [...revision_2.value === 1 ? ["one"] : ["other"]]);
         };
     }
 });
@@ -331,7 +337,8 @@ const Axis = defineComponent({
             $rendered = [$renderInputs_4.reverse, $renderInputs_4.disabled];
             $geometry_3.land();
             return h("section", {
-                ref: $bindView_3
+                ref: rootSurfaceLayoutRef($bindView_3),
+                "data-pui-root-layout": "block"
             }, []);
         };
     }
@@ -455,7 +462,8 @@ const Rows = defineComponent({
             $owner_5.read();
             const $req = $windowRequest = $window.request;
             return h("section", {
-                ref: $bindView_4
+                ref: rootSurfaceLayoutRef($bindView_4),
+                "data-pui-root-layout": "block"
             }, [h("div", {
                     style: $window.trackStyle
                 }, [...$req ? $req.keys.map(($k, $i) => h("div", {
@@ -512,8 +520,9 @@ const Anchored = defineComponent({
             $owner_6.release();
         });
         return () => h("section", {
-            ref: $bindView_5
-        }, [...$slots_6.default?.() ?? []]);
+            ref: rootSurfaceLayoutRef($bindView_5),
+            "data-pui-root-layout": "block"
+        }, [$slots_6.default?.() ?? []]);
     }
 });
 export { Anchored };
@@ -601,7 +610,8 @@ const Fade = defineComponent({
             $revision_3 = $renderInputs_7.noise;
             $geometry_6.publish($renderInputs_7.noise);
             return h("section", {
-                ref: $bindView_6
+                ref: rootSurfaceLayoutRef($bindView_6),
+                "data-pui-root-layout": "block"
             }, [...($presence.keepsContent($renderInputs_7.shown) ? [h("span", null, [...$slots_7.default?.() ?? []])] : [])]);
         };
     }
@@ -670,7 +680,8 @@ const Quiet = defineComponent({
             $rendered_4 = [$renderInputs_8.shown, $renderInputs_8.ms];
             $geometry_7.land();
             return h("section", {
-                ref: $bindView_7
+                ref: rootSurfaceLayoutRef($bindView_7),
+                "data-pui-root-layout": "block"
             }, [...($presence_2.keepsContent($renderInputs_8.shown) ? [h("i", null, [])] : [])]);
         };
     }

@@ -1,6 +1,8 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindViewEpoch, createChild, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, TemplateRange, bindContentSlot, bindViewEpoch, createChild, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
 interface ToggleEvents {
@@ -32,18 +34,34 @@ type Data0 = {
 class TraitControls extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #unslot: (() => void) | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("section");
-        const child_3 = createChild(Button, "button");
-        _root.append(child_3);
-        const child_4 = createChild(Label, "label");
-        _root.append(child_4);
+        _root.setAttribute("data-pui-root-layout", "block");
+        const child_5 = createChild(Button, "button");
+        _root.append(child_5);
+        const child_6 = createChild(Label, "label");
+        _root.append(child_6);
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
+        const $render = () => {
+            _root.setAttribute("part", "surface");
+        };
         this.#root = _root;
         this.append(_root);
+        this.#unslot = bindContentSlot(this, _root, contentStart, contentEnd);
+        $render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -51,6 +69,8 @@ class TraitControls extends HTMLElement {
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
+            this.#unslot?.();
+            this.#unslot = undefined;
             this.#root = undefined;
             _root.remove();
         });
@@ -82,6 +102,8 @@ type ToggleView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
     readonly handle: ToggleHandle;
@@ -310,7 +332,7 @@ class Toggle extends HTMLElement {
         const $bindView = bindViewEpoch((_root_6, $signal_2) => {
             $focusTarget.attach(_root_6, $signal_2, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
                 const $inputs_2 = $owner_2.read();
-                return !($inputs_2.disabled || $inputs_2.disabled || $inputs_2.focusDisabled);
+                return !($inputs_2.disabled || $inputs_2.focusDisabled);
             }, $triggerRoute);
             $triggerRoute.attach(_root_6, $signal_2, $owner_2.read().puiTriggerParent, true, { start: [() => {
                         observeNativeAction(press());
@@ -328,13 +350,13 @@ class Toggle extends HTMLElement {
                         observeNativeAction(activate());
                     }] }, () => {
                 const $inputs_2 = $owner_2.read();
-                return !($inputs_2.disabled || $inputs_2.disabled);
+                return !$inputs_2.disabled;
             });
             $labelParticipant.attach(_root_6, $signal_2, { naming: false, activation: false }, (cur, src) => {
                 if (!cur() || !$owner_2.active())
                     return;
                 let $inputs_2 = $owner_2.read();
-                if ($inputs_2.disabled || $inputs_2.disabled)
+                if ($inputs_2.disabled)
                     return;
                 $focusTarget.focusSelf({
                     reason: src === "pointer" ? "pointer" : "programmatic"
@@ -342,16 +364,24 @@ class Toggle extends HTMLElement {
                 if (!cur() || !$owner_2.active())
                     return;
                 $inputs_2 = $owner_2.read();
-                if ($inputs_2.disabled || $inputs_2.disabled)
+                if ($inputs_2.disabled)
                     return;
                 observeNativeAction(activate());
             }, $triggerRoute);
         }, () => observeCallback(clear(dispatchViewCleanup)));
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root_2 = this.ownerDocument.createElement("button");
         _root_2.type = "button";
         _root_2.setAttribute("role", "button");
         _root_2.setAttribute("data-pui-a11y-actions", "activate");
-        const text = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        _root_2.setAttribute("data-pui-root-layout", "inline-block");
+        const start = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const end = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected_2 = this.ownerDocument.createDocumentFragment();
+        const contentStart_2 = this.ownerDocument.createTextNode("");
+        const contentEnd_2 = this.ownerDocument.createTextNode("");
+        $unprojected_2.append(contentStart_2, contentEnd_2);
         let $stale_2 = false;
         const $invalidate_2 = () => {
             if ($stale_2 || this.#root !== _root_2)
@@ -376,17 +406,31 @@ class Toggle extends HTMLElement {
                 active: active,
                 pressed: pressed
             })));
-            _root_2.disabled = $renderInputs_2.disabled;
             _root_2.setAttribute("tabindex", String($renderInputs_2.focusDisabled ? -1 : 0));
             _root_2.setAttribute("aria-pressed", active ? "true" : "false");
             _root_2.setAttribute("aria-disabled", $renderInputs_2.disabled ? "true" : "false");
-            text.data = active ? "On" : "Off";
+            _root_2.setAttribute("part", "surface");
+            {
+                const $s = active ? ["On"] : ["Off"];
+                const $r = this.ownerDocument.createRange();
+                $r.setStartAfter(start);
+                $r.setEndBefore(end);
+                $r.deleteContents();
+                end.before(...$s);
+            }
         };
         return this.#view = {
             root: _root_2,
             owner: $owner_2,
             render: $render_2,
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root_2, contentStart_2, contentEnd_2);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner_2.release();
             },
@@ -437,6 +481,8 @@ class Toggle extends HTMLElement {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -448,10 +494,13 @@ class Toggle extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.render();
         view.bind(view.root);
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root_2 = this.#root;
         if (!_root_2)
             return;
@@ -465,6 +514,7 @@ class Toggle extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
                     _root_2.remove();
@@ -489,6 +539,8 @@ type ButtonView = {
     readonly render: () => void;
     readonly rerender: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: ButtonHandle;
 };
@@ -660,8 +712,15 @@ class Button extends HTMLElement {
                 observeNativeAction(activateMember());
             }, $triggerRoute_2);
         });
+        let $unslot_2: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root_3 = this.ownerDocument.createElement("div");
-        let child_6: Toggle | undefined;
+        _root_3.setAttribute("data-pui-root-layout", "block");
+        let child_9: Toggle | undefined;
+        const $unprojected_3 = this.ownerDocument.createDocumentFragment();
+        const contentStart_3 = this.ownerDocument.createTextNode("");
+        const contentEnd_3 = this.ownerDocument.createTextNode("");
+        $unprojected_3.append(contentStart_3, contentEnd_3);
         let $stale_3 = false;
         const $invalidate_3 = () => {
             if ($stale_3 || this.#root !== _root_3)
@@ -684,8 +743,9 @@ class Button extends HTMLElement {
                 focusVisible: focusVisible_2,
                 activationCount: count
             })));
-            const $mountChild = child_6 === undefined;
-            const $child = child_6 ?? (child_6 = createChild(Toggle, "surface"));
+            _root_3.setAttribute("part", "surface");
+            const $mountChild = child_9 === undefined;
+            const $child = child_9 ?? (child_9 = createChild(Toggle, "surface"));
             $child.disabled = $renderInputs_3.disabled;
             $child.puiTriggerParent = $triggerRoute_2;
             if ($mountChild)
@@ -700,6 +760,13 @@ class Button extends HTMLElement {
                     $render_3();
             },
             bind: $bindView_2,
+            slot: () => {
+                $unslot_2 ??= bindContentSlot(this, _root_3, contentStart_3, contentEnd_3);
+            },
+            unslot: () => {
+                $unslot_2?.();
+                $unslot_2 = undefined;
+            },
             retire: () => {
                 $owner_3.release();
             },
@@ -735,6 +802,8 @@ class Button extends HTMLElement {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view_2 = this.#view;
@@ -746,10 +815,13 @@ class Button extends HTMLElement {
             view_2 = this.#open();
         this.#root = view_2.root;
         this.append(view_2.root);
+        view_2.slot();
         view_2.rerender();
         view_2.bind(view_2.root);
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root_3 = this.#root;
         if (!_root_3)
             return;
@@ -763,6 +835,7 @@ class Button extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view_2.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
                     _root_3.remove();
@@ -802,8 +875,17 @@ class Label extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "data-pui-root-layout"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
+    #unslot: (() => void) | undefined;
+    #template: TemplateRange | undefined;
     #bind: ((root: Element | null) => void) | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         if (this.#root) {
@@ -827,29 +909,46 @@ class Label extends HTMLElement {
             $labelParticipant_3.attach(_root_8, $signal_4, { naming: true, activation: true });
         });
         this.#bind = $bindView_3;
-        const _root_4 = this.ownerDocument.createElement("span");
-        const text_2 = _root_4.appendChild(this.ownerDocument.createTextNode(""));
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root_4 = new TemplateRange(this.ownerDocument);
+        const text = _root_4.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected_4 = this.ownerDocument.createDocumentFragment();
+        const contentStart_4 = this.ownerDocument.createTextNode("");
+        const contentEnd_4 = this.ownerDocument.createTextNode("");
+        $unprojected_4.append(contentStart_4, contentEnd_4);
         let $stale_4 = false;
         const $invalidate_4 = () => {
-            if ($stale_4 || this.#root !== _root_4)
+            if ($stale_4 || this.#root !== this)
                 return;
             $stale_4 = true;
             queueMicrotask(() => {
                 $stale_4 = false;
-                if (this.#root === _root_4)
+                if (this.#root === this)
                     $render_4();
             });
         };
         this.#invalidate = $invalidate_4;
         const $render_4 = () => {
-            text_2.data = "Enable alerts";
+            this.#hostRoot.classes("");
+            text.data = "Enable alerts";
+            this.#hostRoot.attribute("data-pui-root-layout", "block");
         };
-        this.#root = _root_4;
-        this.append(_root_4);
-        $render_4();
-        $bindView_3(_root_4);
+        this.#template = _root_4;
+        this.#root = this;
+        _root_4.mount(this);
+        this.#unslot = bindContentSlot(this, _root_4, contentStart_4, contentEnd_4);
+        try {
+            $render_4();
+            $bindView_3(this);
+        }
+        catch ($error_4) {
+            this.#hostRoot.release();
+            throw $error_4;
+        }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         this.#bind?.(null);
         const _root_4 = this.#root;
         if (!_root_4)
@@ -860,8 +959,12 @@ class Label extends HTMLElement {
                 return;
             this.#sync = undefined;
             this.#bind = undefined;
+            this.#unslot?.();
+            this.#unslot = undefined;
+            this.#hostRoot.release();
             this.#root = undefined;
-            _root_4.remove();
+            this.#template?.remove();
+            this.#template = undefined;
         });
     }
 }

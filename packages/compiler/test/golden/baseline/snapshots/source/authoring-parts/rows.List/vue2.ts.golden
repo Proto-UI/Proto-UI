@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 interface RowsParts {
@@ -112,15 +113,26 @@ const List = Vue.extend({
         });
         Object.defineProperty($vm, ListKey, {
             value: {
-                render: (h: CreateElement): VNode => h("div", {
-                    style: readCallback($vm.styleProjection, "List.styleProjection")?.(Object.freeze({
-                        count: stateCell.value["st_count:1"],
-                        first: stateCell.value["st_first:3"],
-                        place: stateCell.value["st_place:5"],
-                        changes: stateCell.value["st_changes:7"],
-                        last: stateCell.value["st_last:9"]
-                    }))
-                }, [...$vm.$slots.default ?? []]),
+                render: (h: CreateElement): VNode => {
+                    readCallback($vm.styleProjection, "List.styleProjection");
+                    return h("div", {
+                        style: readCallback($vm.styleProjection, "List.styleProjection")?.(Object.freeze({
+                            count: stateCell.value["st_count:1"],
+                            first: stateCell.value["st_first:3"],
+                            place: stateCell.value["st_place:5"],
+                            changes: stateCell.value["st_changes:7"],
+                            last: stateCell.value["st_last:9"]
+                        })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "contents"
+                        }
+                    }, [$vm.$slots.default ?? []]);
+                },
                 provide() {
                     return {
                         [RowsDomain]: $part_fam_0.domain

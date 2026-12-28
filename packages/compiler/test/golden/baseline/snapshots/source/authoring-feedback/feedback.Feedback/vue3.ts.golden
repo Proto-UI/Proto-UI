@@ -1,10 +1,14 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readEnum, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 const Feedback = defineComponent({
     name: "Feedback",
     setup(_props) {
-        return () => h("div", null, [h(Wrapper, { key: "w" }), h(Fixed, { key: "f" }), h(Dynamic, { key: "d" }), h(OnlyContent, { key: "c" })]);
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h(Wrapper, { key: "w" }), h(Fixed, { key: "f" }), h(Dynamic, { key: "d" }), h(OnlyContent, { key: "c" })]);
     }
 });
 export { Feedback };
@@ -47,7 +51,9 @@ const Wrapper = defineComponent({
         return () => {
             const $renderInputs_2 = $owner_2.read();
             return h("section", {
-                class: active.value ? "active" : ""
+                class: active.value ? "active" : "",
+                "data-pui-root-layout": "block",
+                ref: rootSurfaceLayoutRef()
             }, [$renderInputs_2.label, h("div", null, [...$slots_2.default?.() ?? []]), "after"]);
         };
     }
@@ -79,18 +85,21 @@ const Fixed = defineComponent({
             const strokeWidth = props_2.strokeWidth as unknown === undefined ? 2 : readNumber(props_2.strokeWidth, "Fixed.strokeWidth");
             const stroke = props_2.stroke as unknown === undefined ? "currentColor" : readText(props_2.stroke, "Fixed.stroke");
             const fill = props_2.fill as unknown === undefined ? "none" : readText(props_2.fill, "Fixed.fill");
-            return h("svg", {
-                viewBox: "0 0 24 24",
-                width: size,
-                height: size,
-                "stroke-width": strokeWidth,
-                stroke: stroke,
-                fill: fill,
-                "stroke-linecap": "round",
-                "stroke-linejoin": "round"
-            }, [h("path", {
-                    d: "M1 2L9 10"
-                }, [])]);
+            return h("div", {
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
+            }, [h("svg", {
+                    viewBox: "0 0 24 24",
+                    width: size,
+                    height: size,
+                    "stroke-width": strokeWidth,
+                    stroke: stroke,
+                    fill: fill,
+                    "stroke-linecap": "round",
+                    "stroke-linejoin": "round"
+                }, [h("path", {
+                        d: "M1 2L9 10"
+                    }, [])])]);
         };
     }
 });
@@ -106,32 +115,35 @@ const Dynamic = defineComponent({
     setup(props_3) {
         return () => {
             const name = props_3.name as unknown === undefined ? "curve" : readEnum(props_3.name, ["curve", "ring"], "Dynamic.name");
-            return h("svg", {
-                viewBox: "0 0 24 24",
-                width: 18,
-                height: 18,
-                "stroke-width": 1,
-                stroke: "black",
-                fill: "none",
-                "stroke-linecap": "round",
-                "stroke-linejoin": "round"
-            }, [...((geometry: string) => {
-                    switch (geometry) {
-                        case "curve": return [h("path", {
-                                d: "M1 2L9 10"
-                            }, [])];
-                        case "ring": return [h("g", {
-                                transform: "translate(1 1)"
-                            }, [h("circle", {
-                                    cx: 4,
-                                    cy: 5,
-                                    r: 3
-                                }, []), h("path", {
-                                    d: "M8 8L7 7"
-                                }, [])])];
-                        default: return [];
-                    }
-                })(name)]);
+            return h("div", {
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
+            }, [h("svg", {
+                    viewBox: "0 0 24 24",
+                    width: 18,
+                    height: 18,
+                    "stroke-width": 1,
+                    stroke: "black",
+                    fill: "none",
+                    "stroke-linecap": "round",
+                    "stroke-linejoin": "round"
+                }, [...((geometry: string) => {
+                        switch (geometry) {
+                            case "curve": return [h("path", {
+                                    d: "M1 2L9 10"
+                                }, [])];
+                            case "ring": return [h("g", {
+                                    transform: "translate(1 1)"
+                                }, [h("circle", {
+                                        cx: 4,
+                                        cy: 5,
+                                        r: 3
+                                    }, []), h("path", {
+                                        d: "M8 8L7 7"
+                                    }, [])])];
+                            default: return [];
+                        }
+                    })(name)])]);
         };
     }
 });
@@ -139,7 +151,10 @@ export { Dynamic };
 const OnlyContent = defineComponent({
     name: "OnlyContent",
     setup(props_4, { slots: $slots_5 }) {
-        return () => $slots_5.default?.() ?? [];
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [$slots_5.default?.() ?? []]);
     }
 });
 export { OnlyContent };

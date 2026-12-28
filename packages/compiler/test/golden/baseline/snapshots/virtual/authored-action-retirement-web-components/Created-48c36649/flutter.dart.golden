@@ -123,7 +123,7 @@ class CreatedState extends State<Created> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_phase);
+    return SizedBox(key: ValueKey('Created-root'), child: Text(_phase));
   }
 }
 

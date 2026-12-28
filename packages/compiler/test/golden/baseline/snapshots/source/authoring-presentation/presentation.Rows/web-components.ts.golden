@@ -1,5 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, ownMember, readBool, readNumber, readObject, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { ElementWindowRows, WindowCoordinator, bindScroll } from "@proto.ui/compiler/support/viewport";
@@ -52,6 +54,8 @@ type RowsView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly resetWindow: () => void;
 };
@@ -189,10 +193,17 @@ class Rows extends HTMLElement {
                 observeNativeAction(window($facts));
             });
         });
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("section");
+        _root.setAttribute("data-pui-root-layout", "block");
         const _track = this.ownerDocument.createElement("div");
         _root.append(_track);
         const $rows = new ElementWindowRows();
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -210,6 +221,7 @@ class Rows extends HTMLElement {
             $windowRequest = $window.request;
             $rendered = [true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position")];
             $geometry.land();
+            _root.setAttribute("part", "surface");
             $rows.render(_track, $window, this.#in_renderItem);
             $geometry.commitRender($rendered);
             $window.commitDOM($windowRequest, Boolean(this.#in_renderItem));
@@ -219,6 +231,13 @@ class Rows extends HTMLElement {
             owner: $owner,
             render: $render,
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
                 $rows.clear();
@@ -230,6 +249,8 @@ class Rows extends HTMLElement {
         };
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -242,10 +263,13 @@ class Rows extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.bind(view.root);
         view.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -259,6 +283,7 @@ class Rows extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view.unslot();
                     this.#root = undefined;
                     _root.remove();
                     view.retire();

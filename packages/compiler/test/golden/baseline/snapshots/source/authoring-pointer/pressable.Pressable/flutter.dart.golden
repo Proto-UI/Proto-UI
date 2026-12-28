@@ -164,8 +164,11 @@ class PressableState extends State<Pressable> {
             behavior: HitTestBehavior.opaque,
             onTap: _commit,
             child: TokenStyle(
-              tokens: const <String>['pressable'],
-              child: Text(_label(_hovered, _pressed)),
+              tokens: <String>[...const <String>['pressable']],
+              child: SizedBox(
+                key: ValueKey('Pressable-root'),
+                child: Text(_label(_hovered, _pressed)),
+              ),
             ),
           ),
         ),

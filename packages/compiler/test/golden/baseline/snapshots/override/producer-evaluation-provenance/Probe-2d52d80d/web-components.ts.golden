@@ -1,6 +1,8 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { ElementProvider, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool } from "@proto.ui/compiler/support/values";
 interface Focus_evaluationParts {
@@ -20,6 +22,8 @@ type ProbeView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: ProbeHandle;
 };
@@ -75,8 +79,15 @@ class Probe extends HTMLElement {
             $focusTarget.attach(_root_2, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), undefined);
             $part_fam_0.attach(_root_2, $signal, { focusSelf: ($options?: FocusRequestOptions) => $focusTarget.focusSelf($options) });
         });
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("button");
         _root.type = "button";
+        _root.setAttribute("data-pui-root-layout", "inline-block");
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -89,12 +100,20 @@ class Probe extends HTMLElement {
             });
         };
         const $render = () => {
+            _root.setAttribute("part", "surface");
         };
         return this.#view = {
             root: _root,
             owner: $owner,
             render: $render,
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
             },
@@ -114,6 +133,8 @@ class Probe extends HTMLElement {
     }
     #anatomyProvide0: (() => PartDomain<Focus_evaluationParts>) | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -125,10 +146,13 @@ class Probe extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.render();
         view.bind(view.root);
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -142,6 +166,7 @@ class Probe extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view.unslot();
                     this.#root = undefined;
                     _root.remove();
                     view.retire();

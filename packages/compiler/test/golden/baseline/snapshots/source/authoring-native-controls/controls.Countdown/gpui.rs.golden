@@ -134,7 +134,6 @@ mod __pui_generated {
 
     pub struct Countdown {
         props: CountdownProps,
-        style_projection: Option<Box<dyn Fn(&CountdownProjection, &mut Sty)>>,
         field_0: f64,
         field_1: f64,
         field_2: f64,
@@ -227,7 +226,6 @@ mod __pui_generated {
             self.publication.retire(app);
             self.owned_task_0.retire(app);
             self.scope.withdraw(app);
-            p::replace_opt(app, &mut self.style_projection, None);
         }
 
         pub fn mount(
@@ -253,7 +251,6 @@ mod __pui_generated {
                 Self::__pui_observe_release(cx);
                 let owner = Self {
                     props,
-                    style_projection: None,
                     field_0,
                     field_1,
                     field_2,
@@ -266,19 +263,6 @@ mod __pui_generated {
                 };
                 owner
             })
-        }
-
-        pub fn set_style_projection(
-            &mut self,
-            style: impl Fn(&CountdownProjection, &mut Sty) + 'static,
-            cx: &mut Cx<Self>,
-        ) {
-            if self.retired {
-                p::release_after_update(cx, style);
-                return;
-            }
-            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
-            cx.notify();
         }
 
         pub fn child_scope(&self) -> ContextScope {
@@ -607,13 +591,10 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(self.field_3.as_str());
-            let mut node = g::div().flex().flex_row();
-            if let Some(a) = &self.style_projection {
-                a(&self.projection(), node.style());
-            }
-            node = node.child(g::Text::new(("Countdown/1", cx.entity_id()).into(), text_1));
-            node
+            p::carrier_neutral(g::Text::new(
+                ("Countdown/content", cx.entity_id()).into(),
+                Str::from(self.field_3.as_str()),
+            ))
         }
     }
 }

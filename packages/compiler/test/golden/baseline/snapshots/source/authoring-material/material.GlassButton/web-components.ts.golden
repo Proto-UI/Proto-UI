@@ -1,7 +1,9 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindPress, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, bindPress, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 type GlassButtonMaterial = ("auto" | "opaque");
@@ -67,6 +69,8 @@ type GlassButtonView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: GlassButtonHandle;
 };
@@ -316,10 +320,18 @@ class GlassButton extends HTMLElement {
                 observeNativeAction(recordSample($sample));
             }, $inputs.preferenceSource, $inputs.materialProvider);
         });
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("button");
-        _root.type = "button";
         let $styleKeys: string[] = [];
-        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        _root.type = "button";
+        _root.setAttribute("data-pui-root-layout", "inline-block");
+        const start = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const end = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -356,7 +368,15 @@ class GlassButton extends HTMLElement {
             }));
             $styleKeys = $style ? Object.keys($style) : [];
             Object.assign(_root.style, $style);
-            text.data = preference_reducedMotion === "reduce" ? "Glass(Reduced)" : "Glass";
+            _root.setAttribute("part", "surface");
+            {
+                const $s = preference_reducedMotion === "reduce" ? ["Glass(Reduced)"] : ["Glass"];
+                const $r = this.ownerDocument.createRange();
+                $r.setStartAfter(start);
+                $r.setEndBefore(end);
+                $r.deleteContents();
+                end.before(...$s);
+            }
             $materialInputs.current = $rendered;
             $material.update($rendered[7], $rendered[8]);
             $material.commitStyle($rendered[0]);
@@ -367,6 +387,13 @@ class GlassButton extends HTMLElement {
             owner: $owner,
             render: $render,
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
             },
@@ -396,6 +423,8 @@ class GlassButton extends HTMLElement {
         return (this.#view ?? this.#open()).handle.decision;
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -408,10 +437,13 @@ class GlassButton extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.bind(view.root);
         view.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -425,6 +457,7 @@ class GlassButton extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
                     _root.remove();

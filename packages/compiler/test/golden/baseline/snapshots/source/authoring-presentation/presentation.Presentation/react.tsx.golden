@@ -2,6 +2,7 @@ import { type ActionDispatch, type ActionResult, committed, deferAction, dispatc
 import { bindAxis } from "@proto.ui/compiler/support/axis-gesture";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { usePublishedInputs, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { missingInput, ownMember, readBool, readCallback, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -115,7 +116,9 @@ function readData5($v: unknown, $o: string): Data5 {
 function Presentation(props: PresentationProps) {
     const items = Object.hasOwn(props, "items") ? readTextList(props.items, "Presentation.items") : missingInput("Presentation.items");
     return createElement("div", {
-        className: props.className
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
     }, createElement(Exact, { key: "e" }), createElement(Later, { key: "l" }), createElement(Axis, { key: "a" }), createElement(Rows, { key: "r", items: items, renderItem: props.renderItem }), createElement(Anchored, { key: "s" }), createElement(Fade, { key: "f" }), createElement(Quiet, { key: "q" }));
 }
 export { Presentation };
@@ -181,9 +184,10 @@ const Exact = forwardRef<ExactHandle, ExactProps>((props_2, ref) => {
     return useRetainedHandle($owner_2, ref, () => $handle.current ??= Object.freeze({
         advance: advance
     }), [$owner_2], createElement("section", {
-        ref: $bindView,
-        className: props_2.className
-    }, revision === 1 ? "one" : "other"));
+        ref: rootSurfaceLayoutRef($bindView),
+        className: props_2.className,
+        "data-pui-root-layout": "block"
+    }, ...revision === 1 ? ["one"] : ["other"]));
 });
 export { Exact };
 export interface LaterProjection {
@@ -248,9 +252,10 @@ const Later = forwardRef<LaterHandle, LaterProps>((props_3, ref_2) => {
     return useRetainedHandle($owner_3, ref_2, () => $handle_2.current ??= Object.freeze({
         advance: advance_2
     }), [$owner_3], createElement("section", {
-        ref: $bindView_2,
-        className: props_3.className
-    }, revision_2 === 1 ? "one" : "other"));
+        ref: rootSurfaceLayoutRef($bindView_2),
+        className: props_3.className,
+        "data-pui-root-layout": "block"
+    }, ...revision_2 === 1 ? ["one"] : ["other"]));
 });
 export { Later };
 function Axis(props_4: AxisProps) {
@@ -293,8 +298,9 @@ function Axis(props_4: AxisProps) {
         $geometry_3.commitRender($rendered);
     });
     return createElement("section", {
-        ref: $bindView_3,
-        className: props_4.className
+        ref: rootSurfaceLayoutRef($bindView_3),
+        className: props_4.className,
+        "data-pui-root-layout": "block"
     });
 }
 export { Axis };
@@ -371,8 +377,9 @@ function Rows(props_5: RowsProps) {
     });
     const $windowRequest = $window.request;
     return createElement("section", {
-        ref: $bindView_4,
-        className: props_5.className
+        ref: rootSurfaceLayoutRef($bindView_4),
+        className: props_5.className,
+        "data-pui-root-layout": "block"
     }, createElement("div", {
         style: $window.trackStyle
     }, $windowRequest ? $windowRequest.keys.map(($k, $i) => createElement("div", {
@@ -403,8 +410,9 @@ function Anchored(props_6: AnchoredProps) {
         $geometry_5.commitRender($rendered_3);
     });
     return createElement("section", {
-        ref: $bindView_5,
-        className: props_6.className
+        ref: rootSurfaceLayoutRef($bindView_5),
+        className: props_6.className,
+        "data-pui-root-layout": "block"
     }, props_6.children);
 }
 export { Anchored };
@@ -452,8 +460,9 @@ function Fade(props_7: FadeProps) {
         $geometry_6.commit($revision_3);
     });
     return createElement("section", {
-        ref: $bindView_6,
-        className: props_7.className
+        ref: rootSurfaceLayoutRef($bindView_6),
+        className: props_7.className,
+        "data-pui-root-layout": "block"
     }, ...($presence.keepsContent(shown) ? [createElement("span", null, props_7.children)] : []));
 }
 export { Fade };
@@ -485,8 +494,9 @@ function Quiet(props_8: QuietProps) {
         $geometry_7.commitRender($rendered_4);
     });
     return createElement("section", {
-        ref: $bindView_7,
-        className: props_8.className
+        ref: rootSurfaceLayoutRef($bindView_7),
+        className: props_8.className,
+        "data-pui-root-layout": "block"
     }, ...($presence_2.keepsContent(shown_2) ? [createElement("i", null)] : []));
 }
 export { Quiet };

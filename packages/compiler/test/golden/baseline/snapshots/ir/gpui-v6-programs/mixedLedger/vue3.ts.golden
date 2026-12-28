@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
 export interface LedgerProjection {
@@ -225,25 +226,28 @@ const Ledger = defineComponent({
         });
         return () => {
             const $renderInputs = $owner.read();
-            return h("button", {
-                type: "button",
-                class: tone.value.join(" "),
+            return h("div", {
                 style: readCallback(props.styleProjection, "Ledger.styleProjection")?.(Object.freeze({
                     value: stateCell.value.value,
                     count: stateCell.value.count
                 })),
-                disabled: $renderInputs.locked,
-                onClick: () => {
-                    if (!$viewActive)
-                        return;
-                    if (!$owner.active())
-                        return;
-                    const $inputs = $owner.read();
-                    if ($inputs.locked)
-                        return;
-                    observeNativeAction(guarded());
-                }
-            }, [stateCell.value.value]);
+                "data-pui-root-layout": "block",
+                ref: rootSurfaceLayoutRef()
+            }, [h("button", {
+                    type: "button",
+                    class: tone.value.join(" "),
+                    disabled: $renderInputs.locked,
+                    onClick: () => {
+                        if (!$viewActive)
+                            return;
+                        if (!$owner.active())
+                            return;
+                        const $inputs = $owner.read();
+                        if ($inputs.locked)
+                            return;
+                        observeNativeAction(guarded());
+                    }
+                }, [stateCell.value.value])]);
         };
     }
 });

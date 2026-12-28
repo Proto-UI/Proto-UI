@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
     "start": 397,
-    "end": 892
+    "end": 1083
   },
   "props": [],
   "consumes": [],
@@ -20,8 +20,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-          "start": 529,
-          "end": 542
+          "start": 743,
+          "end": 756
         }
       },
       "focusVisible": {
@@ -30,14 +30,14 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-          "start": 529,
-          "end": 542
+          "start": 743,
+          "end": 756
         }
       },
       "source": {
         "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-        "start": 529,
-        "end": 542
+        "start": 743,
+        "end": 756
       }
     }
   ],
@@ -47,8 +47,8 @@
       "kind": "anatomy",
       "source": {
         "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-        "start": 462,
-        "end": 505
+        "start": 676,
+        "end": 719
       },
       "inputs": [],
       "meta": {
@@ -60,8 +60,8 @@
       "kind": "focus",
       "source": {
         "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-        "start": 529,
-        "end": 542
+        "start": 743,
+        "end": 756
       },
       "inputs": [],
       "meta": {
@@ -77,8 +77,8 @@
         "type": "data:1",
         "source": {
           "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-          "start": 694,
-          "end": 797
+          "start": 908,
+          "end": 1011
         }
       },
       "phase": "pure",
@@ -89,8 +89,8 @@
           "type": "data:1",
           "source": {
             "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-            "start": 694,
-            "end": 741
+            "start": 908,
+            "end": 955
           }
         },
         {
@@ -99,8 +99,8 @@
           "type": "data:2",
           "source": {
             "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-            "start": 752,
-            "end": 796
+            "start": 966,
+            "end": 1010
           }
         }
       ],
@@ -114,8 +114,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-            "start": 694,
-            "end": 797
+            "start": 908,
+            "end": 1011
           }
         }
       ]
@@ -127,8 +127,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-          "start": 662,
-          "end": 828
+          "start": 876,
+          "end": 1042
         }
       },
       "phase": "action",
@@ -172,8 +172,8 @@
                       ],
                       "source": {
                         "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-                        "start": 694,
-                        "end": 735
+                        "start": 908,
+                        "end": 949
                       }
                     },
                     {
@@ -186,8 +186,8 @@
                   ],
                   "source": {
                     "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-                    "start": 694,
-                    "end": 741
+                    "start": 908,
+                    "end": 955
                   }
                 },
                 {
@@ -207,8 +207,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-            "start": 694,
-            "end": 798
+            "start": 908,
+            "end": 1012
           }
         },
         {
@@ -220,14 +220,14 @@
             "args": [],
             "source": {
               "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-              "start": 812,
-              "end": 821
+              "start": 1026,
+              "end": 1035
             }
           },
           "source": {
             "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-            "start": 805,
-            "end": 822
+            "start": 1019,
+            "end": 1036
           }
         }
       ],
@@ -243,14 +243,34 @@
       "fn": "act_exercise:3"
     }
   ],
-  "view": {
-    "kind": "element",
-    "tag": "button",
-    "children": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "button"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "inline-block",
+        "vue3": "inline-block",
+        "vue2": "inline-block",
+        "web-components": "inline-block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
     "source": {
       "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-      "start": 855,
-      "end": 880
+      "start": 415,
+      "end": 627
+    }
+  },
+  "view": {
+    "kind": "empty",
+    "source": {
+      "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+      "start": 1067,
+      "end": 1071
     }
   },
   "families": [
@@ -284,8 +304,8 @@
       "role": "root",
       "source": {
         "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-        "start": 694,
-        "end": 735
+        "start": 908,
+        "end": 949
       }
     },
     {
@@ -294,8 +314,8 @@
       "role": "root",
       "source": {
         "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-        "start": 694,
-        "end": 741
+        "start": 908,
+        "end": 955
       }
     },
     {
@@ -303,8 +323,8 @@
       "fields": [],
       "source": {
         "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-        "start": 752,
-        "end": 796
+        "start": 966,
+        "end": 1010
       }
     }
   ],

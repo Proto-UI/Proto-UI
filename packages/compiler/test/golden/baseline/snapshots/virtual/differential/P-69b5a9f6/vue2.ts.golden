@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import Vue, { type CreateElement, type VNode } from "vue";
 const PKey = Symbol();
 const readPOwner = (vm: object) => (vm as {
@@ -12,7 +13,16 @@ const P = Vue.extend({
         const n: number = 2;
         Object.defineProperty($vm, PKey, {
             value: {
-                render: (h: CreateElement): VNode => h("i", {}, [n > 1 ? "big" : "small"])
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h("i", {}, [...n > 1 ? ["big"] : ["small"]])])
             }
         });
         return {};

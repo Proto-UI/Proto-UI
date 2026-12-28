@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
     "start": 286,
-    "end": 483
+    "end": 675
   },
   "props": [],
   "consumes": [],
@@ -83,6 +83,27 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+      "start": 304,
+      "end": 494
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "section",
@@ -130,8 +151,8 @@
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-      "start": 428,
-      "end": 470
+      "start": 620,
+      "end": 662
     }
   },
   "types": [],

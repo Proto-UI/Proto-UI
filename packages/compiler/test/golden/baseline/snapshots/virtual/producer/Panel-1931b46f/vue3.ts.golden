@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
 function decorate(text: string): string {
@@ -15,7 +16,10 @@ const Panel = defineComponent({
         const count: number = 0;
         return () => {
             const value = props.value as unknown === undefined ? "" : readText(props.value, "Panel.value");
-            return h("span", null, [decorate(value)]);
+            return h("div", {
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
+            }, [h("span", null, [decorate(value)])]);
         };
     }
 });

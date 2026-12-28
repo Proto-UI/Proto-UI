@@ -1,6 +1,8 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, HostRoot, bindContentSlot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 interface SameParts {
     readonly root: {};
     readonly member: {};
@@ -13,9 +15,12 @@ const SameDomain = createElementContext<PartDomain<SameParts>>("SameDomain");
 const SameDomain_2 = createElementContext<PartDomain<SameParts_2>>("SameDomain_2");
 type SelectorView = {
     readonly root: HTMLElement;
+    readonly template: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
 };
@@ -31,7 +36,7 @@ class Selector extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-root-layout"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -47,14 +52,30 @@ class Selector extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
             $part_fam_1.attach(_root_2, $signal, {});
         });
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root = this.ownerDocument.createElement("div");
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         const $render = () => {
             this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-root-layout", "contents");
         };
         return this.#view = {
             root: this,
+            template: _root,
             owner: $owner,
             render: $render,
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             rebindAnatomy: () => {
                 {
                     const $previous = this.#anatomyOff0;
@@ -77,6 +98,8 @@ class Selector extends HTMLElement {
     #anatomyOff0: (() => void) | undefined;
     #anatomyProvide0: (() => PartDomain<SameParts>) | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -89,6 +112,8 @@ class Selector extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         this.#root = this;
+        this.append(view.template);
+        view.slot();
         try {
             view.render();
             view.bind(view.root);
@@ -99,6 +124,8 @@ class Selector extends HTMLElement {
         }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
@@ -112,7 +139,9 @@ class Selector extends HTMLElement {
             const view = this.#view!;
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
+            view.unslot();
             this.#root = undefined;
+            view.template.remove();
             view.retire();
         });
     }

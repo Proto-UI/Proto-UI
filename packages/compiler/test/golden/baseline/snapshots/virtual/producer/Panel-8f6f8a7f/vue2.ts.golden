@@ -1,4 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface PanelProjection {
@@ -28,11 +29,19 @@ const Panel = Vue.extend({
         const count: number = 0;
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => h("span", {
+                render: (h: CreateElement): VNode => h("div", {
                     style: readCallback($vm.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                         count: count
-                    }))
-                }, [h(Inner, { key: ":inner" })]),
+                    })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h("span", {}, [h(Inner, { key: ":inner" })])]),
                 handle: Object.freeze({
                     get count(): number {
                         $owner.read();
@@ -71,7 +80,16 @@ const Inner = Vue.extend({
         const $vm_2 = this;
         Object.defineProperty($vm_2, InnerKey, {
             value: {
-                render: (h_2: CreateElement): VNode => h_2("i", {}, ["inner"])
+                render: (h_2: CreateElement): VNode => h_2("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h_2("i", {}, ["inner"])])
             }
         });
         return {};

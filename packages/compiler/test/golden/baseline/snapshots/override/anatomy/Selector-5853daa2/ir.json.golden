@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
     "start": 322,
-    "end": 491
+    "end": 557
   },
   "props": [],
   "consumes": [],
@@ -17,8 +17,8 @@
       "kind": "anatomy",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-        "start": 370,
-        "end": 408
+        "start": 436,
+        "end": 474
       },
       "inputs": [],
       "meta": {
@@ -30,8 +30,8 @@
       "kind": "anatomy",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-        "start": 410,
-        "end": 451
+        "start": 476,
+        "end": 517
       },
       "inputs": [],
       "meta": {
@@ -45,14 +45,27 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+      "start": 339,
+      "end": 402
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "div",
     "children": [],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-      "start": 470,
-      "end": 484
+      "start": 536,
+      "end": 550
     }
   },
   "families": [

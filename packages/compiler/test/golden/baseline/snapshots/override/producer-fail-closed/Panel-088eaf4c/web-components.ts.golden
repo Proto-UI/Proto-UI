@@ -1,13 +1,18 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { HostRoot, bindPress, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindContentSlot, bindPress, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool } from "@proto.ui/compiler/support/values";
 type PanelView = {
     readonly root: HTMLElement;
+    readonly template: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class Panel extends HTMLElement {
@@ -40,7 +45,7 @@ class Panel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "role", "aria-label", "aria-disabled", "data-pui-a11y-actions"];
+    static observedAttributes = ["class", "role", "aria-label", "aria-disabled", "data-pui-a11y-actions", "data-pui-root-layout"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -114,6 +119,13 @@ class Panel extends HTMLElement {
                 observeNativeAction(activate());
             });
         });
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root = this.ownerDocument.createElement("div");
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -128,17 +140,26 @@ class Panel extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             this.#hostRoot.classes("");
-            this.#hostRoot.attribute("tabindex", 0);
+            this.#hostRoot.attribute("tabindex", false ? -1 : 0);
             this.#hostRoot.attribute("role", "heading");
             this.#hostRoot.attribute("aria-label", "Control");
             this.#hostRoot.attribute("aria-disabled", flag ? "true" : "false");
             this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
+            this.#hostRoot.attribute("data-pui-root-layout", "block");
         };
         return this.#view = {
             root: this,
+            template: _root,
             owner: $owner,
             render: $render,
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
                 this.#hostRoot.release();
@@ -146,6 +167,8 @@ class Panel extends HTMLElement {
         };
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -156,6 +179,8 @@ class Panel extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
+        this.append(view.template);
+        view.slot();
         try {
             view.render();
             view.bind(view.root);
@@ -166,6 +191,8 @@ class Panel extends HTMLElement {
         }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -179,8 +206,10 @@ class Panel extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
+                    view.template.remove();
                     view.retire();
                 }
             }

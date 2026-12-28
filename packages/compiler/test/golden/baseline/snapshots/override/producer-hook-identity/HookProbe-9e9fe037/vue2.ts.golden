@@ -1,4 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface HookProbeProjection {
@@ -46,15 +47,23 @@ const HookProbe = Vue.extend({
         }
         Object.defineProperty($vm, HookProbeKey, {
             value: {
-                render: (h: CreateElement): VNode => h("span", {
+                render: (h: CreateElement): VNode => h("div", {
                     style: readCallback($vm.styleProjection, "HookProbe.styleProjection")?.(Object.freeze({
                         current: count.value.value,
                         direct: count.value.value,
                         aliased: count.value.value,
                         nested: count.value.value,
                         nestedAgain: count.value.value
-                    }))
-                }, []),
+                    })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h("span", {}, [])]),
                 handle: Object.freeze({
                     get current(): number {
                         $owner.read();

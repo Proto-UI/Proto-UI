@@ -1,8 +1,14 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type ReactNode, createElement } from "react";
 export interface ContentProps {
+    readonly className?: string;
     readonly children?: ReactNode;
 }
 function Content(props: ContentProps) {
-    return props.children;
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, props.children);
 }
 export { Content };

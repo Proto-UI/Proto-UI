@@ -5,7 +5,7 @@
   "source": {
     "file": "entry.ts",
     "start": 155,
-    "end": 362
+    "end": 415
   },
   "props": [],
   "consumes": [
@@ -17,8 +17,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 238,
-          "end": 264
+          "start": 314,
+          "end": 340
         }
       }
     }
@@ -35,8 +35,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 310,
-          "end": 348
+          "start": 389,
+          "end": 394
         }
       },
       "phase": "pure",
@@ -45,42 +45,89 @@
         {
           "kind": "return",
           "value": {
-            "kind": "cond",
-            "test": {
-              "kind": "bin",
-              "op": "eq",
-              "left": {
-                "kind": "context",
-                "id": "ctx_level:1"
-              },
-              "right": {
-                "kind": "lit",
-                "value": {
-                  "kind": "number",
-                  "bits": "3ff0000000000000"
-                }
-              },
-              "operandType": "number"
-            },
-            "then": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "one"
-              }
-            },
-            "else": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "many"
-              }
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "one"
             }
           },
           "source": {
             "file": "entry.ts",
-            "start": 310,
-            "end": 348
+            "start": 389,
+            "end": 394
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:3",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 397,
+          "end": 403
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "many"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 397,
+            "end": 403
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "view_cond:4",
+        "name": "view_cond",
+        "type": "bool",
+        "source": {
+          "file": "entry.ts",
+          "start": 365,
+          "end": 386
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "context",
+              "id": "ctx_level:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            },
+            "operandType": "number"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 365,
+            "end": 386
           }
         }
       ],
@@ -93,24 +140,58 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 173,
+      "end": 247
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
-        "kind": "text",
-        "value": "text:2",
+        "kind": "view-choice",
+        "selector": "view_cond:4",
+        "whenTrue": [
+          {
+            "kind": "text",
+            "value": "text:2",
+            "source": {
+              "file": "entry.ts",
+              "start": 389,
+              "end": 394
+            }
+          }
+        ],
+        "whenFalse": [
+          {
+            "kind": "text",
+            "value": "text:3",
+            "source": {
+              "file": "entry.ts",
+              "start": 397,
+              "end": 403
+            }
+          }
+        ],
         "source": {
           "file": "entry.ts",
-          "start": 310,
-          "end": 348
+          "start": 365,
+          "end": 403
         }
       }
     ],
     "source": {
       "file": "entry.ts",
-      "start": 289,
-      "end": 350
+      "start": 365,
+      "end": 403
     }
   },
   "types": [],

@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
     "start": 151,
-    "end": 3143
+    "end": 3359
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "data:0",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-        "start": 247,
-        "end": 290
+        "start": 488,
+        "end": 531
       },
       "controlMode": "fixed-instance"
     },
@@ -25,8 +25,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-        "start": 296,
-        "end": 340
+        "start": 537,
+        "end": 581
       },
       "default": {
         "kind": "bool",
@@ -39,8 +39,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-        "start": 346,
-        "end": 391
+        "start": 587,
+        "end": 632
       },
       "default": {
         "kind": "bool",
@@ -53,8 +53,8 @@
       "type": "data:0",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-        "start": 397,
-        "end": 470
+        "start": 638,
+        "end": 711
       },
       "controlMode": "fixed-instance"
     }
@@ -68,8 +68,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 2160,
-          "end": 2186
+          "start": 2401,
+          "end": 2427
         }
       }
     }
@@ -84,8 +84,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 495,
-          "end": 579
+          "start": 736,
+          "end": 820
         }
       },
       "init": "init_active:2"
@@ -98,8 +98,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 599,
-          "end": 664
+          "start": 840,
+          "end": 905
         }
       },
       "init": "init_pressed:4"
@@ -112,8 +112,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 681,
-          "end": 738
+          "start": 922,
+          "end": 979
         }
       },
       "init": "init_left:6"
@@ -126,8 +126,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 756,
-          "end": 814
+          "start": 997,
+          "end": 1055
         }
       },
       "init": "init_right:8"
@@ -140,8 +140,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-        "start": 913,
-        "end": 949
+        "start": 1154,
+        "end": 1190
       }
     },
     {
@@ -150,8 +150,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-        "start": 967,
-        "end": 1000
+        "start": 1208,
+        "end": 1241
       }
     },
     {
@@ -160,8 +160,8 @@
       "type": "data:2",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-        "start": 1019,
-        "end": 1078
+        "start": 1260,
+        "end": 1319
       }
     }
   ],
@@ -171,8 +171,8 @@
       "signal": "ev_request:10",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-        "start": 1082,
-        "end": 1126
+        "start": 1323,
+        "end": 1367
       }
     }
   ],
@@ -185,8 +185,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 545,
-          "end": 576
+          "start": 786,
+          "end": 817
         }
       },
       "phase": "init",
@@ -200,8 +200,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 553,
-            "end": 576
+            "start": 794,
+            "end": 817
           }
         }
       ],
@@ -216,8 +216,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 650,
-          "end": 661
+          "start": 891,
+          "end": 902
         }
       },
       "phase": "init",
@@ -234,8 +234,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 656,
-            "end": 661
+            "start": 897,
+            "end": 902
           }
         }
       ],
@@ -248,8 +248,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 728,
-          "end": 735
+          "start": 969,
+          "end": 976
         }
       },
       "phase": "init",
@@ -266,8 +266,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 734,
-            "end": 735
+            "start": 975,
+            "end": 976
           }
         }
       ],
@@ -280,8 +280,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 804,
-          "end": 811
+          "start": 1045,
+          "end": 1052
         }
       },
       "phase": "init",
@@ -298,8 +298,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 810,
-            "end": 811
+            "start": 1051,
+            "end": 1052
           }
         }
       ],
@@ -312,8 +312,8 @@
         "type": "data:1",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 852,
-          "end": 892
+          "start": 1093,
+          "end": 1133
         }
       },
       "phase": "pure",
@@ -348,8 +348,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 860,
-            "end": 892
+            "start": 1101,
+            "end": 1133
           }
         }
       ],
@@ -364,8 +364,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 1170,
-          "end": 1319
+          "start": 1411,
+          "end": 1560
         }
       },
       "phase": "action",
@@ -379,8 +379,8 @@
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-              "start": 1189,
-              "end": 1212
+              "start": 1430,
+              "end": 1453
             }
           },
           "value": {
@@ -393,8 +393,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1183,
-            "end": 1213
+            "start": 1424,
+            "end": 1454
           }
         },
         {
@@ -429,16 +429,16 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-                "start": 1264,
-                "end": 1286
+                "start": 1505,
+                "end": 1527
               }
             }
           ],
           "else": [],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1218,
-            "end": 1286
+            "start": 1459,
+            "end": 1527
           }
         },
         {
@@ -450,8 +450,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1291,
-            "end": 1315
+            "start": 1532,
+            "end": 1556
           }
         }
       ],
@@ -467,8 +467,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 1362,
-          "end": 1509
+          "start": 1603,
+          "end": 1750
         }
       },
       "phase": "action",
@@ -479,8 +479,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1368,
-            "end": 1381
+            "start": 1609,
+            "end": 1622
           }
         }
       ],
@@ -494,8 +494,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1392,
-            "end": 1413
+            "start": 1633,
+            "end": 1654
           }
         },
         {
@@ -518,8 +518,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1418,
-            "end": 1444
+            "start": 1659,
+            "end": 1685
           }
         },
         {
@@ -534,8 +534,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1449,
-            "end": 1474
+            "start": 1690,
+            "end": 1715
           }
         },
         {
@@ -550,8 +550,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1479,
-            "end": 1505
+            "start": 1720,
+            "end": 1746
           }
         }
       ],
@@ -564,8 +564,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 1552,
-          "end": 1580
+          "start": 1793,
+          "end": 1821
         }
       },
       "phase": "action",
@@ -583,8 +583,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1561,
-            "end": 1578
+            "start": 1802,
+            "end": 1819
           }
         }
       ],
@@ -597,8 +597,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 1624,
-          "end": 1706
+          "start": 1865,
+          "end": 1947
         }
       },
       "phase": "action",
@@ -629,8 +629,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1637,
-            "end": 1702
+            "start": 1878,
+            "end": 1943
           }
         }
       ],
@@ -646,8 +646,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 1724,
-          "end": 1728
+          "start": 1965,
+          "end": 1969
         }
       },
       "phase": "pure",
@@ -664,8 +664,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1724,
-            "end": 1728
+            "start": 1965,
+            "end": 1969
           }
         }
       ]
@@ -677,8 +677,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 1730,
-          "end": 1735
+          "start": 1971,
+          "end": 1976
         }
       },
       "phase": "pure",
@@ -695,8 +695,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1730,
-            "end": 1735
+            "start": 1971,
+            "end": 1976
           }
         }
       ]
@@ -708,8 +708,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 1793,
-          "end": 1829
+          "start": 2034,
+          "end": 2070
         }
       },
       "phase": "action",
@@ -727,8 +727,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1802,
-            "end": 1827
+            "start": 2043,
+            "end": 2068
           }
         }
       ],
@@ -741,8 +741,8 @@
         "type": "data:1",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 1759,
-          "end": 1764
+          "start": 2000,
+          "end": 2005
         }
       },
       "phase": "pure",
@@ -759,8 +759,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1759,
-            "end": 1764
+            "start": 2000,
+            "end": 2005
           }
         }
       ]
@@ -772,8 +772,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 1899,
-          "end": 1973
+          "start": 2140,
+          "end": 2214
         }
       },
       "phase": "action",
@@ -805,8 +805,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1912,
-            "end": 1969
+            "start": 2153,
+            "end": 2210
           }
         }
       ],
@@ -821,8 +821,8 @@
         "type": "data:0",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 1848,
-          "end": 1860
+          "start": 2089,
+          "end": 2101
         }
       },
       "phase": "pure",
@@ -839,8 +839,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1848,
-            "end": 1860
+            "start": 2089,
+            "end": 2101
           }
         }
       ]
@@ -852,8 +852,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 1862,
-          "end": 1868
+          "start": 2103,
+          "end": 2109
         }
       },
       "phase": "pure",
@@ -870,8 +870,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1862,
-            "end": 1868
+            "start": 2103,
+            "end": 2109
           }
         }
       ]
@@ -883,8 +883,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 2037,
-          "end": 2140
+          "start": 2278,
+          "end": 2381
         }
       },
       "phase": "action",
@@ -909,16 +909,16 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-                "start": 2079,
-                "end": 2103
+                "start": 2320,
+                "end": 2344
               }
             }
           ],
           "else": [],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 2050,
-            "end": 2103
+            "start": 2291,
+            "end": 2344
           }
         },
         {
@@ -933,8 +933,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 2108,
-            "end": 2136
+            "start": 2349,
+            "end": 2377
           }
         }
       ],
@@ -949,8 +949,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 1991,
-          "end": 2005
+          "start": 2232,
+          "end": 2246
         }
       },
       "phase": "pure",
@@ -967,8 +967,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1991,
-            "end": 2005
+            "start": 2232,
+            "end": 2246
           }
         }
       ]
@@ -980,8 +980,8 @@
         "type": "data:3",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 2234,
-          "end": 2276
+          "start": 2475,
+          "end": 2517
         }
       },
       "phase": "pure",
@@ -1016,8 +1016,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 2242,
-            "end": 2276
+            "start": 2483,
+            "end": 2517
           }
         }
       ],
@@ -1032,8 +1032,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 2332,
-          "end": 2411
+          "start": 2573,
+          "end": 2652
         }
       },
       "phase": "action",
@@ -1069,8 +1069,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 2345,
-            "end": 2407
+            "start": 2586,
+            "end": 2648
           }
         }
       ],
@@ -1085,8 +1085,8 @@
         "type": "data:3",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 2293,
-          "end": 2303
+          "start": 2534,
+          "end": 2544
         }
       },
       "phase": "pure",
@@ -1103,8 +1103,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 2293,
-            "end": 2303
+            "start": 2534,
+            "end": 2544
           }
         }
       ]
@@ -1116,8 +1116,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 2451,
-          "end": 2485
+          "start": 2692,
+          "end": 2726
         }
       },
       "phase": "action",
@@ -1135,8 +1135,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 2460,
-            "end": 2483
+            "start": 2701,
+            "end": 2724
           }
         }
       ],
@@ -1149,8 +1149,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 2580,
-          "end": 2688
+          "start": 2821,
+          "end": 2929
         }
       },
       "phase": "action",
@@ -1168,8 +1168,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 2593,
-            "end": 2617
+            "start": 2834,
+            "end": 2858
           }
         },
         {
@@ -1198,8 +1198,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 2622,
-            "end": 2684
+            "start": 2863,
+            "end": 2925
           }
         }
       ],
@@ -1214,8 +1214,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 2745,
-          "end": 2787
+          "start": 2986,
+          "end": 3028
         }
       },
       "phase": "action",
@@ -1233,8 +1233,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 2754,
-            "end": 2785
+            "start": 2995,
+            "end": 3026
           }
         }
       ],
@@ -1247,8 +1247,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 2820,
-          "end": 2826
+          "start": 3061,
+          "end": 3067
         }
       },
       "phase": "pure",
@@ -1265,8 +1265,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 2820,
-            "end": 2826
+            "start": 3061,
+            "end": 3067
           }
         }
       ]
@@ -1278,8 +1278,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 2859,
-          "end": 2866
+          "start": 3100,
+          "end": 3107
         }
       },
       "phase": "pure",
@@ -1296,8 +1296,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 2859,
-            "end": 2866
+            "start": 3100,
+            "end": 3107
           }
         }
       ]
@@ -1309,8 +1309,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 2896,
-          "end": 2900
+          "start": 3137,
+          "end": 3141
         }
       },
       "phase": "pure",
@@ -1327,8 +1327,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 2896,
-            "end": 2900
+            "start": 3137,
+            "end": 3141
           }
         }
       ]
@@ -1340,8 +1340,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 2931,
-          "end": 2936
+          "start": 3172,
+          "end": 3177
         }
       },
       "phase": "pure",
@@ -1358,8 +1358,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 2931,
-            "end": 2936
+            "start": 3172,
+            "end": 3177
           }
         }
       ]
@@ -1371,8 +1371,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 3104,
-          "end": 3135
+          "start": 3341,
+          "end": 3345
         }
       },
       "phase": "pure",
@@ -1381,30 +1381,77 @@
         {
           "kind": "return",
           "value": {
-            "kind": "cond",
-            "test": {
-              "kind": "state",
-              "id": "st_active:1"
-            },
-            "then": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "On"
-              }
-            },
-            "else": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "Off"
-              }
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "On"
             }
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 3104,
-            "end": 3135
+            "start": 3341,
+            "end": 3345
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:39",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 3348,
+          "end": 3353
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "Off"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 3348,
+            "end": 3353
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "view_cond:40",
+        "name": "view_cond",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+          "start": 3322,
+          "end": 3338
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_active:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+            "start": 3322,
+            "end": 3338
           }
         }
       ],
@@ -1428,8 +1475,8 @@
       "fn": "act_observePair:17",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-        "start": 1711,
-        "end": 1743
+        "start": 1952,
+        "end": 1984
       }
     },
     {
@@ -1439,8 +1486,8 @@
       "fn": "act_observeShape:20",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-        "start": 1747,
-        "end": 1831
+        "start": 1988,
+        "end": 2072
       }
     },
     {
@@ -1451,8 +1498,8 @@
       "fn": "act_observeActive:22",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-        "start": 1835,
-        "end": 1975
+        "start": 2076,
+        "end": 2216
       }
     },
     {
@@ -1462,8 +1509,8 @@
       "fn": "act_disabledChanged:25",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-        "start": 1979,
-        "end": 2142
+        "start": 2220,
+        "end": 2383
       }
     },
     {
@@ -1473,8 +1520,8 @@
       "fn": "act_levelChanged:29",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-        "start": 2281,
-        "end": 2413
+        "start": 2522,
+        "end": 2654
       }
     }
   ],
@@ -1484,8 +1531,8 @@
       "fn": "act_press:31",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-        "start": 2490,
-        "end": 2525
+        "start": 2731,
+        "end": 2766
       }
     }
   ],
@@ -1521,24 +1568,67 @@
       "fn": "act_activate:13"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "button"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "inline-block",
+        "vue3": "inline-block",
+        "vue2": "inline-block",
+        "web-components": "inline-block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+      "start": 171,
+      "end": 408
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "button",
+    "kind": "fragment",
     "children": [
       {
-        "kind": "text",
-        "value": "text:38",
+        "kind": "view-choice",
+        "selector": "view_cond:40",
+        "whenTrue": [
+          {
+            "kind": "text",
+            "value": "text:38",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+              "start": 3341,
+              "end": 3345
+            }
+          }
+        ],
+        "whenFalse": [
+          {
+            "kind": "text",
+            "value": "text:39",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
+              "start": 3348,
+              "end": 3353
+            }
+          }
+        ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-          "start": 3104,
-          "end": 3135
+          "start": 3322,
+          "end": 3353
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-      "start": 3081,
-      "end": 3137
+      "start": 3322,
+      "end": 3353
     }
   },
   "types": [
@@ -1547,8 +1637,8 @@
       "value": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-        "start": 247,
-        "end": 290
+        "start": 488,
+        "end": 531
       }
     },
     {
@@ -1559,15 +1649,15 @@
           "type": "bool",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 852,
-            "end": 892
+            "start": 1093,
+            "end": 1133
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-        "start": 852,
-        "end": 892
+        "start": 1093,
+        "end": 1133
       }
     },
     {
@@ -1578,8 +1668,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1019,
-            "end": 1078
+            "start": 1260,
+            "end": 1319
           }
         },
         {
@@ -1587,15 +1677,15 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 1019,
-            "end": 1078
+            "start": 1260,
+            "end": 1319
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-        "start": 1019,
-        "end": 1078
+        "start": 1260,
+        "end": 1319
       }
     },
     {
@@ -1606,15 +1696,15 @@
           "type": "bool",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-            "start": 2234,
-            "end": 2276
+            "start": 2475,
+            "end": 2517
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-        "start": 2234,
-        "end": 2276
+        "start": 2475,
+        "end": 2517
       }
     }
   ],

@@ -162,13 +162,16 @@ class LedgerState extends State<Ledger> {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      enabled: !widget.locked,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.locked ? null : _guarded,
-        child: TokenStyle(tokens: _tone, child: Text(_value)),
+    return SizedBox(
+      key: ValueKey('Ledger-root'),
+      child: Semantics(
+        button: true,
+        enabled: !widget.locked,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.locked ? null : _guarded,
+          child: TokenStyle(tokens: _tone, child: Text(_value)),
+        ),
       ),
     );
   }

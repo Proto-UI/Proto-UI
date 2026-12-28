@@ -2,6 +2,7 @@ import { type ActionDispatch, type ActionResult, committed, dispatchAction, obse
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface NativeTaskMultiAwaitProps {
@@ -75,18 +76,20 @@ const NativeTaskMultiAwait = forwardRef<NativeTaskMultiAwaitHandle, NativeTaskMu
             return statusRef.current;
         },
         begin: begin
-    }), [$owner], createElement("button", {
-        ref: $bindView,
-        type: "button",
+    }), [$owner], createElement("div", {
+        ref: rootSurfaceLayoutRef($bindView),
         className: props.className,
         style: readCallback(props.styleProjection, "NativeTaskMultiAwait.styleProjection")?.(Object.freeze({
             status: status
         })),
+        "data-pui-root-layout": "block"
+    }, createElement("button", {
+        type: "button",
         onClick: () => {
             if (!$owner.active())
                 return;
             observeNativeAction(begin());
         }
-    }, status), true);
+    }, status)), true);
 });
 export { NativeTaskMultiAwait };

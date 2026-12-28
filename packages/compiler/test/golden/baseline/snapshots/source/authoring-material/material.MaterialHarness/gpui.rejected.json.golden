@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt:2060-2308: gpui does not implement material callbacks."
+  "message": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt:9167-9241: gpui: Root Surface multiple boxless children; no faithful native carrier mapping is implemented."
 }

@@ -2,6 +2,7 @@ import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sen
 import { bindPress, bindViewEpoch, keyFacts, pointerFacts } from "@proto.ui/compiler/support/elements";
 import { createNativeContext, createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 const SAMPLEId = Symbol();
@@ -274,12 +275,13 @@ const NativeInputs = forwardRef<NativeInputsHandle, NativeInputsProps>((props, r
     }), [$owner], createElement(ELIGIBLE.Provider, {
         value: contextValue
     }, createElement("button", {
-        ref: $bindView,
-        type: "button",
+        ref: rootSurfaceLayoutRef($bindView),
         className: props.className,
         style: readCallback(props.styleProjection, "NativeInputs.styleProjection")?.(Object.freeze({
             eligible: eligible
-        }))
+        })),
+        type: "button",
+        "data-pui-root-layout": "inline-block"
     }, "Input")));
 });
 export { NativeInputs };

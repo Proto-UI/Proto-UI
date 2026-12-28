@@ -2,6 +2,7 @@ import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, commit
 import { PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readNumber } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
 interface ProviderPartsParts {
@@ -49,7 +50,16 @@ const Panel = (Vue as VueConstructor<Vue & {
         });
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => h("div", {}, []),
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h("div", {}, [])]),
                 provide() {
                     return {
                         [ProviderPartsDomain]: $part_fam_0.domain

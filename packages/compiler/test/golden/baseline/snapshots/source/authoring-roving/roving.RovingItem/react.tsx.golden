@@ -2,6 +2,7 @@ import { type ActionDispatch, type ActionResult, committed, deferAction, dispose
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
@@ -97,7 +98,7 @@ const RovingItem = forwardRef<RovingItemHandle, RovingItemProps>((props, ref) =>
             $focusTarget.focusSelf(options);
         }
     }), [$owner], createElement("div", {
-        ref: $bindView,
+        ref: rootSurfaceLayoutRef($bindView),
         className: props.className,
         style: readCallback(props.styleProjection, "RovingItem.styleProjection")?.(Object.freeze({
             focused: focused,
@@ -107,7 +108,8 @@ const RovingItem = forwardRef<RovingItemHandle, RovingItemProps>((props, ref) =>
             selected: selected,
             active: active
         })),
-        tabIndex: disabled ? -1 : 0
+        tabIndex: disabled ? -1 : 0,
+        "data-pui-root-layout": "block"
     }, label));
 });
 export { RovingItem };

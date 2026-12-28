@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
@@ -117,8 +118,14 @@ const RovingItem = Vue.extend({
                             selected: $renderInputs.selected,
                             active: $renderInputs.active
                         })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
                         attrs: {
-                            tabindex: String($renderInputs.disabled ? -1 : 0)
+                            tabindex: String($renderInputs.disabled ? -1 : 0),
+                            "data-pui-root-layout": "block"
                         }
                     }, [$renderInputs.label]);
                 },

@@ -12,6 +12,6 @@ class Input extends StatefulWidget {
 class InputState extends State<Input> {
   @override
   Widget build(BuildContext context) {
-    return Text(widget.label);
+    return KeyedSubtree(key: ValueKey('Input-root'), child: Text(widget.label));
   }
 }

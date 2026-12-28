@@ -148,7 +148,10 @@ class RovingTabListState extends State<RovingTabList> {
     return ProtoFocus(
       focusNode: _roving,
       includeSemantics: false,
-      child: widget.child ?? const SizedBox.shrink(),
+      child: SizedBox(
+        key: ValueKey('RovingTabList-root'),
+        child: widget.child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

@@ -1,6 +1,8 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
 import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback, readEnum } from "@proto.ui/compiler/support/values";
 type RovingActiveListOrientation = ("horizontal" | "vertical" | "both");
 export interface RovingActiveListProjection {
@@ -78,7 +80,7 @@ class RovingActiveList extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "style", "data-pui-root-layout"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -165,6 +167,7 @@ class RovingActiveList extends HTMLElement {
                 entry: "active"
             }));
         });
+        installRootSurfaceLayoutRule(this.ownerDocument);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -179,11 +182,13 @@ class RovingActiveList extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
+            readCallback(this.#in_styleProjection, "RovingActiveList.styleProjection");
             this.#hostRoot.classes("");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "RovingActiveList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 loop: loop
             })));
+            this.#hostRoot.attribute("data-pui-root-layout", "block");
         };
         return this.#view = {
             root: this,
@@ -234,6 +239,8 @@ class RovingActiveList extends HTMLElement {
         return (this.#view ?? this.#open()).handle.focusSelected(...args);
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -254,6 +261,8 @@ class RovingActiveList extends HTMLElement {
         }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;

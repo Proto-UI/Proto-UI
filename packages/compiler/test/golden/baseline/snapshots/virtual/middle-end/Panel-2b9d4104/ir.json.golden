@@ -5,7 +5,7 @@
   "source": {
     "file": "entry.ts",
     "start": 623,
-    "end": 972
+    "end": 1025
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "number",
       "source": {
         "file": "entry.ts",
-        "start": 745,
-        "end": 781
+        "start": 821,
+        "end": 857
       },
       "default": {
         "kind": "number",
@@ -256,8 +256,8 @@
         "type": "unit",
         "source": {
           "file": "entry.ts",
-          "start": 826,
-          "end": 870
+          "start": 902,
+          "end": 946
         }
       },
       "phase": "action",
@@ -286,8 +286,8 @@
           ],
           "source": {
             "file": "entry.ts",
-            "start": 835,
-            "end": 868
+            "start": 911,
+            "end": 944
           }
         }
       ],
@@ -302,8 +302,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 956,
-          "end": 960
+          "start": 1011,
+          "end": 1015
         }
       },
       "phase": "pure",
@@ -320,8 +320,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 956,
-            "end": 960
+            "start": 1011,
+            "end": 1015
           }
         }
       ],
@@ -346,24 +346,36 @@
       "fn": "act_apply:8"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 641,
+      "end": 715
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:9",
         "source": {
           "file": "entry.ts",
-          "start": 956,
-          "end": 960
+          "start": 1011,
+          "end": 1015
         }
       }
     ],
     "source": {
       "file": "entry.ts",
-      "start": 935,
-      "end": 962
+      "start": 1011,
+      "end": 1015
     }
   },
   "types": [],

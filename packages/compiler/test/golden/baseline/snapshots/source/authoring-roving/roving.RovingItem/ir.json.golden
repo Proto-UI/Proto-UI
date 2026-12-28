@@ -4,8 +4,8 @@
   "name": "RovingItem",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-    "start": 2523,
-    "end": 3403
+    "start": 2695,
+    "end": 3747
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-        "start": 2622,
-        "end": 2660
+        "start": 2988,
+        "end": 3026
       },
       "default": {
         "kind": "text",
@@ -28,8 +28,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-        "start": 2668,
-        "end": 2713
+        "start": 3034,
+        "end": 3079
       },
       "default": {
         "kind": "bool",
@@ -42,8 +42,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-        "start": 2721,
-        "end": 2766
+        "start": 3087,
+        "end": 3132
       },
       "default": {
         "kind": "bool",
@@ -56,8 +56,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-        "start": 2774,
-        "end": 2817
+        "start": 3140,
+        "end": 3183
       },
       "default": {
         "kind": "bool",
@@ -77,8 +77,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-          "start": 2845,
-          "end": 2858
+          "start": 3211,
+          "end": 3224
         }
       },
       "focusVisible": {
@@ -87,14 +87,14 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-          "start": 2845,
-          "end": 2858
+          "start": 3211,
+          "end": 3224
         }
       },
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-        "start": 2845,
-        "end": 2858
+        "start": 3211,
+        "end": 3224
       }
     }
   ],
@@ -104,8 +104,8 @@
       "kind": "focus",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-        "start": 2845,
-        "end": 2858
+        "start": 3211,
+        "end": 3224
       },
       "inputs": [
         {
@@ -113,8 +113,8 @@
           "fn": "focus_disabled:3",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-            "start": 2892,
-            "end": 2906
+            "start": 3258,
+            "end": 3272
           }
         },
         {
@@ -122,8 +122,8 @@
           "fn": "focus_roving_selected:4",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-            "start": 2940,
-            "end": 2954
+            "start": 3306,
+            "end": 3320
           }
         },
         {
@@ -131,8 +131,8 @@
           "fn": "focus_roving_active:5",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-            "start": 2964,
-            "end": 2976
+            "start": 3330,
+            "end": 3342
           }
         }
       ],
@@ -149,8 +149,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-          "start": 2892,
-          "end": 2906
+          "start": 3258,
+          "end": 3272
         }
       },
       "phase": "pure",
@@ -167,8 +167,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-            "start": 2892,
-            "end": 2906
+            "start": 3258,
+            "end": 3272
           }
         }
       ]
@@ -180,8 +180,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-          "start": 2940,
-          "end": 2954
+          "start": 3306,
+          "end": 3320
         }
       },
       "phase": "pure",
@@ -198,8 +198,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-            "start": 2940,
-            "end": 2954
+            "start": 3306,
+            "end": 3320
           }
         }
       ]
@@ -211,8 +211,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-          "start": 2964,
-          "end": 2976
+          "start": 3330,
+          "end": 3342
         }
       },
       "phase": "pure",
@@ -229,8 +229,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-            "start": 2964,
-            "end": 2976
+            "start": 3330,
+            "end": 3342
           }
         }
       ]
@@ -242,8 +242,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-          "start": 3066,
-          "end": 3079
+          "start": 3432,
+          "end": 3445
         }
       },
       "phase": "pure",
@@ -260,8 +260,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-            "start": 3066,
-            "end": 3079
+            "start": 3432,
+            "end": 3445
           }
         }
       ]
@@ -273,8 +273,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-          "start": 3119,
-          "end": 3137
+          "start": 3485,
+          "end": 3503
         }
       },
       "phase": "pure",
@@ -291,8 +291,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-            "start": 3119,
-            "end": 3137
+            "start": 3485,
+            "end": 3503
           }
         }
       ]
@@ -304,8 +304,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-          "start": 3170,
-          "end": 3181
+          "start": 3536,
+          "end": 3547
         }
       },
       "phase": "pure",
@@ -322,8 +322,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-            "start": 3170,
-            "end": 3181
+            "start": 3536,
+            "end": 3547
           }
         }
       ]
@@ -335,8 +335,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-          "start": 3217,
-          "end": 3231
+          "start": 3583,
+          "end": 3597
         }
       },
       "phase": "pure",
@@ -353,8 +353,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-            "start": 3217,
-            "end": 3231
+            "start": 3583,
+            "end": 3597
           }
         }
       ]
@@ -366,8 +366,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-          "start": 3267,
-          "end": 3281
+          "start": 3633,
+          "end": 3647
         }
       },
       "phase": "pure",
@@ -384,8 +384,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-            "start": 3267,
-            "end": 3281
+            "start": 3633,
+            "end": 3647
           }
         }
       ]
@@ -397,8 +397,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-          "start": 3315,
-          "end": 3327
+          "start": 3681,
+          "end": 3693
         }
       },
       "phase": "pure",
@@ -415,8 +415,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-            "start": 3315,
-            "end": 3327
+            "start": 3681,
+            "end": 3693
           }
         }
       ]
@@ -428,8 +428,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-          "start": 3371,
-          "end": 3392
+          "start": 3717,
+          "end": 3738
         }
       },
       "phase": "pure",
@@ -443,8 +443,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-            "start": 3371,
-            "end": 3392
+            "start": 3717,
+            "end": 3738
           }
         }
       ],
@@ -482,24 +482,44 @@
     }
   ],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+      "start": 2715,
+      "end": 2905
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "div",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:12",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-          "start": 3371,
-          "end": 3392
+          "start": 3717,
+          "end": 3738
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
-      "start": 3351,
-      "end": 3394
+      "start": 3717,
+      "end": 3738
     }
   },
   "types": [],

@@ -138,7 +138,10 @@ class NestedTaggedProbeState extends State<NestedTaggedProbe> {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return KeyedSubtree(
+      key: ValueKey('NestedTaggedProbe-root'),
+      child: const SizedBox.shrink(),
+    );
   }
 }
 

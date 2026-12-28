@@ -5,7 +5,7 @@
   "source": {
     "file": "entry.ts",
     "start": 227,
-    "end": 724
+    "end": 800
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "entry.ts",
-        "start": 321,
-        "end": 359
+        "start": 397,
+        "end": 435
       },
       "default": {
         "kind": "text",
@@ -28,8 +28,8 @@
       "type": "text",
       "source": {
         "file": "entry.ts",
-        "start": 361,
-        "end": 405
+        "start": 437,
+        "end": 481
       },
       "default": {
         "kind": "text",
@@ -100,8 +100,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 493,
-          "end": 533
+          "start": 569,
+          "end": 609
         }
       },
       "phase": "pure",
@@ -124,8 +124,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 501,
-            "end": 533
+            "start": 577,
+            "end": 609
           }
         }
       ],
@@ -190,8 +190,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 585,
-          "end": 619
+          "start": 661,
+          "end": 695
         }
       },
       "phase": "pure",
@@ -214,8 +214,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 593,
-            "end": 619
+            "start": 669,
+            "end": 695
           }
         }
       ],
@@ -230,8 +230,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 664,
-          "end": 684
+          "start": 740,
+          "end": 760
         }
       },
       "phase": "pure",
@@ -245,8 +245,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 664,
-            "end": 684
+            "start": 740,
+            "end": 760
           }
         }
       ],
@@ -261,8 +261,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 686,
-          "end": 689
+          "start": 762,
+          "end": 765
         }
       },
       "phase": "pure",
@@ -279,8 +279,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 686,
-            "end": 689
+            "start": 762,
+            "end": 765
           }
         }
       ],
@@ -293,8 +293,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 691,
-          "end": 712
+          "start": 767,
+          "end": 788
         }
       },
       "phase": "pure",
@@ -308,8 +308,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 691,
-            "end": 712
+            "start": 767,
+            "end": 788
           }
         }
       ],
@@ -322,6 +322,19 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 245,
+      "end": 319
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "span",
@@ -331,8 +344,8 @@
         "value": "text:5",
         "source": {
           "file": "entry.ts",
-          "start": 664,
-          "end": 684
+          "start": 740,
+          "end": 760
         }
       },
       {
@@ -340,8 +353,8 @@
         "value": "text:6",
         "source": {
           "file": "entry.ts",
-          "start": 686,
-          "end": 689
+          "start": 762,
+          "end": 765
         }
       },
       {
@@ -349,15 +362,15 @@
         "value": "text:7",
         "source": {
           "file": "entry.ts",
-          "start": 691,
-          "end": 712
+          "start": 767,
+          "end": 788
         }
       }
     ],
     "source": {
       "file": "entry.ts",
-      "start": 643,
-      "end": 714
+      "start": 719,
+      "end": 790
     }
   },
   "types": [],

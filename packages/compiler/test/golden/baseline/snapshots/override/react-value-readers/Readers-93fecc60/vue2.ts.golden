@@ -1,4 +1,5 @@
 import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { omittedInput, ownMember, presentInput, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
 const RECORD = Symbol("record");
@@ -83,7 +84,16 @@ const Readers = (Vue as VueConstructor<Vue & {
         const context_result = requireContextReader($vm.context_result_2, "result", "Readers.result", $contextValue => readData5($contextValue, "Context \"result\""));
         Object.defineProperty($vm, ReadersKey, {
             value: {
-                render: (h: CreateElement): VNode => h("span", {}, [caption(context_record(), context_presence(), context_result())])
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h("span", {}, [caption(context_record(), context_presence(), context_result())])])
             }
         });
         return {};

@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface UnitEventProps {
@@ -6,8 +7,10 @@ export interface UnitEventProps {
 }
 function UnitEvent(props: UnitEventProps) {
     readCallback(props.onEmpty, "UnitEvent.onEmpty");
-    return createElement("span", {
-        className: props.className
-    }, "unit");
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("span", null, "unit"));
 }
 export { UnitEvent };

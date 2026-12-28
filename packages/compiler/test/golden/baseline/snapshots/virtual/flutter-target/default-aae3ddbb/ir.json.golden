@@ -3,9 +3,9 @@
   "id": "Badge",
   "name": "Badge",
   "source": {
-    "file": "entry.proto.ts",
+    "file": "packages/compiler/test/golden/virtual/4342329398b17853/entry.proto.ts",
     "start": 81,
-    "end": 271
+    "end": 347
   },
   "props": [
     {
@@ -13,9 +13,9 @@
       "name": "caption",
       "type": "text",
       "source": {
-        "file": "entry.proto.ts",
-        "start": 162,
-        "end": 207
+        "file": "packages/compiler/test/golden/virtual/4342329398b17853/entry.proto.ts",
+        "start": 238,
+        "end": 283
       },
       "default": {
         "kind": "text",
@@ -35,9 +35,9 @@
         "name": "text",
         "type": "text",
         "source": {
-          "file": "entry.proto.ts",
-          "start": 244,
-          "end": 264
+          "file": "packages/compiler/test/golden/virtual/4342329398b17853/entry.proto.ts",
+          "start": 320,
+          "end": 340
         }
       },
       "phase": "pure",
@@ -50,9 +50,9 @@
             "id": "prop:caption"
           },
           "source": {
-            "file": "entry.proto.ts",
-            "start": 244,
-            "end": 264
+            "file": "packages/compiler/test/golden/virtual/4342329398b17853/entry.proto.ts",
+            "start": 320,
+            "end": 340
           }
         }
       ],
@@ -65,6 +65,19 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/golden/virtual/4342329398b17853/entry.proto.ts",
+      "start": 99,
+      "end": 173
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "span",
@@ -73,16 +86,16 @@
         "kind": "text",
         "value": "text:1",
         "source": {
-          "file": "entry.proto.ts",
-          "start": 244,
-          "end": 264
+          "file": "packages/compiler/test/golden/virtual/4342329398b17853/entry.proto.ts",
+          "start": 320,
+          "end": 340
         }
       }
     ],
     "source": {
-      "file": "entry.proto.ts",
-      "start": 226,
-      "end": 266
+      "file": "packages/compiler/test/golden/virtual/4342329398b17853/entry.proto.ts",
+      "start": 302,
+      "end": 342
     }
   },
   "types": [],

@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, onMounted, shallowRef } from "vue";
 type Data0 = {
@@ -73,7 +74,9 @@ const HTMLDivElement = defineComponent({
             return h("div", {
                 style: readCallback(props.styleProjection, "HTMLDivElement.styleProjection")?.(Object.freeze({
                     phase: phase.value
-                }))
+                })),
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
             }, [phase.value]);
         };
     }

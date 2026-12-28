@@ -71,7 +71,7 @@ mod __pui_generated {
 
     enum PanelCommand {
         Sync(Option<ContextScope>, Option<PanelProps>),
-        Action1,
+        Action3,
     }
 
     impl Panel {
@@ -105,8 +105,8 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file: "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
-                    start: 1044,
-                    end: 1055,
+                    start: 1198,
+                    end: 1248,
                 });
             }
             Ok(Self::__pui_mount(props, scope, app))
@@ -161,8 +161,8 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file: "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
-                    start: 1044,
-                    end: 1055,
+                    start: 1198,
+                    end: 1248,
                 });
             }
             if !self.retired {
@@ -287,11 +287,11 @@ mod __pui_generated {
                     self.__pui_sync(s.as_ref(), p, cx);
                     ActionOutcome::Committed
                 }
-                PanelCommand::Action1 => self.__pui_action_1(cx),
+                PanelCommand::Action3 => self.__pui_action_3(cx),
             }
         }
 
-        fn __pui_action_1(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+        fn __pui_action_3(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
             if self.retired {
                 return ActionOutcome::Disposed;
             }
@@ -333,7 +333,7 @@ mod __pui_generated {
                         view,
                         cx,
                         move |__pui_v, __pui_c| {
-                            __pui_v.__pui_submit(PanelCommand::Action1, __pui_c)
+                            __pui_v.__pui_submit(PanelCommand::Action3, __pui_c)
                         },
                         |_, _| {},
                     );
@@ -404,8 +404,8 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file: "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
-                    start: 626,
-                    end: 636,
+                    start: 551,
+                    end: 600,
                 });
             }
             Ok(Self::__pui_mount(props, scope, app))
@@ -457,8 +457,8 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file: "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
-                    start: 626,
-                    end: 636,
+                    start: 551,
+                    end: 600,
                 });
             }
             if !self.retired {
@@ -523,7 +523,7 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
-        fn __pui_action_1(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+        fn __pui_action_3(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
             if self.retired {
                 return ActionOutcome::Disposed;
             }
@@ -560,7 +560,7 @@ mod __pui_generated {
                     !view.retired,
                     view,
                     cx,
-                    move |__pui_v, __pui_c| __pui_v.__pui_action_1(__pui_c),
+                    move |__pui_v, __pui_c| __pui_v.__pui_action_3(__pui_c),
                     |_, _| {},
                 );
             }));

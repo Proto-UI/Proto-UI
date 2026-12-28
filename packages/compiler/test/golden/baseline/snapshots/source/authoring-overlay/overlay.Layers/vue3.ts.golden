@@ -3,6 +3,7 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { TriggerRoute } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
@@ -37,7 +38,10 @@ function readData2($v: unknown, $o: string): Data2 {
 const Layers = defineComponent({
     name: "Layers",
     setup(_props) {
-        return () => h("div", null, [h(Group, { key: "group" }), h(Panel, { key: "panel" }), h(Dialog, { key: "dialog" }), h(Search, { key: "filter" })]);
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h(Group, { key: "group" }), h(Panel, { key: "panel" }), h(Dialog, { key: "dialog" }), h(Search, { key: "filter" })]);
     }
 });
 export { Layers };
@@ -95,8 +99,9 @@ const Trigger = defineComponent({
         return () => {
             const $renderInputs_2 = $owner_2.read();
             return h("button", {
-                ref: $bindView,
-                type: "button"
+                ref: rootSurfaceLayoutRef($bindView),
+                type: "button",
+                "data-pui-root-layout": "inline-block"
             }, [$renderInputs_2.label]);
         };
     }
@@ -175,7 +180,8 @@ const Group = defineComponent({
         return () => {
             const $renderInputs_3 = $owner_3.read();
             return h("div", {
-                ref: $bindView_2
+                ref: rootSurfaceLayoutRef($bindView_2),
+                "data-pui-root-layout": "contents"
             }, [h("span", {
                     class: "reason"
                 }, [reason.value]), h(Trigger, { key: "trigger", label: $renderInputs_3.label }), ...$slots_3.default?.() ?? []]);
@@ -187,7 +193,10 @@ const Label = defineComponent({
     name: "Label",
     setup(_props_2) {
         const context_caption = requireContextReader(inject(Caption, undefined), "caption", "Label.caption", $contextValue => readText($contextValue, "Context \"caption\""));
-        return () => h("i", null, [context_caption()]);
+        return () => h("i", {
+            "data-pui-root-layout": "inline",
+            ref: rootSurfaceLayoutRef()
+        }, [context_caption()]);
     }
 });
 export { Label };
@@ -380,8 +389,9 @@ const Panel = defineComponent({
                     return h(Teleport, {
                         to: $portalTarget
                     }, [h("section", {
-                            ref: $bindView_3,
-                            class: "layer"
+                            ref: rootSurfaceLayoutRef($bindView_3),
+                            class: "layer",
+                            "data-pui-root-layout": "block"
                         }, [...(context_open() || $presence.keepsContent(context_open()) ? [h(Label, { key: "caption" }), ...$slots_5.default?.() ?? []] : [])])]);
                 })()] : []);
         };
@@ -557,8 +567,9 @@ const Dialog = defineComponent({
                     return h(Teleport, {
                         to: $portalTarget_2
                     }, [h("section", {
-                            ref: $bindView_4,
-                            class: "layer"
+                            ref: rootSurfaceLayoutRef($bindView_4),
+                            class: "layer",
+                            "data-pui-root-layout": "block"
                         }, [...(context_open_2() || $presence_2.keepsContent(context_open_2()) ? [h(Label, { key: "caption" }), ...$slots_6.default?.() ?? []] : [])])]);
                 })()] : []);
         };
@@ -584,9 +595,11 @@ const Search = defineComponent({
         return () => {
             const item = props_5.item as unknown === undefined ? "" : readText(props_5.item, "Search.item");
             const query = props_5.query as unknown === undefined ? "" : readText(props_5.query, "Search.query");
-            return h("span", {
-                class: matches(item, query) ? "match" : ""
-            }, [matches(item, query) ? item : ""]);
+            return h("div", {
+                class: matches(item, query) ? "match" : "",
+                "data-pui-root-layout": "block",
+                ref: rootSurfaceLayoutRef()
+            }, [...matches(item, query) ? [item] : [""]]);
         };
     }
 });

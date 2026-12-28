@@ -1,5 +1,5 @@
 {
   "code": "extern-unbound",
   "category": "extern-unbound",
-  "message": "app/label.proto.ts:486-521: Extern labels.browser does not declare target web-components."
+  "message": "app/label.proto.ts:562-597: Extern labels.browser does not declare target web-components."
 }

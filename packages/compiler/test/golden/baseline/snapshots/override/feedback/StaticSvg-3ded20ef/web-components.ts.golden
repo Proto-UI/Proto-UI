@@ -1,24 +1,53 @@
+import { HostRoot, bindContentSlot } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 class StaticSvg extends HTMLElement {
-    #root: SVGElement | undefined;
+    #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "data-pui-root-layout"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
+    #unslot: (() => void) | undefined;
+    #template: SVGElement | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
         const node = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
         _root.append(node);
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         const $render = () => {
+            this.#hostRoot.classes("");
             _root.setAttribute("viewBox", "0 0 16 16");
             _root.setAttribute("width", "12");
             _root.setAttribute("height", "16");
             _root.setAttribute("stroke-linecap", "round");
             node.setAttribute("d", "M0 0L12 12");
+            this.#hostRoot.attribute("data-pui-root-layout", "contents");
         };
-        this.#root = _root;
+        this.#template = _root;
+        this.#root = this;
         this.append(_root);
-        $render();
+        this.#unslot = bindContentSlot(this, _root, contentStart, contentEnd);
+        try {
+            $render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -26,8 +55,12 @@ class StaticSvg extends HTMLElement {
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
+            this.#unslot?.();
+            this.#unslot = undefined;
+            this.#hostRoot.release();
             this.#root = undefined;
-            _root.remove();
+            this.#template?.remove();
+            this.#template = undefined;
         });
     }
 }

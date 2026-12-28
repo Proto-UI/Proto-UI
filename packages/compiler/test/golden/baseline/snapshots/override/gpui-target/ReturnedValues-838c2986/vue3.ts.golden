@@ -1,4 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 type Data0 = {
@@ -106,10 +107,12 @@ const ReturnedValues = defineComponent({
             echo: echo,
             idle: idle
         });
-        return () => h("span", {
+        return () => h("div", {
             style: readCallback(_props.styleProjection, "ReturnedValues.styleProjection")?.(Object.freeze({
                 current: count.value
-            }))
+            })),
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
         }, ["ready"]);
     }
 });

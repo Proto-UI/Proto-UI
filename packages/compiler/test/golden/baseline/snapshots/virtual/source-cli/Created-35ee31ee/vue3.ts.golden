@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 export interface CreatedProjection {
@@ -39,7 +40,9 @@ const Created = defineComponent({
         return () => h("div", {
             style: readCallback(_props.styleProjection, "Created.styleProjection")?.(Object.freeze({
                 phase: phase.value
-            }))
+            })),
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
         }, [phase.value]);
     }
 });

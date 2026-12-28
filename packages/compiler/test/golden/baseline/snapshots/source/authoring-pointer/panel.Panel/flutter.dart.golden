@@ -25,8 +25,11 @@ class PanelState extends State<Panel> {
         _down();
       },
       child: TokenStyle(
-        tokens: const <String>['panel'],
-        child: Knob(key: ValueKey<String>('knob')),
+        tokens: <String>[...const <String>['panel']],
+        child: SizedBox(
+          key: ValueKey('Panel-root'),
+          child: Knob(key: ValueKey<String>('knob')),
+        ),
       ),
     );
   }
@@ -68,7 +71,10 @@ class KnobState extends State<Knob> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _press,
-        child: TokenStyle(tokens: const <String>['knob'], child: Text('knob')),
+        child: TokenStyle(
+          tokens: <String>[...const <String>['knob']],
+          child: SizedBox(key: ValueKey('Knob-root'), child: Text('knob')),
+        ),
       ),
     );
   }

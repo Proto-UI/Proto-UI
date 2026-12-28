@@ -5,7 +5,7 @@
   "source": {
     "file": "entry.ts",
     "start": 84,
-    "end": 471
+    "end": 685
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 152,
-          "end": 210
+          "start": 391,
+          "end": 449
         }
       },
       "init": "init_count:2"
@@ -36,8 +36,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 200,
-          "end": 207
+          "start": 439,
+          "end": 446
         }
       },
       "phase": "init",
@@ -54,8 +54,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 206,
-            "end": 207
+            "start": 445,
+            "end": 446
           }
         }
       ],
@@ -68,8 +68,8 @@
         "type": "unit",
         "source": {
           "file": "entry.ts",
-          "start": 248,
-          "end": 294
+          "start": 487,
+          "end": 533
         }
       },
       "phase": "action",
@@ -95,8 +95,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 257,
-            "end": 292
+            "start": 496,
+            "end": 531
           }
         }
       ],
@@ -111,8 +111,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 366,
-          "end": 371
+          "start": 605,
+          "end": 610
         }
       },
       "phase": "pure",
@@ -129,8 +129,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 366,
-            "end": 371
+            "start": 605,
+            "end": 610
           }
         }
       ]
@@ -142,8 +142,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 418,
-          "end": 459
+          "start": 656,
+          "end": 666
         }
       },
       "phase": "pure",
@@ -152,41 +152,88 @@
         {
           "kind": "return",
           "value": {
-            "kind": "cond",
-            "test": {
-              "kind": "bin",
-              "op": "gt",
-              "left": {
-                "kind": "state",
-                "id": "st_count:1"
-              },
-              "right": {
-                "kind": "lit",
-                "value": {
-                  "kind": "number",
-                  "bits": "0000000000000000"
-                }
-              }
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "Positive"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 656,
+            "end": 666
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:6",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 669,
+          "end": 675
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "Zero"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 669,
+            "end": 675
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "view_cond:7",
+        "name": "view_cond",
+        "type": "bool",
+        "source": {
+          "file": "entry.ts",
+          "start": 634,
+          "end": 653
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "gt",
+            "left": {
+              "kind": "state",
+              "id": "st_count:1"
             },
-            "then": {
+            "right": {
               "kind": "lit",
               "value": {
-                "kind": "text",
-                "value": "Positive"
-              }
-            },
-            "else": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "Zero"
+                "kind": "number",
+                "bits": "0000000000000000"
               }
             }
           },
           "source": {
             "file": "entry.ts",
-            "start": 418,
-            "end": 459
+            "start": 634,
+            "end": 653
           }
         }
       ],
@@ -209,24 +256,67 @@
       "fn": "act_inc:3"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "button"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "inline-block",
+        "vue3": "inline-block",
+        "vue2": "inline-block",
+        "web-components": "inline-block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 102,
+      "end": 339
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "button",
+    "kind": "fragment",
     "children": [
       {
-        "kind": "text",
-        "value": "text:5",
+        "kind": "view-choice",
+        "selector": "view_cond:7",
+        "whenTrue": [
+          {
+            "kind": "text",
+            "value": "text:5",
+            "source": {
+              "file": "entry.ts",
+              "start": 656,
+              "end": 666
+            }
+          }
+        ],
+        "whenFalse": [
+          {
+            "kind": "text",
+            "value": "text:6",
+            "source": {
+              "file": "entry.ts",
+              "start": 669,
+              "end": 675
+            }
+          }
+        ],
         "source": {
           "file": "entry.ts",
-          "start": 418,
-          "end": 459
+          "start": 634,
+          "end": 675
         }
       }
     ],
     "source": {
       "file": "entry.ts",
-      "start": 395,
-      "end": 461
+      "start": 634,
+      "end": 675
     }
   },
   "types": [],

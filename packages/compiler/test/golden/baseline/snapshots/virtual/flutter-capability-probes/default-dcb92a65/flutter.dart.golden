@@ -12,6 +12,9 @@ class Sample extends StatefulWidget {
 class SampleState extends State<Sample> {
   @override
   Widget build(BuildContext context) {
-    return Text(widget.label);
+    return KeyedSubtree(
+      key: ValueKey('Sample-root'),
+      child: Text(widget.label),
+    );
   }
 }

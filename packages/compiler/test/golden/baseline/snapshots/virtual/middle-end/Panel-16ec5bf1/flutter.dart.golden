@@ -40,6 +40,6 @@ class PanelState extends State<Panel> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_local);
+    return KeyedSubtree(key: ValueKey('Panel-root'), child: Text(_local));
   }
 }

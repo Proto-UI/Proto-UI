@@ -75,8 +75,11 @@ class NativeLocalState extends State<NativeLocal> {
       enabled: !(_count >= 4.0),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: _count >= 4.0 ? null : _advance,
-        child: Text(_label()),
+        onTap: _advance,
+        child: SizedBox(
+          key: ValueKey('NativeLocal-root'),
+          child: Text(_label()),
+        ),
       ),
     );
   }

@@ -2,6 +2,7 @@ import { authoringLoadTab as loadTab } from "./externs";
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, onMounted, provide, shallowRef } from "vue";
 const TAB_SELECTION: InjectionKey<() => Data0> = Symbol("authoring-tab-selection");
@@ -106,7 +107,9 @@ const TabsOwner = defineComponent({
                 class: "authoring-tabs",
                 style: readCallback(props.styleProjection, "TabsOwner.styleProjection")?.(Object.freeze({
                     value: value.value
-                }))
+                })),
+                "data-pui-root-layout": "block",
+                ref: rootSurfaceLayoutRef()
             }, [value.value, h(AsyncTabPanel, { key: "panel" })]);
         };
     }
@@ -243,7 +246,9 @@ const AsyncTabPanel = defineComponent({
             style: readCallback(_props.styleProjection, "AsyncTabPanel.styleProjection")?.(Object.freeze({
                 panel: panel.value,
                 label: label(panel.value)
-            }))
+            })),
+            "data-pui-root-layout": "block",
+            ref: rootSurfaceLayoutRef()
         }, [label(panel.value)]);
     }
 });

@@ -1,4 +1,5 @@
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
 export interface Utf16OrderProps {
@@ -44,7 +45,9 @@ const Utf16Order = forwardRef<Utf16OrderHandle, Utf16OrderProps>((props, ref) =>
         style: readCallback(props.styleProjection, "Utf16Order.styleProjection")?.(Object.freeze({
             order: order(left, right),
             fixed: fixed()
-        }))
+        })),
+        "data-pui-root-layout": "inline",
+        ref: rootSurfaceLayoutRef()
     }, order(left, right), fixed()));
 });
 export { Utf16Order };

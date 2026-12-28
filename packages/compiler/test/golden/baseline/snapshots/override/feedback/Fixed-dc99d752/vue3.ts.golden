@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
 const Fixed = defineComponent({
@@ -26,38 +27,41 @@ const Fixed = defineComponent({
             const strokeWidth = props.strokeWidth as unknown === undefined ? 2 : readNumber(props.strokeWidth, "Fixed.strokeWidth");
             const stroke = props.stroke as unknown === undefined ? "currentColor" : readText(props.stroke, "Fixed.stroke");
             const fill = props.fill as unknown === undefined ? "none" : readText(props.fill, "Fixed.fill");
-            return h("svg", {
-                viewBox: "0 0 24 24",
-                width: size * 2,
-                height: size,
-                "stroke-width": strokeWidth,
-                stroke: stroke,
-                fill: fill,
-                "stroke-linecap": "round",
-                "stroke-linejoin": "round"
-            }, [h("g", {
-                    opacity: 0.5
-                }, [h("rect", {
-                        x: 1,
-                        y: "2",
-                        width: 3,
-                        height: 4,
-                        rx: 1
-                    }, []), h("line", {
-                        x1: 0,
-                        y1: 1,
-                        x2: 2,
-                        y2: 3
-                    }, []), h("polyline", {
-                        points: "0,1 2,3"
-                    }, []), h("ellipse", {
-                        cx: 1,
-                        cy: 2,
-                        rx: 3,
-                        ry: 4
-                    }, []), h("polygon", {
-                        points: "1,2 3,4 5,6"
-                    }, [])])]);
+            return h("div", {
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
+            }, [h("svg", {
+                    viewBox: "0 0 24 24",
+                    width: size * 2,
+                    height: size,
+                    "stroke-width": strokeWidth,
+                    stroke: stroke,
+                    fill: fill,
+                    "stroke-linecap": "round",
+                    "stroke-linejoin": "round"
+                }, [h("g", {
+                        opacity: 0.5
+                    }, [h("rect", {
+                            x: 1,
+                            y: "2",
+                            width: 3,
+                            height: 4,
+                            rx: 1
+                        }, []), h("line", {
+                            x1: 0,
+                            y1: 1,
+                            x2: 2,
+                            y2: 3
+                        }, []), h("polyline", {
+                            points: "0,1 2,3"
+                        }, []), h("ellipse", {
+                            cx: 1,
+                            cy: 2,
+                            rx: 3,
+                            ry: 4
+                        }, []), h("polygon", {
+                            points: "1,2 3,4 5,6"
+                        }, [])])])]);
         };
     }
 });

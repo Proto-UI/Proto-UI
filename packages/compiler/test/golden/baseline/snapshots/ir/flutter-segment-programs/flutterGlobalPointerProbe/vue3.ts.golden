@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch, pointerFacts } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
 type Data0 = {
@@ -131,11 +132,12 @@ const FlutterGlobalPointerProbe = defineComponent({
             }
         });
         return () => h("div", {
-            ref: $bindView,
+            ref: rootSurfaceLayoutRef($bindView),
             style: readCallback(_props.styleProjection, "FlutterGlobalPointerProbe.styleProjection")?.(Object.freeze({
                 count: count.value
-            }))
-        }, []);
+            })),
+            "data-pui-root-layout": "block"
+        }, [h("div", null, [])]);
     }
 });
 export { FlutterGlobalPointerProbe };

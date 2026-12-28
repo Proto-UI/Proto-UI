@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, readBool } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
 const Parity = defineComponent({
@@ -31,7 +32,10 @@ const Parity = defineComponent({
             const different_false = props.different_false as unknown === undefined ? missingInput("Parity.different_false") : readBool(props.different_false, "Parity.different_false");
             const nested_true = props.nested_true as unknown === undefined ? missingInput("Parity.nested_true") : readBool(props.nested_true, "Parity.nested_true");
             const nested_different_false = props.nested_different_false as unknown === undefined ? missingInput("Parity.nested_different_false") : readBool(props.nested_different_false, "Parity.nested_different_false");
-            return h("div", null, []);
+            return h("div", {
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
+            }, []);
         };
     }
 });

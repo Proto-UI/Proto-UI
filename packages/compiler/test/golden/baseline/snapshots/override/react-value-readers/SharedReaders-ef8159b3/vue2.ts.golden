@@ -1,4 +1,5 @@
 import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readNumber, readObject } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
 const SHARED = Symbol("shared");
@@ -58,7 +59,16 @@ const SharedReaders = (Vue as VueConstructor<Vue & {
         const context_shared = requireContextReader($vm.context_shared_2, "shared", "SharedReaders.shared", $contextValue => readData4($contextValue, "Context \"shared\""));
         Object.defineProperty($vm, SharedReadersKey, {
             value: {
-                render: (h: CreateElement): VNode => h("div", {}, [])
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h("div", {}, [])])
             }
         });
         return {};

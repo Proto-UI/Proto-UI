@@ -1,4 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { HostRoot, TemplateRange, bindContentSlot } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readNumber, readObject } from "@proto.ui/compiler/support/values";
 type Data0 = {
     readonly value: number;
@@ -69,13 +72,22 @@ export interface SharedTypesHandle extends SharedTypesProjection {
 }
 type SharedTypesView = {
     readonly root: HTMLElement;
+    readonly template: TemplateRange;
     readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: SharedTypesHandle;
 };
 class SharedTypes extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "data-pui-root-layout"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: SharedTypesView | undefined;
     #open(): SharedTypesView {
         const $owner = new LiveInputs(() => undefined);
@@ -90,12 +102,32 @@ class SharedTypes extends HTMLElement {
                 return deferAction($owner, $run);
             return $run();
         }
-        const _root = this.ownerDocument.createElement("span");
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root = new TemplateRange(this.ownerDocument);
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
+        const $render = () => {
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-root-layout", "contents");
+        };
         return this.#view = {
-            root: _root,
+            root: this,
+            template: _root,
             owner: $owner,
+            render: $render,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             handle: Object.freeze({
                 accept: accept
@@ -106,15 +138,27 @@ class SharedTypes extends HTMLElement {
         return (this.#view ?? this.#open()).handle.accept(...args);
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
+        this.#root = this;
+        view.template.mount(this);
+        view.slot();
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -123,8 +167,9 @@ class SharedTypes extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
+            view.unslot();
             this.#root = undefined;
-            _root.remove();
+            view.template.remove();
             view.retire();
         });
     }

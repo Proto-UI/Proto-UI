@@ -4,8 +4,8 @@
   "name": "Panel",
   "source": {
     "file": "entry.ts",
-    "start": 433,
-    "end": 809
+    "start": 531,
+    "end": 991
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "entry.ts",
-        "start": 517,
-        "end": 555
+        "start": 699,
+        "end": 737
       },
       "default": {
         "kind": "text",
@@ -28,8 +28,8 @@
       "type": "text",
       "source": {
         "file": "entry.ts",
-        "start": 557,
-        "end": 602
+        "start": 739,
+        "end": 784
       },
       "default": {
         "kind": "text",
@@ -225,8 +225,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 645,
-          "end": 719
+          "start": 827,
+          "end": 901
         }
       },
       "phase": "pure",
@@ -256,8 +256,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 653,
-            "end": 719
+            "start": 835,
+            "end": 901
           }
         }
       ],
@@ -273,8 +273,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 783,
-          "end": 797
+          "start": 965,
+          "end": 979
         }
       },
       "phase": "pure",
@@ -288,8 +288,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 783,
-            "end": 797
+            "start": 965,
+            "end": 979
           }
         }
       ],
@@ -304,8 +304,8 @@
         "type": "tokens",
         "source": {
           "file": "entry.ts",
-          "start": 768,
-          "end": 778
+          "start": 950,
+          "end": 960
         }
       },
       "phase": "pure",
@@ -324,8 +324,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 768,
-            "end": 778
+            "start": 950,
+            "end": 960
           }
         }
       ],
@@ -336,6 +336,19 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "materialized"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 549,
+      "end": 631
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "span",
@@ -345,15 +358,15 @@
         "value": "text:4",
         "source": {
           "file": "entry.ts",
-          "start": 783,
-          "end": 797
+          "start": 965,
+          "end": 979
         }
       }
     ],
     "source": {
       "file": "entry.ts",
-      "start": 743,
-      "end": 799
+      "start": 925,
+      "end": 981
     },
     "style": "style:5"
   },

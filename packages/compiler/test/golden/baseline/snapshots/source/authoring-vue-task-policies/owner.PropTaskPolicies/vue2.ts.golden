@@ -1,6 +1,7 @@
 import { fixtureLoadKeyedItem as loadItem } from "./externs";
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export type LoadItemResult = string;
@@ -127,7 +128,15 @@ const PropTaskPolicies = Vue.extend({
                         style: readCallback($vm.styleProjection, "PropTaskPolicies.styleProjection")?.(Object.freeze({
                             serialLog: serialLog.value,
                             parallelLog: parallelLog.value
-                        }))
+                        })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "contents"
+                        }
                     }, [serialLog.value, " | ", parallelLog.value]);
                 },
                 handle: Object.freeze({

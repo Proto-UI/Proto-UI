@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import Vue, { type CreateElement, type VNode } from "vue";
 const ViewsKey = Symbol();
 const readViewsOwner = (vm: object) => (vm as {
@@ -13,11 +14,17 @@ const Views = Vue.extend({
         Object.defineProperty($vm, ViewsKey, {
             value: {
                 render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
                     attrs: {
                         role: "tablist",
-                        "aria-orientation": orientation || undefined
+                        "aria-orientation": orientation || undefined,
+                        "data-pui-root-layout": "block"
                     }
-                }, [...$vm.$slots.default ?? []])
+                }, [$vm.$slots.default ?? []])
             }
         });
         return {};

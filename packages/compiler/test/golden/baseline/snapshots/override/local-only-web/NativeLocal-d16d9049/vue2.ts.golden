@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import Vue, { type CreateElement, type VNode } from "vue";
 function label(count_2: number, copied_2: number, value_2: number, active_2: boolean): string {
     const c = count_2;
@@ -76,9 +77,16 @@ const NativeLocal = Vue.extend({
                             advance();
                         }
                     },
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
                     attrs: {
                         type: "button",
-                        disabled: count >= 4
+                        "aria-disabled": count >= 4 ? "true" : "false",
+                        disabled: count >= 4,
+                        "data-pui-root-layout": "inline-block"
                     }
                 }, [label(count, copied, value, active)]),
                 activated() {

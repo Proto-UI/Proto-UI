@@ -3,6 +3,7 @@ import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
@@ -46,7 +47,16 @@ const MaterialHarness = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, MaterialHarnessKey, {
             value: {
-                render: (h: CreateElement): VNode => h("div", {}, [h(GlassButton, { key: ":glass" }), h(PressMaterialButton, { key: ":press" }), h(BlurPanel, { key: ":blur" }), h(SceneSurface, { key: ":scene" }), h(GlassInput, { key: ":glass-input" }), h(GlassTextarea, { key: ":glass-textarea" })])
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h(GlassButton, { key: ":glass" }), h(PressMaterialButton, { key: ":press" }), h(BlurPanel, { key: ":blur" }), h(SceneSurface, { key: ":scene" }), h(GlassInput, { key: ":glass-input" }), h(GlassTextarea, { key: ":glass-textarea" })])
             }
         });
         return {};
@@ -264,10 +274,16 @@ const GlassButton = Vue.extend({
                             pressed: pressed.value,
                             decision: decision.value
                         })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
                         attrs: {
-                            type: "button"
+                            type: "button",
+                            "data-pui-root-layout": "inline-block"
                         }
-                    }, [preference_reducedMotion.value === "reduce" ? "Glass(Reduced)" : "Glass"]);
+                    }, [...preference_reducedMotion.value === "reduce" ? ["Glass(Reduced)"] : ["Glass"]]);
                 },
                 handle: Object.freeze({
                     get reducedMotion(): string {
@@ -440,8 +456,14 @@ const PressMaterialButton = Vue.extend({
                     $geometry_2.land();
                     return h_3("button", {
                         class: $rendered_2[0],
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
                         attrs: {
-                            type: "button"
+                            type: "button",
+                            "data-pui-root-layout": "inline-block"
                         }
                     }, ["Press"]);
                 },
@@ -577,7 +599,15 @@ const BlurPanel = Vue.extend({
                     $rendered_3 = ["blur-panel bg-card text-card-foreground", $renderInputs_4.mode === "auto", $renderInputs_4.preferenceSource, $renderInputs_4.materialProvider];
                     $geometry_3.land();
                     return h_4("div", {
-                        class: $rendered_3[0]
+                        class: $rendered_3[0],
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "block"
+                        }
                     }, ["Blur"]);
                 },
                 created() {
@@ -705,7 +735,15 @@ const SceneSurface = Vue.extend({
                     $rendered_4 = ["surface-regular bg-secondary text-secondary-foreground", true, $vm_5.preferenceSource, $vm_5.materialProvider];
                     $geometry_4.land();
                     return h_5("section", {
-                        class: $rendered_4[0]
+                        class: $rendered_4[0],
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "block"
+                        }
                     }, ["Scene"]);
                 },
                 created() {
@@ -822,7 +860,15 @@ const GlassInput = Vue.extend({
                     $rendered_5 = ["glass-native bg-secondary text-secondary-foreground", true, $vm_6.preferenceSource, $vm_6.materialProvider];
                     $geometry_5.land();
                     return h_6("input", {
-                        class: $rendered_5[0]
+                        class: $rendered_5[0],
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "inline-block"
+                        }
                     }, []);
                 },
                 created() {
@@ -944,7 +990,15 @@ const GlassTextarea = Vue.extend({
                     $rendered_6 = ["glass-native bg-secondary text-secondary-foreground", true, $vm_7.preferenceSource, $vm_7.materialProvider];
                     $geometry_6.land();
                     return h_7("textarea", {
-                        class: $rendered_6[0]
+                        class: $rendered_6[0],
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "inline-block"
+                        }
                     }, []);
                 },
                 created() {

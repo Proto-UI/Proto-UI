@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
     "start": 76,
-    "end": 915
+    "end": 970
   },
   "props": [],
   "consumes": [],
@@ -21,8 +21,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
-          "start": 173,
-          "end": 224
+          "start": 251,
+          "end": 302
         }
       },
       "phase": "pure",
@@ -39,8 +39,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
-            "start": 179,
-            "end": 224
+            "start": 257,
+            "end": 302
           }
         }
       ],
@@ -53,8 +53,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
-          "start": 269,
-          "end": 321
+          "start": 347,
+          "end": 399
         }
       },
       "phase": "pure",
@@ -71,8 +71,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
-            "start": 275,
-            "end": 321
+            "start": 353,
+            "end": 399
           }
         }
       ],
@@ -85,8 +85,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
-          "start": 364,
-          "end": 401
+          "start": 442,
+          "end": 479
         }
       },
       "phase": "pure",
@@ -103,8 +103,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
-            "start": 370,
-            "end": 401
+            "start": 448,
+            "end": 479
           }
         }
       ],
@@ -117,8 +117,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
-          "start": 450,
-          "end": 501
+          "start": 528,
+          "end": 579
         }
       },
       "phase": "pure",
@@ -135,8 +135,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
-            "start": 456,
-            "end": 501
+            "start": 534,
+            "end": 579
           }
         }
       ],
@@ -149,8 +149,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
-          "start": 540,
-          "end": 568
+          "start": 618,
+          "end": 646
         }
       },
       "phase": "pure",
@@ -167,8 +167,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
-            "start": 546,
-            "end": 568
+            "start": 624,
+            "end": 646
           }
         }
       ],
@@ -181,8 +181,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
-          "start": 607,
-          "end": 615
+          "start": 685,
+          "end": 693
         }
       },
       "phase": "pure",
@@ -199,8 +199,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
-            "start": 613,
-            "end": 615
+            "start": 691,
+            "end": 693
           }
         }
       ],
@@ -213,8 +213,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
-          "start": 892,
-          "end": 907
+          "start": 949,
+          "end": 964
         }
       },
       "phase": "pure",
@@ -228,8 +228,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
-            "start": 892,
-            "end": 907
+            "start": 949,
+            "end": 964
           }
         }
       ],
@@ -267,24 +267,36 @@
     }
   ],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
+      "start": 96,
+      "end": 170
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:7",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
-          "start": 892,
-          "end": 907
+          "start": 949,
+          "end": 964
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
-      "start": 871,
-      "end": 909
+      "start": 949,
+      "end": 964
     }
   },
   "types": [],

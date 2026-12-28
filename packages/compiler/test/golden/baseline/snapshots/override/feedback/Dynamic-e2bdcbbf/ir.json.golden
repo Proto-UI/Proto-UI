@@ -4,8 +4,8 @@
   "name": "Dynamic",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-    "start": 2039,
-    "end": 2320
+    "start": 2125,
+    "end": 2492
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-        "start": 2124,
-        "end": 2192
+        "start": 2296,
+        "end": 2364
       },
       "default": {
         "kind": "text",
@@ -296,8 +296,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 2276,
-          "end": 2310
+          "start": 2448,
+          "end": 2482
         }
       },
       "phase": "pure",
@@ -340,8 +340,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-            "start": 2276,
-            "end": 2310
+            "start": 2448,
+            "end": 2482
           }
         }
       ],
@@ -546,6 +546,19 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "materialized"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+      "start": 2145,
+      "end": 2227
+    }
+  },
   "view": {
     "kind": "svg",
     "tag": "svg",

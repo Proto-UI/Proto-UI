@@ -1,10 +1,13 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
         readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
         readonly beforeDestroy: () => void;
@@ -20,7 +23,6 @@ const Panel = Vue.extend({
     },
     data() {
         const $vm = this;
-        let $viewActive = true;
         const $owner = new LiveInputs(() => ({
             locked: $vm.locked as unknown === undefined ? false : readBool($vm.locked, "Panel.locked")
         }));
@@ -44,34 +46,42 @@ const Panel = Vue.extend({
                 return deferAction($owner, $run);
             return $run($owner.read());
         }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            bindPress(_root, $signal, { commit: [() => {
+                        observeNativeAction(press());
+                    }] });
+        });
         Object.defineProperty($vm, PanelKey, {
             value: {
                 render: (h: CreateElement): VNode => {
                     $owner.read();
-                    return h("button", {
-                        class: "go",
-                        on: {
-                            click: () => {
-                                if (!$viewActive)
-                                    return;
-                                if (!$owner.active())
-                                    return;
-                                observeNativeAction(press());
+                    return h("div", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
                             }
                         },
                         attrs: {
-                            type: "button"
+                            "data-pui-root-layout": "block"
                         }
-                    }, [shown.value]);
+                    }, [h("button", {
+                            class: "go",
+                            attrs: {
+                                type: "button"
+                            }
+                        }, [shown.value])]);
+                },
+                mounted() {
+                    $viewEpoch($vm.$el);
                 },
                 activated() {
-                    $viewActive = true;
+                    $viewEpoch($vm.$el);
                 },
                 deactivated() {
-                    $viewActive = false;
+                    $viewEpoch(null);
                 },
                 beforeDestroy() {
-                    $viewActive = false;
+                    $viewEpoch(null);
                     $owner.release();
                 }
             }
@@ -80,6 +90,9 @@ const Panel = Vue.extend({
     },
     render(h: CreateElement): VNode {
         return readPanelOwner(this).render(h);
+    },
+    mounted() {
+        readPanelOwner(this).mounted();
     },
     activated() {
         readPanelOwner(this).activated();

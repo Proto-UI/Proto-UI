@@ -4,6 +4,7 @@ import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
 import { createTextContext, useContextSnapshot, useInputPublication, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, usePublishedInputs, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type ReactNode, type Ref, createContext, createElement, forwardRef, useContext, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
@@ -62,7 +63,9 @@ type Data1 = () => SelectorParts["choice"];
 type Data3 = () => SelectorParts["root"];
 function Selector(props: SelectorProps) {
     return createElement("div", {
-        className: props.className
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
     }, createElement(Group, { key: "owner" }), createElement(Choice, { key: "choice" }), createElement(Indicator, { key: "indicator" }));
 }
 export { Selector };
@@ -197,18 +200,22 @@ const Group = forwardRef<GroupHandle, GroupProps>((props_2, ref) => {
         reconcile: reconcile,
         navigate: navigate,
         discard: discard
-    }), [$owner_2], createElement(SelectorDomain.Provider, {
-        value: $part_fam_0.domain
-    }, createElement(selection.Provider, {
-        value: contextValue
-    }, createElement("section", {
-        ref: $bindView,
-        className: props_2.className,
-        style: readCallback(props_2.styleProjection, "Group.styleProjection")?.(Object.freeze({
-            active: active,
-            orderChanges: orderChanges
-        }))
-    }, props_2.children))));
+    }), [$owner_2], (() => {
+        readCallback(props_2.styleProjection, "Group.styleProjection");
+        return createElement(SelectorDomain.Provider, {
+            value: $part_fam_0.domain
+        }, createElement(selection.Provider, {
+            value: contextValue
+        }, createElement("section", {
+            ref: rootSurfaceLayoutRef($bindView),
+            className: props_2.className,
+            style: readCallback(props_2.styleProjection, "Group.styleProjection")?.(Object.freeze({
+                active: active,
+                orderChanges: orderChanges
+            })),
+            "data-pui-root-layout": "block"
+        }, props_2.children)));
+    })());
 });
 export { Group };
 export interface ChoiceProjection {
@@ -373,8 +380,7 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_3, ref_2) => {
             $focusTarget.focusSelf(options);
         }
     }), [$owner_3], createElement("button", {
-        ref: $bindView_2,
-        type: "button",
+        ref: rootSurfaceLayoutRef($bindView_2),
         className: props_3.className,
         style: readCallback(props_3.styleProjection, "Choice.styleProjection")?.(Object.freeze({
             marks: marks,
@@ -382,8 +388,10 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_3, ref_2) => {
             label: label,
             disabled: disabled
         })),
-        disabled: disabled,
-        tabIndex: context_current_choiceValue === label ? 0 : -1
+        type: "button",
+        tabIndex: disabled || (context_current_choiceValue === label ? "auto" : "none") === "none" ? -1 : 0,
+        "aria-disabled": disabled ? "true" : "false",
+        "data-pui-root-layout": "block"
     }, label));
 });
 export { Choice };
@@ -400,9 +408,10 @@ function Indicator(props_4: IndicatorProps) {
     usePublishedInputs({
         context_current_choice_2: context_current_choice_2
     });
-    return createElement("span", {
-        ref: $bindView_3,
-        className: props_4.className
+    return createElement("div", {
+        ref: rootSurfaceLayoutRef($bindView_3),
+        className: props_4.className,
+        "data-pui-root-layout": "contents"
     }, context_current_choice_2Value);
 }
 export { Indicator };

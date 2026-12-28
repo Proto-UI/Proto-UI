@@ -1,4 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 function order(left_2: string, right_2: string): string {
@@ -63,7 +64,15 @@ const Utf16Order = Vue.extend({
                         style: readCallback(publishedProps.value.styleProjection, "Utf16Order.styleProjection")?.(Object.freeze({
                             order: order($renderInputs.left, $renderInputs.right),
                             fixed: fixed()
-                        }))
+                        })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "inline"
+                        }
                     }, [order($renderInputs.left, $renderInputs.right), fixed()]);
                 },
                 handle: Object.freeze({

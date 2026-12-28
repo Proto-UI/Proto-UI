@@ -6,8 +6,9 @@
  *
  * With `--archive`, the per-snapshot layout must reproduce the legacy archive
  * entry for entry, in the same order, with the same bytes. Without it, the
- * script validates the index (through `readBaseline`) and prints the canonical
- * payload digest that the legacy envelope recorded.
+ * script validates the index (through `readBaseline`), validates the
+ * full-manifest hash gate, and prints the canonical payload digest that the
+ * legacy envelope recorded. Both strict budgets include the hash gate.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -19,9 +20,12 @@ import {
   encodeBaseline,
   baselineBytes,
   baselineDir,
+  canonicalBytes,
   decodeBaseline,
   readBaseline,
 } from './archive.mjs';
+import { hashGateBytes, readHashGate } from './hash-gate.mjs';
+import { MANIFEST } from './manifest.mjs';
 
 const args = process.argv.slice(2);
 let archive = null;
@@ -56,9 +60,25 @@ for (let i = 0; i < pairs.length; i++) {
   if (entry !== name) fail(`index entry ${i} is ${JSON.stringify(entry)}, not ${name}`);
 }
 
-const canonicalSize = encodeBaseline(payload).length;
-if (canonicalSize > MAX_BASELINE_BYTES)
-  fail(`canonical baseline is ${canonicalSize} bytes, over the ${MAX_BASELINE_BYTES} byte budget`);
+const gate = readHashGate();
+const gateIds = Object.keys(gate.programs).sort();
+const manifestIds = MANIFEST.map(({ id }) => id).sort();
+if (gateIds.length !== manifestIds.length || gateIds.some((id, i) => id !== manifestIds[i]))
+  fail(
+    `hash gate lists ${gateIds.length} programs but the manifest lists ${manifestIds.length}; ` +
+      'regenerate with `node packages/compiler/test/golden/capture.mjs --update`'
+  );
+
+const snapshotCanonical = encodeBaseline(payload).length;
+const totalCanonical = canonicalBytes();
+if (snapshotCanonical > MAX_BASELINE_BYTES)
+  fail(
+    `canonical baseline is ${snapshotCanonical} bytes, over the ${MAX_BASELINE_BYTES} byte budget`
+  );
+if (totalCanonical > MAX_BASELINE_BYTES)
+  fail(
+    `canonical baseline plus hash gate is ${totalCanonical} bytes, over the ${MAX_BASELINE_BYTES} byte budget`
+  );
 const storedBytes = baselineBytes();
 if (storedBytes > MAX_BASELINE_STORAGE_BYTES)
   fail(
@@ -84,5 +104,7 @@ if (archive) {
 
 console.log(
   `golden: ${pairs.length} snapshots, ${textBytes} text bytes, ${storedBytes} stored bytes, ` +
-    `canonical archive ${canonicalSize} bytes, payload ${Buffer.byteLength(payload)} bytes sha256=${digest}`
+    `canonical archive ${snapshotCanonical} bytes (${totalCanonical} with hash gate), ` +
+    `${gateIds.length} hash-gated programs, hash gate ${hashGateBytes()} bytes, ` +
+    `payload ${Buffer.byteLength(payload)} bytes sha256=${digest}`
 );

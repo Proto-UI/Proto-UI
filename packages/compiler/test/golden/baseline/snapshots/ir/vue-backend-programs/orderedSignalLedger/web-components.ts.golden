@@ -1,5 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 interface LedgerEvents {
     readonly changed: globalThis.CustomEvent<string>;
@@ -39,6 +41,8 @@ type LedgerView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: LedgerHandle;
 };
@@ -271,9 +275,13 @@ class Ledger extends HTMLElement {
                 });
             });
         }
-        const _root = this.ownerDocument.createElement("button");
-        _root.type = "button";
-        _root.addEventListener("click", () => {
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root = this.ownerDocument.createElement("div");
+        _root.setAttribute("data-pui-root-layout", "block");
+        const node = this.ownerDocument.createElement("button");
+        node.type = "button";
+        node.addEventListener("click", () => {
             if (this.#root !== _root)
                 return;
             if (!$owner.active())
@@ -283,7 +291,12 @@ class Ledger extends HTMLElement {
                 return;
             observeNativeAction(guarded());
         });
-        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = node.appendChild(this.ownerDocument.createTextNode(""));
+        _root.append(node);
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -298,19 +311,27 @@ class Ledger extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.className = tone.join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "Ledger.styleProjection")?.(Object.freeze({
                 value: value,
                 count: count
             })));
-            _root.disabled = $renderInputs.locked;
+            _root.setAttribute("part", "surface");
+            node.className = tone.join(" ");
+            node.disabled = $renderInputs.locked;
             text.data = value;
         };
         return this.#view = {
             root: _root,
             owner: $owner,
             render: $render,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
             },
@@ -361,6 +382,8 @@ class Ledger extends HTMLElement {
         return (this.#view ?? this.#open()).handle.ordered(...args);
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
         let view = this.#view;
@@ -368,9 +391,12 @@ class Ledger extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -379,6 +405,7 @@ class Ledger extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
+            view.unslot();
             this.#root = undefined;
             _root.remove();
             view.retire();

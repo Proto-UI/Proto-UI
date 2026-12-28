@@ -1,7 +1,9 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindContentSlot, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 interface ProviderPartsParts {
     readonly root: {};
     readonly item: {};
@@ -10,10 +12,13 @@ const count = createElementContext<number>("provider parts count");
 const ProviderPartsDomain = createElementContext<PartDomain<ProviderPartsParts>>("ProviderPartsDomain");
 type PanelView = {
     readonly root: HTMLElement;
+    readonly template: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class Panel extends HTMLElement {
@@ -29,7 +34,7 @@ class Panel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-root-layout"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -55,6 +60,13 @@ class Panel extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         let $created = false;
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root = this.ownerDocument.createElement("div");
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -69,9 +81,11 @@ class Panel extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-root-layout", "contents");
         };
         return this.#view = {
             root: this,
+            template: _root,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -85,6 +99,13 @@ class Panel extends HTMLElement {
                 observeNativeAction(readCount());
             },
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
                 this.#hostRoot.release();
@@ -94,6 +115,8 @@ class Panel extends HTMLElement {
     readonly #ctx0 = new ContextSlot<number>(missingProvider("provider parts count", "Panel.provider parts count"));
     #anatomyProvide0: (() => PartDomain<ProviderPartsParts>) | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
@@ -109,6 +132,8 @@ class Panel extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
+        this.append(view.template);
+        view.slot();
         try {
             view.render();
             view.bind(view.root);
@@ -120,6 +145,8 @@ class Panel extends HTMLElement {
         }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
@@ -132,7 +159,9 @@ class Panel extends HTMLElement {
                 return;
             const view = this.#view!;
             this.#ctx0.unsubscribe(true);
+            view.unslot();
             this.#root = undefined;
+            view.template.remove();
             view.retire();
         });
     }

@@ -5,7 +5,7 @@
   "source": {
     "file": "entry.ts",
     "start": 97,
-    "end": 178
+    "end": 254
   },
   "props": [],
   "consumes": [],
@@ -18,12 +18,25 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 115,
+      "end": 189
+    }
+  },
   "view": {
     "kind": "slot",
     "source": {
       "file": "entry.ts",
-      "start": 161,
-      "end": 172
+      "start": 237,
+      "end": 248
     }
   },
   "types": [],

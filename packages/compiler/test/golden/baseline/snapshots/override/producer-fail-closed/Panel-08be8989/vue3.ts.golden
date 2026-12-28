@@ -1,10 +1,14 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { defineComponent, h } from "vue";
 const Panel = defineComponent({
     name: "Panel",
     setup(_props) {
-        return () => h("button", {
-            type: "button"
-        }, []);
+        return () => h("div", {
+            "data-pui-root-layout": "block",
+            ref: rootSurfaceLayoutRef()
+        }, [h("button", {
+                type: "button"
+            }, [])]);
     }
 });
 export { Panel };

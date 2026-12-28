@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface InputProps {
@@ -48,14 +49,15 @@ const Input = forwardRef<InputHandle, InputProps>((props, ref) => {
             return countRef.current;
         }
     }), [$owner], createElement("button", {
-        ref: $bindView,
-        type: "button",
+        ref: rootSurfaceLayoutRef($bindView),
         className: props.className,
         style: readCallback(props.styleProjection, "Input.styleProjection")?.(Object.freeze({
             count: count
         })),
+        type: "button",
         role: "button",
-        "aria-disabled": disabled ? "true" : "false"
+        "aria-disabled": disabled ? "true" : "false",
+        "data-pui-root-layout": "inline-block"
     }));
 });
 export { Input };

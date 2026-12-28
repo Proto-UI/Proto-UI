@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
     "start": 195,
-    "end": 304
+    "end": 496
   },
   "props": [],
   "consumes": [],
@@ -17,8 +17,8 @@
       "kind": "focusScope",
       "source": {
         "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-        "start": 253,
-        "end": 269
+        "start": 445,
+        "end": 461
       },
       "inputs": []
     }
@@ -28,14 +28,35 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
+      "start": 213,
+      "end": 403
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "div",
     "children": [],
     "source": {
       "file": "packages/compiler/test/fixtures/fail-closed.proto.ts",
-      "start": 283,
-      "end": 294
+      "start": 475,
+      "end": 486
     }
   },
   "types": [],

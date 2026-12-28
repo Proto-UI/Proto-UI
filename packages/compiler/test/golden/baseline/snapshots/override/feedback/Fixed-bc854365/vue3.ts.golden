@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
 const Fixed = defineComponent({
@@ -26,11 +27,14 @@ const Fixed = defineComponent({
             const strokeWidth = props.strokeWidth as unknown === undefined ? 2 : readNumber(props.strokeWidth, "Fixed.strokeWidth");
             const stroke = props.stroke as unknown === undefined ? "currentColor" : readText(props.stroke, "Fixed.stroke");
             const fill = props.fill as unknown === undefined ? "none" : readText(props.fill, "Fixed.fill");
-            return h("svg", {
-                viewBox: "0 0 24 24"
-            }, [h("path", {
-                    d: "M1 2L9 10"
-                }, [])]);
+            return h("div", {
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
+            }, [h("svg", {
+                    viewBox: "0 0 24 24"
+                }, [h("path", {
+                        d: "M1 2L9 10"
+                    }, [])])]);
         };
     }
 });

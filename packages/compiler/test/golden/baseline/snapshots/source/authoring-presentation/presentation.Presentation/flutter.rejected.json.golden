@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt:523-766: flutter does not implement capability geometry. There is no revision-bound measurement binding."
+  "message": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt:4890-4964: flutter: Root Surface multiple boxless children; no faithful native carrier mapping is implemented."
 }

@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 const HostLabelKey = Symbol();
@@ -21,7 +22,16 @@ const HostLabel = Vue.extend({
             value: {
                 render: (h: CreateElement): VNode => {
                     const label = $vm.label as unknown === undefined ? "" : readText($vm.label, "HostLabel.label");
-                    return h("span", {}, [label, on ? "On" : "Off"]);
+                    return h("div", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "contents"
+                        }
+                    }, [label, ...on ? ["On"] : ["Off"]]);
                 }
             }
         });

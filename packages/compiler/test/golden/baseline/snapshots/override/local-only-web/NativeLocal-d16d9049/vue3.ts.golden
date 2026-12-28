@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
 function label(count_2: number, copied_2: number, value_2: number, active_2: boolean): string {
     const c = count_2;
@@ -49,6 +50,7 @@ const NativeLocal = defineComponent({
         });
         return () => h("button", {
             type: "button",
+            "aria-disabled": count.value >= 4 ? "true" : "false",
             disabled: count.value >= 4,
             onClick: () => {
                 if (!$viewActive)
@@ -56,7 +58,9 @@ const NativeLocal = defineComponent({
                 if (count.value >= 4)
                     return;
                 advance();
-            }
+            },
+            "data-pui-root-layout": "inline-block",
+            ref: rootSurfaceLayoutRef()
         }, [label(count.value, copied.value, value.value, active.value)]);
     }
 });

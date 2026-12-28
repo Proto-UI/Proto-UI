@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
 import {
   ARCHIVE_FILE,
+  HASH_GATE_FILE,
   INDEX_FILE,
   MAX_BASELINE_BYTES,
   MAX_BASELINE_STORAGE_BYTES,
@@ -25,11 +26,18 @@ import {
   baselineBytes,
   canonicalBytes,
   compareBaseline,
+  compareHashGate,
   compareProgram,
+  computeHashGate,
   decodeBaseline,
   encodeBaseline,
+  hashGateBytes,
+  hashGateCanonicalBytes,
   readBaseline,
+  readHashGate,
+  readHashGateText,
   renderProgram,
+  serializeHashGate,
   writeBaseline,
 } from './golden/harness.mjs';
 
@@ -396,4 +404,61 @@ test('damaged compression, headers, digests and lengths cannot fall back to plai
   ]);
   assert.throws(() => decodeBaseline(invalidUtf8), /invalid UTF-8/);
   assert.throws(() => decodeBaseline(invalidText), /invalid UTF-8/);
+});
+
+test('the full-manifest hash gate is written atomically beside the snapshots and read back', (t) => {
+  const dir = directory(t),
+    rendered = sample();
+  const gate = computeHashGate(rendered);
+  const text = serializeHashGate(gate);
+  const result = writeBaseline(rendered, dir, { hashGate: text });
+  assert.deepEqual(readdirSync(dir).sort(), [HASH_GATE_FILE, INDEX_FILE, SNAPSHOTS_DIR].sort());
+  assert.deepEqual(readBaseline(dir), flatten(rendered));
+  assert.deepEqual(readHashGate(dir), gate);
+  assert.equal(readHashGateText(dir), text);
+  assert.equal(hashGateBytes(dir), Buffer.byteLength(text));
+  assert.equal(hashGateCanonicalBytes(dir), encodeBaseline(text).length);
+  assert.equal(result.bytes, baselineBytes(dir));
+  assert.equal(result.canonicalBytes, canonicalBytes(dir));
+  assert.equal(
+    result.bytes,
+    [...flatten(rendered).values()].reduce((sum, value) => sum + Buffer.byteLength(value), 0) +
+      readFileSync(path.join(dir, INDEX_FILE)).length +
+      Buffer.byteLength(text)
+  );
+  assert.deepEqual(compareHashGate(rendered, dir), []);
+});
+
+test('an over-budget hash gate leaves the previous tree intact', (t) => {
+  const dir = directory(t);
+  writeBaseline(sample(), dir, { hashGate: serializeHashGate(computeHashGate(sample())) });
+  const before = tree(dir);
+  const oversized = new Map([
+    ['program', new Map([['large.golden', 'x'.repeat(MAX_BASELINE_STORAGE_BYTES + 1)]])],
+  ]);
+  assert.throws(
+    () =>
+      writeBaseline(oversized, dir, { hashGate: serializeHashGate(computeHashGate(oversized)) }),
+    /stored baseline is .*over the .* byte budget/
+  );
+  assert.deepEqual(tree(dir), before);
+  assert.deepEqual(readBaseline(dir), flatten(sample()));
+});
+
+test('a malformed hash gate is rejected by readHashGate but tolerated by readBaseline', (t) => {
+  const dir = directory(t);
+  writeBaseline(sample(), dir, { hashGate: serializeHashGate(computeHashGate(sample())) });
+  const gateFile = path.join(dir, HASH_GATE_FILE);
+  const before = readFileSync(gateFile, 'utf8');
+  for (const bad of [
+    'not json',
+    '{"format":"wrong"}',
+    '{"format":"proto-ui-golden-hash-gate v1","algorithm":"md5","programs":{}}',
+  ]) {
+    writeFileSync(gateFile, bad);
+    assert.throws(() => readHashGate(dir), /hash-gate\.golden/);
+    assert.deepEqual(readBaseline(dir), flatten(sample()), bad);
+  }
+  writeFileSync(gateFile, before);
+  assert.deepEqual(readHashGate(dir), computeHashGate(sample()));
 });

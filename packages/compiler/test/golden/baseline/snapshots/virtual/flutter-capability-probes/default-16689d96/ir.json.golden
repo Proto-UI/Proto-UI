@@ -4,8 +4,8 @@
   "name": "Sample",
   "source": {
     "file": "sample.proto.ts",
-    "start": 184,
-    "end": 345
+    "start": 167,
+    "end": 457
   },
   "props": [],
   "consumes": [],
@@ -17,8 +17,8 @@
       "kind": "anatomy",
       "source": {
         "file": "sample.proto.ts",
-        "start": 244,
-        "end": 287
+        "start": 392,
+        "end": 431
       },
       "inputs": [],
       "meta": {
@@ -35,8 +35,8 @@
         "type": "text",
         "source": {
           "file": "sample.proto.ts",
-          "start": 330,
-          "end": 334
+          "start": 448,
+          "end": 452
         }
       },
       "phase": "pure",
@@ -53,8 +53,8 @@
           },
           "source": {
             "file": "sample.proto.ts",
-            "start": 330,
-            "end": 334
+            "start": 448,
+            "end": 452
           }
         }
       ],
@@ -65,24 +65,45 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "div"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "sample.proto.ts",
+      "start": 184,
+      "end": 361
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "div",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:1",
         "source": {
           "file": "sample.proto.ts",
-          "start": 330,
-          "end": 334
+          "start": 448,
+          "end": 452
         }
       }
     ],
     "source": {
       "file": "sample.proto.ts",
-      "start": 310,
-      "end": 336
+      "start": 447,
+      "end": 453
     }
   },
   "families": [
@@ -97,15 +118,15 @@
           "focusSelf": false,
           "source": {
             "file": "sample.proto.ts",
-            "start": 152,
-            "end": 160
+            "start": 140,
+            "end": 147
           }
         }
       ],
       "source": {
         "file": "sample.proto.ts",
-        "start": 97,
-        "end": 166
+        "start": 91,
+        "end": 150
       }
     }
   ],

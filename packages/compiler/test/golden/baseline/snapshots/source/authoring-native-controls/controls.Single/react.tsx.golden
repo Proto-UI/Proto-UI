@@ -2,6 +2,7 @@ import { type ActionDispatch, type ActionResult, committed, deferAction, dispatc
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
@@ -158,9 +159,10 @@ const Single = forwardRef<SingleHandle, SingleProps>((props, ref) => {
             $focusTarget.focusSelf(options);
         }
     }), [$owner], createElement("input", {
-        ref: $bindView,
+        ref: rootSurfaceLayoutRef($bindView),
         className: props.className,
-        tabIndex: disabled ? -1 : 0
+        tabIndex: disabled ? -1 : 0,
+        "data-pui-root-layout": "inline-block"
     }));
 });
 export { Single };

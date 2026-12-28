@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
     "start": 94,
-    "end": 525
+    "end": 590
   },
   "props": [],
   "consumes": [],
@@ -21,8 +21,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
-          "start": 239,
-          "end": 258
+          "start": 304,
+          "end": 323
         }
       },
       "phase": "pure",
@@ -39,8 +39,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
-            "start": 253,
-            "end": 258
+            "start": 318,
+            "end": 323
           }
         }
       ],
@@ -53,8 +53,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
-          "start": 307,
-          "end": 361
+          "start": 372,
+          "end": 426
         }
       },
       "phase": "pure",
@@ -81,14 +81,14 @@
             ],
             "source": {
               "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
-              "start": 326,
-              "end": 361
+              "start": 391,
+              "end": 426
             }
           },
           "source": {
             "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
-            "start": 326,
-            "end": 361
+            "start": 391,
+            "end": 426
           }
         }
       ],
@@ -103,8 +103,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
-          "start": 496,
-          "end": 511
+          "start": 561,
+          "end": 576
         }
       },
       "phase": "pure",
@@ -118,8 +118,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
-            "start": 496,
-            "end": 511
+            "start": 561,
+            "end": 576
           }
         }
       ],
@@ -141,6 +141,19 @@
     }
   ],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
+      "start": 112,
+      "end": 175
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "span",
@@ -150,15 +163,15 @@
         "value": "text:3",
         "source": {
           "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
-          "start": 496,
-          "end": 511
+          "start": 561,
+          "end": 576
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/native-lowercase.proto.ts",
-      "start": 475,
-      "end": 513
+      "start": 540,
+      "end": 578
     }
   },
   "types": [],

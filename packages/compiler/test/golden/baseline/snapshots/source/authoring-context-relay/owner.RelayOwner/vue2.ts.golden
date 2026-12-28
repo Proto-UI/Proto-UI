@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
 const LEVEL = Symbol("level");
@@ -39,7 +40,16 @@ const RelayOwner = Vue.extend({
         }
         Object.defineProperty($vm, RelayOwnerKey, {
             value: {
-                render: (h: CreateElement): VNode => h("div", {}, [h(LevelRelay, { key: ":stable" })]),
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "block"
+                    }
+                }, [h(LevelRelay, { key: ":stable" })]),
                 provide() {
                     return {
                         [LEVEL]: () => value.value
@@ -92,7 +102,16 @@ const LabelReader = (Vue as VueConstructor<Vue & {
         const context_label = requireContextReader($vm_2.context_label_2, "label", "LabelReader.label", $contextValue => readText($contextValue, "Context \"label\""));
         Object.defineProperty($vm_2, LabelReaderKey, {
             value: {
-                render: (h_2: CreateElement): VNode => h_2("span", {}, [context_label()])
+                render: (h_2: CreateElement): VNode => h_2("span", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "inline"
+                    }
+                }, [context_label()])
             }
         });
         return {};
@@ -124,7 +143,16 @@ const LevelRelay = (Vue as VueConstructor<Vue & {
         const context_level = requireContextReader($vm_3.context_level_2, "level", "LevelRelay.level", $contextValue => readText($contextValue, "Context \"level\""));
         Object.defineProperty($vm_3, LevelRelayKey, {
             value: {
-                render: (h_3: CreateElement): VNode => h_3("div", {}, [h_3(LabelReader, { key: ":stable" })]),
+                render: (h_3: CreateElement): VNode => h_3("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "block"
+                    }
+                }, [h_3(LabelReader, { key: ":stable" })]),
                 provide() {
                     return {
                         [LABEL]: () => "[" + context_level() + "]"

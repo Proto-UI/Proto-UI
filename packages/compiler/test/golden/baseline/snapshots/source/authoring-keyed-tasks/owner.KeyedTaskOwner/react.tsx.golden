@@ -4,6 +4,7 @@ import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, obser
 import { createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 const ITEM_ZONEId = Symbol();
@@ -25,7 +26,9 @@ function KeyedTaskOwner(props: KeyedTaskOwnerProps) {
     const first = Object.hasOwn(props, "first") ? readText(props.first, "KeyedTaskOwner.first") : "A";
     const second = Object.hasOwn(props, "second") ? readText(props.second, "KeyedTaskOwner.second") : "B";
     return createElement("div", {
-        className: props.className
+        className: props.className,
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
     }, createElement(KeyedTaskItem, { key: first, id: first }), createElement(KeyedTaskItem, { key: second, id: second }));
 }
 export { KeyedTaskOwner };
@@ -100,7 +103,9 @@ const KeyedTaskItem = forwardRef<KeyedTaskItemHandle, KeyedTaskItemProps>((props
         style: readCallback(props_2.styleProjection, "KeyedTaskItem.styleProjection")?.(Object.freeze({
             initialZone: initialZone,
             answer: answer
-        }))
+        })),
+        "data-pui-root-layout": "inline",
+        ref: rootSurfaceLayoutRef()
     }, id + ":" + initialZone + "/" + context_keyed_item_zoneValue + "/" + answer), true);
 });
 export { KeyedTaskItem };

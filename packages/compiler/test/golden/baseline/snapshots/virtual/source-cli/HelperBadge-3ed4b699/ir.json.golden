@@ -4,8 +4,8 @@
   "name": "HelperBadge",
   "source": {
     "file": "helper.proto.ts",
-    "start": 805,
-    "end": 1465
+    "start": 652,
+    "end": 2003
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "helper.proto.ts",
-        "start": 917,
-        "end": 955
+        "start": 1062,
+        "end": 1100
       },
       "default": {
         "kind": "text",
@@ -28,8 +28,8 @@
       "type": "text",
       "source": {
         "file": "helper.proto.ts",
-        "start": 963,
-        "end": 1007
+        "start": 1108,
+        "end": 1152
       },
       "default": {
         "kind": "text",
@@ -41,213 +41,195 @@
   "provides": [],
   "fields": [],
   "signals": [],
-  "capabilities": [],
+  "capabilities": [
+    {
+      "kind": "style-rule",
+      "source": {
+        "file": "helper.proto.ts",
+        "start": 1167,
+        "end": 1230
+      },
+      "inputs": [
+        {
+          "name": "when",
+          "fn": "rule_when:1",
+          "source": {
+            "file": "helper.proto.ts",
+            "start": 1176,
+            "end": 1229
+          }
+        },
+        {
+          "name": "style",
+          "fn": "rule_style:2",
+          "source": {
+            "file": "helper.proto.ts",
+            "start": 1203,
+            "end": 1227
+          }
+        }
+      ]
+    },
+    {
+      "kind": "style-rule",
+      "source": {
+        "file": "helper.proto.ts",
+        "start": 1236,
+        "end": 1343
+      },
+      "inputs": [
+        {
+          "name": "when",
+          "fn": "rule_when:3",
+          "source": {
+            "file": "helper.proto.ts",
+            "start": 1245,
+            "end": 1342
+          }
+        },
+        {
+          "name": "style",
+          "fn": "rule_style:4",
+          "source": {
+            "file": "helper.proto.ts",
+            "start": 1317,
+            "end": 1335
+          }
+        }
+      ]
+    },
+    {
+      "kind": "style-rule",
+      "source": {
+        "file": "helper.proto.ts",
+        "start": 1349,
+        "end": 1464
+      },
+      "inputs": [
+        {
+          "name": "when",
+          "fn": "rule_when:5",
+          "source": {
+            "file": "helper.proto.ts",
+            "start": 1358,
+            "end": 1463
+          }
+        },
+        {
+          "name": "style",
+          "fn": "rule_style:6",
+          "source": {
+            "file": "helper.proto.ts",
+            "start": 1434,
+            "end": 1456
+          }
+        }
+      ]
+    },
+    {
+      "kind": "style-rule",
+      "source": {
+        "file": "helper.proto.ts",
+        "start": 1470,
+        "end": 1589
+      },
+      "inputs": [
+        {
+          "name": "when",
+          "fn": "rule_when:7",
+          "source": {
+            "file": "helper.proto.ts",
+            "start": 1479,
+            "end": 1588
+          }
+        },
+        {
+          "name": "style",
+          "fn": "rule_style:8",
+          "source": {
+            "file": "helper.proto.ts",
+            "start": 1557,
+            "end": 1581
+          }
+        }
+      ]
+    },
+    {
+      "kind": "style-rule",
+      "source": {
+        "file": "helper.proto.ts",
+        "start": 1595,
+        "end": 1700
+      },
+      "inputs": [
+        {
+          "name": "when",
+          "fn": "rule_when:9",
+          "source": {
+            "file": "helper.proto.ts",
+            "start": 1604,
+            "end": 1699
+          }
+        },
+        {
+          "name": "style",
+          "fn": "rule_style:10",
+          "source": {
+            "file": "helper.proto.ts",
+            "start": 1675,
+            "end": 1692
+          }
+        }
+      ]
+    }
+  ],
   "behaviors": [
     {
       "binding": {
-        "id": "fn_document:2",
-        "name": "document",
-        "type": "tokens",
+        "id": "rule_when:1",
+        "name": "when",
+        "type": "bool",
         "source": {
           "file": "helper.proto.ts",
-          "start": 384,
-          "end": 788
+          "start": 1184,
+          "end": 1194
         }
       },
       "phase": "pure",
-      "params": [
+      "params": [],
+      "body": [
         {
-          "id": "p_0_tone",
-          "name": "tone",
-          "type": "text",
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
           "source": {
             "file": "helper.proto.ts",
-            "start": 402,
-            "end": 414
+            "start": 1190,
+            "end": 1194
           }
         }
       ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "rule_style:2",
+        "name": "rule_style",
+        "type": "tokens",
+        "source": {
+          "file": "helper.proto.ts",
+          "start": 1203,
+          "end": 1227
+        }
+      },
+      "phase": "pure",
+      "params": [],
       "body": [
-        {
-          "kind": "if",
-          "test": {
-            "kind": "bin",
-            "op": "eq",
-            "left": {
-              "kind": "ref",
-              "id": "p_0_tone"
-            },
-            "right": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "online"
-              }
-            },
-            "operandType": "text"
-          },
-          "then": [
-            {
-              "kind": "return",
-              "value": {
-                "kind": "lit",
-                "value": {
-                  "kind": "tokens",
-                  "values": [
-                    "shenko-status-chip",
-                    "shenko-status-online"
-                  ]
-                }
-              },
-              "source": {
-                "file": "helper.proto.ts",
-                "start": 443,
-                "end": 496
-              }
-            }
-          ],
-          "else": [],
-          "source": {
-            "file": "helper.proto.ts",
-            "start": 420,
-            "end": 496
-          }
-        },
-        {
-          "kind": "if",
-          "test": {
-            "kind": "bin",
-            "op": "eq",
-            "left": {
-              "kind": "ref",
-              "id": "p_0_tone"
-            },
-            "right": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "connecting"
-              }
-            },
-            "operandType": "text"
-          },
-          "then": [
-            {
-              "kind": "return",
-              "value": {
-                "kind": "lit",
-                "value": {
-                  "kind": "tokens",
-                  "values": [
-                    "shenko-status-chip",
-                    "shenko-status-connecting"
-                  ]
-                }
-              },
-              "source": {
-                "file": "helper.proto.ts",
-                "start": 526,
-                "end": 583
-              }
-            }
-          ],
-          "else": [],
-          "source": {
-            "file": "helper.proto.ts",
-            "start": 499,
-            "end": 583
-          }
-        },
-        {
-          "kind": "if",
-          "test": {
-            "kind": "bin",
-            "op": "eq",
-            "left": {
-              "kind": "ref",
-              "id": "p_0_tone"
-            },
-            "right": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "reconnecting"
-              }
-            },
-            "operandType": "text"
-          },
-          "then": [
-            {
-              "kind": "return",
-              "value": {
-                "kind": "lit",
-                "value": {
-                  "kind": "tokens",
-                  "values": [
-                    "shenko-status-chip",
-                    "shenko-status-reconnecting"
-                  ]
-                }
-              },
-              "source": {
-                "file": "helper.proto.ts",
-                "start": 615,
-                "end": 674
-              }
-            }
-          ],
-          "else": [],
-          "source": {
-            "file": "helper.proto.ts",
-            "start": 586,
-            "end": 674
-          }
-        },
-        {
-          "kind": "if",
-          "test": {
-            "kind": "bin",
-            "op": "eq",
-            "left": {
-              "kind": "ref",
-              "id": "p_0_tone"
-            },
-            "right": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "local"
-              }
-            },
-            "operandType": "text"
-          },
-          "then": [
-            {
-              "kind": "return",
-              "value": {
-                "kind": "lit",
-                "value": {
-                  "kind": "tokens",
-                  "values": [
-                    "shenko-status-chip",
-                    "shenko-status-local"
-                  ]
-                }
-              },
-              "source": {
-                "file": "helper.proto.ts",
-                "start": 699,
-                "end": 751
-              }
-            }
-          ],
-          "else": [],
-          "source": {
-            "file": "helper.proto.ts",
-            "start": 677,
-            "end": 751
-          }
-        },
         {
           "kind": "return",
           "value": {
@@ -261,8 +243,8 @@
           },
           "source": {
             "file": "helper.proto.ts",
-            "start": 754,
-            "end": 786
+            "start": 1203,
+            "end": 1227
           }
         }
       ],
@@ -270,13 +252,13 @@
     },
     {
       "binding": {
-        "id": "drv_style:1",
-        "name": "style",
-        "type": "tokens",
+        "id": "rule_when:3",
+        "name": "when",
+        "type": "bool",
         "source": {
           "file": "helper.proto.ts",
-          "start": 1056,
-          "end": 1096
+          "start": 1259,
+          "end": 1302
         }
       },
       "phase": "pure",
@@ -285,19 +267,25 @@
         {
           "kind": "return",
           "value": {
-            "kind": "call",
-            "fn": "fn_document:2",
-            "args": [
-              {
-                "kind": "prop",
-                "id": "prop:tone"
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "prop",
+              "id": "prop:tone"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "online"
               }
-            ]
+            },
+            "operandType": "text"
           },
           "source": {
             "file": "helper.proto.ts",
-            "start": 1066,
-            "end": 1096
+            "start": 1269,
+            "end": 1302
           }
         }
       ],
@@ -307,13 +295,282 @@
     },
     {
       "binding": {
-        "id": "proj_label:3",
+        "id": "rule_style:4",
+        "name": "rule_style",
+        "type": "tokens",
+        "source": {
+          "file": "helper.proto.ts",
+          "start": 1317,
+          "end": 1335
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "shenko-status-chip",
+                "shenko-status-online"
+              ]
+            }
+          },
+          "source": {
+            "file": "helper.proto.ts",
+            "start": 1317,
+            "end": 1335
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "rule_when:5",
+        "name": "when",
+        "type": "bool",
+        "source": {
+          "file": "helper.proto.ts",
+          "start": 1372,
+          "end": 1419
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "prop",
+              "id": "prop:tone"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "connecting"
+              }
+            },
+            "operandType": "text"
+          },
+          "source": {
+            "file": "helper.proto.ts",
+            "start": 1382,
+            "end": 1419
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:tone"
+      ]
+    },
+    {
+      "binding": {
+        "id": "rule_style:6",
+        "name": "rule_style",
+        "type": "tokens",
+        "source": {
+          "file": "helper.proto.ts",
+          "start": 1434,
+          "end": 1456
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "shenko-status-chip",
+                "shenko-status-connecting"
+              ]
+            }
+          },
+          "source": {
+            "file": "helper.proto.ts",
+            "start": 1434,
+            "end": 1456
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "rule_when:7",
+        "name": "when",
+        "type": "bool",
+        "source": {
+          "file": "helper.proto.ts",
+          "start": 1493,
+          "end": 1542
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "prop",
+              "id": "prop:tone"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "reconnecting"
+              }
+            },
+            "operandType": "text"
+          },
+          "source": {
+            "file": "helper.proto.ts",
+            "start": 1503,
+            "end": 1542
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:tone"
+      ]
+    },
+    {
+      "binding": {
+        "id": "rule_style:8",
+        "name": "rule_style",
+        "type": "tokens",
+        "source": {
+          "file": "helper.proto.ts",
+          "start": 1557,
+          "end": 1581
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "shenko-status-chip",
+                "shenko-status-reconnecting"
+              ]
+            }
+          },
+          "source": {
+            "file": "helper.proto.ts",
+            "start": 1557,
+            "end": 1581
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "rule_when:9",
+        "name": "when",
+        "type": "bool",
+        "source": {
+          "file": "helper.proto.ts",
+          "start": 1618,
+          "end": 1660
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "prop",
+              "id": "prop:tone"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "local"
+              }
+            },
+            "operandType": "text"
+          },
+          "source": {
+            "file": "helper.proto.ts",
+            "start": 1628,
+            "end": 1660
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:tone"
+      ]
+    },
+    {
+      "binding": {
+        "id": "rule_style:10",
+        "name": "rule_style",
+        "type": "tokens",
+        "source": {
+          "file": "helper.proto.ts",
+          "start": 1675,
+          "end": 1692
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "shenko-status-chip",
+                "shenko-status-local"
+              ]
+            }
+          },
+          "source": {
+            "file": "helper.proto.ts",
+            "start": 1675,
+            "end": 1692
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_label:11",
         "name": "proj_label",
         "type": "text",
         "source": {
           "file": "helper.proto.ts",
-          "start": 1129,
-          "end": 1140
+          "start": 1732,
+          "end": 1743
         }
       },
       "phase": "pure",
@@ -330,21 +587,21 @@
           },
           "source": {
             "file": "helper.proto.ts",
-            "start": 1129,
-            "end": 1140
+            "start": 1732,
+            "end": 1743
           }
         }
       ]
     },
     {
       "binding": {
-        "id": "proj_tone:4",
+        "id": "proj_tone:12",
         "name": "proj_tone",
         "type": "text",
         "source": {
           "file": "helper.proto.ts",
-          "start": 1172,
-          "end": 1182
+          "start": 1775,
+          "end": 1785
         }
       },
       "phase": "pure",
@@ -361,21 +618,21 @@
           },
           "source": {
             "file": "helper.proto.ts",
-            "start": 1172,
-            "end": 1182
+            "start": 1775,
+            "end": 1785
           }
         }
       ]
     },
     {
       "binding": {
-        "id": "style:5",
+        "id": "style:13",
         "name": "style",
         "type": "tokens",
         "source": {
           "file": "helper.proto.ts",
-          "start": 1385,
-          "end": 1408
+          "start": 1928,
+          "end": 1951
         }
       },
       "phase": "pure",
@@ -394,8 +651,8 @@
           },
           "source": {
             "file": "helper.proto.ts",
-            "start": 1385,
-            "end": 1408
+            "start": 1928,
+            "end": 1951
           }
         }
       ],
@@ -403,13 +660,13 @@
     },
     {
       "binding": {
-        "id": "text:6",
+        "id": "text:14",
         "name": "text",
         "type": "text",
         "source": {
           "file": "helper.proto.ts",
-          "start": 1421,
-          "end": 1446
+          "start": 1962,
+          "end": 1987
         }
       },
       "phase": "pure",
@@ -423,44 +680,13 @@
           },
           "source": {
             "file": "helper.proto.ts",
-            "start": 1421,
-            "end": 1446
+            "start": 1962,
+            "end": 1987
           }
         }
       ],
       "dependencies": [
         "prop:label"
-      ]
-    },
-    {
-      "binding": {
-        "id": "style:7",
-        "name": "style",
-        "type": "tokens",
-        "source": {
-          "file": "helper.proto.ts",
-          "start": 1326,
-          "end": 1345
-        }
-      },
-      "phase": "pure",
-      "params": [],
-      "body": [
-        {
-          "kind": "return",
-          "value": {
-            "kind": "derived",
-            "id": "drv_style:1"
-          },
-          "source": {
-            "file": "helper.proto.ts",
-            "start": 1326,
-            "end": 1345
-          }
-        }
-      ],
-      "dependencies": [
-        "drv_style:1"
       ]
     }
   ],
@@ -469,17 +695,38 @@
   "projections": [
     {
       "name": "label",
-      "fn": "proj_label:3"
+      "fn": "proj_label:11"
     },
     {
       "name": "tone",
-      "fn": "proj_tone:4"
+      "fn": "proj_tone:12"
     }
   ],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "span"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "inline",
+        "vue3": "inline",
+        "vue2": "inline",
+        "web-components": "inline",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "helper.proto.ts",
+      "start": 708,
+      "end": 1002
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
         "kind": "element",
@@ -487,27 +734,26 @@
         "children": [],
         "source": {
           "file": "helper.proto.ts",
-          "start": 1359,
-          "end": 1411
+          "start": 1902,
+          "end": 1954
         },
-        "style": "style:5"
+        "style": "style:13"
       },
       {
         "kind": "text",
-        "value": "text:6",
+        "value": "text:14",
         "source": {
           "file": "helper.proto.ts",
-          "start": 1421,
-          "end": 1446
+          "start": 1962,
+          "end": 1987
         }
       }
     ],
     "source": {
       "file": "helper.proto.ts",
-      "start": 1297,
-      "end": 1456
-    },
-    "style": "style:7"
+      "start": 1894,
+      "end": 1994
+    }
   },
   "types": [],
   "keys": [],

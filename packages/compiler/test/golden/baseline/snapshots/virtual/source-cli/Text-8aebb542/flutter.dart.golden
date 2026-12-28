@@ -15,35 +15,41 @@ class Text extends widgets.StatefulWidget {
 class TextState extends widgets.State<Text> {
   late final TextHandle handle = TextHandle._(this);
 
-  List<String> _badgeStyle(String tone) {
-    if (tone == 'online') {
-      return const <String>['shenko-status-chip', 'shenko-status-online'];
-    }
-    if (tone == 'connecting') {
-      return const <String>['shenko-status-chip', 'shenko-status-connecting'];
-    }
-    if (tone == 'reconnecting') {
-      return const <String>['shenko-status-chip', 'shenko-status-reconnecting'];
-    }
-    if (tone == 'local') {
-      return const <String>['shenko-status-chip', 'shenko-status-local'];
-    }
-    return const <String>['shenko-status-chip'];
-  }
-
   @override
   widgets.Widget build(widgets.BuildContext context) {
+    final p = widget.tone;
     return TokenStyle(
-      tokens: _badgeStyle(widget.tone),
-      child: widgets.Row(
-        mainAxisSize: widgets.MainAxisSize.min,
-        children: [
-          TokenStyle(
-            tokens: const <String>['shenko-status-dot'],
-            child: const widgets.SizedBox.shrink(),
-          ),
-          widgets.Text(widget.label),
+      tokens: <String>[
+        ...const <String>['shenko-status-chip'],
+        if (p == 'online') ...const <String>[
+          'shenko-status-chip',
+          'shenko-status-online',
         ],
+        if (p == 'connecting') ...const <String>[
+          'shenko-status-chip',
+          'shenko-status-connecting',
+        ],
+        if (p == 'reconnecting') ...const <String>[
+          'shenko-status-chip',
+          'shenko-status-reconnecting',
+        ],
+        if (p == 'local') ...const <String>[
+          'shenko-status-chip',
+          'shenko-status-local',
+        ],
+      ],
+      child: widgets.SizedBox(
+        key: widgets.ValueKey('Text-root'),
+        child: widgets.Column(
+          mainAxisSize: widgets.MainAxisSize.min,
+          children: [
+            TokenStyle(
+              tokens: const <String>['shenko-status-dot'],
+              child: const widgets.SizedBox.shrink(),
+            ),
+            widgets.Text(widget.label),
+          ],
+        ),
       ),
     );
   }

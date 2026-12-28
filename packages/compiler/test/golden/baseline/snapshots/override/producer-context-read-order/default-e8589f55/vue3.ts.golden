@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, shallowRef } from "vue";
 const Flag: InjectionKey<() => boolean> = Symbol("flag");
@@ -91,8 +92,10 @@ const Input = defineComponent({
         return () => h("div", {
             style: readCallback(_props.styleProjection, "Input.styleProjection")?.(Object.freeze({
                 out: out.value
-            }))
-        }, []);
+            })),
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h("div", null, [])]);
     }
 });
 export { Input };

@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 type guardedView = {
@@ -162,7 +163,9 @@ const TaskBranches = defineComponent({
         return () => h("span", {
             style: readCallback(_props.styleProjection, "TaskBranches.styleProjection")?.(Object.freeze({
                 status: status.value
-            }))
+            })),
+            "data-pui-root-layout": "inline",
+            ref: rootSurfaceLayoutRef()
         }, [status.value]);
     }
 });

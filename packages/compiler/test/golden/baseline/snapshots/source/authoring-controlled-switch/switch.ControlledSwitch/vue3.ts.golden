@@ -1,6 +1,8 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef, watchEffect } from "vue";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watchEffect } from "vue";
 type Data0 = {
     readonly kind: "omitted";
 } | {
@@ -47,7 +49,6 @@ const ControlledSwitch = defineComponent({
         watchEffect(() => {
             publishedProps.value = { ...props };
         });
-        let $viewActive = true;
         const $owner = new LiveInputs(acceptedInputs(() => ({
             active: publishedProps.value!.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value!.active, "ControlledSwitch.active")),
             defaultActive: publishedProps.value!.defaultActive as unknown === undefined ? false : readBool(publishedProps.value!.defaultActive, "ControlledSwitch.defaultActive"),
@@ -82,14 +83,26 @@ const ControlledSwitch = defineComponent({
                 });
             });
         }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            bindPress(_root, $signal, { commit: [() => {
+                        observeNativeAction(activate());
+                    }] }, () => {
+                const $inputs = $owner.read();
+                return !$inputs.disabled;
+            });
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+        });
         onActivated(() => {
-            $viewActive = true;
+            $viewEpoch($bindView.value);
         });
         onDeactivated(() => {
-            $viewActive = false;
+            $viewEpoch(null);
         });
         onBeforeUnmount(() => {
-            $viewActive = false;
+            $viewEpoch(null);
             $owner.release();
         });
         $expose({
@@ -106,24 +119,16 @@ const ControlledSwitch = defineComponent({
         return () => {
             const $renderInputs = $owner.read();
             return h("button", {
-                type: "button",
+                ref: rootSurfaceLayoutRef($bindView),
                 class: "controlled-switch",
                 style: $renderInputs.styleProjection?.(Object.freeze({
                     active: active($renderInputs.active, localActive.value),
                     disabled: $renderInputs.disabled
                 })),
-                disabled: $renderInputs.disabled,
-                onClick: () => {
-                    if (!$viewActive)
-                        return;
-                    if (!$owner.active())
-                        return;
-                    const $inputs = $owner.read();
-                    if ($inputs.disabled)
-                        return;
-                    observeNativeAction(activate());
-                }
-            }, [active($renderInputs.active, localActive.value) ? "On" : "Off"]);
+                type: "button",
+                "aria-disabled": $renderInputs.disabled ? "true" : "false",
+                "data-pui-root-layout": "inline-block"
+            }, [...active($renderInputs.active, localActive.value) ? ["On"] : ["Off"]]);
         };
     }
 });

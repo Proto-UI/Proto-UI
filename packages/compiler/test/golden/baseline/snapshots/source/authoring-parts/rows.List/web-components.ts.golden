@@ -1,6 +1,8 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 interface RowsParts {
     readonly root: {};
@@ -63,7 +65,7 @@ class List extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "style", "data-pui-root-layout"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -140,6 +142,7 @@ class List extends HTMLElement {
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {}, $d => [$d.subscribe("row", $p => observeNativeAction(sub_row($p)))]);
         });
+        installRootSurfaceLayoutRule(this.ownerDocument);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -153,6 +156,7 @@ class List extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
+            readCallback(this.#in_styleProjection, "List.styleProjection");
             this.#hostRoot.classes("");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "List.styleProjection")?.(Object.freeze({
                 count: count,
@@ -161,6 +165,7 @@ class List extends HTMLElement {
                 changes: changes,
                 last: last
             })));
+            this.#hostRoot.attribute("data-pui-root-layout", "contents");
         };
         return this.#view = {
             root: this,
@@ -220,6 +225,8 @@ class List extends HTMLElement {
     }
     #anatomyProvide0: (() => PartDomain<RowsParts>) | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -240,6 +247,8 @@ class List extends HTMLElement {
         }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root)

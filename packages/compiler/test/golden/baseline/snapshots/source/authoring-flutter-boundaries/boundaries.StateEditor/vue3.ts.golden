@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
 export interface StateEditorProjection {
@@ -64,10 +65,11 @@ const StateEditor = defineComponent({
             changeInitial: changeInitial
         });
         return () => h("input", {
-            ref: $bindView,
+            ref: rootSurfaceLayoutRef($bindView),
             style: readCallback(_props.styleProjection, "StateEditor.styleProjection")?.(Object.freeze({
                 initial: initial.value
-            }))
+            })),
+            "data-pui-root-layout": "inline-block"
         }, []);
     }
 });

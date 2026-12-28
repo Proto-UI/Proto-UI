@@ -1,7 +1,10 @@
 /**
- * Golden snapshot guard: every program in `test/golden/manifest.mjs` must
- * still produce byte-identical ComponentIR and byte-identical outcomes for all six
- * target paths. Regenerate with `node packages/compiler/test/golden/capture.mjs --update`.
+ * Golden snapshot guard.
+ *
+ * Every program in `test/golden/manifest.mjs` must still render byte-identical
+ * output: the full manifest is covered by the compact hash gate, and the
+ * explicit scoped corpus keeps exact full-text snapshots. Regenerate both with
+ * `node packages/compiler/test/golden/capture.mjs --update`.
  */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -14,11 +17,13 @@ import {
   canonicalBytes,
   baselineBytes,
   MAX_BASELINE_STORAGE_BYTES,
+  compareHashGate,
   compareProgram,
   MAX_BASELINE_BYTES,
   readBaseline,
-  renderProgram,
-  TARGETS,
+  readHashGate,
+  renderAll,
+  SCOPED_IDS,
 } from './golden/harness.mjs';
 import { IR_MODULES, MANIFEST } from './golden/manifest.mjs';
 
@@ -30,8 +35,16 @@ assert.ok(
   `missing ${baselineDir}; run \`node packages/compiler/test/golden/capture.mjs --update\``
 );
 const baseline = readBaseline();
+const gate = readHashGate();
 const ids = MANIFEST.map((entry) => entry.id);
 assert.equal(new Set(ids).size, ids.length, 'golden manifest ids must be unique');
+
+// The full render is shared across every consuming test; it is started lazily
+// so the manifest-completeness checks below run without the compiler first.
+let renderedAllPromise;
+const renderedAll = () => (renderedAllPromise ??= renderAll());
+
+const scopedEntries = MANIFEST.filter((entry) => SCOPED_IDS.has(entry.id));
 
 test('golden manifest covers every authored source fixture and every fixture IR export', () => {
   const authored = [
@@ -73,19 +86,49 @@ test('golden manifest covers every authored source fixture and every fixture IR 
   }
 });
 
-for (const entry of MANIFEST) {
-  test(`golden ${entry.id}`, async () => {
-    const problems = compareProgram(entry.id, await renderProgram(entry), baseline);
-    assert.deepEqual(problems, [], `\n${problems.join('\n\n')}\n`);
-  });
-}
-
-test('web goldens declare no compiler name that nothing reads', () => {
-  const files = new Map(
-    [...baseline].flatMap(([rel, text]) =>
-      /\.tsx?\.golden$/.test(rel) ? [[`/${rel.slice(0, -'.golden'.length)}`, text]] : []
-    )
+test('golden hash gate covers exactly the manifest programs', () => {
+  assert.deepEqual(
+    Object.keys(gate.programs).sort(),
+    MANIFEST.map((entry) => entry.id).sort(),
+    'hash gate and manifest must list the same programs'
   );
+});
+
+test('golden scoped corpus is an explicit subset that keeps every direct lookup', () => {
+  assert.equal(SCOPED_IDS.size, scopedEntries.length, 'scoped corpus must list each entry once');
+  for (const id of SCOPED_IDS)
+    assert.ok(ids.includes(id), `scoped corpus id ${id} is not in the manifest`);
+  // Programs directly consumed through a golden lookup must stay scoped.
+  for (const id of [
+    'virtual/local-only-react/LocalCounter-106ce5ad',
+    'ir/backend-programs/localCounter',
+    'source/authoring-keyed-tasks/owner.KeyedTaskOwner',
+    'source/authoring-context/owner.LevelOwner',
+    'source/authoring-context-task/owner.LevelTaskOwner',
+    'source/authoring-task-policies/owner.PolicyReader',
+    'source/examples/controlled-toggle.ControlledToggle',
+  ])
+    assert.ok(SCOPED_IDS.has(id), `directly referenced golden program ${id} is not scoped`);
+});
+
+test('golden full hash gate and scoped snapshots reproduce byte-identical output', async () => {
+  const rendered = await renderedAll();
+  const scoped = new Map([...rendered].filter(([id]) => SCOPED_IDS.has(id)));
+  const problems = [...compareHashGate(rendered)];
+  for (const [id, files] of scoped) problems.push(...compareProgram(id, files, baseline));
+  assert.deepEqual(problems, [], `\n${problems.join('\n\n')}\n`);
+});
+
+test('web goldens declare no compiler name that nothing reads', async () => {
+  const rendered = await renderedAll();
+  const files = new Map();
+  for (const [id, programFiles] of rendered) {
+    if (!SCOPED_IDS.has(id)) continue;
+    for (const [name, text] of programFiles) {
+      if (/\.tsx?\.golden$/.test(name))
+        files.set(`/${id}/${name.slice(0, -'.golden'.length)}`, text);
+    }
+  }
   const options = {
     target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.ESNext,
@@ -113,7 +156,7 @@ test('web goldens declare no compiler name that nothing reads', () => {
   assert.deepEqual([...unread], []);
 });
 
-test('golden baseline canonical payload stays inside its size budget', () => {
+test('golden baseline and hash gate stay inside their size budgets', () => {
   assert.ok(baselineBytes() <= MAX_BASELINE_STORAGE_BYTES);
   const bytes = canonicalBytes();
   assert.ok(
@@ -122,15 +165,11 @@ test('golden baseline canonical payload stays inside its size budget', () => {
   );
 });
 
-test('golden baseline holds no file the manifest no longer produces', () => {
+test('golden baseline holds no file the scoped corpus no longer produces', async () => {
+  const rendered = await renderedAll();
   const produced = new Set();
-  for (const { id } of MANIFEST) {
-    produced.add(`${id}/ir.json.golden`);
-    for (const target of TARGETS) {
-      produced.add(`${id}/${target.file}`);
-      produced.add(`${id}/${target.id}.rejected.json.golden`);
-      produced.add(`${id}/${target.id}.warnings.json.golden`);
-    }
+  for (const { id } of scopedEntries) {
+    for (const name of rendered.get(id).keys()) produced.add(`${id}/${name}`);
   }
   assert.deepEqual(
     [...baseline.keys()].filter((rel) => !produced.has(rel)).sort(),

@@ -1,5 +1,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { readBool, readNumber } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -57,7 +58,16 @@ const Quiet = Vue.extend({
                     const $renderInputs = $owner.read();
                     $rendered = [$renderInputs.shown, $renderInputs.ms];
                     $geometry.land();
-                    return h("section", {}, [...($presence.keepsContent($renderInputs.shown) ? [h("i", {}, [])] : [])]);
+                    return h("section", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "block"
+                        }
+                    }, [...($presence.keepsContent($renderInputs.shown) ? [h("i", {}, [])] : [])]);
                 },
                 mounted() {
                     $viewEpoch($vm.$el);

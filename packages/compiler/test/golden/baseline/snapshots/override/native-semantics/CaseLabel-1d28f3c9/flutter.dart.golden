@@ -16,7 +16,7 @@ class CaseLabelState extends State<CaseLabel> {
 
   @override
   Widget build(BuildContext context) {
-    return Text('éi̇ﬁａ');
+    return KeyedSubtree(key: ValueKey('CaseLabel-root'), child: Text('éi̇ﬁａ'));
   }
 }
 

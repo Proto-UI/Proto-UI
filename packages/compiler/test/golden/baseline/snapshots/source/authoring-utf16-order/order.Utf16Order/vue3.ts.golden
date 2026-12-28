@@ -1,4 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef, watchEffect } from "vue";
 function order(left_2: string, right_2: string): string {
@@ -60,7 +61,9 @@ const Utf16Order = defineComponent({
                 style: readCallback(publishedProps.value!.styleProjection, "Utf16Order.styleProjection")?.(Object.freeze({
                     order: order($renderInputs.left, $renderInputs.right),
                     fixed: fixed()
-                }))
+                })),
+                "data-pui-root-layout": "inline",
+                ref: rootSurfaceLayoutRef()
             }, [order($renderInputs.left, $renderInputs.right), fixed()]);
         };
     }

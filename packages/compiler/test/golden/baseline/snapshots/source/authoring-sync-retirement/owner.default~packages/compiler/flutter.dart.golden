@@ -30,12 +30,15 @@ class Owner extends StatefulWidget {
 class OwnerState extends State<Owner> {
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SyncBranch(key: ValueKey<String>(widget.first), id: widget.first),
-        SyncBranch(key: ValueKey<String>(widget.second), id: widget.second),
-      ],
+    return SizedBox(
+      key: ValueKey('Owner-root'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SyncBranch(key: ValueKey<String>(widget.first), id: widget.first),
+          SyncBranch(key: ValueKey<String>(widget.second), id: widget.second),
+        ],
+      ),
     );
   }
 }
@@ -77,16 +80,19 @@ class SyncLeafState extends State<SyncLeaf> {
   @override
   Widget build(BuildContext context) {
     return TokenStyle(
-      tokens: const <String>['sync-leaf'],
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(widget.id),
-          Text(':'),
-          Text(_ctx_tone.read()),
-          Text('/'),
-          Text(_ctx_branch_choice.read()),
-        ],
+      tokens: <String>[...const <String>['sync-leaf']],
+      child: SizedBox(
+        key: ValueKey('SyncLeaf-root'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(widget.id),
+            Text(':'),
+            Text(_ctx_tone.read()),
+            Text('/'),
+            Text(_ctx_branch_choice.read()),
+          ],
+        ),
       ),
     );
   }
@@ -170,7 +176,10 @@ class SyncBranchState extends State<SyncBranch> {
       sourceToken: this,
       value: p0,
       read: () => mounted ? _choice : p0,
-      child: SyncLeaf(key: ValueKey<String>('detail'), id: widget.id),
+      child: SizedBox(
+        key: ValueKey('SyncBranch-root'),
+        child: SyncLeaf(key: ValueKey<String>('detail'), id: widget.id),
+      ),
     );
   }
 }

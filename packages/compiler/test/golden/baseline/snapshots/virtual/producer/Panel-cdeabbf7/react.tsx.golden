@@ -1,6 +1,7 @@
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { createContext, createElement, useInsertionEffect, useState } from "react";
 interface FParts {
     readonly root: {};
@@ -30,9 +31,10 @@ function Panel(props: PanelProps) {
     const [a] = useState<number>(() => 1);
     return createElement(FDomain.Provider, {
         value: $part_fam_0.domain
-    }, createElement("i", {
-        ref: $bindView,
-        className: props.className
-    }, depthOf(3) > 2 ? "deep" : "shallow"));
+    }, createElement("div", {
+        ref: rootSurfaceLayoutRef($bindView),
+        className: props.className,
+        "data-pui-root-layout": "contents"
+    }, createElement("i", null, ...depthOf(3) > 2 ? ["deep"] : ["shallow"])));
 }
 export { Panel };

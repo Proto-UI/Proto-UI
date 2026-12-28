@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, usePublishedInputs, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type Ref, createElement, forwardRef, useRef, useState } from "react";
 const SPANId = Symbol();
@@ -41,7 +42,9 @@ const NoteOwner = forwardRef<NoteOwnerHandle, NoteOwnerProps>((props, ref) => {
     }), [$owner], createElement(SPAN.Provider, {
         value: contextValue
     }, createElement("div", {
-        className: props.className
+        className: props.className,
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
     }, createElement(NoteReader, { key: "reader" }))));
 });
 export { NoteOwner };
@@ -67,13 +70,15 @@ function NoteReader(props_2: NoteReaderProps) {
         return $run($owner_2.read());
     }
     return createElement("button", {
-        type: "button",
         className: props_2.className,
+        type: "button",
         onClick: () => {
             if (!$owner_2.active())
                 return;
             observeNativeAction(note());
-        }
+        },
+        "data-pui-root-layout": "inline-block",
+        ref: rootSurfaceLayoutRef()
     }, noted);
 }
 export { NoteReader };

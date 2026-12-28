@@ -3,9 +3,9 @@
   "id": "Toggle",
   "name": "Toggle",
   "source": {
-    "file": "controlled-toggle.proto.ts.txt",
-    "start": 235,
-    "end": 1782
+    "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+    "start": 238,
+    "end": 2095
   },
   "props": [
     {
@@ -13,9 +13,9 @@
       "name": "active",
       "type": "data:0",
       "source": {
-        "file": "controlled-toggle.proto.ts.txt",
-        "start": 432,
-        "end": 506
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 759,
+        "end": 833
       },
       "controlMode": "fixed-instance"
     },
@@ -24,9 +24,9 @@
       "name": "defaultActive",
       "type": "bool",
       "source": {
-        "file": "controlled-toggle.proto.ts.txt",
-        "start": 514,
-        "end": 564
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 841,
+        "end": 891
       },
       "default": {
         "kind": "bool",
@@ -38,9 +38,9 @@
       "name": "disabled",
       "type": "bool",
       "source": {
-        "file": "controlled-toggle.proto.ts.txt",
-        "start": 572,
-        "end": 617
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 899,
+        "end": 944
       },
       "default": {
         "kind": "bool",
@@ -58,9 +58,9 @@
         "name": "localActive",
         "type": "bool",
         "source": {
-          "file": "controlled-toggle.proto.ts.txt",
-          "start": 651,
-          "end": 759
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 978,
+          "end": 1086
         }
       },
       "init": "init_localActive:2"
@@ -72,13 +72,42 @@
       "name": "activeChange",
       "type": "data:1",
       "source": {
-        "file": "controlled-toggle.proto.ts.txt",
-        "start": 967,
-        "end": 1020
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 1294,
+        "end": 1347
       }
     }
   ],
-  "capabilities": [],
+  "capabilities": [
+    {
+      "kind": "style-rule",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 1961,
+        "end": 2022
+      },
+      "inputs": [
+        {
+          "name": "when",
+          "fn": "rule_when:9",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1970,
+            "end": 2021
+          }
+        },
+        {
+          "name": "style",
+          "fn": "rule_style:10",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1997,
+            "end": 2019
+          }
+        }
+      ]
+    }
+  ],
   "behaviors": [
     {
       "binding": {
@@ -86,9 +115,9 @@
         "name": "init_localActive",
         "type": "bool",
         "source": {
-          "file": "controlled-toggle.proto.ts.txt",
-          "start": 712,
-          "end": 751
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 1039,
+          "end": 1078
         }
       },
       "phase": "init",
@@ -101,9 +130,9 @@
             "id": "prop:defaultActive"
           },
           "source": {
-            "file": "controlled-toggle.proto.ts.txt",
-            "start": 722,
-            "end": 751
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1049,
+            "end": 1078
           }
         }
       ],
@@ -117,9 +146,9 @@
         "name": "active",
         "type": "bool",
         "source": {
-          "file": "controlled-toggle.proto.ts.txt",
-          "start": 801,
-          "end": 939
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 1128,
+          "end": 1266
         }
       },
       "phase": "pure",
@@ -132,9 +161,9 @@
             "name": "input",
             "type": "data:0",
             "source": {
-              "file": "controlled-toggle.proto.ts.txt",
-              "start": 825,
-              "end": 855
+              "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+              "start": 1152,
+              "end": 1182
             }
           },
           "value": {
@@ -142,9 +171,9 @@
             "id": "prop:active"
           },
           "source": {
-            "file": "controlled-toggle.proto.ts.txt",
-            "start": 819,
-            "end": 856
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1146,
+            "end": 1183
           }
         },
         {
@@ -185,9 +214,9 @@
             }
           },
           "source": {
-            "file": "controlled-toggle.proto.ts.txt",
-            "start": 863,
-            "end": 933
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1190,
+            "end": 1260
           }
         }
       ],
@@ -202,9 +231,9 @@
         "name": "activate",
         "type": "unit",
         "source": {
-          "file": "controlled-toggle.proto.ts.txt",
-          "start": 1067,
-          "end": 1369
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 1394,
+          "end": 1696
         }
       },
       "phase": "action",
@@ -220,17 +249,17 @@
             {
               "kind": "return",
               "source": {
-                "file": "controlled-toggle.proto.ts.txt",
-                "start": 1113,
-                "end": 1120
+                "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+                "start": 1440,
+                "end": 1447
               }
             }
           ],
           "else": [],
           "source": {
-            "file": "controlled-toggle.proto.ts.txt",
-            "start": 1084,
-            "end": 1120
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1411,
+            "end": 1447
           }
         },
         {
@@ -240,9 +269,9 @@
             "name": "next",
             "type": "bool",
             "source": {
-              "file": "controlled-toggle.proto.ts.txt",
-              "start": 1133,
-              "end": 1156
+              "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+              "start": 1460,
+              "end": 1483
             }
           },
           "value": {
@@ -254,9 +283,9 @@
             }
           },
           "source": {
-            "file": "controlled-toggle.proto.ts.txt",
-            "start": 1127,
-            "end": 1157
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1454,
+            "end": 1484
           }
         },
         {
@@ -290,17 +319,17 @@
                 "id": "v_next:7"
               },
               "source": {
-                "file": "controlled-toggle.proto.ts.txt",
-                "start": 1210,
-                "end": 1237
+                "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+                "start": 1537,
+                "end": 1564
               }
             }
           ],
           "else": [],
           "source": {
-            "file": "controlled-toggle.proto.ts.txt",
-            "start": 1164,
-            "end": 1237
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1491,
+            "end": 1564
           }
         },
         {
@@ -320,9 +349,9 @@
             ]
           },
           "source": {
-            "file": "controlled-toggle.proto.ts.txt",
-            "start": 1322,
-            "end": 1363
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1649,
+            "end": 1690
           }
         }
       ],
@@ -338,9 +367,9 @@
         "name": "proj_disabled",
         "type": "bool",
         "source": {
-          "file": "controlled-toggle.proto.ts.txt",
-          "start": 1446,
-          "end": 1460
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 1773,
+          "end": 1787
         }
       },
       "phase": "pure",
@@ -356,22 +385,22 @@
             "id": "prop:disabled"
           },
           "source": {
-            "file": "controlled-toggle.proto.ts.txt",
-            "start": 1446,
-            "end": 1460
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1773,
+            "end": 1787
           }
         }
       ]
     },
     {
       "binding": {
-        "id": "text:9",
-        "name": "text",
-        "type": "text",
+        "id": "rule_when:9",
+        "name": "when",
+        "type": "bool",
         "source": {
-          "file": "controlled-toggle.proto.ts.txt",
-          "start": 1728,
-          "end": 1763
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 1978,
+          "end": 1988
         }
       },
       "phase": "pure",
@@ -380,46 +409,30 @@
         {
           "kind": "return",
           "value": {
-            "kind": "cond",
-            "test": {
-              "kind": "derived",
-              "id": "drv_active:3"
-            },
-            "then": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "On"
-              }
-            },
-            "else": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "Off"
-              }
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
             }
           },
           "source": {
-            "file": "controlled-toggle.proto.ts.txt",
-            "start": 1728,
-            "end": 1763
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1984,
+            "end": 1988
           }
         }
       ],
-      "dependencies": [
-        "drv_active:3"
-      ]
+      "dependencies": []
     },
     {
       "binding": {
-        "id": "style:10",
-        "name": "style",
+        "id": "rule_style:10",
+        "name": "rule_style",
         "type": "tokens",
         "source": {
-          "file": "controlled-toggle.proto.ts.txt",
-          "start": 1692,
-          "end": 1714
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 1997,
+          "end": 2019
         }
       },
       "phase": "pure",
@@ -437,13 +450,108 @@
             }
           },
           "source": {
-            "file": "controlled-toggle.proto.ts.txt",
-            "start": 1692,
-            "end": 1714
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1997,
+            "end": 2019
           }
         }
       ],
       "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:11",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 2073,
+          "end": 2077
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "On"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 2073,
+            "end": 2077
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:12",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 2080,
+          "end": 2085
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "Off"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 2080,
+            "end": 2085
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "view_cond:13",
+        "name": "view_cond",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 2050,
+          "end": 2070
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_active:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 2050,
+            "end": 2070
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_active:3"
+      ]
     }
   ],
   "tasks": [],
@@ -453,9 +561,9 @@
       "event": "press.commit",
       "fn": "act_activate:6",
       "source": {
-        "file": "controlled-toggle.proto.ts.txt",
-        "start": 1589,
-        "end": 1627
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 1916,
+        "end": 1954
       }
     }
   ],
@@ -475,35 +583,77 @@
       "fn": "act_activate:6"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "button"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "inline-block",
+        "vue3": "inline-block",
+        "vue2": "inline-block",
+        "web-components": "inline-block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+      "start": 297,
+      "end": 617
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "button",
+    "kind": "fragment",
     "children": [
       {
-        "kind": "text",
-        "value": "text:9",
+        "kind": "view-choice",
+        "selector": "view_cond:13",
+        "whenTrue": [
+          {
+            "kind": "text",
+            "value": "text:11",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+              "start": 2073,
+              "end": 2077
+            }
+          }
+        ],
+        "whenFalse": [
+          {
+            "kind": "text",
+            "value": "text:12",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+              "start": 2080,
+              "end": 2085
+            }
+          }
+        ],
         "source": {
-          "file": "controlled-toggle.proto.ts.txt",
-          "start": 1728,
-          "end": 1763
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 2050,
+          "end": 2085
         }
       }
     ],
     "source": {
-      "file": "controlled-toggle.proto.ts.txt",
-      "start": 1661,
-      "end": 1773
-    },
-    "style": "style:10"
+      "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+      "start": 2049,
+      "end": 2086
+    }
   },
   "types": [
     {
       "kind": "presence",
       "value": "bool",
       "source": {
-        "file": "controlled-toggle.proto.ts.txt",
-        "start": 432,
-        "end": 506
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 759,
+        "end": 833
       }
     },
     {
@@ -513,16 +663,16 @@
           "name": "active",
           "type": "bool",
           "source": {
-            "file": "controlled-toggle.proto.ts.txt",
-            "start": 967,
-            "end": 1020
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1294,
+            "end": 1347
           }
         }
       ],
       "source": {
-        "file": "controlled-toggle.proto.ts.txt",
-        "start": 967,
-        "end": 1020
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 1294,
+        "end": 1347
       }
     }
   ],

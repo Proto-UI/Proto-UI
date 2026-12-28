@@ -5,7 +5,7 @@
   "source": {
     "file": "toggle.proto.ts",
     "start": 84,
-    "end": 716
+    "end": 930
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "data:0",
       "source": {
         "file": "toggle.proto.ts",
-        "start": 186,
-        "end": 260
+        "start": 425,
+        "end": 499
       },
       "controlMode": "fixed-instance"
     }
@@ -30,8 +30,8 @@
       "type": "data:1",
       "source": {
         "file": "toggle.proto.ts",
-        "start": 299,
-        "end": 352
+        "start": 538,
+        "end": 591
       }
     }
   ],
@@ -44,8 +44,8 @@
         "type": "unit",
         "source": {
           "file": "toggle.proto.ts",
-          "start": 400,
-          "end": 556
+          "start": 639,
+          "end": 795
         }
       },
       "phase": "action",
@@ -59,8 +59,8 @@
             "type": "data:0",
             "source": {
               "file": "toggle.proto.ts",
-              "start": 423,
-              "end": 453
+              "start": 662,
+              "end": 692
             }
           },
           "value": {
@@ -69,8 +69,8 @@
           },
           "source": {
             "file": "toggle.proto.ts",
-            "start": 417,
-            "end": 454
+            "start": 656,
+            "end": 693
           }
         },
         {
@@ -129,8 +129,8 @@
           },
           "source": {
             "file": "toggle.proto.ts",
-            "start": 463,
-            "end": 548
+            "start": 702,
+            "end": 787
           }
         }
       ],
@@ -145,8 +145,8 @@
         "type": "text",
         "source": {
           "file": "toggle.proto.ts",
-          "start": 696,
-          "end": 704
+          "start": 912,
+          "end": 920
         }
       },
       "phase": "pure",
@@ -163,8 +163,8 @@
           },
           "source": {
             "file": "toggle.proto.ts",
-            "start": 696,
-            "end": 704
+            "start": 912,
+            "end": 920
           }
         }
       ],
@@ -179,8 +179,8 @@
       "fn": "act_activate:2",
       "source": {
         "file": "toggle.proto.ts",
-        "start": 612,
-        "end": 650
+        "start": 851,
+        "end": 889
       }
     }
   ],
@@ -191,24 +191,45 @@
       "fn": "act_activate:2"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "button"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "inline-block",
+        "vue3": "inline-block",
+        "vue2": "inline-block",
+        "web-components": "inline-block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "toggle.proto.ts",
+      "start": 102,
+      "end": 339
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "button",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:4",
         "source": {
           "file": "toggle.proto.ts",
-          "start": 696,
-          "end": 704
+          "start": 912,
+          "end": 920
         }
       }
     ],
     "source": {
       "file": "toggle.proto.ts",
-      "start": 673,
-      "end": 706
+      "start": 912,
+      "end": 920
     }
   },
   "types": [
@@ -217,8 +238,8 @@
       "value": "bool",
       "source": {
         "file": "toggle.proto.ts",
-        "start": 186,
-        "end": 260
+        "start": 425,
+        "end": 499
       }
     },
     {
@@ -229,15 +250,15 @@
           "type": "bool",
           "source": {
             "file": "toggle.proto.ts",
-            "start": 299,
-            "end": 352
+            "start": 538,
+            "end": 591
           }
         }
       ],
       "source": {
         "file": "toggle.proto.ts",
-        "start": 299,
-        "end": 352
+        "start": 538,
+        "end": 591
       }
     }
   ],

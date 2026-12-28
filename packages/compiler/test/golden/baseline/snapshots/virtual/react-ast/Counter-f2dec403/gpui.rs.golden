@@ -119,11 +119,11 @@ mod __pui_generated {
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
             let text_1 = Str::from(Self::__pui_fn_6(self.field_1));
-            let text_2 = Str::from(if self.field_2 {
-                String::from(":yes")
+            let text_2 = if self.field_2 {
+                Str::from(":yes")
             } else {
-                String::from(":no")
-            });
+                Str::from(":no")
+            };
             let mut node = g::div()
                 .id(("Counter", cx.entity_id()))
                 .role(g::Role::Button);

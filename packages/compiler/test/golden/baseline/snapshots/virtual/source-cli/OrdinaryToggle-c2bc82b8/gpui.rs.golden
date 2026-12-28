@@ -258,11 +258,11 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(if Self::__pui_fn_1(&self.props.active, self.field_0) {
-                String::from("On")
+            let text_1 = if Self::__pui_fn_1(&self.props.active, self.field_0) {
+                Str::from("On")
             } else {
-                String::from("Off")
-            });
+                Str::from("Off")
+            };
             let mut node = g::div()
                 .id(("OrdinaryToggle", cx.entity_id()))
                 .role(g::Role::Button);

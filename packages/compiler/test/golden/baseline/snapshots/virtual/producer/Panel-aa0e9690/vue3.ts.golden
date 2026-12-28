@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { bindScroll } from "@proto.ui/compiler/support/viewport";
@@ -97,19 +98,21 @@ const Panel = defineComponent({
         });
         return () => {
             $owner.read();
-            return h("span", {
-                ref: $bindView,
+            return h("div", {
+                ref: rootSurfaceLayoutRef($bindView),
                 style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                     bagged: a
                 })),
-                tabindex: String(0)
-            }, ["x", h(Kid, { key: "k" }), h("svg", {
-                    viewBox: "0 0 1 1"
-                }, [h("path", {
-                        d: "M0 0"
-                    }, [])]), h("span", {
-                    tabindex: String(1)
-                }, [mark(1)])]);
+                "data-pui-root-layout": "block"
+            }, [h("span", {
+                    tabindex: String(0)
+                }, ["x", h(Kid, { key: "k" }), h("svg", {
+                        viewBox: "0 0 1 1"
+                    }, [h("path", {
+                            d: "M0 0"
+                        }, [])]), h("span", {
+                        tabindex: String(1)
+                    }, [mark(1)])])]);
         };
     }
 });
@@ -117,7 +120,10 @@ export { Panel };
 const Kid = defineComponent({
     name: "Kid",
     setup(_props) {
-        return () => h("i", null, ["k"]);
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h("i", null, ["k"])]);
     }
 });
 export { Kid };

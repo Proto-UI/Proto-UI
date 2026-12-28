@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
 function depth(n: number): number {
@@ -62,9 +63,10 @@ const Panel = defineComponent({
             $viewEpoch(null);
             $owner.release();
         });
-        return () => h("i", {
-            ref: $bindView
-        }, [depthOf(3) > 2 ? "deep" : "shallow"]);
+        return () => h("div", {
+            ref: rootSurfaceLayoutRef($bindView),
+            "data-pui-root-layout": "contents"
+        }, [h("i", null, [...depthOf(3) > 2 ? ["deep"] : ["shallow"]])]);
     }
 });
 export { Panel };

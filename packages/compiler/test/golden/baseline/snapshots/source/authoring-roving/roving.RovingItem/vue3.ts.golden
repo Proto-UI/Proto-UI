@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watchEffect } from "vue";
@@ -129,7 +130,7 @@ const RovingItem = defineComponent({
         return () => {
             const $renderInputs = $owner.read();
             return h("div", {
-                ref: $bindView,
+                ref: rootSurfaceLayoutRef($bindView),
                 style: readCallback(publishedProps.value!.styleProjection, "RovingItem.styleProjection")?.(Object.freeze({
                     focused: stateCell.value["st_focused:1"],
                     focusVisible: stateCell.value["st_focusVisible:2"],
@@ -138,7 +139,8 @@ const RovingItem = defineComponent({
                     selected: $renderInputs.selected,
                     active: $renderInputs.active
                 })),
-                tabindex: String($renderInputs.disabled ? -1 : 0)
+                tabindex: String($renderInputs.disabled ? -1 : 0),
+                "data-pui-root-layout": "block"
             }, [$renderInputs.label]);
         };
     }

@@ -2,6 +2,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallb
 import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef, watch } from "vue";
@@ -250,15 +251,16 @@ const GlassButton = defineComponent({
             $rendered = [["glass-root", preference_reducedMotion.value === "reduce" ? "reduced-motion" : "", $renderInputs.variant === "regular" || $renderInputs.variant === "conflict" ? "surface-regular bg-secondary text-secondary-foreground" : $renderInputs.variant === "prominent" ? "surface-prominent bg-primary text-primary-foreground" : $renderInputs.variant === "clear" ? "surface-clear bg-secondary text-secondary-foreground" : "", pressed.value && preference_reducedMotion.value === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "), $renderInputs.material === "auto" && $renderInputs.variant === "regular" && !pressed.value, $renderInputs.material === "auto" && $renderInputs.variant === "regular" && pressed.value, $renderInputs.material === "auto" && $renderInputs.variant === "prominent", $renderInputs.material === "auto" && $renderInputs.variant === "clear", $renderInputs.material === "auto" && $renderInputs.variant === "conflict", $renderInputs.material === "auto" && $renderInputs.variant === "conflict", $renderInputs.preferenceSource, $renderInputs.materialProvider];
             $geometry.land();
             return h("button", {
-                ref: $bindView,
-                type: "button",
+                ref: rootSurfaceLayoutRef($bindView),
                 class: $rendered[0],
                 style: readCallback(props.styleProjection, "GlassButton.styleProjection")?.(Object.freeze({
                     reducedMotion: preference_reducedMotion.value,
                     pressed: pressed.value,
                     decision: decision.value
-                }))
-            }, [preference_reducedMotion.value === "reduce" ? "Glass(Reduced)" : "Glass"]);
+                })),
+                type: "button",
+                "data-pui-root-layout": "inline-block"
+            }, [...preference_reducedMotion.value === "reduce" ? ["Glass(Reduced)"] : ["Glass"]]);
         };
     }
 });

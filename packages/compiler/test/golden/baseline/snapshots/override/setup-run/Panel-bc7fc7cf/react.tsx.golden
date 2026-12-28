@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface PanelProps {
@@ -7,7 +8,9 @@ export interface PanelProps {
 function Panel(props: PanelProps) {
     readCallback(props.onAccepted, "Panel.onAccepted");
     return createElement("div", {
-        className: props.className
-    });
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("div", null));
 }
 export { Panel };

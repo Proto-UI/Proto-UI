@@ -10,6 +10,6 @@ class Sample extends StatefulWidget {
 class SampleState extends State<Sample> {
   @override
   Widget build(BuildContext context) {
-    return Text('ok');
+    return SizedBox(key: ValueKey('Sample-root'), child: Text('ok'));
   }
 }

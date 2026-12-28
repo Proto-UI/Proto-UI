@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface PanelProjection {
@@ -45,10 +46,16 @@ const Panel = Vue.extend({
                     style: readCallback($vm.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                         count: count.value.value
                     })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
                     attrs: {
-                        type: "button"
+                        type: "button",
+                        "data-pui-root-layout": "inline-block"
                     }
-                }, [count.value.value > 0 ? "Positive" : "Zero"]),
+                }, [...count.value.value > 0 ? ["Positive"] : ["Zero"]]),
                 handle: Object.freeze({
                     get count(): number {
                         $owner.read();

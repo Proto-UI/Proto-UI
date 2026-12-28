@@ -1,5 +1,5 @@
 {
   "code": "extern-unbound",
   "category": "extern-unbound",
-  "message": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt:876-916: Extern fixture.load-keyed-item does not declare target react."
+  "message": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt:954-994: Extern fixture.load-keyed-item does not declare target react."
 }

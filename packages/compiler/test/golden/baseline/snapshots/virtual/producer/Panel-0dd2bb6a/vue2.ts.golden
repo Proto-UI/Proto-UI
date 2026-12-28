@@ -1,4 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import Vue, { type CreateElement, type VNode } from "vue";
 function depth(n: number): number {
     if (n <= 0) {
@@ -43,7 +44,16 @@ const Panel = Vue.extend({
         }
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => h("i", {}, [depthOf(3) > 2 ? "deep" : "shallow"]),
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h("i", {}, [...depthOf(3) > 2 ? ["deep"] : ["shallow"]])]),
                 mounted() {
                     observeNativeAction(inc());
                     observeNativeAction(inc());

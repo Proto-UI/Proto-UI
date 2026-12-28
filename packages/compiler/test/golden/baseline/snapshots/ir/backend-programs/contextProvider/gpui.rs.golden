@@ -76,6 +76,7 @@ mod __pui_generated {
 
     pub struct ContextProvider {
         props: ContextProviderProps,
+        style_projection: Option<Box<dyn Fn(&ContextProviderProjection, &mut Sty)>>,
         content: Option<Box<dyn Fn(&mut g::Window, &mut g::App) -> g::AnyElement>>,
         scope: ContextScope,
         provider_0: Prov<__PuiContextKey0>,
@@ -93,6 +94,7 @@ mod __pui_generated {
                     cx.new(|_| __PuiContextKey0::KEY.provider(String::from(props.value.as_str())));
                 Self {
                     props,
+                    style_projection: None,
                     content: None,
                     scope: scope.clone(),
                     provider_0,
@@ -100,12 +102,24 @@ mod __pui_generated {
             }))
         }
 
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&ContextProviderProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.style_projection.is_none() && self.content.is_none() {
+                Self::__pui_observe_release(cx);
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
         pub fn set_content(
             &mut self,
             content: impl Fn(&mut g::Window, &mut g::App) -> g::AnyElement + 'static,
             cx: &mut Cx<Self>,
         ) {
-            if self.content.is_none() {
+            if self.style_projection.is_none() && self.content.is_none() {
                 Self::__pui_observe_release(cx);
             }
             p::replace_opt(cx, &mut self.content, Some(Box::new(content)));
@@ -133,6 +147,7 @@ mod __pui_generated {
         }
 
         fn __pui_release(&mut self, app: &mut g::App) {
+            p::replace_opt(app, &mut self.style_projection, None);
             p::replace_opt(app, &mut self.content, None);
         }
 
@@ -175,10 +190,12 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            self.content
-                .as_ref()
-                .map(|content| content(window, cx))
-                .unwrap_or_else(|| g::Empty.into_any_element())
+            let mut node = g::div();
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.children(self.content.as_ref().map(|content| content(window, cx)));
+            node
         }
     }
 }

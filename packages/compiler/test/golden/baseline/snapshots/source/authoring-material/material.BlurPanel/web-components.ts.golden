@@ -1,7 +1,9 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
 import type { WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 type BlurPanelMode = ("auto" | "opaque");
@@ -58,6 +60,8 @@ type BlurPanelView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class BlurPanel extends HTMLElement {
@@ -170,8 +174,15 @@ class BlurPanel extends HTMLElement {
                 observeNativeAction(recordBlur($sample));
             }, $inputs.preferenceSource, $inputs.materialProvider);
         });
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("div");
+        _root.setAttribute("data-pui-root-layout", "block");
         const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -194,6 +205,7 @@ class BlurPanel extends HTMLElement {
             ] = ["blur-panel bg-card text-card-foreground", $renderInputs.mode === "auto", $renderInputs.preferenceSource, $renderInputs.materialProvider];
             $geometry.land();
             _root.className = $rendered[0];
+            _root.setAttribute("part", "surface");
             text.data = "Blur";
             $materialInputs.current = $rendered;
             $material.update($rendered[2], $rendered[3]);
@@ -205,12 +217,21 @@ class BlurPanel extends HTMLElement {
             owner: $owner,
             render: $render,
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
             }
         };
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -223,10 +244,13 @@ class BlurPanel extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.bind(view.root);
         view.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -240,6 +264,7 @@ class BlurPanel extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
                     _root.remove();

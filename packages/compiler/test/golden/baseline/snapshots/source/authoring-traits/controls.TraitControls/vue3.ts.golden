@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
@@ -13,7 +14,10 @@ type Data0 = {
 const TraitControls = defineComponent({
     name: "TraitControls",
     setup(_props) {
-        return () => h("section", null, [h(Button, { key: "button" }), h(Label, { key: "label" })]);
+        return () => h("section", {
+            "data-pui-root-layout": "block",
+            ref: rootSurfaceLayoutRef()
+        }, [h(Button, { key: "button" }), h(Label, { key: "label" })]);
     }
 });
 export { TraitControls };
@@ -83,26 +87,26 @@ const Toggle = defineComponent({
         const pressed = shallowRef<boolean>(false);
         const ended = shallowRef<number>(0);
         const stateCell = shallowRef<{
-            readonly "st_focused:1": boolean;
-            readonly "st_focusVisible:2": boolean;
-        }>(Object.freeze({ "st_focused:1": focused, "st_focusVisible:2": focusVisible }));
+            readonly "st_focused:3": boolean;
+            readonly "st_focusVisible:4": boolean;
+        }>(Object.freeze({ "st_focused:3": focused, "st_focusVisible:4": focusVisible }));
         const stateCell_2 = shallowRef<{
             readonly $inputs: typeof $initialInputs;
-            readonly "st_active:11": boolean;
-        }>(Object.freeze({ $inputs: $initialInputs, "st_active:11": active }));
+            readonly "st_active:13": boolean;
+        }>(Object.freeze({ $inputs: $initialInputs, "st_active:13": active }));
         const $triggerRoute = new TriggerRoute();
         const $focusTarget = createFocusTarget();
         const $owner_2 = new LiveInputs(() => stateCell_2.value.$inputs);
         watch($readInputs, $after => observeCallback(dispatchAction($owner_2, () => {
             const previous = stateCell_2.value.$inputs.disabled;
-            stateCell_2.value = Object.freeze({ $inputs: $after, "st_active:11": $after.active.kind === "present" && (stateCell_2.value.$inputs.active.kind === "omitted" || !(stateCell_2.value.$inputs.active.value === $after.active.value)) ? $after.active.value : stateCell_2.value["st_active:11"] });
+            stateCell_2.value = Object.freeze({ $inputs: $after, "st_active:13": $after.active.kind === "present" && (stateCell_2.value.$inputs.active.kind === "omitted" || !(stateCell_2.value.$inputs.active.value === $after.active.value)) ? $after.active.value : stateCell_2.value["st_active:13"] });
             const changed = !(previous === $after.disabled);
             if (changed)
                 observeCallback(clear());
         })));
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner_2, $inputs_2 => {
-                let active_3: boolean = stateCell_2.value["st_active:11"];
+                let active_3: boolean = stateCell_2.value["st_active:13"];
                 let pendingEffect: [
                     boolean
                 ] | undefined;
@@ -114,7 +118,7 @@ const Toggle = defineComponent({
                     active_3 = next;
                 }
                 pendingEffect = [next];
-                stateCell_2.value = Object.freeze({ $inputs: stateCell_2.value.$inputs, "st_active:11": active_3 });
+                stateCell_2.value = Object.freeze({ $inputs: stateCell_2.value.$inputs, "st_active:13": active_3 });
                 return sendSignals($owner_2, pendingEffect === undefined ? undefined : () => {
                     ((value: boolean) => {
                         $emit("request", value);
@@ -153,11 +157,11 @@ const Toggle = defineComponent({
             readBool(value0, "Toggle.publishFocus.value0");
             readBool(value1, "Toggle.publishFocus.value1");
             return dispatchAction($owner_2, () => {
-                let focused_2: boolean = stateCell.value["st_focused:1"];
-                let focusVisible_2: boolean = stateCell.value["st_focusVisible:2"];
+                let focused_2: boolean = stateCell.value["st_focused:3"];
+                let focusVisible_2: boolean = stateCell.value["st_focusVisible:4"];
                 focused_2 = value0;
                 focusVisible_2 = value1;
-                stateCell.value = Object.freeze({ "st_focused:1": focused_2, "st_focusVisible:2": focusVisible_2 });
+                stateCell.value = Object.freeze({ "st_focused:3": focused_2, "st_focusVisible:4": focusVisible_2 });
                 return;
             });
         }
@@ -168,7 +172,7 @@ const Toggle = defineComponent({
         const $viewEpoch = bindViewEpoch((_root_2, $signal_2) => {
             $focusTarget.attach(_root_2, $signal_2, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
                 const $inputs_2 = $owner_2.read();
-                return !($inputs_2.disabled || $inputs_2.disabled || $inputs_2.focusDisabled);
+                return !($inputs_2.disabled || $inputs_2.focusDisabled);
             }, $triggerRoute);
             $triggerRoute.attach(_root_2, $signal_2, $owner_2.read().puiTriggerParent, true, { start: [() => {
                         observeNativeAction(press());
@@ -186,13 +190,13 @@ const Toggle = defineComponent({
                         observeNativeAction(activate());
                     }] }, () => {
                 const $inputs_2 = $owner_2.read();
-                return !($inputs_2.disabled || $inputs_2.disabled);
+                return !$inputs_2.disabled;
             });
             $labelParticipant.attach(_root_2, $signal_2, { naming: false, activation: false }, (cur, src) => {
                 if (!cur() || !$owner_2.active())
                     return;
                 let $inputs_2 = $owner_2.read();
-                if ($inputs_2.disabled || $inputs_2.disabled)
+                if ($inputs_2.disabled)
                     return;
                 $focusTarget.focusSelf({
                     reason: src === "pointer" ? "pointer" : "programmatic"
@@ -200,7 +204,7 @@ const Toggle = defineComponent({
                 if (!cur() || !$owner_2.active())
                     return;
                 $inputs_2 = $owner_2.read();
-                if ($inputs_2.disabled || $inputs_2.disabled)
+                if ($inputs_2.disabled)
                     return;
                 observeNativeAction(activate());
             }, $triggerRoute);
@@ -226,11 +230,11 @@ const Toggle = defineComponent({
         $expose({
             get focused(): boolean {
                 $owner_2.read();
-                return stateCell.value["st_focused:1"];
+                return stateCell.value["st_focused:3"];
             },
             get focusVisible(): boolean {
                 $owner_2.read();
-                return stateCell.value["st_focusVisible:2"];
+                return stateCell.value["st_focusVisible:4"];
             },
             get ended(): number {
                 $owner_2.read();
@@ -238,7 +242,7 @@ const Toggle = defineComponent({
             },
             get active(): boolean {
                 $owner_2.read();
-                return stateCell_2.value["st_active:11"];
+                return stateCell_2.value["st_active:13"];
             },
             get pressed(): boolean {
                 $owner_2.read();
@@ -251,23 +255,23 @@ const Toggle = defineComponent({
         return () => {
             const $renderInputs_2 = $owner_2.read();
             return h("button", {
-                ref: $bindView,
-                type: "button",
-                class: mergeTwTokensV0(["bg-gray-500", "base", ...(stateCell.value["st_focused:1"] ? ["bg-blue-500", "focused"] : []), ...(stateCell.value["st_focusVisible:2"] ? ["bg-green-500", "visible"] : []), ...(stateCell_2.value["st_active:11"] ? ["bg-red-500", "active"] : [])]).tokens.join(" "),
+                ref: rootSurfaceLayoutRef($bindView),
+                class: mergeTwTokensV0(["bg-gray-500", "base", ...(stateCell.value["st_focused:3"] ? ["bg-blue-500", "focused"] : []), ...(stateCell.value["st_focusVisible:4"] ? ["bg-green-500", "visible"] : []), ...(stateCell_2.value["st_active:13"] ? ["bg-red-500", "active"] : [])]).tokens.join(" "),
                 style: readCallback(props.styleProjection, "Toggle.styleProjection")?.(Object.freeze({
-                    focused: stateCell.value["st_focused:1"],
-                    focusVisible: stateCell.value["st_focusVisible:2"],
+                    focused: stateCell.value["st_focused:3"],
+                    focusVisible: stateCell.value["st_focusVisible:4"],
                     ended: ended.value,
-                    active: stateCell_2.value["st_active:11"],
+                    active: stateCell_2.value["st_active:13"],
                     pressed: pressed.value
                 })),
-                disabled: $renderInputs_2.disabled,
+                type: "button",
                 tabindex: String($renderInputs_2.focusDisabled ? -1 : 0),
                 role: "button",
-                "aria-pressed": stateCell_2.value["st_active:11"] ? "true" : "false",
+                "aria-pressed": stateCell_2.value["st_active:13"] ? "true" : "false",
                 "aria-disabled": $renderInputs_2.disabled ? "true" : "false",
-                "data-pui-a11y-actions": "activate"
-            }, [stateCell_2.value["st_active:11"] ? "On" : "Off"]);
+                "data-pui-a11y-actions": "activate",
+                "data-pui-root-layout": "inline-block"
+            }, [...stateCell_2.value["st_active:13"] ? ["On"] : ["Off"]]);
         };
     }
 });
@@ -315,9 +319,9 @@ const Button = defineComponent({
         const focusVisible_2: boolean = false;
         const count = shallowRef<number>(0);
         const stateCell_3 = shallowRef<{
-            readonly "st_focused:1": boolean;
-            readonly "st_focusVisible:2": boolean;
-        }>(Object.freeze({ "st_focused:1": focused_2, "st_focusVisible:2": focusVisible_2 }));
+            readonly "st_focused:3": boolean;
+            readonly "st_focusVisible:4": boolean;
+        }>(Object.freeze({ "st_focused:3": focused_2, "st_focusVisible:4": focusVisible_2 }));
         const $triggerRoute_2 = new TriggerRoute();
         const $focusTarget_2 = createFocusTarget();
         function activateMember(): ActionDispatch<void> {
@@ -335,11 +339,11 @@ const Button = defineComponent({
             readBool(value0, "Button.publishFocus.value0");
             readBool(value1, "Button.publishFocus.value1");
             return dispatchAction($owner_3, () => {
-                let focused_3: boolean = stateCell_3.value["st_focused:1"];
-                let focusVisible_3: boolean = stateCell_3.value["st_focusVisible:2"];
+                let focused_3: boolean = stateCell_3.value["st_focused:3"];
+                let focusVisible_3: boolean = stateCell_3.value["st_focusVisible:4"];
                 focused_3 = value0;
                 focusVisible_3 = value1;
-                stateCell_3.value = Object.freeze({ "st_focused:1": focused_3, "st_focusVisible:2": focusVisible_3 });
+                stateCell_3.value = Object.freeze({ "st_focused:3": focused_3, "st_focusVisible:4": focusVisible_3 });
                 return;
             });
         }
@@ -392,11 +396,11 @@ const Button = defineComponent({
         $expose_2({
             get focused(): boolean {
                 $owner_3.read();
-                return stateCell_3.value["st_focused:1"];
+                return stateCell_3.value["st_focused:3"];
             },
             get focusVisible(): boolean {
                 $owner_3.read();
-                return stateCell_3.value["st_focusVisible:2"];
+                return stateCell_3.value["st_focusVisible:4"];
             },
             get activationCount(): number {
                 $owner_3.read();
@@ -409,13 +413,14 @@ const Button = defineComponent({
         return () => {
             const $renderInputs_3 = $owner_3.read();
             return h("div", {
-                ref: $bindView_2,
-                class: ["anchor", stateCell_3.value["st_focused:1"] ? "bg-blue-500 focused" : ""].filter(Boolean).join(" "),
+                ref: rootSurfaceLayoutRef($bindView_2),
+                class: ["anchor", stateCell_3.value["st_focused:3"] ? "bg-blue-500 focused" : ""].filter(Boolean).join(" "),
                 style: readCallback(props_2.styleProjection, "Button.styleProjection")?.(Object.freeze({
-                    focused: stateCell_3.value["st_focused:1"],
-                    focusVisible: stateCell_3.value["st_focusVisible:2"],
+                    focused: stateCell_3.value["st_focused:3"],
+                    focusVisible: stateCell_3.value["st_focusVisible:4"],
                     activationCount: count.value
-                }))
+                })),
+                "data-pui-root-layout": "block"
             }, [h(Toggle, { key: "surface", disabled: $renderInputs_3.disabled, puiTriggerParent: $triggerRoute_2 })]);
         };
     }
@@ -450,8 +455,9 @@ const Label = defineComponent({
         onBeforeUnmount(() => {
             $viewEpoch_3(null);
         });
-        return () => h("span", {
-            ref: $bindView_3
+        return () => h("div", {
+            ref: rootSurfaceLayoutRef($bindView_3),
+            "data-pui-root-layout": "block"
         }, ["Enable alerts"]);
     }
 });

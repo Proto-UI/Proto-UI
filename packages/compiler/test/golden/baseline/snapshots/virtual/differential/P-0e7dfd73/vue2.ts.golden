@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readNumber, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 function init_n(size_2: number): number {
@@ -32,10 +33,19 @@ const P = Vue.extend({
                     const label = $vm.label as unknown === undefined ? "hi" : readText($vm.label, "P.label");
                     const size = $vm.size as unknown === undefined ? 1 : readNumber($vm.size, "P.size");
                     return h("div", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
                         attrs: {
-                            tabindex: String(0)
+                            "data-pui-root-layout": "contents"
                         }
-                    }, [label + ":" + (n > 2 ? "big" : "small"), h("span", {}, [label])]);
+                    }, [h("div", {
+                            attrs: {
+                                tabindex: String(0)
+                            }
+                        }, [label + ":" + (n > 2 ? "big" : "small"), h("span", {}, [label])])]);
                 }
             }
         });

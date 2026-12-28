@@ -1,5 +1,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { TriggerRoute } from "@proto.ui/compiler/support/traits";
 import { type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
 const NativeTrigger = defineComponent({
@@ -34,7 +35,8 @@ const NativeTrigger = defineComponent({
             $owner.release();
         });
         return () => h("div", {
-            ref: $bindView
+            ref: rootSurfaceLayoutRef($bindView),
+            "data-pui-root-layout": "block"
         }, ["Trigger"]);
     }
 });

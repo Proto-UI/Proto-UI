@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import Vue, { type CreateElement, type VNode } from "vue";
 type Data0 = {
     readonly altKey: boolean;
@@ -61,8 +62,14 @@ const InputTest = Vue.extend({
         Object.defineProperty($vm, InputTestKey, {
             value: {
                 render: (h: CreateElement): VNode => h("button", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
                     attrs: {
-                        type: "button"
+                        type: "button",
+                        "data-pui-root-layout": "inline-block"
                     }
                 }, ["Test"]),
                 mounted() {

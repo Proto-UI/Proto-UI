@@ -5,7 +5,7 @@
   "source": {
     "file": "entry.ts",
     "start": 2228,
-    "end": 2440
+    "end": 2516
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 2286,
-          "end": 2340
+          "start": 2362,
+          "end": 2416
         }
       },
       "init": "init_a:2"
@@ -33,8 +33,8 @@
       "type": "text",
       "source": {
         "file": "entry.ts",
-        "start": 2374,
-        "end": 2404
+        "start": 2450,
+        "end": 2480
       }
     }
   ],
@@ -47,8 +47,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 2330,
-          "end": 2337
+          "start": 2406,
+          "end": 2413
         }
       },
       "phase": "init",
@@ -65,8 +65,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 2336,
-            "end": 2337
+            "start": 2412,
+            "end": 2413
           }
         }
       ],
@@ -74,7 +74,71 @@
     },
     {
       "binding": {
-        "id": "fn_depth:6",
+        "id": "text:4",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 1614,
+          "end": 1620
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "deep"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1614,
+            "end": 1620
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:5",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 1623,
+          "end": 1632
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "shallow"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1623,
+            "end": 1632
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "fn_depth:8",
         "name": "depth",
         "type": "number",
         "source": {
@@ -141,7 +205,7 @@
         {
           "kind": "let",
           "binding": {
-            "id": "v_rest:7",
+            "id": "v_rest:9",
             "name": "rest",
             "type": "number",
             "source": {
@@ -152,7 +216,7 @@
           },
           "value": {
             "kind": "call",
-            "fn": "fn_depth:6",
+            "fn": "fn_depth:8",
             "args": [
               {
                 "kind": "bin",
@@ -184,7 +248,7 @@
             "op": "add",
             "left": {
               "kind": "ref",
-              "id": "v_rest:7"
+              "id": "v_rest:9"
             },
             "right": {
               "kind": "lit",
@@ -205,7 +269,7 @@
     },
     {
       "binding": {
-        "id": "fn_depthOf:5",
+        "id": "fn_depthOf:7",
         "name": "depthOf",
         "type": "number",
         "source": {
@@ -232,7 +296,7 @@
           "kind": "return",
           "value": {
             "kind": "call",
-            "fn": "fn_depth:6",
+            "fn": "fn_depth:8",
             "args": [
               {
                 "kind": "ref",
@@ -251,13 +315,13 @@
     },
     {
       "binding": {
-        "id": "text:4",
-        "name": "text",
-        "type": "text",
+        "id": "view_cond:6",
+        "name": "view_cond",
+        "type": "bool",
         "source": {
           "file": "entry.ts",
           "start": 1597,
-          "end": 1632
+          "end": 1611
         }
       },
       "phase": "pure",
@@ -266,50 +330,33 @@
         {
           "kind": "return",
           "value": {
-            "kind": "cond",
-            "test": {
-              "kind": "bin",
-              "op": "gt",
-              "left": {
-                "kind": "call",
-                "fn": "fn_depthOf:5",
-                "args": [
-                  {
-                    "kind": "lit",
-                    "value": {
-                      "kind": "number",
-                      "bits": "4008000000000000"
-                    }
+            "kind": "bin",
+            "op": "gt",
+            "left": {
+              "kind": "call",
+              "fn": "fn_depthOf:7",
+              "args": [
+                {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "4008000000000000"
                   }
-                ]
-              },
-              "right": {
-                "kind": "lit",
-                "value": {
-                  "kind": "number",
-                  "bits": "4000000000000000"
                 }
-              }
+              ]
             },
-            "then": {
+            "right": {
               "kind": "lit",
               "value": {
-                "kind": "text",
-                "value": "deep"
-              }
-            },
-            "else": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "shallow"
+                "kind": "number",
+                "bits": "4000000000000000"
               }
             }
           },
           "source": {
             "file": "entry.ts",
             "start": 1597,
-            "end": 1632
+            "end": 1611
           }
         }
       ],
@@ -320,13 +367,48 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 2246,
+      "end": 2320
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "i",
     "children": [
       {
-        "kind": "text",
-        "value": "text:4",
+        "kind": "view-choice",
+        "selector": "view_cond:6",
+        "whenTrue": [
+          {
+            "kind": "text",
+            "value": "text:4",
+            "source": {
+              "file": "entry.ts",
+              "start": 1614,
+              "end": 1620
+            }
+          }
+        ],
+        "whenFalse": [
+          {
+            "kind": "text",
+            "value": "text:5",
+            "source": {
+              "file": "entry.ts",
+              "start": 1623,
+              "end": 1632
+            }
+          }
+        ],
         "source": {
           "file": "entry.ts",
           "start": 1597,

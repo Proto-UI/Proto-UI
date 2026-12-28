@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 function matches(item_2: string, query_2: string): boolean {
@@ -28,9 +29,17 @@ const Search = Vue.extend({
                 render: (h: CreateElement): VNode => {
                     const item = $vm.item as unknown === undefined ? "" : readText($vm.item, "Search.item");
                     const query = $vm.query as unknown === undefined ? "" : readText($vm.query, "Search.query");
-                    return h("span", {
-                        class: matches(item, query) ? "match" : ""
-                    }, [matches(item, query) ? item : ""]);
+                    return h("div", {
+                        class: matches(item, query) ? "match" : "",
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "block"
+                        }
+                    }, [...matches(item, query) ? [item] : [""]]);
                 }
             }
         });

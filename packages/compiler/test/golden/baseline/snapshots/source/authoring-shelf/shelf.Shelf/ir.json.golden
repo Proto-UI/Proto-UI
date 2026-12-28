@@ -4,8 +4,8 @@
   "name": "Shelf",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-    "start": 555,
-    "end": 1360
+    "start": 773,
+    "end": 1796
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-        "start": 648,
-        "end": 687
+        "start": 1107,
+        "end": 1146
       },
       "default": {
         "kind": "text",
@@ -28,8 +28,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-        "start": 695,
-        "end": 735
+        "start": 1154,
+        "end": 1194
       },
       "default": {
         "kind": "text",
@@ -48,8 +48,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-          "start": 845,
-          "end": 910
+          "start": 1304,
+          "end": 1369
         }
       },
       "init": "init_pressed:2"
@@ -65,8 +65,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-          "start": 896,
-          "end": 907
+          "start": 1355,
+          "end": 1366
         }
       },
       "phase": "init",
@@ -83,8 +83,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-            "start": 902,
-            "end": 907
+            "start": 1361,
+            "end": 1366
           }
         }
       ],
@@ -97,8 +97,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-          "start": 950,
-          "end": 984
+          "start": 1409,
+          "end": 1443
         }
       },
       "phase": "action",
@@ -116,8 +116,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-            "start": 959,
-            "end": 982
+            "start": 1418,
+            "end": 1441
           }
         }
       ],
@@ -130,8 +130,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-          "start": 1019,
-          "end": 1026
+          "start": 1478,
+          "end": 1485
         }
       },
       "phase": "pure",
@@ -148,8 +148,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-            "start": 1019,
-            "end": 1026
+            "start": 1478,
+            "end": 1485
           }
         }
       ]
@@ -161,8 +161,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-          "start": 1144,
-          "end": 1165
+          "start": 1581,
+          "end": 1602
         }
       },
       "phase": "pure",
@@ -176,8 +176,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-            "start": 1144,
-            "end": 1165
+            "start": 1581,
+            "end": 1602
           }
         }
       ],
@@ -192,8 +192,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-          "start": 1183,
-          "end": 1204
+          "start": 1620,
+          "end": 1641
         }
       },
       "phase": "pure",
@@ -207,8 +207,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-            "start": 1183,
-            "end": 1204
+            "start": 1620,
+            "end": 1641
           }
         }
       ],
@@ -223,8 +223,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-          "start": 1238,
-          "end": 1241
+          "start": 1675,
+          "end": 1678
         }
       },
       "phase": "pure",
@@ -241,8 +241,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-            "start": 1238,
-            "end": 1241
+            "start": 1675,
+            "end": 1678
           }
         }
       ],
@@ -255,8 +255,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-          "start": 1276,
-          "end": 1298
+          "start": 1713,
+          "end": 1735
         }
       },
       "phase": "pure",
@@ -270,8 +270,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-            "start": 1276,
-            "end": 1298
+            "start": 1713,
+            "end": 1735
           }
         }
       ],
@@ -286,8 +286,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-          "start": 1316,
-          "end": 1338
+          "start": 1753,
+          "end": 1775
         }
       },
       "phase": "pure",
@@ -301,8 +301,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-            "start": 1316,
-            "end": 1338
+            "start": 1753,
+            "end": 1775
           }
         }
       ],
@@ -319,8 +319,8 @@
       "fn": "act_press:3",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-        "start": 1033,
-        "end": 1068
+        "start": 1492,
+        "end": 1527
       }
     }
   ],
@@ -331,9 +331,30 @@
     }
   ],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "button"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "inline-block",
+        "vue3": "inline-block",
+        "vue2": "inline-block",
+        "web-components": "inline-block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+      "start": 793,
+      "end": 1030
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "button",
+    "kind": "fragment",
     "children": [
       {
         "kind": "child",
@@ -345,15 +366,15 @@
             "fn": "cp_label:6",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-              "start": 1176,
-              "end": 1204
+              "start": 1613,
+              "end": 1641
             }
           }
         ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-          "start": 1119,
-          "end": 1209
+          "start": 1556,
+          "end": 1646
         }
       },
       {
@@ -365,15 +386,15 @@
             "value": "text:7",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-              "start": 1238,
-              "end": 1241
+              "start": 1675,
+              "end": 1678
             }
           }
         ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-          "start": 1217,
-          "end": 1243
+          "start": 1654,
+          "end": 1680
         }
       },
       {
@@ -386,22 +407,22 @@
             "fn": "cp_label:9",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-              "start": 1309,
-              "end": 1338
+              "start": 1746,
+              "end": 1775
             }
           }
         ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-          "start": 1251,
-          "end": 1343
+          "start": 1688,
+          "end": 1780
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-      "start": 1089,
-      "end": 1351
+      "start": 1548,
+      "end": 1787
     }
   },
   "types": [],
@@ -414,7 +435,7 @@
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
         "start": 82,
-        "end": 537
+        "end": 755
       },
       "props": [
         {
@@ -423,8 +444,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-            "start": 169,
-            "end": 207
+            "start": 410,
+            "end": 448
           },
           "default": {
             "kind": "text",
@@ -443,8 +464,8 @@
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-              "start": 227,
-              "end": 287
+              "start": 468,
+              "end": 528
             }
           },
           "init": "init_on:2"
@@ -460,8 +481,8 @@
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-              "start": 273,
-              "end": 284
+              "start": 514,
+              "end": 525
             }
           },
           "phase": "init",
@@ -478,8 +499,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-                "start": 279,
-                "end": 284
+                "start": 520,
+                "end": 525
               }
             }
           ],
@@ -492,8 +513,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-              "start": 325,
-              "end": 362
+              "start": 566,
+              "end": 603
             }
           },
           "phase": "action",
@@ -512,8 +533,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-                "start": 334,
-                "end": 360
+                "start": 575,
+                "end": 601
               }
             }
           ],
@@ -528,8 +549,8 @@
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-              "start": 392,
-              "end": 394
+              "start": 633,
+              "end": 635
             }
           },
           "phase": "pure",
@@ -546,8 +567,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-                "start": 392,
-                "end": 394
+                "start": 633,
+                "end": 635
               }
             }
           ]
@@ -559,8 +580,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-              "start": 479,
-              "end": 500
+              "start": 698,
+              "end": 719
             }
           },
           "phase": "pure",
@@ -574,8 +595,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-                "start": 479,
-                "end": 500
+                "start": 698,
+                "end": 719
               }
             }
           ],
@@ -590,8 +611,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-              "start": 502,
-              "end": 526
+              "start": 736,
+              "end": 739
             }
           },
           "phase": "pure",
@@ -600,30 +621,77 @@
             {
               "kind": "return",
               "value": {
-                "kind": "cond",
-                "test": {
-                  "kind": "state",
-                  "id": "st_on:1"
-                },
-                "then": {
-                  "kind": "lit",
-                  "value": {
-                    "kind": "text",
-                    "value": "+"
-                  }
-                },
-                "else": {
-                  "kind": "lit",
-                  "value": {
-                    "kind": "text",
-                    "value": "-"
-                  }
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "+"
                 }
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-                "start": 502,
-                "end": 526
+                "start": 736,
+                "end": 739
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "text:7",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+              "start": 742,
+              "end": 745
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "-"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+                "start": 742,
+                "end": 745
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "view_cond:8",
+            "name": "view_cond",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+              "start": 721,
+              "end": 733
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_on:1"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+                "start": 721,
+                "end": 733
               }
             }
           ],
@@ -640,8 +708,8 @@
           "fn": "act_flip:3",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-            "start": 401,
-            "end": 435
+            "start": 642,
+            "end": 676
           }
         }
       ],
@@ -652,33 +720,76 @@
         }
       ],
       "actions": [],
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "button"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline-block",
+            "vue3": "inline-block",
+            "vue2": "inline-block",
+            "web-components": "inline-block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        },
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+          "start": 102,
+          "end": 339
+        }
+      },
       "view": {
-        "kind": "element",
-        "tag": "button",
+        "kind": "fragment",
         "children": [
           {
             "kind": "text",
             "value": "text:5",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-              "start": 479,
-              "end": 500
+              "start": 698,
+              "end": 719
             }
           },
           {
-            "kind": "text",
-            "value": "text:6",
+            "kind": "view-choice",
+            "selector": "view_cond:8",
+            "whenTrue": [
+              {
+                "kind": "text",
+                "value": "text:6",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+                  "start": 736,
+                  "end": 739
+                }
+              }
+            ],
+            "whenFalse": [
+              {
+                "kind": "text",
+                "value": "text:7",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
+                  "start": 742,
+                  "end": 745
+                }
+              }
+            ],
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-              "start": 502,
-              "end": 526
+              "start": 721,
+              "end": 745
             }
           }
         ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
-          "start": 456,
-          "end": 528
+          "start": 697,
+          "end": 746
         }
       }
     }

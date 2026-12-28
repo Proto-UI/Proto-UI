@@ -5,7 +5,7 @@
   "source": {
     "file": "entry.ts",
     "start": 2228,
-    "end": 2374
+    "end": 2450
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 2286,
-          "end": 2340
+          "start": 2362,
+          "end": 2416
         }
       },
       "init": "init_a:2"
@@ -50,8 +50,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 2330,
-          "end": 2337
+          "start": 2406,
+          "end": 2413
         }
       },
       "phase": "init",
@@ -68,8 +68,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 2336,
-            "end": 2337
+            "start": 2412,
+            "end": 2413
           }
         }
       ],
@@ -180,6 +180,19 @@
     }
   ],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 2246,
+      "end": 2320
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "section",

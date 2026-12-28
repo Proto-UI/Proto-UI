@@ -174,7 +174,10 @@ class StructuredTaskFlowState extends State<StructuredTaskFlow> {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return SizedBox(
+      key: ValueKey('StructuredTaskFlow-root'),
+      child: const SizedBox.shrink(),
+    );
   }
 }
 

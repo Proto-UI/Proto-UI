@@ -1,5 +1,6 @@
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { readBool, readNumber } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -37,8 +38,9 @@ function Quiet(props: QuietProps) {
         $geometry.commitRender($rendered);
     });
     return createElement("section", {
-        ref: $bindView,
-        className: props.className
+        ref: rootSurfaceLayoutRef($bindView),
+        className: props.className,
+        "data-pui-root-layout": "block"
     }, ...($presence.keepsContent(shown) ? [createElement("i", null)] : []));
 }
 export { Quiet };

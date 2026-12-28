@@ -4,8 +4,8 @@
   "name": "RelayOwner",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-    "start": 765,
-    "end": 1210
+    "start": 1299,
+    "end": 2001
   },
   "props": [],
   "consumes": [],
@@ -15,8 +15,8 @@
       "fn": "prov_level:4",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-        "start": 1010,
-        "end": 1063
+        "start": 1821,
+        "end": 1874
       }
     }
   ],
@@ -29,8 +29,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-          "start": 839,
-          "end": 903
+          "start": 1650,
+          "end": 1714
         }
       },
       "init": "init_value:2"
@@ -46,8 +46,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-          "start": 887,
-          "end": 900
+          "start": 1698,
+          "end": 1711
         }
       },
       "phase": "init",
@@ -64,8 +64,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-            "start": 893,
-            "end": 900
+            "start": 1704,
+            "end": 1711
           }
         }
       ],
@@ -78,8 +78,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-          "start": 945,
-          "end": 1003
+          "start": 1756,
+          "end": 1814
         }
       },
       "phase": "action",
@@ -90,8 +90,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-            "start": 951,
-            "end": 963
+            "start": 1762,
+            "end": 1774
           }
         }
       ],
@@ -105,8 +105,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-            "start": 976,
-            "end": 997
+            "start": 1787,
+            "end": 1808
           }
         }
       ],
@@ -119,8 +119,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-          "start": 1037,
-          "end": 1062
+          "start": 1848,
+          "end": 1873
         }
       },
       "phase": "pure",
@@ -134,8 +134,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-            "start": 1047,
-            "end": 1062
+            "start": 1858,
+            "end": 1873
           }
         }
       ],
@@ -150,8 +150,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-          "start": 1177,
-          "end": 1185
+          "start": 1969,
+          "end": 1977
         }
       },
       "phase": "pure",
@@ -168,8 +168,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-            "start": 1177,
-            "end": 1185
+            "start": 1969,
+            "end": 1977
           }
         }
       ],
@@ -185,9 +185,29 @@
       "fn": "act_select:3"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+      "start": 1342,
+      "end": 1615
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "div",
+    "kind": "fragment",
     "children": [
       {
         "kind": "child",
@@ -196,15 +216,15 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-          "start": 1147,
-          "end": 1199
+          "start": 1939,
+          "end": 1991
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-      "start": 1127,
-      "end": 1201
+      "start": 1938,
+      "end": 1992
     }
   },
   "types": [],
@@ -246,7 +266,7 @@
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
         "start": 219,
-        "end": 390
+        "end": 667
       },
       "props": [],
       "consumes": [
@@ -258,8 +278,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-              "start": 294,
-              "end": 320
+              "start": 592,
+              "end": 618
             }
           }
         }
@@ -276,8 +296,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-              "start": 364,
-              "end": 379
+              "start": 642,
+              "end": 657
             }
           },
           "phase": "pure",
@@ -291,8 +311,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-                "start": 364,
-                "end": 379
+                "start": 642,
+                "end": 657
               }
             }
           ],
@@ -305,24 +325,45 @@
       "created": [],
       "projections": [],
       "actions": [],
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "span"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline",
+            "vue3": "inline",
+            "vue2": "inline",
+            "web-components": "inline",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        },
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+          "start": 263,
+          "end": 557
+        }
+      },
       "view": {
-        "kind": "element",
-        "tag": "span",
+        "kind": "fragment",
         "children": [
           {
             "kind": "text",
             "value": "text:2",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-              "start": 364,
-              "end": 379
+              "start": 642,
+              "end": 657
             }
           }
         ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-          "start": 343,
-          "end": 381
+          "start": 641,
+          "end": 658
         }
       }
     },
@@ -331,8 +372,8 @@
       "name": "LevelRelay",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-        "start": 469,
-        "end": 747
+        "start": 746,
+        "end": 1281
       },
       "props": [],
       "consumes": [
@@ -344,8 +385,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-              "start": 543,
-              "end": 569
+              "start": 1097,
+              "end": 1123
             }
           }
         }
@@ -356,8 +397,8 @@
           "fn": "prov_label:2",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-            "start": 575,
-            "end": 640
+            "start": 1129,
+            "end": 1194
           }
         }
       ],
@@ -372,8 +413,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-              "start": 602,
-              "end": 639
+              "start": 1156,
+              "end": 1193
             }
           },
           "phase": "pure",
@@ -409,8 +450,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-                "start": 612,
-                "end": 639
+                "start": 1166,
+                "end": 1193
               }
             }
           ],
@@ -425,8 +466,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-              "start": 714,
-              "end": 722
+              "start": 1249,
+              "end": 1257
             }
           },
           "phase": "pure",
@@ -443,8 +484,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-                "start": 714,
-                "end": 722
+                "start": 1249,
+                "end": 1257
               }
             }
           ],
@@ -455,9 +496,29 @@
       "created": [],
       "projections": [],
       "actions": [],
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "block",
+            "vue3": "block",
+            "vue2": "block",
+            "web-components": "block",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        },
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+          "start": 789,
+          "end": 1062
+        }
+      },
       "view": {
-        "kind": "element",
-        "tag": "div",
+        "kind": "fragment",
         "children": [
           {
             "kind": "child",
@@ -466,15 +527,15 @@
             "props": [],
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-              "start": 683,
-              "end": 736
+              "start": 1218,
+              "end": 1271
             }
           }
         ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
-          "start": 663,
-          "end": 738
+          "start": 1217,
+          "end": 1272
         }
       }
     }

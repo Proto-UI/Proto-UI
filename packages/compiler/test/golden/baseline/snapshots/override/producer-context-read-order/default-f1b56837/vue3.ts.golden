@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
 export interface InputProjection {
@@ -62,13 +63,14 @@ const Input = defineComponent({
         return () => {
             const $renderInputs = $owner.read();
             return h("button", {
-                ref: $bindView,
-                type: "button",
+                ref: rootSurfaceLayoutRef($bindView),
                 style: readCallback(props.styleProjection, "Input.styleProjection")?.(Object.freeze({
                     count: count.value
                 })),
+                type: "button",
                 role: "button",
-                "aria-disabled": $renderInputs.disabled ? "true" : "false"
+                "aria-disabled": $renderInputs.disabled ? "true" : "false",
+                "data-pui-root-layout": "inline-block"
             }, []);
         };
     }

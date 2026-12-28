@@ -150,8 +150,8 @@ mod __pui_generated {
                     key: "ctxk:0",
                     file:
                         "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
-                    start: 544,
-                    end: 574,
+                    start: 842,
+                    end: 872,
                 });
             }
             if scope.resolve_token.is_none() {
@@ -159,8 +159,8 @@ mod __pui_generated {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file:
                         "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
-                    start: 1465,
-                    end: 1486,
+                    start: 1820,
+                    end: 1880,
                 });
             }
             Ok(Self::__pui_mount(props, scope, app))
@@ -214,8 +214,8 @@ mod __pui_generated {
                     key: "ctxk:0",
                     file:
                         "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
-                    start: 544,
-                    end: 574,
+                    start: 842,
+                    end: 872,
                 });
             }
             if scope.resolve_token.is_none() {
@@ -223,8 +223,8 @@ mod __pui_generated {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file:
                         "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
-                    start: 1465,
-                    end: 1486,
+                    start: 1820,
+                    end: 1880,
                 });
             }
             if !self.retired {
@@ -283,14 +283,14 @@ mod __pui_generated {
                 (
                     &key_0,
                     "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
-                    1782,
-                    1877,
+                    2454,
+                    2572,
                 ),
                 (
                     &key_1,
                     "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
-                    1885,
-                    1982,
+                    2580,
+                    2700,
                 ),
             ];
             for (i, &(k, file, start, end)) in keys.iter().enumerate() {
@@ -481,8 +481,8 @@ mod __pui_generated {
                     key: "ctxk:0",
                     file:
                         "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
-                    start: 544,
-                    end: 574,
+                    start: 842,
+                    end: 872,
                 });
             }
             if scope.resolve_token.is_none() {
@@ -490,8 +490,8 @@ mod __pui_generated {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file:
                         "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
-                    start: 1465,
-                    end: 1486,
+                    start: 1820,
+                    end: 1880,
                 });
             }
             Ok(Self::__pui_mount(props, scope, app))
@@ -567,8 +567,8 @@ mod __pui_generated {
                     key: "ctxk:0",
                     file:
                         "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
-                    start: 544,
-                    end: 574,
+                    start: 842,
+                    end: 872,
                 });
             }
             if scope.resolve_token.is_none() {
@@ -576,8 +576,8 @@ mod __pui_generated {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file:
                         "packages/compiler/test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt",
-                    start: 1465,
-                    end: 1486,
+                    start: 1820,
+                    end: 1880,
                 });
             }
             if !self.retired {
@@ -780,7 +780,7 @@ mod __pui_generated {
                 (*self.context_0.read()).as_str(),
                 self.field_1.as_str(),
             ));
-            let mut node = g::div().flex().flex_row();
+            let mut node = g::div();
             p::style_tokens(
                 &["keyed-task-item"],
                 self.scope.resolve_token.as_deref(),

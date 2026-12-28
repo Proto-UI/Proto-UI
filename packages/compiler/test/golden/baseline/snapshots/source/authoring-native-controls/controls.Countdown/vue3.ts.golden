@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 type timerView = {
@@ -150,12 +151,14 @@ const Countdown = defineComponent({
             resume: resume,
             stop: stop
         });
-        return () => h("span", {
+        return () => h("div", {
             style: readCallback(_props.styleProjection, "Countdown.styleProjection")?.(Object.freeze({
                 remaining: stateCell.value["st_remaining:1"],
                 fired: stateCell.value["st_fired:5"],
                 status: stateCell.value["st_status:7"]
-            }))
+            })),
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
         }, [stateCell.value["st_status:7"]]);
     }
 });

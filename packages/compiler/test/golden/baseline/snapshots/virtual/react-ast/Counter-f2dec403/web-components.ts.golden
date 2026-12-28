@@ -1,3 +1,6 @@
+import { bindContentSlot } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 function add(value: number, increment_2: number): number {
     return value + increment_2;
 }
@@ -17,7 +20,10 @@ function label(value: number): string {
 class Counter extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #unslot: (() => void) | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
         const seed: number = 2;
@@ -40,6 +46,7 @@ class Counter extends HTMLElement {
             }
             return;
         }
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("button");
         _root.type = "button";
         _root.addEventListener("click", () => {
@@ -47,8 +54,14 @@ class Counter extends HTMLElement {
                 return;
             increment();
         });
+        _root.setAttribute("data-pui-root-layout", "inline-block");
         const text = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const start = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const end = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -61,14 +74,25 @@ class Counter extends HTMLElement {
             });
         };
         const $render = () => {
+            _root.setAttribute("part", "surface");
             text.data = label(_props_2);
-            text_2.data = reached ? ":yes" : ":no";
+            {
+                const $s = reached ? [":yes"] : [":no"];
+                const $r = this.ownerDocument.createRange();
+                $r.setStartAfter(start);
+                $r.setEndBefore(end);
+                $r.deleteContents();
+                end.before(...$s);
+            }
         };
         this.#root = _root;
         this.append(_root);
+        this.#unslot = bindContentSlot(this, _root, contentStart, contentEnd);
         $render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -76,6 +100,8 @@ class Counter extends HTMLElement {
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
+            this.#unslot?.();
+            this.#unslot = undefined;
             this.#root = undefined;
             _root.remove();
         });

@@ -116,7 +116,16 @@ class ProbeState extends State<Probe> {
   Widget build(BuildContext context) {
     return ProtoPartScope(
       parts: _focusEvaluation,
-      child: Focus(focusNode: _focusNode, child: const SizedBox.shrink()),
+      child: Focus(
+        focusNode: _focusNode,
+        child: Semantics(
+          button: true,
+          child: SizedBox(
+            key: ValueKey('Probe-root'),
+            child: const SizedBox.shrink(),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readNumber } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface PProps {
@@ -9,8 +10,10 @@ function add(a: number, b: number): number {
 }
 function P(props: PProps) {
     const n = Object.hasOwn(props, "n") ? readNumber(props.n, "P.n") : 1;
-    return createElement("span", {
-        className: props.className
-    }, add(n, 10) === 11 ? "y" : "n");
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("span", null, add(n, 10) === 11 ? "y" : "n"));
 }
 export { P };

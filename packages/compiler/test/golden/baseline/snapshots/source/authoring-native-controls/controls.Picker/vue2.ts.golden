@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createFilePicker } from "@proto.ui/compiler/support/native-controls";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readBool, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data0 = readonly string[];
@@ -75,8 +76,14 @@ const Picker = Vue.extend({
                 render: (h: CreateElement): VNode => {
                     $owner.read();
                     return h("input", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
                         attrs: {
-                            type: "file"
+                            type: "file",
+                            "data-pui-root-layout": "inline-block"
                         }
                     }, []);
                 },

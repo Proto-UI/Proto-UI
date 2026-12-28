@@ -1,7 +1,8 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 function caption(label_2: string): string {
-    return "shared " + label_2;
+    return "nearest " + label_2;
 }
 const ProfileLabelKey = Symbol();
 const readProfileLabelOwner = (vm: object) => (vm as {
@@ -23,7 +24,16 @@ const ProfileLabel = Vue.extend({
             value: {
                 render: (h: CreateElement): VNode => {
                     const label = $vm.label as unknown === undefined ? "default" : readText($vm.label, "ProfileLabel.label");
-                    return h("span", {}, [caption(label)]);
+                    return h("div", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "contents"
+                        }
+                    }, [caption(label)]);
                 }
             }
         });

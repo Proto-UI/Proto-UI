@@ -10,6 +10,9 @@ class Selector extends StatefulWidget {
 class SelectorState extends State<Selector> {
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return KeyedSubtree(
+      key: ValueKey('Selector-root'),
+      child: const SizedBox.shrink(),
+    );
   }
 }

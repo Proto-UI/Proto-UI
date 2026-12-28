@@ -5,7 +5,7 @@
   "source": {
     "file": "app/label.proto.ts",
     "start": 275,
-    "end": 724
+    "end": 777
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "text",
         "source": {
           "file": "app/label.proto.ts",
-          "start": 337,
-          "end": 396
+          "start": 413,
+          "end": 472
         }
       },
       "init": "init_label:2"
@@ -36,8 +36,8 @@
         "type": "text",
         "source": {
           "file": "app/label.proto.ts",
-          "start": 385,
-          "end": 393
+          "start": 461,
+          "end": 469
         }
       },
       "phase": "init",
@@ -54,8 +54,8 @@
           },
           "source": {
             "file": "app/label.proto.ts",
-            "start": 391,
-            "end": 393
+            "start": 467,
+            "end": 469
           }
         }
       ],
@@ -68,8 +68,8 @@
         "type": "unit",
         "source": {
           "file": "app/label.proto.ts",
-          "start": 452,
-          "end": 554
+          "start": 528,
+          "end": 630
         }
       },
       "phase": "task",
@@ -83,8 +83,8 @@
             "type": "text",
             "source": {
               "file": "app/label.proto.ts",
-              "start": 478,
-              "end": 483
+              "start": 554,
+              "end": 559
             }
           },
           "extern": "readLabel",
@@ -99,8 +99,8 @@
           ],
           "source": {
             "file": "app/label.proto.ts",
-            "start": 486,
-            "end": 521
+            "start": 562,
+            "end": 597
           }
         },
         {
@@ -112,8 +112,8 @@
           },
           "source": {
             "file": "app/label.proto.ts",
-            "start": 527,
-            "end": 550
+            "start": 603,
+            "end": 626
           }
         }
       ],
@@ -126,8 +126,8 @@
         "type": "unit",
         "source": {
           "file": "app/label.proto.ts",
-          "start": 597,
-          "end": 624
+          "start": 673,
+          "end": 700
         }
       },
       "phase": "action",
@@ -140,8 +140,8 @@
           "args": [],
           "source": {
             "file": "app/label.proto.ts",
-            "start": 606,
-            "end": 622
+            "start": 682,
+            "end": 698
           }
         }
       ],
@@ -154,8 +154,8 @@
         "type": "text",
         "source": {
           "file": "app/label.proto.ts",
-          "start": 701,
-          "end": 716
+          "start": 756,
+          "end": 771
         }
       },
       "phase": "pure",
@@ -169,8 +169,8 @@
           },
           "source": {
             "file": "app/label.proto.ts",
-            "start": 701,
-            "end": 716
+            "start": 756,
+            "end": 771
           }
         }
       ],
@@ -185,8 +185,8 @@
       "policy": "latest",
       "source": {
         "file": "app/label.proto.ts",
-        "start": 413,
-        "end": 555
+        "start": 489,
+        "end": 631
       }
     }
   ],
@@ -195,24 +195,36 @@
   ],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "app/label.proto.ts",
+      "start": 293,
+      "end": 367
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:6",
         "source": {
           "file": "app/label.proto.ts",
-          "start": 701,
-          "end": 716
+          "start": 756,
+          "end": 771
         }
       }
     ],
     "source": {
       "file": "app/label.proto.ts",
-      "start": 680,
-      "end": 718
+      "start": 756,
+      "end": 771
     }
   },
   "types": [],

@@ -1,4 +1,5 @@
 import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
 const LEVEL = Symbol("level");
@@ -24,7 +25,16 @@ const ContextReader = (Vue as VueConstructor<Vue & {
         const context_level = requireContextReader($vm.context_level_2, "level", "ContextReader.level", $contextValue => readText($contextValue, "Context \"level\""));
         Object.defineProperty($vm, ContextReaderKey, {
             value: {
-                render: (h: CreateElement): VNode => h("span", {}, [context_level()])
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "block"
+                    }
+                }, [h("span", {}, [context_level()])])
             }
         });
         return {};

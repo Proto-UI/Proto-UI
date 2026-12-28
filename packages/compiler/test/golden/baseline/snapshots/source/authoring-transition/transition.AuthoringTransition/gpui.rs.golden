@@ -189,8 +189,8 @@ mod __pui_generated {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file:
                         "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
-                    start: 3490,
-                    end: 3564,
+                    start: 3618,
+                    end: 3696,
                 });
             }
             Ok(Self::__pui_mount(props, scope, app))
@@ -268,8 +268,8 @@ mod __pui_generated {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file:
                         "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
-                    start: 3490,
-                    end: 3564,
+                    start: 3618,
+                    end: 3696,
                 });
             }
             if !self.retired {
@@ -652,24 +652,18 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(self.field_0.as_str());
+            let __pui_cse_0 = self.field_0.as_str();
+            let text_1 = Str::from(__pui_cse_0);
             let mut node = g::div();
-            if let Some(r) = &self.scope.resolve_token {
-                let tokens = if Self::__pui_fn_2(self.field_0.as_str()) {
-                    {
-                        static T: &[Str] = &[Str::new_static("transition-present")];
-                        g::ArcCow::Borrowed(T)
-                    }
-                } else {
-                    {
-                        static T: &[Str] = &[Str::new_static("transition-closed")];
-                        g::ArcCow::Borrowed(T)
-                    }
-                };
-                for t in tokens.iter() {
-                    r(t.as_str(), node.style());
-                }
-            }
+            let __pui_cse_1 = Self::__pui_fn_2(__pui_cse_0);
+            p::style_rules(
+                &[
+                    (__pui_cse_1, &["transition-present"]),
+                    (!__pui_cse_1, &["transition-closed"]),
+                ],
+                self.scope.resolve_token.as_deref(),
+                node.style(),
+            );
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }

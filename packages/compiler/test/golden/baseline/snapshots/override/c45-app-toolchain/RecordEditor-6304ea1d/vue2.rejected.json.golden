@@ -1,5 +1,5 @@
 {
   "code": "extern-unbound",
   "category": "extern-unbound",
-  "message": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt:6971-7003: Extern app.load-record does not declare target vue2."
+  "message": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt:7459-7491: Extern app.load-record does not declare target vue2."
 }

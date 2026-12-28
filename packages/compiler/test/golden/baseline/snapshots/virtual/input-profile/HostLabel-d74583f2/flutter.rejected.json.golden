@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "label.proto.ts:106-180: flutter: Root Surface multiple boxless children; no faithful native carrier mapping is implemented."
+}

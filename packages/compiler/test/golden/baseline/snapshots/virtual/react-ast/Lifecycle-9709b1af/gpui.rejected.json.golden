@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "entry.ts:111-185: gpui: Root Surface boxless conditional or composed children; no faithful native carrier mapping is implemented."
+}

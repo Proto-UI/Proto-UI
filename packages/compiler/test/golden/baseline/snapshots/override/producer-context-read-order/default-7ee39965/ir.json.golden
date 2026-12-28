@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
     "start": 112,
-    "end": 310
+    "end": 386
   },
   "props": [],
   "consumes": [],
@@ -18,8 +18,8 @@
       "type": "data:3",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-        "start": 194,
-        "end": 252
+        "start": 270,
+        "end": 328
       }
     }
   ],
@@ -29,14 +29,27 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+      "start": 136,
+      "end": 210
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "div",
     "children": [],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-      "start": 279,
-      "end": 293
+      "start": 355,
+      "end": 369
     }
   },
   "types": [
@@ -48,15 +61,15 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-            "start": 194,
-            "end": 252
+            "start": 270,
+            "end": 328
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-        "start": 194,
-        "end": 252
+        "start": 270,
+        "end": 328
       }
     },
     {
@@ -67,15 +80,15 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-            "start": 194,
-            "end": 252
+            "start": 270,
+            "end": 328
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-        "start": 194,
-        "end": 252
+        "start": 270,
+        "end": 328
       }
     },
     {
@@ -87,8 +100,8 @@
           "payload": "data:1",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-            "start": 194,
-            "end": 252
+            "start": 270,
+            "end": 328
           }
         },
         {
@@ -96,15 +109,15 @@
           "payload": "data:0",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-            "start": 194,
-            "end": 252
+            "start": 270,
+            "end": 328
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-        "start": 194,
-        "end": 252
+        "start": 270,
+        "end": 328
       }
     },
     {
@@ -112,8 +125,8 @@
       "value": "data:2",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
-        "start": 194,
-        "end": 252
+        "start": 270,
+        "end": 328
       }
     }
   ],

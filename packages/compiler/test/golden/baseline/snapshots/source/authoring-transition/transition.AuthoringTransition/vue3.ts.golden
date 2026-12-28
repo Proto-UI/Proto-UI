@@ -1,6 +1,7 @@
 import { fixtureTransitionTimer as waitTransitionTimer } from "./externs";
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, onMounted, shallowRef } from "vue";
 type Data0 = {
@@ -227,12 +228,14 @@ const AuthoringTransition = defineComponent({
         return () => {
             $owner.read();
             return h("div", {
-                class: (present(stateCell.value["st_phase:1"]) ? Object.freeze(["transition-present"]) : Object.freeze(["transition-closed"])).join(" "),
+                class: present(stateCell.value["st_phase:1"]) ? "transition-present" : "transition-closed",
                 style: readCallback(props.styleProjection, "AuthoringTransition.styleProjection")?.(Object.freeze({
                     phase: stateCell.value["st_phase:1"],
                     present: present(stateCell.value["st_phase:1"]),
                     generation: stateCell.value["st_generation:3"]
-                }))
+                })),
+                "data-pui-root-layout": "block",
+                ref: rootSurfaceLayoutRef()
             }, [stateCell.value["st_phase:1"]]);
         };
     }

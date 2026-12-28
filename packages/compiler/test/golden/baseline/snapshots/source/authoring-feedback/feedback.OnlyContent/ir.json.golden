@@ -4,8 +4,8 @@
   "name": "OnlyContent",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-    "start": 2832,
-    "end": 2914
+    "start": 3194,
+    "end": 3354
   },
   "props": [],
   "consumes": [],
@@ -18,12 +18,25 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+      "start": 3214,
+      "end": 3288
+    }
+  },
   "view": {
     "kind": "slot",
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-      "start": 2897,
-      "end": 2908
+      "start": 3337,
+      "end": 3348
     }
   },
   "types": [],

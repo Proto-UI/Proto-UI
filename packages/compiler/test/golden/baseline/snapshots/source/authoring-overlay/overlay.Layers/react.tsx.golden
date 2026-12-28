@@ -4,6 +4,7 @@ import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
 import { createNativeContext, createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, usePublishedInputs, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { TriggerRoute } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readCallback, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
@@ -76,7 +77,9 @@ function readData2($v: unknown, $o: string): Data2 {
 }
 function Layers(props: LayersProps) {
     return createElement("div", {
-        className: props.className
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
     }, createElement(Group, { key: "group" }), createElement(Panel, { key: "panel" }), createElement(Dialog, { key: "dialog" }), createElement(Search, { key: "filter" }));
 }
 export { Layers };
@@ -108,9 +111,10 @@ function Trigger(props_2: TriggerProps) {
         });
     }
     return createElement("button", {
-        ref: $bindView,
+        ref: rootSurfaceLayoutRef($bindView),
+        className: props_2.className,
         type: "button",
-        className: props_2.className
+        "data-pui-root-layout": "inline-block"
     }, label);
 }
 export { Trigger };
@@ -166,8 +170,9 @@ const Group = forwardRef<GroupHandle, GroupProps>((props_3, ref) => {
     }, createElement(Caption.Provider, {
         value: contextValue
     }, createElement("div", {
-        ref: $bindView_2,
-        className: props_3.className
+        ref: rootSurfaceLayoutRef($bindView_2),
+        className: props_3.className,
+        "data-pui-root-layout": "contents"
     }, createElement("span", {
         className: "reason"
     }, reason), createElement(Trigger, { key: "trigger", label: label_2 }), props_3.children)))));
@@ -177,7 +182,9 @@ function Label(props_4: LabelProps) {
     const context_caption = useRequiredContext(Caption, "Label.caption");
     const context_captionValue = useContextSnapshot(context_caption);
     return createElement("i", {
-        className: props_4.className
+        className: props_4.className,
+        "data-pui-root-layout": "inline",
+        ref: rootSurfaceLayoutRef()
     }, context_captionValue);
 }
 export { Label };
@@ -287,8 +294,9 @@ function Panel(props_5: PanelProps) {
             display: "contents"
         }
     }), $portalOwner ? createPortal(createElement("section", {
-        ref: $bindView_3,
-        className: ["layer", props_5.className].filter(Boolean).join(" ")
+        ref: rootSurfaceLayoutRef($bindView_3),
+        className: ["layer", props_5.className].filter(Boolean).join(" "),
+        "data-pui-root-layout": "block"
     }, ...(context_openValue || $presence.keepsContent(context_openValue) ? [createElement(Label, { key: "caption" }), props_5.children] : [])), $overlay.target($portalOwner)) : null);
 }
 export { Panel };
@@ -377,8 +385,9 @@ function Dialog(props_6: DialogProps) {
             display: "contents"
         }
     }), $portalOwner_2 ? createPortal(createElement("section", {
-        ref: $bindView_4,
-        className: ["layer", props_6.className].filter(Boolean).join(" ")
+        ref: rootSurfaceLayoutRef($bindView_4),
+        className: ["layer", props_6.className].filter(Boolean).join(" "),
+        "data-pui-root-layout": "block"
     }, ...(context_open_2Value || $presence_2.keepsContent(context_open_2Value) ? [createElement(Label, { key: "caption" }), props_6.children] : [])), $overlay_2.target($portalOwner_2)) : null);
 }
 export { Dialog };
@@ -388,8 +397,10 @@ function matches(item_2: string, query_2: string): boolean {
 function Search(props_7: SearchProps) {
     const item = Object.hasOwn(props_7, "item") ? readText(props_7.item, "Search.item") : "";
     const query = Object.hasOwn(props_7, "query") ? readText(props_7.query, "Search.query") : "";
-    return createElement("span", {
-        className: [matches(item, query) ? "match" : "", props_7.className].filter(Boolean).join(" ")
-    }, matches(item, query) ? item : "");
+    return createElement("div", {
+        className: [matches(item, query) ? "match" : "", props_7.className].filter(Boolean).join(" "),
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
+    }, ...matches(item, query) ? [item] : [""]);
 }
 export { Search };

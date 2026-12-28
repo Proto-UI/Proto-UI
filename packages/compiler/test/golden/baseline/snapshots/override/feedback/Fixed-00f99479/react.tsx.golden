@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readNumber, readText } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface FixedProps {
@@ -12,7 +13,11 @@ function Fixed(props: FixedProps) {
     const strokeWidth = Object.hasOwn(props, "strokeWidth") ? readNumber(props.strokeWidth, "Fixed.strokeWidth") : 2;
     const stroke = Object.hasOwn(props, "stroke") ? readText(props.stroke, "Fixed.stroke") : "currentColor";
     const fill = Object.hasOwn(props, "fill") ? readText(props.fill, "Fixed.fill") : "none";
-    return createElement("svg", {
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("svg", {
         viewBox: "0 0 24 24",
         width: size,
         height: size,
@@ -20,10 +25,9 @@ function Fixed(props: FixedProps) {
         stroke: stroke,
         fill: fill,
         strokeLinecap: "round",
-        strokeLinejoin: "round",
-        className: props.className
+        strokeLinejoin: "round"
     }, createElement("path", {
         d: "M1 2L9 10"
-    }));
+    })));
 }
 export { Fixed };

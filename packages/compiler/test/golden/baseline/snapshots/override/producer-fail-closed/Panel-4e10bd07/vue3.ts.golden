@@ -1,5 +1,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef } from "vue";
 const Panel = defineComponent({
@@ -39,8 +40,9 @@ const Panel = defineComponent({
             $rendered = [];
             $geometry.land();
             return h("div", {
-                ref: $bindView
-            }, []);
+                ref: rootSurfaceLayoutRef($bindView),
+                "data-pui-root-layout": "block"
+            }, [h("div", null, [])]);
         };
     }
 });

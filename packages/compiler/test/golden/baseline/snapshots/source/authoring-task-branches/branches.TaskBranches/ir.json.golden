@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
     "start": 94,
-    "end": 1589
+    "end": 1866
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-          "start": 171,
-          "end": 235
+          "start": 469,
+          "end": 533
         }
       },
       "init": "init_status:2"
@@ -33,8 +33,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-          "start": 255,
-          "end": 313
+          "start": 553,
+          "end": 611
         }
       },
       "init": "init_fired:4"
@@ -50,8 +50,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-          "start": 220,
-          "end": 232
+          "start": 518,
+          "end": 530
         }
       },
       "phase": "init",
@@ -68,8 +68,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 226,
-            "end": 232
+            "start": 524,
+            "end": 530
           }
         }
       ],
@@ -82,8 +82,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-          "start": 303,
-          "end": 310
+          "start": 601,
+          "end": 608
         }
       },
       "phase": "init",
@@ -100,8 +100,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 309,
-            "end": 310
+            "start": 607,
+            "end": 608
           }
         }
       ],
@@ -114,8 +114,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-          "start": 393,
-          "end": 651
+          "start": 691,
+          "end": 949
         }
       },
       "phase": "task",
@@ -126,8 +126,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 406,
-            "end": 414
+            "start": 704,
+            "end": 712
           }
         }
       ],
@@ -144,8 +144,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 427,
-            "end": 453
+            "start": 725,
+            "end": 751
           }
         },
         {
@@ -174,8 +174,8 @@
                 "type": "data:3",
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-                  "start": 494,
-                  "end": 500
+                  "start": 792,
+                  "end": 798
                 }
               },
               "extern": "ext:0",
@@ -187,8 +187,8 @@
               ],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-                "start": 503,
-                "end": 538
+                "start": 801,
+                "end": 836
               }
             },
             {
@@ -220,8 +220,8 @@
                       },
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-                        "start": 574,
-                        "end": 604
+                        "start": 872,
+                        "end": 902
                       }
                     }
                   ]
@@ -229,16 +229,16 @@
               ],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-                "start": 548,
-                "end": 604
+                "start": 846,
+                "end": 902
               }
             }
           ],
           "else": [],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 460,
-            "end": 612
+            "start": 758,
+            "end": 910
           }
         },
         {
@@ -253,8 +253,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 619,
-            "end": 645
+            "start": 917,
+            "end": 943
           }
         }
       ],
@@ -267,8 +267,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-          "start": 732,
-          "end": 1015
+          "start": 1030,
+          "end": 1313
         }
       },
       "phase": "task",
@@ -279,8 +279,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 745,
-            "end": 753
+            "start": 1043,
+            "end": 1051
           }
         }
       ],
@@ -293,8 +293,8 @@
             "type": "data:3",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-              "start": 772,
-              "end": 777
+              "start": 1070,
+              "end": 1075
             }
           },
           "extern": "ext:0",
@@ -306,8 +306,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 780,
-            "end": 815
+            "start": 1078,
+            "end": 1113
           }
         },
         {
@@ -335,8 +335,8 @@
                   },
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-                    "start": 875,
-                    "end": 905
+                    "start": 1173,
+                    "end": 1203
                   }
                 },
                 {
@@ -350,8 +350,8 @@
                   ],
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-                    "start": 916,
-                    "end": 951
+                    "start": 1214,
+                    "end": 1249
                   }
                 }
               ]
@@ -363,8 +363,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 823,
-            "end": 977
+            "start": 1121,
+            "end": 1275
           }
         },
         {
@@ -379,8 +379,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 984,
-            "end": 1009
+            "start": 1282,
+            "end": 1307
           }
         }
       ],
@@ -393,8 +393,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-          "start": 1094,
-          "end": 1281
+          "start": 1392,
+          "end": 1579
         }
       },
       "phase": "task",
@@ -405,8 +405,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 1107,
-            "end": 1115
+            "start": 1405,
+            "end": 1413
           }
         }
       ],
@@ -458,24 +458,24 @@
                   ],
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-                    "start": 1187,
-                    "end": 1222
+                    "start": 1485,
+                    "end": 1520
                   }
                 }
               ],
               "else": [],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-                "start": 1156,
-                "end": 1233
+                "start": 1454,
+                "end": 1531
               }
             }
           ],
           "else": [],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 1128,
-            "end": 1241
+            "start": 1426,
+            "end": 1539
           }
         },
         {
@@ -490,8 +490,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 1248,
-            "end": 1275
+            "start": 1546,
+            "end": 1573
           }
         }
       ],
@@ -504,8 +504,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-          "start": 1358,
-          "end": 1471
+          "start": 1656,
+          "end": 1769
         }
       },
       "phase": "action",
@@ -516,8 +516,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 1364,
-            "end": 1365
+            "start": 1662,
+            "end": 1663
           }
         }
       ],
@@ -534,8 +534,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 1380,
-            "end": 1402
+            "start": 1678,
+            "end": 1700
           }
         },
         {
@@ -550,8 +550,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 1411,
-            "end": 1433
+            "start": 1709,
+            "end": 1731
           }
         },
         {
@@ -566,8 +566,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 1442,
-            "end": 1463
+            "start": 1740,
+            "end": 1761
           }
         }
       ],
@@ -580,8 +580,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-          "start": 1511,
-          "end": 1517
+          "start": 1809,
+          "end": 1815
         }
       },
       "phase": "pure",
@@ -598,8 +598,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 1511,
-            "end": 1517
+            "start": 1809,
+            "end": 1815
           }
         }
       ]
@@ -611,8 +611,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-          "start": 1562,
-          "end": 1578
+          "start": 1840,
+          "end": 1856
         }
       },
       "phase": "pure",
@@ -626,8 +626,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 1562,
-            "end": 1578
+            "start": 1840,
+            "end": 1856
           }
         }
       ],
@@ -642,8 +642,8 @@
       "policy": "latest",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-        "start": 335,
-        "end": 652
+        "start": 633,
+        "end": 950
       }
     },
     {
@@ -651,8 +651,8 @@
       "policy": "latest",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-        "start": 674,
-        "end": 1016
+        "start": 972,
+        "end": 1314
       }
     },
     {
@@ -660,8 +660,8 @@
       "policy": "latest",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-        "start": 1037,
-        "end": 1282
+        "start": 1335,
+        "end": 1580
       }
     }
   ],
@@ -678,24 +678,45 @@
       "fn": "act_go:10"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "span"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "inline",
+        "vue3": "inline",
+        "vue2": "inline",
+        "web-components": "inline",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
+      "start": 139,
+      "end": 433
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:12",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-          "start": 1562,
-          "end": 1578
+          "start": 1840,
+          "end": 1856
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-      "start": 1541,
-      "end": 1580
+      "start": 1839,
+      "end": 1857
     }
   },
   "types": [
@@ -707,15 +728,15 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 520,
-            "end": 527
+            "start": 818,
+            "end": 825
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-        "start": 520,
-        "end": 527
+        "start": 818,
+        "end": 825
       }
     },
     {
@@ -723,8 +744,8 @@
       "value": "invalid-duration",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-        "start": 520,
-        "end": 527
+        "start": 818,
+        "end": 825
       }
     },
     {
@@ -735,15 +756,15 @@
           "type": "data:1",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 520,
-            "end": 527
+            "start": 818,
+            "end": 825
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-        "start": 520,
-        "end": 527
+        "start": 818,
+        "end": 825
       }
     },
     {
@@ -755,8 +776,8 @@
           "payload": "data:2",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 520,
-            "end": 527
+            "start": 818,
+            "end": 825
           }
         },
         {
@@ -764,15 +785,15 @@
           "payload": "data:0",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 520,
-            "end": 527
+            "start": 818,
+            "end": 825
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-        "start": 520,
-        "end": 527
+        "start": 818,
+        "end": 825
       }
     }
   ],
@@ -786,8 +807,8 @@
         "type": "data:3",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-          "start": 520,
-          "end": 527
+          "start": 818,
+          "end": 825
         }
       },
       "name": "delay",
@@ -798,8 +819,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-branches/branches.proto.ts.txt",
-            "start": 520,
-            "end": 527
+            "start": 818,
+            "end": 825
           }
         }
       ],

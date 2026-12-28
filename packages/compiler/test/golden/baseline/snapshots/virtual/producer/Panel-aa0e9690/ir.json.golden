@@ -4,8 +4,8 @@
   "name": "Panel",
   "source": {
     "file": "entry.ts",
-    "start": 2042,
-    "end": 2744
+    "start": 2118,
+    "end": 3012
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "entry.ts",
-        "start": 2112,
-        "end": 2117
+        "start": 2380,
+        "end": 2385
       },
       "default": {
         "kind": "text",
@@ -28,8 +28,8 @@
       "type": "number",
       "source": {
         "file": "entry.ts",
-        "start": 2119,
-        "end": 2147
+        "start": 2387,
+        "end": 2415
       },
       "default": {
         "kind": "number",
@@ -48,8 +48,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 2152,
-          "end": 2187
+          "start": 2420,
+          "end": 2455
         }
       },
       "init": "init_n:2"
@@ -62,8 +62,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 1924,
-          "end": 1957
+          "start": 2000,
+          "end": 2033
         }
       },
       "init": "init_a:11"
@@ -86,8 +86,8 @@
       "kind": "scroll",
       "source": {
         "file": "entry.ts",
-        "start": 2476,
-        "end": 2494
+        "start": 2744,
+        "end": 2762
       },
       "inputs": [
         {
@@ -95,8 +95,8 @@
           "fn": "scroll_preserveAnchor:9",
           "source": {
             "file": "entry.ts",
-            "start": 2355,
-            "end": 2375
+            "start": 2623,
+            "end": 2643
           }
         }
       ],
@@ -144,8 +144,8 @@
         "type": "unit",
         "source": {
           "file": "entry.ts",
-          "start": 2214,
-          "end": 2228
+          "start": 2482,
+          "end": 2496
         }
       },
       "phase": "task",
@@ -241,8 +241,8 @@
         "type": "unit",
         "source": {
           "file": "entry.ts",
-          "start": 2426,
-          "end": 2434
+          "start": 2694,
+          "end": 2702
         }
       },
       "phase": "action",
@@ -257,8 +257,8 @@
         "type": "bool",
         "source": {
           "file": "entry.ts",
-          "start": 2371,
-          "end": 2375
+          "start": 2639,
+          "end": 2643
         }
       },
       "phase": "pure",
@@ -275,8 +275,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 2371,
-            "end": 2375
+            "start": 2639,
+            "end": 2643
           }
         }
       ],
@@ -321,8 +321,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 2549,
-          "end": 2554
+          "start": 2817,
+          "end": 2822
         }
       },
       "phase": "pure",
@@ -339,8 +339,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 2549,
-            "end": 2554
+            "start": 2817,
+            "end": 2822
           }
         }
       ]
@@ -352,8 +352,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 2634,
-          "end": 2637
+          "start": 2902,
+          "end": 2905
         }
       },
       "phase": "pure",
@@ -370,8 +370,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 2634,
-            "end": 2637
+            "start": 2902,
+            "end": 2905
           }
         }
       ],
@@ -416,8 +416,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 2671,
-          "end": 2680
+          "start": 2939,
+          "end": 2948
         }
       },
       "phase": "pure",
@@ -434,8 +434,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 2671,
-            "end": 2680
+            "start": 2939,
+            "end": 2948
           }
         }
       ],
@@ -602,8 +602,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 2725,
-          "end": 2726
+          "start": 2993,
+          "end": 2994
         }
       },
       "phase": "pure",
@@ -620,8 +620,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 2725,
-            "end": 2726
+            "start": 2993,
+            "end": 2994
           }
         }
       ],
@@ -666,8 +666,8 @@
       "policy": "serial",
       "source": {
         "file": "entry.ts",
-        "start": 2189,
-        "end": 2229
+        "start": 2457,
+        "end": 2497
       }
     },
     {
@@ -711,6 +711,27 @@
       "fn": "act_on:8"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 2136,
+      "end": 2326
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "span",
@@ -720,8 +741,8 @@
         "value": "text:13",
         "source": {
           "file": "entry.ts",
-          "start": 2634,
-          "end": 2637
+          "start": 2902,
+          "end": 2905
         }
       },
       {
@@ -731,8 +752,8 @@
         "props": [],
         "source": {
           "file": "entry.ts",
-          "start": 1757,
-          "end": 1774
+          "start": 1833,
+          "end": 1850
         }
       },
       {
@@ -740,8 +761,8 @@
         "tag": "svg",
         "source": {
           "file": "entry.ts",
-          "start": 2651,
-          "end": 2701
+          "start": 2919,
+          "end": 2969
         },
         "attributes": [
           {
@@ -749,8 +770,8 @@
             "fn": "svg_viewBox:15",
             "source": {
               "file": "entry.ts",
-              "start": 2662,
-              "end": 2680
+              "start": 2930,
+              "end": 2948
             }
           }
         ],
@@ -760,8 +781,8 @@
             "tag": "path",
             "source": {
               "file": "entry.ts",
-              "start": 2685,
-              "end": 2699
+              "start": 2953,
+              "end": 2967
             },
             "attributes": [
               {
@@ -802,8 +823,8 @@
     ],
     "source": {
       "file": "entry.ts",
-      "start": 2611,
-      "end": 2731
+      "start": 2879,
+      "end": 2999
     },
     "tabIndex": "tabIndex:20"
   },
@@ -816,8 +837,8 @@
           "type": "bool",
           "source": {
             "file": "entry.ts",
-            "start": 2399,
-            "end": 2411
+            "start": 2667,
+            "end": 2679
           }
         },
         {
@@ -825,8 +846,8 @@
           "type": "bool",
           "source": {
             "file": "entry.ts",
-            "start": 2399,
-            "end": 2411
+            "start": 2667,
+            "end": 2679
           }
         },
         {
@@ -834,8 +855,8 @@
           "type": "number",
           "source": {
             "file": "entry.ts",
-            "start": 2399,
-            "end": 2411
+            "start": 2667,
+            "end": 2679
           }
         },
         {
@@ -843,8 +864,8 @@
           "type": "number",
           "source": {
             "file": "entry.ts",
-            "start": 2399,
-            "end": 2411
+            "start": 2667,
+            "end": 2679
           }
         },
         {
@@ -852,8 +873,8 @@
           "type": "number",
           "source": {
             "file": "entry.ts",
-            "start": 2399,
-            "end": 2411
+            "start": 2667,
+            "end": 2679
           }
         },
         {
@@ -861,15 +882,15 @@
           "type": "number",
           "source": {
             "file": "entry.ts",
-            "start": 2399,
-            "end": 2411
+            "start": 2667,
+            "end": 2679
           }
         }
       ],
       "source": {
         "file": "entry.ts",
-        "start": 2399,
-        "end": 2411
+        "start": 2667,
+        "end": 2679
       }
     }
   ],
@@ -944,7 +965,7 @@
       "source": {
         "file": "entry.ts",
         "start": 1652,
-        "end": 1732
+        "end": 1808
       },
       "props": [],
       "consumes": [],
@@ -960,8 +981,8 @@
             "type": "text",
             "source": {
               "file": "entry.ts",
-              "start": 1724,
-              "end": 1727
+              "start": 1800,
+              "end": 1803
             }
           },
           "phase": "pure",
@@ -978,8 +999,8 @@
               },
               "source": {
                 "file": "entry.ts",
-                "start": 1724,
-                "end": 1727
+                "start": 1800,
+                "end": 1803
               }
             }
           ],
@@ -990,6 +1011,19 @@
       "created": [],
       "projections": [],
       "actions": [],
+      "rootSurface": {
+        "resolution": {
+          "kind": "host"
+        },
+        "layout": {
+          "kind": "neutral"
+        },
+        "source": {
+          "file": "entry.ts",
+          "start": 1670,
+          "end": 1744
+        }
+      },
       "view": {
         "kind": "element",
         "tag": "i",
@@ -999,15 +1033,15 @@
             "value": "text:1",
             "source": {
               "file": "entry.ts",
-              "start": 1724,
-              "end": 1727
+              "start": 1800,
+              "end": 1803
             }
           }
         ],
         "source": {
           "file": "entry.ts",
-          "start": 1706,
-          "end": 1729
+          "start": 1782,
+          "end": 1805
         }
       }
     }

@@ -2,6 +2,7 @@ import { fixtureContextAliasLoad as loadExtern } from "./externs";
 import { type ActionDispatch, dispatchAction, finishAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface ProbeProps {
@@ -56,11 +57,13 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((props, ref) => {
             return valueRef.current;
         },
         begin: begin
-    }), [$owner], createElement("span", {
+    }), [$owner], createElement("div", {
         className: props.className,
         style: readCallback(props.styleProjection, "Probe.styleProjection")?.(Object.freeze({
             value: value
-        }))
-    }, value), true);
+        })),
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("span", null, value)), true);
 });
 export { Probe };

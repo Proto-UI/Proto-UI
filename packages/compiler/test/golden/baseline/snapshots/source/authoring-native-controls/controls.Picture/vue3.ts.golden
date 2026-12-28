@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readEnum, readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
 const Picture = defineComponent({
@@ -74,7 +75,8 @@ const Picture = defineComponent({
         return () => {
             $owner.read();
             return h("img", {
-                ref: $bindView
+                ref: rootSurfaceLayoutRef($bindView),
+                "data-pui-root-layout": "inline-block"
             }, []);
         };
     }

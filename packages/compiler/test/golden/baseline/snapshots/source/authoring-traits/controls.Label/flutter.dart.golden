@@ -22,7 +22,10 @@ class LabelState extends State<Label> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapUp: p?.controlLabel?.activate,
-        child: Text('Enable alerts'),
+        child: SizedBox(
+          key: ValueKey('Label-root'),
+          child: Text('Enable alerts'),
+        ),
       ),
     );
   }

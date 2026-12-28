@@ -246,8 +246,8 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-                    start: 2160,
-                    end: 2186,
+                    start: 2401,
+                    end: 2427,
                 });
             };
             Ok(app.new(|cx| {
@@ -308,8 +308,8 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
-                    start: 2160,
-                    end: 2186,
+                    start: 2401,
+                    end: 2427,
                 });
             }
             self.__pui_submit(ChangedCommand::Scope(scope.clone()), cx);
@@ -743,11 +743,11 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(if self.field_0 {
-                String::from("On")
+            let text_1 = if self.field_0 {
+                Str::from("On")
             } else {
-                String::from("Off")
-            });
+                Str::from("Off")
+            };
             let mut node = g::div()
                 .id(("Changed", cx.entity_id()))
                 .role(g::Role::Button);

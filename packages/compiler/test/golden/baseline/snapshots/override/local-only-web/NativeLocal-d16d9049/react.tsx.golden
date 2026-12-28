@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { createElement, useRef, useState } from "react";
 export interface NativeLocalProps {
     readonly className?: string;
@@ -43,14 +44,17 @@ function NativeLocal(props: NativeLocalProps) {
         return operand;
     }
     return createElement("button", {
-        type: "button",
         className: props.className,
+        type: "button",
+        "aria-disabled": count >= 4 ? "true" : "false",
         disabled: count >= 4,
         onClick: () => {
             if (countRef.current >= 4)
                 return;
             advance();
-        }
+        },
+        "data-pui-root-layout": "inline-block",
+        ref: rootSurfaceLayoutRef()
     }, label(count, copied, value, active));
 }
 export { NativeLocal };

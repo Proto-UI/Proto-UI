@@ -1,4 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface BidiTextProjection {
@@ -30,7 +31,15 @@ const BidiText = Vue.extend({
                 render: (h: CreateElement): VNode => h("span", {
                     style: readCallback($vm.styleProjection, "BidiText.styleProjection")?.(Object.freeze({
                         label: "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c"
-                    }))
+                    })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "inline"
+                    }
                 }, ["a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c"]),
                 handle: Object.freeze({
                     get label(): string {

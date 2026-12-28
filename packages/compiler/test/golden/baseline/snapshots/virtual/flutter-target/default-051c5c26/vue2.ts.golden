@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import Vue, { type CreateElement, type VNode } from "vue";
 export interface BadgeProjection {
 }
@@ -37,7 +38,16 @@ const Badge = Vue.extend({
         }
         Object.defineProperty($vm, BadgeKey, {
             value: {
-                render: (h: CreateElement): VNode => h("span", {}, []),
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h("span", {}, [])]),
                 handle: Object.freeze({
                     act: act
                 }),

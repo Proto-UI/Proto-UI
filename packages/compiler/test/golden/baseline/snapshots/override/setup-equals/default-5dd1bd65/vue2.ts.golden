@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, readBool } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 const ParityKey = Symbol();
@@ -85,7 +86,16 @@ const Parity = Vue.extend({
                     const nan_record_false = $vm.nan_record_false as unknown === undefined ? missingInput("Parity.nan_record_false") : readBool($vm.nan_record_false, "Parity.nan_record_false");
                     const nan_list_false = $vm.nan_list_false as unknown === undefined ? missingInput("Parity.nan_list_false") : readBool($vm.nan_list_false, "Parity.nan_list_false");
                     const null_proto_true = $vm.null_proto_true as unknown === undefined ? missingInput("Parity.null_proto_true") : readBool($vm.null_proto_true, "Parity.null_proto_true");
-                    return h("div", {}, []);
+                    return h("div", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "contents"
+                        }
+                    }, []);
                 }
             }
         });

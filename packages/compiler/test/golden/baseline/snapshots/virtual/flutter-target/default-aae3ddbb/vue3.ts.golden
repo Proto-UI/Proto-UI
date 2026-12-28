@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
 const Badge = defineComponent({
@@ -11,7 +12,10 @@ const Badge = defineComponent({
     setup(props) {
         return () => {
             const caption = props.caption as unknown === undefined ? "ready" : readText(props.caption, "Badge.caption");
-            return h("span", null, [caption]);
+            return h("div", {
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
+            }, [h("span", null, [caption])]);
         };
     }
 });

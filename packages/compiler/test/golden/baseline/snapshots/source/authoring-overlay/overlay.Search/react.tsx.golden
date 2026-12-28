@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface SearchProps {
@@ -11,8 +12,10 @@ function matches(item_2: string, query_2: string): boolean {
 function Search(props: SearchProps) {
     const item = Object.hasOwn(props, "item") ? readText(props.item, "Search.item") : "";
     const query = Object.hasOwn(props, "query") ? readText(props.query, "Search.query") : "";
-    return createElement("span", {
-        className: [matches(item, query) ? "match" : "", props.className].filter(Boolean).join(" ")
-    }, matches(item, query) ? item : "");
+    return createElement("div", {
+        className: [matches(item, query) ? "match" : "", props.className].filter(Boolean).join(" "),
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
+    }, ...matches(item, query) ? [item] : [""]);
 }
 export { Search };

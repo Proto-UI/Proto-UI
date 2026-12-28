@@ -1,7 +1,8 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
 function caption(label_2: string): string {
-    return "nearest " + label_2;
+    return "shared " + label_2;
 }
 const ProfileLabel = defineComponent({
     name: "ProfileLabel",
@@ -14,7 +15,10 @@ const ProfileLabel = defineComponent({
     setup(props) {
         return () => {
             const label = props.label as unknown === undefined ? "default" : readText(props.label, "ProfileLabel.label");
-            return h("span", null, [caption(label)]);
+            return h("div", {
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
+            }, [caption(label)]);
         };
     }
 });

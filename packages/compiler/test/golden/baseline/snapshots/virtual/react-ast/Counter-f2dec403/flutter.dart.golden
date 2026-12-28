@@ -59,9 +59,16 @@ class CounterState extends State<Counter> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _increment,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [Text(_label(__props)), Text(_reached ? ':yes' : ':no')],
+        child: SizedBox(
+          key: ValueKey('Counter-root'),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_label(__props)),
+              if (_reached) Text(':yes'),
+              if (!_reached) Text(':no'),
+            ],
+          ),
         ),
       ),
     );

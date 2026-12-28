@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface ChoiceProjection {
@@ -81,11 +82,17 @@ const Choice = Vue.extend({
                             checked: checked.value,
                             mounts: mounts.value.value
                         })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
                         attrs: {
                             role: "checkbox",
                             "aria-disabled": $renderInputs.disabled ? "true" : "false",
                             "aria-checked": checked.value ? "true" : "false",
-                            "data-pui-a11y-actions": "activate"
+                            "data-pui-a11y-actions": "activate",
+                            "data-pui-root-layout": "block"
                         }
                     }, [$renderInputs.label]);
                 },

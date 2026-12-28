@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
 type Data2 = {
@@ -35,9 +36,12 @@ const Panel = defineComponent({
         return () => {
             const label = props.label as unknown === undefined ? "" : readText(props.label, "Panel.label");
             const fallback = props.fallback as unknown === undefined ? "Idle" : readText(props.fallback, "Panel.fallback");
-            return h("span", {
-                class: "chip"
-            }, [describe(levelOf(label), fallback)]);
+            return h("div", {
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
+            }, [h("span", {
+                    class: "chip"
+                }, [describe(levelOf(label), fallback)])]);
         };
     }
 });

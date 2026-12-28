@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
 const LEVEL: InjectionKey<() => number> = Symbol("level");
@@ -315,15 +316,16 @@ const LifecycleProbe = defineComponent({
         return () => {
             const $renderInputs = $owner.read();
             return h("button", {
-                ref: $bindView,
-                type: "button",
+                ref: rootSurfaceLayoutRef($bindView),
                 style: $renderInputs.styleProjection?.(Object.freeze({
                     active: stateCell.value["st_active:1"],
                     pressed: pressed.value,
                     left: stateCell_2.value["st_left:5"],
                     right: stateCell_2.value["st_right:7"]
-                }))
-            }, [stateCell.value["st_active:1"] ? "On" : "Off"]);
+                })),
+                type: "button",
+                "data-pui-root-layout": "inline-block"
+            }, [...stateCell.value["st_active:1"] ? ["On"] : ["Off"]]);
         };
     }
 });

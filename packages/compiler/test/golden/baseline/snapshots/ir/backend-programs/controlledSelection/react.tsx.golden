@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface SelectionControlProps {
@@ -106,13 +107,16 @@ const SelectionControl = forwardRef<SelectionControlHandle, SelectionControlProp
         },
         choose: activate,
         discard: rejectSegment
-    }), [$owner], createElement("button", {
-        type: "button",
+    }), [$owner], createElement("div", {
         className: props.className,
         style: readCallback(props.styleProjection, "SelectionControl.styleProjection")?.(Object.freeze({
             selection: actual(controlled, accepted, chosen),
             attempts: editCount
         })),
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("button", {
+        type: "button",
         disabled: disabled,
         onClick: () => {
             if (!$owner.active())
@@ -122,6 +126,6 @@ const SelectionControl = forwardRef<SelectionControlHandle, SelectionControlProp
                 return;
             observeNativeAction(activate());
         }
-    }, decorate(capturedPrefix, actual(controlled, accepted, chosen))));
+    }, decorate(capturedPrefix, actual(controlled, accepted, chosen)))));
 });
 export { SelectionControl };

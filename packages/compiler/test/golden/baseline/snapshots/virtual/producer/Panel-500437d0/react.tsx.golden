@@ -1,10 +1,13 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { createElement } from "react";
 export interface PanelProps {
     readonly className?: string;
 }
 function Panel(props: PanelProps) {
-    return createElement("span", {
-        className: props.className
-    }, "ok");
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("span", null, "ok"));
 }
 export { Panel };

@@ -40,7 +40,10 @@ class StateEditorState extends State<StateEditor> {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(controller: _textCtrl, maxLines: 1);
+    return SizedBox(
+      key: ValueKey('StateEditor-root'),
+      child: TextField(controller: _textCtrl, maxLines: 1),
+    );
   }
 }
 

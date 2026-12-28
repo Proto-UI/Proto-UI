@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { omittedInput, presentInput, readBool, readNumber, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data0 = {
@@ -96,7 +97,16 @@ const Panel = Vue.extend({
                     const optA = $vm.optA as unknown === undefined ? omittedInput : presentInput(readText($vm.optA, "Panel.optA"));
                     const optB = $vm.optB as unknown === undefined ? omittedInput : presentInput(readText($vm.optB, "Panel.optB"));
                     const ok = $vm.ok as unknown === undefined ? true : readBool($vm.ok, "Panel.ok");
-                    return h("span", {}, [recEq(leftNum, rightNum, leftText, rightText), ",", presEq(optA, optB), ",", resEq(leftNum, rightNum, leftText, ok)]);
+                    return h("div", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "contents"
+                        }
+                    }, [h("span", {}, [recEq(leftNum, rightNum, leftText, rightText), ",", presEq(optA, optB), ",", resEq(leftNum, rightNum, leftText, ok)])]);
                 }
             }
         });

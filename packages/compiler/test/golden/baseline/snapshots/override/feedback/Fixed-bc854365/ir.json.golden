@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
     "start": 1354,
-    "end": 1585
+    "end": 1671
   },
   "props": [
     {
@@ -78,8 +78,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 1540,
-          "end": 1551
+          "start": 1626,
+          "end": 1637
         }
       },
       "phase": "pure",
@@ -96,8 +96,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-            "start": 1540,
-            "end": 1551
+            "start": 1626,
+            "end": 1637
           }
         }
       ],
@@ -140,13 +140,26 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "materialized"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+      "start": 1374,
+      "end": 1456
+    }
+  },
   "view": {
     "kind": "svg",
     "tag": "svg",
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-      "start": 1520,
-      "end": 1561
+      "start": 1606,
+      "end": 1647
     },
     "attributes": [
       {
@@ -154,8 +167,8 @@
         "fn": "svg_viewBox:1",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
-          "start": 1531,
-          "end": 1551
+          "start": 1617,
+          "end": 1637
         }
       }
     ],

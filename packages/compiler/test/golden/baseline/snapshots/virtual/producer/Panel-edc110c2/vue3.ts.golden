@@ -1,4 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 export interface PanelProjection {
@@ -41,7 +42,10 @@ const Panel = defineComponent({
         });
         return () => {
             $owner.read();
-            return h("div", null, []);
+            return h("div", {
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
+            }, [h("div", null, [])]);
         };
     }
 });

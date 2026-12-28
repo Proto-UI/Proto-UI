@@ -28,7 +28,10 @@ class LocalCounterState extends State<LocalCounter> {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return SizedBox(
+      key: ValueKey('LocalCounter-root'),
+      child: const SizedBox.shrink(),
+    );
   }
 }
 

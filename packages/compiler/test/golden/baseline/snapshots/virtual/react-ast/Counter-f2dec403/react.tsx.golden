@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { createElement, useRef, useState } from "react";
 export interface CounterProps {
     readonly className?: string;
@@ -37,11 +38,13 @@ function Counter(props: CounterProps) {
         return;
     }
     return createElement("button", {
-        type: "button",
         className: props.className,
+        type: "button",
         onClick: () => {
             increment();
-        }
-    }, label(_props), reached ? ":yes" : ":no");
+        },
+        "data-pui-root-layout": "inline-block",
+        ref: rootSurfaceLayoutRef()
+    }, label(_props), ...reached ? [":yes"] : [":no"]);
 }
 export { Counter };

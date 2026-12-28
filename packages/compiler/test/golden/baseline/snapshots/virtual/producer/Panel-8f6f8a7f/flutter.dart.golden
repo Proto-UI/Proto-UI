@@ -15,7 +15,10 @@ class PanelState extends State<Panel> {
 
   @override
   Widget build(BuildContext context) {
-    return Inner(key: ValueKey<String>('inner'));
+    return KeyedSubtree(
+      key: ValueKey('Panel-root'),
+      child: Inner(key: ValueKey<String>('inner')),
+    );
   }
 }
 
@@ -42,6 +45,6 @@ class Inner extends StatefulWidget {
 class InnerState extends State<Inner> {
   @override
   Widget build(BuildContext context) {
-    return Text('inner');
+    return KeyedSubtree(key: ValueKey('Inner-root'), child: Text('inner'));
   }
 }

@@ -370,38 +370,42 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(self.field_0.as_str());
-            let mut node = g::div()
-                .id(("Ledger", cx.entity_id()))
-                .role(g::Role::Button);
-            node = node.aria_label(text_1.clone());
-            let tokens = &self.field_3;
-            for t in tokens.iter() {
-                (self.resolve_token)(t.as_str(), node.style());
-            }
+            let text_2 = Str::from(self.field_0.as_str());
+            let mut node = g::div();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
-            let disabled = self.props.locked;
-            if !disabled {
-                node = node.tab_index(0);
-                node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
-                    if view.props.locked {
-                        return;
-                    }
-                    p::dispatch_action(
-                        !view.publication.publishing,
-                        view,
-                        cx,
-                        move |__pui_v, __pui_c| {
-                            __pui_v.__pui_submit(LedgerCommand::Action14, __pui_c)
-                        },
-                        |_, _| {},
-                    );
-                }));
-            }
-            node = node.child(text_1);
-            p::button_availability(node, disabled)
+            node = node.child({
+                let mut node = g::div()
+                    .id(("Ledger/1", cx.entity_id()))
+                    .role(g::Role::Button);
+                node = node.aria_label(text_2.clone());
+                let tokens = &self.field_3;
+                for t in tokens.iter() {
+                    (self.resolve_token)(t.as_str(), node.style());
+                }
+                let disabled = self.props.locked;
+                if !disabled {
+                    node = node.tab_index(0);
+                    node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
+                        if view.props.locked {
+                            return;
+                        }
+                        p::dispatch_action(
+                            !view.publication.publishing,
+                            view,
+                            cx,
+                            move |__pui_v, __pui_c| {
+                                __pui_v.__pui_submit(LedgerCommand::Action14, __pui_c)
+                            },
+                            |_, _| {},
+                        );
+                    }));
+                }
+                node = node.child(text_2);
+                p::button_availability(node, disabled)
+            });
+            node
         }
     }
 }

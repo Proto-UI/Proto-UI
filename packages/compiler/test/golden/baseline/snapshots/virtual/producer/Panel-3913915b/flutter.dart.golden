@@ -16,6 +16,9 @@ class PanelState extends State<Panel> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_decorate(widget.value));
+    return KeyedSubtree(
+      key: ValueKey('Panel-root'),
+      child: Text(_decorate(widget.value)),
+    );
   }
 }

@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface ProfileLabelProps {
@@ -9,8 +10,10 @@ function caption(label_2: string): string {
 }
 function ProfileLabel(props: ProfileLabelProps) {
     const label = Object.hasOwn(props, "label") ? readText(props.label, "ProfileLabel.label") : "default";
-    return createElement("span", {
-        className: props.className
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
     }, caption(label));
 }
 export { ProfileLabel };

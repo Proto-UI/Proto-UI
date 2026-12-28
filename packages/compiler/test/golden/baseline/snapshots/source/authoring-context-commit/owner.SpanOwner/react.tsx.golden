@@ -1,6 +1,7 @@
 import { type ActionDispatch, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 const SPANId = Symbol();
@@ -43,7 +44,9 @@ const SpanOwner = forwardRef<SpanOwnerHandle, SpanOwnerProps>((props, ref) => {
     }), [$owner], createElement(SPAN.Provider, {
         value: contextValue
     }, createElement("div", {
-        className: props.className
+        className: props.className,
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
     }, createElement(SpanReader, { key: "reader" }))));
 });
 export { SpanOwner };
@@ -68,7 +71,9 @@ const SpanReader = forwardRef<SpanReaderHandle, SpanReaderProps>((props_2, ref_2
         className: props_2.className,
         style: readCallback(props_2.styleProjection, "SpanReader.styleProjection")?.(Object.freeze({
             current: context_spanValue
-        }))
+        })),
+        "data-pui-root-layout": "inline",
+        ref: rootSurfaceLayoutRef()
     }, context_spanValue));
 });
 export { SpanReader };

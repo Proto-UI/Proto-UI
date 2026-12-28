@@ -209,16 +209,15 @@ class ToggleState extends State<Toggle> {
 
   @override
   Widget build(BuildContext context) {
-    final p = widget.disabled;
     return ProtoPress(
-      onPress: p ? null : _activate,
+      onPress: _activate,
       child: Focus(
         canRequestFocus: !widget.focusDisabled,
         focusNode: _focusNode,
         child: Semantics(
           button: true,
           toggled: _active,
-          enabled: !p,
+          enabled: !widget.disabled,
           onTap: () => _activate(),
           child: ProtoViewEpoch(
             key: _viewKey,
@@ -227,7 +226,7 @@ class ToggleState extends State<Toggle> {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               excludeFromSemantics: true,
-              onTap: p ? null : _activate,
+              onTap: _activate,
               onTapDown: (_) {
                 _press();
               },
@@ -256,7 +255,10 @@ class ToggleState extends State<Toggle> {
                     ],
                     if (_active) ...const <String>['bg-red-500', 'active'],
                   ],
-                  child: Text(_active ? 'On' : 'Off'),
+                  child: SizedBox(
+                    key: ValueKey('Toggle-root'),
+                    child: _active ? Text('On') : Text('Off'),
+                  ),
                 ),
               ),
             ),

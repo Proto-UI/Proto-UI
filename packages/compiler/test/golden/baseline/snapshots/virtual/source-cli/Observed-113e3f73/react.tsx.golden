@@ -2,6 +2,7 @@ import { type ActionDispatch, dispatchAction, observeNativeAction, sendSignals }
 import { createNativeContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readBool, readCallback, readObject } from "@proto.ui/compiler/support/values";
 import { type Ref, createElement, forwardRef, useRef, useState } from "react";
 const ACTIVEId = Symbol();
@@ -59,9 +60,12 @@ const Observed = forwardRef<ObservedHandle, ObservedProps>((props, ref) => {
         toggle: toggle
     }), [$owner], createElement(ACTIVE.Provider, {
         value: contextValue
+    }, createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
     }, createElement("button", {
-        type: "button",
-        className: props.className
-    }, "Toggle")));
+        type: "button"
+    }, "Toggle"))));
 });
 export { Observed };

@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { HostValueError, acceptedInputs, omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTokens } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 function sameTokens(a: readonly string[], b: readonly string[]): boolean {
@@ -273,7 +274,7 @@ const CompositeProbe = Vue.extend({
             value: {
                 render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
-                    return h("span", {
+                    return h("div", {
                         style: $renderInputs.styleProjection?.(Object.freeze({
                             summary: summary($renderInputs.leftNum, $renderInputs.leftText, stateCell.value["st_current:1"], stateCell.value["st_lastOutcome:3"]),
                             banner: banner($renderInputs.leftNum, $renderInputs.leftText, stateCell.value["st_current:1"], stateCell.value["st_lastOutcome:3"]),
@@ -281,7 +282,15 @@ const CompositeProbe = Vue.extend({
                             sameSelf: sameSelf($renderInputs.leftNum, $renderInputs.leftText, stateCell.value["st_current:1"], stateCell.value["st_lastOutcome:3"]),
                             samePresence: samePresence($renderInputs.optA, $renderInputs.optB),
                             sameOutcome: sameOutcome($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok)
-                        }))
+                        })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "contents"
+                        }
                     }, [banner($renderInputs.leftNum, $renderInputs.leftText, stateCell.value["st_current:1"], stateCell.value["st_lastOutcome:3"])]);
                 },
                 handle: Object.freeze({

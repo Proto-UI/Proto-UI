@@ -1,7 +1,9 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindViewEpoch, createChild, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, TemplateRange, bindContentSlot, bindViewEpoch, createChild, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createFilePicker, createImageView, createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 type PictureFit = ("contain" | "cover" | "fill");
@@ -164,10 +166,20 @@ function readData9($v: unknown, $o: string): Data9 {
 class Controls extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "data-pui-root-layout"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
+    #unslot: (() => void) | undefined;
+    #template: TemplateRange | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
-        const _root = this.ownerDocument.createElement("div");
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root = new TemplateRange(this.ownerDocument);
         const child_6 = createChild(Single, "single");
         _root.append(child_6);
         const child_7 = createChild(Multi, "multi");
@@ -178,10 +190,29 @@ class Controls extends HTMLElement {
         _root.append(child_9);
         const child_10 = createChild(Countdown, "countdown");
         _root.append(child_10);
-        this.#root = _root;
-        this.append(_root);
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
+        const $render = () => {
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-root-layout", "contents");
+        };
+        this.#template = _root;
+        this.#root = this;
+        _root.mount(this);
+        this.#unslot = bindContentSlot(this, _root, contentStart, contentEnd);
+        try {
+            $render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -189,8 +220,12 @@ class Controls extends HTMLElement {
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
+            this.#unslot?.();
+            this.#unslot = undefined;
+            this.#hostRoot.release();
             this.#root = undefined;
-            _root.remove();
+            this.#template?.remove();
+            this.#template = undefined;
         });
     }
 }
@@ -206,6 +241,8 @@ type SingleView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: SingleHandle;
 };
@@ -416,7 +453,14 @@ class Single extends HTMLElement {
                 observeNativeAction(publish($facts));
             });
         });
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root_2 = this.ownerDocument.createElement("input");
+        _root_2.setAttribute("data-pui-root-layout", "inline-block");
+        const $unprojected_2 = this.ownerDocument.createDocumentFragment();
+        const contentStart_2 = this.ownerDocument.createTextNode("");
+        const contentEnd_2 = this.ownerDocument.createTextNode("");
+        $unprojected_2.append(contentStart_2, contentEnd_2);
         let $stale_2 = false;
         const $invalidate_2 = () => {
             if ($stale_2 || this.#root !== _root_2)
@@ -433,12 +477,20 @@ class Single extends HTMLElement {
             $renderInputs_2 = $owner_2.read();
             this.#sync?.();
             _root_2.setAttribute("tabindex", String($renderInputs_2.disabled ? -1 : 0));
+            _root_2.setAttribute("part", "surface");
         };
         return this.#view = {
             root: _root_2,
             owner: $owner_2,
             render: $render_2,
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root_2, contentStart_2, contentEnd_2);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner_2.release();
             },
@@ -457,6 +509,8 @@ class Single extends HTMLElement {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -468,10 +522,13 @@ class Single extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.render();
         view.bind(view.root);
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root_2 = this.#root;
         if (!_root_2)
             return;
@@ -485,6 +542,7 @@ class Single extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
                     _root_2.remove();
@@ -506,6 +564,8 @@ type MultiView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: MultiHandle;
 };
@@ -716,7 +776,14 @@ class Multi extends HTMLElement {
                 observeNativeAction(publish_2($facts));
             });
         });
+        let $unslot_2: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root_3 = this.ownerDocument.createElement("textarea");
+        _root_3.setAttribute("data-pui-root-layout", "inline-block");
+        const $unprojected_3 = this.ownerDocument.createDocumentFragment();
+        const contentStart_3 = this.ownerDocument.createTextNode("");
+        const contentEnd_3 = this.ownerDocument.createTextNode("");
+        $unprojected_3.append(contentStart_3, contentEnd_3);
         let $stale_3 = false;
         const $invalidate_3 = () => {
             if ($stale_3 || this.#root !== _root_3)
@@ -733,12 +800,20 @@ class Multi extends HTMLElement {
             $renderInputs_3 = $owner_3.read();
             this.#sync?.();
             _root_3.setAttribute("tabindex", String($renderInputs_3.disabled ? -1 : 0));
+            _root_3.setAttribute("part", "surface");
         };
         return this.#view = {
             root: _root_3,
             owner: $owner_3,
             render: $render_3,
             bind: $bindView_2,
+            slot: () => {
+                $unslot_2 ??= bindContentSlot(this, _root_3, contentStart_3, contentEnd_3);
+            },
+            unslot: () => {
+                $unslot_2?.();
+                $unslot_2 = undefined;
+            },
             retire: () => {
                 $owner_3.release();
             },
@@ -757,6 +832,8 @@ class Multi extends HTMLElement {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view_2 = this.#view;
@@ -768,10 +845,13 @@ class Multi extends HTMLElement {
             view_2 = this.#open();
         this.#root = view_2.root;
         this.append(view_2.root);
+        view_2.slot();
         view_2.render();
         view_2.bind(view_2.root);
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root_3 = this.#root;
         if (!_root_3)
             return;
@@ -785,6 +865,7 @@ class Multi extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view_2.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
                     _root_3.remove();
@@ -800,6 +881,8 @@ type PictureView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class Picture extends HTMLElement {
@@ -919,7 +1002,14 @@ class Picture extends HTMLElement {
                 observeNativeAction(observe($facts));
             });
         });
+        let $unslot_3: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root_4 = this.ownerDocument.createElement("img");
+        _root_4.setAttribute("data-pui-root-layout", "inline-block");
+        const $unprojected_4 = this.ownerDocument.createDocumentFragment();
+        const contentStart_4 = this.ownerDocument.createTextNode("");
+        const contentEnd_4 = this.ownerDocument.createTextNode("");
+        $unprojected_4.append(contentStart_4, contentEnd_4);
         let $stale_4 = false;
         const $invalidate_4 = () => {
             if ($stale_4 || this.#root !== _root_4)
@@ -935,18 +1025,28 @@ class Picture extends HTMLElement {
         const $render_4 = () => {
             $renderInputs_4 = $owner_4.read();
             this.#sync?.();
+            _root_4.setAttribute("part", "surface");
         };
         return this.#view = {
             root: _root_4,
             owner: $owner_4,
             render: $render_4,
             bind: $bindView_3,
+            slot: () => {
+                $unslot_3 ??= bindContentSlot(this, _root_4, contentStart_4, contentEnd_4);
+            },
+            unslot: () => {
+                $unslot_3?.();
+                $unslot_3 = undefined;
+            },
             retire: () => {
                 $owner_4.release();
             }
         };
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view_3 = this.#view;
@@ -958,10 +1058,13 @@ class Picture extends HTMLElement {
             view_3 = this.#open();
         this.#root = view_3.root;
         this.append(view_3.root);
+        view_3.slot();
         view_3.render();
         view_3.bind(view_3.root);
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         this.#view?.bind(null);
         const _root_4 = this.#root;
         if (!_root_4)
@@ -971,6 +1074,7 @@ class Picture extends HTMLElement {
             if ($epoch_7 !== this.#epoch || this.isConnected)
                 return;
             const view_3 = this.#view!;
+            view_3.unslot();
             this.#sync = undefined;
             this.#root = undefined;
             _root_4.remove();
@@ -989,6 +1093,8 @@ type PickerView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: PickerHandle;
 };
@@ -1093,8 +1199,15 @@ class Picker extends HTMLElement {
                 observeNativeAction(observe_2($facts));
             });
         });
+        let $unslot_4: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root_5 = this.ownerDocument.createElement("input");
         _root_5.type = "file";
+        _root_5.setAttribute("data-pui-root-layout", "inline-block");
+        const $unprojected_5 = this.ownerDocument.createDocumentFragment();
+        const contentStart_5 = this.ownerDocument.createTextNode("");
+        const contentEnd_5 = this.ownerDocument.createTextNode("");
+        $unprojected_5.append(contentStart_5, contentEnd_5);
         let $stale_5 = false;
         const $invalidate_5 = () => {
             if ($stale_5 || this.#root !== _root_5)
@@ -1110,12 +1223,20 @@ class Picker extends HTMLElement {
         const $render_5 = () => {
             $renderInputs_5 = $owner_5.read();
             this.#sync?.();
+            _root_5.setAttribute("part", "surface");
         };
         return this.#view = {
             root: _root_5,
             owner: $owner_5,
             render: $render_5,
             bind: $bindView_4,
+            slot: () => {
+                $unslot_4 ??= bindContentSlot(this, _root_5, contentStart_5, contentEnd_5);
+            },
+            unslot: () => {
+                $unslot_4?.();
+                $unslot_4 = undefined;
+            },
             retire: () => {
                 $owner_5.release();
             },
@@ -1132,6 +1253,8 @@ class Picker extends HTMLElement {
         return (this.#view ?? this.#open()).handle.resetSelection(...args);
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view_4 = this.#view;
@@ -1143,10 +1266,13 @@ class Picker extends HTMLElement {
             view_4 = this.#open();
         this.#root = view_4.root;
         this.append(view_4.root);
+        view_4.slot();
         view_4.render();
         view_4.bind(view_4.root);
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         this.#view?.bind(null);
         const _root_5 = this.#root;
         if (!_root_5)
@@ -1156,6 +1282,7 @@ class Picker extends HTMLElement {
             if ($epoch_9 !== this.#epoch || this.isConnected)
                 return;
             const view_4 = this.#view!;
+            view_4.unslot();
             this.#sync = undefined;
             this.#root = undefined;
             _root_5.remove();
@@ -1183,8 +1310,11 @@ export interface CountdownHandle extends CountdownProjection {
 }
 type CountdownView = {
     readonly root: HTMLElement;
+    readonly template: TemplateRange;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: CountdownHandle;
 };
@@ -1214,6 +1344,11 @@ class Countdown extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "data-pui-root-layout"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: CountdownView | undefined;
     #open(): CountdownView {
         const $host_6 = this;
@@ -1319,35 +1454,51 @@ class Countdown extends HTMLElement {
                 });
             });
         }
-        const _root_6 = this.ownerDocument.createElement("span");
+        let $unslot_5: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root_6 = new TemplateRange(this.ownerDocument);
         const text = _root_6.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected_6 = this.ownerDocument.createDocumentFragment();
+        const contentStart_6 = this.ownerDocument.createTextNode("");
+        const contentEnd_6 = this.ownerDocument.createTextNode("");
+        $unprojected_6.append(contentStart_6, contentEnd_6);
         let $stale_6 = false;
         const $invalidate_6 = () => {
-            if ($stale_6 || this.#root !== _root_6)
+            if ($stale_6 || this.#root !== this)
                 return;
             $stale_6 = true;
             queueMicrotask(() => {
                 $stale_6 = false;
-                if (this.#root === _root_6)
+                if (this.#root === this)
                     $render_6();
             });
         };
         this.#invalidate = $invalidate_6;
         const $render_6 = () => {
-            _root_6.removeAttribute("style");
-            Object.assign(_root_6.style, readCallback(this.#in_styleProjection, "Countdown.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes("");
+            text.data = status;
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "Countdown.styleProjection")?.(Object.freeze({
                 remaining: remaining,
                 fired: fired,
                 status: status
             })));
-            text.data = status;
+            this.#hostRoot.attribute("data-pui-root-layout", "contents");
         };
         return this.#view = {
-            root: _root_6,
+            root: this,
+            template: _root_6,
             owner: $owner_6,
             render: $render_6,
+            slot: () => {
+                $unslot_5 ??= bindContentSlot(this, _root_6, contentStart_6, contentEnd_6);
+            },
+            unslot: () => {
+                $unslot_5?.();
+                $unslot_5 = undefined;
+            },
             retire: () => {
                 $owner_6.release();
+                this.#hostRoot.release();
                 $timerTasks.dispose();
             },
             handle: Object.freeze({
@@ -1392,16 +1543,27 @@ class Countdown extends HTMLElement {
         return (this.#view ?? this.#open()).handle.stop(...args);
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
         let view_5 = this.#view;
         if (!view_5?.owner.active())
             view_5 = this.#open();
-        this.#root = view_5.root;
-        this.append(view_5.root);
-        view_5.render();
+        this.#root = this;
+        view_5.template.mount(this);
+        view_5.slot();
+        try {
+            view_5.render();
+        }
+        catch ($error_6) {
+            this.#hostRoot.release();
+            throw $error_6;
+        }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root_6 = this.#root;
         if (!_root_6)
             return;
@@ -1410,8 +1572,9 @@ class Countdown extends HTMLElement {
             if ($epoch_11 !== this.#epoch || this.isConnected)
                 return;
             const view_5 = this.#view!;
+            view_5.unslot();
             this.#root = undefined;
-            _root_6.remove();
+            view_5.template.remove();
             view_5.retire();
         });
     }

@@ -1,5 +1,7 @@
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindContentSlot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 class Panel extends HTMLElement {
     constructor() {
         super();
@@ -30,12 +32,16 @@ class Panel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-root-layout"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
+    #unslot: (() => void) | undefined;
+    #template: HTMLElement | undefined;
     #bind: ((root: Element | null) => void) | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         if (this.#root) {
@@ -59,6 +65,12 @@ class Panel extends HTMLElement {
             $labelParticipant.attach(_root_2, $signal, { naming: false, activation: false });
         });
         this.#bind = $bindView;
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root = this.ownerDocument.createElement("div");
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -73,8 +85,12 @@ class Panel extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-root-layout", "block");
         };
+        this.#template = _root;
         this.#root = this;
+        this.append(_root);
+        this.#unslot = bindContentSlot(this, _root, contentStart, contentEnd);
         try {
             $render();
             $bindView(this);
@@ -85,6 +101,8 @@ class Panel extends HTMLElement {
         }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         this.#bind?.(null);
         const _root = this.#root;
         if (!_root)
@@ -95,8 +113,12 @@ class Panel extends HTMLElement {
                 return;
             this.#sync = undefined;
             this.#bind = undefined;
+            this.#unslot?.();
+            this.#unslot = undefined;
             this.#hostRoot.release();
             this.#root = undefined;
+            this.#template?.remove();
+            this.#template = undefined;
         });
     }
 }

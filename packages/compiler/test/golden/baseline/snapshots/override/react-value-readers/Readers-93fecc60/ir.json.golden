@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
     "start": 430,
-    "end": 1024
+    "end": 1100
   },
   "props": [],
   "consumes": [
@@ -17,8 +17,8 @@
         "type": "data:1",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-          "start": 505,
-          "end": 532
+          "start": 581,
+          "end": 608
         }
       }
     },
@@ -30,8 +30,8 @@
         "type": "data:2",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-          "start": 557,
-          "end": 586
+          "start": 633,
+          "end": 662
         }
       }
     },
@@ -43,8 +43,8 @@
         "type": "data:5",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-          "start": 609,
-          "end": 636
+          "start": 685,
+          "end": 712
         }
       }
     }
@@ -61,8 +61,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-          "start": 682,
-          "end": 950
+          "start": 758,
+          "end": 1026
         }
       },
       "phase": "pure",
@@ -76,8 +76,8 @@
             "type": "data:1",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-              "start": 706,
-              "end": 726
+              "start": 782,
+              "end": 802
             }
           },
           "value": {
@@ -86,8 +86,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-            "start": 700,
-            "end": 773
+            "start": 776,
+            "end": 849
           }
         },
         {
@@ -98,8 +98,8 @@
             "type": "data:2",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-              "start": 728,
-              "end": 750
+              "start": 804,
+              "end": 826
             }
           },
           "value": {
@@ -108,8 +108,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-            "start": 700,
-            "end": 773
+            "start": 776,
+            "end": 849
           }
         },
         {
@@ -120,8 +120,8 @@
             "type": "data:5",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-              "start": 752,
-              "end": 772
+              "start": 828,
+              "end": 848
             }
           },
           "value": {
@@ -130,8 +130,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-            "start": 700,
-            "end": 773
+            "start": 776,
+            "end": 849
           }
         },
         {
@@ -273,8 +273,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-            "start": 782,
-            "end": 942
+            "start": 858,
+            "end": 1018
           }
         }
       ],
@@ -291,8 +291,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-          "start": 995,
-          "end": 1012
+          "start": 1071,
+          "end": 1088
         }
       },
       "phase": "pure",
@@ -306,8 +306,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-            "start": 995,
-            "end": 1012
+            "start": 1071,
+            "end": 1088
           }
         }
       ],
@@ -320,6 +320,19 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+      "start": 448,
+      "end": 522
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "span",
@@ -329,15 +342,15 @@
         "value": "text:8",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-          "start": 995,
-          "end": 1012
+          "start": 1071,
+          "end": 1088
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-      "start": 974,
-      "end": 1014
+      "start": 1050,
+      "end": 1090
     }
   },
   "types": [

@@ -32,6 +32,9 @@ class ReaderState extends State<Reader> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_ctx_level.read() == 1.0 ? 'one' : 'many');
+    return KeyedSubtree(
+      key: ValueKey('Reader-root'),
+      child: _ctx_level.read() == 1.0 ? Text('one') : Text('many'),
+    );
   }
 }

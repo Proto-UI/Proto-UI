@@ -45,7 +45,10 @@ class NoteOwnerState extends State<NoteOwner> {
       sourceToken: this,
       value: p0,
       read: () => mounted ? _from + '..' + _to : p0,
-      child: NoteReader(key: ValueKey<String>('reader')),
+      child: SizedBox(
+        key: ValueKey('NoteOwner-root'),
+        child: NoteReader(key: ValueKey<String>('reader')),
+      ),
     );
   }
 }
@@ -102,7 +105,7 @@ class NoteReaderState extends State<NoteReader> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _note,
-        child: Text(_noted),
+        child: SizedBox(key: ValueKey('NoteReader-root'), child: Text(_noted)),
       ),
     );
   }

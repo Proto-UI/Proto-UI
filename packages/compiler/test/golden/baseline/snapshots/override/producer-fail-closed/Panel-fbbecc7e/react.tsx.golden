@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type Ref, createElement, forwardRef, useRef } from "react";
 export interface PanelProps {
     readonly className?: string;
@@ -26,7 +27,9 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         read: read
     }), [$owner], createElement("div", {
-        className: props.className
-    }));
+        className: props.className,
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("div", null)));
 });
 export { Panel };

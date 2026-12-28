@@ -5,7 +5,7 @@
   "source": {
     "file": "entry.ts",
     "start": 96,
-    "end": 183
+    "end": 259
   },
   "props": [],
   "consumes": [],
@@ -21,8 +21,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 166,
-          "end": 175
+          "start": 242,
+          "end": 251
         }
       },
       "phase": "pure",
@@ -39,8 +39,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 166,
-            "end": 175
+            "start": 242,
+            "end": 251
           }
         }
       ],
@@ -51,6 +51,19 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 114,
+      "end": 188
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "span",
@@ -60,15 +73,15 @@
         "value": "text:1",
         "source": {
           "file": "entry.ts",
-          "start": 166,
-          "end": 175
+          "start": 242,
+          "end": 251
         }
       }
     ],
     "source": {
       "file": "entry.ts",
-      "start": 150,
-      "end": 177
+      "start": 226,
+      "end": 253
     }
   },
   "types": [],

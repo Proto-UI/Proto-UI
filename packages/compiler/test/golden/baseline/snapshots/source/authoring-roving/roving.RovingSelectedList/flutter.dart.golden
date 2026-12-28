@@ -148,7 +148,10 @@ class RovingSelectedListState extends State<RovingSelectedList> {
     return ProtoFocus(
       focusNode: _roving,
       includeSemantics: false,
-      child: widget.child ?? const SizedBox.shrink(),
+      child: SizedBox(
+        key: ValueKey('RovingSelectedList-root'),
+        child: widget.child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

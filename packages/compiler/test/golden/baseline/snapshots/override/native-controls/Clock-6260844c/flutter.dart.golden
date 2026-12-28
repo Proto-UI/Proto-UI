@@ -30,7 +30,10 @@ class ClockState extends State<Clock> {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return KeyedSubtree(
+      key: ValueKey('Clock-root'),
+      child: const SizedBox.shrink(),
+    );
   }
 }
 

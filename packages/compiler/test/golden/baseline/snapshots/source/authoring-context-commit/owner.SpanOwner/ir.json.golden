@@ -4,8 +4,8 @@
   "name": "SpanOwner",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-    "start": 473,
-    "end": 1017
+    "start": 752,
+    "end": 1557
   },
   "props": [],
   "consumes": [],
@@ -15,8 +15,8 @@
       "fn": "prov_span:6",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-        "start": 805,
-        "end": 876
+        "start": 1361,
+        "end": 1434
       }
     }
   ],
@@ -29,8 +29,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-          "start": 545,
-          "end": 604
+          "start": 1101,
+          "end": 1160
         }
       },
       "init": "init_from:2"
@@ -43,8 +43,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-          "start": 621,
-          "end": 678
+          "start": 1177,
+          "end": 1234
         }
       },
       "init": "init_to:4"
@@ -60,8 +60,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-          "start": 592,
-          "end": 601
+          "start": 1148,
+          "end": 1157
         }
       },
       "phase": "init",
@@ -78,8 +78,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-            "start": 598,
-            "end": 601
+            "start": 1154,
+            "end": 1157
           }
         }
       ],
@@ -92,8 +92,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-          "start": 666,
-          "end": 675
+          "start": 1222,
+          "end": 1231
         }
       },
       "phase": "init",
@@ -110,8 +110,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-            "start": 672,
-            "end": 675
+            "start": 1228,
+            "end": 1231
           }
         }
       ],
@@ -124,8 +124,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-          "start": 716,
-          "end": 798
+          "start": 1272,
+          "end": 1354
         }
       },
       "phase": "action",
@@ -136,8 +136,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-            "start": 722,
-            "end": 734
+            "start": 1278,
+            "end": 1290
           }
         }
       ],
@@ -151,8 +151,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-            "start": 747,
-            "end": 767
+            "start": 1303,
+            "end": 1323
           }
         },
         {
@@ -164,8 +164,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-            "start": 774,
-            "end": 792
+            "start": 1330,
+            "end": 1348
           }
         }
       ],
@@ -178,8 +178,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-          "start": 831,
-          "end": 875
+          "start": 1387,
+          "end": 1433
         }
       },
       "phase": "pure",
@@ -212,8 +212,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-            "start": 839,
-            "end": 875
+            "start": 1397,
+            "end": 1433
           }
         }
       ],
@@ -229,8 +229,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-          "start": 984,
-          "end": 992
+          "start": 1525,
+          "end": 1533
         }
       },
       "phase": "pure",
@@ -247,8 +247,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-            "start": 984,
-            "end": 992
+            "start": 1525,
+            "end": 1533
           }
         }
       ],
@@ -264,9 +264,29 @@
       "fn": "act_move:5"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+      "start": 794,
+      "end": 1067
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "div",
+    "kind": "fragment",
     "children": [
       {
         "kind": "child",
@@ -275,15 +295,15 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-          "start": 954,
-          "end": 1006
+          "start": 1495,
+          "end": 1547
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-      "start": 934,
-      "end": 1008
+      "start": 1494,
+      "end": 1548
     }
   },
   "types": [],
@@ -311,7 +331,7 @@
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
         "start": 160,
-        "end": 364
+        "end": 643
       },
       "props": [],
       "consumes": [
@@ -323,8 +343,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-              "start": 233,
-              "end": 258
+              "start": 531,
+              "end": 556
             }
           }
         }
@@ -341,8 +361,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-              "start": 292,
-              "end": 296
+              "start": 590,
+              "end": 594
             }
           },
           "phase": "pure",
@@ -359,8 +379,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-                "start": 292,
-                "end": 296
+                "start": 590,
+                "end": 594
               }
             }
           ]
@@ -372,8 +392,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-              "start": 339,
-              "end": 353
+              "start": 619,
+              "end": 633
             }
           },
           "phase": "pure",
@@ -387,8 +407,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-                "start": 339,
-                "end": 353
+                "start": 619,
+                "end": 633
               }
             }
           ],
@@ -406,24 +426,45 @@
         }
       ],
       "actions": [],
+      "rootSurface": {
+        "resolution": {
+          "kind": "declared",
+          "tag": "span"
+        },
+        "layout": {
+          "kind": "explicit",
+          "targets": {
+            "react": "inline",
+            "vue3": "inline",
+            "vue2": "inline",
+            "web-components": "inline",
+            "gpui": "box",
+            "flutter": "box"
+          }
+        },
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+          "start": 203,
+          "end": 497
+        }
+      },
       "view": {
-        "kind": "element",
-        "tag": "span",
+        "kind": "fragment",
         "children": [
           {
             "kind": "text",
             "value": "text:3",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-              "start": 339,
-              "end": 353
+              "start": 619,
+              "end": 633
             }
           }
         ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
-          "start": 318,
-          "end": 355
+          "start": 618,
+          "end": 634
         }
       }
     }

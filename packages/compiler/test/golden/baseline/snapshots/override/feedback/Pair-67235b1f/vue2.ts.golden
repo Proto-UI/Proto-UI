@@ -1,4 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface PairProjection {
@@ -34,8 +35,16 @@ const Pair = Vue.extend({
                     style: readCallback($vm.styleProjection, "Pair.styleProjection")?.(Object.freeze({
                         left: left,
                         right: right
-                    }))
-                }, []),
+                    })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h("div", {}, [])]),
                 handle: Object.freeze({
                     get left(): boolean {
                         $owner.read();

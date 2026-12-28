@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { defineComponent, h } from "vue";
 function label(): string {
     const r = Object.freeze({ other: 2, value: 3 });
@@ -11,7 +12,10 @@ function label(): string {
 const Panel = defineComponent({
     name: "Panel",
     setup(_props) {
-        return () => h("div", null, [label()]);
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h("div", null, [label()])]);
     }
 });
 export { Panel };

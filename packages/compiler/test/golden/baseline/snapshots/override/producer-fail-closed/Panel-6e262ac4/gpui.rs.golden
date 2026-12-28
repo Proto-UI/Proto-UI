@@ -106,6 +106,10 @@ mod __pui_generated {
             } else {
                 label_name
             };
+            node = node.child({
+                let mut node = g::div();
+                node
+            });
             self.control_label.label(node, false, false, label_text)
         }
     }

@@ -90,9 +90,12 @@ class PanelState extends State<Panel> {
 
   @override
   Widget build(BuildContext context) {
-    return TokenStyle(
-      tokens: const <String>['chip'],
-      child: Text(_describe(_levelOf(widget.label), widget.fallback)),
+    return KeyedSubtree(
+      key: ValueKey('Panel-root'),
+      child: TokenStyle(
+        tokens: const <String>['chip'],
+        child: Text(_describe(_levelOf(widget.label), widget.fallback)),
+      ),
     );
   }
 }

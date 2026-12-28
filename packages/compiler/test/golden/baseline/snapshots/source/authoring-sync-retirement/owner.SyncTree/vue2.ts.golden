@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
 const SYNC_TONE = Symbol("tone");
@@ -31,7 +32,16 @@ const SyncTree = Vue.extend({
                 render: (h: CreateElement): VNode => {
                     const first = $vm.first as unknown === undefined ? "A" : readText($vm.first, "SyncTree.first");
                     const second = $vm.second as unknown === undefined ? "B" : readText($vm.second, "SyncTree.second");
-                    return h("div", {}, [h(SyncBranch, { key: ":" + first, props: {
+                    return h("div", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "block"
+                        }
+                    }, [h(SyncBranch, { key: ":" + first, props: {
                                 id: first
                             } }), h(SyncBranch, { key: ":" + second, props: {
                                 id: second
@@ -106,7 +116,15 @@ const SyncLeaf = (Vue as VueConstructor<Vue & {
                             id: $renderInputs_2.id,
                             tone: context_tone(),
                             choice: context_branch_choice()
-                        }))
+                        })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "inline"
+                        }
                     }, [$renderInputs_2.id, ":", context_tone(), "/", context_branch_choice()]);
                 },
                 handle: Object.freeze({
@@ -209,7 +227,15 @@ const SyncBranch = (Vue as VueConstructor<Vue & {
                             id: $renderInputs_3.id,
                             tone: context_tone_3(),
                             choice: choice.value
-                        }))
+                        })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "block"
+                        }
                     }, [h_3(SyncLeaf, { key: ":detail", props: {
                                 id: $renderInputs_3.id
                             } })]);

@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface PressableProps {
@@ -202,8 +203,7 @@ const Pressable = forwardRef<PressableHandle, PressableProps>((props, ref) => {
             return commitsRef.current;
         }
     }), [$owner], createElement("button", {
-        ref: $bindView,
-        type: "button",
+        ref: rootSurfaceLayoutRef($bindView),
         className: ["pressable", props.className].filter(Boolean).join(" "),
         style: readCallback(props.styleProjection, "Pressable.styleProjection")?.(Object.freeze({
             hovered: hovered,
@@ -211,7 +211,9 @@ const Pressable = forwardRef<PressableHandle, PressableProps>((props, ref) => {
             moves: moves,
             leaves: leaves,
             commits: commits
-        }))
+        })),
+        type: "button",
+        "data-pui-root-layout": "inline-block"
     }, label(hovered, pressed)));
 });
 export { Pressable };

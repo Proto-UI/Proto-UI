@@ -80,7 +80,10 @@ class RovingItemState extends State<RovingItem> {
     return ProtoFocus(
       canRequestFocus: !widget.disabled,
       focusNode: _focusNode,
-      child: Text(widget.label),
+      child: SizedBox(
+        key: ValueKey('RovingItem-root'),
+        child: Text(widget.label),
+      ),
     );
   }
 }

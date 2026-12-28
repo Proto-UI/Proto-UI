@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
     "start": 89,
-    "end": 424
+    "end": 564
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-          "start": 157,
-          "end": 249
+          "start": 334,
+          "end": 419
         }
       },
       "init": "init_orientation:2"
@@ -32,8 +32,8 @@
       "kind": "accessible",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-        "start": 272,
-        "end": 286
+        "start": 440,
+        "end": 454
       },
       "inputs": [
         {
@@ -41,8 +41,8 @@
           "fn": "acc_orientation:3",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-            "start": 320,
-            "end": 364
+            "start": 484,
+            "end": 527
           }
         }
       ],
@@ -59,8 +59,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-          "start": 230,
-          "end": 246
+          "start": 402,
+          "end": 417
         }
       },
       "phase": "init",
@@ -77,8 +77,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-            "start": 236,
-            "end": 246
+            "start": 407,
+            "end": 417
           }
         }
       ],
@@ -91,8 +91,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-          "start": 352,
-          "end": 363
+          "start": 515,
+          "end": 526
         }
       },
       "phase": "pure",
@@ -109,8 +109,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-            "start": 352,
-            "end": 363
+            "start": 515,
+            "end": 526
           }
         }
       ]
@@ -120,23 +120,34 @@
   "created": [],
   "projections": [],
   "actions": [],
-  "view": {
-    "kind": "element",
-    "tag": "div",
-    "children": [
-      {
-        "kind": "slot",
-        "source": {
-          "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-          "start": 405,
-          "end": 416
-        }
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "div"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
       }
-    ],
+    },
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-      "start": 385,
-      "end": 418
+      "start": 107,
+      "end": 285
+    }
+  },
+  "view": {
+    "kind": "slot",
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+      "start": 547,
+      "end": 558
     }
   },
   "types": [],

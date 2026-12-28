@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { createElement, useInsertionEffect, useState } from "react";
 export interface InputTestProps {
     readonly className?: string;
@@ -35,9 +36,10 @@ function InputTest(props: InputTestProps) {
         return $run();
     }
     return createElement("button", {
-        ref: $bindView,
+        ref: rootSurfaceLayoutRef($bindView),
+        className: props.className,
         type: "button",
-        className: props.className
+        "data-pui-root-layout": "inline-block"
     }, "Test");
 }
 export { InputTest };

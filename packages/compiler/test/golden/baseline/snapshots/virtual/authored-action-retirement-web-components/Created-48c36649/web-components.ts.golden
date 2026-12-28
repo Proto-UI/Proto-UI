@@ -1,5 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 interface CreatedEvents {
     readonly ready: globalThis.CustomEvent<Data0>;
@@ -42,6 +44,8 @@ type CreatedView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: CreatedHandle;
 };
@@ -134,8 +138,17 @@ class Created extends HTMLElement {
             return $run();
         }
         let $created = false;
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("div");
-        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        _root.setAttribute("data-pui-root-layout", "block");
+        const node = this.ownerDocument.createElement("div");
+        const text = node.appendChild(this.ownerDocument.createTextNode(""));
+        _root.append(node);
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -154,6 +167,7 @@ class Created extends HTMLElement {
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "Created.styleProjection")?.(Object.freeze({
                 phase: phase
             })));
+            _root.setAttribute("part", "surface");
             text.data = phase;
         };
         return this.#view = {
@@ -170,6 +184,13 @@ class Created extends HTMLElement {
                 $created = true;
                 observeNativeAction(boot());
                 observeNativeAction(settle());
+            },
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
             },
             retire: () => {
                 $owner.release();
@@ -190,6 +211,8 @@ class Created extends HTMLElement {
         return (this.#view ?? this.#open()).handle.rename(...args);
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -201,10 +224,13 @@ class Created extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.render();
         view.mount(false);
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -213,6 +239,7 @@ class Created extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
+            view.unslot();
             this.#root = undefined;
             _root.remove();
             view.retire();

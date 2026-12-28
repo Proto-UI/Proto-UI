@@ -1,5 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { ElementProvider, createElementContext } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, bindContentSlot, createElementContext } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 const ACTIVE = createElementContext<Data0>("active");
 interface ObservedEvents {
     readonly changed: globalThis.CustomEvent<boolean>;
@@ -35,6 +37,8 @@ type ObservedView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: ObservedHandle;
 };
@@ -70,9 +74,18 @@ class Observed extends HTMLElement {
         }
         this.#provide0 = () => Object.freeze({ active: active });
         let $created = false;
-        const _root = this.ownerDocument.createElement("button");
-        _root.type = "button";
-        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root = this.ownerDocument.createElement("div");
+        _root.setAttribute("data-pui-root-layout", "block");
+        const node = this.ownerDocument.createElement("button");
+        node.type = "button";
+        const text = node.appendChild(this.ownerDocument.createTextNode(""));
+        _root.append(node);
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -85,6 +98,7 @@ class Observed extends HTMLElement {
             });
         };
         const $render = () => {
+            _root.setAttribute("part", "surface");
             text.data = "Toggle";
         };
         return this.#view = {
@@ -100,6 +114,13 @@ class Observed extends HTMLElement {
                     return;
                 $created = true;
                 observeNativeAction(boot());
+            },
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
             },
             retire: () => {
                 $owner.release();
@@ -119,6 +140,8 @@ class Observed extends HTMLElement {
         return this.#provide0!();
     });
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -130,10 +153,13 @@ class Observed extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.render();
         view.mount(false);
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -142,6 +168,7 @@ class Observed extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
+            view.unslot();
             this.#root = undefined;
             _root.remove();
             view.retire();

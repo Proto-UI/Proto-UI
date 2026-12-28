@@ -12,7 +12,10 @@ class RustStringsState extends State<RustStrings> {
 
   @override
   Widget build(BuildContext context) {
-    return Text('C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\');
+    return KeyedSubtree(
+      key: ValueKey('RustStrings-root'),
+      child: Text('C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\'),
+    );
   }
 }
 

@@ -16,6 +16,9 @@ class ProfileLabelState extends State<ProfileLabel> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_caption(widget.label));
+    return KeyedSubtree(
+      key: ValueKey('ProfileLabel-root'),
+      child: Text(_caption(widget.label)),
+    );
   }
 }

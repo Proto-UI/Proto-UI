@@ -12,6 +12,7 @@
 )]
 mod __pui_generated {
     use ::gpui as g;
+    use ::proto_ui_gpui_support as p;
 
     type Cx<'a, T> = g::Context<'a, T>;
     type Str = g::SharedString;
@@ -39,23 +40,11 @@ mod __pui_generated {
 
     pub struct Selector {
         props: SelectorProps,
-        style_projection: Option<Box<dyn Fn(&SelectorProjection, &mut Sty)>>,
     }
 
     impl Selector {
         pub fn new(props: SelectorProps) -> Self {
-            Self {
-                props,
-                style_projection: None,
-            }
-        }
-
-        pub fn with_style_projection(
-            mut self,
-            s: impl Fn(&SelectorProjection, &mut Sty) + 'static,
-        ) -> Self {
-            self.style_projection = Some(Box::new(s));
-            self
+            Self { props }
         }
 
         pub fn projection(&self) -> SelectorProjection {
@@ -74,11 +63,10 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let mut node = g::div();
-            if let Some(a) = &self.style_projection {
-                a(&self.projection(), node.style());
-            }
-            node
+            p::carrier_neutral({
+                let mut node = g::div();
+                node
+            })
         }
     }
 }

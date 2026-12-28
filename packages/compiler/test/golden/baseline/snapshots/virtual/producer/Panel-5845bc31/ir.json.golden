@@ -5,7 +5,7 @@
   "source": {
     "file": "entry.ts",
     "start": 283,
-    "end": 639
+    "end": 715
   },
   "props": [],
   "consumes": [
@@ -17,8 +17,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 395,
-          "end": 421
+          "start": 471,
+          "end": 497
         }
       }
     }
@@ -31,8 +31,8 @@
       "kind": "anatomy",
       "source": {
         "file": "entry.ts",
-        "start": 344,
-        "end": 387
+        "start": 420,
+        "end": 463
       },
       "inputs": [],
       "meta": {
@@ -49,8 +49,8 @@
         "type": "number",
         "source": {
           "file": "entry.ts",
-          "start": 471,
-          "end": 534
+          "start": 547,
+          "end": 610
         }
       },
       "phase": "action",
@@ -85,21 +85,21 @@
                 ],
                 "source": {
                   "file": "entry.ts",
-                  "start": 486,
-                  "end": 527
+                  "start": 562,
+                  "end": 603
                 }
               }
             ],
             "source": {
               "file": "entry.ts",
-              "start": 486,
-              "end": 534
+              "start": 562,
+              "end": 610
             }
           },
           "source": {
             "file": "entry.ts",
-            "start": 486,
-            "end": 534
+            "start": 562,
+            "end": 610
           }
         }
       ],
@@ -112,14 +112,27 @@
   ],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 301,
+      "end": 375
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "div",
     "children": [],
     "source": {
       "file": "entry.ts",
-      "start": 607,
-      "end": 629
+      "start": 683,
+      "end": 705
     }
   },
   "families": [
@@ -164,8 +177,8 @@
       "role": "item",
       "source": {
         "file": "entry.ts",
-        "start": 486,
-        "end": 527
+        "start": 562,
+        "end": 603
       }
     }
   ],

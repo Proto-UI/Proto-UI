@@ -220,8 +220,8 @@ mod __pui_generated {
                     key: "ctxk:0",
                     file:
                         "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-                    start: 605,
-                    end: 637,
+                    start: 903,
+                    end: 935,
                 });
             }
             Ok(Self::__pui_mount(props, scope, app))
@@ -282,8 +282,8 @@ mod __pui_generated {
                     key: "ctxk:0",
                     file:
                         "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-                    start: 605,
-                    end: 637,
+                    start: 903,
+                    end: 935,
                 });
             }
             if !self.retired {
@@ -585,7 +585,7 @@ mod __pui_generated {
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
             let text_1 = Str::from([self.field_0.as_str(), " | "].concat() + self.field_1.as_str());
-            let mut node = g::div().flex().flex_row();
+            let mut node = g::div();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }

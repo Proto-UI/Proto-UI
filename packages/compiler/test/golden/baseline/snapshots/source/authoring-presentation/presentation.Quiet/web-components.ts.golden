@@ -1,5 +1,7 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { readBool, readNumber } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -8,6 +10,8 @@ type QuietView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly publishView: () => void;
 };
@@ -74,10 +78,17 @@ class Quiet extends HTMLElement {
                 return { present: $inputs.shown, duration: $inputs.ms };
             }, $invalidate, undefined);
         });
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("section");
+        _root.setAttribute("data-pui-root-layout", "block");
         let $park: globalThis.DocumentFragment | undefined;
         const node = this.ownerDocument.createElement("i");
         _root.append(node);
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -94,6 +105,7 @@ class Quiet extends HTMLElement {
             const $renderInputs = $owner.read();
             const $rendered: readonly unknown[] = [$renderInputs.shown, $renderInputs.ms];
             $geometry.land();
+            _root.setAttribute("part", "surface");
             if ($presence.keepsContent($renderInputs.shown)) {
                 if ($park) {
                     _root.append($park);
@@ -111,6 +123,13 @@ class Quiet extends HTMLElement {
             owner: $owner,
             render: $render,
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
                 $park?.replaceChildren();
@@ -124,6 +143,8 @@ class Quiet extends HTMLElement {
         };
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -136,10 +157,13 @@ class Quiet extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.bind(view.root);
         view.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -153,6 +177,7 @@ class Quiet extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view.unslot();
                     this.#root = undefined;
                     _root.remove();
                     view.retire();

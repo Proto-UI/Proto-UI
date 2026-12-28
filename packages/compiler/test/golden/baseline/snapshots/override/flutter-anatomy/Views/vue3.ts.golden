@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { defineComponent, h } from "vue";
 const Views = defineComponent({
     name: "Views",
@@ -5,8 +6,10 @@ const Views = defineComponent({
         const orientation: string = "vertical";
         return () => h("div", {
             role: "tablist",
-            "aria-orientation": orientation || undefined
-        }, [...$slots.default?.() ?? []]);
+            "aria-orientation": orientation || undefined,
+            "data-pui-root-layout": "block",
+            ref: rootSurfaceLayoutRef()
+        }, [$slots.default?.() ?? []]);
     }
 });
 export { Views };

@@ -2,6 +2,7 @@ import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sen
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createFilePicker } from "@proto.ui/compiler/support/native-controls";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readBool, readCallback, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 export interface PickerProps {
@@ -65,9 +66,10 @@ const Picker = forwardRef<PickerHandle, PickerProps>((props, ref) => {
             $nativeControl.reset();
         }
     }), [$owner], createElement("input", {
-        ref: $bindView,
+        ref: rootSurfaceLayoutRef($bindView),
+        className: props.className,
         type: "file",
-        className: props.className
+        "data-pui-root-layout": "inline-block"
     }));
 });
 export { Picker };

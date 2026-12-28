@@ -45,7 +45,10 @@ class ProbeState extends State<Probe> {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return KeyedSubtree(
+      key: ValueKey('Probe-root'),
+      child: const SizedBox.shrink(),
+    );
   }
 }
 

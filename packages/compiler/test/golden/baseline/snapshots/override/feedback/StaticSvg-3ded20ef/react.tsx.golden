@@ -1,16 +1,20 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { createElement } from "react";
 export interface StaticSvgProps {
     readonly className?: string;
 }
 function StaticSvg(props: StaticSvgProps) {
-    return createElement("svg", {
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("svg", {
         viewBox: "0 0 16 16",
         width: 12,
         height: 16,
-        strokeLinecap: "round",
-        className: props.className
+        strokeLinecap: "round"
     }, createElement("path", {
         d: "M0 0L12 12"
-    }));
+    })));
 }
 export { StaticSvg };

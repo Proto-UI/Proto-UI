@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
 const Flag = Symbol("flag");
@@ -116,8 +117,16 @@ const Input = (Vue as VueConstructor<Vue & {
                 render: (h: CreateElement): VNode => h("div", {
                     style: readCallback($vm.styleProjection, "Input.styleProjection")?.(Object.freeze({
                         out: out.value.value
-                    }))
-                }, []),
+                    })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h("div", {}, [])]),
                 handle: Object.freeze({
                     get out(): number {
                         $owner.read();

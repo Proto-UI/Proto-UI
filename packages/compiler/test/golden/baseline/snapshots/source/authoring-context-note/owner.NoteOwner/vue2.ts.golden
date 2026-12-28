@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
 const SPAN = Symbol("span");
@@ -46,7 +47,16 @@ const NoteOwner = Vue.extend({
         }
         Object.defineProperty($vm, NoteOwnerKey, {
             value: {
-                render: (h: CreateElement): VNode => h("div", {}, [h(NoteReader, { key: ":reader" })]),
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "block"
+                    }
+                }, [h(NoteReader, { key: ":reader" })]),
                 provide() {
                     return {
                         [SPAN]: () => stateCell.value["st_from:1"] + ".." + stateCell.value["st_to:3"]
@@ -132,8 +142,14 @@ const NoteReader = (Vue as VueConstructor<Vue & {
                             observeNativeAction(note());
                         }
                     },
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
                     attrs: {
-                        type: "button"
+                        type: "button",
+                        "data-pui-root-layout": "inline-block"
                     }
                 }, [noted.value]),
                 activated() {

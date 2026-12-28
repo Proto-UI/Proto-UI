@@ -1,6 +1,7 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import Vue, { type CreateElement, type VNode } from "vue";
 interface Wave9_probe_familyParts {
     readonly root: {};
@@ -28,7 +29,16 @@ const Sample = Vue.extend({
         });
         Object.defineProperty($vm, SampleKey, {
             value: {
-                render: (h: CreateElement): VNode => h("div", {}, ["ok"]),
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "block"
+                    }
+                }, ["ok"]),
                 provide() {
                     return {
                         [Wave9_probe_familyDomain]: $part_fam_0.domain

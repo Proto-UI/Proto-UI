@@ -2,6 +2,7 @@ import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, commit
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readNumber } from "@proto.ui/compiler/support/values";
 import { type InjectionKey, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
 interface ProviderPartsParts {
@@ -44,8 +45,9 @@ const Panel = defineComponent({
             $owner.release();
         });
         return () => h("div", {
-            ref: $bindView
-        }, []);
+            ref: rootSurfaceLayoutRef($bindView),
+            "data-pui-root-layout": "contents"
+        }, [h("div", null, [])]);
     }
 });
 export { Panel };

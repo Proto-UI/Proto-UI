@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { defineComponent, h } from "vue";
 function shout(s: string, times: number): string {
     return times > 1 ? s + "!" + s : s;
@@ -5,13 +6,16 @@ function shout(s: string, times: number): string {
 const P = defineComponent({
     name: "P",
     setup(_props) {
-        return () => h("section", null, [shout("ok", 2), h("svg", {
-                viewBox: "0 0 4 4",
-                width: 4
-            }, [h("path", {
-                    d: "M0 0h4",
-                    "stroke-width": 2
-                }, [])])]);
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h("section", null, [shout("ok", 2), h("svg", {
+                    viewBox: "0 0 4 4",
+                    width: 4
+                }, [h("path", {
+                        d: "M0 0h4",
+                        "stroke-width": 2
+                    }, [])])])]);
     }
 });
 export { P };

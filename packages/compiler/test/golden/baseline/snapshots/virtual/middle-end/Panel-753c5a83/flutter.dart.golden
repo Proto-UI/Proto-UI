@@ -21,7 +21,13 @@ class PanelState extends State<Panel> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_count > 0.0 ? 'Positive' : 'Zero');
+    return Semantics(
+      button: true,
+      child: SizedBox(
+        key: ValueKey('Panel-root'),
+        child: _count > 0.0 ? Text('Positive') : Text('Zero'),
+      ),
+    );
   }
 }
 

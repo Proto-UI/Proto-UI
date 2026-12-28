@@ -5,7 +5,7 @@
   "source": {
     "file": "main.ts",
     "start": 122,
-    "end": 334
+    "end": 412
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "number",
         "source": {
           "file": "main.ts",
-          "start": 192,
-          "end": 246
+          "start": 270,
+          "end": 324
         }
       },
       "init": "init_n:2"
@@ -36,8 +36,8 @@
         "type": "number",
         "source": {
           "file": "main.ts",
-          "start": 236,
-          "end": 243
+          "start": 314,
+          "end": 321
         }
       },
       "phase": "init",
@@ -54,8 +54,8 @@
           },
           "source": {
             "file": "main.ts",
-            "start": 242,
-            "end": 243
+            "start": 320,
+            "end": 321
           }
         }
       ],
@@ -68,8 +68,8 @@
         "type": "text",
         "source": {
           "file": "main.ts",
-          "start": 289,
-          "end": 322
+          "start": 385,
+          "end": 390
         }
       },
       "phase": "pure",
@@ -78,41 +78,88 @@
         {
           "kind": "return",
           "value": {
-            "kind": "cond",
-            "test": {
-              "kind": "bin",
-              "op": "gt",
-              "left": {
-                "kind": "state",
-                "id": "st_n:1"
-              },
-              "right": {
-                "kind": "lit",
-                "value": {
-                  "kind": "number",
-                  "bits": "3ff0000000000000"
-                }
-              }
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "big"
+            }
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 385,
+            "end": 390
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:4",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "main.ts",
+          "start": 393,
+          "end": 400
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "small"
+            }
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 393,
+            "end": 400
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "view_cond:5",
+        "name": "view_cond",
+        "type": "bool",
+        "source": {
+          "file": "main.ts",
+          "start": 367,
+          "end": 382
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "gt",
+            "left": {
+              "kind": "state",
+              "id": "st_n:1"
             },
-            "then": {
+            "right": {
               "kind": "lit",
               "value": {
-                "kind": "text",
-                "value": "big"
-              }
-            },
-            "else": {
-              "kind": "lit",
-              "value": {
-                "kind": "text",
-                "value": "small"
+                "kind": "number",
+                "bits": "3ff0000000000000"
               }
             }
           },
           "source": {
             "file": "main.ts",
-            "start": 289,
-            "end": 322
+            "start": 367,
+            "end": 382
           }
         }
       ],
@@ -125,24 +172,59 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "materialized"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "main.ts",
+      "start": 151,
+      "end": 227
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "i",
     "children": [
       {
-        "kind": "text",
-        "value": "text:3",
+        "kind": "view-choice",
+        "selector": "view_cond:5",
+        "whenTrue": [
+          {
+            "kind": "text",
+            "value": "text:3",
+            "source": {
+              "file": "main.ts",
+              "start": 385,
+              "end": 390
+            }
+          }
+        ],
+        "whenFalse": [
+          {
+            "kind": "text",
+            "value": "text:4",
+            "source": {
+              "file": "main.ts",
+              "start": 393,
+              "end": 400
+            }
+          }
+        ],
         "source": {
           "file": "main.ts",
-          "start": 289,
-          "end": 322
+          "start": 367,
+          "end": 400
         }
       }
     ],
     "source": {
       "file": "main.ts",
-      "start": 271,
-      "end": 324
+      "start": 349,
+      "end": 402
     }
   },
   "types": [],

@@ -134,7 +134,7 @@ class SwitchProbeState extends State<SwitchProbe> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_log);
+    return KeyedSubtree(key: ValueKey('SwitchProbe-root'), child: Text(_log));
   }
 }
 

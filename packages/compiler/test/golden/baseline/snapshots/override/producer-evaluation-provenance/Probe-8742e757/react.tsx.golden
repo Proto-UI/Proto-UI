@@ -2,6 +2,7 @@ import { type ActionDispatch, type ActionResult, actionValue, dispatchAction, se
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type Ref, createContext, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 interface Evaluation_familyParts {
     readonly root: {};
@@ -58,9 +59,10 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((props, ref) => {
         exercise: exercise
     }), [$owner], createElement(Evaluation_familyDomain.Provider, {
         value: $part_fam_0.domain
-    }, createElement("span", {
-        ref: $bindView,
-        className: props.className
-    })));
+    }, createElement("div", {
+        ref: rootSurfaceLayoutRef($bindView),
+        className: props.className,
+        "data-pui-root-layout": "contents"
+    }, createElement("span", null))));
 });
 export { Probe };

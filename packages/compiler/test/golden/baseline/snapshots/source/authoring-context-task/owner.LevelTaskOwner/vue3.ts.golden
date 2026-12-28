@@ -2,6 +2,7 @@ import { fixtureContextTurn as waitTurn } from "./externs";
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, provide, shallowRef } from "vue";
 const LEVEL: InjectionKey<() => string> = Symbol("level");
@@ -33,7 +34,10 @@ const LevelTaskOwner = defineComponent({
         $expose({
             select: select
         });
-        return () => h("div", null, [h(LevelTask, { key: "stable" })]);
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h(LevelTask, { key: "stable" })]);
     }
 });
 export { LevelTaskOwner };
@@ -106,17 +110,19 @@ const LevelTask = defineComponent({
             start: start
         });
         return () => h("button", {
-            type: "button",
             style: readCallback(_props_2.styleProjection, "LevelTask.styleProjection")?.(Object.freeze({
                 log: log.value
             })),
+            type: "button",
             onClick: () => {
                 if (!$viewActive_2)
                     return;
                 if (!$owner_2.active())
                     return;
                 observeNativeAction(start());
-            }
+            },
+            "data-pui-root-layout": "inline-block",
+            ref: rootSurfaceLayoutRef()
         }, [log.value]);
     }
 });

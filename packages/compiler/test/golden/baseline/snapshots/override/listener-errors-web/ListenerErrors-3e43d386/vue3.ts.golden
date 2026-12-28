@@ -1,4 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 export interface ListenerErrorsProjection {
@@ -63,11 +64,13 @@ const ListenerErrors = defineComponent({
             increment: increment,
             announce: announce
         });
-        return () => h("span", {
+        return () => h("div", {
             style: readCallback(_props.styleProjection, "ListenerErrors.styleProjection")?.(Object.freeze({
                 current: count.value
-            }))
-        }, []);
+            })),
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h("span", null, [])]);
     }
 });
 export { ListenerErrors };

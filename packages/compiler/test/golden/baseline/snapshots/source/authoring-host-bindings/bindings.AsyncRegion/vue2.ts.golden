@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 const AsyncRegionKey = Symbol();
@@ -26,12 +27,18 @@ const AsyncRegion = Vue.extend({
                     const label = $vm.label as unknown === undefined ? "Results" : readText($vm.label, "AsyncRegion.label");
                     const loading = $vm.loading as unknown === undefined ? false : readBool($vm.loading, "AsyncRegion.loading");
                     return h("div", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
                         attrs: {
                             role: "region",
                             "aria-label": label || undefined,
-                            "aria-busy": loading ? "true" : "false"
+                            "aria-busy": loading ? "true" : "false",
+                            "data-pui-root-layout": "block"
                         }
-                    }, [loading ? "Loading" : "Ready"]);
+                    }, [...loading ? ["Loading"] : ["Ready"]]);
                 }
             }
         });

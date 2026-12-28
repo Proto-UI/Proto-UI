@@ -2,6 +2,7 @@ import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sen
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback, readEnum, readText } from "@proto.ui/compiler/support/values";
 import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
 export interface PictureProps {
@@ -46,8 +47,9 @@ function Picture(props: PictureProps) {
         });
     }
     return createElement("img", {
-        ref: $bindView,
-        className: props.className
+        ref: rootSurfaceLayoutRef($bindView),
+        className: props.className,
+        "data-pui-root-layout": "inline-block"
     });
 }
 export { Picture };

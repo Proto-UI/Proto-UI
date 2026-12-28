@@ -3,6 +3,7 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -222,8 +223,9 @@ const Panel = defineComponent({
                     return h(Teleport, {
                         to: $portalTarget
                     }, [h("section", {
-                            ref: $bindView,
-                            class: "layer"
+                            ref: rootSurfaceLayoutRef($bindView),
+                            class: "layer",
+                            "data-pui-root-layout": "block"
                         }, [...(context_open() || $presence.keepsContent(context_open()) ? [h(Label, { key: "caption" }), ...$slots.default?.() ?? []] : [])])]);
                 })()] : []);
         };
@@ -234,7 +236,10 @@ const Label = defineComponent({
     name: "Label",
     setup(_props) {
         const context_caption = requireContextReader(inject(Caption, undefined), "caption", "Label.caption", $contextValue => readText($contextValue, "Context \"caption\""));
-        return () => h("i", null, [context_caption()]);
+        return () => h("i", {
+            "data-pui-root-layout": "inline",
+            ref: rootSurfaceLayoutRef()
+        }, [context_caption()]);
     }
 });
 export { Label };

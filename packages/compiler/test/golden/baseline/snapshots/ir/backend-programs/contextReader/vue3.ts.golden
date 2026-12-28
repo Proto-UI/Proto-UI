@@ -1,4 +1,5 @@
 import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type InjectionKey, defineComponent, h, inject } from "vue";
 const LEVEL: InjectionKey<() => string> = Symbol("level");
@@ -7,7 +8,10 @@ const ContextReader = defineComponent({
     name: "ContextReader",
     setup(_props) {
         const context_level = requireContextReader(inject(LEVEL, undefined), "level", "ContextReader.level", $contextValue => readText($contextValue, "Context \"level\""));
-        return () => h("span", null, [context_level()]);
+        return () => h("div", {
+            "data-pui-root-layout": "block",
+            ref: rootSurfaceLayoutRef()
+        }, [h("span", null, [context_level()])]);
     }
 });
 export { ContextReader };

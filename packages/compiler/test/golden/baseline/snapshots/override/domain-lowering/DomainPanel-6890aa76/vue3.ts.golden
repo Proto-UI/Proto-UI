@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
@@ -123,7 +124,7 @@ const DomainPanel = defineComponent({
             }
         });
         return () => h("div", {
-            ref: $bindView,
+            ref: rootSurfaceLayoutRef($bindView),
             style: readCallback(props.styleProjection, "DomainPanel.styleProjection")?.(Object.freeze({
                 focused: stateCell.value["st_focused:1"],
                 focusVisible: stateCell.value["st_focusVisible:2"],
@@ -132,8 +133,9 @@ const DomainPanel = defineComponent({
                 motion: stateCell_2.value["st_preference_reducedMotion:4"],
                 initialFocus: initialFocus
             })),
-            tabindex: String(0)
-        }, [stateCell_2.value["st_preference_contrast:3"]]);
+            tabindex: String(0),
+            "data-pui-root-layout": "block"
+        }, [h("div", null, [stateCell_2.value["st_preference_contrast:3"]])]);
     }
 });
 export { DomainPanel };

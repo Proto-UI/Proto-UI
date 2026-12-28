@@ -1,6 +1,7 @@
 import { type ActionDispatch, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { createTextContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type Ref, createElement, forwardRef, useRef, useState } from "react";
 const LEVELId = Symbol();
@@ -44,7 +45,9 @@ const RelayOwner = forwardRef<RelayOwnerHandle, RelayOwnerProps>((props, ref) =>
     }), [$owner], createElement(LEVEL.Provider, {
         value: contextValue
     }, createElement("div", {
-        className: props.className
+        className: props.className,
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
     }, createElement(LevelRelay, { key: "stable" }))));
 });
 export { RelayOwner };
@@ -52,7 +55,9 @@ function LabelReader(props_2: LabelReaderProps) {
     const context_label = useRequiredContext(LABEL, "LabelReader.label");
     const context_labelValue = useContextSnapshot(context_label);
     return createElement("span", {
-        className: props_2.className
+        className: props_2.className,
+        "data-pui-root-layout": "inline",
+        ref: rootSurfaceLayoutRef()
     }, context_labelValue);
 }
 export { LabelReader };
@@ -63,7 +68,9 @@ function LevelRelay(props_3: LevelRelayProps) {
     return createElement(LABEL.Provider, {
         value: contextValue_2
     }, createElement("div", {
-        className: props_3.className
+        className: props_3.className,
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
     }, createElement(LabelReader, { key: "stable" })));
 }
 export { LevelRelay };

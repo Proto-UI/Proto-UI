@@ -12,6 +12,9 @@ class OnlyContent extends StatefulWidget {
 class OnlyContentState extends State<OnlyContent> {
   @override
   Widget build(BuildContext context) {
-    return widget.child ?? const SizedBox.shrink();
+    return KeyedSubtree(
+      key: ValueKey('OnlyContent-root'),
+      child: widget.child ?? const SizedBox.shrink(),
+    );
   }
 }

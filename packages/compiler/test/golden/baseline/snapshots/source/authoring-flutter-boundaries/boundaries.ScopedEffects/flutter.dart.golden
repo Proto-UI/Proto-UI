@@ -100,7 +100,10 @@ class ScopedEffectsState extends State<ScopedEffects> {
 
   @override
   Widget build(BuildContext context) {
-    return Text('effects');
+    return SizedBox(
+      key: ValueKey('ScopedEffects-root'),
+      child: Text('effects'),
+    );
   }
 }
 

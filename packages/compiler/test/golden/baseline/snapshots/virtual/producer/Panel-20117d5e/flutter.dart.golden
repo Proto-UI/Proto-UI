@@ -34,6 +34,9 @@ class PanelState extends State<Panel> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_depthOf(3.0) > 2.0 ? 'deep' : 'shallow');
+    return KeyedSubtree(
+      key: ValueKey('Panel-root'),
+      child: _depthOf(3.0) > 2.0 ? Text('deep') : Text('shallow'),
+    );
   }
 }

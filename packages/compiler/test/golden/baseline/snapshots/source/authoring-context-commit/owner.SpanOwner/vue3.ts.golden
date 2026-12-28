@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, provide, shallowRef } from "vue";
 const SPAN: InjectionKey<() => string> = Symbol("span");
@@ -39,7 +40,10 @@ const SpanOwner = defineComponent({
         $expose({
             move: move
         });
-        return () => h("div", null, [h(SpanReader, { key: "reader" })]);
+        return () => h("div", {
+            "data-pui-root-layout": "block",
+            ref: rootSurfaceLayoutRef()
+        }, [h(SpanReader, { key: "reader" })]);
     }
 });
 export { SpanOwner };
@@ -73,7 +77,9 @@ const SpanReader = defineComponent({
         return () => h("span", {
             style: readCallback(_props_2.styleProjection, "SpanReader.styleProjection")?.(Object.freeze({
                 current: context_span()
-            }))
+            })),
+            "data-pui-root-layout": "inline",
+            ref: rootSurfaceLayoutRef()
         }, [context_span()]);
     }
 });

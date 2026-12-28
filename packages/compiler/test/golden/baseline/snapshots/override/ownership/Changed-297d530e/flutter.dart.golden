@@ -372,15 +372,21 @@ class ChangedState extends State<Changed> {
 
   @override
   Widget build(BuildContext context) {
-    return ProtoViewEpoch(
-      key: _viewKey,
-      onMounted: _beginView,
-      onUnmounted: _endView,
-      child: Listener(
-        onPointerDown: (_) {
-          _press();
-        },
-        child: Text(_active ? 'On' : 'Off'),
+    return Semantics(
+      button: true,
+      child: ProtoViewEpoch(
+        key: _viewKey,
+        onMounted: _beginView,
+        onUnmounted: _endView,
+        child: Listener(
+          onPointerDown: (_) {
+            _press();
+          },
+          child: SizedBox(
+            key: ValueKey('Changed-root'),
+            child: _active ? Text('On') : Text('Off'),
+          ),
+        ),
       ),
     );
   }

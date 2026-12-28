@@ -5,7 +5,7 @@
   "source": {
     "file": "main.ts",
     "start": 283,
-    "end": 420
+    "end": 498
   },
   "props": [],
   "consumes": [],
@@ -53,8 +53,8 @@
         "type": "text",
         "source": {
           "file": "main.ts",
-          "start": 397,
-          "end": 408
+          "start": 475,
+          "end": 486
         }
       },
       "phase": "pure",
@@ -68,8 +68,8 @@
           },
           "source": {
             "file": "main.ts",
-            "start": 397,
-            "end": 408
+            "start": 475,
+            "end": 486
           }
         }
       ],
@@ -82,6 +82,19 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "materialized"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "main.ts",
+      "start": 312,
+      "end": 388
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "i",
@@ -91,15 +104,15 @@
         "value": "text:2",
         "source": {
           "file": "main.ts",
-          "start": 397,
-          "end": 408
+          "start": 475,
+          "end": 486
         }
       }
     ],
     "source": {
       "file": "main.ts",
-      "start": 379,
-      "end": 410
+      "start": 457,
+      "end": 488
     }
   },
   "types": [],

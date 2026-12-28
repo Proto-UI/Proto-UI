@@ -34,7 +34,10 @@ class BadgeState extends State<Badge> {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return KeyedSubtree(
+      key: ValueKey('Badge-root'),
+      child: const SizedBox.shrink(),
+    );
   }
 }
 

@@ -199,7 +199,10 @@ class FlutterGlobalPointerProbeState extends State<FlutterGlobalPointerProbe> {
       onMounted: _beginView,
       onUnmounted: _endView,
       onDetached: _detachInputs,
-      child: const SizedBox.shrink(),
+      child: SizedBox(
+        key: ValueKey('FlutterGlobalPointerProbe-root'),
+        child: const SizedBox.shrink(),
+      ),
     );
   }
 }

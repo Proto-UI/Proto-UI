@@ -1,4 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 function suffix(labelArg: string): string {
@@ -61,11 +62,19 @@ const DeliveryBadge = Vue.extend({
             value: {
                 render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
-                    return h("span", {
+                    return h("div", {
                         style: readCallback(publishedProps.value.styleProjection, "DeliveryBadge.styleProjection")?.(Object.freeze({
                             available: $renderInputs.connected
-                        }))
-                    }, [badgeLabel($renderInputs.connected, $renderInputs.caption)]);
+                        })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "block"
+                        }
+                    }, [h("span", {}, [badgeLabel($renderInputs.connected, $renderInputs.caption)])]);
                 },
                 handle: Object.freeze({
                     get available(): boolean {

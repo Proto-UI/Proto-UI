@@ -29,9 +29,12 @@ class Utf16OrderState extends State<Utf16Order> {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [Text(_order()), Text(_fixed())],
+    return SizedBox(
+      key: ValueKey('Utf16Order-root'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [Text(_order()), Text(_fixed())],
+      ),
     );
   }
 }

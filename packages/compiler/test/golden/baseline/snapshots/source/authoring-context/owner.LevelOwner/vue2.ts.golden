@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
 const OTHER = Symbol("level");
@@ -58,7 +59,15 @@ const LevelOwner = Vue.extend({
                     return h("div", {
                         style: readCallback($vm.styleProjection, "LevelOwner.styleProjection")?.(Object.freeze({
                             value: value.value
-                        }))
+                        })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "block"
+                        }
                     }, [h(LevelReader, { key: ":stable" })]);
                 },
                 provide() {
@@ -143,7 +152,15 @@ const LevelReader = (Vue as VueConstructor<Vue & {
                     style: readCallback($vm_2.styleProjection, "LevelReader.styleProjection")?.(Object.freeze({
                         initial: initial,
                         current: context_level()
-                    }))
+                    })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "inline"
+                    }
                 }, [initial, " / ", context_level()]),
                 handle: Object.freeze({
                     get initial(): string {

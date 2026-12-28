@@ -52,6 +52,9 @@ class PanelState extends State<Panel> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_describe(_first == _second));
+    return KeyedSubtree(
+      key: ValueKey('Panel-root'),
+      child: Text(_describe(_first == _second)),
+    );
   }
 }

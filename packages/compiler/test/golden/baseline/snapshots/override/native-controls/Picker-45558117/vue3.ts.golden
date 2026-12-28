@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createFilePicker } from "@proto.ui/compiler/support/native-controls";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readBool, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
 type Data0 = readonly string[];
@@ -90,8 +91,9 @@ const Picker = defineComponent({
         return () => {
             $owner.read();
             return h("input", {
-                ref: $bindView,
-                type: "file"
+                ref: rootSurfaceLayoutRef($bindView),
+                type: "file",
+                "data-pui-root-layout": "inline-block"
             }, []);
         };
     }

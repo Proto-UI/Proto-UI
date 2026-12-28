@@ -5,7 +5,7 @@
   "source": {
     "file": "created.proto.ts",
     "start": 76,
-    "end": 540
+    "end": 590
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "text",
         "source": {
           "file": "created.proto.ts",
-          "start": 160,
-          "end": 223
+          "start": 236,
+          "end": 299
         }
       },
       "init": "init_phase:2"
@@ -36,8 +36,8 @@
         "type": "text",
         "source": {
           "file": "created.proto.ts",
-          "start": 208,
-          "end": 220
+          "start": 284,
+          "end": 296
         }
       },
       "phase": "init",
@@ -54,8 +54,8 @@
           },
           "source": {
             "file": "created.proto.ts",
-            "start": 214,
-            "end": 220
+            "start": 290,
+            "end": 296
           }
         }
       ],
@@ -68,8 +68,8 @@
         "type": "unit",
         "source": {
           "file": "created.proto.ts",
-          "start": 269,
-          "end": 305
+          "start": 345,
+          "end": 381
         }
       },
       "phase": "action",
@@ -87,8 +87,8 @@
           },
           "source": {
             "file": "created.proto.ts",
-            "start": 278,
-            "end": 303
+            "start": 354,
+            "end": 379
           }
         }
       ],
@@ -101,8 +101,8 @@
         "type": "text",
         "source": {
           "file": "created.proto.ts",
-          "start": 455,
-          "end": 460
+          "start": 531,
+          "end": 536
         }
       },
       "phase": "pure",
@@ -119,8 +119,8 @@
           },
           "source": {
             "file": "created.proto.ts",
-            "start": 455,
-            "end": 460
+            "start": 531,
+            "end": 536
           }
         }
       ]
@@ -132,8 +132,8 @@
         "type": "text",
         "source": {
           "file": "created.proto.ts",
-          "start": 510,
-          "end": 529
+          "start": 562,
+          "end": 581
         }
       },
       "phase": "pure",
@@ -147,8 +147,8 @@
           },
           "source": {
             "file": "created.proto.ts",
-            "start": 510,
-            "end": 529
+            "start": 562,
+            "end": 581
           }
         }
       ],
@@ -179,24 +179,36 @@
       "fn": "act_act:3"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "created.proto.ts",
+      "start": 94,
+      "end": 168
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "div",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:5",
         "source": {
           "file": "created.proto.ts",
-          "start": 510,
-          "end": 529
+          "start": 562,
+          "end": 581
         }
       }
     ],
     "source": {
       "file": "created.proto.ts",
-      "start": 486,
-      "end": 531
+      "start": 562,
+      "end": 581
     }
   },
   "types": [],

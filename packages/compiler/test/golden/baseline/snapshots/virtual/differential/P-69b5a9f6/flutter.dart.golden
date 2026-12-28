@@ -12,6 +12,9 @@ class PState extends State<P> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_n > 1.0 ? 'big' : 'small');
+    return KeyedSubtree(
+      key: ValueKey('P-root'),
+      child: _n > 1.0 ? Text('big') : Text('small'),
+    );
   }
 }

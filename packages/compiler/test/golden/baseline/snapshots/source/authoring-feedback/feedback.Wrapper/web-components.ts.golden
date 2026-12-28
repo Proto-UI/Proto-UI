@@ -1,5 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { bindContentSlot, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 export interface WrapperProjection {
 }
@@ -61,7 +63,9 @@ class Wrapper extends HTMLElement {
             return $run();
         }
         let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("section");
+        _root.setAttribute("data-pui-root-layout", "block");
         const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         const node = this.ownerDocument.createElement("div");
         const slotStart = node.appendChild(this.ownerDocument.createTextNode(""));
@@ -83,6 +87,7 @@ class Wrapper extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             _root.className = active ? "active" : "";
+            _root.setAttribute("part", "surface");
             text.data = $renderInputs.label;
             text_2.data = "after";
         };
@@ -109,6 +114,8 @@ class Wrapper extends HTMLElement {
         return (this.#view ?? this.#open()).handle.toggle(...args);
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
         let view = this.#view;
@@ -120,6 +127,8 @@ class Wrapper extends HTMLElement {
         view.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;

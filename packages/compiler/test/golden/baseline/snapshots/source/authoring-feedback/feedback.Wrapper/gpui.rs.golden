@@ -134,9 +134,7 @@ mod __pui_generated {
             use g::Styled as _;
             let text_1 = Str::from(self.props.label.as_str());
             let text_3 = Str::from("after");
-            let mut node = g::div()
-                .id(("Wrapper", cx.entity_id()))
-                .role(g::Role::Section);
+            let mut node = g::div();
             if self.field_0 {
                 (self.resolve_token)("active", node.style());
             }

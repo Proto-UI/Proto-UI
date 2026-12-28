@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool } from "@proto.ui/compiler/support/values";
 import { type InjectionKey, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
@@ -74,8 +75,9 @@ const Probe = defineComponent({
             }
         });
         return () => h("button", {
-            ref: $bindView,
-            type: "button"
+            ref: rootSurfaceLayoutRef($bindView),
+            type: "button",
+            "data-pui-root-layout": "inline-block"
         }, []);
     }
 });

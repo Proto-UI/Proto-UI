@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import Vue, { type CreateElement, type VNode } from "vue";
 const StaticSvgKey = Symbol();
 const readStaticSvgOwner = (vm: object) => (vm as {
@@ -11,18 +12,27 @@ const StaticSvg = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, StaticSvgKey, {
             value: {
-                render: (h: CreateElement): VNode => h("svg", {
-                    attrs: {
-                        viewBox: "0 0 16 16",
-                        width: 12,
-                        height: 16,
-                        "stroke-linecap": "round"
-                    }
-                }, [h("path", {
-                        attrs: {
-                            d: "M0 0L12 12"
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
                         }
-                    }, [])])
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h("svg", {
+                        attrs: {
+                            viewBox: "0 0 16 16",
+                            width: 12,
+                            height: 16,
+                            "stroke-linecap": "round"
+                        }
+                    }, [h("path", {
+                            attrs: {
+                                d: "M0 0L12 12"
+                            }
+                        }, [])])])
             }
         });
         return {};

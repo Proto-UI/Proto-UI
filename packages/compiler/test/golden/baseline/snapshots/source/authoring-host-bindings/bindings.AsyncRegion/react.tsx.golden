@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readText } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface AsyncRegionProps {
@@ -12,7 +13,9 @@ function AsyncRegion(props: AsyncRegionProps) {
         className: props.className,
         role: "region",
         "aria-label": label || undefined,
-        "aria-busy": loading ? "true" : "false"
-    }, loading ? "Loading" : "Ready");
+        "aria-busy": loading ? "true" : "false",
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
+    }, ...loading ? ["Loading"] : ["Ready"]);
 }
 export { AsyncRegion };

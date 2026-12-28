@@ -2,6 +2,7 @@ import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAct
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createFilePicker, createImageView, createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
@@ -64,7 +65,10 @@ function readData9($v: unknown, $o: string): Data9 {
 const Controls = defineComponent({
     name: "Controls",
     setup(_props) {
-        return () => h("div", null, [h(Single, { key: "single" }), h(Multi, { key: "multi" }), h(Picture, { key: "picture" }), h(Picker, { key: "picker" }), h(Countdown, { key: "countdown" })]);
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h(Single, { key: "single" }), h(Multi, { key: "multi" }), h(Picture, { key: "picture" }), h(Picker, { key: "picker" }), h(Countdown, { key: "countdown" })]);
     }
 });
 export { Controls };
@@ -205,8 +209,9 @@ const Single = defineComponent({
         return () => {
             const $renderInputs_2 = $owner_2.read();
             return h("input", {
-                ref: $bindView,
-                tabindex: String($renderInputs_2.disabled ? -1 : 0)
+                ref: rootSurfaceLayoutRef($bindView),
+                tabindex: String($renderInputs_2.disabled ? -1 : 0),
+                "data-pui-root-layout": "inline-block"
             }, []);
         };
     }
@@ -349,8 +354,9 @@ const Multi = defineComponent({
         return () => {
             const $renderInputs_3 = $owner_3.read();
             return h("textarea", {
-                ref: $bindView_2,
-                tabindex: String($renderInputs_3.disabled ? -1 : 0)
+                ref: rootSurfaceLayoutRef($bindView_2),
+                tabindex: String($renderInputs_3.disabled ? -1 : 0),
+                "data-pui-root-layout": "inline-block"
             }, []);
         };
     }
@@ -427,7 +433,8 @@ const Picture = defineComponent({
         return () => {
             $owner_4.read();
             return h("img", {
-                ref: $bindView_3
+                ref: rootSurfaceLayoutRef($bindView_3),
+                "data-pui-root-layout": "inline-block"
             }, []);
         };
     }
@@ -511,8 +518,9 @@ const Picker = defineComponent({
         return () => {
             $owner_5.read();
             return h("input", {
-                ref: $bindView_4,
-                type: "file"
+                ref: rootSurfaceLayoutRef($bindView_4),
+                type: "file",
+                "data-pui-root-layout": "inline-block"
             }, []);
         };
     }
@@ -666,12 +674,14 @@ const Countdown = defineComponent({
             resume: resume,
             stop: stop
         });
-        return () => h("span", {
+        return () => h("div", {
             style: readCallback(_props_2.styleProjection, "Countdown.styleProjection")?.(Object.freeze({
                 remaining: stateCell.value["st_remaining:1"],
                 fired: stateCell.value["st_fired:5"],
                 status: stateCell.value["st_status:7"]
-            }))
+            })),
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
         }, [stateCell.value["st_status:7"]]);
     }
 });

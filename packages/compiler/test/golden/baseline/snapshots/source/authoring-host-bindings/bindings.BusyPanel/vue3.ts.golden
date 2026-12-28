@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
 const BusyPanel = defineComponent({
@@ -12,7 +13,9 @@ const BusyPanel = defineComponent({
         return () => {
             const loading = props.loading as unknown === undefined ? false : readBool(props.loading, "BusyPanel.loading");
             return h("div", {
-                "aria-busy": loading ? "true" : "false"
+                "aria-busy": loading ? "true" : "false",
+                "data-pui-root-layout": "block",
+                ref: rootSurfaceLayoutRef()
             }, ["Panel"]);
         };
     }

@@ -1,6 +1,8 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, ElementProvider, createChild, createElementContext } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, TemplateRange, bindContentSlot, createChild, createElementContext } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 const LEVEL = createElementContext<string>("level");
 export { LEVEL };
@@ -13,15 +15,23 @@ export interface RelayOwnerHandle extends RelayOwnerProjection {
 }
 type RelayOwnerView = {
     readonly root: HTMLElement;
+    readonly template: TemplateRange;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: RelayOwnerHandle;
 };
 class RelayOwner extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "data-pui-root-layout"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: RelayOwnerView | undefined;
     #open(): RelayOwnerView {
         const $host = this;
@@ -43,23 +53,32 @@ class RelayOwner extends HTMLElement {
         }
         this.#provide0 = () => value;
         let $created = false;
-        const _root = this.ownerDocument.createElement("div");
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root = new TemplateRange(this.ownerDocument);
         let child_2: LevelRelay | undefined;
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         const $render = () => {
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-root-layout", "block");
         };
         return this.#view = {
-            root: _root,
+            root: this,
+            template: _root,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -75,8 +94,16 @@ class RelayOwner extends HTMLElement {
                     return;
                 $created = true;
             },
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             handle: Object.freeze({
                 select: select
@@ -93,6 +120,8 @@ class RelayOwner extends HTMLElement {
         return this.#provide0!();
     });
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -102,12 +131,21 @@ class RelayOwner extends HTMLElement {
         }
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.render();
-        view.mount(false);
+        this.#root = this;
+        view.template.mount(this);
+        view.slot();
+        try {
+            view.render();
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -116,8 +154,9 @@ class RelayOwner extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
+            view.unslot();
             this.#root = undefined;
-            _root.remove();
+            view.template.remove();
             view.retire();
         });
     }
@@ -128,8 +167,11 @@ class LabelReader extends HTMLElement {
     #rerender: (() => void) | undefined;
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #unslot: (() => void) | undefined;
     readonly #ctx0 = new ContextSlot<string>(missingProvider("label", "LabelReader.label"));
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         const $epoch_4 = ++this.#epoch;
@@ -143,8 +185,14 @@ class LabelReader extends HTMLElement {
         const context_label = () => {
             return this.#ctx0.read();
         };
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root_2 = this.ownerDocument.createElement("span");
+        _root_2.setAttribute("data-pui-root-layout", "inline");
         const text = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected_2 = this.ownerDocument.createDocumentFragment();
+        const contentStart_2 = this.ownerDocument.createTextNode("");
+        const contentEnd_2 = this.ownerDocument.createTextNode("");
+        $unprojected_2.append(contentStart_2, contentEnd_2);
         let $stale_2 = false;
         const $invalidate_2 = () => {
             if ($stale_2 || this.#root !== _root_2)
@@ -158,6 +206,7 @@ class LabelReader extends HTMLElement {
         };
         this.#invalidate = $invalidate_2;
         const $render_2 = () => {
+            _root_2.setAttribute("part", "surface");
             text.data = context_label();
         };
         this.#rerender = () => {
@@ -166,9 +215,12 @@ class LabelReader extends HTMLElement {
         };
         this.#root = _root_2;
         this.append(_root_2);
+        this.#unslot = bindContentSlot(this, _root_2, contentStart_2, contentEnd_2);
         $render_2();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root_2 = this.#root;
         if (!_root_2) {
             this.#ctx0.unsubscribe();
@@ -180,6 +232,8 @@ class LabelReader extends HTMLElement {
                 return;
             this.#ctx0.unsubscribe(true);
             this.#rerender = undefined;
+            this.#unslot?.();
+            this.#unslot = undefined;
             this.#root = undefined;
             _root_2.remove();
         });
@@ -191,12 +245,21 @@ class LevelRelay extends HTMLElement {
     #rerender: (() => void) | undefined;
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "data-pui-root-layout"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
+    #unslot: (() => void) | undefined;
+    #template: TemplateRange | undefined;
     readonly #ctx0 = new ContextSlot<string>(missingProvider("level", "LevelRelay.level"));
     #provide0: (() => string) | undefined;
     readonly #provider0 = new ElementProvider(this, LABEL, () => {
         return this.#provide0!();
     });
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         const $epoch_6 = ++this.#epoch;
@@ -216,32 +279,49 @@ class LevelRelay extends HTMLElement {
             return this.#ctx0.read();
         };
         this.#provide0 = () => "[" + context_level() + "]";
-        const _root_3 = this.ownerDocument.createElement("div");
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root_3 = new TemplateRange(this.ownerDocument);
         const child_4 = createChild(LabelReader, "stable");
         _root_3.append(child_4);
+        const $unprojected_3 = this.ownerDocument.createDocumentFragment();
+        const contentStart_3 = this.ownerDocument.createTextNode("");
+        const contentEnd_3 = this.ownerDocument.createTextNode("");
+        $unprojected_3.append(contentStart_3, contentEnd_3);
         let $stale_3 = false;
         const $invalidate_3 = () => {
-            if ($stale_3 || this.#root !== _root_3)
+            if ($stale_3 || this.#root !== this)
                 return;
             $stale_3 = true;
             queueMicrotask(() => {
                 $stale_3 = false;
-                if (this.#root === _root_3)
+                if (this.#root === this)
                     $render_3();
             });
         };
         this.#invalidate = $invalidate_3;
         const $render_3 = () => {
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-root-layout", "block");
         };
         this.#rerender = () => {
             if (!$stale_3)
                 $render_3();
         };
-        this.#root = _root_3;
-        this.append(_root_3);
-        $render_3();
+        this.#template = _root_3;
+        this.#root = this;
+        _root_3.mount(this);
+        this.#unslot = bindContentSlot(this, _root_3, contentStart_3, contentEnd_3);
+        try {
+            $render_3();
+        }
+        catch ($error_3) {
+            this.#hostRoot.release();
+            throw $error_3;
+        }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root_3 = this.#root;
         if (!_root_3) {
             this.#ctx0.unsubscribe();
@@ -253,8 +333,12 @@ class LevelRelay extends HTMLElement {
                 return;
             this.#ctx0.unsubscribe(true);
             this.#rerender = undefined;
+            this.#unslot?.();
+            this.#unslot = undefined;
+            this.#hostRoot.release();
             this.#root = undefined;
-            _root_3.remove();
+            this.#template?.remove();
+            this.#template = undefined;
         });
     }
 }

@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/domains.proto.ts",
     "start": 97,
-    "end": 924
+    "end": 1090
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/domains.proto.ts",
-          "start": 450,
-          "end": 554
+          "start": 616,
+          "end": 720
         }
       },
       "init": "init_initialFocus:6"
@@ -35,8 +35,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/domains.proto.ts",
-          "start": 165,
-          "end": 178
+          "start": 331,
+          "end": 344
         }
       },
       "focusVisible": {
@@ -45,14 +45,14 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/domains.proto.ts",
-          "start": 165,
-          "end": 178
+          "start": 331,
+          "end": 344
         }
       },
       "source": {
         "file": "packages/compiler/test/fixtures/domains.proto.ts",
-        "start": 165,
-        "end": 178
+        "start": 331,
+        "end": 344
       }
     },
     {
@@ -66,8 +66,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/domains.proto.ts",
-              "start": 238,
-              "end": 280
+              "start": 404,
+              "end": 446
             }
           }
         },
@@ -79,16 +79,16 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/domains.proto.ts",
-              "start": 374,
-              "end": 421
+              "start": 540,
+              "end": 587
             }
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/domains.proto.ts",
-        "start": 238,
-        "end": 280
+        "start": 404,
+        "end": 446
       }
     }
   ],
@@ -98,8 +98,8 @@
       "kind": "focus",
       "source": {
         "file": "packages/compiler/test/fixtures/domains.proto.ts",
-        "start": 165,
-        "end": 178
+        "start": 331,
+        "end": 344
       },
       "inputs": []
     },
@@ -107,8 +107,8 @@
       "kind": "preferences",
       "source": {
         "file": "packages/compiler/test/fixtures/domains.proto.ts",
-        "start": 238,
-        "end": 280
+        "start": 404,
+        "end": 446
       },
       "inputs": []
     }
@@ -121,8 +121,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/domains.proto.ts",
-          "start": 514,
-          "end": 545
+          "start": 680,
+          "end": 711
         }
       },
       "phase": "init",
@@ -136,8 +136,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/domains.proto.ts",
-            "start": 522,
-            "end": 545
+            "start": 688,
+            "end": 711
           }
         }
       ],
@@ -152,8 +152,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/domains.proto.ts",
-          "start": 590,
-          "end": 603
+          "start": 756,
+          "end": 769
         }
       },
       "phase": "pure",
@@ -170,8 +170,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/domains.proto.ts",
-            "start": 590,
-            "end": 603
+            "start": 756,
+            "end": 769
           }
         }
       ]
@@ -183,8 +183,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/domains.proto.ts",
-          "start": 645,
-          "end": 663
+          "start": 811,
+          "end": 829
         }
       },
       "phase": "pure",
@@ -201,8 +201,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/domains.proto.ts",
-            "start": 645,
-            "end": 663
+            "start": 811,
+            "end": 829
           }
         }
       ]
@@ -214,8 +214,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/domains.proto.ts",
-          "start": 701,
-          "end": 709
+          "start": 867,
+          "end": 875
         }
       },
       "phase": "pure",
@@ -232,8 +232,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/domains.proto.ts",
-            "start": 701,
-            "end": 709
+            "start": 867,
+            "end": 875
           }
         }
       ]
@@ -245,8 +245,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/domains.proto.ts",
-          "start": 751,
-          "end": 763
+          "start": 917,
+          "end": 929
         }
       },
       "phase": "pure",
@@ -263,8 +263,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/domains.proto.ts",
-            "start": 751,
-            "end": 763
+            "start": 917,
+            "end": 929
           }
         }
       ]
@@ -276,8 +276,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/domains.proto.ts",
-          "start": 799,
-          "end": 805
+          "start": 965,
+          "end": 971
         }
       },
       "phase": "pure",
@@ -294,8 +294,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/domains.proto.ts",
-            "start": 799,
-            "end": 805
+            "start": 965,
+            "end": 971
           }
         }
       ]
@@ -307,8 +307,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/domains.proto.ts",
-          "start": 847,
-          "end": 859
+          "start": 1013,
+          "end": 1025
         }
       },
       "phase": "pure",
@@ -325,8 +325,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/domains.proto.ts",
-            "start": 847,
-            "end": 859
+            "start": 1013,
+            "end": 1025
           }
         }
       ]
@@ -338,8 +338,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/domains.proto.ts",
-          "start": 897,
-          "end": 912
+          "start": 1063,
+          "end": 1078
         }
       },
       "phase": "pure",
@@ -353,8 +353,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/domains.proto.ts",
-            "start": 897,
-            "end": 912
+            "start": 1063,
+            "end": 1078
           }
         }
       ],
@@ -392,6 +392,27 @@
     }
   ],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/domains.proto.ts",
+      "start": 115,
+      "end": 279
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "div",
@@ -401,15 +422,15 @@
         "value": "text:13",
         "source": {
           "file": "packages/compiler/test/fixtures/domains.proto.ts",
-          "start": 897,
-          "end": 912
+          "start": 1063,
+          "end": 1078
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/domains.proto.ts",
-      "start": 880,
-      "end": 914
+      "start": 1046,
+      "end": 1080
     }
   },
   "types": [],

@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface CreatedProps {
@@ -85,7 +86,9 @@ const Created = forwardRef<CreatedHandle, CreatedProps>((props, ref) => {
         className: props.className,
         style: readCallback(props.styleProjection, "Created.styleProjection")?.(Object.freeze({
             phase: phase
-        }))
-    }, phase));
+        })),
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("div", null, phase)));
 });
 export { Created };

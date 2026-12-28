@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
     "start": 288,
-    "end": 440
+    "end": 516
   },
   "props": [],
   "consumes": [],
@@ -39,14 +39,27 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
+      "start": 306,
+      "end": 380
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "span",
     "children": [],
     "source": {
       "file": "packages/compiler/test/fixtures/hook-identity/main.ts",
-      "start": 407,
-      "end": 430
+      "start": 483,
+      "end": 506
     }
   },
   "types": [],

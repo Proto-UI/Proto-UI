@@ -4,6 +4,7 @@ import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, obser
 import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 const WORKSPACE_CTXId = Symbol();
@@ -505,7 +506,9 @@ const RecordEditor = forwardRef<RecordEditorHandle, RecordEditorProps>((props, r
             canSave: canSave(mode, draftTitle, draftPriority, draftStatus),
             workspaceSelected: workspaceSelected(context_c45_workspace_contextValue),
             statusLabel: statusLabel(recordId, mode, committed, feedback)
-        }))
+        })),
+        "data-pui-root-layout": "block",
+        ref: rootSurfaceLayoutRef()
     }, statusLabel(recordId, mode, committed, feedback)), true);
 });
 export { RecordEditor };

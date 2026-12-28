@@ -40,6 +40,9 @@ class PassiveSelectionState extends State<PassiveSelection> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_accepted);
+    return SizedBox(
+      key: ValueKey('PassiveSelection-root'),
+      child: Text(_accepted),
+    );
   }
 }

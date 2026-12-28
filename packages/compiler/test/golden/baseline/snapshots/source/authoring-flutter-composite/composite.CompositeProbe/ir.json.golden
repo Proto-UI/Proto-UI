@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
     "start": 515,
-    "end": 4714
+    "end": 4769
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "data:0",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 626,
-        "end": 697
+        "start": 704,
+        "end": 775
       },
       "controlMode": "fixed-instance"
     },
@@ -25,8 +25,8 @@
       "type": "number",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 705,
-        "end": 744
+        "start": 783,
+        "end": 822
       },
       "default": {
         "kind": "number",
@@ -39,8 +39,8 @@
       "type": "number",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 752,
-        "end": 792
+        "start": 830,
+        "end": 870
       },
       "default": {
         "kind": "number",
@@ -53,8 +53,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 800,
-        "end": 842
+        "start": 878,
+        "end": 920
       },
       "default": {
         "kind": "text",
@@ -67,8 +67,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 850,
-        "end": 893
+        "start": 928,
+        "end": 971
       },
       "default": {
         "kind": "text",
@@ -81,8 +81,8 @@
       "type": "data:0",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 901,
-        "end": 941
+        "start": 979,
+        "end": 1019
       }
     },
     {
@@ -91,8 +91,8 @@
       "type": "data:0",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 949,
-        "end": 989
+        "start": 1027,
+        "end": 1067
       }
     },
     {
@@ -101,8 +101,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 997,
-        "end": 1035
+        "start": 1075,
+        "end": 1113
       },
       "default": {
         "kind": "bool",
@@ -121,8 +121,8 @@
         "type": "data:5",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-          "start": 1066,
-          "end": 1160
+          "start": 1144,
+          "end": 1238
         }
       },
       "init": "init_current:2"
@@ -135,8 +135,8 @@
         "type": "data:8",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-          "start": 1186,
-          "end": 1302
+          "start": 1264,
+          "end": 1380
         }
       },
       "init": "init_lastOutcome:4"
@@ -149,8 +149,8 @@
       "type": "data:12",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 1324,
-        "end": 1360
+        "start": 1402,
+        "end": 1438
       }
     }
   ],
@@ -163,8 +163,8 @@
         "type": "data:5",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-          "start": 1128,
-          "end": 1152
+          "start": 1206,
+          "end": 1230
         }
       },
       "phase": "init",
@@ -184,8 +184,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1134,
-            "end": 1152
+            "start": 1212,
+            "end": 1230
           }
         }
       ],
@@ -198,8 +198,8 @@
         "type": "data:8",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-          "start": 1262,
-          "end": 1294
+          "start": 1340,
+          "end": 1372
         }
       },
       "phase": "init",
@@ -230,8 +230,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1268,
-            "end": 1294
+            "start": 1346,
+            "end": 1372
           }
         }
       ],
@@ -244,8 +244,8 @@
         "type": "data:12",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-          "start": 1414,
-          "end": 2036
+          "start": 1492,
+          "end": 2114
         }
       },
       "phase": "pure",
@@ -259,8 +259,8 @@
             "type": "data:5",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-              "start": 1438,
-              "end": 1462
+              "start": 1516,
+              "end": 1540
             }
           },
           "value": {
@@ -269,8 +269,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1432,
-            "end": 1463
+            "start": 1510,
+            "end": 1541
           }
         },
         {
@@ -281,8 +281,8 @@
             "type": "data:8",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-              "start": 1476,
-              "end": 1507
+              "start": 1554,
+              "end": 1585
             }
           },
           "value": {
@@ -291,8 +291,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1470,
-            "end": 1508
+            "start": 1548,
+            "end": 1586
           }
         },
         {
@@ -303,8 +303,8 @@
             "type": "data:11",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-              "start": 1521,
-              "end": 1732
+              "start": 1599,
+              "end": 1810
             }
           },
           "value": {
@@ -408,8 +408,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1515,
-            "end": 1733
+            "start": 1593,
+            "end": 1811
           }
         },
         {
@@ -420,8 +420,8 @@
             "type": "data:3",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-              "start": 1746,
-              "end": 1999
+              "start": 1824,
+              "end": 2077
             }
           },
           "value": {
@@ -500,8 +500,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1740,
-            "end": 2000
+            "start": 1818,
+            "end": 2078
           }
         },
         {
@@ -528,8 +528,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 2007,
-            "end": 2030
+            "start": 2085,
+            "end": 2108
           }
         }
       ],
@@ -547,8 +547,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-          "start": 2093,
-          "end": 2483
+          "start": 2171,
+          "end": 2561
         }
       },
       "phase": "pure",
@@ -562,8 +562,8 @@
             "type": "data:3",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-              "start": 2117,
-              "end": 2275
+              "start": 2195,
+              "end": 2353
             }
           },
           "value": {
@@ -611,8 +611,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 2111,
-            "end": 2276
+            "start": 2189,
+            "end": 2354
           }
         },
         {
@@ -623,8 +623,8 @@
             "type": "data:3",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-              "start": 2289,
-              "end": 2449
+              "start": 2367,
+              "end": 2527
             }
           },
           "value": {
@@ -672,8 +672,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 2283,
-            "end": 2450
+            "start": 2361,
+            "end": 2528
           }
         },
         {
@@ -693,8 +693,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 2457,
-            "end": 2477
+            "start": 2535,
+            "end": 2555
           }
         }
       ],
@@ -712,8 +712,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-          "start": 2540,
-          "end": 2628
+          "start": 2618,
+          "end": 2706
         }
       },
       "phase": "pure",
@@ -727,8 +727,8 @@
             "type": "data:12",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-              "start": 2564,
-              "end": 2588
+              "start": 2642,
+              "end": 2666
             }
           },
           "value": {
@@ -737,8 +737,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 2558,
-            "end": 2589
+            "start": 2636,
+            "end": 2667
           }
         },
         {
@@ -758,8 +758,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 2596,
-            "end": 2622
+            "start": 2674,
+            "end": 2700
           }
         }
       ],
@@ -774,8 +774,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-          "start": 2693,
-          "end": 2849
+          "start": 2771,
+          "end": 2927
         }
       },
       "phase": "pure",
@@ -789,8 +789,8 @@
             "type": "data:0",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-              "start": 2717,
-              "end": 2759
+              "start": 2795,
+              "end": 2837
             }
           },
           "value": {
@@ -799,8 +799,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 2711,
-            "end": 2760
+            "start": 2789,
+            "end": 2838
           }
         },
         {
@@ -811,8 +811,8 @@
             "type": "data:0",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-              "start": 2773,
-              "end": 2815
+              "start": 2851,
+              "end": 2893
             }
           },
           "value": {
@@ -821,8 +821,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 2767,
-            "end": 2816
+            "start": 2845,
+            "end": 2894
           }
         },
         {
@@ -842,8 +842,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 2823,
-            "end": 2843
+            "start": 2901,
+            "end": 2921
           }
         }
       ],
@@ -859,8 +859,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-          "start": 2912,
-          "end": 3221
+          "start": 2990,
+          "end": 3299
         }
       },
       "phase": "pure",
@@ -874,8 +874,8 @@
             "type": "data:8",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-              "start": 2936,
-              "end": 3098
+              "start": 3014,
+              "end": 3176
             }
           },
           "value": {
@@ -923,8 +923,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 2930,
-            "end": 3099
+            "start": 3008,
+            "end": 3177
           }
         },
         {
@@ -935,8 +935,8 @@
             "type": "data:8",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-              "start": 3112,
-              "end": 3187
+              "start": 3190,
+              "end": 3265
             }
           },
           "value": {
@@ -959,8 +959,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 3106,
-            "end": 3188
+            "start": 3184,
+            "end": 3266
           }
         },
         {
@@ -980,8 +980,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 3195,
-            "end": 3215
+            "start": 3273,
+            "end": 3293
           }
         }
       ],
@@ -999,8 +999,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-          "start": 3273,
-          "end": 3724
+          "start": 3351,
+          "end": 3802
         }
       },
       "phase": "pure",
@@ -1014,8 +1014,8 @@
             "type": "data:12",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-              "start": 3297,
-              "end": 3331
+              "start": 3375,
+              "end": 3409
             }
           },
           "value": {
@@ -1024,8 +1024,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 3291,
-            "end": 3332
+            "start": 3369,
+            "end": 3410
           }
         },
         {
@@ -1036,8 +1036,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-              "start": 3345,
-              "end": 3389
+              "start": 3423,
+              "end": 3467
             }
           },
           "value": {
@@ -1054,8 +1054,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 3339,
-            "end": 3390
+            "start": 3417,
+            "end": 3468
           }
         },
         {
@@ -1066,8 +1066,8 @@
             "type": "data:11",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-              "start": 3403,
-              "end": 3431
+              "start": 3481,
+              "end": 3509
             }
           },
           "value": {
@@ -1080,8 +1080,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 3397,
-            "end": 3432
+            "start": 3475,
+            "end": 3510
           }
         },
         {
@@ -1127,8 +1127,8 @@
                   },
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-                    "start": 3668,
-                    "end": 3710
+                    "start": 3746,
+                    "end": 3788
                   }
                 }
               ]
@@ -1171,8 +1171,8 @@
                   },
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-                    "start": 3494,
-                    "end": 3547
+                    "start": 3572,
+                    "end": 3625
                   }
                 }
               ]
@@ -1215,8 +1215,8 @@
                   },
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-                    "start": 3580,
-                    "end": 3634
+                    "start": 3658,
+                    "end": 3712
                   }
                 }
               ]
@@ -1224,8 +1224,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 3439,
-            "end": 3718
+            "start": 3517,
+            "end": 3796
           }
         }
       ],
@@ -1240,8 +1240,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-          "start": 3766,
-          "end": 4329
+          "start": 3844,
+          "end": 4407
         }
       },
       "phase": "action",
@@ -1252,8 +1252,8 @@
           "type": "data:13",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 3772,
-            "end": 3798
+            "start": 3850,
+            "end": 3876
           }
         }
       ],
@@ -1266,8 +1266,8 @@
             "type": "data:0",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-              "start": 3817,
-              "end": 3843
+              "start": 3895,
+              "end": 3921
             }
           },
           "value": {
@@ -1276,8 +1276,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 3811,
-            "end": 3844
+            "start": 3889,
+            "end": 3922
           }
         },
         {
@@ -1319,16 +1319,16 @@
                       "kind": "return",
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-                        "start": 3911,
-                        "end": 3918
+                        "start": 3989,
+                        "end": 3996
                       }
                     }
                   ],
                   "else": [],
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-                    "start": 3882,
-                    "end": 3918
+                    "start": 3960,
+                    "end": 3996
                   }
                 }
               ]
@@ -1340,8 +1340,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 3851,
-            "end": 3920
+            "start": 3929,
+            "end": 3998
           }
         },
         {
@@ -1371,8 +1371,8 @@
                   },
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-                    "start": 4152,
-                    "end": 4187
+                    "start": 4230,
+                    "end": 4265
                   }
                 },
                 {
@@ -1402,8 +1402,8 @@
                   },
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-                    "start": 4198,
-                    "end": 4255
+                    "start": 4276,
+                    "end": 4333
                   }
                 }
               ]
@@ -1438,8 +1438,8 @@
                   },
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-                    "start": 3977,
-                    "end": 4031
+                    "start": 4055,
+                    "end": 4109
                   }
                 },
                 {
@@ -1473,8 +1473,8 @@
                   },
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-                    "start": 4042,
-                    "end": 4104
+                    "start": 4120,
+                    "end": 4182
                   }
                 }
               ]
@@ -1482,8 +1482,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 3927,
-            "end": 4280
+            "start": 4005,
+            "end": 4358
           }
         },
         {
@@ -1495,8 +1495,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 4287,
-            "end": 4323
+            "start": 4365,
+            "end": 4401
           }
         }
       ],
@@ -1512,8 +1512,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-          "start": 4687,
-          "end": 4703
+          "start": 4744,
+          "end": 4760
         }
       },
       "phase": "pure",
@@ -1527,8 +1527,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 4687,
-            "end": 4703
+            "start": 4744,
+            "end": 4760
           }
         }
       ],
@@ -1571,24 +1571,36 @@
       "fn": "act_apply:26"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
+      "start": 535,
+      "end": 609
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:28",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-          "start": 4687,
-          "end": 4703
+          "start": 4744,
+          "end": 4760
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-      "start": 4666,
-      "end": 4705
+      "start": 4744,
+      "end": 4760
     }
   },
   "types": [
@@ -1597,8 +1609,8 @@
       "value": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 626,
-        "end": 697
+        "start": 704,
+        "end": 775
       }
     },
     {
@@ -1606,8 +1618,8 @@
       "fields": [],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 1066,
-        "end": 1160
+        "start": 1144,
+        "end": 1238
       }
     },
     {
@@ -1615,8 +1627,8 @@
       "value": "v1",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 1066,
-        "end": 1160
+        "start": 1144,
+        "end": 1238
       }
     },
     {
@@ -1627,8 +1639,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1066,
-            "end": 1160
+            "start": 1144,
+            "end": 1238
           }
         },
         {
@@ -1636,8 +1648,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1066,
-            "end": 1160
+            "start": 1144,
+            "end": 1238
           }
         },
         {
@@ -1645,8 +1657,8 @@
           "type": "tokens",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1066,
-            "end": 1160
+            "start": 1144,
+            "end": 1238
           }
         },
         {
@@ -1654,15 +1666,15 @@
           "type": "data:2",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1066,
-            "end": 1160
+            "start": 1144,
+            "end": 1238
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 1066,
-        "end": 1160
+        "start": 1144,
+        "end": 1238
       }
     },
     {
@@ -1673,15 +1685,15 @@
           "type": "data:3",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1066,
-            "end": 1160
+            "start": 1144,
+            "end": 1238
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 1066,
-        "end": 1160
+        "start": 1144,
+        "end": 1238
       }
     },
     {
@@ -1693,8 +1705,8 @@
           "payload": "data:1",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1066,
-            "end": 1160
+            "start": 1144,
+            "end": 1238
           }
         },
         {
@@ -1702,15 +1714,15 @@
           "payload": "data:4",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1066,
-            "end": 1160
+            "start": 1144,
+            "end": 1238
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 1066,
-        "end": 1160
+        "start": 1144,
+        "end": 1238
       }
     },
     {
@@ -1721,15 +1733,15 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1186,
-            "end": 1302
+            "start": 1264,
+            "end": 1380
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 1186,
-        "end": 1302
+        "start": 1264,
+        "end": 1380
       }
     },
     {
@@ -1740,15 +1752,15 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1186,
-            "end": 1302
+            "start": 1264,
+            "end": 1380
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 1186,
-        "end": 1302
+        "start": 1264,
+        "end": 1380
       }
     },
     {
@@ -1760,8 +1772,8 @@
           "payload": "data:7",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1186,
-            "end": 1302
+            "start": 1264,
+            "end": 1380
           }
         },
         {
@@ -1769,15 +1781,15 @@
           "payload": "data:6",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1186,
-            "end": 1302
+            "start": 1264,
+            "end": 1380
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 1186,
-        "end": 1302
+        "start": 1264,
+        "end": 1380
       }
     },
     {
@@ -1788,15 +1800,15 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1324,
-            "end": 1360
+            "start": 1402,
+            "end": 1438
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 1324,
-        "end": 1360
+        "start": 1402,
+        "end": 1438
       }
     },
     {
@@ -1807,15 +1819,15 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1324,
-            "end": 1360
+            "start": 1402,
+            "end": 1438
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 1324,
-        "end": 1360
+        "start": 1402,
+        "end": 1438
       }
     },
     {
@@ -1827,8 +1839,8 @@
           "payload": "data:10",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1324,
-            "end": 1360
+            "start": 1402,
+            "end": 1438
           }
         },
         {
@@ -1836,8 +1848,8 @@
           "payload": "data:1",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1324,
-            "end": 1360
+            "start": 1402,
+            "end": 1438
           }
         },
         {
@@ -1845,15 +1857,15 @@
           "payload": "data:9",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1324,
-            "end": 1360
+            "start": 1402,
+            "end": 1438
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 1324,
-        "end": 1360
+        "start": 1402,
+        "end": 1438
       }
     },
     {
@@ -1864,8 +1876,8 @@
           "type": "data:3",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1324,
-            "end": 1360
+            "start": 1402,
+            "end": 1438
           }
         },
         {
@@ -1873,15 +1885,15 @@
           "type": "data:11",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 1324,
-            "end": 1360
+            "start": 1402,
+            "end": 1438
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 1324,
-        "end": 1360
+        "start": 1402,
+        "end": 1438
       }
     },
     {
@@ -1893,8 +1905,8 @@
           "payload": "data:7",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 3772,
-            "end": 3798
+            "start": 3850,
+            "end": 3876
           }
         },
         {
@@ -1902,15 +1914,15 @@
           "payload": "data:4",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-            "start": 3772,
-            "end": 3798
+            "start": 3850,
+            "end": 3876
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-flutter-composite/composite.proto.ts.txt",
-        "start": 3772,
-        "end": 3798
+        "start": 3850,
+        "end": 3876
       }
     }
   ],

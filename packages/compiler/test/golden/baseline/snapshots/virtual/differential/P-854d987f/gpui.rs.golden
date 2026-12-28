@@ -40,23 +40,11 @@ mod __pui_generated {
 
     pub struct P {
         props: PProps,
-        style_projection: Option<Box<dyn Fn(&PProjection, &mut Sty)>>,
     }
 
     impl P {
         pub fn new(props: PProps) -> Self {
-            Self {
-                props,
-                style_projection: None,
-            }
-        }
-
-        pub fn with_style_projection(
-            mut self,
-            s: impl Fn(&PProjection, &mut Sty) + 'static,
-        ) -> Self {
-            self.style_projection = Some(Box::new(s));
-            self
+            Self { props }
         }
 
         pub fn projection(&self) -> PProjection {
@@ -80,27 +68,26 @@ mod __pui_generated {
             } else {
                 String::from("ok")
             });
-            let mut node = g::div().id(("P", cx.entity_id())).role(g::Role::Section);
-            if let Some(a) = &self.style_projection {
-                a(&self.projection(), node.style());
-            }
-            node = node.child(g::Text::new(("P/1", cx.entity_id()).into(), text_1));
-            node = node.child({
-                let mut node = g::div();
-                node = node.child(
-                    p::SvgBuilder::new("svg")
-                        .attr("viewBox", "0 0 4 4")
-                        .attr("width", 4.0)
-                        .child(
-                            p::SvgBuilder::new("path")
-                                .attr("d", "M0 0h4")
-                                .attr("stroke-width", 2.0),
-                        )
-                        .build(),
-                );
+            p::carrier_neutral({
+                let mut node = g::div().id(("P", cx.entity_id())).role(g::Role::Section);
+                node = node.child(g::Text::new(("P/1", cx.entity_id()).into(), text_1));
+                node = node.child({
+                    let mut node = g::div();
+                    node = node.child(
+                        p::SvgBuilder::new("svg")
+                            .attr("viewBox", "0 0 4 4")
+                            .attr("width", 4.0)
+                            .child(
+                                p::SvgBuilder::new("path")
+                                    .attr("d", "M0 0h4")
+                                    .attr("stroke-width", 2.0),
+                            )
+                            .build(),
+                    );
+                    node
+                });
                 node
-            });
-            node
+            })
         }
     }
 }

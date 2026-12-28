@@ -1,4 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { defineComponent, h, onBeforeUnmount, onMounted, shallowRef } from "vue";
 function depth(n: number): number {
     if (n <= 0) {
@@ -33,7 +34,10 @@ const Panel = defineComponent({
         onBeforeUnmount(() => {
             $owner.release();
         });
-        return () => h("i", null, [depthOf(3) > 2 ? "deep" : "shallow"]);
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h("i", null, [...depthOf(3) > 2 ? ["deep"] : ["shallow"]])]);
     }
 });
 export { Panel };

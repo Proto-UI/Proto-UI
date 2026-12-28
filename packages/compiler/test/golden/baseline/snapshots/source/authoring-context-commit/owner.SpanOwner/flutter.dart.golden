@@ -45,7 +45,10 @@ class SpanOwnerState extends State<SpanOwner> {
       sourceToken: this,
       value: p0,
       read: () => mounted ? _from + '..' + _to : p0,
-      child: SpanReader(key: ValueKey<String>('reader')),
+      child: SizedBox(
+        key: ValueKey('SpanOwner-root'),
+        child: SpanReader(key: ValueKey<String>('reader')),
+      ),
     );
   }
 }
@@ -88,7 +91,10 @@ class SpanReaderState extends State<SpanReader> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_ctx_span.read());
+    return SizedBox(
+      key: ValueKey('SpanReader-root'),
+      child: Text(_ctx_span.read()),
+    );
   }
 }
 

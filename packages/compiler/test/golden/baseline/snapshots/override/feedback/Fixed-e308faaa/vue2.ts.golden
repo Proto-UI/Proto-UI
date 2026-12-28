@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readNumber, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 const FixedKey = Symbol();
@@ -35,26 +36,35 @@ const Fixed = Vue.extend({
                     const strokeWidth = $vm.strokeWidth as unknown === undefined ? 2 : readNumber($vm.strokeWidth, "Fixed.strokeWidth");
                     const stroke = $vm.stroke as unknown === undefined ? "currentColor" : readText($vm.stroke, "Fixed.stroke");
                     const fill = $vm.fill as unknown === undefined ? "none" : readText($vm.fill, "Fixed.fill");
-                    return h("svg", {
+                    return h("div", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
                         attrs: {
-                            viewBox: "0 0 24 24",
-                            width: size,
-                            height: size,
-                            "stroke-width": strokeWidth,
-                            stroke: stroke,
-                            fill: fill,
-                            "stroke-linecap": "round",
-                            "stroke-linejoin": "round"
+                            "data-pui-root-layout": "contents"
                         }
-                    }, [h("g", {}, [h("path", {
-                                attrs: {
-                                    d: "M1 2L9 10"
-                                }
-                            }, []), h("path", {
-                                attrs: {
-                                    d: "M8 8L7 7"
-                                }
-                            }, [])])]);
+                    }, [h("svg", {
+                            attrs: {
+                                viewBox: "0 0 24 24",
+                                width: size,
+                                height: size,
+                                "stroke-width": strokeWidth,
+                                stroke: stroke,
+                                fill: fill,
+                                "stroke-linecap": "round",
+                                "stroke-linejoin": "round"
+                            }
+                        }, [h("g", {}, [h("path", {
+                                    attrs: {
+                                        d: "M1 2L9 10"
+                                    }
+                                }, []), h("path", {
+                                    attrs: {
+                                        d: "M8 8L7 7"
+                                    }
+                                }, [])])])]);
                 }
             }
         });

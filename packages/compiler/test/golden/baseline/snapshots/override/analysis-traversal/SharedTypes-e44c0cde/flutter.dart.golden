@@ -143,7 +143,10 @@ class SharedTypesState extends State<SharedTypes> {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return KeyedSubtree(
+      key: ValueKey('SharedTypes-root'),
+      child: const SizedBox.shrink(),
+    );
   }
 }
 

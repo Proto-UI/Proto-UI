@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
 const Other = defineComponent({
@@ -26,24 +27,27 @@ const Other = defineComponent({
             const strokeWidth = props.strokeWidth as unknown === undefined ? 2 : readNumber(props.strokeWidth, "Other.strokeWidth");
             const stroke = props.stroke as unknown === undefined ? "currentColor" : readText(props.stroke, "Other.stroke");
             const fill = props.fill as unknown === undefined ? "none" : readText(props.fill, "Other.fill");
-            return h("svg", {
-                viewBox: "0 0 24 24",
-                width: size,
-                height: size,
-                "stroke-width": strokeWidth,
-                stroke: stroke,
-                fill: fill,
-                "stroke-linecap": "round",
-                "stroke-linejoin": "round"
-            }, [h("g", {
-                    transform: "translate(1 1)"
-                }, [h("circle", {
-                        cx: 4,
-                        cy: 5,
-                        r: 3
-                    }, []), h("path", {
-                        d: "M8 8L7 7"
-                    }, [])])]);
+            return h("div", {
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
+            }, [h("svg", {
+                    viewBox: "0 0 24 24",
+                    width: size,
+                    height: size,
+                    "stroke-width": strokeWidth,
+                    stroke: stroke,
+                    fill: fill,
+                    "stroke-linecap": "round",
+                    "stroke-linejoin": "round"
+                }, [h("g", {
+                        transform: "translate(1 1)"
+                    }, [h("circle", {
+                            cx: 4,
+                            cy: 5,
+                            r: 3
+                        }, []), h("path", {
+                            d: "M8 8L7 7"
+                        }, [])])])]);
         };
     }
 });

@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { createElement, useState } from "react";
 export interface HostLabelProps {
@@ -7,8 +8,10 @@ export interface HostLabelProps {
 function HostLabel(props: HostLabelProps) {
     const label = Object.hasOwn(props, "label") ? readText(props.label, "HostLabel.label") : "";
     const [on] = useState<boolean>(() => false);
-    return createElement("span", {
-        className: props.className
-    }, label, on ? "On" : "Off");
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, label, ...on ? ["On"] : ["Off"]);
 }
 export { HostLabel };

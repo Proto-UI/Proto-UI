@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import Vue, { type CreateElement, type VNode } from "vue";
 const ACTIVE = Symbol("active");
 export interface ObservedProjection {
@@ -43,11 +44,20 @@ const Observed = Vue.extend({
         }
         Object.defineProperty($vm, ObservedKey, {
             value: {
-                render: (h: CreateElement): VNode => h("button", {
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
                     attrs: {
-                        type: "button"
+                        "data-pui-root-layout": "block"
                     }
-                }, ["Toggle"]),
+                }, [h("button", {
+                        attrs: {
+                            type: "button"
+                        }
+                    }, ["Toggle"])]),
                 provide() {
                     return {
                         [ACTIVE]: () => Object.freeze({ active: active.value })

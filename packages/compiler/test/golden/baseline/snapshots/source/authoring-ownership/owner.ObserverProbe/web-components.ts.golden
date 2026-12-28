@@ -1,6 +1,8 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, bindContentSlot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback, readNumber } from "@proto.ui/compiler/support/values";
 const LEVEL = createElementContext<number>("level");
 export { LEVEL };
@@ -80,6 +82,8 @@ type ObserverProbeView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
     readonly captureObserved: () => (() => void) | undefined;
@@ -388,9 +392,17 @@ class ObserverProbe extends HTMLElement {
                 observeNativeAction(press());
             }, { signal: $signal });
         }, () => observeNativeActions(clearPress(dispatchViewCleanup), afterClear(dispatchViewCleanup)));
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("button");
         _root.type = "button";
-        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        _root.setAttribute("data-pui-root-layout", "inline-block");
+        const start = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const end = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -412,13 +424,28 @@ class ObserverProbe extends HTMLElement {
                 left: left,
                 right: right
             })));
-            text.data = active ? "On" : "Off";
+            _root.setAttribute("part", "surface");
+            {
+                const $s = active ? ["On"] : ["Off"];
+                const $r = this.ownerDocument.createRange();
+                $r.setStartAfter(start);
+                $r.setEndBefore(end);
+                $r.deleteContents();
+                end.before(...$s);
+            }
         };
         return this.#view = {
             root: _root,
             owner: $owner,
             render: $render,
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
             },
@@ -471,6 +498,8 @@ class ObserverProbe extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<number>(missingProvider("level", "ObserverProbe.level"));
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
@@ -494,10 +523,13 @@ class ObserverProbe extends HTMLElement {
         view.observe();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.render();
         view.bind(view.root);
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root) {
             this.#ctx0.unsubscribe();
@@ -514,6 +546,7 @@ class ObserverProbe extends HTMLElement {
             finally {
                 if (!this.isConnected) {
                     this.#ctx0.unsubscribe(true);
+                    view.unslot();
                     this.#root = undefined;
                     _root.remove();
                     view.retire();

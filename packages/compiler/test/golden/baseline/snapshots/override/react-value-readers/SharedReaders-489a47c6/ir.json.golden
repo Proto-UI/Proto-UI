@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
     "start": 302,
-    "end": 451
+    "end": 527
   },
   "props": [],
   "consumes": [
@@ -17,8 +17,8 @@
         "type": "data:2",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-          "start": 365,
-          "end": 392
+          "start": 441,
+          "end": 468
         }
       }
     }
@@ -32,14 +32,27 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+      "start": 320,
+      "end": 394
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "div",
     "children": [],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
-      "start": 417,
-      "end": 439
+      "start": 493,
+      "end": 515
     }
   },
   "types": [

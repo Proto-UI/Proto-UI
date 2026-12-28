@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { createElement, useRef, useState } from "react";
 export interface LocalCounterProps {
     readonly className?: string;
@@ -10,11 +11,13 @@ function LocalCounter(props: LocalCounterProps) {
         return;
     }
     return createElement("button", {
-        type: "button",
         className: props.className,
+        type: "button",
         onClick: () => {
             increment();
-        }
-    }, count === 2 ? "two" : count === 1 ? "one" : "zero");
+        },
+        "data-pui-root-layout": "inline-block",
+        ref: rootSurfaceLayoutRef()
+    }, ...count === 2 ? ["two"] : [...count === 1 ? ["one"] : ["zero"]]);
 }
 export { LocalCounter };

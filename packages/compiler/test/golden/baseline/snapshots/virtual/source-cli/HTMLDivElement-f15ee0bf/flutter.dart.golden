@@ -102,7 +102,10 @@ class HTMLDivElementState extends State<HTMLDivElement> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_phase);
+    return KeyedSubtree(
+      key: ValueKey('HTMLDivElement-root'),
+      child: Text(_phase),
+    );
   }
 }
 

@@ -45,12 +45,15 @@ class PictureState extends State<Picture> {
 
   @override
   Widget build(BuildContext context) {
-    return ProtoImage(
-      src: widget.uri,
-      alt: widget.description,
-      decorative: widget.decorative,
-      fit: widget.fit,
-      onStatus: _observe,
+    return SizedBox(
+      key: ValueKey('Picture-root'),
+      child: ProtoImage(
+        src: widget.uri,
+        alt: widget.description,
+        decorative: widget.decorative,
+        fit: widget.fit,
+        onStatus: _observe,
+      ),
     );
   }
 }

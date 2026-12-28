@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readEnum } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
 const Panel = defineComponent({
@@ -11,19 +12,22 @@ const Panel = defineComponent({
     setup(props) {
         return () => {
             const kind = props.kind as unknown === undefined ? "first" : readEnum(props.kind, ["first", "second"], "Panel.kind");
-            return h("div", null, [...((geometry: string) => {
-                    switch (geometry) {
-                        case "first": return [h("circle", {
-                                cx: 0,
-                                cy: 0,
-                                r: 2
-                            }, [])];
-                        case "second": return [h("path", {
-                                d: "M0 0"
-                            }, [])];
-                        default: return [];
-                    }
-                })(kind)]);
+            return h("div", {
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
+            }, [h("div", null, [...((geometry: string) => {
+                        switch (geometry) {
+                            case "first": return [h("circle", {
+                                    cx: 0,
+                                    cy: 0,
+                                    r: 2
+                                }, [])];
+                            case "second": return [h("path", {
+                                    d: "M0 0"
+                                }, [])];
+                            default: return [];
+                        }
+                    })(kind)])]);
         };
     }
 });

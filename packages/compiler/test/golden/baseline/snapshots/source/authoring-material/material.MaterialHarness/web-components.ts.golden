@@ -1,8 +1,10 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindPress, bindViewEpoch, createChild, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, TemplateRange, bindContentSlot, bindPress, bindViewEpoch, createChild, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 type GlassButtonMaterial = ("auto" | "opaque");
@@ -100,10 +102,20 @@ function readData4($v: unknown, $o: string): Data4 {
 class MaterialHarness extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "data-pui-root-layout"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
+    #unslot: (() => void) | undefined;
+    #template: TemplateRange | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
-        const _root = this.ownerDocument.createElement("div");
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root = new TemplateRange(this.ownerDocument);
         const child_7 = createChild(GlassButton, "glass");
         _root.append(child_7);
         const child_8 = createChild(PressMaterialButton, "press");
@@ -116,10 +128,29 @@ class MaterialHarness extends HTMLElement {
         _root.append(child_11);
         const child_12 = createChild(GlassTextarea, "glass-textarea");
         _root.append(child_12);
-        this.#root = _root;
-        this.append(_root);
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
+        const $render = () => {
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-root-layout", "contents");
+        };
+        this.#template = _root;
+        this.#root = this;
+        _root.mount(this);
+        this.#unslot = bindContentSlot(this, _root, contentStart, contentEnd);
+        try {
+            $render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -127,8 +158,12 @@ class MaterialHarness extends HTMLElement {
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
+            this.#unslot?.();
+            this.#unslot = undefined;
+            this.#hostRoot.release();
             this.#root = undefined;
-            _root.remove();
+            this.#template?.remove();
+            this.#template = undefined;
         });
     }
 }
@@ -145,6 +180,8 @@ type GlassButtonView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: GlassButtonHandle;
 };
@@ -394,10 +431,18 @@ class GlassButton extends HTMLElement {
                 observeNativeAction(recordSample($sample));
             }, $inputs_2.preferenceSource, $inputs_2.materialProvider);
         });
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root_2 = this.ownerDocument.createElement("button");
-        _root_2.type = "button";
         let $styleKeys: string[] = [];
-        const text = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        _root_2.type = "button";
+        _root_2.setAttribute("data-pui-root-layout", "inline-block");
+        const start = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const end = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected_2 = this.ownerDocument.createDocumentFragment();
+        const contentStart_2 = this.ownerDocument.createTextNode("");
+        const contentEnd_2 = this.ownerDocument.createTextNode("");
+        $unprojected_2.append(contentStart_2, contentEnd_2);
         let $stale_2 = false;
         const $invalidate_2 = () => {
             if ($stale_2 || this.#root !== _root_2)
@@ -434,7 +479,15 @@ class GlassButton extends HTMLElement {
             }));
             $styleKeys = $style ? Object.keys($style) : [];
             Object.assign(_root_2.style, $style);
-            text.data = preference_reducedMotion === "reduce" ? "Glass(Reduced)" : "Glass";
+            _root_2.setAttribute("part", "surface");
+            {
+                const $s = preference_reducedMotion === "reduce" ? ["Glass(Reduced)"] : ["Glass"];
+                const $r = this.ownerDocument.createRange();
+                $r.setStartAfter(start);
+                $r.setEndBefore(end);
+                $r.deleteContents();
+                end.before(...$s);
+            }
             $materialInputs.current = $rendered;
             $material.update($rendered[7], $rendered[8]);
             $material.commitStyle($rendered[0]);
@@ -445,6 +498,13 @@ class GlassButton extends HTMLElement {
             owner: $owner_2,
             render: $render_2,
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root_2, contentStart_2, contentEnd_2);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner_2.release();
             },
@@ -474,6 +534,8 @@ class GlassButton extends HTMLElement {
         return (this.#view ?? this.#open()).handle.decision;
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -486,10 +548,13 @@ class GlassButton extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.bind(view.root);
         view.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root_2 = this.#root;
         if (!_root_2)
             return;
@@ -503,6 +568,7 @@ class GlassButton extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
                     _root_2.remove();
@@ -518,6 +584,8 @@ type PressMaterialButtonView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class PressMaterialButton extends HTMLElement {
@@ -634,9 +702,16 @@ class PressMaterialButton extends HTMLElement {
                 return $candidates;
             }, undefined, $inputs_3.preferenceSource, $inputs_3.materialProvider);
         });
+        let $unslot_2: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root_3 = this.ownerDocument.createElement("button");
         _root_3.type = "button";
-        const text_2 = _root_3.appendChild(this.ownerDocument.createTextNode(""));
+        _root_3.setAttribute("data-pui-root-layout", "inline-block");
+        const text = _root_3.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected_3 = this.ownerDocument.createDocumentFragment();
+        const contentStart_3 = this.ownerDocument.createTextNode("");
+        const contentEnd_3 = this.ownerDocument.createTextNode("");
+        $unprojected_3.append(contentStart_3, contentEnd_3);
         let $stale_3 = false;
         const $invalidate_3 = () => {
             if ($stale_3 || this.#root !== _root_3)
@@ -658,7 +733,8 @@ class PressMaterialButton extends HTMLElement {
             ] = ["press-root bg-secondary text-secondary-foreground", !pressed_2, pressed_2, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry_2.land();
             _root_3.className = $rendered_2[0];
-            text_2.data = "Press";
+            _root_3.setAttribute("part", "surface");
+            text.data = "Press";
             $materialInputs_2.current = $rendered_2;
             $material_2.update($rendered_2[3], $rendered_2[4]);
             $material_2.commitStyle($rendered_2[0]);
@@ -669,12 +745,21 @@ class PressMaterialButton extends HTMLElement {
             owner: $owner_3,
             render: $render_3,
             bind: $bindView_2,
+            slot: () => {
+                $unslot_2 ??= bindContentSlot(this, _root_3, contentStart_3, contentEnd_3);
+            },
+            unslot: () => {
+                $unslot_2?.();
+                $unslot_2 = undefined;
+            },
             retire: () => {
                 $owner_3.release();
             }
         };
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view_2 = this.#view;
@@ -687,10 +772,13 @@ class PressMaterialButton extends HTMLElement {
             view_2 = this.#open();
         this.#root = view_2.root;
         this.append(view_2.root);
+        view_2.slot();
         view_2.bind(view_2.root);
         view_2.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root_3 = this.#root;
         if (!_root_3)
             return;
@@ -704,6 +792,7 @@ class PressMaterialButton extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view_2.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
                     _root_3.remove();
@@ -719,6 +808,8 @@ type BlurPanelView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class BlurPanel extends HTMLElement {
@@ -831,8 +922,15 @@ class BlurPanel extends HTMLElement {
                 observeNativeAction(recordBlur($sample));
             }, $inputs_4.preferenceSource, $inputs_4.materialProvider);
         });
+        let $unslot_3: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root_4 = this.ownerDocument.createElement("div");
-        const text_3 = _root_4.appendChild(this.ownerDocument.createTextNode(""));
+        _root_4.setAttribute("data-pui-root-layout", "block");
+        const text_2 = _root_4.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected_4 = this.ownerDocument.createDocumentFragment();
+        const contentStart_4 = this.ownerDocument.createTextNode("");
+        const contentEnd_4 = this.ownerDocument.createTextNode("");
+        $unprojected_4.append(contentStart_4, contentEnd_4);
         let $stale_4 = false;
         const $invalidate_4 = () => {
             if ($stale_4 || this.#root !== _root_4)
@@ -855,7 +953,8 @@ class BlurPanel extends HTMLElement {
             ] = ["blur-panel bg-card text-card-foreground", $renderInputs_4.mode === "auto", $renderInputs_4.preferenceSource, $renderInputs_4.materialProvider];
             $geometry_3.land();
             _root_4.className = $rendered_3[0];
-            text_3.data = "Blur";
+            _root_4.setAttribute("part", "surface");
+            text_2.data = "Blur";
             $materialInputs_3.current = $rendered_3;
             $material_3.update($rendered_3[2], $rendered_3[3]);
             $material_3.commitStyle($rendered_3[0]);
@@ -866,12 +965,21 @@ class BlurPanel extends HTMLElement {
             owner: $owner_4,
             render: $render_4,
             bind: $bindView_3,
+            slot: () => {
+                $unslot_3 ??= bindContentSlot(this, _root_4, contentStart_4, contentEnd_4);
+            },
+            unslot: () => {
+                $unslot_3?.();
+                $unslot_3 = undefined;
+            },
             retire: () => {
                 $owner_4.release();
             }
         };
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view_3 = this.#view;
@@ -884,10 +992,13 @@ class BlurPanel extends HTMLElement {
             view_3 = this.#open();
         this.#root = view_3.root;
         this.append(view_3.root);
+        view_3.slot();
         view_3.bind(view_3.root);
         view_3.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root_4 = this.#root;
         if (!_root_4)
             return;
@@ -901,6 +1012,7 @@ class BlurPanel extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view_3.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
                     _root_4.remove();
@@ -916,6 +1028,8 @@ type SceneSurfaceView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class SceneSurface extends HTMLElement {
@@ -1011,8 +1125,15 @@ class SceneSurface extends HTMLElement {
                 observeNativeAction(recordScene($sample));
             }, $inputs_5.preferenceSource, $inputs_5.materialProvider);
         });
+        let $unslot_4: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root_5 = this.ownerDocument.createElement("section");
-        const text_4 = _root_5.appendChild(this.ownerDocument.createTextNode(""));
+        _root_5.setAttribute("data-pui-root-layout", "block");
+        const text_3 = _root_5.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected_5 = this.ownerDocument.createDocumentFragment();
+        const contentStart_5 = this.ownerDocument.createTextNode("");
+        const contentEnd_5 = this.ownerDocument.createTextNode("");
+        $unprojected_5.append(contentStart_5, contentEnd_5);
         let $stale_5 = false;
         const $invalidate_5 = () => {
             if ($stale_5 || this.#root !== _root_5)
@@ -1033,7 +1154,8 @@ class SceneSurface extends HTMLElement {
             ] = ["surface-regular bg-secondary text-secondary-foreground", true, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry_4.land();
             _root_5.className = $rendered_4[0];
-            text_4.data = "Scene";
+            _root_5.setAttribute("part", "surface");
+            text_3.data = "Scene";
             $materialInputs_4.current = $rendered_4;
             $material_4.update($rendered_4[2], $rendered_4[3]);
             $material_4.commitStyle($rendered_4[0]);
@@ -1044,12 +1166,21 @@ class SceneSurface extends HTMLElement {
             owner: $owner_5,
             render: $render_5,
             bind: $bindView_4,
+            slot: () => {
+                $unslot_4 ??= bindContentSlot(this, _root_5, contentStart_5, contentEnd_5);
+            },
+            unslot: () => {
+                $unslot_4?.();
+                $unslot_4 = undefined;
+            },
             retire: () => {
                 $owner_5.release();
             }
         };
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view_4 = this.#view;
@@ -1062,10 +1193,13 @@ class SceneSurface extends HTMLElement {
             view_4 = this.#open();
         this.#root = view_4.root;
         this.append(view_4.root);
+        view_4.slot();
         view_4.bind(view_4.root);
         view_4.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root_5 = this.#root;
         if (!_root_5)
             return;
@@ -1079,6 +1213,7 @@ class SceneSurface extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view_4.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
                     _root_5.remove();
@@ -1094,6 +1229,8 @@ type GlassInputView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class GlassInput extends HTMLElement {
@@ -1180,7 +1317,14 @@ class GlassInput extends HTMLElement {
                 return $candidates;
             }, undefined, $inputs_6.preferenceSource, $inputs_6.materialProvider);
         });
+        let $unslot_5: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root_6 = this.ownerDocument.createElement("input");
+        _root_6.setAttribute("data-pui-root-layout", "inline-block");
+        const $unprojected_6 = this.ownerDocument.createDocumentFragment();
+        const contentStart_6 = this.ownerDocument.createTextNode("");
+        const contentEnd_6 = this.ownerDocument.createTextNode("");
+        $unprojected_6.append(contentStart_6, contentEnd_6);
         let $stale_6 = false;
         const $invalidate_6 = () => {
             if ($stale_6 || this.#root !== _root_6)
@@ -1201,6 +1345,7 @@ class GlassInput extends HTMLElement {
             ] = ["glass-native bg-secondary text-secondary-foreground", true, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry_5.land();
             _root_6.className = $rendered_5[0];
+            _root_6.setAttribute("part", "surface");
             $materialInputs_5.current = $rendered_5;
             $material_5.update($rendered_5[2], $rendered_5[3]);
             $material_5.commitStyle($rendered_5[0]);
@@ -1211,12 +1356,21 @@ class GlassInput extends HTMLElement {
             owner: $owner_6,
             render: $render_6,
             bind: $bindView_5,
+            slot: () => {
+                $unslot_5 ??= bindContentSlot(this, _root_6, contentStart_6, contentEnd_6);
+            },
+            unslot: () => {
+                $unslot_5?.();
+                $unslot_5 = undefined;
+            },
             retire: () => {
                 $owner_6.release();
             }
         };
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view_5 = this.#view;
@@ -1229,10 +1383,13 @@ class GlassInput extends HTMLElement {
             view_5 = this.#open();
         this.#root = view_5.root;
         this.append(view_5.root);
+        view_5.slot();
         view_5.bind(view_5.root);
         view_5.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root_6 = this.#root;
         if (!_root_6)
             return;
@@ -1246,6 +1403,7 @@ class GlassInput extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view_5.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
                     _root_6.remove();
@@ -1261,6 +1419,8 @@ type GlassTextareaView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class GlassTextarea extends HTMLElement {
@@ -1347,7 +1507,14 @@ class GlassTextarea extends HTMLElement {
                 return $candidates;
             }, undefined, $inputs_7.preferenceSource, $inputs_7.materialProvider);
         });
+        let $unslot_6: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root_7 = this.ownerDocument.createElement("textarea");
+        _root_7.setAttribute("data-pui-root-layout", "inline-block");
+        const $unprojected_7 = this.ownerDocument.createDocumentFragment();
+        const contentStart_7 = this.ownerDocument.createTextNode("");
+        const contentEnd_7 = this.ownerDocument.createTextNode("");
+        $unprojected_7.append(contentStart_7, contentEnd_7);
         let $stale_7 = false;
         const $invalidate_7 = () => {
             if ($stale_7 || this.#root !== _root_7)
@@ -1368,6 +1535,7 @@ class GlassTextarea extends HTMLElement {
             ] = ["glass-native bg-secondary text-secondary-foreground", true, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry_6.land();
             _root_7.className = $rendered_6[0];
+            _root_7.setAttribute("part", "surface");
             $materialInputs_6.current = $rendered_6;
             $material_6.update($rendered_6[2], $rendered_6[3]);
             $material_6.commitStyle($rendered_6[0]);
@@ -1378,12 +1546,21 @@ class GlassTextarea extends HTMLElement {
             owner: $owner_7,
             render: $render_7,
             bind: $bindView_6,
+            slot: () => {
+                $unslot_6 ??= bindContentSlot(this, _root_7, contentStart_7, contentEnd_7);
+            },
+            unslot: () => {
+                $unslot_6?.();
+                $unslot_6 = undefined;
+            },
             retire: () => {
                 $owner_7.release();
             }
         };
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view_6 = this.#view;
@@ -1396,10 +1573,13 @@ class GlassTextarea extends HTMLElement {
             view_6 = this.#open();
         this.#root = view_6.root;
         this.append(view_6.root);
+        view_6.slot();
         view_6.bind(view_6.root);
         view_6.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root_7 = this.#root;
         if (!_root_7)
             return;
@@ -1413,6 +1593,7 @@ class GlassTextarea extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view_6.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
                     _root_7.remove();

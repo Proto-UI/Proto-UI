@@ -78,12 +78,15 @@ class InputTestState extends State<InputTest> {
 
   @override
   Widget build(BuildContext context) {
-    return ProtoViewEpoch(
-      key: _viewKey,
-      onMounted: _beginView,
-      onUnmounted: _endView,
-      onDetached: _detachInputs,
-      child: Text('Test'),
+    return Semantics(
+      button: true,
+      child: ProtoViewEpoch(
+        key: _viewKey,
+        onMounted: _beginView,
+        onUnmounted: _endView,
+        onDetached: _detachInputs,
+        child: SizedBox(key: ValueKey('InputTest-root'), child: Text('Test')),
+      ),
     );
   }
 }

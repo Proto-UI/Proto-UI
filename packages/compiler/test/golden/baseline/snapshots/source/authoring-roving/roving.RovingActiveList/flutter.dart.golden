@@ -148,7 +148,10 @@ class RovingActiveListState extends State<RovingActiveList> {
     return ProtoFocus(
       focusNode: _roving,
       includeSemantics: false,
-      child: widget.child ?? const SizedBox.shrink(),
+      child: SizedBox(
+        key: ValueKey('RovingActiveList-root'),
+        child: widget.child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

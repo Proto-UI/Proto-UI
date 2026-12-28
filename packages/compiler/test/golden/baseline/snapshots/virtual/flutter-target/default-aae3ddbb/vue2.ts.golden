@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 const BadgeKey = Symbol();
@@ -20,7 +21,16 @@ const Badge = Vue.extend({
             value: {
                 render: (h: CreateElement): VNode => {
                     const caption = $vm.caption as unknown === undefined ? "ready" : readText($vm.caption, "Badge.caption");
-                    return h("span", {}, [caption]);
+                    return h("div", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "contents"
+                        }
+                    }, [h("span", {}, [caption])]);
                 }
             }
         });

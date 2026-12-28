@@ -1,7 +1,9 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, ElementProvider, bindContentSlot, bindViewEpoch, createChild, createElementContext, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, TemplateRange, bindContentSlot, bindViewEpoch, createChild, createElementContext, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 interface SelectorParts {
@@ -58,20 +60,49 @@ type Data3 = () => SelectorParts["root"];
 class Selector extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "data-pui-root-layout"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
+    #unslot: (() => void) | undefined;
+    #template: TemplateRange | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
-        const _root = this.ownerDocument.createElement("div");
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root = new TemplateRange(this.ownerDocument);
         const child_4 = createChild(Group, "owner");
         _root.append(child_4);
         const child_5 = createChild(Choice, "choice");
         _root.append(child_5);
         const child_6 = createChild(Indicator, "indicator");
         _root.append(child_6);
-        this.#root = _root;
-        this.append(_root);
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
+        const $render = () => {
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-root-layout", "contents");
+        };
+        this.#template = _root;
+        this.#root = this;
+        _root.mount(this);
+        this.#unslot = bindContentSlot(this, _root, contentStart, contentEnd);
+        try {
+            $render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -79,8 +110,12 @@ class Selector extends HTMLElement {
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
+            this.#unslot?.();
+            this.#unslot = undefined;
+            this.#hostRoot.release();
             this.#root = undefined;
-            _root.remove();
+            this.#template?.remove();
+            this.#template = undefined;
         });
     }
 }
@@ -288,7 +323,9 @@ class Group extends HTMLElement {
         });
         let $created = false;
         let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root_2 = this.ownerDocument.createElement("section");
+        _root_2.setAttribute("data-pui-root-layout", "block");
         const slotStart = _root_2.appendChild(this.ownerDocument.createTextNode(""));
         const slotEnd = _root_2.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_2 = false;
@@ -305,11 +342,13 @@ class Group extends HTMLElement {
         this.#invalidate = $invalidate_2;
         const $render_2 = () => {
             $owner_2.read();
+            readCallback(this.#in_styleProjection, "Group.styleProjection");
             _root_2.removeAttribute("style");
             Object.assign(_root_2.style, readCallback(this.#in_styleProjection, "Group.styleProjection")?.(Object.freeze({
                 active: active,
                 orderChanges: orderChanges
             })));
+            _root_2.setAttribute("part", "surface");
         };
         return this.#view = {
             root: _root_2,
@@ -374,6 +413,8 @@ class Group extends HTMLElement {
     });
     #anatomyProvide0: (() => PartDomain<SelectorParts>) | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         let view = this.#view;
@@ -392,6 +433,8 @@ class Group extends HTMLElement {
         view.mount(false);
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         this.#view?.bind(null);
         const _root_2 = this.#root;
         if (!_root_2)
@@ -426,6 +469,8 @@ type ChoiceView = {
     readonly render: () => void;
     readonly mount: ($draw_2: boolean) => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
@@ -630,9 +675,16 @@ class Choice extends HTMLElement {
                 }, mark: () => observeNativeAction(mark()) }, $d => [$d.subscribe("choice", () => observeNativeAction(reindex()))]);
         });
         let $created_2 = false;
+        let $unslot_2: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root_3 = this.ownerDocument.createElement("button");
         _root_3.type = "button";
+        _root_3.setAttribute("data-pui-root-layout", "block");
         const text = _root_3.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected_2 = this.ownerDocument.createDocumentFragment();
+        const contentStart_2 = this.ownerDocument.createTextNode("");
+        const contentEnd_2 = this.ownerDocument.createTextNode("");
+        $unprojected_2.append(contentStart_2, contentEnd_2);
         let $stale_3 = false;
         const $invalidate_3 = () => {
             if ($stale_3 || this.#root !== _root_3)
@@ -654,8 +706,9 @@ class Choice extends HTMLElement {
                 label: $renderInputs_3.label,
                 disabled: $renderInputs_3.disabled
             })));
-            _root_3.disabled = $renderInputs_3.disabled;
-            _root_3.setAttribute("tabindex", String(context_current_choice() === $renderInputs_3.label ? 0 : -1));
+            _root_3.setAttribute("tabindex", String($renderInputs_3.disabled || (context_current_choice() === $renderInputs_3.label ? "auto" : "none") === "none" ? -1 : 0));
+            _root_3.setAttribute("aria-disabled", $renderInputs_3.disabled ? "true" : "false");
+            _root_3.setAttribute("part", "surface");
             text.data = $renderInputs_3.label;
         };
         return this.#view = {
@@ -673,6 +726,13 @@ class Choice extends HTMLElement {
                 observeNativeAction(reindex());
             },
             bind: $bindView_2,
+            slot: () => {
+                $unslot_2 ??= bindContentSlot(this, _root_3, contentStart_2, contentEnd_2);
+            },
+            unslot: () => {
+                $unslot_2?.();
+                $unslot_2 = undefined;
+            },
             rebindAnatomy: () => {
                 {
                     const $previous = this.#anatomyOff0;
@@ -741,6 +801,8 @@ class Choice extends HTMLElement {
     readonly #ctx0 = new ContextSlot<string>(missingProvider("current choice", "Choice.current choice"));
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         const $epoch_6 = ++this.#epoch;
@@ -767,11 +829,14 @@ class Choice extends HTMLElement {
         view_2.observe();
         this.#root = view_2.root;
         this.append(view_2.root);
+        view_2.slot();
         view_2.render();
         view_2.bind(view_2.root);
         view_2.mount(false);
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root_3 = this.#root;
         if (!_root_3) {
             this.#ctx0.unsubscribe();
@@ -791,6 +856,7 @@ class Choice extends HTMLElement {
                     this.#ctx0.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
+                    view_2.unslot();
                     this.#root = undefined;
                     _root_3.remove();
                     view_2.retire();
@@ -802,9 +868,12 @@ class Choice extends HTMLElement {
 export { Choice };
 type IndicatorView = {
     readonly root: HTMLElement;
+    readonly template: TemplateRange;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
 };
@@ -812,6 +881,11 @@ class Indicator extends HTMLElement {
     #invalidate: (() => void) | undefined;
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "data-pui-root-layout"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: IndicatorView | undefined;
     #open(): IndicatorView {
         const $part_fam_0_3 = new PartParticipant<SelectorParts, "indicator">("indicator", false);
@@ -824,28 +898,44 @@ class Indicator extends HTMLElement {
         const $bindView_3 = bindViewEpoch((_root_8, $signal_4) => {
             $part_fam_0_3.attach(_root_8, $signal_4, {});
         });
-        const _root_4 = this.ownerDocument.createElement("span");
+        let $unslot_3: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root_4 = new TemplateRange(this.ownerDocument);
         const text_2 = _root_4.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected_3 = this.ownerDocument.createDocumentFragment();
+        const contentStart_3 = this.ownerDocument.createTextNode("");
+        const contentEnd_3 = this.ownerDocument.createTextNode("");
+        $unprojected_3.append(contentStart_3, contentEnd_3);
         let $stale_4 = false;
         const $invalidate_4 = () => {
-            if ($stale_4 || this.#root !== _root_4)
+            if ($stale_4 || this.#root !== this)
                 return;
             $stale_4 = true;
             queueMicrotask(() => {
                 $stale_4 = false;
-                if (this.#root === _root_4)
+                if (this.#root === this)
                     $render_4();
             });
         };
         this.#invalidate = $invalidate_4;
         const $render_4 = () => {
+            this.#hostRoot.classes("");
             text_2.data = context_current_choice_2();
+            this.#hostRoot.attribute("data-pui-root-layout", "contents");
         };
         return this.#view = {
-            root: _root_4,
+            root: this,
+            template: _root_4,
             owner: $owner_4,
             render: $render_4,
             bind: $bindView_3,
+            slot: () => {
+                $unslot_3 ??= bindContentSlot(this, _root_4, contentStart_3, contentEnd_3);
+            },
+            unslot: () => {
+                $unslot_3?.();
+                $unslot_3 = undefined;
+            },
             rebindAnatomy: () => {
                 {
                     const $previous_2 = this.#anatomyOff0;
@@ -861,12 +951,15 @@ class Indicator extends HTMLElement {
             retire: () => {
                 $owner_4.release();
                 $part_fam_0_3.bind(undefined);
+                this.#hostRoot.release();
             }
         };
     }
     readonly #ctx0 = new ContextSlot<string>(missingProvider("current choice", "Indicator.current choice"));
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         const $epoch_8 = ++this.#epoch;
@@ -882,12 +975,21 @@ class Indicator extends HTMLElement {
         if (!view_3?.owner.active())
             view_3 = this.#open();
         view_3.rebindAnatomy();
-        this.#root = view_3.root;
-        this.append(view_3.root);
-        view_3.render();
-        view_3.bind(view_3.root);
+        this.#root = this;
+        view_3.template.mount(this);
+        view_3.slot();
+        try {
+            view_3.render();
+            view_3.bind(view_3.root);
+        }
+        catch ($error_4) {
+            this.#hostRoot.release();
+            throw $error_4;
+        }
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         this.#view?.bind(null);
         const _root_4 = this.#root;
         if (!_root_4) {
@@ -903,8 +1005,9 @@ class Indicator extends HTMLElement {
             this.#ctx0.unsubscribe(true);
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
+            view_3.unslot();
             this.#root = undefined;
-            _root_4.remove();
+            view_3.template.remove();
             view_3.retire();
         });
     }

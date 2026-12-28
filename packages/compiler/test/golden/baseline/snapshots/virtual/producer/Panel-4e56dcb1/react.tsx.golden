@@ -1,6 +1,7 @@
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createContext, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 interface FParts {
@@ -56,12 +57,13 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
         }
     }), [$owner], createElement(FDomain.Provider, {
         value: $part_fam_0.domain
-    }, createElement("i", {
-        ref: $bindView,
+    }, createElement("div", {
+        ref: rootSurfaceLayoutRef($bindView),
         className: props.className,
         style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
             ma: m(a)
-        }))
-    }, depthOf(3) > 2 ? "deep" : "shallow")));
+        })),
+        "data-pui-root-layout": "contents"
+    }, createElement("i", null, ...depthOf(3) > 2 ? ["deep"] : ["shallow"]))));
 });
 export { Panel };

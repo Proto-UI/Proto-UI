@@ -139,7 +139,10 @@ class RowState extends widgets.State<Row> {
 
   @override
   widgets.Widget build(widgets.BuildContext context) {
-    return widgets.Text(widget.label);
+    return widgets.KeyedSubtree(
+      key: widgets.ValueKey('Row-root'),
+      child: widgets.Text(widget.label),
+    );
   }
 }
 

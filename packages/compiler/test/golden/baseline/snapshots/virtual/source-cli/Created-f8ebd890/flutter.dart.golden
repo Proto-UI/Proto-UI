@@ -21,7 +21,7 @@ class CreatedState extends State<Created> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_phase);
+    return KeyedSubtree(key: ValueKey('Created-root'), child: Text(_phase));
   }
 }
 

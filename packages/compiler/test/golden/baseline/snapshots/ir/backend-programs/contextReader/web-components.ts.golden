@@ -1,5 +1,7 @@
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, createElementContext } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, bindContentSlot, createElementContext } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 const LEVEL = createElementContext<string>("level");
 export { LEVEL };
 class ContextReader extends HTMLElement {
@@ -7,8 +9,11 @@ class ContextReader extends HTMLElement {
     #rerender: (() => void) | undefined;
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #unslot: (() => void) | undefined;
     readonly #ctx0 = new ContextSlot<string>(missingProvider("level", "ContextReader.level"));
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
@@ -22,8 +27,16 @@ class ContextReader extends HTMLElement {
         const context_level = () => {
             return this.#ctx0.read();
         };
-        const _root = this.ownerDocument.createElement("span");
-        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        installRootSurfaceLayoutRule(this.ownerDocument);
+        const _root = this.ownerDocument.createElement("div");
+        _root.setAttribute("data-pui-root-layout", "block");
+        const node = this.ownerDocument.createElement("span");
+        const text = node.appendChild(this.ownerDocument.createTextNode(""));
+        _root.append(node);
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -37,6 +50,7 @@ class ContextReader extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
+            _root.setAttribute("part", "surface");
             text.data = context_level();
         };
         this.#rerender = () => {
@@ -45,9 +59,12 @@ class ContextReader extends HTMLElement {
         };
         this.#root = _root;
         this.append(_root);
+        this.#unslot = bindContentSlot(this, _root, contentStart, contentEnd);
         $render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root) {
             this.#ctx0.unsubscribe();
@@ -59,6 +76,8 @@ class ContextReader extends HTMLElement {
                 return;
             this.#ctx0.unsubscribe(true);
             this.#rerender = undefined;
+            this.#unslot?.();
+            this.#unslot = undefined;
             this.#root = undefined;
             _root.remove();
         });

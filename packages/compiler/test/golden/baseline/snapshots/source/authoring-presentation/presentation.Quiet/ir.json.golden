@@ -4,8 +4,8 @@
   "name": "Quiet",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-    "start": 3357,
-    "end": 3701
+    "start": 4321,
+    "end": 4853
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-        "start": 3450,
-        "end": 3491
+        "start": 4628,
+        "end": 4669
       },
       "default": {
         "kind": "bool",
@@ -28,8 +28,8 @@
       "type": "number",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-        "start": 3499,
-        "end": 3534
+        "start": 4677,
+        "end": 4712
       },
       "default": {
         "kind": "number",
@@ -46,8 +46,8 @@
       "kind": "presence",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-        "start": 3548,
-        "end": 3631
+        "start": 4726,
+        "end": 4809
       },
       "inputs": [
         {
@@ -55,8 +55,8 @@
           "fn": "presence_present:1",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 3588,
-            "end": 3608
+            "start": 4766,
+            "end": 4786
           }
         },
         {
@@ -64,8 +64,8 @@
           "fn": "presence_duration:2",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 3610,
-            "end": 3628
+            "start": 4788,
+            "end": 4806
           }
         }
       ],
@@ -80,8 +80,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-          "start": 3597,
-          "end": 3608
+          "start": 4775,
+          "end": 4786
         }
       },
       "phase": "pure",
@@ -98,8 +98,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 3597,
-            "end": 3608
+            "start": 4775,
+            "end": 4786
           }
         }
       ]
@@ -111,8 +111,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-          "start": 3620,
-          "end": 3628
+          "start": 4798,
+          "end": 4806
         }
       },
       "phase": "pure",
@@ -129,8 +129,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 3620,
-            "end": 3628
+            "start": 4798,
+            "end": 4806
           }
         }
       ]
@@ -140,25 +140,36 @@
   "created": [],
   "projections": [],
   "actions": [],
-  "view": {
-    "kind": "element",
-    "tag": "section",
-    "children": [
-      {
-        "kind": "element",
-        "tag": "i",
-        "children": [],
-        "source": {
-          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-          "start": 3678,
-          "end": 3690
-        }
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "section"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "block",
+        "vue3": "block",
+        "vue2": "block",
+        "web-components": "block",
+        "gpui": "box",
+        "flutter": "box"
       }
-    ],
+    },
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-      "start": 3654,
-      "end": 3692
+      "start": 4341,
+      "end": 4551
+    }
+  },
+  "view": {
+    "kind": "element",
+    "tag": "i",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+      "start": 4832,
+      "end": 4844
     }
   },
   "types": [],

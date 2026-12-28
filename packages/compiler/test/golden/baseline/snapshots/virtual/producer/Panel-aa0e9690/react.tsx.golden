@@ -1,6 +1,7 @@
 import { type ActionDispatch, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { bindScroll } from "@proto.ui/compiler/support/viewport";
@@ -70,12 +71,14 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
             return a;
         },
         on: on
-    }), [$owner], createElement("span", {
-        ref: $bindView,
+    }), [$owner], createElement("div", {
+        ref: rootSurfaceLayoutRef($bindView),
         className: props.className,
         style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
             bagged: a
         })),
+        "data-pui-root-layout": "block"
+    }, createElement("span", {
         tabIndex: 0
     }, "x", createElement(Kid, { key: "k" }), createElement("svg", {
         viewBox: "0 0 1 1"
@@ -83,12 +86,14 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
         d: "M0 0"
     })), createElement("span", {
         tabIndex: 1
-    }, mark(1))));
+    }, mark(1)))));
 });
 export { Panel };
 function Kid(props_2: KidProps) {
-    return createElement("i", {
-        className: props_2.className
-    }, "k");
+    return createElement("div", {
+        className: props_2.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("i", null, "k"));
 }
 export { Kid };

@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated } from "vue";
 type Data1 = {
@@ -61,7 +62,9 @@ const Toggle = defineComponent({
                     if (!$owner.active())
                         return;
                     observeNativeAction(activate());
-                }
+                },
+                "data-pui-root-layout": "inline-block",
+                ref: rootSurfaceLayoutRef()
             }, ["Toggle"]);
         };
     }

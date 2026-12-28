@@ -77,7 +77,10 @@ class PanelState extends State<Panel> {
       key: _viewKey,
       onMounted: _beginView,
       onUnmounted: _endView,
-      child: const SizedBox.shrink(),
+      child: SizedBox(
+        key: ValueKey('Panel-root'),
+        child: const SizedBox.shrink(),
+      ),
     );
   }
 }

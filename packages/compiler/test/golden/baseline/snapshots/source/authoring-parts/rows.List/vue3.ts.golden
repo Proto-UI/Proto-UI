@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
 interface RowsParts {
@@ -134,16 +135,20 @@ const List = defineComponent({
             survey: survey,
             pick: pick
         });
-        return () => h("div", {
-            ref: $bindView,
-            style: readCallback(props.styleProjection, "List.styleProjection")?.(Object.freeze({
-                count: stateCell.value["st_count:1"],
-                first: stateCell.value["st_first:3"],
-                place: stateCell.value["st_place:5"],
-                changes: stateCell.value["st_changes:7"],
-                last: stateCell.value["st_last:9"]
-            }))
-        }, [...$slots.default?.() ?? []]);
+        return () => {
+            readCallback(props.styleProjection, "List.styleProjection");
+            return h("div", {
+                ref: rootSurfaceLayoutRef($bindView),
+                style: readCallback(props.styleProjection, "List.styleProjection")?.(Object.freeze({
+                    count: stateCell.value["st_count:1"],
+                    first: stateCell.value["st_first:3"],
+                    place: stateCell.value["st_place:5"],
+                    changes: stateCell.value["st_changes:7"],
+                    last: stateCell.value["st_last:9"]
+                })),
+                "data-pui-root-layout": "contents"
+            }, [$slots.default?.() ?? []]);
+        };
     }
 });
 export { List };

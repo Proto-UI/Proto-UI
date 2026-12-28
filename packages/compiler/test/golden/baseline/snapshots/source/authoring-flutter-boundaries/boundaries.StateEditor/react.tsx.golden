@@ -2,6 +2,7 @@ import { type ActionDispatch, type ActionResult, committed, deferAction, dispose
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 export interface StateEditorProps {
@@ -51,11 +52,12 @@ const StateEditor = forwardRef<StateEditorHandle, StateEditorProps>((props, ref)
         },
         changeInitial: changeInitial
     }), [$owner], createElement("input", {
-        ref: $bindView,
+        ref: rootSurfaceLayoutRef($bindView),
         className: props.className,
         style: readCallback(props.styleProjection, "StateEditor.styleProjection")?.(Object.freeze({
             initial: initial
-        }))
+        })),
+        "data-pui-root-layout": "inline-block"
     }));
 });
 export { StateEditor };

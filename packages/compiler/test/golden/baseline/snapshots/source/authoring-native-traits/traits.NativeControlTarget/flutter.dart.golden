@@ -21,7 +21,10 @@ class NativeControlTargetState extends State<NativeControlTarget> {
     return ProtoControlTarget(
       controlLabel: widget.instanceAssociations?.controlLabel,
       onActivate: _activate,
-      child: Text('Target'),
+      child: SizedBox(
+        key: ValueKey('NativeControlTarget-root'),
+        child: Text('Target'),
+      ),
     );
   }
 }

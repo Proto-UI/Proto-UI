@@ -42,23 +42,11 @@ mod __pui_generated {
 
     pub struct P {
         props: PProps,
-        style_projection: Option<Box<dyn Fn(&PProjection, &mut Sty)>>,
     }
 
     impl P {
         pub fn new(props: PProps) -> Self {
-            Self {
-                props,
-                style_projection: None,
-            }
-        }
-
-        pub fn with_style_projection(
-            mut self,
-            s: impl Fn(&PProjection, &mut Sty) + 'static,
-        ) -> Self {
-            self.style_projection = Some(Box::new(s));
-            self
+            Self { props }
         }
 
         pub fn projection(&self) -> PProjection {
@@ -86,12 +74,11 @@ mod __pui_generated {
             } else {
                 String::from("n")
             });
-            let mut node = g::div().flex().flex_row();
-            if let Some(a) = &self.style_projection {
-                a(&self.projection(), node.style());
-            }
-            node = node.child(g::Text::new(("P/1", cx.entity_id()).into(), text_1));
-            node
+            p::carrier_neutral({
+                let mut node = g::div().flex().flex_row();
+                node = node.child(g::Text::new(("P/1", cx.entity_id()).into(), text_1));
+                node
+            })
         }
     }
 }

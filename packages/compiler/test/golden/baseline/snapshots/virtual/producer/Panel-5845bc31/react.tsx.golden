@@ -4,6 +4,7 @@ import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readNumber } from "@proto.ui/compiler/support/values";
 import { createContext, createElement, useInsertionEffect, useState } from "react";
 interface ProviderPartsParts {
@@ -39,8 +40,9 @@ function Panel(props: PanelProps) {
     return createElement(ProviderPartsDomain.Provider, {
         value: $part_fam_0.domain
     }, createElement("div", {
-        ref: $bindView,
-        className: props.className
-    }));
+        ref: rootSurfaceLayoutRef($bindView),
+        className: props.className,
+        "data-pui-root-layout": "contents"
+    }, createElement("div", null)));
 }
 export { Panel };

@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import Vue, { type CreateElement, type VNode } from "vue";
 function add(value: number, increment_2: number): number {
     return value + increment_2;
@@ -59,10 +60,16 @@ const Counter = Vue.extend({
                             increment();
                         }
                     },
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
                     attrs: {
-                        type: "button"
+                        type: "button",
+                        "data-pui-root-layout": "inline-block"
                     }
-                }, [label(_props_2), reached ? ":yes" : ":no"]),
+                }, [label(_props_2), ...reached ? [":yes"] : [":no"]]),
                 activated() {
                     $viewActive = true;
                 },

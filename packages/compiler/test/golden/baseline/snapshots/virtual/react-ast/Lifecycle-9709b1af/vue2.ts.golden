@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, observeCallback } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import Vue, { type CreateElement, type VNode } from "vue";
 const LifecycleKey = Symbol();
 const readLifecycleOwner = (vm: object) => (vm as {
@@ -28,7 +29,16 @@ const Lifecycle = Vue.extend({
         const $viewEpoch = bindViewEpoch(undefined, () => observeCallback(close(dispatchViewCleanup)));
         Object.defineProperty($vm, LifecycleKey, {
             value: {
-                render: (h: CreateElement): VNode => h("span", {}, [closed.value ? "closed" : "open"]),
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [...closed.value ? ["closed"] : ["open"]]),
                 mounted() {
                     $viewEpoch($vm.$el);
                 },

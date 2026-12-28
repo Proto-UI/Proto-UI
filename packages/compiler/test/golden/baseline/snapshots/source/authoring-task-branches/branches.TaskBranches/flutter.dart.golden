@@ -268,7 +268,7 @@ class TaskBranchesState extends State<TaskBranches> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_status);
+    return SizedBox(key: ValueKey('TaskBranches-root'), child: Text(_status));
   }
 }
 

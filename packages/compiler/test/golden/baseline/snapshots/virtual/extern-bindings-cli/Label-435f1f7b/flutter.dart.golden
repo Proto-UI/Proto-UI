@@ -70,6 +70,6 @@ class LabelState extends State<Label> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_label);
+    return KeyedSubtree(key: ValueKey('Label-root'), child: Text(_label));
   }
 }

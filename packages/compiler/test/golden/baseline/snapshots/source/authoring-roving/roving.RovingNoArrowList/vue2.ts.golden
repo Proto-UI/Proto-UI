@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback, readEnum } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface RovingNoArrowListProjection {
@@ -118,12 +119,21 @@ const RovingNoArrowList = Vue.extend({
                     $owner.read();
                     void stateCell.value["st_orientation:1"];
                     void stateCell.value["st_loop:3"];
+                    readCallback($vm.styleProjection, "RovingNoArrowList.styleProjection");
                     return h("div", {
                         style: readCallback($vm.styleProjection, "RovingNoArrowList.styleProjection")?.(Object.freeze({
                             orientation: stateCell.value["st_orientation:1"],
                             loop: stateCell.value["st_loop:3"]
-                        }))
-                    }, [...$vm.$slots.default ?? []]);
+                        })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "block"
+                        }
+                    }, [$vm.$slots.default ?? []]);
                 },
                 handle: Object.freeze({
                     get orientation(): string {

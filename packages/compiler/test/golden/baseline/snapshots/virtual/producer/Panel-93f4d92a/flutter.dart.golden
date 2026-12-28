@@ -10,6 +10,6 @@ class Panel extends StatefulWidget {
 class PanelState extends State<Panel> {
   @override
   Widget build(BuildContext context) {
-    return Text('hook');
+    return KeyedSubtree(key: ValueKey('Panel-root'), child: Text('hook'));
   }
 }

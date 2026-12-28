@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { defineComponent, h } from "vue";
 function label(value: boolean): string {
     if (value) {
@@ -11,7 +12,10 @@ const Reachable = defineComponent({
     name: "Reachable",
     setup(_props) {
         const flag: boolean = true;
-        return () => h("span", null, [label(flag)]);
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [label(flag)]);
     }
 });
 export { Reachable };

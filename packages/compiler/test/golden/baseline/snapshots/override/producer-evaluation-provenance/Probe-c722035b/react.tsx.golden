@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface ProbeProps {
@@ -38,11 +39,13 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((props, ref) => {
             return count;
         },
         exercise: exercise
-    }), [$owner], createElement("span", {
+    }), [$owner], createElement("div", {
         className: props.className,
         style: readCallback(props.styleProjection, "Probe.styleProjection")?.(Object.freeze({
             count: count
-        }))
-    }));
+        })),
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("span", null)));
 });
 export { Probe };

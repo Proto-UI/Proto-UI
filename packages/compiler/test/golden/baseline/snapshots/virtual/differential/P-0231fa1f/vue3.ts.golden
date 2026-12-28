@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { defineComponent, h } from "vue";
 function fmt(x: string): string {
     return "a" + x;
@@ -8,7 +9,10 @@ function fmt_2(x: string): string {
 const P = defineComponent({
     name: "P",
     setup(_props) {
-        return () => h("div", null, [fmt("!"), fmt_2("!")]);
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h("div", null, [fmt("!"), fmt_2("!")])]);
     }
 });
 export { P };

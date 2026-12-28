@@ -3,6 +3,7 @@ import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
 import { useInputPublication } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool, readCallback, readEnum } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type ReactNode, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface RovingTabListProps {
@@ -117,13 +118,17 @@ const RovingTabList = forwardRef<RovingTabListHandle, RovingTabListProps>((props
         focusNext: focusNext,
         focusPrev: focusPrev,
         focusSelected: focusSelected
-    }), [$owner], createElement("div", {
-        ref: $bindView,
-        className: props.className,
-        style: readCallback(props.styleProjection, "RovingTabList.styleProjection")?.(Object.freeze({
-            orientation: orientation,
-            loop: loop
-        }))
-    }, props.children));
+    }), [$owner], (() => {
+        readCallback(props.styleProjection, "RovingTabList.styleProjection");
+        return createElement("div", {
+            ref: rootSurfaceLayoutRef($bindView),
+            className: props.className,
+            style: readCallback(props.styleProjection, "RovingTabList.styleProjection")?.(Object.freeze({
+                orientation: orientation,
+                loop: loop
+            })),
+            "data-pui-root-layout": "block"
+        }, props.children);
+    })());
 });
 export { RovingTabList };

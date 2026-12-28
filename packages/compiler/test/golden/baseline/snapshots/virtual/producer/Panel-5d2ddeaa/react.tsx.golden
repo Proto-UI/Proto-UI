@@ -1,12 +1,20 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readBool } from "@proto.ui/compiler/support/values";
-import { createElement, useRef, useState } from "react";
+import { createElement, useInsertionEffect, useRef, useState } from "react";
 export interface PanelProps {
     readonly locked?: boolean;
     readonly className?: string;
 }
 function Panel(props: PanelProps) {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        bindPress(_root, $signal, { commit: [() => {
+                    observeNativeAction(press());
+                }] });
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const locked = Object.hasOwn(props, "locked") ? readBool(props.locked, "Panel.locked") : false;
     const $owner = usePublishedInputs({
         locked: locked
@@ -29,14 +37,13 @@ function Panel(props: PanelProps) {
             return deferAction($owner, $run);
         return $run($owner.read());
     }
-    return createElement("button", {
+    return createElement("div", {
+        ref: rootSurfaceLayoutRef($bindView),
+        className: props.className,
+        "data-pui-root-layout": "block"
+    }, createElement("button", {
         type: "button",
-        className: ["go", props.className].filter(Boolean).join(" "),
-        onClick: () => {
-            if (!$owner.active())
-                return;
-            observeNativeAction(press());
-        }
-    }, shown);
+        className: "go"
+    }, shown));
 }
 export { Panel };

@@ -4,8 +4,8 @@
   "name": "Probe",
   "source": {
     "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-    "start": 280,
-    "end": 919
+    "start": 278,
+    "end": 993
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-          "start": 364,
-          "end": 430
+          "start": 438,
+          "end": 504
         }
       },
       "init": "init_value:2"
@@ -36,8 +36,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-          "start": 412,
-          "end": 427
+          "start": 486,
+          "end": 501
         }
       },
       "phase": "init",
@@ -54,8 +54,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-            "start": 418,
-            "end": 427
+            "start": 492,
+            "end": 501
           }
         }
       ],
@@ -68,8 +68,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-          "start": 500,
-          "end": 700
+          "start": 574,
+          "end": 774
         }
       },
       "phase": "task",
@@ -83,8 +83,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-              "start": 577,
-              "end": 603
+              "start": 651,
+              "end": 677
             }
           },
           "value": {
@@ -93,8 +93,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-            "start": 571,
-            "end": 604
+            "start": 645,
+            "end": 678
           }
         },
         {
@@ -105,16 +105,16 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-              "start": 615,
-              "end": 621
+              "start": 689,
+              "end": 695
             }
           },
           "extern": "load",
           "args": [],
           "source": {
             "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-            "start": 624,
-            "end": 648
+            "start": 698,
+            "end": 722
           }
         },
         {
@@ -145,8 +145,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-            "start": 654,
-            "end": 695
+            "start": 728,
+            "end": 769
           }
         }
       ],
@@ -161,8 +161,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-          "start": 756,
-          "end": 806
+          "start": 830,
+          "end": 880
         }
       },
       "phase": "action",
@@ -175,8 +175,8 @@
           "args": [],
           "source": {
             "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-            "start": 785,
-            "end": 804
+            "start": 859,
+            "end": 878
           }
         }
       ],
@@ -189,8 +189,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-          "start": 842,
-          "end": 847
+          "start": 916,
+          "end": 921
         }
       },
       "phase": "pure",
@@ -207,8 +207,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-            "start": 842,
-            "end": 847
+            "start": 916,
+            "end": 921
           }
         }
       ]
@@ -220,8 +220,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-          "start": 892,
-          "end": 907
+          "start": 966,
+          "end": 981
         }
       },
       "phase": "pure",
@@ -235,8 +235,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-            "start": 892,
-            "end": 907
+            "start": 966,
+            "end": 981
           }
         }
       ],
@@ -251,8 +251,8 @@
       "policy": "latest",
       "source": {
         "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-        "start": 451,
-        "end": 701
+        "start": 525,
+        "end": 775
       }
     }
   ],
@@ -269,6 +269,19 @@
       "fn": "act_begin:6"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+      "start": 296,
+      "end": 370
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "span",
@@ -278,15 +291,15 @@
         "value": "text:8",
         "source": {
           "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-          "start": 892,
-          "end": 907
+          "start": 966,
+          "end": 981
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
-      "start": 871,
-      "end": 909
+      "start": 945,
+      "end": 983
     }
   },
   "types": [],
@@ -300,7 +313,7 @@
         "source": {
           "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
           "start": 108,
-          "end": 258
+          "end": 254
         }
       },
       "name": "fixture.context-alias-load",

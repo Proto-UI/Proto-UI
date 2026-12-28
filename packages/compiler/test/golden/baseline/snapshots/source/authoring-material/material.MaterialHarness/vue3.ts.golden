@@ -3,6 +3,7 @@ import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef, watch } from "vue";
@@ -37,7 +38,10 @@ function readData4($v: unknown, $o: string): Data4 {
 const MaterialHarness = defineComponent({
     name: "MaterialHarness",
     setup(_props) {
-        return () => h("div", null, [h(GlassButton, { key: "glass" }), h(PressMaterialButton, { key: "press" }), h(BlurPanel, { key: "blur" }), h(SceneSurface, { key: "scene" }), h(GlassInput, { key: "glass-input" }), h(GlassTextarea, { key: "glass-textarea" })]);
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h(GlassButton, { key: "glass" }), h(PressMaterialButton, { key: "press" }), h(BlurPanel, { key: "blur" }), h(SceneSurface, { key: "scene" }), h(GlassInput, { key: "glass-input" }), h(GlassTextarea, { key: "glass-textarea" })]);
     }
 });
 export { MaterialHarness };
@@ -258,15 +262,16 @@ const GlassButton = defineComponent({
             $rendered = [["glass-root", preference_reducedMotion.value === "reduce" ? "reduced-motion" : "", $renderInputs_2.variant === "regular" || $renderInputs_2.variant === "conflict" ? "surface-regular bg-secondary text-secondary-foreground" : $renderInputs_2.variant === "prominent" ? "surface-prominent bg-primary text-primary-foreground" : $renderInputs_2.variant === "clear" ? "surface-clear bg-secondary text-secondary-foreground" : "", pressed.value && preference_reducedMotion.value === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "), $renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && !pressed.value, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && pressed.value, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "prominent", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "clear", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", $renderInputs_2.preferenceSource, $renderInputs_2.materialProvider];
             $geometry.land();
             return h("button", {
-                ref: $bindView,
-                type: "button",
+                ref: rootSurfaceLayoutRef($bindView),
                 class: $rendered[0],
                 style: readCallback(props.styleProjection, "GlassButton.styleProjection")?.(Object.freeze({
                     reducedMotion: preference_reducedMotion.value,
                     pressed: pressed.value,
                     decision: decision.value
-                }))
-            }, [preference_reducedMotion.value === "reduce" ? "Glass(Reduced)" : "Glass"]);
+                })),
+                type: "button",
+                "data-pui-root-layout": "inline-block"
+            }, [...preference_reducedMotion.value === "reduce" ? ["Glass(Reduced)"] : ["Glass"]]);
         };
     }
 });
@@ -374,9 +379,10 @@ const PressMaterialButton = defineComponent({
             $rendered_2 = ["press-root bg-secondary text-secondary-foreground", !pressed_2.value, pressed_2.value, props_2.preferenceSource, props_2.materialProvider];
             $geometry_2.land();
             return h("button", {
-                ref: $bindView_2,
+                ref: rootSurfaceLayoutRef($bindView_2),
+                class: $rendered_2[0],
                 type: "button",
-                class: $rendered_2[0]
+                "data-pui-root-layout": "inline-block"
             }, ["Press"]);
         };
     }
@@ -474,8 +480,9 @@ const BlurPanel = defineComponent({
             $rendered_3 = ["blur-panel bg-card text-card-foreground", $renderInputs_4.mode === "auto", $renderInputs_4.preferenceSource, $renderInputs_4.materialProvider];
             $geometry_3.land();
             return h("div", {
-                ref: $bindView_3,
-                class: $rendered_3[0]
+                ref: rootSurfaceLayoutRef($bindView_3),
+                class: $rendered_3[0],
+                "data-pui-root-layout": "block"
             }, ["Blur"]);
         };
     }
@@ -566,8 +573,9 @@ const SceneSurface = defineComponent({
             $rendered_4 = ["surface-regular bg-secondary text-secondary-foreground", true, props_4.preferenceSource, props_4.materialProvider];
             $geometry_4.land();
             return h("section", {
-                ref: $bindView_4,
-                class: $rendered_4[0]
+                ref: rootSurfaceLayoutRef($bindView_4),
+                class: $rendered_4[0],
+                "data-pui-root-layout": "block"
             }, ["Scene"]);
         };
     }
@@ -649,8 +657,9 @@ const GlassInput = defineComponent({
             $rendered_5 = ["glass-native bg-secondary text-secondary-foreground", true, props_5.preferenceSource, props_5.materialProvider];
             $geometry_5.land();
             return h("input", {
-                ref: $bindView_5,
-                class: $rendered_5[0]
+                ref: rootSurfaceLayoutRef($bindView_5),
+                class: $rendered_5[0],
+                "data-pui-root-layout": "inline-block"
             }, []);
         };
     }
@@ -732,8 +741,9 @@ const GlassTextarea = defineComponent({
             $rendered_6 = ["glass-native bg-secondary text-secondary-foreground", true, props_6.preferenceSource, props_6.materialProvider];
             $geometry_6.land();
             return h("textarea", {
-                ref: $bindView_6,
-                class: $rendered_6[0]
+                ref: rootSurfaceLayoutRef($bindView_6),
+                class: $rendered_6[0],
+                "data-pui-root-layout": "inline-block"
             }, []);
         };
     }

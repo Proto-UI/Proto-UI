@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
     "start": 530,
-    "end": 2327
+    "end": 2604
   },
   "props": [],
   "consumes": [
@@ -17,8 +17,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-          "start": 605,
-          "end": 637
+          "start": 903,
+          "end": 935
         }
       }
     }
@@ -33,8 +33,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-          "start": 662,
-          "end": 726
+          "start": 960,
+          "end": 1024
         }
       },
       "init": "init_orderedLog:3"
@@ -47,8 +47,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-          "start": 752,
-          "end": 817
+          "start": 1050,
+          "end": 1115
         }
       },
       "init": "init_parallelLog:5"
@@ -64,8 +64,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-          "start": 715,
-          "end": 723
+          "start": 1013,
+          "end": 1021
         }
       },
       "phase": "init",
@@ -82,8 +82,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 721,
-            "end": 723
+            "start": 1019,
+            "end": 1021
           }
         }
       ],
@@ -96,8 +96,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-          "start": 806,
-          "end": 814
+          "start": 1104,
+          "end": 1112
         }
       },
       "phase": "init",
@@ -114,8 +114,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 812,
-            "end": 814
+            "start": 1110,
+            "end": 1112
           }
         }
       ],
@@ -284,8 +284,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-          "start": 901,
-          "end": 1106
+          "start": 1199,
+          "end": 1404
         }
       },
       "phase": "task",
@@ -296,8 +296,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 914,
-            "end": 916
+            "start": 1212,
+            "end": 1214
           }
         }
       ],
@@ -310,8 +310,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-              "start": 935,
-              "end": 957
+              "start": 1233,
+              "end": 1255
             }
           },
           "value": {
@@ -320,8 +320,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 929,
-            "end": 958
+            "start": 1227,
+            "end": 1256
           }
         },
         {
@@ -332,8 +332,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-              "start": 971,
-              "end": 975
+              "start": 1269,
+              "end": 1273
             }
           },
           "extern": "loadItem",
@@ -345,8 +345,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 978,
-            "end": 1008
+            "start": 1276,
+            "end": 1306
           }
         },
         {
@@ -380,8 +380,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 1016,
-            "end": 1100
+            "start": 1314,
+            "end": 1398
           }
         }
       ],
@@ -397,8 +397,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-          "start": 1199,
-          "end": 1406
+          "start": 1497,
+          "end": 1704
         }
       },
       "phase": "task",
@@ -409,8 +409,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 1212,
-            "end": 1214
+            "start": 1510,
+            "end": 1512
           }
         }
       ],
@@ -423,8 +423,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-              "start": 1233,
-              "end": 1255
+              "start": 1531,
+              "end": 1553
             }
           },
           "value": {
@@ -433,8 +433,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 1227,
-            "end": 1256
+            "start": 1525,
+            "end": 1554
           }
         },
         {
@@ -445,8 +445,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-              "start": 1269,
-              "end": 1273
+              "start": 1567,
+              "end": 1571
             }
           },
           "extern": "loadItem",
@@ -458,8 +458,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 1276,
-            "end": 1306
+            "start": 1574,
+            "end": 1604
           }
         },
         {
@@ -493,8 +493,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 1314,
-            "end": 1400
+            "start": 1612,
+            "end": 1698
           }
         }
       ],
@@ -510,8 +510,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-          "start": 1467,
-          "end": 1507
+          "start": 1765,
+          "end": 1805
         }
       },
       "phase": "action",
@@ -522,8 +522,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 1473,
-            "end": 1475
+            "start": 1771,
+            "end": 1773
           }
         }
       ],
@@ -540,8 +540,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 1482,
-            "end": 1505
+            "start": 1780,
+            "end": 1803
           }
         }
       ],
@@ -554,8 +554,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-          "start": 1574,
-          "end": 1605
+          "start": 1872,
+          "end": 1903
         }
       },
       "phase": "action",
@@ -568,8 +568,8 @@
           "args": [],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 1583,
-            "end": 1603
+            "start": 1881,
+            "end": 1901
           }
         }
       ],
@@ -582,8 +582,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-          "start": 1684,
-          "end": 1761
+          "start": 1982,
+          "end": 2059
         }
       },
       "phase": "action",
@@ -594,8 +594,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 1690,
-            "end": 1692
+            "start": 1988,
+            "end": 1990
           }
         }
       ],
@@ -607,8 +607,8 @@
           "args": [],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 1705,
-            "end": 1725
+            "start": 2003,
+            "end": 2023
           }
         },
         {
@@ -623,8 +623,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 1732,
-            "end": 1755
+            "start": 2030,
+            "end": 2053
           }
         }
       ],
@@ -637,8 +637,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-          "start": 1824,
-          "end": 1867
+          "start": 2122,
+          "end": 2165
         }
       },
       "phase": "action",
@@ -649,8 +649,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 1830,
-            "end": 1832
+            "start": 2128,
+            "end": 2130
           }
         }
       ],
@@ -667,8 +667,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 1839,
-            "end": 1865
+            "start": 2137,
+            "end": 2163
           }
         }
       ],
@@ -681,8 +681,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-          "start": 2097,
-          "end": 2107
+          "start": 2395,
+          "end": 2405
         }
       },
       "phase": "pure",
@@ -699,8 +699,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 2097,
-            "end": 2107
+            "start": 2395,
+            "end": 2405
           }
         }
       ]
@@ -712,8 +712,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-          "start": 2146,
-          "end": 2157
+          "start": 2444,
+          "end": 2455
         }
       },
       "phase": "pure",
@@ -730,8 +730,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 2146,
-            "end": 2157
+            "start": 2444,
+            "end": 2455
           }
         }
       ]
@@ -743,8 +743,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-          "start": 2198,
-          "end": 2258
+          "start": 2496,
+          "end": 2556
         }
       },
       "phase": "pure",
@@ -777,8 +777,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 2206,
-            "end": 2258
+            "start": 2504,
+            "end": 2556
           }
         }
       ],
@@ -794,8 +794,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-          "start": 2301,
-          "end": 2316
+          "start": 2579,
+          "end": 2594
         }
       },
       "phase": "pure",
@@ -809,8 +809,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-            "start": 2301,
-            "end": 2316
+            "start": 2579,
+            "end": 2594
           }
         }
       ],
@@ -825,8 +825,8 @@
       "policy": "serial",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-        "start": 839,
-        "end": 1107
+        "start": 1137,
+        "end": 1405
       }
     },
     {
@@ -834,8 +834,8 @@
       "policy": "parallel",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-        "start": 1132,
-        "end": 1407
+        "start": 1430,
+        "end": 1705
       }
     }
   ],
@@ -868,24 +868,45 @@
       "fn": "act_submit:16"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "span"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "inline",
+        "vue3": "inline",
+        "vue2": "inline",
+        "web-components": "inline",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+      "start": 575,
+      "end": 869
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:20",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-          "start": 2301,
-          "end": 2316
+          "start": 2579,
+          "end": 2594
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
-      "start": 2280,
-      "end": 2318
+      "start": 2578,
+      "end": 2595
     }
   },
   "types": [],

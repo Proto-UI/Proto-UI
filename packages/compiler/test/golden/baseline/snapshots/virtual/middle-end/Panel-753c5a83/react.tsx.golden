@@ -1,5 +1,6 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface PanelProps {
@@ -36,11 +37,13 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
         },
         inc: inc
     }), [$owner], createElement("button", {
-        type: "button",
         className: props.className,
         style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
             count: count
-        }))
-    }, count > 0 ? "Positive" : "Zero"));
+        })),
+        type: "button",
+        "data-pui-root-layout": "inline-block",
+        ref: rootSurfaceLayoutRef()
+    }, ...count > 0 ? ["Positive"] : ["Zero"]));
 });
 export { Panel };

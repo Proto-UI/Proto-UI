@@ -12,6 +12,7 @@
 )]
 mod __pui_generated {
     use ::gpui as g;
+    use ::proto_ui_gpui_support as p;
 
     type Cx<'a, T> = g::Context<'a, T>;
     type Str = g::SharedString;
@@ -39,26 +40,13 @@ mod __pui_generated {
 
     pub struct P {
         props: PProps,
-        style_projection: Option<Box<dyn Fn(&PProjection, &mut Sty)>>,
         field_0: f64,
     }
 
     impl P {
         pub fn new(props: PProps) -> Self {
             let field_0 = 2.0;
-            Self {
-                props,
-                style_projection: None,
-                field_0,
-            }
-        }
-
-        pub fn with_style_projection(
-            mut self,
-            s: impl Fn(&PProjection, &mut Sty) + 'static,
-        ) -> Self {
-            self.style_projection = Some(Box::new(s));
-            self
+            Self { props, field_0 }
         }
 
         pub fn projection(&self) -> PProjection {
@@ -77,17 +65,16 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(if self.field_0 > 1.0 {
-                String::from("big")
+            let text_1 = if self.field_0 > 1.0 {
+                Str::from("big")
             } else {
-                String::from("small")
-            });
-            let mut node = g::div().flex().flex_row();
-            if let Some(a) = &self.style_projection {
-                a(&self.projection(), node.style());
-            }
-            node = node.child(g::Text::new(("P/1", cx.entity_id()).into(), text_1));
-            node
+                Str::from("small")
+            };
+            p::carrier_neutral({
+                let mut node = g::div().flex().flex_row();
+                node = node.child(g::Text::new(("P/1", cx.entity_id()).into(), text_1));
+                node
+            })
         }
     }
 }

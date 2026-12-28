@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
     "start": 282,
-    "end": 2403
+    "end": 2461
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-        "start": 382,
-        "end": 423
+        "start": 460,
+        "end": 501
       },
       "default": {
         "kind": "text",
@@ -34,8 +34,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-          "start": 450,
-          "end": 513
+          "start": 528,
+          "end": 591
         }
       },
       "init": "init_serialLog:2"
@@ -48,8 +48,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-          "start": 539,
-          "end": 604
+          "start": 617,
+          "end": 682
         }
       },
       "init": "init_parallelLog:4"
@@ -65,8 +65,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-          "start": 502,
-          "end": 510
+          "start": 580,
+          "end": 588
         }
       },
       "phase": "init",
@@ -83,8 +83,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 508,
-            "end": 510
+            "start": 586,
+            "end": 588
           }
         }
       ],
@@ -97,8 +97,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-          "start": 593,
-          "end": 601
+          "start": 671,
+          "end": 679
         }
       },
       "phase": "init",
@@ -115,8 +115,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 599,
-            "end": 601
+            "start": 677,
+            "end": 679
           }
         }
       ],
@@ -129,8 +129,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-          "start": 706,
-          "end": 1502
+          "start": 784,
+          "end": 1580
         }
       },
       "phase": "task",
@@ -141,8 +141,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 719,
-            "end": 721
+            "start": 797,
+            "end": 799
           }
         }
       ],
@@ -155,8 +155,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-              "start": 742,
-              "end": 771
+              "start": 820,
+              "end": 849
             }
           },
           "value": {
@@ -165,8 +165,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 736,
-            "end": 772
+            "start": 814,
+            "end": 850
           }
         },
         {
@@ -216,8 +216,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 781,
-            "end": 853
+            "start": 859,
+            "end": 931
           }
         },
         {
@@ -228,8 +228,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-              "start": 868,
-              "end": 873
+              "start": 946,
+              "end": 951
             }
           },
           "extern": "loadItem",
@@ -252,8 +252,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 876,
-            "end": 916
+            "start": 954,
+            "end": 994
           }
         },
         {
@@ -264,8 +264,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-              "start": 932,
-              "end": 962
+              "start": 1010,
+              "end": 1040
             }
           },
           "value": {
@@ -274,8 +274,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 926,
-            "end": 963
+            "start": 1004,
+            "end": 1041
           }
         },
         {
@@ -363,8 +363,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 972,
-            "end": 1102
+            "start": 1050,
+            "end": 1180
           }
         },
         {
@@ -375,8 +375,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-              "start": 1117,
-              "end": 1123
+              "start": 1195,
+              "end": 1201
             }
           },
           "extern": "loadItem",
@@ -399,8 +399,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 1126,
-            "end": 1166
+            "start": 1204,
+            "end": 1244
           }
         },
         {
@@ -526,8 +526,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 1176,
-            "end": 1494
+            "start": 1254,
+            "end": 1572
           }
         }
       ],
@@ -543,8 +543,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-          "start": 1615,
-          "end": 1894
+          "start": 1693,
+          "end": 1972
         }
       },
       "phase": "task",
@@ -555,8 +555,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 1628,
-            "end": 1630
+            "start": 1706,
+            "end": 1708
           }
         }
       ],
@@ -569,8 +569,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-              "start": 1651,
-              "end": 1680
+              "start": 1729,
+              "end": 1758
             }
           },
           "value": {
@@ -579,8 +579,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 1645,
-            "end": 1681
+            "start": 1723,
+            "end": 1759
           }
         },
         {
@@ -591,8 +591,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-              "start": 1696,
-              "end": 1700
+              "start": 1774,
+              "end": 1778
             }
           },
           "extern": "loadItem",
@@ -604,8 +604,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 1703,
-            "end": 1733
+            "start": 1781,
+            "end": 1811
           }
         },
         {
@@ -693,8 +693,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 1743,
-            "end": 1886
+            "start": 1821,
+            "end": 1964
           }
         }
       ],
@@ -710,8 +710,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-          "start": 1960,
-          "end": 2009
+          "start": 2038,
+          "end": 2087
         }
       },
       "phase": "action",
@@ -722,8 +722,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 1966,
-            "end": 1968
+            "start": 2044,
+            "end": 2046
           }
         }
       ],
@@ -740,8 +740,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 1981,
-            "end": 2003
+            "start": 2059,
+            "end": 2081
           }
         }
       ],
@@ -754,8 +754,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-          "start": 2072,
-          "end": 2123
+          "start": 2150,
+          "end": 2201
         }
       },
       "phase": "action",
@@ -766,8 +766,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 2078,
-            "end": 2080
+            "start": 2156,
+            "end": 2158
           }
         }
       ],
@@ -784,8 +784,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 2093,
-            "end": 2117
+            "start": 2171,
+            "end": 2195
           }
         }
       ],
@@ -798,8 +798,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-          "start": 2240,
-          "end": 2249
+          "start": 2318,
+          "end": 2327
         }
       },
       "phase": "pure",
@@ -816,8 +816,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 2240,
-            "end": 2249
+            "start": 2318,
+            "end": 2327
           }
         }
       ]
@@ -829,8 +829,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-          "start": 2288,
-          "end": 2299
+          "start": 2366,
+          "end": 2377
         }
       },
       "phase": "pure",
@@ -847,8 +847,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 2288,
-            "end": 2299
+            "start": 2366,
+            "end": 2377
           }
         }
       ]
@@ -860,8 +860,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-          "start": 2343,
-          "end": 2362
+          "start": 2402,
+          "end": 2421
         }
       },
       "phase": "pure",
@@ -875,8 +875,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 2343,
-            "end": 2362
+            "start": 2402,
+            "end": 2421
           }
         }
       ],
@@ -891,8 +891,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-          "start": 2364,
-          "end": 2369
+          "start": 2423,
+          "end": 2428
         }
       },
       "phase": "pure",
@@ -909,8 +909,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 2364,
-            "end": 2369
+            "start": 2423,
+            "end": 2428
           }
         }
       ],
@@ -923,8 +923,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-          "start": 2371,
-          "end": 2392
+          "start": 2430,
+          "end": 2451
         }
       },
       "phase": "pure",
@@ -938,8 +938,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-            "start": 2371,
-            "end": 2392
+            "start": 2430,
+            "end": 2451
           }
         }
       ],
@@ -954,8 +954,8 @@
       "policy": "serial",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-        "start": 626,
-        "end": 1508
+        "start": 704,
+        "end": 1586
       }
     },
     {
@@ -963,8 +963,8 @@
       "policy": "parallel",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-        "start": 1531,
-        "end": 1900
+        "start": 1609,
+        "end": 1978
       }
     }
   ],
@@ -989,17 +989,29 @@
       "fn": "act_submit:14"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
+      "start": 332,
+      "end": 406
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "div",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:17",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-          "start": 2343,
-          "end": 2362
+          "start": 2402,
+          "end": 2421
         }
       },
       {
@@ -1007,8 +1019,8 @@
         "value": "text:18",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-          "start": 2364,
-          "end": 2369
+          "start": 2423,
+          "end": 2428
         }
       },
       {
@@ -1016,15 +1028,15 @@
         "value": "text:19",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-          "start": 2371,
-          "end": 2392
+          "start": 2430,
+          "end": 2451
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-vue-task-policies/owner.proto.ts.txt",
-      "start": 2323,
-      "end": 2394
+      "start": 2401,
+      "end": 2452
     }
   },
   "types": [],

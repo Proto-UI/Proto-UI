@@ -1,4 +1,5 @@
 import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { omittedInput, ownMember, presentInput, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type InjectionKey, defineComponent, h, inject } from "vue";
 const RECORD: InjectionKey<() => Data1> = Symbol("record");
@@ -56,7 +57,10 @@ const Readers = defineComponent({
         const context_record = requireContextReader(inject(RECORD, undefined), "record", "Readers.record", $contextValue => readData1($contextValue, "Context \"record\""));
         const context_presence = requireContextReader(inject(PRESENCE, undefined), "presence", "Readers.presence", $contextValue => readData2($contextValue, "Context \"presence\""));
         const context_result = requireContextReader(inject(RESULT, undefined), "result", "Readers.result", $contextValue => readData5($contextValue, "Context \"result\""));
-        return () => h("span", null, [caption(context_record(), context_presence(), context_result())]);
+        return () => h("div", {
+            "data-pui-root-layout": "contents",
+            ref: rootSurfaceLayoutRef()
+        }, [h("span", null, [caption(context_record(), context_presence(), context_result())])]);
     }
 });
 export { Readers };

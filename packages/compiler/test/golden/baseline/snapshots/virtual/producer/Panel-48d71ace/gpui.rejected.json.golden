@@ -1,5 +1,5 @@
 {
   "code": "host-name",
   "category": "backend-missing",
-  "message": "entry.ts:1212-1233: GPUI cannot expose \" \" with its exact spelling as a Rust identifier."
+  "message": "entry.ts:1404-1425: GPUI cannot expose \" \" with its exact spelling as a Rust identifier."
 }

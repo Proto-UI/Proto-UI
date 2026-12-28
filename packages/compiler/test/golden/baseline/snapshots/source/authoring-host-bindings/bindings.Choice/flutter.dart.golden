@@ -59,7 +59,7 @@ class ChoiceState extends State<Choice> {
       checked: _checked,
       enabled: !widget.disabled,
       onTap: () => _toggle(),
-      child: Text(widget.label),
+      child: SizedBox(key: ValueKey('Choice-root'), child: Text(widget.label)),
     );
   }
 }

@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { createElement, useState } from "react";
 export interface PanelProps {
@@ -48,8 +49,10 @@ function Panel(props: PanelProps) {
     const pick = Object.hasOwn(props, "pick") ? readText(props.pick, "Panel.pick") : "";
     const [selected] = useState<Data2>(() => init_selected(pick));
     const [empty] = useState<Data2>(() => init_empty());
-    return createElement("span", {
-        className: props.className
-    }, describe(selected, empty));
+    return createElement("div", {
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("span", null, describe(selected, empty)));
 }
 export { Panel };

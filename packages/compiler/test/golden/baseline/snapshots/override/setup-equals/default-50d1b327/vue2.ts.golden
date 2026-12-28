@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { missingInput, readBool } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 const ParityKey = Symbol();
@@ -40,7 +41,16 @@ const Parity = Vue.extend({
                     const different_false = $vm.different_false as unknown === undefined ? missingInput("Parity.different_false") : readBool($vm.different_false, "Parity.different_false");
                     const nested_true = $vm.nested_true as unknown === undefined ? missingInput("Parity.nested_true") : readBool($vm.nested_true, "Parity.nested_true");
                     const nested_different_false = $vm.nested_different_false as unknown === undefined ? missingInput("Parity.nested_different_false") : readBool($vm.nested_different_false, "Parity.nested_different_false");
-                    return h("div", {}, []);
+                    return h("div", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "contents"
+                        }
+                    }, []);
                 }
             }
         });

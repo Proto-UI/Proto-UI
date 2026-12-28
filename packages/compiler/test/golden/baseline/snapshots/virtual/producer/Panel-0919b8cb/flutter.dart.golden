@@ -20,7 +20,7 @@ class PanelState extends State<Panel> {
 
   @override
   Widget build(BuildContext context) {
-    return Text('visible');
+    return KeyedSubtree(key: ValueKey('Panel-root'), child: Text('visible'));
   }
 }
 

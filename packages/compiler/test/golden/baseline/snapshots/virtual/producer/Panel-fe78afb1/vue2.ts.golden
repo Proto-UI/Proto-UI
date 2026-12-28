@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data2 = {
@@ -63,7 +64,16 @@ const Panel = Vue.extend({
             value: {
                 render: (h: CreateElement): VNode => {
                     const pick = $vm.pick as unknown === undefined ? "" : readText($vm.pick, "Panel.pick");
-                    return h("span", {}, [describe(selected, empty)]);
+                    return h("div", {
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "contents"
+                        }
+                    }, [h("span", {}, [describe(selected, empty)])]);
                 }
             }
         });

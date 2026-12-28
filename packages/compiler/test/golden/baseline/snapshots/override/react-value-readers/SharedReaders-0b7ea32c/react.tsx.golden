@@ -1,4 +1,5 @@
 import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readNumber, readObject } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 const SHAREDId = Symbol();
@@ -80,7 +81,9 @@ function SharedReaders(props: SharedReadersProps) {
     const context_shared = useRequiredContext(SHARED, "SharedReaders.shared");
     const context_sharedValue = useContextSnapshot(context_shared);
     return createElement("div", {
-        className: props.className
-    });
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
+    }, createElement("div", null));
 }
 export { SharedReaders };

@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-bidi-text/text.proto.ts.txt",
     "start": 230,
-    "end": 526
+    "end": 803
   },
   "props": [],
   "consumes": [],
@@ -21,8 +21,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-bidi-text/text.proto.ts.txt",
-          "start": 330,
-          "end": 417
+          "start": 628,
+          "end": 715
         }
       },
       "phase": "pure",
@@ -39,8 +39,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-bidi-text/text.proto.ts.txt",
-            "start": 344,
-            "end": 411
+            "start": 642,
+            "end": 709
           }
         }
       ],
@@ -53,8 +53,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-bidi-text/text.proto.ts.txt",
-          "start": 500,
-          "end": 515
+          "start": 778,
+          "end": 793
         }
       },
       "phase": "pure",
@@ -68,8 +68,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-bidi-text/text.proto.ts.txt",
-            "start": 500,
-            "end": 515
+            "start": 778,
+            "end": 793
           }
         }
       ],
@@ -87,24 +87,45 @@
     }
   ],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "declared",
+      "tag": "span"
+    },
+    "layout": {
+      "kind": "explicit",
+      "targets": {
+        "react": "inline",
+        "vue3": "inline",
+        "vue2": "inline",
+        "web-components": "inline",
+        "gpui": "box",
+        "flutter": "box"
+      }
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-bidi-text/text.proto.ts.txt",
+      "start": 271,
+      "end": 565
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:2",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-bidi-text/text.proto.ts.txt",
-          "start": 500,
-          "end": 515
+          "start": 778,
+          "end": 793
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-bidi-text/text.proto.ts.txt",
-      "start": 479,
-      "end": 517
+      "start": 777,
+      "end": 794
     }
   },
   "types": [],

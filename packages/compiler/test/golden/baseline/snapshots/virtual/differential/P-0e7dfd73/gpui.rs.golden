@@ -12,6 +12,7 @@
 )]
 mod __pui_generated {
     use ::gpui as g;
+    use ::proto_ui_gpui_support as p;
 
     type Cx<'a, T> = g::Context<'a, T>;
     type Str = g::SharedString;
@@ -45,26 +46,13 @@ mod __pui_generated {
 
     pub struct P {
         props: PProps,
-        style_projection: Option<Box<dyn Fn(&PProjection, &mut Sty)>>,
         field_0: f64,
     }
 
     impl P {
         pub fn new(props: PProps) -> Self {
             let field_0 = props.size + 1.0;
-            Self {
-                props,
-                style_projection: None,
-                field_0,
-            }
-        }
-
-        pub fn with_style_projection(
-            mut self,
-            s: impl Fn(&PProjection, &mut Sty) + 'static,
-        ) -> Self {
-            self.style_projection = Some(Box::new(s));
-            self
+            Self { props, field_0 }
         }
 
         pub fn projection(&self) -> PProjection {
@@ -92,19 +80,18 @@ mod __pui_generated {
                 [__pui_cse_0, ":"].concat() + if self.field_0 > 2.0 { "big" } else { "small" },
             );
             let text_3 = Str::from(__pui_cse_0);
-            let mut node = g::div();
-            let tab_index = 0.0 as isize;
-            if let Some(a) = &self.style_projection {
-                a(&self.projection(), node.style());
-            }
-            node = node.tab_index(tab_index).tab_stop(tab_index >= 0);
-            node = node.child(g::Text::new(("P/1", cx.entity_id()).into(), text_1));
-            node = node.child({
-                let mut node = g::div().flex().flex_row();
-                node = node.child(g::Text::new(("P/3", cx.entity_id()).into(), text_3));
+            p::carrier_neutral({
+                let mut node = g::div();
+                let tab_index = 0.0 as isize;
+                node = node.tab_index(tab_index).tab_stop(tab_index >= 0);
+                node = node.child(g::Text::new(("P/1", cx.entity_id()).into(), text_1));
+                node = node.child({
+                    let mut node = g::div().flex().flex_row();
+                    node = node.child(g::Text::new(("P/3", cx.entity_id()).into(), text_3));
+                    node
+                });
                 node
-            });
-            node
+            })
         }
     }
 }

@@ -47,7 +47,6 @@ mod __pui_generated {
 
     pub struct Panel {
         props: PanelProps,
-        style_projection: Option<Box<dyn Fn(&PanelProjection, &mut Sty)>>,
         field_0: f64,
     }
 
@@ -81,24 +80,8 @@ mod __pui_generated {
                         });
                     }
                 });
-                Self {
-                    props,
-                    style_projection: None,
-                    field_0,
-                }
+                Self { props, field_0 }
             }))
-        }
-
-        pub fn set_style_projection(
-            &mut self,
-            style: impl Fn(&PanelProjection, &mut Sty) + 'static,
-            cx: &mut Cx<Self>,
-        ) {
-            if self.style_projection.is_none() {
-                Self::__pui_observe_release(cx);
-            }
-            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
-            cx.notify();
         }
 
         pub fn child_scope(&self) -> ContextScope {
@@ -111,15 +94,6 @@ mod __pui_generated {
             cx: &mut Cx<Self>,
         ) -> Result<(), MissingContext> {
             Ok(())
-        }
-
-        fn __pui_observe_release(cx: &Cx<Self>) {
-            cx.on_release(|owner: &mut Self, app| owner.__pui_release(app))
-                .detach();
-        }
-
-        fn __pui_release(&mut self, app: &mut g::App) {
-            p::replace_opt(app, &mut self.style_projection, None);
         }
 
         pub fn projection(&self) -> PanelProjection {
@@ -136,11 +110,11 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
-        fn __pui_fn_2(arg_0: f64) -> f64 {
+        fn __pui_fn_4(arg_0: f64) -> f64 {
             if arg_0 <= 0.0 {
                 return 0.0;
             }
-            let local_1: f64 = Self::__pui_fn_2(arg_0 - 1.0);
+            let local_1: f64 = Self::__pui_fn_4(arg_0 - 1.0);
             local_1 + 1.0
         }
     }
@@ -152,17 +126,16 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(if Self::__pui_fn_2(3.0) > 2.0 {
-                String::from("deep")
+            let text_1 = if Self::__pui_fn_4(3.0) > 2.0 {
+                Str::from("deep")
             } else {
-                String::from("shallow")
-            });
-            let mut node = g::div().flex().flex_row();
-            if let Some(a) = &self.style_projection {
-                a(&self.projection(), node.style());
-            }
-            node = node.child(g::Text::new(("Panel/1", cx.entity_id()).into(), text_1));
-            node
+                Str::from("shallow")
+            };
+            p::carrier_neutral({
+                let mut node = g::div().flex().flex_row();
+                node = node.child(g::Text::new(("Panel/1", cx.entity_id()).into(), text_1));
+                node
+            })
         }
     }
 }

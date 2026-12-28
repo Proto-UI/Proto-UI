@@ -1,3 +1,4 @@
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
 type Data2 = {
@@ -54,7 +55,10 @@ const Panel = defineComponent({
         const empty: Data2 = init_empty();
         return () => {
             const pick = props.pick as unknown === undefined ? "" : readText(props.pick, "Panel.pick");
-            return h("span", null, [describe(selected, empty)]);
+            return h("div", {
+                "data-pui-root-layout": "contents",
+                ref: rootSurfaceLayoutRef()
+            }, [h("span", null, [describe(selected, empty)])]);
         };
     }
 });

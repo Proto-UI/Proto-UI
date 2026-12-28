@@ -21,7 +21,10 @@ class PanelState extends State<Panel> {
         naming: false,
         authoredName: '',
         text: '',
-        child: const SizedBox.shrink(),
+        child: SizedBox(
+          key: ValueKey('Panel-root'),
+          child: const SizedBox.shrink(),
+        ),
       ),
     );
   }

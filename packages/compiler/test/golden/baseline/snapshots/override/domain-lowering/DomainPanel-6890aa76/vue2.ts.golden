@@ -1,6 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
@@ -107,10 +108,16 @@ const DomainPanel = Vue.extend({
                         motion: stateCell_2.value["st_preference_reducedMotion:4"],
                         initialFocus: initialFocus
                     })),
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
                     attrs: {
-                        tabindex: String(0)
+                        tabindex: String(0),
+                        "data-pui-root-layout": "block"
                     }
-                }, [stateCell_2.value["st_preference_contrast:3"]]),
+                }, [h("div", {}, [stateCell_2.value["st_preference_contrast:3"]])]),
                 handle: Object.freeze({
                     get focused(): boolean {
                         $owner.read();

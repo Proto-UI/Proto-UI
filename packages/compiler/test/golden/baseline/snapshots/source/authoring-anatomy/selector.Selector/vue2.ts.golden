@@ -2,6 +2,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallb
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
@@ -48,7 +49,16 @@ const Selector = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, SelectorKey, {
             value: {
-                render: (h: CreateElement): VNode => h("div", {}, [h(Group, { key: ":owner" }), h(Choice, { key: ":choice" }), h(Indicator, { key: ":indicator" })])
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h(Group, { key: ":owner" }), h(Choice, { key: ":choice" }), h(Indicator, { key: ":indicator" })])
             }
         });
         return {};
@@ -203,12 +213,21 @@ const Group = Vue.extend({
             value: {
                 render: (h_2: CreateElement): VNode => {
                     $owner_2.read();
+                    readCallback($vm_2.styleProjection, "Group.styleProjection");
                     return h_2("section", {
                         style: readCallback($vm_2.styleProjection, "Group.styleProjection")?.(Object.freeze({
                             active: stateCell.value["st_active:1"],
                             orderChanges: stateCell.value["st_orderChanges:3"]
-                        }))
-                    }, [...$vm_2.$slots.default ?? []]);
+                        })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
+                        attrs: {
+                            "data-pui-root-layout": "block"
+                        }
+                    }, [$vm_2.$slots.default ?? []]);
                 },
                 provide() {
                     return {
@@ -468,10 +487,16 @@ const Choice = (Vue as VueConstructor<Vue & {
                             label: $renderInputs_3.label,
                             disabled: $renderInputs_3.disabled
                         })),
+                        hook: {
+                            insert: (vnode: VNode) => {
+                                rootSurfaceLayoutRef()(vnode.elm);
+                            }
+                        },
                         attrs: {
                             type: "button",
-                            disabled: $renderInputs_3.disabled,
-                            tabindex: String(context_current_choice() === $renderInputs_3.label ? 0 : -1)
+                            tabindex: String($renderInputs_3.disabled || (context_current_choice() === $renderInputs_3.label ? "auto" : "none") === "none" ? -1 : 0),
+                            "aria-disabled": $renderInputs_3.disabled ? "true" : "false",
+                            "data-pui-root-layout": "block"
                         }
                     }, [$renderInputs_3.label]);
                 },
@@ -590,7 +615,16 @@ const Indicator = (Vue as VueConstructor<Vue & {
         });
         Object.defineProperty($vm_4, IndicatorKey, {
             value: {
-                render: (h_4: CreateElement): VNode => h_4("span", {}, [context_current_choice_3()]),
+                render: (h_4: CreateElement): VNode => h_4("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [context_current_choice_3()]),
                 mounted() {
                     $viewEpoch_3($vm_4.$el);
                 },

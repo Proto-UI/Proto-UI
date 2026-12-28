@@ -212,14 +212,14 @@ mod __pui_generated {
                 (
                     &key_0,
                     "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                    3356,
-                    3400,
+                    3717,
+                    3761,
                 ),
                 (
                     &key_1,
                     "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                    3410,
-                    3452,
+                    3769,
+                    3811,
                 ),
             ];
             for (i, &(k, file, start, end)) in keys.iter().enumerate() {
@@ -363,7 +363,6 @@ mod __pui_generated {
 
     pub struct List {
         props: ListProps,
-        style_projection: Option<Box<dyn Fn(&ListProjection, &mut Sty)>>,
         content: Option<Box<dyn Fn(&mut g::Window, &mut g::App) -> g::AnyElement>>,
         field_0: f64,
         field_1: String,
@@ -425,7 +424,6 @@ mod __pui_generated {
             self.publication.retire(app);
             self.watch_0 = None;
             self.scope.withdraw(app);
-            p::replace_opt(app, &mut self.style_projection, None);
             p::replace_opt(app, &mut self.content, None);
         }
 
@@ -458,7 +456,6 @@ mod __pui_generated {
                 let watch_0 = Some(Self::__pui_watch_0(&parts_0_1, cx));
                 let owner = Self {
                     props,
-                    style_projection: None,
                     content: None,
                     field_0,
                     field_1,
@@ -476,22 +473,6 @@ mod __pui_generated {
             })
         }
 
-        pub fn set_style_projection(
-            &mut self,
-            style: impl Fn(&ListProjection, &mut Sty) + 'static,
-            cx: &mut Cx<Self>,
-        ) {
-            if self.retired {
-                p::release_after_update(cx, style);
-                return;
-            }
-            if self.style_projection.is_none() && self.content.is_none() {
-                Self::__pui_observe_release(cx);
-            }
-            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
-            cx.notify();
-        }
-
         pub fn set_content(
             &mut self,
             content: impl Fn(&mut g::Window, &mut g::App) -> g::AnyElement + 'static,
@@ -501,7 +482,7 @@ mod __pui_generated {
                 p::release_after_update(cx, content);
                 return;
             }
-            if self.style_projection.is_none() && self.content.is_none() {
+            if self.content.is_none() {
                 Self::__pui_observe_release(cx);
             }
             p::replace_opt(cx, &mut self.content, Some(Box::new(content)));
@@ -656,8 +637,8 @@ mod __pui_generated {
                             reason: "missing-anatomy-part",
                             file:
                                 "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                            start: 1122,
-                            end: 1135,
+                            start: 1200,
+                            end: 1213,
                         });
                     }
                 })
@@ -700,8 +681,8 @@ mod __pui_generated {
                             reason: "missing-anatomy-part",
                             file:
                                 "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                            start: 1268,
-                            end: 1316,
+                            start: 1346,
+                            end: 1394,
                         });
                     }
                 }
@@ -747,8 +728,8 @@ mod __pui_generated {
                                 reason: "missing-anatomy-part",
                                 file:
                                     "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                                start: 1526,
-                                end: 1552,
+                                start: 1604,
+                                end: 1630,
                             });
                         }
                     }
@@ -809,15 +790,25 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let mut node = g::div();
-            if let Some(a) = &self.style_projection {
-                a(&self.projection(), node.style());
-            }
-            node = node.children(self.content.as_ref().map(|content| content(window, cx)));
             if self.retired {
-                node.into_any_element()
+                p::carrier_neutral(
+                    self.content
+                        .as_ref()
+                        .map(|content| content(window, cx))
+                        .unwrap_or_else(|| g::Empty.into_any_element()),
+                )
+                .into_any_element()
             } else {
-                an::root(node, &self.tree).into_any_element()
+                an::root(
+                    p::carrier_neutral(
+                        self.content
+                            .as_ref()
+                            .map(|content| content(window, cx))
+                            .unwrap_or_else(|| g::Empty.into_any_element()),
+                    ),
+                    &self.tree,
+                )
+                .into_any_element()
             }
         }
     }
@@ -877,7 +868,6 @@ mod __pui_generated {
 
     pub struct Row {
         props: RowProps,
-        style_projection: Option<Box<dyn Fn(&RowProjection, &mut Sty)>>,
         field_0: bool,
         field_1: f64,
         field_2: f64,
@@ -936,7 +926,6 @@ mod __pui_generated {
             }
             self.publication.retire(app);
             self.scope.withdraw(app);
-            p::replace_opt(app, &mut self.style_projection, None);
         }
 
         fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
@@ -962,7 +951,6 @@ mod __pui_generated {
                 let after_frame = an::AfterFrame::new(vec![7]);
                 let owner = Self {
                     props,
-                    style_projection: None,
                     field_0,
                     field_1,
                     field_2,
@@ -975,22 +963,6 @@ mod __pui_generated {
                 };
                 owner
             })
-        }
-
-        pub fn set_style_projection(
-            &mut self,
-            style: impl Fn(&RowProjection, &mut Sty) + 'static,
-            cx: &mut Cx<Self>,
-        ) {
-            if self.retired {
-                p::release_after_update(cx, style);
-                return;
-            }
-            if self.style_projection.is_none() {
-                Self::__pui_observe_release(cx);
-            }
-            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
-            cx.notify();
         }
 
         pub fn child_scope(&self) -> ContextScope {
@@ -1170,8 +1142,8 @@ mod __pui_generated {
                     return ActionOutcome::Failed(p::SegmentFailure {
                         reason: "missing-anatomy-root",
                         file: "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                        start: 2482,
-                        end: 2517,
+                        start: 2616,
+                        end: 2651,
                     });
                 }
             });
@@ -1211,8 +1183,8 @@ mod __pui_generated {
                     return ActionOutcome::Failed(p::SegmentFailure {
                         reason: "missing-anatomy-root",
                         file: "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                        start: 2861,
-                        end: 2896,
+                        start: 2995,
+                        end: 3030,
                     });
                 }
             });
@@ -1296,17 +1268,18 @@ mod __pui_generated {
                 Self::__pui_placed,
                 |view| view.retired || !view.publication.publishing,
             );
-            let text_1 = Str::from(self.props.label.as_str());
-            let mut node = g::div().flex().flex_row();
-            if let Some(a) = &self.style_projection {
-                a(&self.projection(), node.style());
-            }
-            node = node.child(g::Text::new(("Row/1", cx.entity_id()).into(), text_1));
             if self.retired {
-                node.into_any_element()
+                p::carrier_neutral(g::Text::new(
+                    ("Row/content", cx.entity_id()).into(),
+                    Str::from(self.props.label.as_str()),
+                ))
+                .into_any_element()
             } else {
                 an::part(
-                    node,
+                    p::carrier_neutral(g::Text::new(
+                        ("Row/content", cx.entity_id()).into(),
+                        Str::from(self.props.label.as_str()),
+                    )),
                     self.scope.shared.get::<an::Parts<__PuiPart0_1>>(),
                     cx.entity_id(),
                     __PuiPart0_1 {

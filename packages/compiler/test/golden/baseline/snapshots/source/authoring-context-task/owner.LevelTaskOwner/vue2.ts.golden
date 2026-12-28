@@ -2,6 +2,7 @@ import { fixtureContextTurn as waitTurn } from "./externs";
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
 const LEVEL = Symbol("level");
@@ -40,7 +41,16 @@ const LevelTaskOwner = Vue.extend({
         }
         Object.defineProperty($vm, LevelTaskOwnerKey, {
             value: {
-                render: (h: CreateElement): VNode => h("div", {}, [h(LevelTask, { key: ":stable" })]),
+                render: (h: CreateElement): VNode => h("div", {
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
+                    attrs: {
+                        "data-pui-root-layout": "contents"
+                    }
+                }, [h(LevelTask, { key: ":stable" })]),
                 provide() {
                     return {
                         [LEVEL]: () => value.value
@@ -158,8 +168,14 @@ const LevelTask = (Vue as VueConstructor<Vue & {
                             observeNativeAction(start());
                         }
                     },
+                    hook: {
+                        insert: (vnode: VNode) => {
+                            rootSurfaceLayoutRef()(vnode.elm);
+                        }
+                    },
                     attrs: {
-                        type: "button"
+                        type: "button",
+                        "data-pui-root-layout": "inline-block"
                     }
                 }, [log.value]),
                 handle: Object.freeze({

@@ -23,6 +23,9 @@ class Parity extends StatefulWidget {
 class ParityState extends State<Parity> {
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return KeyedSubtree(
+      key: ValueKey('Parity-root'),
+      child: const SizedBox.shrink(),
+    );
   }
 }

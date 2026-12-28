@@ -2,14 +2,19 @@
  * Golden baseline capture / check CLI.
  *
  *   node packages/compiler/test/golden/capture.mjs --update      rewrite the baselines
- *   node packages/compiler/test/golden/capture.mjs               print a diff, exit 1 on change
- *   node packages/compiler/test/golden/capture.mjs --export DIR  write the baseline as plain text
+ *   node packages/compiler/test/golden/capture.mjs               print diffs, exit 1 on change
+ *   node packages/compiler/test/golden/capture.mjs --export DIR  write the scoped baseline as plain text
  *   node packages/compiler/test/golden/capture.mjs --against DIR compare against DIR
  *                                                               (plain or encoded baselines)
  *
  * `--out DIR` selects the directory `--update` / `--export` / the default
  * comparison work on; `--plain` makes `--update` write flat text files without
  * the snapshot index (the export layout).
+ *
+ * The default check verifies BOTH the compact full-manifest hash gate (all
+ * programs, every IR and target outcome) and the exact full-text snapshots of
+ * the scoped corpus. `--update` regenerates both only after the intended
+ * change has been reviewed; it renders every one of the 4,283 programs.
  */
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -20,6 +25,8 @@ import {
   renderAll,
   writeBaseline,
 } from './harness.mjs';
+import { compareHashGate, computeHashGate, serializeHashGate } from './hash-gate.mjs';
+import { isScoped } from './scope.mjs';
 
 const args = process.argv.slice(2);
 const valueOf = (flag) => {
@@ -43,17 +50,28 @@ if (exportDir) {
     rendered.get(id).set(name, text);
   }
   writeBaseline(rendered, exportDir, { plain: true });
-  console.log(`golden: exported ${baseline.size} baseline files as plain text to ${exportDir}`);
+  console.log(
+    `golden: exported ${baseline.size} scoped baseline files as plain text to ${exportDir}`
+  );
   process.exit(0);
 }
 
 const rendered = await renderAll();
 const fileCount = [...rendered.values()].reduce((sum, files) => sum + files.size, 0);
+const scoped = new Map([...rendered].filter(([id]) => isScoped(id)));
+const scopedFileCount = [...scoped.values()].reduce((sum, files) => sum + files.size, 0);
 
 if (update) {
-  const { written, removed, bytes, canonicalBytes } = writeBaseline(rendered, outDir, { plain });
+  const hashGate = serializeHashGate(computeHashGate(rendered));
+  const { written, removed, bytes, canonicalBytes } = writeBaseline(scoped, outDir, {
+    plain,
+    hashGate: plain ? undefined : hashGate,
+  });
   console.log(
-    `golden: ${rendered.size} programs, ${fileCount} logical files -> ${outDir} (${written} stored files written, ${removed.length} removed, ${bytes} bytes on disk, ${canonicalBytes} canonical bytes)`
+    `golden: ${rendered.size} programs (${fileCount} logical files) hash-gated, ` +
+      `${scoped.size} scoped programs (${scopedFileCount} logical files) -> ${outDir} ` +
+      `(${written} stored files written, ${removed.length} removed, ${bytes} bytes on disk, ` +
+      `${canonicalBytes} canonical bytes)`
   );
   for (const rel of removed) console.log(`  removed ${rel}`);
   process.exit(0);
@@ -64,9 +82,14 @@ if (!existsSync(target)) {
   console.error(`golden: no baseline directory at ${target}; run with --update first`);
   process.exit(2);
 }
-const problems = compareBaseline(rendered, target);
+const gateProblems = compareHashGate(rendered, target);
+const textProblems = compareBaseline(scoped, target);
+const problems = [...gateProblems, ...textProblems];
 if (problems.length === 0) {
-  console.log(`golden: ${rendered.size} programs, ${fileCount} files identical to ${target}`);
+  console.log(
+    `golden: ${rendered.size} programs hash-identical and ${scoped.size} scoped programs ` +
+      `byte-identical to ${target}`
+  );
   process.exit(0);
 }
 console.error(`golden: ${problems.length} mismatch(es) against ${target}\n`);

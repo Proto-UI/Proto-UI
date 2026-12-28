@@ -1,5 +1,7 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isWebPortalRelocating } from "@proto.ui/compiler/support/portal-relocation";
+import { installRootSurfaceLayoutRule } from "@proto.ui/compiler/support/root-surface";
 import { omittedInput, presentInput, readBool, readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 type Data0 = {
     readonly kind: "omitted";
@@ -78,6 +80,8 @@ type EqualsParityView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly handle: EqualsParityHandle;
 };
@@ -224,11 +228,18 @@ class EqualsParity extends HTMLElement {
             ok: this.#in_ok as unknown === undefined ? true : readBool(this.#in_ok, "EqualsParity.ok")
         }));
         $owner.read();
+        let $unslot: (() => void) | undefined;
+        installRootSurfaceLayoutRule(this.ownerDocument);
         const _root = this.ownerDocument.createElement("span");
+        _root.setAttribute("data-pui-root-layout", "inline");
         const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
         const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
         const text_4 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const $unprojected = this.ownerDocument.createDocumentFragment();
+        const contentStart = this.ownerDocument.createTextNode("");
+        const contentEnd = this.ownerDocument.createTextNode("");
+        $unprojected.append(contentStart, contentEnd);
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -250,6 +261,7 @@ class EqualsParity extends HTMLElement {
                 outcome: outcome($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok),
                 branded: branded($renderInputs.leftText, $renderInputs.rightText)
             })));
+            _root.setAttribute("part", "surface");
             text.data = records($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.rightText);
             text_2.data = presence($renderInputs.optA, $renderInputs.optB);
             text_3.data = outcome($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok);
@@ -259,6 +271,13 @@ class EqualsParity extends HTMLElement {
             root: _root,
             owner: $owner,
             render: $render,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, contentStart, contentEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
             },
@@ -295,6 +314,8 @@ class EqualsParity extends HTMLElement {
         return (this.#view ?? this.#open()).handle.branded;
     }
     connectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         if (!this.isConnected || this.#root)
             return;
         let view = this.#view;
@@ -302,9 +323,12 @@ class EqualsParity extends HTMLElement {
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
+        view.slot();
         view.render();
     }
     disconnectedCallback(): void {
+        if (isWebPortalRelocating(this))
+            return;
         const _root = this.#root;
         if (!_root)
             return;
@@ -313,6 +337,7 @@ class EqualsParity extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
+            view.unslot();
             this.#root = undefined;
             _root.remove();
             view.retire();

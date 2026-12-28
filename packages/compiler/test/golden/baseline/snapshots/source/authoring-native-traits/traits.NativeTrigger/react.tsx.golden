@@ -1,5 +1,6 @@
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { TriggerRoute } from "@proto.ui/compiler/support/traits";
 import { createElement, useInsertionEffect, useState } from "react";
 export interface NativeTriggerProps {
@@ -17,8 +18,9 @@ function NativeTrigger(props: NativeTriggerProps) {
     });
     const [$triggerRoute] = useState(() => new TriggerRoute());
     return createElement("div", {
-        ref: $bindView,
-        className: props.className
+        ref: rootSurfaceLayoutRef($bindView),
+        className: props.className,
+        "data-pui-root-layout": "block"
     }, "Trigger");
 }
 export { NativeTrigger };

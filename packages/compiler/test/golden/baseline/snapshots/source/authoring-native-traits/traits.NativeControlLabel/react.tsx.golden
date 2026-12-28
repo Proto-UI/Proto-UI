@@ -1,5 +1,6 @@
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
 export interface NativeControlLabelProps {
     readonly className?: string;
@@ -12,9 +13,10 @@ function NativeControlLabel(props: NativeControlLabelProps) {
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const [$labelParticipant] = useState(() => createLabelParticipant());
     useLayoutEffect(() => $labelParticipant.update(props.instanceAssociations), [props.instanceAssociations, props.instanceAssociations?.controlLabel]);
-    return createElement("span", {
-        ref: $bindView,
-        className: props.className
+    return createElement("div", {
+        ref: rootSurfaceLayoutRef($bindView),
+        className: props.className,
+        "data-pui-root-layout": "block"
     }, "Label");
 }
 export { NativeControlLabel };

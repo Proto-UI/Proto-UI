@@ -11,11 +11,14 @@ class ProfileLabel extends StatefulWidget {
 
 class ProfileLabelState extends State<ProfileLabel> {
   String _caption(String label) {
-    return 'nearest ' + label;
+    return 'shared ' + label;
   }
 
   @override
   Widget build(BuildContext context) {
-    return Text(_caption(widget.label));
+    return KeyedSubtree(
+      key: ValueKey('ProfileLabel-root'),
+      child: Text(_caption(widget.label)),
+    );
   }
 }

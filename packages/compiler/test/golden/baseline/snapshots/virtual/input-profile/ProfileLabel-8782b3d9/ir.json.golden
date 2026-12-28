@@ -5,7 +5,7 @@
   "source": {
     "file": "app/views/label.proto.ts.txt",
     "start": 119,
-    "end": 338
+    "end": 391
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "app/views/label.proto.ts.txt",
-        "start": 212,
-        "end": 257
+        "start": 288,
+        "end": 333
       },
       "default": {
         "kind": "text",
@@ -87,8 +87,8 @@
         "type": "text",
         "source": {
           "file": "app/views/label.proto.ts.txt",
-          "start": 300,
-          "end": 330
+          "start": 355,
+          "end": 385
         }
       },
       "phase": "pure",
@@ -108,8 +108,8 @@
           },
           "source": {
             "file": "app/views/label.proto.ts.txt",
-            "start": 300,
-            "end": 330
+            "start": 355,
+            "end": 385
           }
         }
       ],
@@ -122,24 +122,36 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "app/views/label.proto.ts.txt",
+      "start": 137,
+      "end": 211
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:1",
         "source": {
           "file": "app/views/label.proto.ts.txt",
-          "start": 300,
-          "end": 330
+          "start": 355,
+          "end": 385
         }
       }
     ],
     "source": {
       "file": "app/views/label.proto.ts.txt",
-      "start": 279,
-      "end": 332
+      "start": 355,
+      "end": 385
     }
   },
   "types": [],

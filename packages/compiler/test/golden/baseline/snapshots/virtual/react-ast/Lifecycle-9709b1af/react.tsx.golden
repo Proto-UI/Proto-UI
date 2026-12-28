@@ -1,6 +1,7 @@
 import { type ActionDispatch, dispatchAction, dispatchViewCleanup, observeCallback } from "@proto.ui/compiler/support/actions";
 import { bindReattachableViewEpoch } from "@proto.ui/compiler/support/elements";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { createElement, useInsertionEffect, useRef, useState } from "react";
 export interface LifecycleProps {
     readonly className?: string;
@@ -17,9 +18,10 @@ function Lifecycle(props: LifecycleProps) {
             return;
         });
     }
-    return createElement("span", {
-        ref: $bindView.view,
-        className: props.className
-    }, closed ? "closed" : "open");
+    return createElement("div", {
+        ref: rootSurfaceLayoutRef($bindView.view),
+        className: props.className,
+        "data-pui-root-layout": "contents"
+    }, ...closed ? ["closed"] : ["open"]);
 }
 export { Lifecycle };

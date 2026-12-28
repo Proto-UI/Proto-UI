@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
     "start": 245,
-    "end": 700
+    "end": 753
   },
   "props": [],
   "consumes": [],
@@ -19,8 +19,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-          "start": 314,
-          "end": 371
+          "start": 390,
+          "end": 447
         }
       },
       "init": "init_log:2"
@@ -36,8 +36,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-          "start": 360,
-          "end": 368
+          "start": 436,
+          "end": 444
         }
       },
       "phase": "init",
@@ -54,8 +54,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-            "start": 366,
-            "end": 368
+            "start": 442,
+            "end": 444
           }
         }
       ],
@@ -68,8 +68,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-          "start": 413,
-          "end": 559
+          "start": 489,
+          "end": 635
         }
       },
       "phase": "action",
@@ -80,8 +80,8 @@
           "type": "data:1",
           "source": {
             "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-            "start": 419,
-            "end": 432
+            "start": 495,
+            "end": 508
           }
         }
       ],
@@ -98,8 +98,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-            "start": 449,
-            "end": 466
+            "start": 525,
+            "end": 542
           }
         },
         {
@@ -126,8 +126,8 @@
                   },
                   "source": {
                     "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-                    "start": 501,
-                    "end": 519
+                    "start": 577,
+                    "end": 595
                   }
                 }
               ]
@@ -151,8 +151,8 @@
           ],
           "source": {
             "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-            "start": 469,
-            "end": 528
+            "start": 545,
+            "end": 604
           }
         },
         {
@@ -174,8 +174,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-            "start": 531,
-            "end": 557
+            "start": 607,
+            "end": 633
           }
         }
       ],
@@ -190,8 +190,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-          "start": 631,
-          "end": 634
+          "start": 707,
+          "end": 710
         }
       },
       "phase": "pure",
@@ -208,8 +208,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-            "start": 631,
-            "end": 634
+            "start": 707,
+            "end": 710
           }
         }
       ]
@@ -221,8 +221,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-          "start": 677,
-          "end": 690
+          "start": 732,
+          "end": 745
         }
       },
       "phase": "pure",
@@ -236,8 +236,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-            "start": 677,
-            "end": 690
+            "start": 732,
+            "end": 745
           }
         }
       ],
@@ -260,24 +260,36 @@
       "fn": "act_choose:3"
     }
   ],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
+      "start": 263,
+      "end": 337
+    }
+  },
   "view": {
-    "kind": "element",
-    "tag": "span",
+    "kind": "fragment",
     "children": [
       {
         "kind": "text",
         "value": "text:5",
         "source": {
           "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-          "start": 677,
-          "end": 690
+          "start": 732,
+          "end": 745
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-      "start": 656,
-      "end": 692
+      "start": 732,
+      "end": 745
     }
   },
   "types": [
@@ -286,8 +298,8 @@
       "fields": [],
       "source": {
         "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-        "start": 419,
-        "end": 432
+        "start": 495,
+        "end": 508
       }
     },
     {
@@ -299,8 +311,8 @@
           "payload": "data:0",
           "source": {
             "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-            "start": 419,
-            "end": 432
+            "start": 495,
+            "end": 508
           }
         },
         {
@@ -308,8 +320,8 @@
           "payload": "data:0",
           "source": {
             "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-            "start": 419,
-            "end": 432
+            "start": 495,
+            "end": 508
           }
         },
         {
@@ -317,8 +329,8 @@
           "payload": "data:0",
           "source": {
             "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-            "start": 419,
-            "end": 432
+            "start": 495,
+            "end": 508
           }
         },
         {
@@ -326,8 +338,8 @@
           "payload": "data:0",
           "source": {
             "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-            "start": 419,
-            "end": 432
+            "start": 495,
+            "end": 508
           }
         },
         {
@@ -335,15 +347,15 @@
           "payload": "data:0",
           "source": {
             "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-            "start": 419,
-            "end": 432
+            "start": 495,
+            "end": 508
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/switch-probe.proto.ts",
-        "start": 419,
-        "end": 432
+        "start": 495,
+        "end": 508
       }
     }
   ],

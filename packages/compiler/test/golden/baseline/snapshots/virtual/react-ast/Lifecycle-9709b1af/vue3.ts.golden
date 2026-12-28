@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, observeCallback } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
 const Lifecycle = defineComponent({
     name: "Lifecycle",
@@ -31,9 +32,10 @@ const Lifecycle = defineComponent({
                 $owner.release();
             }
         });
-        return () => h("span", {
-            ref: $bindView
-        }, [closed.value ? "closed" : "open"]);
+        return () => h("div", {
+            ref: rootSurfaceLayoutRef($bindView),
+            "data-pui-root-layout": "contents"
+        }, [...closed.value ? ["closed"] : ["open"]]);
     }
 });
 export { Lifecycle };

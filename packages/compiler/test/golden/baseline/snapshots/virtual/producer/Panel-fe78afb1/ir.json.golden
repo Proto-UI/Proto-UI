@@ -5,7 +5,7 @@
   "source": {
     "file": "entry.ts",
     "start": 496,
-    "end": 1011
+    "end": 1087
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "entry.ts",
-        "start": 586,
-        "end": 623
+        "start": 662,
+        "end": 699
       },
       "default": {
         "kind": "text",
@@ -34,8 +34,8 @@
         "type": "data:2",
         "source": {
           "file": "entry.ts",
-          "start": 649,
-          "end": 747
+          "start": 725,
+          "end": 823
         }
       },
       "init": "init_selected:2"
@@ -48,8 +48,8 @@
         "type": "data:2",
         "source": {
           "file": "entry.ts",
-          "start": 767,
-          "end": 850
+          "start": 843,
+          "end": 926
         }
       },
       "init": "init_empty:5"
@@ -164,8 +164,8 @@
         "type": "data:2",
         "source": {
           "file": "entry.ts",
-          "start": 708,
-          "end": 744
+          "start": 784,
+          "end": 820
         }
       },
       "phase": "init",
@@ -185,8 +185,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 716,
-            "end": 744
+            "start": 792,
+            "end": 820
           }
         }
       ],
@@ -201,8 +201,8 @@
         "type": "data:2",
         "source": {
           "file": "entry.ts",
-          "start": 823,
-          "end": 847
+          "start": 899,
+          "end": 923
         }
       },
       "phase": "init",
@@ -222,8 +222,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 829,
-            "end": 847
+            "start": 905,
+            "end": 923
           }
         }
       ],
@@ -369,8 +369,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 890,
-          "end": 943
+          "start": 966,
+          "end": 1019
         }
       },
       "phase": "pure",
@@ -394,8 +394,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 898,
-            "end": 943
+            "start": 974,
+            "end": 1019
           }
         }
       ],
@@ -411,8 +411,8 @@
         "type": "text",
         "source": {
           "file": "entry.ts",
-          "start": 986,
-          "end": 1001
+          "start": 1062,
+          "end": 1077
         }
       },
       "phase": "pure",
@@ -426,8 +426,8 @@
           },
           "source": {
             "file": "entry.ts",
-            "start": 986,
-            "end": 1001
+            "start": 1062,
+            "end": 1077
           }
         }
       ],
@@ -440,6 +440,19 @@
   "created": [],
   "projections": [],
   "actions": [],
+  "rootSurface": {
+    "resolution": {
+      "kind": "host"
+    },
+    "layout": {
+      "kind": "neutral"
+    },
+    "source": {
+      "file": "entry.ts",
+      "start": 514,
+      "end": 588
+    }
+  },
   "view": {
     "kind": "element",
     "tag": "span",
@@ -449,15 +462,15 @@
         "value": "text:8",
         "source": {
           "file": "entry.ts",
-          "start": 986,
-          "end": 1001
+          "start": 1062,
+          "end": 1077
         }
       }
     ],
     "source": {
       "file": "entry.ts",
-      "start": 965,
-      "end": 1003
+      "start": 1041,
+      "end": 1079
     }
   },
   "types": [
@@ -466,8 +479,8 @@
       "fields": [],
       "source": {
         "file": "entry.ts",
-        "start": 649,
-        "end": 747
+        "start": 725,
+        "end": 823
       }
     },
     {
@@ -478,15 +491,15 @@
           "type": "text",
           "source": {
             "file": "entry.ts",
-            "start": 649,
-            "end": 747
+            "start": 725,
+            "end": 823
           }
         }
       ],
       "source": {
         "file": "entry.ts",
-        "start": 649,
-        "end": 747
+        "start": 725,
+        "end": 823
       }
     },
     {
@@ -498,8 +511,8 @@
           "payload": "data:0",
           "source": {
             "file": "entry.ts",
-            "start": 649,
-            "end": 747
+            "start": 725,
+            "end": 823
           }
         },
         {
@@ -507,15 +520,15 @@
           "payload": "data:1",
           "source": {
             "file": "entry.ts",
-            "start": 649,
-            "end": 747
+            "start": 725,
+            "end": 823
           }
         }
       ],
       "source": {
         "file": "entry.ts",
-        "start": 649,
-        "end": 747
+        "start": 725,
+        "end": 823
       }
     }
   ],

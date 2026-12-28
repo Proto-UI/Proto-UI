@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
 export interface CleanupOwnerProjection {
@@ -68,11 +69,12 @@ const CleanupOwner = defineComponent({
             },
             increment: increment
         });
-        return () => h("span", {
-            ref: $bindView,
+        return () => h("div", {
+            ref: rootSurfaceLayoutRef($bindView),
             style: readCallback(_props.styleProjection, "CleanupOwner.styleProjection")?.(Object.freeze({
                 value: value.value
-            }))
+            })),
+            "data-pui-root-layout": "contents"
         }, ["cleanup"]);
     }
 });

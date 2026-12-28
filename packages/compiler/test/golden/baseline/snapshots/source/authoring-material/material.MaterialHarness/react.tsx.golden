@@ -4,6 +4,7 @@ import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } fr
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { usePublishedInputs, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
@@ -79,7 +80,9 @@ function readData4($v: unknown, $o: string): Data4 {
 }
 function MaterialHarness(props: MaterialHarnessProps) {
     return createElement("div", {
-        className: props.className
+        className: props.className,
+        "data-pui-root-layout": "contents",
+        ref: rootSurfaceLayoutRef()
     }, createElement(GlassButton, { key: "glass" }), createElement(PressMaterialButton, { key: "press" }), createElement(BlurPanel, { key: "blur" }), createElement(SceneSurface, { key: "scene" }), createElement(GlassInput, { key: "glass-input" }), createElement(GlassTextarea, { key: "glass-textarea" }));
 }
 export { MaterialHarness };
@@ -258,15 +261,16 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props_2, re
             return decisionRef.current;
         }
     }), [$owner_2], createElement("button", {
-        ref: $bindView,
-        type: "button",
+        ref: rootSurfaceLayoutRef($bindView),
         className: [$rendered[0], props_2.className].filter(Boolean).join(" "),
         style: readCallback(props_2.styleProjection, "GlassButton.styleProjection")?.(Object.freeze({
             reducedMotion: preference_reducedMotion,
             pressed: pressed,
             decision: decision
-        }))
-    }, preference_reducedMotion === "reduce" ? "Glass(Reduced)" : "Glass"));
+        })),
+        type: "button",
+        "data-pui-root-layout": "inline-block"
+    }, ...preference_reducedMotion === "reduce" ? ["Glass(Reduced)"] : ["Glass"]));
 });
 export { GlassButton };
 function PressMaterialButton(props_3: PressMaterialButtonProps) {
@@ -341,9 +345,10 @@ function PressMaterialButton(props_3: PressMaterialButtonProps) {
         $geometry_2.commitRender($rendered_2);
     });
     return createElement("button", {
-        ref: $bindView_2,
+        ref: rootSurfaceLayoutRef($bindView_2),
+        className: [$rendered_2[0], props_3.className].filter(Boolean).join(" "),
         type: "button",
-        className: [$rendered_2[0], props_3.className].filter(Boolean).join(" ")
+        "data-pui-root-layout": "inline-block"
     }, "Press");
 }
 export { PressMaterialButton };
@@ -400,8 +405,9 @@ function BlurPanel(props_4: BlurPanelProps) {
         $geometry_3.commitRender($rendered_3);
     });
     return createElement("div", {
-        ref: $bindView_3,
-        className: [$rendered_3[0], props_4.className].filter(Boolean).join(" ")
+        ref: rootSurfaceLayoutRef($bindView_3),
+        className: [$rendered_3[0], props_4.className].filter(Boolean).join(" "),
+        "data-pui-root-layout": "block"
     }, "Blur");
 }
 export { BlurPanel };
@@ -456,8 +462,9 @@ function SceneSurface(props_5: SceneSurfaceProps) {
         $geometry_4.commitRender($rendered_4);
     });
     return createElement("section", {
-        ref: $bindView_4,
-        className: [$rendered_4[0], props_5.className].filter(Boolean).join(" ")
+        ref: rootSurfaceLayoutRef($bindView_4),
+        className: [$rendered_4[0], props_5.className].filter(Boolean).join(" "),
+        "data-pui-root-layout": "block"
     }, "Scene");
 }
 export { SceneSurface };
@@ -503,8 +510,9 @@ function GlassInput(props_6: GlassInputProps) {
         $geometry_5.commitRender($rendered_5);
     });
     return createElement("input", {
-        ref: $bindView_5,
-        className: [$rendered_5[0], props_6.className].filter(Boolean).join(" ")
+        ref: rootSurfaceLayoutRef($bindView_5),
+        className: [$rendered_5[0], props_6.className].filter(Boolean).join(" "),
+        "data-pui-root-layout": "inline-block"
     });
 }
 export { GlassInput };
@@ -550,9 +558,10 @@ function GlassTextarea(props_7: GlassTextareaProps) {
         $geometry_6.commitRender($rendered_6);
     });
     return createElement("textarea", {
-        ref: $bindView_6,
+        ref: rootSurfaceLayoutRef($bindView_6),
+        className: [$rendered_6[0], props_7.className].filter(Boolean).join(" "),
         defaultValue: "textarea",
-        className: [$rendered_6[0], props_7.className].filter(Boolean).join(" ")
+        "data-pui-root-layout": "inline-block"
     });
 }
 export { GlassTextarea };

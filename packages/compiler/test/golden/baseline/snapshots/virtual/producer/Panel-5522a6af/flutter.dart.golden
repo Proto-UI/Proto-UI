@@ -10,6 +10,9 @@ class Panel extends StatefulWidget {
 class PanelState extends State<Panel> {
   @override
   Widget build(BuildContext context) {
-    return Text(2.0 + 2.0 == 4.0 && 2.0 == 2.0 ? 'shared' : 'wrong');
+    return KeyedSubtree(
+      key: ValueKey('Panel-root'),
+      child: Text(2.0 + 2.0 == 4.0 && 2.0 == 2.0 ? 'shared' : 'wrong'),
+    );
   }
 }

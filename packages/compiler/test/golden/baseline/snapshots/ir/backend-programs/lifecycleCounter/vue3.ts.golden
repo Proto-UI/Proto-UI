@@ -1,5 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { rootSurfaceLayoutRef } from "@proto.ui/compiler/support/root-surface";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
 export interface LifecycleCounterProjection {
@@ -60,12 +61,13 @@ const LifecycleCounter = defineComponent({
                 return count.value;
             }
         });
-        return () => h("span", {
-            ref: $bindView,
+        return () => h("div", {
+            ref: rootSurfaceLayoutRef($bindView),
             style: readCallback(_props.styleProjection, "LifecycleCounter.styleProjection")?.(Object.freeze({
                 count: count.value
-            }))
-        }, [count.value]);
+            })),
+            "data-pui-root-layout": "block"
+        }, [h("span", null, [count.value])]);
     }
 });
 export { LifecycleCounter };
