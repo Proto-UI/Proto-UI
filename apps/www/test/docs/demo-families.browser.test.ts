@@ -376,3 +376,51 @@ it('operates and names a control through its separate Label', async () => {
     await focused(control).toBe(true);
   });
 }, 90_000);
+
+it('shows the full Web Components adapt label inside the progress card', async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  try {
+    await page.route('**/wc-adapter*', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(`${baseUrl}/zh-cn/ui-libraries/liquid-glass/toggle/`);
+    const label = page
+      .locator('[data-previewer-id] [data-preview-progress] .pui-preview-progress__label')
+      .first();
+    await label.waitFor({ timeout: 45_000 });
+    await expect
+      .poll(async () => (await label.textContent())?.trim(), SOON)
+      .toBe('正在适配 Web Components');
+    const metrics = await label.evaluate((node) => {
+      const el = node as HTMLElement;
+      const card = el.closest('.pui-preview-progress__card') as HTMLElement;
+      const preview = el.closest('.proto-previewer__preview') as HTMLElement;
+      const cardRect = card.getBoundingClientRect();
+      const previewRect = preview.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return {
+        text: el.textContent?.trim() ?? '',
+        scrollWidth: el.scrollWidth,
+        clientWidth: el.clientWidth,
+        textOverflow: style.textOverflow,
+        whiteSpace: style.whiteSpace,
+        cardWidth: cardRect.width,
+        cardHeight: cardRect.height,
+        withinPreview:
+          cardRect.left >= previewRect.left - 1 && cardRect.right <= previewRect.right + 1,
+      };
+    });
+    expect(metrics.text).toBe('正在适配 Web Components');
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth);
+    expect(metrics.textOverflow).not.toBe('ellipsis');
+    expect(metrics.cardWidth).toBeLessThanOrEqual(216.5);
+    expect(metrics.withinPreview).toBe(true);
+  } finally {
+    release();
+    await context.close();
+  }
+}, 90_000);
