@@ -213,6 +213,39 @@ function expectWithdrawnBefore(binding: OverlayTargetAlignmentBinding) {
   expect(registrations[index - 1]).toBeNull();
 }
 
+it.each(['', 'unknown'])('等待首次定位时改为 %j 不得重新挑选首个可用行', async (value) => {
+  const { root, content } = await mountRows('gamma');
+  const pending = bindings.at(-1)!;
+  expect(rowValue(pending.blockTarget)).toBe('gamma');
+  pending.onAlignment({ status: 'pending-target', reason: 'missing-target' });
+  setElementProps(root, { open: true, value });
+  await flush();
+  expect(content.getExposes().snapshot()).toEqual({
+    phase: 'unsupported-selection',
+    diagnostic: 'select.selection.open-update-compatibility',
+    value,
+  });
+  expect(registrations.at(-1)).toBeNull();
+  pending.onAlignment({ status: 'applied' });
+  expect(applied).toBe(0);
+  setElementProps(root, { open: true, value: 'beta' });
+  await flush();
+  const repaired = bindings.at(-1)!;
+  expect(rowValue(repaired.blockTarget)).toBe('beta');
+  repaired.onAlignment({ status: 'applied' });
+  expect(applied).toBe(1);
+  setElementProps(root, { open: false, value });
+  await flush();
+  setElementProps(root, { open: true, value });
+  await flush();
+  const reopened = bindings.at(-1)!;
+  expect(reopened).not.toBe(repaired);
+  expect(rowValue(reopened.blockTarget)).toBe('beta');
+  reopened.onAlignment({ status: 'applied' });
+  expect(applied).toBe(2);
+  expect(content.getExposes().snapshot().value).toBe(value);
+});
+
 it('sizes every registered sibling, including disabled rows, without changing the selected alignment target', async () => {
   const { root } = await mountRows();
   const first = bindings.at(-1)!;
