@@ -179,12 +179,6 @@ const SURFACE_ROOT: readonly CapabilityKind[] = [
   'anatomy',
   'hitParticipation',
   'motion',
-];
-
-// The custom element remains the owner of a portalled subtree. Its rendered surface
-// carries accessibility, preference-driven styles and material across the move.
-const ELEMENT_SURFACE_ROOT: readonly CapabilityKind[] = [
-  ...SURFACE_ROOT,
   'accessible',
   'preferences',
   'style-rule',
@@ -274,11 +268,7 @@ function capabilityBlocker(
       element?.tag === 'native-control'
     )
       return `${kind} on a native control`;
-    const beside = surface
-      ? unit.description.hostRoot
-        ? ELEMENT_SURFACE_ROOT
-        : SURFACE_ROOT
-      : rule.beside;
+    const beside = surface ? SURFACE_ROOT : rule.beside;
     const other = beside && [...kinds].find((item) => item !== kind && !beside.includes(item));
     if (other) return `${kind} with ${other} on one root`;
     if (!surface && !rule.composes && unit.ir.components.length && !composedChild)

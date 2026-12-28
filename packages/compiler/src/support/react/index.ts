@@ -302,7 +302,12 @@ export function useProvidedContext<T, Id extends symbol>(
   const cur =
     prev?.[CH] === key[CH] && key.same(prev[SN](), val)
       ? prev
-      : { [CH]: key[CH], [SN]: () => val, getSnapshot: () => lease.read()() };
+      : {
+          [CH]: key[CH],
+          [SN]: () => val,
+          getSnapshot: () =>
+            !lease.active() && held.current ? held.current[SN]() : lease.read()(),
+        };
   useIns(() => {
     held.current = cur;
   }, [cur]);

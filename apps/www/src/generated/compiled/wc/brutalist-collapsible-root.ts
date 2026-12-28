@@ -361,7 +361,7 @@ class BrutalistCollapsibleRoot extends HTMLElement {
             });
         }
         this.#provide0 = () => {
-            const $inputs = $owner.read();
+            const $inputs = $readInputs();
             return Object.freeze({ open: open, controlled: $inputs.open.kind === "present", disabled: disabled });
         };
         this.#anatomyProvide0 = () => {

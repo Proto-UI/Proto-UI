@@ -366,11 +366,11 @@ class ShadcnTabsList extends HTMLElement {
             });
         }
         this.#provide1 = () => {
-            const $inputs = $owner.read();
+            const $inputs = $accepted();
             return Object.freeze({ variant: $inputs.variant });
         };
         this.#provide0 = () => {
-            const $inputs = $owner.read();
+            const $inputs = $accepted();
             return shadcnStyleScope($inputs.styleProfile, $inputs.$ctx_2());
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
