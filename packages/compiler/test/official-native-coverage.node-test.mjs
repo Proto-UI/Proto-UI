@@ -507,8 +507,9 @@ const targets = {
       'base/switch/thumb',
       'base/native-file-input/root',
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
-      'base/popover/root',
-      'duostrap/popover/root',
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/popover/root`
+      ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/checkbox/indicator`,
         `${library}/image/root`,
@@ -668,41 +669,9 @@ const targets = {
   },
 };
 const webTargets = {
-  react: {
-    emit: emitReact,
-    rejects: {
-      'host-lowering': [
-        'base/popover/root',
-        'base/selectable-row/root',
-        'brutalist/popover/root',
-        'duostrap/popover/root',
-        'liquid-glass/popover/root',
-        'shadcn/popover/root',
-      ],
-    },
-  },
-  vue3: {
-    emit: emitVue3,
-    rejects: {
-      'host-lowering': [
-        'base/selectable-row/root',
-        'brutalist/popover/root',
-        'liquid-glass/popover/root',
-        'shadcn/popover/root',
-      ],
-    },
-  },
-  vue2: {
-    emit: emitVue2,
-    rejects: {
-      'host-lowering': [
-        'base/selectable-row/root',
-        'brutalist/popover/root',
-        'liquid-glass/popover/root',
-        'shadcn/popover/root',
-      ],
-    },
-  },
+  react: { emit: emitReact, rejects: {} },
+  vue3: { emit: emitVue3, rejects: {} },
+  vue2: { emit: emitVue2, rejects: {} },
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
