@@ -93,10 +93,10 @@ export function initPreviewer(options: PreviewerOptions) {
     '[data-adapter-select-root], wc-shadcn-select-root'
   );
   // Legacy embeds may provide a native runtime selector. Controls owned by a
-  // mounted demo are independent consumers.
+  // mounted demo or the preset profile toolbar are independent consumers.
   const nativeSelect =
     [...root.querySelectorAll<HTMLSelectElement>('select')].find(
-      (select) => !select.closest('.host')
+      (select) => !select.closest('.host') && !select.hasAttribute('data-preview-profile-select')
     ) ?? null;
 
   const readSelectValue = () =>
