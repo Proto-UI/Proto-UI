@@ -59,6 +59,10 @@ node apps/www/scripts/native-preview/verify.mjs http://127.0.0.1:4321
 
 The smoke test opens the four-column homepage, checks its painted bounds and follows the native preview link. It checks zero native downloads on Web mount, engine-specific Wasm bytes, the first rendered frame, material changes, pointer and keyboard input, a narrow viewport and disposal. Set `PUI_SWIFTSHADER=1` for software rendering. A server with compression enabled is required to measure transfer savings. The host scene supplies the image sampled by the glass material. Neither engine reads pixels from the surrounding document. Flutter uses its fragment shader with Skwasm and requires WasmGC. GPUI Web uses WebGPU or WebGL2 and currently lacks held-button size animation. Test sustained frame rates on a physical high-refresh display with hardware acceleration.
 
+## Check Shadcn preview profiles
+
+Serve either website build over HTTP and run `node apps/www/scripts/verify-preview-profiles.mjs http://127.0.0.1:4321`. The check changes the preset from both the toolbar and the Tabs example in each Web framework. It selects Password, tabs into its panel and sends two consecutive shortcuts through the browser. The panel must retain focus, and the selection, example status, visible source and copy text must agree.
+
 ## Vercel builds
 
 Automatic Git deployments are limited to `main` and branches under `preview/`. Push the revision you want to share to a dedicated branch such as `preview/tabs`. Ordinary working branches still run pull request checks. Use `corepack pnpm@10.32.1 --filter apps-www build` for a local production build.
