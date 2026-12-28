@@ -283,7 +283,7 @@ class BrutalistProgressRoot extends HTMLElement {
     #view: BrutalistProgressRootView | undefined;
     #open(): BrutalistProgressRootView {
         const $host = this;
-        const $part_fam_0 = new PartParticipant<Base_progressParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_progressParts, "root">("root", true, [PROGRESS_CONTEXT]);
         const $readInputs = retainInputs(($prev?: unknown) => ({
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readNumber(this.#in_value, "BrutalistProgressRoot.value")),
             min: readFallbackFinite(this.#has_min, this.#in_min, prevProp($prev, "min"), 0),

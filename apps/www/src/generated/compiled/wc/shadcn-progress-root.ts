@@ -327,7 +327,7 @@ class ShadcnProgressRoot extends HTMLElement {
     #view: ShadcnProgressRootView | undefined;
     #open(): ShadcnProgressRootView {
         const $host = this;
-        const $part_fam_0 = new PartParticipant<Base_progressParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_progressParts, "root">("root", true, [PROGRESS_CONTEXT, SHADCN_STYLE_SCOPE_04]);
         const $ctx = () => {
             return this.#ctx0.read();
         };

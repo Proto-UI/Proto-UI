@@ -241,6 +241,7 @@ cases:
     title: Runtime navParticipation removes a focusable from sequential navigation while preserving explicit and roving focus requests
     covers:
       - C-AS-FOCUSABLE-0001-F
+      - C-AS-FOCUSABLE-0001-AUTHORING-PARTICIPATION
     expectation: nav-participation-none-preserves-programmatic-focusability
   - id: T-FOCUS-0001-CASE-PENDING-HOST-TARGET
     title: A focus request waits for host target projection without fabricating facts
@@ -317,6 +318,18 @@ cases:
       - Discriminating red/green execution uses installed framework runtimes in a simulated DOM. It neither injects gate state nor synthesizes focus facts, and does not claim native browser or all-version conformance.
 
 implementations:
+  - id: focus-participation-web
+    kind: adapter-test
+    status: active
+    path: packages/compiler/test/authoring-web-live.node-test.mjs
+    required: true
+    consumesCases: [T-FOCUS-0001-CASE-NAV-PARTICIPATION]
+  - id: focus-participation-runtime
+    kind: adapter-test
+    status: active
+    path: packages/adapters/web-component/test/focus.test.ts
+    required: true
+    consumesCases: [T-FOCUS-0001-CASE-NAV-PARTICIPATION]
   - id: runtime-focus-same-target-visibility
     kind: runtime-test
     status: passing

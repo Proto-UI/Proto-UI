@@ -36,7 +36,7 @@ criteria:
       en: A pointer-capable Thumb remains a hit subregion of the Scrollbar route; this contract grants no `role=scrollbar`, independent Tab stop, or Drag and Drop semantics.
 sources:
   - path: packages/modules/scroll/src/web/create-web-scroll-host.ts
-  - path: packages/adapters/base/src/gestures/web-move-gesture-host.ts
+  - path: packages/modules/axis-input/src/web/web-move-gesture-host.ts
 dependsOn:
   contracts: [C-MOVE-GESTURE-0001, C-SCROLL-COMPOSED-CHROME-0001]
   decisions: [D-MOVE-GESTURE-0001, D-SCROLL-COMPOSED-PROJECTION-0001]

@@ -8,6 +8,7 @@ type Entry<T> = {
   readonly below: (ancestor: object) => boolean;
   readonly read: Lease<T>;
   readonly surface?: () => Element | null;
+  lifetime?: AbortController;
 };
 type Listener<Roles> = (parts: readonly Lease<Roles[keyof Roles]>[]) => void;
 
@@ -18,6 +19,15 @@ export class PartDomain<Roles> {
   #pending = false;
   readonly #entries = new WeakMap<object, Entry<Roles[keyof Roles]>>();
   readonly #changes = new Set<() => void>();
+  readonly #providedKeys: readonly unknown[];
+
+  constructor(providedKeys: readonly unknown[] = []) {
+    this.#providedKeys = [...providedKeys];
+  }
+
+  provides(key: unknown): boolean {
+    return this.#providedKeys.includes(key);
+  }
   watchMembers(refresh: () => void) {
     this.#changes.add(refresh);
     this.#observe();
@@ -86,14 +96,22 @@ export class PartDomain<Roles> {
     }
     return descendants;
   }
-  surfacesOf<K extends keyof Roles>(role: K) {
-    const surfaces: HTMLElement[] = [];
-    for (const entry of this.#ordered(role)) {
-      if (entry.node === null) continue;
+  surfaceEntriesOf<K extends keyof Roles>(role: K) {
+    return this.#ordered(role).flatMap((entry) => {
+      if (entry.node === null) return [];
       const surface = entry.surface ? entry.surface() : entry.node;
-      if (surface instanceof HTMLElement && surface.isConnected) surfaces.push(surface);
-    }
-    return surfaces;
+      if (!(surface instanceof HTMLElement && surface.isConnected)) return [];
+      return [
+        {
+          read: entry.read as Lease<Roles[K]>,
+          surface,
+          signal: (entry.lifetime ??= new AbortController()).signal,
+        },
+      ];
+    });
+  }
+  surfacesOf<K extends keyof Roles>(role: K) {
+    return this.surfaceEntriesOf(role).map((entry) => entry.surface);
   }
   #changed = () => {
     if (this.#pending) return;
@@ -136,7 +154,7 @@ export class PartDomain<Roles> {
   ) {
     let group = this.#members.get(role);
     if (!group) this.#members.set(role, (group = new Set()));
-    const entry = { node, read, surface, below };
+    const entry: Entry<Roles[K]> = { node, read, surface, below };
     group.add(entry);
     this.#entries.set(read, entry);
     this.#changed();
@@ -144,6 +162,8 @@ export class PartDomain<Roles> {
       if (!group.delete(entry)) return;
       if (this.#entries.get(read) === entry) this.#entries.delete(read);
       if (!group.size) this.#members.delete(role);
+      // 实体会话随本次注册同步退役，成员顺序仍按微任务批量通知。
+      entry.lifetime?.abort();
       this.#changed();
     };
   }
@@ -192,11 +212,12 @@ export class PartParticipant<Roles, K extends keyof Roles> {
   constructor(
     role: K,
     root: boolean,
-    onDisposed: () => Error = () => new Error('This component handle has been released.')
+    onDisposed: () => Error = () => new Error('This component handle has been released.'),
+    providedKeys?: readonly unknown[]
   ) {
     this.#role = role;
     this.#onDisposed = onDisposed;
-    if (root) this.#domain = new PartDomain();
+    if (root) this.#domain = new PartDomain(providedKeys);
   }
   get domain() {
     return this.#domain;

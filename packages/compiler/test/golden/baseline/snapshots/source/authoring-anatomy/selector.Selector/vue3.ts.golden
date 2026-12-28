@@ -68,7 +68,7 @@ const Group = defineComponent({
         }
     },
     setup(props, { slots: $slots_2, expose: $expose }) {
-        const $part_fam_0 = new PartParticipant<SelectorParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<SelectorParts, "root">("root", true, [selection]);
         const $owner_2 = new LiveInputs(() => ({
             wrap: props.wrap as unknown === undefined ? true : readBool(props.wrap, "Group.wrap")
         }));

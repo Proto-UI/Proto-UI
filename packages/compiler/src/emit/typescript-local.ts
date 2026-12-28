@@ -321,8 +321,8 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
   const focusRovingCap = capabilityOf(ir.capabilities, 'focusRoving');
   const captureInRender = !publicOwner && host.inputAbsence === 'defined-value';
   const scroll = capabilityOf(ir.capabilities, 'scroll');
-  const scrollGeometryName = scroll ? names.take('$geometry') : undefined;
-  const scrollRenderName = scroll ? names.take('$rendered') : undefined;
+  const scrollGeometryName = scroll && scroll.mode !== 'both' ? names.take('$geometry') : undefined;
+  const scrollRenderName = scrollGeometryName ? names.take('$rendered') : undefined;
   const windowCap = capabilityOf(ir.capabilities, 'window');
   const windowName = windowCap ? names.take('$window') : undefined;
   const windowRequestName = windowCap ? names.take('$windowRequest') : undefined;

@@ -48,7 +48,7 @@ class BaseScrollAreaRoot extends HTMLElement {
     }
     #view: BaseScrollAreaRootView | undefined;
     #open(): BaseScrollAreaRootView {
-        const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "root">("root", true, [SCROLL_AREA_CONTEXT]);
         const $owner = new LiveInputs(() => undefined);
         this.#provide0 = () => Object.freeze({ family: "base-scroll-area" });
         this.#anatomyProvide0 = () => {

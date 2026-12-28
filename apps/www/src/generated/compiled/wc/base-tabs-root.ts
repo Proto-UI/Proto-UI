@@ -219,7 +219,7 @@ class BaseTabsRoot extends HTMLElement {
     #view: BaseTabsRootView | undefined;
     #open(): BaseTabsRootView {
         const $host = this;
-        const $part_fam_0 = new PartParticipant<Base_tabsParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_tabsParts, "root">("root", true, [TABS_AUTHORING_CONTEXT]);
         const $readInputs = () => ({
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readText(this.#in_value, "BaseTabsRoot.value")),
             defaultValue: this.#in_defaultValue as unknown === undefined ? "" : readText(this.#in_defaultValue, "BaseTabsRoot.defaultValue"),

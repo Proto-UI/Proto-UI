@@ -157,7 +157,7 @@ class Group extends HTMLElement {
     #view: GroupView | undefined;
     #open(): GroupView {
         const $host_2 = this;
-        const $part_fam_0 = new PartParticipant<SelectorParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<SelectorParts, "root">("root", true, [selection]);
         const $owner_2 = new LiveInputs(() => ({
             wrap: this.#in_wrap as unknown === undefined ? true : readBool(this.#in_wrap, "Group.wrap")
         }));

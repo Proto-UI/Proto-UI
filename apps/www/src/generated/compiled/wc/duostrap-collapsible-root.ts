@@ -190,7 +190,7 @@ class DuostrapCollapsibleRoot extends HTMLElement {
     #view: DuostrapCollapsibleRootView | undefined;
     #open(): DuostrapCollapsibleRootView {
         const $host = this;
-        const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "root">("root", true, [COLLAPSIBLE_CONTEXT]);
         const $readInputs = () => ({
             open: this.#in_open as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_open, "DuostrapCollapsibleRoot.open")),
             defaultOpen: this.#in_defaultOpen as unknown === undefined ? false : readBool(this.#in_defaultOpen, "DuostrapCollapsibleRoot.defaultOpen"),

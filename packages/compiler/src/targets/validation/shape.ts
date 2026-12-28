@@ -221,10 +221,11 @@ function validateBodyShape(body: Raw, source: SourceSpan | undefined): void {
     if (domain.kind === 'focus') {
       requireBindingRecord(domain, at, 'Focus domain focused', 'focused');
       requireBindingRecord(domain, at, 'Focus domain focusVisible', 'focusVisible');
-    } else if (domain.kind === 'preferences')
+    } else if (domain.kind === 'preferences' || domain.kind === 'scroll')
       for (const [entry, entryAt] of requireRecords(domain, 'entries', at)) {
-        requireText(entry, 'key', entryAt, 'Preference entry requires a key.');
-        requireBindingRecord(entry, entryAt, 'Preference entry');
+        const label = domain.kind === 'scroll' ? 'Scroll' : 'Preference';
+        requireText(entry, 'key', entryAt, `${label} entry requires a key.`);
+        requireBindingRecord(entry, entryAt, `${label} entry`);
       }
     else reject('ir-shape', at, `Unknown domain ${String(domain.kind)}.`);
   }

@@ -229,7 +229,7 @@ class LiquidGlassTabsRoot extends HTMLElement {
     #view: LiquidGlassTabsRootView | undefined;
     #open(): LiquidGlassTabsRootView {
         const $host = this;
-        const $part_fam_0 = new PartParticipant<Base_tabsParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_tabsParts, "root">("root", true, [TABS_AUTHORING_CONTEXT, LIQUID_GLASS_TABS_LIST_VARIANT]);
         const $readInputs = () => ({
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readText(this.#in_value, "LiquidGlassTabsRoot.value")),
             defaultValue: this.#in_defaultValue as unknown === undefined ? "" : readText(this.#in_defaultValue, "LiquidGlassTabsRoot.defaultValue"),

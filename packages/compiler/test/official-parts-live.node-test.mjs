@@ -206,6 +206,19 @@ const parts = {
     ],
   }),
   'base/scroll-area/root': text({ steps: [{ is: { role: null, tabindex: null } }] }),
+  'base/scroll-area/viewport': text({
+    steps: [
+      {
+        is: { role: null, tabindex: '-1' },
+        state: {
+          scrollAxes: 'both',
+          scrollProjection: 'system',
+          canScrollRight: false,
+          canScrollDown: false,
+        },
+      },
+    ],
+  }),
   'base/scroll-area/thumb': { steps: [{ is: { role: null, tabindex: null } }] },
   'base/scroll-area/scrollbar': {
     steps: [
@@ -456,6 +469,19 @@ const parts = {
     ],
   }),
   'shadcn/scroll-area/root': text({ steps: [{}] }),
+  'shadcn/scroll-area/viewport': text({
+    steps: [
+      {
+        is: { role: null, tabindex: '-1' },
+        state: {
+          scrollAxes: 'both',
+          scrollProjection: 'composed',
+          canScrollRight: false,
+          canScrollDown: false,
+        },
+      },
+    ],
+  }),
   'shadcn/scroll-area/thumb': {
     steps: [{}, { props: { styleProfile: 'lyra' } }, { props: { styleProfile: 'vega' } }],
   },

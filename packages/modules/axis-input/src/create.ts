@@ -1,3 +1,4 @@
+import { sameAxisTargets, validateAxisPolicy } from './policy';
 import type {
   AnatomyPartView,
   AxisInputBinding,
@@ -99,19 +100,7 @@ class AxisInputModuleImpl extends ModuleBase {
       },
       sync: (patch) => {
         this.sys.ensureCallback('axisInput.sync');
-        if (
-          patch.activation !== undefined &&
-          patch.activation !== 'immediate' &&
-          patch.activation !== 'directional'
-        )
-          throw new TypeError('[AxisInput] Invalid activation policy.');
-        if (
-          patch.contactBasis !== undefined &&
-          patch.contactBasis !== 'preserve-start' &&
-          patch.contactBasis !== 'cancel-on-extent-change'
-        ) {
-          throw new TypeError('[AxisInput] Invalid contactBasis policy.');
-        }
+        validateAxisPolicy(patch);
         let changed = false;
         const next = { ...this.config };
         for (const key of Object.keys(INITIAL_CONFIG) as (keyof AxisInputConfig)[]) {
@@ -211,16 +200,14 @@ class AxisInputModuleImpl extends ModuleBase {
   }
 
   private sameTargets(next: Targets | null): boolean {
-    const sameList = (a?: readonly unknown[], b?: readonly unknown[]) =>
-      (a?.length ?? 0) === (b?.length ?? 0) && !(a?.some((t, i) => t !== b?.[i]) ?? false);
     if (
       !next ||
       !this.targets ||
       next.input !== this.targets.input ||
       next.geometry !== this.targets.geometry ||
       next.travel !== this.targets.travel ||
-      !sameList(next.deltaBasis, this.targets.deltaBasis) ||
-      !sameList(next.origins, this.targets.origins)
+      !sameAxisTargets(next.deltaBasis, this.targets.deltaBasis) ||
+      !sameAxisTargets(next.origins, this.targets.origins)
     )
       return false;
     return this.sameOwnership(next);

@@ -367,7 +367,7 @@ class ShadcnCheckboxRoot extends HTMLElement {
     #view: ShadcnCheckboxRootView | undefined;
     #open(): ShadcnCheckboxRootView {
         const $host = this;
-        const $part_fam_0 = new PartParticipant<Base_checkboxParts, "root">("root", true);
+        const $part_fam_0 = new PartParticipant<Base_checkboxParts, "root">("root", true, [CHECKBOX_CONTEXT]);
         const $ctx = () => {
             return this.#ctx0.read();
         };

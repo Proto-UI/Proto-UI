@@ -1,5 +1,10 @@
 import type { TargetAlignmentConstraints, TargetAlignmentStatus } from './positioning';
-import type { ContextKey as HostKey, EmptyBehavior, JsonObject } from '@proto.ui/types';
+import type {
+  ContextKey as HostKey,
+  EmptyBehavior,
+  JsonObject,
+  PropsBaseType,
+} from '@proto.ui/types';
 import type { A11yRelationKey } from './a11y';
 import type { AnatomyFamily as CoreAnatomyFamily } from './anatomy';
 import type {
@@ -22,6 +27,7 @@ import type {
 } from './material';
 import type { Prototype, PrototypeModuleDeclaration, RenderFn } from './prototype';
 import type { BorrowedStateHandle, ObservedStateHandle } from './state';
+import type { ScrollSurfaceHandle } from './scroll';
 import type { OwnedDecorationTarget, StyleHandle } from './spec/feedback/style';
 import type {
   SvgFactories,
@@ -537,6 +543,38 @@ export type AxisSample = Stamped<{
   totalX: number;
   totalY: number;
 }>;
+export interface ScrollAxisFacts {
+  readonly position: ReadHandle<number>;
+  readonly visibleRatio: ReadHandle<number>;
+  readonly canScrollBefore: ReadHandle<boolean>;
+  readonly canScrollAfter: ReadHandle<boolean>;
+}
+export interface ScrollSurfaceFacts {
+  readonly axes: ReadHandle<'horizontal' | 'vertical' | 'both'>;
+  readonly projection: ReadHandle<'unresolved' | 'system' | 'composed'>;
+  readonly scrolling: ReadHandle<boolean>;
+  readonly horizontal: ScrollAxisFacts;
+  readonly vertical: ScrollAxisFacts;
+}
+export interface DualAxisScrollOptions<R extends PartRoles, T> {
+  mode: 'both';
+  projection?: 'auto' | 'system' | 'composed';
+  chrome?: {
+    scope: ContextKey<T>;
+    anatomy: AnatomyFamily<R>;
+    scrollbarRole: keyof R & string;
+    thumbRole: keyof R & string;
+    orientationExpose: string;
+  };
+}
+export type AuthoringScroll = {
+  getSurface<P extends PropsBaseType = PropsBaseType>(): ScrollSurfaceHandle<P>;
+  declare(
+    options: any,
+    fact: <V>(state: ObservedStateHandle<V, PropsBaseType>) => ReadHandle<V>,
+    rolesOf: (family: object, scope: object) => Readonly<Record<string, PartRole>> | undefined
+  ): ScrollSurfaceFacts | undefined;
+};
 export type ScrollSample = Stamped<{
   position: number;
   viewportRatio: number;
@@ -652,6 +690,7 @@ export interface ViewDefinition {
     epoch?: NumIn;
     onSample: Handler<AxisSample>;
   }): void;
+  scroll<R extends PartRoles, T>(options: DualAxisScrollOptions<R, T>): ScrollSurfaceFacts;
   scroll(options: {
     mode?: 'horizontal' | 'vertical';
     preserveAnchor?: BoolIn;
@@ -777,7 +816,7 @@ export interface Focusable {
   readonly focusVisible: TypedHandle<'focus-fact', boolean>;
   readonly focusSelf: Handle<'focus-command'>;
   readonly blurSelf: Handle<'blur-command'>;
-  configure(options: { disabled: BoolIn }): void;
+  configure(options: { disabled: BoolIn; participates?: BoolIn }): void;
   roving(options: {
     selected?: boolean | ReadHandle<boolean>;
     active?: boolean | ReadHandle<boolean>;
