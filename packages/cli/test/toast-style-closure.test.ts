@@ -10,19 +10,21 @@ import { SHADCN_STYLE_TOKENS } from '../src/generated/shadcn-style-tokens';
 
 const TOAST_STACK_TOKENS = [
   'duration-300',
-  'ease-out',
+  'duration-350',
+  'ease-[cubic-bezier(0.22,1,0.36,1)]',
   'leading-[1.4]',
-  'opacity-95',
+  'text-muted-foreground',
   'pointer-events-auto',
   'shadow-[0_4px_12px_rgb(0_0_0/10%)]',
   'z-0',
   'pointer-events-none',
   'order-[var(--pui-stack-index)]',
   'z-[calc(1000_-_var(--pui-stack-index))]',
-  'w-[max(50%,calc(100%_-_var(--pui-stack-index)*18px))]',
-  'top-[calc(var(--pui-stack-index)*14px)]',
-  'bottom-[calc(var(--pui-stack-index)*14px)]',
-  'transition-[width,top,bottom,opacity]',
+  'scale-[calc(1_-_var(--pui-stack-index)*0.05)]',
+  'opacity-[calc(1_-_var(--pui-stack-index)*0.08)]',
+  'translate-y-[calc(var(--pui-stack-index)*-14px)]',
+  'translate-y-[calc(var(--pui-stack-index)*14px)]',
+  'transition-[transform,opacity,height,visibility]',
 ];
 const TARGETS = [
   ['document', renderProtoStyleTokenCss],
@@ -31,7 +33,7 @@ const TARGETS = [
 ] as const;
 
 // The actual Toast entry supplies the inventory. In particular, the collapsed
-// stack rules and seven description recipes must reach CSS through this public
+// stack rules and description recipes must reach CSS through this public
 // collector, not only through a manually assembled token list.
 describe('official Shadcn Toast style closure', () => {
   let tokens: string[];
@@ -48,18 +50,21 @@ describe('official Shadcn Toast style closure', () => {
       expect(css).toContain('z-index: 0;');
       expect(css).toContain('order: var(--pui-stack-index);');
       expect(css).toContain('z-index: calc(1000 - var(--pui-stack-index));');
-      expect(css).toContain('width: max(50%,calc(100% - var(--pui-stack-index)*18px));');
-      expect(css).toContain('top: calc(var(--pui-stack-index)*14px);');
-      expect(css).toContain('bottom: calc(var(--pui-stack-index)*14px);');
+      expect(css).toContain('--pui-scale-x: calc(1 - var(--pui-stack-index)*0.05);');
+      expect(css).toContain('--pui-scale-y: calc(1 - var(--pui-stack-index)*0.05);');
+      expect(css).toContain('--pui-translate-y: calc(var(--pui-stack-index)*-14px);');
+      expect(css).toContain('--pui-translate-y: calc(var(--pui-stack-index)*14px);');
       expect(css).toContain('pointer-events: none;');
-      expect(css).toContain('transition-property: width, top, bottom, opacity;');
+      expect(css).toContain('transition-property: transform, opacity, height, visibility;');
       expect(css).not.toMatch(/transition-property: (?:all|[^;]*\b(?:z-index|order)\b)/);
-      expect(css).toContain('opacity: 0.95;');
+      expect(css).toContain('opacity: calc(1 - var(--pui-stack-index)*0.08);');
+      expect(css).toContain('color: var(--pui-muted-foreground);');
       expect(css).toContain('pointer-events: auto;');
       expect(css).toContain('line-height: 1.4;');
       expect(css).toContain('transition-duration: 300ms;');
       expect(css).toContain('--pui-animation-duration: 300ms;');
-      expect(css).toContain('transition-timing-function: cubic-bezier(0, 0, 0.2, 1);');
+      expect(css).toContain('transition-duration: 350ms;');
+      expect(css).toContain('transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);');
       expect(css).toContain('--pui-shadow: 0 4px 12px rgb(0 0 0 / 0.1);');
       // The Toast shadow keeps the existing focus-ring composition rather than
       // replacing box-shadow with a standalone paint declaration.

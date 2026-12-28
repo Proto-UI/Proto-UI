@@ -1,15 +1,25 @@
-import type { Prototype } from '@proto.ui/core';
+import type { AsHookCaller, Prototype } from '@proto.ui/core';
 import type * as Contracts from '../search-primitives/types';
 import autocompleteEmptyProto from './empty.proto';
 import autocompleteTriggerProto from './trigger.proto';
+import autocompleteLabelProto, {
+  asAutocompleteLabel as asAutocompleteLabelProto,
+} from './label.proto';
+import autocompleteSeparatorProto, {
+  asAutocompleteSeparator as asAutocompleteSeparatorProto,
+} from './separator.proto';
 import { createSearchFamily } from '../search-primitives/family';
-import { AUTOCOMPLETE_FAMILY, AUTOCOMPLETE_CONTEXT } from '../search-primitives/identities';
+import {
+  AUTOCOMPLETE_FAMILY,
+  AUTOCOMPLETE_GROUP_FAMILY,
+  AUTOCOMPLETE_CONTEXT,
+} from '../search-primitives/identities';
 const protocol = createSearchFamily('autocomplete', 'autocomplete', {
   family: AUTOCOMPLETE_FAMILY,
+  groupScopeFamily: AUTOCOMPLETE_GROUP_FAMILY,
   context: AUTOCOMPLETE_CONTEXT,
 });
-export { AUTOCOMPLETE_FAMILY };
-export const AUTOCOMPLETE_GROUP_FAMILY = protocol.groupScopeFamily;
+export { AUTOCOMPLETE_FAMILY, AUTOCOMPLETE_GROUP_FAMILY };
 export const autocompleteRoot = protocol.root;
 export const asAutocompleteRoot = protocol.rootHook;
 export const autocompleteInput = protocol.input;
@@ -32,10 +42,24 @@ export const autocompleteTrigger = autocompleteTriggerProto as Prototype<
 export { asAutocompleteTrigger } from './trigger.proto';
 export const autocompleteGroup = protocol.group;
 export const asAutocompleteGroup = protocol.groupHook;
-export const autocompleteLabel = protocol.label;
-export const asAutocompleteLabel = protocol.labelHook;
-export const autocompleteSeparator = protocol.separator;
-export const asAutocompleteSeparator = protocol.separatorHook;
+export const autocompleteLabel = autocompleteLabelProto as Prototype<
+  Contracts.SearchLabelProps,
+  Contracts.SearchLabelExposes
+>;
+export const asAutocompleteLabel = asAutocompleteLabelProto as unknown as AsHookCaller<
+  Contracts.SearchLabelProps,
+  Contracts.SearchLabelExposes,
+  Contracts.SearchLabelAsHookContract
+>;
+export const autocompleteSeparator = autocompleteSeparatorProto as Prototype<
+  Contracts.SearchSeparatorProps,
+  Contracts.SearchSeparatorExposes
+>;
+export const asAutocompleteSeparator = asAutocompleteSeparatorProto as unknown as AsHookCaller<
+  Contracts.SearchSeparatorProps,
+  Contracts.SearchSeparatorExposes,
+  Contracts.SearchSeparatorAsHookContract
+>;
 export default autocompleteRoot;
 export {
   resolveCompletionTarget,

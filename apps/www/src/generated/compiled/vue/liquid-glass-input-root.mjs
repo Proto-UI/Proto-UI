@@ -5,7 +5,7 @@ import{createAccessiblePartRelations}from"@proto.ui/compiler/support/anatomy";im
 import{bindViewEpoch}from"@proto.ui/compiler/support/elements";import{MaterialSurface}from"@proto.ui/compiler/support/material";import{
 createTextControl}from"@proto.ui/compiler/support/native-controls";import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";
 import{createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";import{hasVueProp,omittedInput,ownMember,presentInput,
-prevProp,readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackNumber,readFallbackText,readNumber,readObject,
+prevProp,readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackFinite,readFallbackText,readNumber,readObject,
 readText,retainInputs}from"@proto.ui/compiler/support/values";import{ViewGeometry}from"@proto.ui/compiler/support/view-geometry";function bind(runtime,dom){
 const{defineComponent,getCurrentInstance,h,onActivated,onBeforeUnmount,onBeforeUpdate,onDeactivated,onMounted,onUpdated,shallowRef,watch}=runtime;
 function sameData0(a,b){return a.kind==="omitted"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}function readData3($v,$o){
@@ -35,8 +35,8 @@ Only","read-only")),props.readOnly,prevProp($prev,"readOnly"),!1),placeholder:re
 vnode.props,"placeholder")),props.placeholder,prevProp($prev,"placeholder"),""),required:readFallbackBool(($propTick.value,hasVueProp(
 $vueInst?.vnode.props,"required")),props.required,prevProp($prev,"required"),!1),name:readFallbackText(($propTick.value,hasVueProp($vueInst?.
 vnode.props,"name")),props.name,prevProp($prev,"name"),""),autoComplete:readFallbackText(($propTick.value,hasVueProp($vueInst?.vnode.
-props,"autoComplete","auto-complete")),props.autoComplete,prevProp($prev,"autoComplete"),""),minLength:readFallbackNumber(($propTick.
-value,hasVueProp($vueInst?.vnode.props,"minLength","min-length")),props.minLength,prevProp($prev,"minLength"),-1),maxLength:readFallbackNumber(
+props,"autoComplete","auto-complete")),props.autoComplete,prevProp($prev,"autoComplete"),""),minLength:readFallbackFinite(($propTick.
+value,hasVueProp($vueInst?.vnode.props,"minLength","min-length")),props.minLength,prevProp($prev,"minLength"),-1),maxLength:readFallbackFinite(
 ($propTick.value,hasVueProp($vueInst?.vnode.props,"maxLength","max-length")),props.maxLength,prevProp($prev,"maxLength"),-1),inputMode:readFallbackEnum(
 ($propTick.value,hasVueProp($vueInst?.vnode.props,"inputMode","input-mode")),props.inputMode,prevProp($prev,"inputMode"),"",["","non\
 e","text","tel","url","email","numeric","decimal","search"]),enterKeyHint:readFallbackEnum(($propTick.value,hasVueProp($vueInst?.vnode.

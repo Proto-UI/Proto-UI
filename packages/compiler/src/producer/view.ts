@@ -71,6 +71,27 @@ export function lowerPrototypeView(
   const ctx = createViewLoweringContext(host, comp, renderFn, renderSym);
   const childExprs = ctx.childExprs;
   const { rootExpr, rootView } = lowerRenderRoot(ctx);
+  if (comp.decorations) {
+    const unbound = new Set(comp.decorations.values());
+    if (rootView.kind === 'element' && rootView.tag !== 'native-control') {
+      for (const child of rootView.children) {
+        if (child.kind === 'element' && child.decoration && !unbound.delete(child.decoration))
+          rejectSource(
+            DIAGNOSTIC_CODES.ruleTarget,
+            'rule',
+            rootExpr,
+            'Duplicate decoration binding.'
+          );
+      }
+    }
+    if (unbound.size)
+      rejectSource(
+        DIAGNOSTIC_CODES.ruleTarget,
+        'rule',
+        rootExpr,
+        'Bind each decoration once as a fixed child of the root.'
+      );
+  }
   const controlIssue = nativeControlIssue(comp.capabilities, rootView);
   if (controlIssue)
     rejectSource(DIAGNOSTIC_CODES.nativeRoot, 'native-control', rootExpr, controlIssue);

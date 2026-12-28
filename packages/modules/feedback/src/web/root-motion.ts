@@ -674,7 +674,11 @@ function createMotion(owner: RootMotion) {
         `${shift(ownX, (1 - across) * x + dx)} ${shift(ownY, (1 - down) * y + dy)}`
       );
     }
-    if (element && activeContact && pullStrength > 0 && placement.translate === 'none')
+    if (
+      element &&
+      placement.translate === 'none' &&
+      ((activeContact && pullStrength > 0) || dx !== 0 || dy !== 0)
+    )
       pulled.add(element);
     if (lit && element) shine(changed);
   }

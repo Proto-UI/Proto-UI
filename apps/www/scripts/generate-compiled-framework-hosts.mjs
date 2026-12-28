@@ -8,7 +8,7 @@ import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
 import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
-import { frameworkEntries } from './compiled-framework-hosts-manifest.mjs';
+import { compilerEntries, frameworkEntries } from './compiled-framework-hosts-manifest.mjs';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const out = path.join(repo, 'apps/www/src/generated/compiled');
@@ -164,7 +164,7 @@ function reactRoot(code) {
 
 export async function compileFrameworkHosts() {
   const program = createProtoProgram({
-    rootNames: frameworkEntries.map((e) => path.join(repo, e.source)),
+    rootNames: compilerEntries.map((e) => path.join(repo, e.source)),
     currentDirectory: repo,
   });
   const sources = new Set(program.getRootFileNames());
@@ -174,7 +174,9 @@ export async function compileFrameworkHosts() {
   if (diagnostics.length) throw new Error(JSON.stringify(diagnostics));
   const outputs = new Map([['react/hooks.mjs', await reactHooks()]]);
   const registries = { react: [], vue: [], vue2: [] };
-  for (const { id, source } of frameworkEntries) {
+  const independent = new Set(frameworkEntries.map((e) => e.id));
+  const extensions = { react: [], vue: [], vue2: [] };
+  for (const { id, source } of compilerEntries) {
     const componentName = id.replace(/(?:^|-)(\w)/g, (_, c) => c.toUpperCase());
     const result = produceComponentIR(program, {
       fileName: path.join(repo, source),
@@ -206,7 +208,7 @@ export async function compileFrameworkHosts() {
         events: ir.signals.map((s) => s.name),
         associations: code.includes('instanceAssociations'),
       };
-      registries[host].push(
+      (independent.has(id) ? registries : extensions)[host].push(
         `  ['${id}', { ...${JSON.stringify(meta)}, load: () => import('./${id}.mjs') }],`
       );
     }
@@ -214,12 +216,13 @@ export async function compileFrameworkHosts() {
   for (const [host, rows] of Object.entries(registries)) {
     outputs.set(
       `${host}/index.mjs`,
-      banner + `export default new Map([\n${rows.join('\n')}\n]);\n`
+      banner +
+        `const registry = new Map([\n${rows.join('\n')}\n]);\nexport default registry;\nexport const compilerHosts = new Map([\n  ...registry,\n${extensions[host].join('\n')}\n]);\n`
     );
     outputs.set(
       `${host}/index.d.mts`,
       banner +
-        `import type { HostEntry } from '../../../components/PrototypePreviewer/renderers/compiled-framework';\ndeclare const registry: Map<string, HostEntry>;\nexport default registry;\n`
+        `import type { HostEntry } from '../../../components/PrototypePreviewer/renderers/compiled-framework';\ndeclare const registry: Map<string, HostEntry>;\nexport default registry;\nexport declare const compilerHosts: Map<string, HostEntry>;\n`
     );
   }
   return outputs;
@@ -249,7 +252,7 @@ async function run(check) {
   if (check && changed.length)
     throw new Error(`Run generate:framework-hosts. Drift: ${changed.join(', ')}`);
   console.log(
-    `Framework previews: ${frameworkEntries.length} per host (react, vue, vue2), ${changed.length} changed`
+    `Framework previews: ${compilerEntries.length} per host (react, vue, vue2), ${changed.length} changed`
   );
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))

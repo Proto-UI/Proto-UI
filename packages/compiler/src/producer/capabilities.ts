@@ -104,12 +104,32 @@ export function lowerCap<K extends IR.CapabilityKind>(
       callback = handle.id;
     } else if (Object.hasOwn(spec.inputs, name)) {
       const k = spec.inputs[name]!;
+      const handle = host.asHandle(v);
+      // A string reader is always present. Keep one representation for all targets.
+      if (k === 'optional-text' && reads(handle) && handle.type === 'text') {
+        const source = host.spanOf(at);
+        const type = host.internPresence('text', source);
+        const hint = `${kind}_${name}`;
+        const id = comp.nextId(hint);
+        const payload = { kind: handle.kind, id: handle.id };
+        comp.behaviors.push({
+          binding: { id, name: hint, type, source },
+          phase: 'pure',
+          params: [],
+          dependencies: [handle.id],
+          body: [
+            { kind: 'return', value: { kind: 'tagged', type, tag: 'present', payload }, source },
+          ],
+        });
+        inputs.push({ name, fn: id, source: host.spanOf(entry) });
+        continue;
+      }
       inputs.push({
         name,
         fn: host.readOf(
           comp,
           `${kind}_${name}`,
-          host.asHandle(v),
+          handle,
           k === 'text-list'
             ? host.internTextList(host.spanOf(callNode))
             : k === 'optional-text' || k === 'bool-or-text'

@@ -119,11 +119,9 @@ describe('Drawer Handle behavior and optional family presentation', () => {
             ? [
                 'relative',
                 'mx-[auto]',
-                'mt-1',
                 'shrink-0',
                 'rounded-full',
-                family === brutalist ? 'h-2' : 'h-1.5',
-                family === brutalist ? 'w-[100px]' : 'w-12',
+                ...(family === brutalist ? ['mt-1', 'h-2', 'w-[100px]'] : ['h-[5px]', 'w-[36px]']),
               ]
             : ['absolute', 'z-10', 'top-1', 'left-1/2', '-translate-x-1/2', 'h-2', 'w-12']
         )
@@ -131,6 +129,11 @@ describe('Drawer Handle behavior and optional family presentation', () => {
       if (inFlow) {
         expect(bottom).not.toContain('absolute');
         expect(bottom).not.toContain('-translate-x-1/2');
+      }
+      if (family === glass) {
+        // The sheet owns the top inset, so the grabber contributes no extra margin.
+        expect(tokensOf(content)).toContain('pt-[5px]');
+        expect(bottom).not.toContain('mt-1');
       }
       if (family !== brutalist) expect(bottom).not.toContain('w-[100px]');
       expect(bottom).not.toContain('mt-4');
@@ -147,11 +150,13 @@ describe('Drawer Handle behavior and optional family presentation', () => {
           'w-12',
         ])
       );
-      for (const token of ['relative', 'mx-[auto]', 'mt-1', 'w-[100px]'])
+      for (const token of ['relative', 'mx-[auto]', 'mt-1', 'w-[100px]', 'h-[5px]', 'w-[36px]'])
         expect(tokensOf(handle)).not.toContain(token);
+      if (family === glass) expect(tokensOf(content)).not.toContain('pt-[5px]');
       expect(tokensOf(handle)).not.toContain('top-1');
       setElementProps(content, { side: 'bottom' });
       await flush();
       expect(tokensOf(handle)).toEqual(bottom);
+      if (family === glass) expect(tokensOf(content)).toContain('pt-[5px]');
     });
 });

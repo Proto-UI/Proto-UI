@@ -11,7 +11,9 @@ const rawSourceModules = import.meta.glob(
   [
     '../../../../packages/prototypes/*/src/**/*.proto.ts',
     '../../../../packages/prototypes/*/src/**/index.ts',
-    '../../../../packages/prototypes/*/src/**/icons/*.ts',
+    // Only this example appears in the Usage inventory. The full icon
+    // gallery has its own loader and needs no duplicate raw SSR modules.
+    '../../../../packages/prototypes/lucide/src/icons/check.ts',
     '../../../../packages/prototypes/*/src/**/*family.ts',
     '../../../../packages/prototypes/*/src/**/*extensions.ts',
   ],

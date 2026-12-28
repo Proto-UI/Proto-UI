@@ -187,11 +187,11 @@ class ShadcnCardRoot extends HTMLElement {
             });
         }
         this.#provide1 = () => {
-            const $inputs = $owner.read();
+            const $inputs = $accepted();
             return $inputs.size;
         };
         this.#provide0 = () => {
-            const $inputs = $owner.read();
+            const $inputs = $accepted();
             return shadcnStyleScope($inputs.styleProfile, $inputs.$ctx());
         };
         this.#sync = () => {

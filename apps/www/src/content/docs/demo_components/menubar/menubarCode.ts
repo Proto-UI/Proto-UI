@@ -120,7 +120,7 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     `),
     'demo-shadcn-menubar-profiles': formatCode(`
 <div class="grid gap-4 sm:grid-cols-2">
-  <shadcn-menubar-root data-profile="rhea">...</shadcn-menubar-root>
+  <shadcn-menubar-root data-profile="selected">...</shadcn-menubar-root>
   <shadcn-menubar-root data-profile="new-york-v4">...</shadcn-menubar-root>
   <shadcn-menubar-root data-profile="nova">...</shadcn-menubar-root>
   <shadcn-menubar-root data-profile="maia">...</shadcn-menubar-root>
@@ -129,8 +129,10 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
 </div>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
+  const styleProfile = 'rhea';
   document.querySelectorAll('shadcn-menubar-root[data-profile]').forEach((el) => {
-    setElementProps(el, { styleProfile: el.dataset.profile });
+    const preset = el.dataset.profile;
+    setElementProps(el, { styleProfile: preset === 'selected' ? styleProfile : preset });
   });
 </script>
     `),
@@ -596,13 +598,14 @@ import {
   ShadcnMenubarItem,
 } from '../proto-ui/components/react';
 
-const profiles = ['rhea', 'new-york-v4', 'nova', 'maia', 'lyra', 'mira'] as const;
+const styleProfile = 'rhea';
+const profiles = [styleProfile, 'new-york-v4', 'nova', 'maia', 'lyra', 'mira'] as const;
 
 export function MenubarProfilesDemo() {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      {profiles.map((profile) => (
-        <ShadcnMenubarRoot key={profile} styleProfile={profile} a11yLabel={\`\${profile} menubar\`}>
+      {profiles.map((profile, index) => (
+        <ShadcnMenubarRoot key={index} styleProfile={profile} a11yLabel={\`\${profile} menubar\`}>
           <ShadcnMenubarTrigger value="file">File</ShadcnMenubarTrigger>
           <ShadcnMenubarContent value="file">
             <ShadcnMenubarItem value="new">New File</ShadcnMenubarItem>
@@ -1162,12 +1165,13 @@ import {
   ShadcnMenubarItem,
 } from '../proto-ui/components/vue';
 
-const profiles = ['rhea', 'new-york-v4', 'nova', 'maia', 'lyra', 'mira'] as const;
+const styleProfile = 'rhea';
+const profiles = [styleProfile, 'new-york-v4', 'nova', 'maia', 'lyra', 'mira'] as const;
 </script>
 
 <template>
   <div class="grid gap-4 sm:grid-cols-2">
-    <ShadcnMenubarRoot v-for="profile in profiles" :key="profile" :style-profile="profile">
+    <ShadcnMenubarRoot v-for="(profile, index) in profiles" :key="index" :style-profile="profile">
       <ShadcnMenubarTrigger value="file">File</ShadcnMenubarTrigger>
       <ShadcnMenubarContent value="file">
         <ShadcnMenubarItem value="new">New File</ShadcnMenubarItem>
@@ -1683,7 +1687,7 @@ export default {
     'demo-shadcn-menubar-profiles': formatCode(`
 <template>
   <div class="grid gap-4 sm:grid-cols-2">
-    <ShadcnMenubarRoot v-for="profile in profiles" :key="profile" :style-profile="profile">
+    <ShadcnMenubarRoot v-for="(profile, index) in profiles" :key="index" :style-profile="profile">
       <ShadcnMenubarTrigger value="file">File</ShadcnMenubarTrigger>
       <ShadcnMenubarContent value="file">
         <ShadcnMenubarItem value="new">New File</ShadcnMenubarItem>
@@ -1709,7 +1713,8 @@ export default {
     ShadcnMenubarItem,
   },
   data() {
-    return { profiles: ['rhea', 'new-york-v4', 'nova', 'maia', 'lyra', 'mira'] };
+    const styleProfile = 'rhea';
+    return { profiles: [styleProfile, 'new-york-v4', 'nova', 'maia', 'lyra', 'mira'] };
   },
 };
 </script>

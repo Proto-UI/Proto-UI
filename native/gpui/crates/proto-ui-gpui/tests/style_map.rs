@@ -575,7 +575,7 @@ fn selectable_text_affordances_remain_explicitly_unmapped() {
 /// This is a separate list from the property inventory on purpose. `width` is
 /// mapped; `width: fit-content` is not. Recording the pair keeps the property
 /// inventory from claiming that `width` never reaches a surface.
-const EXPECTED_UNMAPPED_VALUES: [(&str, &str, &str); 45] = [
+const EXPECTED_UNMAPPED_VALUES: [(&str, &str, &str); 44] = [
     ("max-width", "min(17rem,calc(100% - 2rem))", "需要结合布局可用宽度计算上限。"),
     ("max-width", "min(260px,calc(100% - 2rem))", "需要结合布局可用宽度计算上限。"),
     ("width", "calc(100% - 37px)", "相对宽度与固定长度之差需要布局时求值。"),
@@ -769,11 +769,6 @@ const EXPECTED_UNMAPPED_VALUES: [(&str, &str, &str); 45] = [
         "max-width",
         "min(560px,100%)",
         "Choosing this minimum requires a percentage layout basis that the standalone mapper does not receive.",
-    ),
-    (
-        "max-height",
-        "calc(100vh - 2rem)",
-        "The standalone mapper has no viewport or query-container dimensions.",
     ),
     (
         "max-height",

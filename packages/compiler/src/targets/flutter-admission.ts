@@ -536,6 +536,10 @@ export function admitFlutter(
     };
     planGeometry(body.view);
     for (const node of viewNodes(body.view)) {
+      if (node.kind === 'element' && node.decoration)
+        reject('host-lowering', node.source, 'Flutter does not support owned decorations.', [
+          body.id,
+        ]);
       if (node.kind === 'element' && node.tabIndex !== undefined) {
         reject('host-lowering', node.source, 'Focus tabIndex is not supported on Flutter.', [
           body.id,

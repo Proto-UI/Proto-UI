@@ -638,22 +638,18 @@ class FocusModuleImpl extends ModuleBase {
     this.lastHostFocusableTarget = target;
     if (!target) return;
 
-    const enabled =
-      this.focusableDeclared &&
-      !this.focusableConfig.disabled &&
-      this.focusableConfig.navParticipation !== 'none';
-    const isNative = this.caps.has(FOCUS_IS_NATIVELY_FOCUSABLE_CAP)
-      ? this.caps.get(FOCUS_IS_NATIVELY_FOCUSABLE_CAP)(target)
-      : false;
-
+    const programmatic = this.focusableDeclared && !this.focusableConfig.disabled;
+    const enabled = programmatic && this.focusableConfig.navParticipation !== 'none';
     if (this.caps.has(FOCUS_SET_FOCUSABLE_CAP)) {
-      this.caps.get(FOCUS_SET_FOCUSABLE_CAP)(target, enabled, {
-        programmatic: this.focusableDeclared && !this.focusableConfig.disabled,
-      });
-      return;
-    }
-
-    if (!enabled && isNative) {
+      // A pure entry owns its tab stop. Temporarily clearing tabindex before
+      // syncHostEntry restores it makes Chromium drop focus during a commit.
+      if (this.entryDeclared && !this.focusableDeclared) return;
+      this.caps.get(FOCUS_SET_FOCUSABLE_CAP)(target, enabled, { programmatic });
+    } else if (
+      !enabled &&
+      this.caps.has(FOCUS_IS_NATIVELY_FOCUSABLE_CAP) &&
+      this.caps.get(FOCUS_IS_NATIVELY_FOCUSABLE_CAP)(target)
+    ) {
       target.tabIndex = -1;
     }
   }
@@ -685,11 +681,10 @@ class FocusModuleImpl extends ModuleBase {
     }
 
     if (this.caps.has(FOCUS_SET_FOCUSABLE_CAP)) {
-      if (enabled && this.entryConfig.fallback === 'self') {
-        this.caps.get(FOCUS_SET_FOCUSABLE_CAP)(target, true);
-      } else if (!this.focusableDeclared || this.focusableConfig.disabled) {
-        this.caps.get(FOCUS_SET_FOCUSABLE_CAP)(target, false);
-      }
+      this.caps.get(FOCUS_SET_FOCUSABLE_CAP)(
+        target,
+        enabled && this.entryConfig.fallback === 'self'
+      );
     }
   }
 

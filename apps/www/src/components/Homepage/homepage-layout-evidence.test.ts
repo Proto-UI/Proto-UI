@@ -41,9 +41,7 @@ function fixture(
     viewportWidth,
     gapRem,
     wideMedia: viewportWidth >= 1536,
-    enhancedMedia: viewportWidth >= 768 && viewportWidth < 1536,
     queryContainerWidth: width,
-    readingFlowSupported: true,
     flowDisplay: 'contents',
     flowReadingFlow: 'normal',
     rootFontSize: 16,
@@ -65,53 +63,29 @@ function fixture(
 }
 describe('homepage evidence observers', () => {
   it('accepts five real columns at 2K+, four desktop columns and one mobile column', () => {
-    const desktop = fixture(1320, 1440, [4, 4, 4, 5]);
-    desktop.flowDisplay = 'flex';
-    desktop.flowReadingFlow = 'flex-visual';
-    const positions = desktop.cards.map((card) => ({ rect: card.rect, fragments: card.fragments }));
-    const paintedOrder = [
-      'controls',
-      'shortcuts',
-      'workspace-analytics',
-      'workspace-help',
-      'milestones',
-      'workspace-command',
-      'ecosystem',
-      'highlights',
-      'preferences',
-      'workspace-progress',
-      'protocol',
-      'hover',
-      'editor',
-      'overlays',
-      'spark',
-      'choices',
-      'throughput',
-    ];
-    paintedOrder.forEach((id, index) =>
-      Object.assign(desktop.cards.find((card) => card.id === id)!, positions[index])
-    );
     for (const scene of [
       fixture(1856, 2048, [3, 3, 3, 4, 4]),
       fixture(1856, 2560, [3, 3, 3, 4, 4]),
-      desktop,
+      fixture(1320, 1440, [4, 4, 5, 4]),
+      fixture(1200, 1440, 3),
       fixture(288, 320, 1, 16),
     ])
       expect(galleryFlowEvidence(scene).issues).toEqual([]);
   });
-  it('requires visual reading order when the viewport, container and feature queries apply', () => {
-    const scene = fixture(1320, 1440, [4, 4, 4, 5]);
-    scene.readingFlowSupported = false;
+  it('keeps the four-column reading order even in browsers supporting CSS reordering', () => {
+    const scene = fixture(1320, 1440, [4, 4, 5, 4]);
     scene.flowReadingFlow = '';
     expect(galleryFlowEvidence(scene).issues).toEqual([]);
-    scene.readingFlowSupported = true;
-    expect(galleryFlowEvidence(scene).issues).toContain(
-      'eligible gallery lacks its visual reading flow'
-    );
-    scene.enhancedMedia = false;
-    expect(galleryFlowEvidence(scene).issues).toEqual([]);
-    const narrower = fixture(1200, 1440, 3);
-    expect(galleryFlowEvidence(narrower).issues).toEqual([]);
+    for (const [display, readingFlow] of [
+      ['flex', 'flex-visual'],
+      ['grid', 'grid-order'],
+    ] as const) {
+      scene.flowDisplay = display;
+      scene.flowReadingFlow = readingFlow;
+      expect(galleryFlowEvidence(scene).issues).toContain(
+        'gallery lacks its authored contents flow'
+      );
+    }
   });
   it('uses wide media even with an enlarged document root', () => {
     const scene = fixture(1840, 1920, [3, 3, 3, 4, 4], 80);
@@ -120,7 +94,6 @@ describe('homepage evidence observers', () => {
   });
   it('detects a common translation inside the viewport but outside the centered gallery', () => {
     const scene = fixture(1320, 1440, 4);
-    scene.readingFlowSupported = false;
     scene.container = rect(60, 0, 1320, scene.container!.height);
     for (const card of scene.cards) {
       card.rect.left += 60;

@@ -435,6 +435,7 @@ function describe(host: Omit<TargetDescription, 'fileExtension' | 'ownership'>):
 export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription>> = Object.freeze({
   react: describe({
     name: 'react',
+    slotRootOwner: true,
     composedRootInput: 'verified-trigger',
     rootProps: ['className'],
     realizations: webWithRenderer,

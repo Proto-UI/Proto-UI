@@ -31,7 +31,7 @@ const evaluateSnapshot = new AsyncFunction(
   'snapshotLibraryPart',
   'createHash',
   javascript +
-    '\nreturn { Tag, tokens, cssTokens, snapshotId, snapshotScope, layout: typeof layout === "undefined" ? undefined : layout };'
+    '\nreturn { Tag, tokens, cssTokens, snapshotId, snapshotScope, emitStyle, layout: typeof layout === "undefined" ? undefined : layout };'
 );
 const snapshot = (part: string, props: Record<string, unknown>) =>
   evaluateSnapshot({ props: { part, props } }, snapshotLibraryPart, createHash) as Promise<{
@@ -141,4 +141,26 @@ it('uses the private optical tag only for the actual Liquid Surface recipe', asy
       createHash
     )
   ).rejects.toThrow('actual Liquid Surface');
+});
+
+it('emits one style per distinct recipe per gallery, including both color schemes', async () => {
+  const emittedStyles = new Set<string>();
+  const render = (scheme: string, shared = emittedStyles) =>
+    evaluateSnapshot(
+      {
+        props: {
+          part: 'shadcn-card',
+          props: { styleProfile: 'luma' },
+          colorScheme: scheme,
+          emittedStyles: shared,
+        },
+      },
+      snapshotLibraryPart,
+      createHash
+    );
+  expect((await render('light')).emitStyle).toBe(true);
+  expect((await render('light')).emitStyle).toBe(false);
+  const dark = await render('dark');
+  expect(dark.emitStyle).toBe(dark.snapshotId !== (await render('light')).snapshotId);
+  expect((await render('light', new Set())).emitStyle).toBe(true);
 });

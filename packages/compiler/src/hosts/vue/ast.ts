@@ -350,20 +350,7 @@ export function prepareVueModule(
   // A slot root owns no element; bind its view epoch to a stable token so
   // Vue 3 does not pass an unbound null ref and Vue 2 does not follow borrowed slot DOM.
   const rootToken = bind && rootSlot ? id(bind.name) : undefined;
-  const rootTokenDecls = rootToken
-    ? [
-        variable(
-          rootToken,
-          f.createAsExpression(
-            f.createAsExpression(
-              f.createObjectLiteralExpression(),
-              f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)
-            ),
-            f.createTypeReferenceNode('HTMLElement')
-          )
-        ),
-      ]
-    : [];
+  const rootTokenDecls = rootToken ? [variable(rootToken, f.createTrue())] : [];
   const teardown = [...(state.hasOwner ? releaseOwner(state) : []), ...retire];
   // Failing view cleanup must still release the owner lease and retire owned tasks.
   const buildDispose = (bindRootFalse: readonly ts.Statement[]) =>

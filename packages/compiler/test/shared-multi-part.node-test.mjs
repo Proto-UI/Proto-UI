@@ -256,6 +256,20 @@ test('planMultiPartSharing hoists shared pure functions once and shares Context 
     const sharingOnlyCtx = await planMultiPartSharing(inputs, target, { pureFunctions: false });
     assert.ok(sharingOnlyCtx.modules.every((m) => !m.name.startsWith('shared-pure-')));
     assert.equal(sharingOnlyCtx.parts[1].sharedFunctions.size, 0);
+    // 按需加载的两个部件无法同时提交给编译器，仍需导入同一个声明。
+    for (const input of inputs.slice(0, 2)) {
+      const single = await planMultiPartSharing([input], target, { minUsers: 1 });
+      const defaultPlan = await planMultiPartSharing([input], target);
+      assert.equal(defaultPlan.modules.length, 0);
+      assert.equal(single.parts[0].sharedFunctions.size, 0);
+      assert.ok(single.modules.length > 0);
+      for (const shared of sharingOnlyCtx.modules) {
+        assert.deepEqual(
+          single.modules.find((m) => m.specifier === shared.specifier),
+          shared
+        );
+      }
+    }
 
     typecheckEmittedFiles(
       t,

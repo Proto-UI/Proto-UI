@@ -71,13 +71,14 @@ class ShadcnStyleScope extends HTMLElement {
         const $ctx = () => {
             return this.#ctx0.read();
         };
-        const $owner = new LiveInputs(retainInputs(($prev?: unknown) => ({
+        const $publishedInputs = retainInputs(($prev?: unknown) => ({
             styleProfile: readFallbackEnum(this.#has_styleProfile, this.#in_styleProfile, prevProp($prev, "styleProfile"), "inherit", ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"]),
             $ctx: $ctx
-        })));
+        }));
+        const $owner = new LiveInputs($publishedInputs);
         $owner.read();
         this.#provide0 = () => {
-            const $inputs = $owner.read();
+            const $inputs = $publishedInputs();
             return shadcnStyleScope($inputs.styleProfile, $inputs.$ctx());
         };
         let $stale = false;

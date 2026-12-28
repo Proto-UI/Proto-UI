@@ -4,11 +4,14 @@ import type {
   ShadcnTooltipGroupProps,
   ShadcnTooltipRootExposes,
   ShadcnTooltipRootProps,
+  ShadcnTooltipTriggerExposes,
+  ShadcnTooltipTriggerProps,
   ShadcnTooltipContentExposes,
   ShadcnTooltipContentProps,
 } from './types';
 import tooltipGroupProto from './group.proto';
 import tooltipRootProto from './root.proto';
+import tooltipTriggerProto from './trigger.proto';
 import tooltipContentProto from './content.proto';
 
 export const ShadcnTooltipGroup: Prototype<ShadcnTooltipGroupProps, ShadcnTooltipGroupExposes> =
@@ -17,7 +20,11 @@ export const shadcnTooltipGroup = ShadcnTooltipGroup;
 export const ShadcnTooltipRoot: Prototype<ShadcnTooltipRootProps, ShadcnTooltipRootExposes> =
   tooltipRootProto as Prototype<ShadcnTooltipRootProps, ShadcnTooltipRootExposes>;
 export const shadcnTooltipRoot = ShadcnTooltipRoot;
-export { default as ShadcnTooltipTrigger, default as shadcnTooltipTrigger } from './trigger.proto';
+export const ShadcnTooltipTrigger: Prototype<
+  ShadcnTooltipTriggerProps,
+  ShadcnTooltipTriggerExposes
+> = tooltipTriggerProto as Prototype<ShadcnTooltipTriggerProps, ShadcnTooltipTriggerExposes>;
+export const shadcnTooltipTrigger = ShadcnTooltipTrigger;
 export const ShadcnTooltipContent: Prototype<
   ShadcnTooltipContentProps,
   ShadcnTooltipContentExposes

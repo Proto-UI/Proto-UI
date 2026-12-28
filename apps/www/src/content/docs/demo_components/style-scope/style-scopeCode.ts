@@ -236,7 +236,8 @@ const InputShell = adapt(inputShell);
 const InputShellControl = adapt(inputShellControl);
 
 export function PresetSwitcher() {
-  const [profile, setProfile] = React.useState<ShadcnStyleId>('rhea');
+  const styleProfile = 'rhea';
+  const [profile, setProfile] = React.useState<ShadcnStyleId>(styleProfile);
 
   return (
     <div className="grid gap-4">
@@ -286,7 +287,8 @@ const CardContent = adapt(ShadcnCardContent);
 const Button = adapt(button);
 
 export function NestedScopes() {
-  const [outer, setOuter] = React.useState<'rhea' | 'new-york-v4'>('rhea');
+  const styleProfile = 'rhea';
+  const [outer, setOuter] = React.useState<'rhea' | 'luma' | 'new-york-v4'>(styleProfile);
   const [nested, setNested] = React.useState<ShadcnStyleChoice>('new-york');
   const [cardOverride, setCardOverride] = React.useState<ShadcnStyleChoice>('new-york-v4');
 
@@ -346,7 +348,8 @@ const Button = adapt(button);
 const PRESETS: readonly ShadcnStyleId[] = ['rhea', 'nova', 'lyra', 'luma', 'new-york-v4'];
 
 export function StatePreservation() {
-  const [profile, setProfile] = React.useState<ShadcnStyleId>('rhea');
+  const styleProfile = 'rhea';
+  const [profile, setProfile] = React.useState<ShadcnStyleId>(styleProfile);
 
   return (
     <div className="grid gap-4">
@@ -395,7 +398,8 @@ const InputShellControl = adapt(inputShellControl);
 const Button = adapt(button);
 
 export function CompositeScope() {
-  const [profile, setProfile] = React.useState<ShadcnStyleChoice>('rhea');
+  const styleProfile = 'rhea';
+  const [profile, setProfile] = React.useState<ShadcnStyleChoice>(styleProfile);
 
   return (
     <div className="grid gap-4">
@@ -442,7 +446,8 @@ const Button = adapt(button);
 const InputShell = adapt(inputShell);
 const InputShellControl = adapt(inputShellControl);
 
-const profile = Vue.ref<ShadcnStyleId>('rhea');
+const styleProfile = 'rhea';
+const profile = Vue.ref<ShadcnStyleId>(styleProfile);
 </script>
 
 <template>
@@ -487,7 +492,8 @@ const CardHeader = adapt(ShadcnCardHeader);
 const CardContent = adapt(ShadcnCardContent);
 const Button = adapt(button);
 
-const outer = Vue.ref<'rhea' | 'new-york-v4'>('rhea');
+const styleProfile = 'rhea';
+const outer = Vue.ref<'rhea' | 'luma' | 'new-york-v4'>(styleProfile);
 const nested = Vue.ref<ShadcnStyleChoice>('new-york');
 const cardOverride = Vue.ref<ShadcnStyleChoice>('new-york-v4');
 </script>
@@ -533,7 +539,8 @@ const InputShellControl = adapt(inputShellControl);
 const Button = adapt(button);
 
 const presets: readonly ShadcnStyleId[] = ['rhea', 'nova', 'lyra', 'luma', 'new-york-v4'];
-const profile = Vue.ref<ShadcnStyleId>('rhea');
+const styleProfile = 'rhea';
+const profile = Vue.ref<ShadcnStyleId>(styleProfile);
 </script>
 
 <template>
@@ -585,7 +592,8 @@ const InputShell = adapt(inputShell);
 const InputShellControl = adapt(inputShellControl);
 const Button = adapt(button);
 
-const profile = Vue.ref<ShadcnStyleChoice>('rhea');
+const styleProfile = 'rhea';
+const profile = Vue.ref<ShadcnStyleChoice>(styleProfile);
 const choices = ['rhea', 'new-york', 'new-york-v4', 'inherit'] as const;
 </script>
 
@@ -662,8 +670,9 @@ const InputShellControl = adapt(inputShellControl);
 export default {
   components: { StyleScope, Button, InputShell, InputShellControl },
   data() {
+    const styleProfile = 'rhea';
     return {
-      profile: 'rhea',
+      profile: styleProfile,
       presets: SHADCN_STYLE_IDS,
     };
   },
@@ -709,8 +718,9 @@ const Button = adapt(button);
 export default {
   components: { StyleScope, Card, CardHeader, CardContent, Button },
   data() {
+    const styleProfile = 'rhea';
     return {
-      outer: 'rhea',
+      outer: styleProfile,
       nested: 'new-york',
       cardOverride: 'new-york-v4',
     };
@@ -780,8 +790,9 @@ export default {
     Button,
   },
   data() {
+    const styleProfile = 'rhea';
     return {
-      profile: 'rhea',
+      profile: styleProfile,
       presets: ['rhea', 'nova', 'lyra', 'luma', 'new-york-v4'],
     };
   },
@@ -836,8 +847,9 @@ const Button = adapt(button);
 export default {
   components: { StyleScope, Card, CardHeader, CardContent, InputShell, InputShellControl, Button },
   data() {
+    const styleProfile = 'rhea';
     return {
-      profile: 'rhea',
+      profile: styleProfile,
       choices: ['rhea', 'new-york', 'new-york-v4', 'inherit'],
     };
   },

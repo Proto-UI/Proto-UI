@@ -183,44 +183,63 @@ it('turns a Spinner, and rests it for a reader who asks for less motion', async 
   expect(await turning('reduce')).toBe(0);
 }, 120_000);
 
-it('keeps a Dialog in focus until Escape and lets a small screen reach all of it', async () => {
-  await example(
-    'shadcn/dialog',
-    'vue',
-    async (page, host) => {
-      const trigger = host.locator('[aria-haspopup="dialog"]').first();
-      await trigger.waitFor();
-      await page.addStyleTag({ content: 'html { font-size: 200% }' });
-      await trigger.press('Enter');
-      const dialog = page.getByRole('dialog');
-      await dialog.waitFor();
-      const inside = () =>
-        dialog.evaluate((node) => {
-          const active = document.activeElement;
-          return active !== null && active !== document.body && node.contains(active);
-        });
-      await expect.poll(inside, SOON).toBe(true);
-      for (let step = 0; step < 6; step++) {
-        await page.keyboard.press('Tab');
-        expect(await inside()).toBe(true);
-      }
-      const box = (await dialog.boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.y).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(320);
-      expect(box.y + box.height).toBeLessThanOrEqual(480);
-      const last = dialog.getByRole('button').last();
-      await last.scrollIntoViewIfNeeded();
-      const action = (await last.boundingBox())!;
-      expect(action.y).toBeGreaterThanOrEqual(box.y);
-      expect(action.y + action.height).toBeLessThanOrEqual(box.y + box.height);
-      await page.keyboard.press('Escape');
-      await expect.poll(() => dialog.count(), SOON).toBe(0);
-      await focused(trigger).toBe(true);
-    },
-    { viewport: { width: 320, height: 480 } }
-  );
-}, 90_000);
+it.each(['wc', 'react', 'vue', 'vue2'] as const)(
+  'keeps a Dialog in focus until Escape and lets a small screen reach all of it (%s)',
+  async (runtime) => {
+    await example(
+      'shadcn/dialog',
+      runtime,
+      async (page, host) => {
+        const trigger = host.locator('[aria-haspopup="dialog"]').first();
+        await trigger.waitFor();
+        await page.addStyleTag({ content: 'html { font-size: 200% }' });
+        await trigger.press('Enter');
+        const dialog = page.getByRole('dialog');
+        await dialog.waitFor();
+        const inside = () =>
+          dialog.evaluate((node) => {
+            const active = document.activeElement;
+            return active !== null && active !== document.body && node.contains(active);
+          });
+        await expect.poll(inside, SOON).toBe(true);
+        const actions = dialog.getByRole('button', { name: /^(Cancel|Save changes)$/ });
+        await expect
+          .poll(
+            () =>
+              actions.evaluateAll((buttons) => {
+                if (buttons.length !== 2) return null;
+                let footer = buttons[0].parentElement;
+                while (footer && !footer.contains(buttons[1])) footer = footer.parentElement;
+                if (!footer) return null;
+                const { display, flexWrap } = getComputedStyle(footer);
+                return [display, flexWrap];
+              }),
+            SOON
+          )
+          .toEqual(['flex', 'wrap-reverse']);
+        for (let step = 0; step < 6; step++) {
+          await page.keyboard.press('Tab');
+          expect(await inside()).toBe(true);
+        }
+        const box = (await dialog.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(320);
+        expect(box.y + box.height).toBeLessThanOrEqual(480);
+        const last = dialog.getByRole('button').last();
+        await last.scrollIntoViewIfNeeded();
+        const action = (await last.boundingBox())!;
+        expect(action.y).toBeGreaterThanOrEqual(box.y);
+        expect(action.y + action.height).toBeLessThanOrEqual(box.y + box.height);
+        await page.keyboard.press('Escape');
+        await expect.poll(() => dialog.count(), SOON).toBe(0);
+        await focused(trigger).toBe(true);
+      },
+      { viewport: { width: 320, height: 480 } }
+    );
+  },
+  90_000
+);
 
 it('moves through a Dropdown Menu by arrow keys and closes on a choice', async () => {
   await example('duostrap/dropdown-menu', 'react', async (page, host) => {

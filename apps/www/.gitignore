@@ -19,3 +19,6 @@ pnpm-debug.log*
 
 # macOS-specific files
 .DS_Store
+
+# Built from the native compiler outputs on the publishing machine.
+/public/native-preview/

@@ -49,21 +49,21 @@ export function compiledWcPlugin() {
 
   async function compile() {
     const { planWebsiteComponents } = await (generatorModule ??= loadGenerator());
-    const { parts, modules } = await planWebsiteComponents(
+    const imports = new Map();
+    const declarations = new Map();
+    const parts = await planWebsiteComponents(
       (file) => watched.add(normalize(file)),
-      librarySurface
+      librarySurface,
+      (module) => {
+        const id = `${shared}${module.name}.js`;
+        imports.set(module.specifier, id);
+        if (!declarations.has(id)) declarations.set(id, module.text);
+      }
     ).finally(() => {
       // Vite treats load-hook addWatchFile paths as browser imports. The compiler
       // also tracks absent resolution candidates, so watch the closure directly.
       server?.watcher.add([...watched]);
     });
-    const imports = new Map();
-    const declarations = new Map();
-    for (const module of modules) {
-      const id = `${shared}${module.name}.js`;
-      imports.set(module.specifier, id);
-      declarations.set(id, module.text);
-    }
     return { parts, imports, declarations };
   }
 
@@ -100,7 +100,7 @@ export function compiledWcPlugin() {
       loaded.add(id);
       try {
         const { parts, declarations } = await graph();
-        const text = part ? parts.get(part)?.() : declarations.get(id);
+        const text = part ? await parts.get(part)?.() : declarations.get(id);
         if (text === undefined) this.error(`Missing compiled website module ${id}`);
         // Vite's TypeScript transform excludes null-prefixed virtual IDs.
         return id.startsWith('\0') ? stripTypeScriptTypes(text) : text;
@@ -108,6 +108,15 @@ export function compiledWcPlugin() {
         if (!server && this.meta.watchMode) {
           for (const file of watched) this.addWatchFile(file);
         }
+      }
+    },
+    buildEnd() {
+      // Once Rollup has loaded all modules, release the TypeScript Program
+      // before chunk rendering and static page generation. Watch builds keep it.
+      if (!server && !this.meta.watchMode) {
+        pending = undefined;
+        watched.clear();
+        loaded.clear();
       }
     },
     watchChange(file) {

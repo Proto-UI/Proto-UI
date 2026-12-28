@@ -103,6 +103,7 @@ export interface LocalHostContext extends DeclarationContext {
   hasOwner: boolean;
   needsRetentionMarker: boolean;
   projectsInputs: boolean;
+  providesInputs?: boolean;
   readonly hasFallback: boolean;
   trustedHostTypes: boolean;
 }
@@ -148,6 +149,8 @@ export interface ContextPublication {
 }
 
 export interface NativeAnatomyHost {
+  /** A host may retire pending deliveries before releasing its view bindings. */
+  readonly connectionEpoch?: ts.Expression;
   family: DeclarationHost['family'];
   bind(channel: ts.Expression, participant: ts.Expression, hint: string): readonly ts.Statement[];
   provide(channel: ts.Expression, domain: ts.Expression, view: ts.Expression): ts.Expression;

@@ -145,7 +145,7 @@ export function lowerStyleRuleClassName(
       : call(member(readBehavior(ctx, nodeStyle!), 'join'), [f.createStringLiteral(' ')]);
   }
 
-  const plan = ctx.info.styleRulePlan;
+  const plan = rules[0]?.meta?.target ? undefined : ctx.info.styleRulePlan;
   if (!plan) {
     const input = (rule: CapabilityUse<'style-rule'>, name: string) =>
       readBehavior(ctx, rule.inputs.find((item) => item.name === name)!.fn);

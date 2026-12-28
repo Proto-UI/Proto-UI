@@ -36,6 +36,8 @@ verifies:
     - T-DUOSTRAP-HISTORICAL-SEARCH-NAV-0001
 sources:
   - path: packages/prototypes/duostrap/src/command/
+  - path: packages/prototypes/duostrap/src/command/label.proto.ts
+  - path: packages/prototypes/duostrap/src/command/separator.proto.ts
   - path: packages/prototypes/duostrap/src/command/index.ts
   - path: https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/less/dropdowns.less
     label: Pinned historical design reference

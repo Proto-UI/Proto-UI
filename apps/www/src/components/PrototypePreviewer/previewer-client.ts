@@ -1,4 +1,5 @@
 import { observePreviewerRemoval } from './previewer-removal';
+import { createPreviewProfile } from './preview-profile';
 import { createRuntimeTabs, type RuntimeTabsFocusLease } from './runtime-tabs';
 // src/next-www/src/components/PrototypePreviewer/previewer-client.ts
 import { loadPrototype, loadPrototypes } from './preview-prototype-loader';
@@ -16,7 +17,8 @@ import {
 } from './projection-theme';
 import { releaseHostMount } from './runtimes/host-mount';
 import type { RuntimeId } from './runtimes/ids';
-import { refreshCodePanel } from './code-panel-client';
+import { isNativeTarget, nativeNames, nativeTargets, type PreviewTarget } from './native-targets';
+import { previewCodePanel } from './preview-code';
 import {
   initSiteShadcnControls,
   selectValue,
@@ -129,6 +131,12 @@ export function initPreviewer(options: PreviewerOptions) {
   }
 
   const selectedInitialRuntime = preferredRuntime();
+  const targets: PreviewTarget[] = [
+    ...runtimeList,
+    ...nativeTargets.filter((id) => root.dataset.nativeTargets?.split(' ').includes(id)),
+  ];
+  let nativeOwner: AbortController | undefined;
+  const profile = createPreviewProfile(root);
   const tabsMount = root.querySelector<HTMLElement>('[data-runtime-tabs-mount]');
   const previewPanel = root.querySelector<HTMLElement>('[data-panel="preview"]');
   const runtimeTabs =
@@ -136,14 +144,17 @@ export function initPreviewer(options: PreviewerOptions) {
       ? createRuntimeTabs({
           mount: tabsMount,
           panel: previewPanel,
+          profileMount: profile?.mount,
           family: runtimePreviewFamily(root),
-          runtimes: runtimeList,
+          runtimes: targets,
           value: selectedInitialRuntime,
           onValueChange(value) {
             // Only this local activation owns focus return. The document broadcast
             // still synchronizes other previews, without granting them a lease.
             const requestVersion = version + 1;
             void switchTo(value, { focusLease: runtimeTabs?.captureFocusLease(value) });
+            // An engine is a local opt-in, never a site-wide download preference.
+            if (isNativeTarget(value)) return;
             const isCurrent = () =>
               !destroyed && version === requestVersion && requestedRuntime === value;
             // destroy() can synchronously request a newer runtime before the
@@ -164,7 +175,7 @@ export function initPreviewer(options: PreviewerOptions) {
   const nativeSelectUsesPagePreference = Boolean(nativeSelect?.closest('[data-adapter-select]'));
 
   let currentDemo: { id: string; destroy: () => Promise<void> | void } | null = null;
-  let requestedRuntime: RuntimeId | null = null;
+  let requestedRuntime: PreviewTarget | null = null;
   let version = 0;
   let destroyed = false;
   let mounted = false;
@@ -174,19 +185,7 @@ export function initPreviewer(options: PreviewerOptions) {
   let destroyPromise: Promise<void> | null = null;
   let activeFocusLease: RuntimeTabsFocusLease | null = null;
 
-  const codeHighlights: Record<string, string> = root.dataset.codeHighlights
-    ? JSON.parse(root.dataset.codeHighlights)
-    : {};
-
-  function updateCodePanel(runtime: RuntimeId) {
-    const codeContent = root.querySelector('[data-code-content]') as HTMLElement | null;
-    if (!codeContent) return;
-    const html = codeHighlights[runtime];
-    if (!html) return;
-    codeContent.innerHTML = html;
-    const shell = codeContent.closest<HTMLElement>('[data-code-shell]');
-    if (shell) refreshCodePanel(shell, { reset: true });
-  }
+  const sourcePanel = previewCodePanel(root, initialRuntime, () => profile?.syncCode());
 
   // Populate the shared Shadcn Select composition while retaining a native
   // fallback for the isolated unit-test harness and third-party embeds.
@@ -323,7 +322,11 @@ export function initPreviewer(options: PreviewerOptions) {
       options.focusLease?.cancel();
       return;
     }
-    const runtime = id as RuntimeId;
+    const runtime = id as PreviewTarget;
+    if (!targets.includes(runtime)) {
+      options.focusLease?.cancel();
+      return;
+    }
     const activeRuntime = currentDemo?.id ?? null;
     if (
       !options.force &&
@@ -357,11 +360,15 @@ export function initPreviewer(options: PreviewerOptions) {
     // Invalidate a runtime that is still awaiting its loader before this
     // switch reaches the next runtime's mount() call.
     releaseHostMount(host);
-    setPreviewerSelectDisabled(true);
+    nativeOwner?.abort();
+    nativeOwner = undefined;
+    sourcePanel?.cancel();
+    setPreviewerSelectDisabled(!isNativeTarget(runtime));
+    profile?.setBusy(true);
 
     // Recipe acquisition is pure module work; overlap it with tearing down the
     // previous runtime tree instead of serializing network/chunk latency.
-    const demoRequest = demoId ? loadDemo(demoId) : null;
+    const demoRequest = !isNativeTarget(runtime) && demoId ? loadDemo(demoId) : null;
     void demoRequest?.catch(() => {});
     try {
       stopThemeWatcher?.();
@@ -379,132 +386,147 @@ export function initPreviewer(options: PreviewerOptions) {
       if (destroyed || myVersion !== version) return;
       runtimeTabs?.select(runtime);
 
-      let demo: DemoSpec;
-      if (demoRequest) {
-        demo = await demoRequest;
+      if (isNativeTarget(runtime)) {
+        profile?.suspend();
+        const owner = new AbortController();
+        nativeOwner = owner;
+        const { mountNativeFrame } = await import('./native-frame');
+        if (owner.signal.aborted) return;
+        await mountNativeFrame(host, runtime, nativeNames[runtime], owner.signal);
+        if (owner.signal.aborted) return;
+        finishStartup();
+        host.style.removeProperty('min-height');
+        currentDemo = { id, destroy: () => owner.abort() };
       } else {
-        if (!prototypeId) throw new Error('[PrototypePreviewer] missing prototypeId');
-        demo = { type: 'demo', root: { kind: 'proto', prototypeId, props: { ...demoProps } } };
-      }
-      if (destroyed || myVersion !== version) return;
-      let family = runtimePreviewFamily(root);
-      const surface = createRuntimePreviewSurface(
-        demo,
-        family,
-        resolveProjectionThemeSurfaceStyle(family, root),
-        runtime
-      );
-      const { ids, compiledOnly } = await previewSources(surface.demo.root, runtime);
-      if (destroyed || myVersion !== version) return;
-      // Prototype module downloads stay in the load stage. Adaptation and render
-      // are reported from renderDemo's real adapter and mount boundaries.
-      const stagePlan = compiledOnly
-        ? (['load', 'render'] as const)
-        : (['load', 'adapt', 'render'] as const);
-      progress.update(myVersion, { plan: stagePlan, stage: 'load' });
-      if (!demoId && prototypeId && ids.has(prototypeId)) {
-        await ensurePrototypeLoaded();
+        let demo: DemoSpec;
+        if (demoRequest) {
+          demo = await demoRequest;
+        } else {
+          if (!prototypeId) throw new Error('[PrototypePreviewer] missing prototypeId');
+          demo = { type: 'demo', root: { kind: 'proto', prototypeId, props: { ...demoProps } } };
+        }
         if (destroyed || myVersion !== version) return;
-        ids.delete(prototypeId);
-      }
-      if (ids.size) await loadPrototypes(Array.from(ids));
-      if (destroyed || myVersion !== version) return;
-      const stageRank = { load: 0, adapt: 1, render: 2 } as const;
-      let maxStageRank = 0;
-      const result = await renderDemo({
-        runtime,
-        demo: surface.demo,
-        host,
-        isCurrent: () => !destroyed && myVersion === version,
-        onProgress: (update) => {
-          const rank = stageRank[update.stage];
-          // Material-scene re-entry can restart renderDemo; keep stages forward-only.
-          if (rank < maxStageRank) return;
-          maxStageRank = rank;
-          progress.update(myVersion, { plan: stagePlan, stage: update.stage });
-        },
-      });
-      const themeWatch: {
-        stop?: () => void;
-        latest?: ProjectionThemeSurfaceStyle;
-        applied?: ProjectionThemeSurfaceStyle;
-      } = {};
-      const publishTheme = (theme: ProjectionThemeSurfaceStyle) => {
-        themeWatch.latest = theme;
-        if (!destroyed && myVersion === version && activeSurface === surface) {
-          void surface
-            .setAppearance(family, theme)
-            .catch((error) => console.error('[RuntimeBox] Shell family update failed.', error));
+        let family = runtimePreviewFamily(root);
+        const profiled = profile?.prepare(demo);
+        const surface = createRuntimePreviewSurface(
+          profiled?.demo ?? demo,
+          family,
+          resolveProjectionThemeSurfaceStyle(family, root),
+          runtime
+        );
+        const { ids, compiledOnly } = await previewSources(surface.demo.root, runtime);
+        if (destroyed || myVersion !== version) return;
+        // Prototype module downloads stay in the load stage. Adaptation and render
+        // are reported from renderDemo's real adapter and mount boundaries.
+        const stagePlan = compiledOnly
+          ? (['load', 'render'] as const)
+          : (['load', 'adapt', 'render'] as const);
+        progress.update(myVersion, { plan: stagePlan, stage: 'load' });
+        if (!demoId && prototypeId && ids.has(prototypeId)) {
+          await ensurePrototypeLoaded();
+          if (destroyed || myVersion !== version) return;
+          ids.delete(prototypeId);
         }
-      };
-      const watchTheme = () => watchProjectionThemeSurfaceStyle(family, root, publishTheme);
-      try {
-        await surface.ready;
-        if (!destroyed && myVersion === version) {
-          // The renderer already owns a framework root and setup resources.
-          // Keep all unpublished shell preparation inside its cleanup boundary.
-          const readAppearance = () => {
-            if (destroyed || myVersion !== version) return null;
-            const currentFamily = runtimePreviewFamily(root);
-            family = currentFamily;
-            // The initial watcher read belongs to this same publication batch.
-            // Observe before writes, and retain changes during shell preparation
-            // instead of rereading computed style after each owner's DOM write.
-            themeWatch.stop = watchTheme();
-            stopThemeWatcher = themeWatch.stop;
-            return {
-              family: currentFamily,
-              theme: themeWatch.latest!,
-            };
-          };
-          const appearance = startupPending
-            ? await scheduleProjectionThemeRead(root, readAppearance)
-            : readAppearance();
-          if (appearance && !destroyed && myVersion === version) {
-            family = appearance.family;
-            themeWatch.applied = appearance.theme;
-            await surface.setAppearance(family, appearance.theme);
-          }
-        }
-      } catch (error) {
-        themeWatch.stop?.();
-        await result.destroy();
-        throw error;
-      }
-      if (destroyed || myVersion !== version) {
-        themeWatch.stop?.();
-        await result.destroy();
-        return;
-      }
-      finishStartup();
-      host.style.removeProperty('min-height');
-      currentDemo = { id, destroy: result.destroy };
-      activeSurface = surface;
-      // A live input may have changed while setAppearance was pending. Its
-      // watcher already owns that observation; publish the newest complete map.
-      if (themeWatch.latest && themeWatch.latest !== themeWatch.applied)
-        publishTheme(themeWatch.latest);
-      const familyObserver = new MutationObserver(() => {
-        if (destroyed || myVersion !== version || activeSurface !== surface) return;
-        const nextFamily = runtimePreviewFamily(root);
-        if (nextFamily === family) return;
-        family = nextFamily;
-        stopThemeWatcher?.();
-        stopThemeWatcher = watchTheme();
-      });
-      for (let scope: HTMLElement | null = root; scope; scope = scope.parentElement) {
-        familyObserver.observe(scope, {
-          attributes: true,
-          attributeFilter: [
-            'data-site-library-family',
-            'data-projection-family',
-            'data-preview-control-family',
-            'class',
-          ],
+        if (ids.size) await loadPrototypes(Array.from(ids));
+        if (destroyed || myVersion !== version) return;
+        const stageRank = { load: 0, adapt: 1, render: 2 } as const;
+        let maxStageRank = 0;
+        const result = await renderDemo({
+          runtime,
+          demo: surface.demo,
+          host,
+          isCurrent: () => !destroyed && myVersion === version,
+          onProgress: (update) => {
+            const rank = stageRank[update.stage];
+            // Material-scene re-entry can restart renderDemo; keep stages forward-only.
+            if (rank < maxStageRank) return;
+            maxStageRank = rank;
+            progress.update(myVersion, { plan: stagePlan, stage: update.stage });
+          },
         });
+        const themeWatch: {
+          stop?: () => void;
+          latest?: ProjectionThemeSurfaceStyle;
+          applied?: ProjectionThemeSurfaceStyle;
+        } = {};
+        const publishTheme = (theme: ProjectionThemeSurfaceStyle) => {
+          themeWatch.latest = theme;
+          if (!destroyed && myVersion === version && activeSurface === surface) {
+            void surface
+              .setAppearance(family, theme)
+              .catch((error) => console.error('[RuntimeBox] Shell family update failed.', error));
+          }
+        };
+        const watchTheme = () => watchProjectionThemeSurfaceStyle(family, root, publishTheme);
+        try {
+          await surface.ready;
+          if (!destroyed && myVersion === version) {
+            // The renderer already owns a framework root and setup resources.
+            // Keep all unpublished shell preparation inside its cleanup boundary.
+            const readAppearance = () => {
+              if (destroyed || myVersion !== version) return null;
+              const currentFamily = runtimePreviewFamily(root);
+              family = currentFamily;
+              // The initial watcher read belongs to this same publication batch.
+              // Observe before writes, and retain changes during shell preparation
+              // instead of rereading computed style after each owner's DOM write.
+              themeWatch.stop = watchTheme();
+              stopThemeWatcher = themeWatch.stop;
+              return {
+                family: currentFamily,
+                theme: themeWatch.latest!,
+              };
+            };
+            const appearance = startupPending
+              ? await scheduleProjectionThemeRead(root, readAppearance)
+              : readAppearance();
+            if (appearance && !destroyed && myVersion === version) {
+              family = appearance.family;
+              themeWatch.applied = appearance.theme;
+              await surface.setAppearance(family, appearance.theme);
+            }
+          }
+        } catch (error) {
+          themeWatch.stop?.();
+          await result.destroy();
+          throw error;
+        }
+        if (destroyed || myVersion !== version) {
+          themeWatch.stop?.();
+          await result.destroy();
+          return;
+        }
+        finishStartup();
+        host.style.removeProperty('min-height');
+        currentDemo = { id, destroy: result.destroy };
+        activeSurface = surface;
+        // A live input may have changed while setAppearance was pending. Its
+        // watcher already owns that observation; publish the newest complete map.
+        if (themeWatch.latest && themeWatch.latest !== themeWatch.applied)
+          publishTheme(themeWatch.latest);
+        const familyObserver = new MutationObserver(() => {
+          if (destroyed || myVersion !== version || activeSurface !== surface) return;
+          const nextFamily = runtimePreviewFamily(root);
+          if (nextFamily === family) return;
+          family = nextFamily;
+          stopThemeWatcher?.();
+          stopThemeWatcher = watchTheme();
+        });
+        for (let scope: HTMLElement | null = root; scope; scope = scope.parentElement) {
+          familyObserver.observe(scope, {
+            attributes: true,
+            attributeFilter: [
+              'data-site-library-family',
+              'data-projection-family',
+              'data-preview-control-family',
+              'class',
+            ],
+          });
+        }
+        stopFamilyObserver = () => familyObserver.disconnect();
+        profiled?.commit();
+        void sourcePanel?.select(runtime);
       }
-      stopFamilyObserver = () => familyObserver.disconnect();
-      updateCodePanel(runtime);
       committed = true;
     } catch (err) {
       if (destroyed || myVersion !== version) return;
@@ -513,12 +535,14 @@ export function initPreviewer(options: PreviewerOptions) {
 
       // 显示错误信息
       progress.done(myVersion);
+      nativeOwner?.abort();
       reportSwitchError(err);
     } finally {
       progress.done(myVersion);
       if (myVersion === version && !destroyed) {
         requestedRuntime = null;
         setPreviewerSelectDisabled(false);
+        profile?.setBusy(false);
         if (activeFocusLease === focusLease) activeFocusLease = null;
         if (committed) focusLease?.restore();
         else focusLease?.cancel();
@@ -624,6 +648,9 @@ export function initPreviewer(options: PreviewerOptions) {
       stopFamilyObserver = null;
       activeSurface = null;
       stopWatchingRemoval();
+      sourcePanel?.cancel();
+      nativeOwner?.abort();
+      profile?.dispose();
       releaseHostMount(host);
       document.removeEventListener('proto-adapter:change', onAdapterChange);
       if (selectRoot && !usesSharedAdapterSelect) {

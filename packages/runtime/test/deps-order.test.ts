@@ -150,3 +150,43 @@ it('checks declared dependencies on every facade/port access, without loading mo
   ])
     expect(read).toThrow('tried to access undeclared dep: foreign');
 });
+
+it('snapshots dependency access before factories and schedules each dependency once', () => {
+  const calls: string[] = [];
+  const hard = ['provider', 'provider'];
+  const optional = ['provider', 'absent'];
+  const provider = mkModule('provider', calls);
+  const consumer = mkModule('consumer', calls, { deps: hard, optionalDeps: optional });
+  const makeProvider = provider.create;
+  const makeConsumer = consumer.create;
+  provider.create = (ctx) => {
+    hard.length = 0;
+    optional.push('other');
+    return makeProvider(ctx);
+  };
+  consumer.create = (ctx) => {
+    expect(ctx.deps.requireFacade('provider')).toBeDefined();
+    expect(ctx.deps.tryFacade('absent')).toBeUndefined();
+    expect(() => ctx.deps.tryFacade('other')).toThrow('undeclared dep: other');
+    return makeConsumer(ctx);
+  };
+  new RuntimeModuleOrchestrator({ prototypeName: 'shared-edge', getPhase: () => 'setup' }, [
+    consumer,
+    provider,
+    mkModule('other', calls),
+    mkModule('last', calls, { optionalDeps: ['provider'] }),
+  ]);
+  expect(calls).toEqual(['provider', 'other', 'consumer', 'last']);
+});
+
+it('rejects duplicate names before constructing any module', () => {
+  const calls: string[] = [];
+  expect(
+    () =>
+      new RuntimeModuleOrchestrator({ prototypeName: 'duplicate', getPhase: () => 'setup' }, [
+        mkModule('first', calls),
+        mkModule('first', calls),
+      ])
+  ).toThrow('duplicate module name: duplicate/first');
+  expect(calls).toEqual([]);
+});

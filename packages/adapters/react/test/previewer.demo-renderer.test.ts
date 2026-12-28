@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { definePrototype } from '@proto.ui/core';
+import { definePrototype } from '@proto.ui/core/authoring';
 
+import { renderDemo } from '../../../../apps/www/src/components/PrototypePreviewer/demo-renderer';
 import { registerPrototype } from '../../../../apps/www/src/components/PrototypePreviewer/registry';
 
 const reactRoot = {
@@ -57,17 +58,14 @@ describe('PrototypePreviewer demo-renderer / react', () => {
     const proto = definePrototype({
       name: 'previewer-react-inline',
       setup(def) {
-        def.props.define({
+        const { label } = def.props.define({
           label: { type: 'string', default: 'fallback' },
         });
-        return (r) => [r.el('div', String(r.read.props.get().label))];
+        return (r) => r.el('div', {}, [r.get(label)]);
       },
     });
 
-    registerPrototype('previewer-react-inline', proto as any);
-
-    const { renderDemo } =
-      await import('../../../../apps/www/src/components/PrototypePreviewer/demo-renderer');
+    registerPrototype('previewer-react-inline', proto);
 
     const host = document.createElement('div');
     document.body.appendChild(host);

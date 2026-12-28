@@ -46,6 +46,7 @@ class Probe extends HTMLElement {
     #open(): ProbeView {
         const $part_fam_0 = new PartParticipant<Evaluation_familyParts, "root">("root", true);
         const $owner = new LiveInputs(() => undefined);
+        const readConnection = () => this.#epoch;
         function exercise(): ActionDispatch<number> {
             return dispatchAction($owner, (): ActionResult<number> => {
                 let pendingEffect: [
@@ -62,8 +63,9 @@ class Probe extends HTMLElement {
                     pendingEffect = [parts[0]!];
                 }
                 const operand = performance.now();
+                const sourceView = readConnection();
                 return actionValue(sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    pendingEffect![0]().activate();
+                    sourceView === readConnection() && pendingEffect![0]().activate();
                 }), operand);
             });
         }

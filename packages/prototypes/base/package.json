@@ -552,6 +552,30 @@
       "import": "./dist/drawer/close.proto.js",
       "default": "./dist/drawer/close.proto.js"
     },
+    "./data-table/previous/proto": {
+      "proto": "./src/data-table/previous.proto.ts",
+      "types": "./dist/data-table/previous.proto.d.ts",
+      "import": "./dist/data-table/previous.proto.js",
+      "default": "./dist/data-table/previous.proto.js"
+    },
+    "./data-table/next/proto": {
+      "proto": "./src/data-table/next.proto.ts",
+      "types": "./dist/data-table/next.proto.d.ts",
+      "import": "./dist/data-table/next.proto.js",
+      "default": "./dist/data-table/next.proto.js"
+    },
+    "./calendar/previous/proto": {
+      "proto": "./src/calendar/previous.proto.ts",
+      "types": "./dist/calendar/previous.proto.d.ts",
+      "import": "./dist/calendar/previous.proto.js",
+      "default": "./dist/calendar/previous.proto.js"
+    },
+    "./calendar/next/proto": {
+      "proto": "./src/calendar/next.proto.ts",
+      "types": "./dist/calendar/next.proto.d.ts",
+      "import": "./dist/calendar/next.proto.js",
+      "default": "./dist/calendar/next.proto.js"
+    },
     "./popover": {
       "proto": "./src/popover/index.ts",
       "types": "./dist/popover/index.d.ts",
@@ -1026,6 +1050,18 @@
       "import": "./dist/autocomplete/empty.proto.js",
       "default": "./dist/autocomplete/empty.proto.js"
     },
+    "./autocomplete/label/proto": {
+      "proto": "./src/autocomplete/label.proto.ts",
+      "types": "./dist/autocomplete/label.proto.d.ts",
+      "import": "./dist/autocomplete/label.proto.js",
+      "default": "./dist/autocomplete/label.proto.js"
+    },
+    "./autocomplete/separator/proto": {
+      "proto": "./src/autocomplete/separator.proto.ts",
+      "types": "./dist/autocomplete/separator.proto.d.ts",
+      "import": "./dist/autocomplete/separator.proto.js",
+      "default": "./dist/autocomplete/separator.proto.js"
+    },
     "./autocomplete/trigger/proto": {
       "proto": "./src/autocomplete/trigger.proto.ts",
       "types": "./dist/autocomplete/trigger.proto.d.ts",
@@ -1073,6 +1109,18 @@
       "types": "./dist/command/empty.proto.d.ts",
       "import": "./dist/command/empty.proto.js",
       "default": "./dist/command/empty.proto.js"
+    },
+    "./command/label/proto": {
+      "proto": "./src/command/label.proto.ts",
+      "types": "./dist/command/label.proto.d.ts",
+      "import": "./dist/command/label.proto.js",
+      "default": "./dist/command/label.proto.js"
+    },
+    "./command/separator/proto": {
+      "proto": "./src/command/separator.proto.ts",
+      "types": "./dist/command/separator.proto.d.ts",
+      "import": "./dist/command/separator.proto.js",
+      "default": "./dist/command/separator.proto.js"
     },
     "./input/root/proto": {
       "proto": "./src/input/root.proto.ts",
@@ -1138,6 +1186,8 @@
     "src/async-region/types.ts",
     "src/autocomplete/empty.proto.ts",
     "src/autocomplete/index.ts",
+    "src/autocomplete/label.proto.ts",
+    "src/autocomplete/separator.proto.ts",
     "src/autocomplete/trigger.proto.ts",
     "src/behaviors/command-substrate.ts",
     "src/behaviors/disclosure-content.ts",
@@ -1156,7 +1206,10 @@
     "src/calendar/day-setup.ts",
     "src/calendar/index.ts",
     "src/calendar/model.ts",
+    "src/calendar/navigation-setup.ts",
+    "src/calendar/next.proto.ts",
     "src/calendar/parts-setup.ts",
+    "src/calendar/previous.proto.ts",
     "src/calendar/root-setup.ts",
     "src/calendar/selection.ts",
     "src/calendar/shared.ts",
@@ -1199,6 +1252,8 @@
     "src/combobox/trigger.proto.ts",
     "src/command/empty.proto.ts",
     "src/command/index.ts",
+    "src/command/label.proto.ts",
+    "src/command/separator.proto.ts",
     "src/context-menu/command.ts",
     "src/context-menu/content.proto.ts",
     "src/context-menu/index.ts",
@@ -1207,10 +1262,14 @@
     "src/context-menu/shared.ts",
     "src/context-menu/trigger.proto.ts",
     "src/context-menu/types.ts",
+    "src/data-table/authoring.ts",
     "src/data-table/data-table.proto.ts",
     "src/data-table/header-row.proto.ts",
     "src/data-table/index.ts",
     "src/data-table/model.ts",
+    "src/data-table/next.proto.ts",
+    "src/data-table/page-control-setup.ts",
+    "src/data-table/previous.proto.ts",
     "src/data-table/types.ts",
     "src/date-picker/content.proto.ts",
     "src/date-picker/date-picker.proto.ts",

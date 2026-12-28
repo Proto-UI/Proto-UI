@@ -5,11 +5,11 @@ import path from 'node:path';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
 import { authoredSource } from './fixtures/authoring-source.mjs';
-import { bundleInputConsumer, emitters } from './fixtures/input-consumer.mjs';
+import { bundleInputConsumer, emitters, inputTraces } from './fixtures/input-consumer.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const source = new URL('./fixtures/authoring-anatomy/selector.proto.ts.txt', import.meta.url);
-async function exercise(page, portal) {
+async function exercise(page, portal, host) {
   const settle = () =>
     page.evaluate(
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
@@ -109,6 +109,29 @@ async function exercise(page, portal) {
     await update({ portal: false });
     assert.equal(await chosen('outer'), 'C');
   }
+  if (host === 'web-components') {
+    await button('C').focus();
+    const result = await page.evaluate(() => {
+      const rows = document.querySelector('#sibling-rows');
+      const [target, source] = rows.children;
+      const snapshot = () => [target.marks, document.activeElement.textContent];
+      const before = snapshot();
+      source.addEventListener(
+        'pending',
+        () => {
+          source.remove();
+          rows.append(source);
+        },
+        { once: true }
+      );
+      source.visit();
+      const retired = snapshot();
+      source.visit();
+      return { before, retired, fresh: snapshot() };
+    });
+    assert.deepEqual(result.retired, [result.before[0], 'C']);
+    assert.deepEqual(result.fresh, [result.before[0] + 1, 'P']);
+  }
   await page.evaluate(() => window.selector.dispose());
   await settle();
 }
@@ -145,10 +168,73 @@ test('同族部件在五条宿主路径按 key 重排，公开调用与键盘焦
         await page.setContent('<main id="app"></main><aside id="portal"></aside>');
         await page.addScriptTag({ content });
         assert.deepEqual(errors, []);
-        await exercise(page, host === 'react' || host === 'vue3');
+        await exercise(page, host === 'react' || host === 'vue3', host);
         assert.deepEqual(errors, []);
       } finally {
         await page.close();
       }
     });
+});
+
+test('同角色的逻辑成员保留注册位置，实体重排同时更新订阅和物理目标', async (t) => {
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const { parts } = await inputTraces(
+    browser,
+    'web-components',
+    ['PartParticipant'],
+    { parts: `export { PartParticipant } from "@proto.ui/compiler/support/anatomy";` },
+    async () => {
+      const { PartParticipant } = window.consumer;
+      const { domain } = new PartParticipant('root', true);
+      const a = document.createElement('button'),
+        b = document.createElement('button');
+      a.id = 'A';
+      b.id = 'B';
+      document.body.append(a, b);
+      const changes = [];
+      const labels = (reads) => reads.map((read) => read().label).join('');
+      const off = domain.subscribe('item', (reads) => changes.push(labels(reads)));
+      const add = (node, label) => {
+        const part = new PartParticipant('item', false);
+        const life = new AbortController();
+        part.bind(domain);
+        part.attach(node, life.signal, { label }, undefined, () => {
+          if (!node) throw new Error('逻辑成员没有物理目标');
+          return node;
+        });
+        return life;
+      };
+      const first = add(a, 'A'),
+        logical = add(null, 'L'),
+        last = add(b, 'B');
+      const sample = async () => {
+        await new Promise(requestAnimationFrame);
+        return [
+          labels(domain.partsOf('item')),
+          domain
+            .surfacesOf('item')
+            .map((node) => node.id)
+            .join(''),
+        ];
+      };
+      const order = [await sample()];
+      a.before(b);
+      order.push(await sample());
+      logical.abort();
+      order.push(await sample());
+      off();
+      first.abort();
+      last.abort();
+      return { order, changes };
+    }
+  );
+  assert.deepEqual(parts, {
+    order: [
+      ['ALB', 'AB'],
+      ['BLA', 'BA'],
+      ['BA', 'BA'],
+    ],
+    changes: ['ALB', 'BLA', 'BA'],
+  });
 });

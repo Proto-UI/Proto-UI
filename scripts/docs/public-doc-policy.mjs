@@ -383,6 +383,16 @@ export const publicDocPolicy = {
           reason:
             'Atomic 0.4 authoring subpath for Base AutocompleteEmpty and asAutocompleteEmpty. The family is documented at ./autocomplete (P-BASE-AUTOCOMPLETE).',
         },
+        './autocomplete/label/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base AutocompleteLabel and asAutocompleteLabel. The family is documented at ./autocomplete (P-BASE-AUTOCOMPLETE).',
+        },
+        './autocomplete/separator/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base AutocompleteSeparator and asAutocompleteSeparator. The family is documented at ./autocomplete (P-BASE-AUTOCOMPLETE).',
+        },
         './autocomplete/trigger/proto': {
           kind: 'non-component',
           reason:
@@ -422,6 +432,16 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Atomic 0.4 authoring subpath for Base CommandEmpty and asCommandEmpty. The family is documented at ./command (P-BASE-COMMAND).',
+        },
+        './command/label/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base CommandLabel and asCommandLabel. The family is documented at ./command (P-BASE-COMMAND).',
+        },
+        './command/separator/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base CommandSeparator and asCommandSeparator. The family is documented at ./command (P-BASE-COMMAND).',
         },
         './checkbox-group/all/proto': {
           kind: 'non-component',
@@ -522,6 +542,26 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base DrawerClose and asDrawerClose used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
+        './data-table/previous/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DataTablePrevious and asDataTablePrevious used by closed-world compiler consumers; the component family is documented at ./data-table (P-BASE-DATA-TABLE).',
+        },
+        './data-table/next/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DataTableNext and asDataTableNext used by closed-world compiler consumers; the component family is documented at ./data-table (P-BASE-DATA-TABLE).',
+        },
+        './calendar/previous/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CalendarPrevious and asCalendarPrevious used by closed-world compiler consumers; the component family is documented at ./calendar (P-BASE-CALENDAR).',
+        },
+        './calendar/next/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CalendarNext and asCalendarNext used by closed-world compiler consumers; the component family is documented at ./calendar (P-BASE-CALENDAR).',
         },
         './calendar/caption/proto': {
           kind: 'non-component',

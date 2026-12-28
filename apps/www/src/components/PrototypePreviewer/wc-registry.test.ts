@@ -11,8 +11,8 @@ import {
   PREVIEW_LAYOUT_ENTRIES,
   COMPILED_WC_ENTRIES,
   IR_ONLY_PROTOTYPE_ENTRIES,
-  EMIT_ONLY_PROTOTYPE_ENTRIES,
-  LINKED_WC_ENTRIES,
+  VIRTUAL_PREVIEW_ENTRIES,
+  REQUIRED_WC_LINKS,
   isPreviewEntry,
   previewId,
 } from '../../../scripts/compiled-components-manifest.mjs';
@@ -44,7 +44,7 @@ describe('generated Previewer WC registry', () => {
     const ids = COMPILED_WC_ENTRIES.filter(isPreviewEntry).map(previewId);
     const entries = { ...compiledPreviewWc, ...deferredPreviewWc };
     expect(Object.keys(entries).sort()).toEqual(ids.sort());
-    const guarded = [...IR_ONLY_PROTOTYPE_ENTRIES, ...EMIT_ONLY_PROTOTYPE_ENTRIES];
+    const guarded = [...IR_ONLY_PROTOTYPE_ENTRIES, ...VIRTUAL_PREVIEW_ENTRIES];
     const catalog = [...COMPILED_WC_ENTRIES, ...guarded];
     expect(new Set(catalog.map((entry) => entry.source)).size).toBe(catalog.length);
     expect(new Set(catalog.map((entry) => entry.id)).size).toBe(catalog.length);
@@ -66,7 +66,7 @@ describe('generated Previewer WC registry', () => {
       }
     }
     const virtual = new Set([
-      ...LINKED_WC_ENTRIES.map(({ id }) => id).filter((id) => id.endsWith('-tabs-content')),
+      ...[...REQUIRED_WC_LINKS].map(({ id }) => id).filter((id) => id.endsWith('-tabs-content')),
       'liquid-glass-surface-root',
     ]);
     for (const { id } of guarded) expect(isCompiledPreviewWc(id), id).toBe(virtual.has(id));

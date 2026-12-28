@@ -9,9 +9,10 @@ import {
   clearProjectionThemeSurfaceStyle,
   watchProjectionThemeSurfaceStyle,
 } from './projection-theme';
-import type { RuntimeId } from './runtimes/ids';
+import { nativeNames, type PreviewTarget } from './native-targets';
 
-const labels: Partial<Record<RuntimeId, string>> = {
+const labels: Partial<Record<PreviewTarget, string>> = {
+  ...nativeNames,
   wc: 'Web Components',
   react: 'React',
   vue: 'Vue',
@@ -22,20 +23,21 @@ const labels: Partial<Record<RuntimeId, string>> = {
 export type RuntimeTabsFocusLease = Readonly<{ restore(): void; cancel(): void }>;
 
 /** One family tab strip owns the preview panel for the lifetime of the embed. */
-export function createRuntimeTabs(options: {
+export function createRuntimeTabs<T extends PreviewTarget>(options: {
   mount: HTMLElement;
   panel: HTMLElement;
+  profileMount?: HTMLElement;
   family: ProjectionFamilyId;
-  runtimes: readonly RuntimeId[];
-  value: RuntimeId;
-  onValueChange: (value: RuntimeId) => void;
+  runtimes: readonly T[];
+  value: T;
+  onValueChange: (value: T) => void;
 }) {
   const { mount, panel, family, runtimes, onValueChange } = options;
   const { element, update } = tabElements(mount.ownerDocument, family, 'runtime');
   let value = options.value;
   let disabled = false;
   let disposed = false;
-  const rootProps = (nextValue: RuntimeId) => ({
+  const rootProps = (nextValue: T) => ({
     value: nextValue,
     orientation: 'horizontal',
     activationMode: 'manual',
@@ -57,9 +59,15 @@ export function createRuntimeTabs(options: {
   list.style.overflowX = 'auto';
   list.style.overflowY = 'hidden';
   list.style.scrollbarWidth = 'none';
-  root.append(list);
-  const panels = new Map<RuntimeId, HTMLElement>();
-  const triggers = new Map<RuntimeId, SiteTabTrigger>();
+  if (options.profileMount) {
+    // The Select lives beside the tablist, outside its roving focus group.
+    const toolbar = mount.ownerDocument.createElement('div');
+    toolbar.dataset.runtimeToolbar = '';
+    toolbar.append(list, options.profileMount);
+    root.append(toolbar);
+  } else root.append(list);
+  const panels = new Map<T, HTMLElement>();
+  const triggers = new Map<T, SiteTabTrigger>();
   let pendingFocus: {
     lease: RuntimeTabsFocusLease;
     beforeLock(): void;
@@ -79,7 +87,7 @@ export function createRuntimeTabs(options: {
     panels.set(runtime, content);
     root.append(content);
   }
-  function showPanel(next: RuntimeId) {
+  function showPanel(next: T) {
     // Compiled Content hides its inner panel. Its host is also a flex item,
     // so only the accepted runtime may contribute a gap below the tab list.
     if (family !== 'shadcn') {
@@ -95,8 +103,8 @@ export function createRuntimeTabs(options: {
   const change = (event: Event) => {
     if (event.target !== root || disabled || disposed) return;
     const next = (event as CustomEvent<{ value?: unknown }>).detail?.value;
-    if (typeof next === 'string' && runtimes.includes(next as RuntimeId) && next !== value) {
-      onValueChange(next as RuntimeId);
+    if (typeof next === 'string' && runtimes.includes(next as T) && next !== value) {
+      onValueChange(next as T);
     }
   };
   root.addEventListener('valueChange', change);
@@ -110,7 +118,7 @@ export function createRuntimeTabs(options: {
   return {
     root,
     /** Only the local valueChange caller may carry this lease into its switch. */
-    captureFocusLease(next: RuntimeId): RuntimeTabsFocusLease | null {
+    captureFocusLease(next: T): RuntimeTabsFocusLease | null {
       pendingFocus?.lease.cancel();
       const trigger = triggers.get(next);
       const document = root.ownerDocument;
@@ -222,7 +230,7 @@ export function createRuntimeTabs(options: {
       return lease;
     },
     /** Only call after the prior demo has destroyed its runtime-owned children. */
-    select(next: RuntimeId) {
+    select(next: T) {
       if (disposed || !panels.has(next)) return;
       value = next;
       showPanel(next);

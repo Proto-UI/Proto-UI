@@ -1,12 +1,10 @@
 import type { Prototype } from '@proto.ui/core';
 import type * as Contracts from '@proto.ui/prototypes-base/command';
 import commandEmptyProto from './empty.proto';
-import {
-  asCommandGroup,
-  asCommandLabel,
-  asCommandSeparator,
-} from '@proto.ui/prototypes-base/command';
-import { createLiquidGlassSearchGrouping } from '../search-extensions';
+import commandLabelProto from './label.proto';
+import commandSeparatorProto from './separator.proto';
+import { asCommandGroup } from '@proto.ui/prototypes-base/command';
+import { createLiquidGlassSearchGroup } from '../search-extensions';
 
 export { default as commandRoot } from './root.proto';
 export { default as commandInput } from './input.proto';
@@ -17,17 +15,15 @@ export const commandEmpty = commandEmptyProto as Prototype<
   Contracts.CommandEmptyExposes
 >;
 
-const grouping = createLiquidGlassSearchGrouping({
-  slug: 'command',
-  hooks: {
-    group: asCommandGroup,
-    label: asCommandLabel,
-    separator: asCommandSeparator,
-  },
-});
-export const commandGroup = grouping.group;
-export const commandLabel = grouping.label;
-export const commandSeparator = grouping.separator;
+export const commandGroup = createLiquidGlassSearchGroup('command', asCommandGroup);
+export const commandLabel = commandLabelProto as Prototype<
+  Contracts.CommandLabelProps,
+  Contracts.CommandLabelExposes
+>;
+export const commandSeparator = commandSeparatorProto as Prototype<
+  Contracts.CommandSeparatorProps,
+  Contracts.CommandSeparatorExposes
+>;
 
 export { default } from './root.proto';
 export type {

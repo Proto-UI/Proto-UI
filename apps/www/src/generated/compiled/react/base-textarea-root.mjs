@@ -4,7 +4,7 @@ import{dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNative
 import{createAccessiblePartRelations}from"@proto.ui/compiler/support/anatomy";import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";
 import{bindReattachableViewEpoch}from"@proto.ui/compiler/support/elements";import{createTextControl}from"@proto.ui/compiler/support/native-controls";
 import{createFocusTarget}from"@proto.ui/compiler/support/traits";import{omittedInput,ownMember,presentInput,prevProp,readBool,readCallback,
-readEnum,readFallbackBool,readFallbackEnum,readFallbackNumber,readFallbackText,readNumber,readObject,readText}from"@proto.ui/compiler/support/values";
+readEnum,readFallbackBool,readFallbackEnum,readFallbackFinite,readFallbackText,readNumber,readObject,readText}from"@proto.ui/compiler/support/values";
 import bindHooks from"./hooks.mjs";function bind(runtime,dom){const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,
 {useFallbackInputs,useInputPublication}=hooks,{useRetainedHandle,useRetainedInputs}=hooks,{useCreatedActions}=hooks,{createElement,forwardRef,
 useInsertionEffect,useLayoutEffect,useRef,useState}=runtime;function sameData0(a,b){return a.kind==="omitted"?b.kind==="omitted":b.kind===
@@ -30,10 +30,10 @@ $prev=>({value:props.value===void 0?omittedInput:presentInput(readText(props.val
 Object.hasOwn(props,"defaultValue"),props.defaultValue,prevProp($prev,"defaultValue"),""),disabled:readFallbackBool(Object.hasOwn(props,
 "disabled"),props.disabled,prevProp($prev,"disabled"),!1),readOnly:readFallbackBool(Object.hasOwn(props,"readOnly"),props.readOnly,prevProp(
 $prev,"readOnly"),!1),placeholder:readFallbackText(Object.hasOwn(props,"placeholder"),props.placeholder,prevProp($prev,"placeholder"),
-""),rows:readFallbackNumber(Object.hasOwn(props,"rows"),props.rows,prevProp($prev,"rows"),2),required:readFallbackBool(Object.hasOwn(
+""),rows:readFallbackFinite(Object.hasOwn(props,"rows"),props.rows,prevProp($prev,"rows"),2),required:readFallbackBool(Object.hasOwn(
 props,"required"),props.required,prevProp($prev,"required"),!1),name:readFallbackText(Object.hasOwn(props,"name"),props.name,prevProp(
 $prev,"name"),""),autoComplete:readFallbackText(Object.hasOwn(props,"autoComplete"),props.autoComplete,prevProp($prev,"autoComplete"),
-""),minLength:readFallbackNumber(Object.hasOwn(props,"minLength"),props.minLength,prevProp($prev,"minLength"),-1),maxLength:readFallbackNumber(
+""),minLength:readFallbackFinite(Object.hasOwn(props,"minLength"),props.minLength,prevProp($prev,"minLength"),-1),maxLength:readFallbackFinite(
 Object.hasOwn(props,"maxLength"),props.maxLength,prevProp($prev,"maxLength"),-1),wrap:readFallbackEnum(Object.hasOwn(props,"wrap"),props.
 wrap,prevProp($prev,"wrap"),"soft",["soft","hard"]),ariaLabel:readFallbackText(Object.hasOwn(props,"ariaLabel"),props.ariaLabel,prevProp(
 $prev,"ariaLabel"),""),labelledBy:readFallbackText(Object.hasOwn(props,"labelledBy"),props.labelledBy,prevProp($prev,"labelledBy"),""),

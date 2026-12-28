@@ -322,7 +322,7 @@ export class PreferenceObserver {
   #source?: WebPreferenceSource;
   #bound?: WebPreferenceSource;
   #document?: Document;
-  #root?: HTMLElement;
+  #root?: HTMLElement | null;
   #signal?: AbortSignal;
   #publish?: (values: readonly PreferenceValue[]) => void;
   #unsub?: () => void;
@@ -340,7 +340,7 @@ export class PreferenceObserver {
   }
 
   attach(
-    root: HTMLElement,
+    root: HTMLElement | null,
     signal: AbortSignal,
     publish: (values: readonly PreferenceValue[]) => void,
     source?: WebPreferenceSource
@@ -356,8 +356,12 @@ export class PreferenceObserver {
   }
 
   update(source?: WebPreferenceSource): void {
-    if (!this.#root || !this.#signal || this.#signal.aborted) return;
-    if (source === this.#source && (source || this.#document === this.#root.ownerDocument)) return;
+    if (this.#root === undefined || !this.#signal || this.#signal.aborted) return;
+    if (
+      source === this.#source &&
+      (source || this.#document === (this.#root?.ownerDocument ?? globalThis.document))
+    )
+      return;
     this.#source = source;
     const gen = ++this.#generation;
     const unsub = this.#unsub;
@@ -381,9 +385,9 @@ export class PreferenceObserver {
   }
 
   #bind(): void {
-    if (!this.#root || !this.#signal || this.#signal.aborted) return;
+    if (this.#root === undefined || !this.#signal || this.#signal.aborted) return;
     const gen = ++this.#generation;
-    this.#document = this.#source ? undefined : this.#root.ownerDocument;
+    this.#document = this.#source ? undefined : (this.#root?.ownerDocument ?? globalThis.document);
     const source = this.#source ?? createDefaultWebPreferenceSource(undefined, this.#document);
     const unsub = source?.subscribe(
       this.#keys,
@@ -424,7 +428,7 @@ export function colorSchemeObserver() {
       refresh?.(source);
     },
     attach(
-      root: HTMLElement,
+      root: HTMLElement | null,
       signal: AbortSignal,
       publish: (values: readonly PreferenceValue[]) => void,
       source?: Source
@@ -433,8 +437,7 @@ export function colorSchemeObserver() {
       reset?.();
       if (ticket !== generation || signal.aborted) return;
       let last: PreferenceValue | undefined,
-        current: Source,
-        doc: Document | undefined,
+        current: Source | Document,
         off: (() => void) | undefined;
       function retire() {
         const release = off;
@@ -447,9 +450,9 @@ export function colorSchemeObserver() {
         retire();
       }
       function bind(next?: Source) {
-        if (current === next && (next || doc === root.ownerDocument)) return;
-        current = next;
-        doc = next ? undefined : root.ownerDocument;
+        const key = next ?? root?.ownerDocument ?? globalThis.document;
+        if (current === key) return;
+        current = key;
         const id = ++generation;
         retire();
         if (id !== generation || signal.aborted) return;
@@ -467,7 +470,7 @@ export function colorSchemeObserver() {
           };
           unsubscribe = next.subscribe([scheme], sync, signal);
         } else {
-          const owner = doc!;
+          const owner = key as Document;
           const src = channelsFor(owner),
             entry = src.acquire(scheme, (changed) => openScheme(owner, changed));
           get = entry.read;

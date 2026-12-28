@@ -37,6 +37,7 @@ export interface ChoiceProps {
     readonly label?: string;
     readonly disabled?: boolean;
     readonly className?: string;
+    readonly onPending?: (value: void) => void;
     readonly styleProjection?: (projection: ChoiceProjection) => CSSProperties;
     readonly ref?: Ref<ChoiceHandle>;
 }
@@ -123,10 +124,11 @@ const Group = forwardRef<GroupHandle, GroupProps>((props_2, ref) => {
             else {
                 pendingEffect = [$part_fam_0.partsOf("root")[0]!];
             }
+            const sourceView = $part_fam_0.viewGeneration;
             set_orderChanges(orderChangesRef.current = orderChanges_2);
             set_active(activeRef.current = active_2);
             return sendSignals($owner_2, pendingEffect === undefined ? undefined : () => {
-                pendingEffect![0]().reconcile();
+                sourceView === $part_fam_0.viewGeneration && pendingEffect![0]().reconcile();
             });
         });
     }
@@ -153,11 +155,12 @@ const Group = forwardRef<GroupHandle, GroupProps>((props_2, ref) => {
             active_2 = target().label();
             pendingEffect = [target];
             pendingEffect_2 = [focusValue(target, Object.freeze({}))];
+            const sourceView = $part_fam_0.viewGeneration;
             set_active(activeRef.current = active_2);
             return sendSignals($owner_2, pendingEffect === undefined ? undefined : () => {
-                pendingEffect![0]().mark();
+                sourceView === $part_fam_0.viewGeneration && pendingEffect![0]().mark();
             }, pendingEffect_2 === undefined ? undefined : () => {
-                pendingEffect_2![0]().focusSelf({ reason: "keyboard", preventScroll: true });
+                sourceView === $part_fam_0.viewGeneration && pendingEffect_2![0]().focusSelf({ reason: "keyboard", preventScroll: true });
             });
         });
     }
@@ -168,11 +171,12 @@ const Group = forwardRef<GroupHandle, GroupProps>((props_2, ref) => {
             active_2 = target().label();
             const operand = target;
             const operand_2 = target;
+            const sourceView = $part_fam_0.viewGeneration;
             set_active(activeRef.current = active_2);
             return sendSignals($owner_2, () => {
-                operand().mark();
+                sourceView === $part_fam_0.viewGeneration && operand().mark();
             }, () => {
-                operand_2().focusSelf();
+                sourceView === $part_fam_0.viewGeneration && operand_2().focusSelf();
             });
         });
     }
@@ -215,6 +219,7 @@ export interface ChoiceProjection {
 }
 export interface ChoiceHandle extends ChoiceProjection {
     mark(): ActionDispatch<void>;
+    visit(): ActionDispatch<void>;
     focusSelf(options?: FocusRequestOptions): void;
 }
 const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_3, ref_2) => {
@@ -248,6 +253,7 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_3, ref_2) => {
     const $owner_3 = useRetainedInputs({
         label: label,
         disabled: disabled,
+        $signal_pending: readCallback(props_3.onPending, "Choice.onPending"),
         context_current_choice: context_current_choice
     });
     const [focused, set_focused] = useState<boolean>(() => false);
@@ -283,11 +289,27 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_3, ref_2) => {
             return;
         });
     }
+    function visit(): ActionDispatch<void> {
+        return dispatchAction($owner_3, () => {
+            const first = $part_fam_0_2.partsOf("choice")[0]!;
+            const operand = first;
+            const operand_2 = first;
+            const sourceView = $part_fam_0_2.viewGeneration;
+            return sendSignals($owner_3, $inputs_3 => {
+                $inputs_3.$signal_pending?.();
+            }, () => {
+                sourceView === $part_fam_0_2.viewGeneration && operand().mark();
+            }, () => {
+                sourceView === $part_fam_0_2.viewGeneration && operand_2().focusSelf();
+            });
+        });
+    }
     function update(): ActionDispatch<void> {
         return dispatchAction($owner_3, () => {
             const operand = $part_fam_0_2.partsOf("root")[0]!;
+            const sourceView = $part_fam_0_2.viewGeneration;
             return sendSignals($owner_3, () => {
-                operand().reconcile();
+                sourceView === $part_fam_0_2.viewGeneration && operand().reconcile();
             });
         });
     }
@@ -303,8 +325,9 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_3, ref_2) => {
             if (event.key === "ArrowLeft" || event.key === "ArrowRight" || event.key === "Home" || event.key === "End") {
                 pendingEffect = [$part_fam_0_2.partsOf("root")[0]!, event.key];
             }
+            const sourceView = $part_fam_0_2.viewGeneration;
             return sendSignals($owner_3, pendingEffect === undefined ? undefined : () => {
-                pendingEffect![0]().navigate(pendingEffect![1]);
+                sourceView === $part_fam_0_2.viewGeneration && pendingEffect![0]().navigate(pendingEffect![1]);
             });
         });
     }
@@ -345,6 +368,7 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_3, ref_2) => {
             return $inputs_3.disabled;
         },
         mark: mark,
+        visit: visit,
         focusSelf(options?: FocusRequestOptions): void {
             $focusTarget.focusSelf(options);
         }
