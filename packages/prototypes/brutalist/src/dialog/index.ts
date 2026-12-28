@@ -1,12 +1,12 @@
 import type { Prototype } from '@proto.ui/core';
 import dialogCloseProto from './close.proto';
 import dialogContent from './content.proto';
-import dialogCloseIcon from './close-icon.proto';
+import dialogCloseIconProto from './close-icon.proto';
 import dialogDescriptionProto from './description.proto';
 import dialogMask from './overlay.proto';
 import dialogRoot from './root.proto';
 import dialogTitleProto from './title.proto';
-import dialogTrigger from './trigger.proto';
+import dialogTriggerProto from './trigger.proto';
 import dialogHeaderProto from './header.proto';
 import dialogFooterProto from './footer.proto';
 import type {
@@ -16,6 +16,8 @@ import type {
   BrutalistDialogDescriptionProps,
   BrutalistDialogTitleExposes,
   BrutalistDialogTitleProps,
+  BrutalistDialogTriggerExposes,
+  BrutalistDialogTriggerProps,
 } from './types';
 
 export type {
@@ -42,6 +44,14 @@ export type {
   BrutalistDialogCloseAsHookContract,
 } from './types';
 
+const dialogTrigger = dialogTriggerProto as Prototype<
+  BrutalistDialogTriggerProps,
+  BrutalistDialogTriggerExposes
+>;
+const dialogCloseIcon = dialogCloseIconProto as Prototype<
+  BrutalistDialogCloseProps,
+  BrutalistDialogCloseExposes
+>;
 const dialogClose = dialogCloseProto as Prototype<
   BrutalistDialogCloseProps,
   BrutalistDialogCloseExposes
@@ -72,12 +82,12 @@ export {
 };
 
 export { default as brutalistDialogRoot } from './root.proto';
-export { default as brutalistDialogTrigger } from './trigger.proto';
+export { dialogTrigger as brutalistDialogTrigger };
 export { default as brutalistDialogMask } from './overlay.proto';
 export { default as brutalistDialogContent } from './content.proto';
 export { dialogTitle as brutalistDialogTitle };
 export { dialogDescription as brutalistDialogDescription };
 export { dialogClose as brutalistDialogClose };
-export { default as brutalistDialogCloseIcon } from './close-icon.proto';
+export { dialogCloseIcon as brutalistDialogCloseIcon };
 export { dialogHeader as brutalistDialogHeader };
 export { dialogFooter as brutalistDialogFooter };

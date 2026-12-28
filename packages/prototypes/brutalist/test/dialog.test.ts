@@ -55,6 +55,11 @@ async function flush(): Promise<void> {
   for (let index = 0; index < 4; index += 1) await Promise.resolve();
 }
 
+function expectDisabledPaint(command: Element, disabled: boolean) {
+  expect(styleContains(command, 'pointer-events-none')).toBe(disabled);
+  expect(styleContains(command, 'opacity-50')).toBe(disabled);
+}
+
 function createDialog(options?: {
   root?: Record<string, unknown>;
   trigger?: Record<string, unknown>;
@@ -140,23 +145,37 @@ describe('prototypes/brutalist: dialog', () => {
     ]) {
       expect(styleContains(trigger, token)).toBe(true);
     }
+    expect(styleContains(trigger, 'translate-x-0.5')).toBe(false);
     trigger.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
     await flush();
     expect(trigger.getExposes().hovered.get()).toBe(true);
-    expect(styleContains(trigger, 'data-[hovered]:translate-x-0.5')).toBe(true);
+    expect(styleContains(trigger, 'translate-x-0.5')).toBe(true);
+    expect(styleContains(trigger, 'shadow-[0_0_0_0_#000]')).toBe(false);
     trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
     expect(trigger.getExposes().pressed.get()).toBe(true);
-    expect(styleContains(trigger, 'data-[pressed]:shadow-[0_0_0_0_#000]')).toBe(true);
+    expect(styleContains(trigger, 'shadow-[0_0_0_0_#000]')).toBe(true);
     trigger.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    await flush();
+    expect(styleContains(trigger, 'shadow-[0_0_0_0_#000]')).toBe(false);
+    expect(styleContains(trigger, 'translate-x-0.5')).toBe(true);
+    trigger.dispatchEvent(new PointerEvent('pointerleave'));
+    await flush();
+    expect(styleContains(trigger, 'translate-x-0.5')).toBe(false);
+    expect(styleContains(trigger, 'hit-envelope-translate-1')).toBe(false);
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     const matchesSpy = vi.spyOn(trigger, 'matches').mockReturnValue(true);
     trigger.dispatchEvent(new FocusEvent('focus', { bubbles: true }));
     await flush();
     expect(trigger.getExposes().focusVisible.get()).toBe(true);
-    expect(styleContains(trigger, 'data-[focus-visible]:ring-2')).toBe(true);
+    expect(styleContains(trigger, 'ring-2')).toBe(true);
+    matchesSpy.mockRestore();
+    trigger.dispatchEvent(new FocusEvent('blur'));
+    await flush();
+    expect(styleContains(trigger, 'ring-2')).toBe(false);
 
+    expectDisabledPaint(trigger, false);
     setElementProps(trigger, { disabled: true });
     await flush();
     trigger.click();
@@ -164,10 +183,12 @@ describe('prototypes/brutalist: dialog', () => {
     await flush();
     expect(trigger.getExposes().disabled.get()).toBe(true);
     expect(root.getExposes().open.get()).toBe(false);
-    expect(styleContains(trigger, 'data-[disabled]:pointer-events-none')).toBe(true);
-    expect(styleContains(trigger, 'data-[disabled]:opacity-50')).toBe(true);
+    expectDisabledPaint(trigger, true);
     expect(styleContains(trigger, 'bg-sky')).toBe(true);
     expect(styleContains(trigger, 'text-sky-foreground')).toBe(true);
+    setElementProps(trigger, { disabled: false });
+    await flush();
+    expectDisabledPaint(trigger, false);
   });
 
   it('keeps Mask and Content present through their configured fade transitions', async () => {
@@ -342,13 +363,28 @@ describe('prototypes/brutalist: dialog', () => {
     expect(
       Array.from(closeIcon.querySelectorAll('path')).map((path) => path.getAttribute('d'))
     ).toEqual(['M18 6 6 18', 'm6 6 12 12']);
+    expect(styleContains(closeIcon, 'bg-coral')).toBe(false);
+    expect(styleContains(closeIcon, 'text-coral-foreground')).toBe(false);
     closeIcon.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
     await flush();
     expect(closeIcon.getExposes().hovered.get()).toBe(true);
-    expect(styleContains(closeIcon, 'data-[hovered]:bg-coral')).toBe(true);
-    expect(styleContains(closeIcon, 'data-[hovered]:text-coral-foreground')).toBe(true);
-    expect(styleContains(closeIcon, 'data-[hovered]:shadow-[4px_4px_0_0_#000]')).toBe(true);
+    expect(styleContains(closeIcon, 'bg-coral')).toBe(true);
+    expect(styleContains(closeIcon, 'text-coral-foreground')).toBe(true);
+    expect(styleContains(closeIcon, 'shadow-[4px_4px_0_0_#000]')).toBe(true);
+    closeIcon.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await flush();
+    expect(styleContains(closeIcon, 'shadow-[0_0_0_0_#000]')).toBe(true);
+    expect(styleContains(closeIcon, 'hit-envelope-translate-1')).toBe(true);
+    closeIcon.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
+    await flush();
+    expect(styleContains(closeIcon, 'shadow-[0_0_0_0_#000]')).toBe(false);
+    expect(styleContains(closeIcon, 'hit-envelope-translate-1')).toBe(false);
+    expect(styleContains(closeIcon, 'bg-coral')).toBe(false);
+    expect(styleContains(closeIcon, 'text-coral-foreground')).toBe(false);
+    expect(styleContains(closeIcon, 'bg-canary')).toBe(true);
+    expect(styleContains(closeIcon, 'text-canary-foreground')).toBe(true);
 
+    expectDisabledPaint(closeIcon, false);
     setElementProps(closeIcon, { disabled: true });
     await flush();
     trigger.click();
@@ -358,11 +394,11 @@ describe('prototypes/brutalist: dialog', () => {
     await flush();
     expect(closeIcon.getExposes().disabled.get()).toBe(true);
     expect(root.getExposes().open.get()).toBe(true);
-    expect(styleContains(closeIcon, 'data-[disabled]:pointer-events-none')).toBe(true);
-    expect(styleContains(closeIcon, 'data-[disabled]:opacity-50')).toBe(true);
+    expectDisabledPaint(closeIcon, true);
 
     setElementProps(closeIcon, { disabled: false });
     await flush();
+    expectDisabledPaint(closeIcon, false);
     closeIcon.click();
     await flush();
     expect(root.getExposes().open.get()).toBe(false);
