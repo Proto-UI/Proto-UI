@@ -1,12 +1,14 @@
-//! A GPUI Web host for the emitted Toggle. The component owns all input and selection logic.
+//! One GPUI Web bundle. The mounted component owns all input and selection logic.
+mod button;
 mod toggle;
 
+use button::{LiquidGlassButton, LiquidGlassButtonProps, LiquidGlassButtonSignal};
 use gpui::*;
 use gpui_platform_web::WebPlatform;
 use image::{Rgba, RgbaImage};
 use proto_ui_gpui_support::glass::{self, Preference, Preferences, Scheme, Source};
 use std::{borrow::Cow, cell::Cell, rc::Rc, sync::Arc};
-use toggle::{ContextScope, LiquidGlassToggle, LiquidGlassToggleProps, LiquidGlassToggleSignal};
+use toggle::{LiquidGlassToggle, LiquidGlassToggleProps, LiquidGlassToggleSignal};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
@@ -33,8 +35,31 @@ fn backdrop(dark: bool) -> Arc<Source> {
     .unwrap()
 }
 
+#[derive(Clone)]
+enum Demo {
+    Button(Entity<LiquidGlassButton>),
+    Toggle(Entity<LiquidGlassToggle>),
+}
+
+impl Demo {
+    // Only Toggle has a persistent selection. Button clicks are separate events.
+    fn active(&self, cx: &App) -> bool {
+        match self {
+            Self::Button(_) => false,
+            Self::Toggle(toggle) => toggle.read(cx).projection().active(),
+        }
+    }
+
+    fn glass_report(&self, cx: &App) -> Option<glass::Report> {
+        match self {
+            Self::Button(button) => button.read(cx).glass_report(),
+            Self::Toggle(toggle) => toggle.read(cx).glass_report(),
+        }
+    }
+}
+
 struct Scene {
-    toggle: Entity<LiquidGlassToggle>,
+    demo: Demo,
     source: Arc<Source>,
     dark: bool,
     last: Option<(Preferences, bool)>,
@@ -50,14 +75,13 @@ impl Render for Scene {
         }
         // A just-created Web window may still have a zero-sized surface. Only report a
         // material after a real paint, including preference and selection changes.
-        let sample = (preferences, self.toggle.read(cx).projection().active());
+        let sample = (preferences, self.demo.active(cx));
         let size = window.viewport_size();
         if self.last != Some(sample) && size.width > px(0.) && size.height > px(0.) {
             let first = self.last.replace(sample).is_none();
-            let toggle = self.toggle.clone();
+            let demo = self.demo.clone();
             window.on_next_frame(move |_, cx| {
-                let view = toggle.read(cx);
-                let Some(glass) = view.glass_report() else {
+                let Some(glass) = demo.glass_report(cx) else {
                     report("error", false, "GPUI did not paint a material");
                     return;
                 };
@@ -68,23 +92,29 @@ impl Render for Scene {
                 };
                 report(
                     if first { "ready" } else { "material" },
-                    view.projection().active(),
+                    demo.active(cx),
                     &detail,
                 );
             });
         }
-        glass::scene(
-            self.source.clone(),
-            div()
-                .size_full()
-                .flex()
-                .items_center()
-                .justify_center()
-                .font_family("Geist")
-                .text_size(px(16.))
-                .child(self.toggle.clone()),
-        )
+        let surface = div()
+            .size_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .font_family("Geist")
+            .text_size(px(16.));
+        let content = match &self.demo {
+            Demo::Button(button) => surface.child(button.clone()),
+            Demo::Toggle(toggle) => surface.child(toggle.clone()),
+        };
+        glass::scene(self.source.clone(), content)
     }
+}
+
+fn layout(style: &mut StyleRefinement) {
+    style.size.width = Some(px(96.).into());
+    style.size.height = Some(px(48.).into());
 }
 
 fn resolve(token: &str, style: &mut StyleRefinement, dark: bool) {
@@ -156,7 +186,7 @@ impl Preview {
 }
 
 #[wasm_bindgen]
-pub fn start() -> Preview {
+pub fn start(is_button: bool) -> Preview {
     gpui_platform_web::init_logging();
     let dark = Rc::new(Cell::new(false));
     let theme = dark.clone();
@@ -166,29 +196,43 @@ pub fn start() -> Preview {
                 .add_fonts(vec![Cow::Borrowed(include_bytes!("Geist.ttf"))])
                 .unwrap();
             let initial_dark = theme.get();
-            let scope = ContextScope::new(move |token, style| resolve(token, style, theme.get()));
-            let props = LiquidGlassToggleProps::new();
-            let toggle = LiquidGlassToggle::mount(props, &scope, cx).unwrap();
-            toggle.update(cx, |view, cx| {
-                view.set_content(|_, _| "Bold".into_any_element(), cx);
-                view.set_style_projection(
-                    |_, style| {
-                        style.size.width = Some(px(96.).into());
-                        style.size.height = Some(px(48.).into());
-                    },
-                    cx,
-                );
-            });
+            let tokens =
+                move |token: &str, style: &mut StyleRefinement| resolve(token, style, theme.get());
+            let demo = if is_button {
+                let scope = button::ContextScope::new(tokens);
+                let button =
+                    LiquidGlassButton::mount(LiquidGlassButtonProps::new(), &scope, cx).unwrap();
+                button.update(cx, |view, cx| {
+                    view.set_content(|_, _| "Share".into_any_element(), cx);
+                    view.set_style_projection(|_, style| layout(style), cx);
+                });
+                Demo::Button(button)
+            } else {
+                let scope = toggle::ContextScope::new(tokens);
+                let toggle =
+                    LiquidGlassToggle::mount(LiquidGlassToggleProps::new(), &scope, cx).unwrap();
+                toggle.update(cx, |view, cx| {
+                    view.set_content(|_, _| "Bold".into_any_element(), cx);
+                    view.set_style_projection(|_, style| layout(style), cx);
+                });
+                Demo::Toggle(toggle)
+            };
             let window = cx.open_window(WindowOptions::default(), move |_, cx| {
                 cx.new(|cx| {
-                    cx.subscribe(&toggle, |_, _, event, cx| {
-                        let LiquidGlassToggleSignal::activeChange(value) = event;
-                        report("change", value.active, "");
-                        cx.notify();
-                    })
+                    match &demo {
+                        Demo::Button(button) => cx.subscribe(button, |_, _, event, _| {
+                            let LiquidGlassButtonSignal::click(()) = event;
+                            report("activate", false, "");
+                        }),
+                        Demo::Toggle(toggle) => cx.subscribe(toggle, |_, _, event, cx| {
+                            let LiquidGlassToggleSignal::activeChange(value) = event;
+                            report("change", value.active, "");
+                            cx.notify();
+                        }),
+                    }
                     .detach();
                     Scene {
-                        toggle,
+                        demo,
                         source: backdrop(initial_dark),
                         dark: initial_dark,
                         last: None,

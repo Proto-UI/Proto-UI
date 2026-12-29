@@ -38,7 +38,7 @@ Run commands from the repository root:
 
 ## Browser previews of compiler targets
 
-The English and Chinese Liquid Glass Toggle pages include a comparison at `#wasm-preview` when the publisher supplies the corresponding local assets. The four Web tabs retain the site's adapter preference. Flutter and GPUI are local choices for this example. Switching targets resets the control, and changing transparency keeps the active control mounted.
+The English and Chinese Liquid Glass Button and Toggle pages include a comparison at `#wasm-preview` when the publisher supplies the corresponding local assets. The four Web tabs retain the site's adapter preference. Flutter and GPUI are local choices for each comparison. Share counts activations and Bold shows persistent selection. Switching targets resets the control, and changing transparency keeps the active control mounted.
 
 Use Node.js 24, the repository's pnpm version, [the pinned GPUI tools](scripts/native-preview/gpui/README.md) and a Flutter SDK with Web artifacts (tested with 3.44.9). Set `FLUTTER_ROOT` to the SDK directory. Run these commands from the repository root.
 
@@ -49,7 +49,7 @@ corepack pnpm@10.32.1 --filter apps-www build:with-native
 python3 -m http.server 4321 --bind 127.0.0.1 --directory apps/www/dist
 ```
 
-The native build prepares compiler dependencies, compiles the same official Toggle prototype twice and stages the resulting engines in the ignored `apps/www/public/native-preview/` directory. A separate static build job can restore that directory from the same revision before running the regular website build. Publish the complete `dist` directory including the notices. Use the same origin and serve `.wasm` with `application/wasm`. A clean Web-only build omits the native tabs and requires neither SDK.
+The native build prepares compiler dependencies, compiles both official prototypes into one shared bundle per engine and stages the resulting engines in the ignored `apps/www/public/native-preview/` directory. Each engine includes a generated `components.json` inventory. The website only offers targets with a matching entry and complete local assets. A separate static build job can restore that directory from the same revision before running the regular website build. Publish the complete `dist` directory including the notices. Use the same origin and serve `.wasm` with `application/wasm`. A clean Web-only build omits the native tabs and requires neither SDK.
 
 With the server running, use Playwright's Chromium or set `PUI_CHROMIUM_EXECUTABLE` to your Chromium executable.
 
@@ -57,7 +57,7 @@ With the server running, use Playwright's Chromium or set `PUI_CHROMIUM_EXECUTAB
 node apps/www/scripts/native-preview/verify.mjs http://127.0.0.1:4321
 ```
 
-The smoke test opens the four-column homepage, checks its painted bounds and follows the native preview link. It checks zero native downloads on Web mount, engine-specific Wasm bytes, the first rendered frame, material changes, pointer and keyboard input, a narrow viewport and disposal. Set `PUI_SWIFTSHADER=1` for software rendering. A server with compression enabled is required to measure transfer savings. The host scene supplies the image sampled by the glass material. Neither engine reads pixels from the surrounding document. Flutter uses its fragment shader with Skwasm and requires WasmGC. GPUI Web uses WebGPU or WebGL2 and currently lacks held-button size animation. Test sustained frame rates on a physical high-refresh display with hardware acceleration.
+The smoke test opens the four-column homepage, checks its painted bounds and follows the native preview link. It checks zero native downloads on Web mount, engine-specific Wasm bytes, the first rendered frame, material changes, pointer and keyboard input, a narrow viewport and disposal. It then opens Button in Chinese in the same browser context and checks repeat engine startup, activation counts and material switching. The preloads live inside the engine documents, so Web previews never request the binaries. Set `PUI_SWIFTSHADER=1` for software rendering. A server with compression enabled is required to measure transfer savings. The host scene supplies the image sampled by the glass material. Neither engine reads pixels from the surrounding document. Flutter uses its fragment shader with Skwasm and requires WasmGC. GPUI Web uses WebGPU or WebGL2 and currently lacks held-button size animation. Test sustained frame rates on a physical high-refresh display with hardware acceleration.
 
 ## Check Shadcn preview profiles
 

@@ -17,7 +17,13 @@ import {
 } from './projection-theme';
 import { releaseHostMount } from './runtimes/host-mount';
 import type { RuntimeId } from './runtimes/ids';
-import { isNativeTarget, nativeNames, nativeTargets, type PreviewTarget } from './native-targets';
+import {
+  isNativeComponent,
+  isNativeTarget,
+  nativeNames,
+  nativeTargets,
+  type PreviewTarget,
+} from './native-targets';
 import { previewCodePanel } from './preview-code';
 import {
   initSiteShadcnControls,
@@ -132,9 +138,12 @@ export function initPreviewer(options: PreviewerOptions) {
   }
 
   const selectedInitialRuntime = preferredRuntime();
+  const component = root.dataset.nativeComponent;
   const targets: PreviewTarget[] = [
     ...runtimeList,
-    ...nativeTargets.filter((id) => root.dataset.nativeTargets?.split(' ').includes(id)),
+    ...nativeTargets.filter(
+      (id) => isNativeComponent(component) && root.dataset.nativeTargets?.split(' ').includes(id)
+    ),
   ];
   let nativeOwner: AbortController | undefined;
   const profile = createPreviewProfile(root);
@@ -371,6 +380,8 @@ export function initPreviewer(options: PreviewerOptions) {
       }
       // Recipe acquisition is pure module work; overlap it with tearing down the
       // previous runtime tree instead of serializing network/chunk latency.
+      const nativeRequest = native ? import('./native-frame') : null;
+      void nativeRequest?.catch(() => {});
       const demoRequest = !native && demoId ? loadDemo(demoId) : null;
       void demoRequest?.catch(() => {});
       stopThemeWatcher?.();
@@ -389,12 +400,13 @@ export function initPreviewer(options: PreviewerOptions) {
       runtimeTabs?.select(runtime);
 
       if (native) {
+        if (!isNativeComponent(component)) throw new Error('Unknown native preview');
         profile?.suspend();
         const owner = new AbortController();
         nativeOwner = owner;
-        const { mountNativeFrame } = await import('./native-frame');
+        const { mountNativeFrame } = await nativeRequest!;
         if (owner.signal.aborted) return;
-        await mountNativeFrame(host, runtime, nativeNames[runtime], owner.signal);
+        await mountNativeFrame(host, runtime, nativeNames[runtime], component, owner.signal);
         if (owner.signal.aborted) return;
         finishStartup();
         host.style.removeProperty('min-height');

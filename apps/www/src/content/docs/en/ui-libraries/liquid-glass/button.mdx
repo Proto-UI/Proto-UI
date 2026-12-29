@@ -3,6 +3,7 @@ title: 'Liquid Glass Button'
 description: 'A capsule button on glass with the sizes, type and colours of the Apple control.'
 ---
 
+import NativeGlass from '@/components/PrototypePreviewer/NativeGlass.astro';
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
@@ -15,6 +16,8 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 Liquid Glass Button has the sizes, type and colours that we measured on the glass buttons in the iOS 26.2 simulator. Use `regular` for everyday actions, `prominent` for the one main action of a group, and `destructive` for an action that cannot be undone. Base Button owns interaction and accessibility.
 
 ## Preview
+
+<NativeGlass component="button" />
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-button"

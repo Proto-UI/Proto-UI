@@ -1,4 +1,4 @@
-name: proto_toggle_preview
+name: proto_glass_preview
 publish_to: none
 environment:
   sdk: ^3.5.0

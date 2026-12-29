@@ -45,7 +45,7 @@ describe.each([false, true])('runtime tab styles with profile toolbar %s', (tool
   it.each([
     ['apps/www/src/styles/code-surfaces.css', 'scrollbar-width: none'],
     [previewer, 'scrollbar-width: thin'],
-    [`${components}/NativeToggle.astro`, 'flex-wrap: wrap'],
+    [`${components}/NativeGlass.astro`, 'flex-wrap: wrap'],
   ])('limits %s (%s) to the runtime strip', (file, property) => {
     const root = fixture();
     const list = root.querySelector('[data-runtime-tablist]')!;

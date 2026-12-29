@@ -6,10 +6,10 @@ import { formatPreviewCode } from './code-format';
 import { codeLangForRuntime, previewCode } from './preview-code-catalog';
 import { resolvePreviewControlFamily } from '../site-library-family';
 
-import { nativeNames, type NativeTarget } from './native-targets';
+import { nativeNames, type NativeComponent, type NativeTarget } from './native-targets';
 
 interface Props {
-  native?: NativeTarget[];
+  native?: { component: NativeComponent; targets: NativeTarget[] };
   prototypeId?: string; // 原型 ID（与 demoId 二选一）
   demoId?: string; // demo ID（*.demo.ts）
   initialRuntime?: RuntimeId; // 默认 'wc'
@@ -64,7 +64,7 @@ function assertJsonLike(value: unknown, path: string[] = []) {
 const {
   prototypeId,
   demoId,
-  native = [],
+  native,
   initialRuntime = 'wc',
   props: protoProps = {},
   class: className = '',
@@ -136,7 +136,8 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
   data-demo-id={demoId || ''}
   data-initial-runtime={effectiveInitialRuntime}
   data-props={JSON.stringify(protoProps)}
-  data-native-targets={native.length ? native.join(' ') : undefined}
+  data-native-targets={native?.targets.join(' ')}
+  data-native-component={native?.component}
   data-runtimes={JSON.stringify(effectiveRuntimes)}
   data-code-sources={sources ? JSON.stringify(sources.links) : undefined}
   data-lazy={lazy === undefined ? 'auto' : String(lazy)}
@@ -146,7 +147,7 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
     toolbar && (
       <div class="proto-previewer__runtime-tabs" data-runtime-tabs-mount>
         <div class="proto-previewer__runtime-fallback" aria-label="Runtime">
-          {[...effectiveRuntimes, ...native].map((runtime) => (
+          {[...effectiveRuntimes, ...(native?.targets ?? [])].map((runtime) => (
             <span aria-current={runtime === effectiveInitialRuntime ? 'true' : undefined}>
               {runtimeLabels[runtime] ?? runtime}
             </span>
@@ -357,6 +358,11 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
     }
     .host :global([data-native-scene] > *) {
       grid-area: 1 / 1;
+    }
+    .host :global([data-native-activations]) {
+      grid-area: 2 / 1;
+      padding: 0.375rem;
+      font-variant-numeric: tabular-nums;
     }
     .host :global(iframe[data-native-preview]) {
       border: 0;
