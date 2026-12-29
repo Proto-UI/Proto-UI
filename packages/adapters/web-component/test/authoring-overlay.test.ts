@@ -392,14 +392,14 @@ it('keeps overlay viewActive separate from retained lifecycle presence', async (
   await flush();
   expect(retainedDismissals).toEqual([]);
   // The present phase activates overlay resources and portals the layer.
-  await set({ present: true });
+  await set({ open: true, present: true });
   await vi.waitFor(() => expect(layerNode.parentNode).toBe(document.body));
   expect(layerNode.hasAttribute('data-pui-view-detached')).toBe(false);
   escape(layerNode);
   await flush();
   expect(retainedDismissals).toEqual(['escape']);
   // The absent phase deactivates overlay resources but retained lifecycle keeps the view attached.
-  await set({ present: false });
+  await set({ open: true, present: false });
   await new Promise((resolve) => setTimeout(resolve, 20));
   await flush();
   escape(layerNode);
