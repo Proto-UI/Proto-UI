@@ -7,6 +7,7 @@ function setup(initial = 'horizontal') {
     configure: vi.fn(),
     setOrientation: vi.fn(),
     setLoop: vi.fn(),
+    setSelectOnFocus: vi.fn(),
     focusFirst: vi.fn(),
     focusLast: vi.fn(),
     focusNext: vi.fn(),
@@ -91,5 +92,26 @@ describe('focusRoving option validation', () => {
     expect(syncs[0]!.compute(read)).toBe('vertical');
     syncs[0]!.apply('horizontal');
     expect(roving.setOrientation).toHaveBeenCalledWith('horizontal');
+  });
+
+  it('updates handle-valued selectOnFocus through the callback-safe setter', () => {
+    const selectOnFocus = createHandle({ get: () => false }) as never;
+    const { host, roving, syncs, read } = setup();
+    createFocusRoving({ selectOnFocus }, host);
+    expect(roving.configure).toHaveBeenCalledWith({});
+    expect(syncs).toHaveLength(1);
+    expect(syncs[0]!.compute(read)).toBe(false);
+    syncs[0]!.apply(true);
+    expect(roving.setSelectOnFocus).toHaveBeenCalledWith(true);
+    expect(roving.configure).toHaveBeenCalledTimes(1);
+
+    const focusRoving = createFocusRoving({}, host);
+    const next = createHandle({ get: () => true }) as never;
+    focusRoving.configure({ selectOnFocus: next });
+    expect(syncs).toHaveLength(2);
+    expect(syncs[1]!.compute(read)).toBe(true);
+    syncs[1]!.apply(false);
+    expect(roving.setSelectOnFocus).toHaveBeenLastCalledWith(false);
+    expect(roving.configure).toHaveBeenCalledTimes(3);
   });
 });

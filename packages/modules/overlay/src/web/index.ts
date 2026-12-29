@@ -91,6 +91,8 @@ export interface OverlayLayerInputs {
   portal?: boolean;
   container?: string;
   scope?: OverlayScope;
+  /** Present for a standalone focus scope. `false` keeps the layer out of scope navigation. */
+  scopeActive?: boolean;
   boundary?: {
     closeOnEscape?: boolean;
     closeOnOutsidePress?: boolean;
@@ -338,7 +340,11 @@ class LayerStack {
     return this.#last(this.#isLive);
   }
   focusScope() {
-    return this.#last((l) => this.#isLive(l) && l.read().scope);
+    return this.#last((l) => {
+      if (!this.#isLive(l)) return false;
+      const inputs = l.read();
+      return Boolean(inputs.scope) && inputs.scopeActive !== false;
+    });
   }
   contains(layer: Layer, path: EventTarget[], regions = true) {
     for (const item of this.layers) {
@@ -420,6 +426,7 @@ export class OverlaySurface {
   #openOverrideBase?: boolean;
   #scopeOverride?: Partial<OverlayScope>;
   #scopeActive = false;
+  #scopeIntent?: boolean;
 
   target(owner: HTMLElement) {
     this.owner = owner;
@@ -436,6 +443,7 @@ export class OverlaySurface {
     this.#adoptedFocus = undefined;
     this.#alignment?.clear();
     this.#scopeActive = false;
+    this.#scopeIntent = undefined;
     this.#stop?.(true);
   }
   #currentOpen(): boolean {
@@ -449,17 +457,20 @@ export class OverlaySurface {
   openOverlay(_reason?: string) {
     this.#openOverrideBase = this.#rawRead?.().open;
     this.#openOverride = true;
+    this.#project?.();
     this.#refresh?.();
   }
   closeOverlay(_reason?: string) {
     this.#openOverrideBase = this.#rawRead?.().open;
     this.#openOverride = false;
+    this.#project?.();
     this.#refresh?.();
   }
   toggleOverlay(_reason?: string) {
     const next = !this.#currentOpen();
     this.#openOverrideBase = this.#rawRead?.().open;
     this.#openOverride = next;
+    this.#project?.();
     this.#refresh?.();
   }
   isOpen(): boolean {
@@ -473,15 +484,21 @@ export class OverlaySurface {
     preventScroll?: boolean;
     entry?: 'configured' | 'manual';
   }) {
+    const wasActive = this.#scopeActive;
     this.#scopeActive = true;
+    this.#scopeIntent = true;
     const layer = this.#layer;
     if (!layer) return;
     const scope = layer.read().scope;
     const entry = options?.entry && options.entry !== 'configured' ? options.entry : scope?.entry;
+    if (entry === 'manual') return;
+    if (!wasActive && layer.read().scopeActive !== undefined)
+      layer.previous = activeEl(layer.owner.ownerDocument);
     enter(layer, entry === 'container', false, options?.reason ?? scope?.reason);
   }
   deactivateScope(options?: { reason?: OverlayScope['reason']; preventScroll?: boolean }) {
     this.#scopeActive = false;
+    this.#scopeIntent = false;
     const layer = this.#layer;
     if (!layer) return;
     const scope = layer.read().scope;
@@ -530,8 +547,12 @@ export class OverlaySurface {
     if (!list.length) return;
     const active = activeEl(layer.root.ownerDocument);
     const index = active ? list.indexOf(active) : -1;
-    const next = list[(index + delta + list.length) % list.length]!;
-    focusEl(next, layer.read().scope?.reason);
+    const moved = index >= 0 ? index + delta : delta > 0 ? 0 : list.length - 1;
+    const scope = layer.read().scope;
+    const nextIndex = scope?.loop
+      ? ((moved % list.length) + list.length) % list.length
+      : Math.max(0, Math.min(list.length - 1, moved));
+    focusEl(list[nextIndex]!, scope?.reason);
   }
   attach(
     geometry: ViewGeometry,
@@ -560,7 +581,13 @@ export class OverlaySurface {
       const scope = this.#scopeOverride
         ? { ...inputs.scope, ...this.#scopeOverride }
         : inputs.scope;
-      return { ...inputs, open, shown, ...(scope ? { scope } : {}) };
+      return {
+        ...inputs,
+        open,
+        shown,
+        ...(scope ? { scope } : {}),
+        ...(this.#layer ? { scopeActive: this.#scopeActive } : {}),
+      };
     };
     const holder = this.#holder;
     const moved = holder ?? root;
@@ -596,6 +623,7 @@ export class OverlaySurface {
         this.#openOverrideBase = undefined;
         this.#scopeOverride = undefined;
         this.#scopeActive = false;
+        this.#scopeIntent = undefined;
         this.#adoptedFocus = undefined;
         if (holder) holder.remove();
         else if (root.parentNode !== owner) owner.append(root);
@@ -691,7 +719,12 @@ export class OverlaySurface {
         };
         this.#layer = layer;
         stack.add(layer);
-        this.#scopeActive = Boolean(inputs.scope && inputs.scope.entry !== 'manual');
+        this.#scopeActive =
+          this.#scopeIntent !== undefined
+            ? this.#scopeIntent
+            : inputs.scopeActive !== undefined
+              ? inputs.scopeActive
+              : Boolean(inputs.scope);
         entering = this.#adoptedFocus === undefined;
         this.#adoptedFocus = undefined;
         tabIndex = root.getAttribute('tabindex');
@@ -750,6 +783,7 @@ export class OverlaySurface {
       if (entering && this.#layer && geometry.current() === frame && read().open) {
         entering = false;
         if (
+          this.#scopeActive &&
           inputs.scope &&
           inputs.scope.entry !== 'manual' &&
           doc[stackKey]?.focusScope() === this.#layer

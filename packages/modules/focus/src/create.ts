@@ -283,6 +283,7 @@ class FocusModuleImpl extends ModuleBase {
       setLoop: (loop: boolean) => this.setRovingLoop(loop),
       setOrientation: (orientation: FocusRovingConfig['orientation']) =>
         this.setRovingOrientation(orientation),
+      setSelectOnFocus: (selectOnFocus: boolean) => this.setRovingSelectOnFocus(selectOnFocus),
     };
 
     this.syncTargetReadySubscription();
@@ -1039,6 +1040,14 @@ class FocusModuleImpl extends ModuleBase {
     this.rovingConfig = Object.freeze({
       ...this.rovingConfig,
       orientation,
+    });
+    this.syncCenter();
+  }
+
+  setRovingSelectOnFocus(selectOnFocus: boolean): void {
+    this.rovingConfig = Object.freeze({
+      ...this.rovingConfig,
+      selectOnFocus,
     });
     this.syncCenter();
   }

@@ -71,6 +71,8 @@ export interface GeometryFollowersResult {
   readonly positioningCap: CapabilityUse<'positioning'> | undefined;
   readonly focusScopeCap: CapabilityUse<'focusScope'> | undefined;
   readonly boundaryCap: CapabilityUse<'boundary'> | undefined;
+  /** The geometry attached by the standalone view-input follower, if any. */
+  readonly viewInputsGeometry: ts.Identifier | undefined;
 }
 
 export function createFollowerHelpers(ctx: LowerBodyContext): FollowerHelpers {
@@ -297,6 +299,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
   let presenceFollower: ViewFollower | undefined;
   let geometryFollower: ViewFollower | undefined;
   let viewInputsFollower: ViewFollower | undefined;
+  let viewInputsGeometry: ts.Identifier | undefined;
   let axisFollower: ViewFollower | undefined;
   let presenceGeometry: ts.Identifier | undefined;
 
@@ -395,7 +398,8 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
 
   if (viewInputsCap && !compositeOverlay) {
     const viewCommit = viewCommitFor(viewInputsCap);
-    const followed = followGeometry(viewGeometry(), viewInputsCap.inputs);
+    viewInputsGeometry = viewGeometry();
+    const followed = followGeometry(viewInputsGeometry, viewInputsCap.inputs);
     publishView = followed.publisher('$publishView');
     viewInputsFollower = { attach: followed.attach, commit: () => followed.commit(viewCommit) };
   }
@@ -662,6 +666,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
     positioningCap,
     focusScopeCap,
     boundaryCap,
+    viewInputsGeometry,
   };
 }
 

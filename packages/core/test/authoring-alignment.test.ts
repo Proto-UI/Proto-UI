@@ -588,7 +588,12 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
   it('keeps static focus options separate from owned values until publication', () => {
     for (const controlled of [false, true]) {
       const entry = { configure: vi.fn(), setDisabled: vi.fn() };
-      const roving = { configure: vi.fn(), setOrientation: vi.fn(), setLoop: vi.fn() };
+      const roving = {
+        configure: vi.fn(),
+        setOrientation: vi.fn(),
+        setLoop: vi.fn(),
+        setSelectOnFocus: vi.fn(),
+      };
       const harness = createTestHarness({
         facades: {
           focus: { getEntry: () => entry, getRoving: () => roving },

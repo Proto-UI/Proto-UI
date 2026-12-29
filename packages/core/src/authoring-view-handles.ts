@@ -135,7 +135,7 @@ export function createFocusRoving(
     if (selectHandle) {
       host.addSync(
         (read) => Boolean(host.resolveInput(read, selectOnFocus as ReadHandle<unknown>)),
-        (next) => roving.configure({ selectOnFocus: Boolean(next) })
+        (next) => roving.setSelectOnFocus(Boolean(next))
       );
     }
   }
@@ -180,7 +180,7 @@ export function createFocusRoving(
       if (next.selectOnFocus !== undefined && host.isCoreHandle(next.selectOnFocus)) {
         host.addSync(
           (read) => Boolean(host.resolveInput(read, next.selectOnFocus as ReadHandle<unknown>)),
-          (value) => roving?.configure({ selectOnFocus: Boolean(value) })
+          (value) => roving?.setSelectOnFocus(Boolean(value))
         );
       }
     },

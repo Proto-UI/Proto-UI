@@ -59,6 +59,35 @@ export function setupOverlayAndComposite(
   const owner = ctx.publicOwner!.expression;
   const readOwner = () => call(member(owner, 'read'));
   const snapshot = accepted;
+  const capabilityObject = (cap: CapabilityUse, environment: Environment) =>
+    f.createObjectLiteralExpression(
+      [
+        ...cap.inputs.map((input) => {
+          const value = readBehavior(ctx, input.fn, environment);
+          // Context-backed focus reasons reach the IR as text. Check the policy
+          // domain before passing the snapshot to the native focus scope.
+          const options =
+            cap.kind === 'focusScope' && CAPABILITY_REGISTRY.focusScope.policies?.[input.name];
+          return property(
+            input.name,
+            options
+              ? lowerReadValue(
+                  unit.ir,
+                  ctx.support,
+                  'text',
+                  value,
+                  f.createStringLiteral(`${ir.name}.${cap.kind}.${input.name}`),
+                  options
+                )
+              : value
+          );
+        }),
+        ...Object.entries(cap.policies ?? {}).map(([key, value]) =>
+          property(key, f.createStringLiteral(String(value)))
+        ),
+      ],
+      true
+    );
 
   const regionParts: ts.PropertyAssignment[] = [];
   const regions = overlay?.meta?.regions;
@@ -153,6 +182,48 @@ export function setupOverlayAndComposite(
     ctx.overlayWrap = (view) => portal.wrap(view, surface);
   }
 
+  if (!overlay && focusScopeCap) {
+    const geometry = result.viewInputsGeometry;
+    if (!geometry)
+      reject(
+        'host-lowering',
+        focusScopeCap.source,
+        `${unit.description.name} host binding has no standalone focusScope realization.`,
+        [ir.id]
+      );
+    const surface = controller('$overlay', 'overlay', 'OverlaySurface');
+    ctx.overlaySurface = surface;
+    const readScopeInputs = arrow(
+      block([
+        variable(current, readOwner()),
+        f.createReturnStatement(
+          f.createObjectLiteralExpression(
+            [
+              property('open', f.createTrue()),
+              property('shown', f.createTrue()),
+              property('portal', f.createFalse()),
+              property('scope', capabilityObject(focusScopeCap, snapshot)),
+              property('scopeActive', call(member(surface, 'isScopeActive'))),
+            ],
+            true
+          )
+        ),
+      ])
+    );
+    viewGroups.push(
+      exprStmt(
+        call(member(surface, 'attach'), [
+          geometry,
+          id(root),
+          f.createAsExpression(member(surface, 'owner'), f.createTypeReferenceNode('HTMLElement')),
+          id(signal),
+          readScopeInputs,
+          f.createObjectLiteralExpression([], true),
+        ])
+      )
+    );
+  }
+
   if (compositeOverlay && overlay) {
     const portalHost = host.portal,
       viewCommit = host.viewCommit;
@@ -190,35 +261,6 @@ export function setupOverlayAndComposite(
             readBehavior(ctx, openInput.fn, environment),
           ])
         : readBehavior(ctx, openInput.fn, environment);
-    const capabilityObject = (cap: CapabilityUse, environment: Environment) =>
-      f.createObjectLiteralExpression(
-        [
-          ...cap.inputs.map((input) => {
-            const value = readBehavior(ctx, input.fn, environment);
-            // Context-backed focus reasons reach the IR as text. Check the policy
-            // domain before passing the snapshot to the native focus scope.
-            const options =
-              cap.kind === 'focusScope' && CAPABILITY_REGISTRY.focusScope.policies?.[input.name];
-            return property(
-              input.name,
-              options
-                ? lowerReadValue(
-                    unit.ir,
-                    ctx.support,
-                    'text',
-                    value,
-                    f.createStringLiteral(`${ir.name}.${cap.kind}.${input.name}`),
-                    options
-                  )
-                : value
-            );
-          }),
-          ...Object.entries(cap.policies ?? {}).map(([key, value]) =>
-            property(key, f.createStringLiteral(String(value)))
-          ),
-        ],
-        true
-      );
     const readOverlayInputs = arrow(
       block([
         ...followed.fresh(),

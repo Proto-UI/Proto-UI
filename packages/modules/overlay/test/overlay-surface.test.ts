@@ -131,7 +131,8 @@ describe('OverlaySurface capture scroll rAF coalescing', () => {
     cleanups.push(() => {
       raf.restore();
       globalThis.ResizeObserver = origResizeObserver;
-      if (origWinResizeObserver) Object.defineProperty(win, 'ResizeObserver', origWinResizeObserver);
+      if (origWinResizeObserver)
+        Object.defineProperty(win, 'ResizeObserver', origWinResizeObserver);
       else Reflect.deleteProperty(win, 'ResizeObserver');
       if (origWidth) Object.defineProperty(docEl, 'clientWidth', origWidth);
       else Reflect.deleteProperty(docEl, 'clientWidth');
@@ -322,6 +323,27 @@ describe('OverlaySurface capture scroll rAF coalescing', () => {
     scrollContainer.dispatchEvent(new Event('scroll'));
     expect(raf.scheduledIds).toEqual([1]);
   });
+
+  it('projects open overrides before refreshing the layer', () => {
+    const { root, surface } = setupPositionedOverlay();
+    expect(root.hidden).toBe(false);
+
+    surface.closeOverlay();
+    expect(root.hidden).toBe(true);
+    expect(surface.isOpen()).toBe(false);
+
+    surface.openOverlay();
+    expect(root.hidden).toBe(false);
+    expect(surface.isOpen()).toBe(true);
+
+    surface.toggleOverlay();
+    expect(root.hidden).toBe(true);
+    expect(surface.isOpen()).toBe(false);
+
+    surface.toggleOverlay();
+    expect(root.hidden).toBe(false);
+    expect(surface.isOpen()).toBe(true);
+  });
 });
 
 describe('OverlaySurface Shadow DOM focus scope and restoration', () => {
@@ -340,7 +362,11 @@ describe('OverlaySurface Shadow DOM focus scope and restoration', () => {
     vi.spyOn(el, 'getClientRects').mockReturnValue([rect] as unknown as DOMRectList);
   }
 
-  function setupShadowOverlay(initialInputs: OverlayLayerInputs, triggers: HTMLElement[] = []) {
+  function setupShadowOverlay(
+    initialInputs: OverlayLayerInputs,
+    triggers: HTMLElement[] = [],
+    dynamicScopeActive = false
+  ) {
     const win = document.defaultView!;
     const origResizeObserver = globalThis.ResizeObserver;
     const origWinResizeObserver = Object.getOwnPropertyDescriptor(win, 'ResizeObserver');
@@ -354,7 +380,8 @@ describe('OverlaySurface Shadow DOM focus scope and restoration', () => {
     cleanups.push(() => {
       controller.abort();
       globalThis.ResizeObserver = origResizeObserver;
-      if (origWinResizeObserver) Object.defineProperty(win, 'ResizeObserver', origWinResizeObserver);
+      if (origWinResizeObserver)
+        Object.defineProperty(win, 'ResizeObserver', origWinResizeObserver);
       else Reflect.deleteProperty(win, 'ResizeObserver');
     });
 
@@ -378,7 +405,11 @@ describe('OverlaySurface Shadow DOM focus scope and restoration', () => {
     const geometry = new ViewGeometry();
     geometry.attach(root, controller.signal);
     const surface = new OverlaySurface();
-    surface.attach(geometry, root, owner, controller.signal, () => currentInputs, {
+    const readInputs = (): OverlayLayerInputs =>
+      dynamicScopeActive
+        ? { ...currentInputs, scopeActive: surface.isScopeActive() }
+        : currentInputs;
+    surface.attach(geometry, root, owner, controller.signal, readInputs, {
       trigger: () => (triggers.length ? triggers : [opener, trigger2]),
     });
 
@@ -514,5 +545,156 @@ describe('OverlaySurface Shadow DOM focus scope and restoration', () => {
 
     s2.surface.close();
     expect(s2.shadow.activeElement).toBe(s2.trigger2);
+  });
+
+  it('activates a manual-entry scope without moving focus', () => {
+    const { shadow, outside, surface, commit } = setupShadowOverlay({
+      open: true,
+      shown: true,
+      portal: false,
+      scope: { trap: true, loop: true, entry: 'manual', restore: 'none' },
+    });
+    commit(1);
+    outside.focus();
+    expect(shadow.activeElement).toBe(outside);
+
+    surface.activateScope();
+    expect(surface.isScopeActive()).toBe(true);
+    expect(shadow.activeElement).toBe(outside);
+
+    surface.activateScope({ entry: 'configured' });
+    expect(shadow.activeElement).toBe(outside);
+
+    surface.deactivateScope();
+    expect(surface.isScopeActive()).toBe(false);
+  });
+
+  it('honors an explicit manual activation on a first-entry scope', () => {
+    const { shadow, outside, surface, commit } = setupShadowOverlay({
+      open: true,
+      shown: true,
+      portal: false,
+      scope: { trap: true, loop: true, entry: 'first', restore: 'none' },
+    });
+    commit(1);
+    outside.focus();
+    surface.activateScope({ entry: 'manual' });
+    expect(surface.isScopeActive()).toBe(true);
+    expect(shadow.activeElement).toBe(outside);
+  });
+
+  it('keeps an explicit activation made before the layer opens', () => {
+    const { surface, setInputs, commit } = setupShadowOverlay({
+      open: false,
+      shown: false,
+      portal: false,
+      scope: { trap: true, loop: true, entry: 'manual', restore: 'none' },
+    });
+    surface.activateScope();
+    expect(surface.isScopeActive()).toBe(true);
+
+    setInputs({
+      open: true,
+      shown: true,
+      portal: false,
+      scope: { trap: true, loop: true, entry: 'manual', restore: 'none' },
+    });
+    commit(1);
+    expect(surface.isScopeActive()).toBe(true);
+  });
+
+  it('moves scope focus from outside the list and respects loop', () => {
+    const { shadow, btn1, btn2, outside, surface, commit, setInputs } = setupShadowOverlay({
+      open: true,
+      shown: true,
+      portal: false,
+      scope: { trap: true, loop: false, entry: 'manual', restore: 'none' },
+    });
+    commit(1);
+
+    outside.focus();
+    surface.focusScopeNext();
+    expect(shadow.activeElement).toBe(btn1);
+
+    outside.focus();
+    surface.focusScopePrev();
+    expect(shadow.activeElement).toBe(btn2);
+
+    btn2.focus();
+    surface.focusScopeNext();
+    expect(shadow.activeElement).toBe(btn2);
+
+    btn1.focus();
+    surface.focusScopePrev();
+    expect(shadow.activeElement).toBe(btn1);
+
+    setInputs({
+      open: true,
+      shown: true,
+      portal: false,
+      scope: { trap: true, loop: true, entry: 'manual', restore: 'none' },
+    });
+    btn2.focus();
+    surface.focusScopeNext();
+    expect(shadow.activeElement).toBe(btn1);
+
+    btn1.focus();
+    surface.focusScopePrev();
+    expect(shadow.activeElement).toBe(btn2);
+  });
+
+  it('removes an inactive scope from Tab trapping after deactivation', () => {
+    const { shadow, opener, btn1, surface, commit } = setupShadowOverlay({
+      open: true,
+      shown: true,
+      portal: false,
+      scope: { trap: true, loop: true, entry: 'manual', restore: 'previous' },
+    });
+    opener.focus();
+    commit(1);
+    surface.activateScope();
+    btn1.focus();
+    surface.deactivateScope();
+    expect(shadow.activeElement).toBe(opener);
+
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    document.dispatchEvent(tab);
+    expect(tab.defaultPrevented).toBe(false);
+    expect(shadow.activeElement).toBe(opener);
+  });
+
+  it('keeps a standalone scope inactive until activated and restores on deactivation', () => {
+    const { shadow, opener, btn1, btn2, surface, commit } = setupShadowOverlay(
+      {
+        open: true,
+        shown: true,
+        portal: false,
+        scope: { trap: true, loop: true, entry: 'first', restore: 'previous' },
+      },
+      undefined,
+      true
+    );
+    opener.focus();
+    commit(1);
+    expect(surface.isScopeActive()).toBe(false);
+    expect(shadow.activeElement).toBe(opener);
+
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    document.dispatchEvent(tab);
+    expect(tab.defaultPrevented).toBe(false);
+
+    surface.activateScope();
+    expect(surface.isScopeActive()).toBe(true);
+    expect(shadow.activeElement).toBe(btn1);
+
+    btn2.focus();
+    const loopTab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    document.dispatchEvent(loopTab);
+    expect(loopTab.defaultPrevented).toBe(true);
+    expect(shadow.activeElement).toBe(btn1);
+
+    surface.deactivateScope();
+    expect(surface.isScopeActive()).toBe(false);
+    expect(shadow.activeElement).toBe(opener);
   });
 });

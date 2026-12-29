@@ -94,6 +94,21 @@
       "reason": "Focused PR guard: 0.4 presence handle lowering, non-portable owner diagnostics, unsupported style-option diagnostics, and component expose.value diagnostics across Web, GPUI, and Flutter."
     },
     {
+      "file": "packages/compiler/test/authoring-context-menu-input.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard: 0.4 contextMenuInput lowering, callback/claim validation, portable acceptance helper, and Web/GPUI/Flutter target diagnostics."
+    },
+    {
+      "file": "packages/compiler/test/authoring-focus-roving-validation.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard: 0.4 focusRoving setup and configure option validation, narrowed dynamic handles, and runtime record diagnostics."
+    },
+    {
+      "file": "packages/compiler/test/authoring-view-handles.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard: 0.4 overlay and focusScope view handle lowering, OverlaySurface emission, setup rejection, and native target diagnostics."
+    },
+    {
       "file": "packages/compiler/test/authoring-props-fallback.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core guard: C-PROPS-0009 empty:fallback default recovery, strict invalid-input rejection, four Web targets, native fallback emission, and reference trajectory parity."

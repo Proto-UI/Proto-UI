@@ -98,6 +98,31 @@ export default definePrototype({
 });
 `;
 
+const FOCUS_SCOPE_ONLY_SOURCE = `
+import { definePrototype } from '@proto.ui/core/authoring';
+
+export default definePrototype({
+  name: 'focus-scope-only',
+  setup(def) {
+    const scope = def.view.focusScope({
+      entry: 'first',
+      restore: 'previous',
+      trap: true,
+      loop: true,
+      reason: 'keyboard',
+    });
+    const apply = def.action('apply', () => {
+      scope.activate({ entry: 'configured', reason: 'keyboard' });
+      const active = scope.isActive();
+      scope.focusNext();
+      if (active) scope.deactivate({ reason: 'pointer' });
+    });
+    def.expose.action('apply', apply);
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+`;
+
 function collectBehavior(ir, name) {
   return ir.behaviors.find(
     (behavior) => behavior.phase === 'action' && behavior.binding.name === name
@@ -164,6 +189,22 @@ test('overlay and focusScope handles lower to capability calls and emit OverlayS
   assert.match(react, /\$overlay\.focusScopeNext\(\)/);
   assert.match(react, /\$overlay\.focusScopePrev\(\)/);
   assert.match(react, /\$overlay\.focusScopeSelected\(\)/);
+});
+
+test('a standalone focusScope lowers to OverlaySurface without an overlay', () => {
+  const result = produce(FOCUS_SCOPE_ONLY_SOURCE, 'FocusScopeOnly');
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const ir = result.component;
+  assert.ok(!ir.capabilities.some((cap) => cap.kind === 'overlay'));
+  assert.ok(ir.capabilities.some((cap) => cap.kind === 'focusScope'));
+
+  const react = emitReact(ir);
+  assert.match(react, /new OverlaySurface\(\)/);
+  assert.match(react, /\$overlay\.activateScope\(/);
+  assert.match(react, /\$overlay\.isScopeActive\(\)/);
+  assert.match(react, /scopeActive: \$overlay\.isScopeActive\(\)/);
+  assert.match(react, /\$overlay\.focusScopeNext\(\)/);
+  assert.match(react, /\$overlay\.deactivateScope\(/);
 });
 
 test('GPUI and Flutter reject overlay handle operations with explicit diagnostics', () => {

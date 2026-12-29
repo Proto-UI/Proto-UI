@@ -318,8 +318,11 @@ function capabilityBlocker(
       case 'boundary':
         if (!surface && !observing(use)) return 'boundary without an overlay';
         break;
-      case 'positioning':
       case 'focusScope':
+        if (surface) break;
+        if (composedChild) return `${kind} in a composed child without an overlay`;
+        break;
+      case 'positioning':
         if (surface) break;
         if (composedChild) return `${kind} in a composed child without an overlay`;
         if (use.callback) return `a ${kind} callback without an overlay`;
