@@ -57,9 +57,11 @@ export class GeometryAuthoringModuleImpl extends ModuleBase {
         )
           throw new RangeError('Invalid view revision');
         if (this.publishedRevision !== undefined && revision < this.publishedRevision) return;
-        this.geometry.publish(revision, requested);
+        const geometry = this.geometry;
+        geometry.publish(revision, requested);
         this.publishedRevision = revision;
         this.latestRevision = revision;
+        if (!this.caps.has(HOST_ELEMENT_CAP)) geometry.unavailable();
       },
     });
   }

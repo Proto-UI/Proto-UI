@@ -84,6 +84,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     if (layered) {
       port.setViewActive(shown);
       if (shown) port.reconcileViewResourcesAfterCallback();
+      return;
     }
     if (!lifecycleOwned) host.run()?.lifecycle?.setPresent?.(shown);
   };
