@@ -1,12 +1,12 @@
+import { projectBase } from '../field/base-projection';
 import type { InputOtpSlotExposes } from '@proto.ui/prototypes-base/input-otp';
-import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { FIELD_CONTEXT } from '@proto.ui/prototypes-base/field';
 import { asInputOtpSlot, INPUT_OTP_CONTEXT } from '@proto.ui/prototypes-base/input-otp';
 import { BRUTALIST_INPUT_OTP_VISUAL, type BrutalistInputOtpSlotProps } from './visual';
 
-export default definePrototype<BrutalistInputOtpSlotProps, InputOtpSlotExposes>({
+const prototype = definePrototype({
   name: 'brutalist-input-otp-slot',
-  modules: asInputOtpSlot.modules,
   setup(def) {
     const inherited = asInputOtpSlot();
     def.props.define({
@@ -72,3 +72,5 @@ export default definePrototype<BrutalistInputOtpSlotProps, InputOtpSlotExposes>(
     return inherited.render;
   },
 });
+
+export default projectBase<BrutalistInputOtpSlotProps, InputOtpSlotExposes>(prototype, asInputOtpSlot.modules);

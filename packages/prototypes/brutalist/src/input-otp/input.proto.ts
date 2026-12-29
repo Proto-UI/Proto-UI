@@ -1,13 +1,13 @@
+import { projectBase } from '../field/base-projection';
 import type { InputOtpInputExposes, InputOtpInputProps } from '@proto.ui/prototypes-base/input-otp';
-import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { FIELD_CONTEXT } from '@proto.ui/prototypes-base/field';
 import { asInputOtpInput } from '@proto.ui/prototypes-base/input-otp';
 import { BRUTALIST_FOCUS_TOKENS } from '../style';
 import { BRUTALIST_INPUT_OTP_VISUAL } from './visual';
 
-export default definePrototype<InputOtpInputProps, InputOtpInputExposes>({
+const prototype = definePrototype({
   name: 'brutalist-input-otp-input',
-  modules: asInputOtpInput.modules,
   setup(def) {
     const inherited = asInputOtpInput();
     const invalid = def.state.bool('brutalistOtpInputInvalid', false);
@@ -54,3 +54,5 @@ export default definePrototype<InputOtpInputProps, InputOtpInputExposes>({
     return inherited.render;
   },
 });
+
+export default projectBase<InputOtpInputProps, InputOtpInputExposes>(prototype, asInputOtpInput.modules);

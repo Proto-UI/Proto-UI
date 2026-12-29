@@ -1,17 +1,17 @@
+import { projectBase } from '../field/base-projection';
 import type {
   NumberFieldLabelExposes,
   NumberFieldPartProps,
 } from '@proto.ui/prototypes-base/number-field';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asNumberFieldLabel } from '@proto.ui/prototypes-base/number-field';
-export default definePrototype<NumberFieldPartProps, NumberFieldLabelExposes>({
+const prototype = definePrototype({
   name: 'brutalist-number-field-label',
-  modules: asNumberFieldLabel.modules,
   setup(def) {
-    const inherited = asNumberFieldLabel();
-    def.feedback.style.use(
-      tw('block w-full font-heading text-sm font-bold leading-5 text-foreground')
-    );
-    return inherited.render;
+    asNumberFieldLabel();
+    def.rule({ when: () => true, style: tw('block w-full font-heading text-sm font-bold leading-5 text-foreground') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default projectBase<NumberFieldPartProps, NumberFieldLabelExposes>(prototype, asNumberFieldLabel.modules);

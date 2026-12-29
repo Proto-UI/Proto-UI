@@ -1,4 +1,5 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { projectBase, useBaseStyles } from './base-projection';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import {
   asFieldRoot,
   type FieldRootProps,
@@ -10,33 +11,35 @@ export type BrutalistFieldRootProps = FieldRootProps & {
   orientation?: BrutalistFieldOrientation;
 };
 
-export default definePrototype<BrutalistFieldRootProps, FieldRootExposes>({
+const prototype = definePrototype({
   name: 'brutalist-field-root',
-  modules: asFieldRoot.modules,
   setup(def) {
     const inherited = asFieldRoot();
-    def.props.define({
-      orientation: { type: 'enum', empty: 'fallback', options: ['vertical', 'horizontal'] },
+    const { orientation } = def.props.define({
+      orientation: { type: 'enum', default: 'vertical', empty: 'fallback', options: ['vertical', 'horizontal'] },
     });
-    def.props.setDefaults({ orientation: 'vertical' });
-    def.feedback.style.use(tw('flex w-full min-w-0 font-sans font-medium text-foreground'));
+    def.rule({ when: () => true, style: tw('flex w-full min-w-0 font-sans font-medium text-foreground') });
     def.rule({
-      when: (w) => w.prop('orientation').eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('flex-col gap-2')),
+      when: (read) => read.get(orientation) === 'vertical',
+      style: tw('flex-col gap-2'),
     });
     def.rule({
-      when: (w) => w.prop('orientation').eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('flex-row items-center justify-between gap-3')),
+      when: (read) => read.get(orientation) === 'horizontal',
+      style: tw('flex-row items-center justify-between gap-3'),
     });
     // Existing Base validity remains the sole owner; Labels inherit this ink.
-    def.rule({
+    useBaseStyles([
+    {
       when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
-      intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
-    });
-    def.rule({
+      style: tw('text-destructive-ink'),
+    },
+    {
       when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-50')),
-    });
-    return inherited.render;
+      style: tw('opacity-50'),
+    },
+    ]);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default projectBase<BrutalistFieldRootProps, FieldRootExposes>(prototype, asFieldRoot.modules);

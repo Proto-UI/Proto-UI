@@ -1,4 +1,5 @@
-import { definePrototype } from '@proto.ui/core';
+import { projectBase } from './base-projection';
+import { definePrototype } from '@proto.ui/core/authoring';
 import {
   asFieldSwitch,
   type FieldSwitchProps,
@@ -8,9 +9,8 @@ import { setupSwitchRootVisual } from '../switch/root-visual';
 import type { BrutalistSwitchRootProps, BrutalistSwitchRootExposes } from '../switch/types';
 export type BrutalistFieldSwitchProps = FieldSwitchProps & BrutalistSwitchRootProps;
 export type BrutalistFieldSwitchExposes = FieldSwitchExposes & BrutalistSwitchRootExposes;
-export default definePrototype<BrutalistFieldSwitchProps, BrutalistFieldSwitchExposes>({
+const prototype = definePrototype({
   name: 'brutalist-field-switch',
-  modules: asFieldSwitch.modules,
   setup(def) {
     const control = asFieldSwitch();
     const binding = control.getAsHookHandle!('as-optional-field-control');
@@ -20,3 +20,5 @@ export default definePrototype<BrutalistFieldSwitchProps, BrutalistFieldSwitchEx
     return control.render;
   },
 });
+
+export default projectBase<BrutalistFieldSwitchProps, BrutalistFieldSwitchExposes>(prototype, asFieldSwitch.modules);

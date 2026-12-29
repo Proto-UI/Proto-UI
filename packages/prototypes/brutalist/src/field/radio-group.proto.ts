@@ -1,4 +1,5 @@
-import { definePrototype } from '@proto.ui/core';
+import { projectBase } from './base-projection';
+import { definePrototype } from '@proto.ui/core/authoring';
 import {
   asFieldRadioGroup,
   type FieldRadioGroupProps,
@@ -12,11 +13,13 @@ import { setupRadioGroupRootVisual } from '../radio-group/root-visual';
 export type BrutalistFieldRadioGroupProps = FieldRadioGroupProps & BrutalistRadioGroupRootProps;
 export type BrutalistFieldRadioGroupExposes = FieldRadioGroupExposes &
   BrutalistRadioGroupRootExposes;
-export default definePrototype<BrutalistFieldRadioGroupProps, BrutalistFieldRadioGroupExposes>({
+const prototype = definePrototype({
   name: 'brutalist-field-radio-group',
   setup(def) {
-    const group = asFieldRadioGroup();
+    asFieldRadioGroup();
     setupRadioGroupRootVisual(def);
-    return group.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default projectBase<BrutalistFieldRadioGroupProps, BrutalistFieldRadioGroupExposes>(prototype);

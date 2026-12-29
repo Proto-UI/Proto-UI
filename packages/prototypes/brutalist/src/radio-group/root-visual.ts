@@ -1,7 +1,5 @@
-import { tw, type DefHandle } from '@proto.ui/core';
-import type { BrutalistRadioGroupRootProps, BrutalistRadioGroupRootExposes } from './types';
-export function setupRadioGroupRootVisual(
-  def: DefHandle<BrutalistRadioGroupRootProps, BrutalistRadioGroupRootExposes>
-) {
-  def.feedback.style.use(tw('grid w-full gap-2 text-foreground'));
+import { tw, type Definition } from '@proto.ui/core/authoring';
+
+export function setupRadioGroupRootVisual(def: Definition) {
+  def.rule({ when: () => true, style: tw('grid w-full gap-2 text-foreground') });
 }

@@ -1,8 +1,9 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { projectBase, useBaseStyles } from '../field/base-projection';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asRadioGroupItem } from '@proto.ui/prototypes-base/radio-group';
 import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
 import type { BrutalistRadioGroupItemExposes, BrutalistRadioGroupItemProps } from './types';
-import { setupBrutalistFlatMotion } from '../motion';
+import { BRUTALIST_FLAT_MOTION_TOKENS } from '../style';
 
 // Source: neobrutalism-components radio-group.tsx@3306a802 RadioPrimitive.Root.
 // The pinned item is a 16px circular 2px-bordered control; checked changes only
@@ -26,12 +27,8 @@ const ITEM_SURFACE_TOKENS = [
   'transition-none',
 ].join(' ');
 
-const radioGroupItem = definePrototype<
-  BrutalistRadioGroupItemProps,
-  BrutalistRadioGroupItemExposes
->({
+const prototype = definePrototype({
   name: 'brutalist-radio-group-item',
-  modules: asRadioGroupItem.modules,
   setup(def) {
     const inherited = asRadioGroupItem();
     const state = inherited.stateHandles;
@@ -42,24 +39,26 @@ const radioGroupItem = definePrototype<
     }
     const { disabled, focusVisible } = state;
 
-    def.feedback.style.use(tw(ITEM_SURFACE_TOKENS));
-
-    setupBrutalistFlatMotion(def);
+    const motion = def.meta.preference('preference.reducedMotion');
+    const scheme = def.meta.preference('preference.colorScheme');
+    def.rule({ when: () => true, style: tw(ITEM_SURFACE_TOKENS) });
     def.rule({
-      when: (when) => when.meta('colorScheme').eq('dark'),
-      intent: (intent) => intent.feedback.style.use(tw('border-foreground text-foreground')),
+      when: (read) => read.get(motion) === 'no-preference',
+      style: tw(BRUTALIST_FLAT_MOTION_TOKENS),
     });
     def.rule({
-      when: (when) => when.state(focusVisible).eq(true),
-      intent: (intent) => intent.feedback.style.use(tw(BRUTALIST_FOCUS_TOKENS)),
+      when: (read) => read.get(scheme) === 'dark',
+      style: tw('border-foreground text-foreground'),
     });
-    def.rule({
-      when: (when) => when.state(disabled).eq(true),
-      intent: (intent) =>
-        intent.feedback.style.use(tw(`${BRUTALIST_DISABLED_TOKENS} cursor-not-allowed`)),
-    });
-    return inherited.render;
+    useBaseStyles([
+      { when: (w) => w.state(focusVisible).eq(true), style: tw(BRUTALIST_FOCUS_TOKENS) },
+      {
+        when: (w) => w.state(disabled).eq(true),
+        style: tw(BRUTALIST_DISABLED_TOKENS, 'cursor-not-allowed'),
+      },
+    ]);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
-export default radioGroupItem;
+export default projectBase<BrutalistRadioGroupItemProps, BrutalistRadioGroupItemExposes>(prototype, asRadioGroupItem.modules);

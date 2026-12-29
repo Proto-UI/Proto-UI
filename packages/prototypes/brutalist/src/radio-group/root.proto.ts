@@ -1,12 +1,15 @@
-import { definePrototype } from '@proto.ui/core';
+import { projectBase } from '../field/base-projection';
+import { definePrototype } from '@proto.ui/core/authoring';
 import { asRadioGroupRoot } from '@proto.ui/prototypes-base/radio-group';
 import type { BrutalistRadioGroupRootProps, BrutalistRadioGroupRootExposes } from './types';
 import { setupRadioGroupRootVisual } from './root-visual';
-export default definePrototype<BrutalistRadioGroupRootProps, BrutalistRadioGroupRootExposes>({
+const prototype = definePrototype({
   name: 'brutalist-radio-group-root',
   setup(def) {
-    const group = asRadioGroupRoot();
+    asRadioGroupRoot();
     setupRadioGroupRootVisual(def);
-    return group.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default projectBase<BrutalistRadioGroupRootProps, BrutalistRadioGroupRootExposes>(prototype);

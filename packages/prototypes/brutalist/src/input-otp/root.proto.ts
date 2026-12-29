@@ -1,13 +1,13 @@
+import { projectBase } from '../field/base-projection';
 import type { InputOtpRootExposes } from '@proto.ui/prototypes-base/input-otp';
-import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { FIELD_CONTEXT } from '@proto.ui/prototypes-base/field';
 import { asInputOtpRoot } from '@proto.ui/prototypes-base/input-otp';
 import { BRUTALIST_DISABLED_TOKENS } from '../style';
 import { BRUTALIST_INPUT_OTP_VISUAL, type BrutalistInputOtpRootProps } from './visual';
 
-export default definePrototype<BrutalistInputOtpRootProps, InputOtpRootExposes>({
+const prototype = definePrototype({
   name: 'brutalist-input-otp-root',
-  modules: asInputOtpRoot.modules,
   setup(def) {
     const inherited = asInputOtpRoot();
     def.props.define({
@@ -42,3 +42,5 @@ export default definePrototype<BrutalistInputOtpRootProps, InputOtpRootExposes>(
     return inherited.render;
   },
 });
+
+export default projectBase<BrutalistInputOtpRootProps, InputOtpRootExposes>(prototype, asInputOtpRoot.modules);
