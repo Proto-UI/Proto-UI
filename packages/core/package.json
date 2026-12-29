@@ -32,6 +32,11 @@
       "import": "./dist/authoring.js",
       "default": "./dist/authoring.js"
     },
+    "./authoring-presence": {
+      "types": "./dist/authoring-presence.d.ts",
+      "import": "./dist/authoring-presence.js",
+      "default": "./dist/authoring-presence.js"
+    },
     "./value-equality": {
       "types": "./dist/value-equality.d.ts",
       "import": "./dist/value-equality.js",

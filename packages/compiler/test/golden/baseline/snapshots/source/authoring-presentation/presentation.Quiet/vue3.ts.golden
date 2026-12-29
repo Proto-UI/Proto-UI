@@ -39,7 +39,10 @@ const Quiet = defineComponent({
             $geometry.publishInputs($inputs.shown, $inputs.ms);
             $presence.attach($geometry, $signal, "transition", () => {
                 const $inputs = $owner.read();
-                return { present: $inputs.shown, duration: $inputs.ms };
+                return {
+                    present: $inputs.shown,
+                    duration: $inputs.ms
+                };
             }, $refresh, undefined);
         });
         const $bindView = shallowRef<HTMLElement | null>(null);

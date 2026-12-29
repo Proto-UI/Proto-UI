@@ -12,7 +12,6 @@ import type { ControlLabelFacade, ControlLabelAnatomyPair } from './control-labe
 import type {
   FocusableHandle,
   FocusEntryHandle,
-  FocusRovingConfigPatch,
   FocusRovingHandle,
   FocusScopeHandle,
 } from './focus';
@@ -46,7 +45,14 @@ import {
 } from './authoring-context-runtime.ts';
 import { createHitParticipationInstaller } from './authoring-hit-participation.ts';
 import { createPresenceViewHandle } from './authoring-presence-view.ts';
-import { createAccessibleId, createScrollViewHandle } from './authoring-view-handles.ts';
+import { createRegisteredCorePresenceLayer } from './authoring-presence-registry.ts';
+import {
+  createAccessibleId,
+  createFocusRoving,
+  createScrollViewHandle,
+  createViewGeometryInstaller,
+  type GeometryRuntimeFacade,
+} from './authoring-view-handles.ts';
 import type { OwnedDecorationTarget, StyleHandle } from './spec/feedback/style';
 import type { TemplateChildrenInput } from './spec/template';
 import type { TextControlEvent, TextControlHandle } from './text-control';
@@ -98,6 +104,7 @@ import type {
   ControlLabel,
   Definition,
   DerivedHandle,
+  DismissReason,
   EventHandle,
   Field,
   Focusable,
@@ -119,6 +126,7 @@ import type {
   PreferenceKey,
   PreferenceValues,
   Presence,
+  PresenceSample,
   Props,
   ReadContext,
   ReadHandle,
@@ -135,7 +143,12 @@ import { registerAuthoringPrototype } from './internal/authoring-host.ts';
 import { bindings } from './authoring-bindings.ts';
 import { createHandle, isCoreHandle } from './handle.ts';
 import { inputValue, InputRejection } from './authoring-input.ts';
-import { createTaskGroup, type TaskGroup, type TaskHost } from './authoring-task.ts';
+import {
+  createTaskGroup,
+  scheduleTaskDelay,
+  type TaskGroup,
+  type TaskHost,
+} from './authoring-task.ts';
 import {
   createProjection,
   createQueue,
@@ -146,7 +159,7 @@ import {
   type Effect,
   type Outcome,
 } from './authoring-publication.ts';
-import { tryGetActiveAsHookContext } from './internal.ts';
+import { tryGetActiveAsHookContext } from './internal/authoring-hook-context.ts';
 import {
   defaultMatchesFieldType,
   isNumberArray,
@@ -905,7 +918,6 @@ function createAuthoringOwner(
   let declaring = true;
   let hasRendered = false;
   let renderReads = new Set<object>();
-
   function ensureSetup(op: string): void {
     if (!declaring) throw new Error(`[Authoring] ${op} requires setup`);
   }
@@ -1190,7 +1202,7 @@ function createAuthoringOwner(
     }
     for (const [index, projection] of projections.entries())
       projection.publish(projected[index], initial, notifications);
-    if (!initial && needsRender) notifyModules(() => runtime.update?.());
+    if (!initial) geometry.schedule(needsRender, runtime, notifyModules);
     if (!bridged) notifications.push(...effectItems);
     return deliver(notifications, value);
   }
@@ -1323,6 +1335,7 @@ function createAuthoringOwner(
         enqueue(enter);
       },
       now: () => performance.now(),
+      scheduleDelay: (ms, cb) => scheduleTaskDelay(ms, cb, invokeInCallbackScope),
       bind: host?.bind ?? (() => undefined),
       report:
         host?.onTaskError ??
@@ -1530,45 +1543,7 @@ function createAuthoringOwner(
   function installFocusRoving(options: FocusRovingOptions = {}): FocusRoving {
     claimSingletonCap('focusRoving');
     const roving = (facades.focus as FocusRuntimeFacade | undefined)?.getRoving();
-    if (roving) {
-      const { navigation, entry, orientation, loop, selectOnFocus } = options;
-      const orientationHandle = isCoreHandle(orientation);
-      const loopHandle = isCoreHandle(loop);
-      const initial: { -readonly [K in keyof FocusRovingConfigPatch]: FocusRovingConfigPatch[K] } =
-        {};
-      if (navigation !== undefined) initial.navigation = navigation;
-      if (entry !== undefined) initial.entry = entry;
-      if (!orientationHandle && orientation !== undefined)
-        initial.orientation = orientation as FocusRovingConfigPatch['orientation'];
-      if (!loopHandle && loop !== undefined) initial.loop = Boolean(loop);
-      if (selectOnFocus !== undefined && !isCoreHandle(selectOnFocus))
-        initial.selectOnFocus = Boolean(selectOnFocus);
-      roving.configure(initial);
-      if (orientationHandle) {
-        addSync(
-          (read) => String(resolveInput(read, orientation as ReadHandle<unknown>)),
-          (next) =>
-            roving.setOrientation(next as Exclude<FocusRovingConfigPatch['orientation'], undefined>)
-        );
-      }
-      if (loopHandle) {
-        addSync(
-          (read) => Boolean(resolveInput(read, loop as ReadHandle<unknown>)),
-          (next) => roving.setLoop(Boolean(next))
-        );
-      }
-    }
-    return Object.freeze({
-      focusFirst: () => roving?.focusFirst(),
-      focusLast: () => roving?.focusLast(),
-      focusNext: () => roving?.focusNext(),
-      focusPrev: () => roving?.focusPrev(),
-      focusSelected: () => roving?.focusSelected(),
-      configure(next: FocusRovingOptions) {
-        if (!next) throw new TypeError('[Authoring] focusRoving.configure requires options');
-        roving?.configure(next as FocusRovingConfigPatch);
-      },
-    });
+    return createFocusRoving(options, { roving, isCoreHandle, addSync, resolveInput });
   }
 
   function fact<V>(state?: ObservedStateHandle<V, PropsBaseType>): ReadHandle<V> {
@@ -1940,22 +1915,34 @@ function createAuthoringOwner(
   let layer: AuthoringLayer | undefined;
   // Only the overlay module knows how to run a layer, so a part without one does not carry it.
   const layerOf = (input: keyof AuthoringLayer): AuthoringLayer => {
-    if (layer) return layer;
+    if (layer && typeof layer[input] === 'function') return layer;
     const overlay = facades.overlay as OverlayRuntimeFacade | undefined;
-    if (!overlay) throw new TypeError(`[Authoring] view.${input} needs the overlay module`);
-    return (layer = overlay.createLayer({
+    const host = {
       def,
+      motionSettled: (done: () => void) => motionSettled(facades.feedback, done),
       focus: facades.focus as FocusRuntimeFacade | undefined,
-      motionSettled: (done) => motionSettled(facades.feedback, done),
-      hasRole: (family, role) => Object.hasOwn(getAnatomyRoles(family as never) ?? {}, role),
+      hasRole: (family: AnatomyFamily, role: string) =>
+        Object.hasOwn(getAnatomyRoles(family as never) ?? {}, role),
       resolve: resolveInput as never,
       read: () => readView(),
       sync: addSync,
-      preference: (key) => definition.meta.preference(key),
+      preference: definition.meta.preference,
       run: () => runtime,
       withdrawAlignment: () => alignment?.withdraw(),
-      deliver: (action, value) => observeDelivery(submit(action, value)),
-    }));
+      deliver: <T extends DismissReason | PresenceSample>(
+        action: ActionHandle<[T], void>,
+        value: T
+      ) => observeDelivery(submit(action, value)),
+    };
+    if (overlay) return (layer = overlay.createLayer(host));
+    if (input === 'presence') {
+      const create = createRegisteredCorePresenceLayer({
+        ...host,
+        schedule: (milliseconds, callback) => taskHost().scheduleDelay!(milliseconds, callback),
+      });
+      if (create) return (layer = create);
+    }
+    throw new TypeError(`[Authoring] view.${input} needs the overlay module`);
   };
   let decorations: Set<OwnedDecorationTarget> | undefined;
   const ownedDecoration = (target: OwnedDecorationTarget | undefined) => {
@@ -1963,6 +1950,15 @@ function createAuthoringOwner(
       throw new TypeError('[Authoring] expected a live decoration owned by this instance');
     return target;
   };
+  const geometry = createViewGeometryInstaller(
+    () => claimSingletonCap('geometry'),
+    (handle) => actions.get(handle),
+    facades.positioning as GeometryRuntimeFacade | undefined,
+    resolveInput,
+    addSync,
+    (sample, onSample) => alive && observeDelivery(submit(onSample, sample)),
+    () => viewPhase === 'mounted'
+  );
   const definition: Definition = {
     declareDecoration() {
       ensureSetup('declareDecoration');
@@ -2038,10 +2034,7 @@ function createAuthoringOwner(
         }
       },
       geometry(options) {
-        claimSingletonCap('geometry');
-        if (!options || options.revision === undefined)
-          throw new TypeError('[Authoring] view.geometry requires revision');
-        if (options.onSample !== undefined) actions.get(options.onSample);
+        geometry.install(options);
       },
       axis(options) {
         claimSingletonCap('axis');
@@ -2516,6 +2509,8 @@ function createAuthoringOwner(
         const fields: Record<string, object> = Object.create(null);
         for (const [name, spec] of Object.entries(schema as Record<string, Field>)) {
           if (inputNames.has(name)) throw new TypeError(`[Authoring] duplicate input ${name}`);
+          if (spec.optional && 'default' in spec && spec.default !== undefined)
+            throw new TypeError(`[Authoring] Optional prop ${name} cannot declare a default`);
           let normalizedSpec: Field = spec;
           if ('constraints' in spec && spec.constraints !== undefined) {
             if (spec.type !== 'number' && spec.type !== 'number-list') {
@@ -2710,6 +2705,10 @@ function createAuthoringOwner(
           if (result.status !== 'committed') return result;
           return result.value !== undefined ? result.value : result;
         });
+      },
+      value<T>(name: string, value: T) {
+        claimExposeName(name);
+        def.expose.value(name, value);
       },
       event<T>(name: string) {
         claimExposeName(name);
@@ -2957,6 +2956,7 @@ function createAuthoringOwner(
   }
   function renderWith(render: ReturnType<Declaration['setup']>) {
     return <P extends PropsBaseType>(renderer: RendererHandle<P>) => {
+      geometry.beginRender();
       let rendering = true;
       const reads = new Set<object>();
       try {

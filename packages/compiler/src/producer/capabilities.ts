@@ -198,12 +198,14 @@ export function installHook(
     installed: false,
   };
   hooks.set(hName, installation);
+  host.hookDepth++;
   try {
     const r = Reflect.apply(setup, undefined, [comp.def]);
     installation.result = r;
     installation.installed = true;
     return r;
   } finally {
+    host.hookDepth--;
     if (!installation.installed) hooks.delete(hName);
   }
 }

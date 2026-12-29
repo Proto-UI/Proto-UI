@@ -47,8 +47,15 @@ export function createPresenceViewHandle(
       const next = isCoreHandle(mode) ? mode : validateInterrupt(mode);
       layer.presenceInterrupt?.(next as never);
     },
+    setPresent(shown: boolean) {
+      if (typeof shown !== 'boolean')
+        throw new TypeError('[Authoring] view.presence setPresent requires a boolean');
+      layer.presenceSetPresent?.(shown);
+    },
     owner() {
-      return layer.presenceOwner?.();
+      const owner = layer.presenceOwner?.();
+      if (!owner) throw new Error('[Authoring] view.presence owner is unavailable');
+      return owner;
     },
   });
 }

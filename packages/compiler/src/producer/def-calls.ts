@@ -451,7 +451,7 @@ function defExpose(
   a: unknown[],
   site: ts.CallExpression
 ): unknown {
-  if (!['controlled', 'state', 'event', 'action', 'method'].includes(method))
+  if (!['controlled', 'state', 'event', 'action', 'method', 'value'].includes(method))
     rejectSource(
       DIAGNOSTIC_CODES.exposeMethod,
       'expose',
@@ -509,6 +509,18 @@ function defExpose(
         : 'Exposed name must be a non-empty string.'
     );
   comp.exposed.add(name);
+  if (method === 'value') {
+    // A hook runs inside a component, but its exposed values are not component-target
+    // ports. A component's expose.value has no public projection in the compiled ABI.
+    if (host.hookDepth > 0) return;
+    rejectSource(
+      DIAGNOSTIC_CODES.exposeHandle,
+      'expose',
+      site,
+      `expose.value ${JSON.stringify(name)} is not supported on component targets; expose it with expose.state, expose.action, or expose.method instead.`
+    );
+    return;
+  }
   if (method === 'event') {
     const vt = host.lowerTypeArg(site, 0, () => 'unit'),
       id = comp.nextId(`ev_${name}`);
@@ -807,7 +819,7 @@ function defViewCapability(
   method: string,
   a: unknown[],
   site: ts.CallExpression
-): void {
+): unknown {
   const o = a[0],
     val = (k: string) => host.dataOf(pick(o, k), `The ${k}`, host.at(o, k, site));
   if (method === 'positioning' && pick(o, 'targetAlignment') !== undefined) {
@@ -894,6 +906,75 @@ function defViewCapability(
           }
         : undefined;
     host.lowerCap(comp, 'hitParticipation', site, o, meta);
+  } else if (method === 'presence') {
+    const cap = host.lowerCap(comp, 'presence', site, o);
+    const setupOnly = (op: string) => (site: ts.CallExpression) =>
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'presence-setup',
+        site,
+        `presence.${op} is not supported during setup; configure the view.presence declaration instead.`
+      );
+    const setupOwner = (op: string) => (site: ts.CallExpression) =>
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'presence-setup',
+        site,
+        `presence.${op} is not supported during setup; presence owner operations are not portable to compiled targets.`
+      );
+    const setupConfigure = (site: ts.CallExpression, patch?: unknown) => {
+      if (patch !== null && typeof patch === 'object' && !Array.isArray(patch)) {
+        for (const key of Reflect.ownKeys(patch)) {
+          if (
+            typeof key === 'string' &&
+            ['duration', 'enterDuration', 'leaveDuration', 'interrupt'].includes(key)
+          )
+            continue;
+          rejectSource(
+            DIAGNOSTIC_CODES.unknownOption,
+            'presence-setup',
+            typeof key === 'string' ? host.at(patch, key, site) : site,
+            `Invalid presence.configure option ${String(key)}: not supported during setup; configure the view.presence declaration instead.`
+          );
+        }
+      }
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'presence-setup',
+        site,
+        'presence.configure is not supported during setup; configure the view.presence declaration instead.'
+      );
+    };
+    const controls = host.handle(
+      { kind: 'presence-controls', cap },
+      host.run.obj({
+        enter: host.authFn('presence.controls.enter', setupOnly('controls.enter')),
+        leave: host.authFn('presence.controls.leave', setupOnly('controls.leave')),
+        complete: host.authFn('presence.controls.complete', setupOnly('controls.complete')),
+      })
+    );
+    const owner = host.handle(
+      { kind: 'presence-owner', cap },
+      host.run.obj({
+        onCompletionRequest: host.authFn(
+          'presence.owner.onCompletionRequest',
+          setupOwner('owner.onCompletionRequest')
+        ),
+        publish: host.authFn('presence.owner.publish', setupOwner('owner.publish')),
+        settle: host.authFn('presence.owner.settle', setupOwner('owner.settle')),
+        isCurrent: host.authFn('presence.owner.isCurrent', setupOwner('owner.isCurrent')),
+      })
+    );
+    return host.handle(
+      { kind: 'presence-view', cap },
+      host.run.obj({
+        controls,
+        configure: host.authFn('presence.configure', setupConfigure),
+        interrupt: host.authFn('presence.interrupt', setupOnly('interrupt')),
+        setPresent: host.authFn('presence.setPresent', setupOnly('setPresent')),
+        owner: host.authFn('presence.owner', () => owner),
+      })
+    );
   } else if (method === 'motion') {
     for (const name of AUTHORING_MOTION_INPUTS) {
       const why = motionInputError(name, pick(o, name));

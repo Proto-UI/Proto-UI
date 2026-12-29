@@ -1,88 +1,35 @@
-import type { AsHookRuntime, AsHookTraceEntry } from './prototype';
-import type { DefHandle } from './handles';
-
 export type * from './authoring-layer';
 export type { AuthoringScroll } from './authoring-types';
 export { bindUnboundAuthoring } from './internal/authoring-host.ts';
+export {
+  createFallbackPresenceOwner,
+  createFeedbackPresenceOwner,
+  createPresence,
+  whenSettled,
+  type PresencePhase,
+  type PresenceScheduler,
+} from './authoring-presence-runtime.ts';
 export * from './exposed-state-names.ts';
 export * from './spec/feedback/root-effect.ts';
 export { isPercentageRootTranslationV1 } from './spec/feedback/application-role.ts';
 
-export type RuntimeDelayTask = {
-  cancel(): void;
-};
-
-export type ActiveAsHookContext = Readonly<{
-  def: DefHandle<any, any>;
-  rt: AsHookRuntime;
-  facades: Record<string, unknown>;
-  ports: Record<string, unknown>;
-  /** Runtime callback scope, used by async task continuations that publish outside host callbacks. */
-  invokeInCallbackScope?(fn: () => void): void;
-}>;
-
-export type ActiveRuntimeDelayContext = Readonly<{
-  prototypeName: string;
-  scheduleDelay(durationMs: number, callback: () => void): RuntimeDelayTask;
-}>;
-
-const activeAsHookContexts: ActiveAsHookContext[] = [];
-const activeRuntimeDelayContexts: ActiveRuntimeDelayContext[] = [];
-const asHookRuntimeByDef = new WeakMap<object, AsHookRuntime>();
-const asHookTraces = new WeakMap<object, AsHookTraceEntry[]>();
-
-export function asHookTrace(proto: object): AsHookTraceEntry[] {
-  let list = asHookTraces.get(proto);
-  if (!list) {
-    asHookTraces.set(proto, (list = []));
-    if (!Object.hasOwn(proto, '__asHooks')) {
-      try {
-        Object.defineProperty(proto, '__asHooks', { get: () => Object.freeze(list!.slice()) });
-      } catch {}
-    }
-  }
-  return list;
-}
-
-export function enterActiveAsHookContext(ctx: ActiveAsHookContext): void {
-  activeAsHookContexts.push(ctx);
-}
-
-export function exitActiveAsHookContext(): void {
-  activeAsHookContexts.pop();
-}
-
-export function getActiveAsHookContext(name: string): ActiveAsHookContext {
-  const ctx = activeAsHookContexts.at(-1);
-  if (!ctx) {
-    throw new Error(`[AsHook] no active setup context for ${name}.`);
-  }
-  return ctx;
-}
-
-export function tryGetActiveAsHookContext(): ActiveAsHookContext | undefined {
-  return activeAsHookContexts.at(-1);
-}
-
-export function enterActiveRuntimeDelayContext(ctx: ActiveRuntimeDelayContext): void {
-  activeRuntimeDelayContexts.push(ctx);
-}
-
-export function exitActiveRuntimeDelayContext(): void {
-  activeRuntimeDelayContexts.pop();
-}
-
-export function getActiveRuntimeDelayContext(): ActiveRuntimeDelayContext | undefined {
-  return activeRuntimeDelayContexts.at(-1);
-}
-
-export function bindAsHookRuntime(def: object, runtime: AsHookRuntime): void {
-  asHookRuntimeByDef.set(def, runtime);
-}
-
-export function getAsHookRuntime(def: object): AsHookRuntime | undefined {
-  return asHookRuntimeByDef.get(def);
-}
+export {
+  asHookTrace,
+  bindAsHookRuntime,
+  enterActiveAsHookContext,
+  exitActiveAsHookContext,
+  getActiveAsHookContext,
+  getAsHookRuntime,
+  tryGetActiveAsHookContext,
+  type ActiveAsHookContext,
+} from './internal/authoring-hook-context.ts';
+export {
+  enterActiveRuntimeDelayContext,
+  exitActiveRuntimeDelayContext,
+  getActiveRuntimeDelayContext,
+  type ActiveRuntimeDelayContext,
+  type RuntimeDelayTask,
+} from './internal/runtime-delay-context.ts';
 
 export { runAllSteps } from './internal/synchronous-steps.ts';
 export { taskOperators, type TaskExecution, type TaskYield } from './internal/task-operators.ts';

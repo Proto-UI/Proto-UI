@@ -111,7 +111,35 @@ const fading = definePrototype({
   },
 });
 
-for (const proto of [root, anchor, layer, fading]) AdaptToWebComponent(proto as never);
+const retainedDismissals: DismissReason[] = [];
+const retained = definePrototype({
+  name: 'authoring-overlay-retained',
+  setup(def) {
+    def.anatomy.claim(FAMILY, { role: 'layer' });
+    const props = def.props.define({
+      open: { type: 'boolean', default: false },
+      present: { type: 'boolean', default: false },
+      duration: { type: 'number', default: 0 },
+    });
+    const presence = def.view.presence({
+      present: props.present,
+      mode: 'transition',
+      duration: props.duration,
+    });
+    def.expose.value('presence', presence);
+    def.view.overlay({ open: props.open, family: FAMILY, trigger: 'anchor', portal: true });
+    def.view.positioning({ placement: 'bottom', align: 'start' });
+    def.view.boundary({
+      closeOnEscape: true,
+      onDismiss: def.action<[DismissReason], void>('dismiss', (_run, reason) => {
+        retainedDismissals.push(reason);
+      }),
+    });
+    return (r) => r.slot();
+  },
+});
+
+for (const proto of [root, anchor, layer, fading, retained]) AdaptToWebComponent(proto as never);
 
 const flush = async () => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
@@ -332,4 +360,52 @@ it('follows portal while it is open and keeps holding the focus', async () => {
     expect(document.activeElement).toBe(view.inside);
     last.remove();
   }
+});
+
+it('keeps overlay viewActive separate from retained lifecycle presence', async () => {
+  retainedDismissals.length = 0;
+  const rootNode = document.createElement(root.name);
+  const anchorNode = document.createElement(anchor.name);
+  const layerNode = document.createElement(retained.name) as HTMLElement & {
+    getExposes(): { presence: { setPresent(shown: boolean): void } };
+  };
+  setElementProps(layerNode, { open: true, present: false });
+  rootNode.append(anchorNode, layerNode);
+  document.body.append(rootNode);
+  await flush();
+  const set = async (props: object) => {
+    setElementProps(layerNode, props as never);
+    await flush();
+  };
+  // The absent phase drives viewActive only; the default lifecycle presence stays mounted.
+  expect(layerNode.parentNode).toBe(rootNode);
+  expect(layerNode.hasAttribute('data-pui-view-detached')).toBe(false);
+  escape(layerNode);
+  await flush();
+  expect(retainedDismissals).toEqual([]);
+  // closedViewRetained: setPresent(true) keeps the view while viewActive remains false.
+  layerNode.getExposes().presence.setPresent(true);
+  await flush();
+  expect(layerNode.parentNode).toBe(rootNode);
+  expect(layerNode.hasAttribute('data-pui-view-detached')).toBe(false);
+  escape(layerNode);
+  await flush();
+  expect(retainedDismissals).toEqual([]);
+  // The present phase activates overlay resources and portals the layer.
+  await set({ open: true, present: true });
+  await vi.waitFor(() => expect(layerNode.parentNode).toBe(document.body));
+  expect(layerNode.hasAttribute('data-pui-view-detached')).toBe(false);
+  escape(layerNode);
+  await flush();
+  expect(retainedDismissals).toEqual(['escape']);
+  // The absent phase deactivates overlay resources but retained lifecycle keeps the view attached.
+  await set({ open: true, present: false });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await flush();
+  escape(layerNode);
+  await flush();
+  expect(retainedDismissals).toEqual(['escape']);
+  expect(layerNode.isConnected).toBe(true);
+  expect(layerNode.hasAttribute('data-pui-view-detached')).toBe(false);
+  rootNode.remove();
 });

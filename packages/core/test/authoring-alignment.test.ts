@@ -874,7 +874,6 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
       boundary: (def) =>
         def.view.boundary({ onDismiss: def.action<[DismissReason], void>('dismiss', () => {}) }),
       focusScope: (def) => def.view.focusScope({ entry: 'first' }),
-      presence: (def) => def.view.presence({ present: true, mode: 'immediate' }),
     };
     for (const [input, declare] of Object.entries(layers)) {
       const proto = definePrototype({
@@ -888,6 +887,14 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
         `view.${input} needs the overlay module`
       );
     }
+    const presenceProto = definePrototype({
+      name: 'presence-without-overlay',
+      setup(def) {
+        def.view.presence({ present: true, mode: 'immediate' });
+        return (r) => r.slot();
+      },
+    });
+    expect(() => createTestHarness().mount(presenceProto)).not.toThrow();
   });
 
   it('def.view.* and def.native.* + renderer.nativeControl() + def.event facts/preventDefault + svg transform', () => {
@@ -949,7 +956,8 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
 
     const mounted = harness.mount(proto);
     expect(overlayOpen).toHaveBeenCalledWith('controlled.sync');
-    expect(harness.presentChanges).toEqual([true]);
+    // Presence phases drive overlay viewActive; lifecycle presence stays with setPresent.
+    expect(harness.presentChanges).toEqual([]);
     expect(mounted.render()).toMatchObject({ type: 'input' });
 
     requestDismiss?.('escape');

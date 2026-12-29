@@ -65,6 +65,7 @@ export interface GeometryFollowersResult {
   readonly viewPublisher: ts.Identifier | undefined;
   readonly compositeOverlay: boolean;
   readonly presenceCap: CapabilityUse<'presence'> | undefined;
+  readonly presenceProvider: ts.Identifier | undefined;
   /** What ends a presence phase instead of its duration, as the last argument of `attach`. */
   readonly presenceEnd: readonly ts.Expression[];
   readonly positioningCap: CapabilityUse<'positioning'> | undefined;
@@ -310,6 +311,11 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
   const presenceEnd = presenceMotion
     ? [functionArrow([param('done')], call(member(presenceMotion, 'settled'), [id('done')]))]
     : [];
+  let presenceProvider: ts.Identifier | undefined;
+  if (presenceCap && compositeOverlay) {
+    presenceProvider = controller('$presence', 'structural-presence', 'StructuralPresence');
+    ctx.presenceProvider = presenceProvider;
+  }
   if (presenceCap && !compositeOverlay) {
     const viewCommit = host.viewCommit;
     if (!viewCommit?.refresh)
@@ -323,6 +329,8 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
     const combinedGeometry = geometryCap !== undefined;
     const geometry = (presenceGeometry = viewGeometry(geometryCap?.mode));
     const presence = controller('$presence', 'structural-presence', 'StructuralPresence');
+    presenceProvider = presence;
+    ctx.presenceProvider = presence;
     body.push(...refresh.setup);
     const followed = followGeometry(geometry, presenceCap.inputs);
     if (!combinedGeometry) publishView = followed.publisher('$publishView');
@@ -338,9 +346,15 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
                 ...followed.fresh(),
                 f.createReturnStatement(
                   f.createObjectLiteralExpression(
-                    presenceCap.inputs.map((input) =>
-                      property(input.name, readBehavior(ctx, input.fn, snapshot))
-                    )
+                    [
+                      ...presenceCap.inputs.map((input) =>
+                        property(input.name, readBehavior(ctx, input.fn, snapshot))
+                      ),
+                      ...Object.entries(presenceCap.policies ?? {})
+                        .filter(([name]) => name !== 'until')
+                        .map(([name, value]) => property(name, f.createStringLiteral(value))),
+                    ],
+                    true
                   )
                 ),
               ])
@@ -610,6 +624,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
     viewPublisher: publishView,
     compositeOverlay,
     presenceCap,
+    presenceProvider,
     presenceEnd,
     positioningCap,
     focusScopeCap,

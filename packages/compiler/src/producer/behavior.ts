@@ -336,6 +336,61 @@ function lowerCallStmt(
         source,
       };
     }
+    const controlsView =
+      ts.isPropertyAccessExpression(recv) && recv.name.text === 'controls'
+        ? host.lookupHandle(comp, recv.expression, bound)
+        : undefined;
+    const presence: HandleValue | undefined =
+      host.lookupHandle(comp, recv, bound) ??
+      (controlsView?.kind === 'presence-view'
+        ? { kind: 'presence-controls', cap: controlsView.cap }
+        : undefined);
+    if (presence?.kind === 'presence-controls') {
+      if (!['enter', 'leave', 'complete'].includes(m)) return undefined;
+      checkArguments(callExpr, 0);
+      return {
+        kind: 'call',
+        fn: `presence.${m}`,
+        effect: 'cap',
+        cap: 'presence',
+        op: m,
+        args: [],
+        source,
+      };
+    }
+    if (presence?.kind === 'presence-view') {
+      if (m === 'owner')
+        rejectSource(
+          DIAGNOSTIC_CODES.capabilityInput,
+          'presence-owner',
+          callExpr,
+          'presence.owner is not portable to compiled targets.'
+        );
+      if (!['setPresent', 'configure', 'interrupt'].includes(m)) return undefined;
+      checkArguments(callExpr, 1);
+      const arg =
+        m === 'setPresent'
+          ? lowerExpr(env, callExpr.arguments[0]!, 'bool').expr
+          : m === 'interrupt'
+            ? lowerExpr(env, callExpr.arguments[0]!, 'text').expr
+            : lowerExpr(env, callExpr.arguments[0]!).expr;
+      return {
+        kind: 'call',
+        fn: `presence.${m}`,
+        effect: 'cap',
+        cap: 'presence',
+        op: m,
+        args: [arg],
+        source,
+      };
+    }
+    if (presence?.kind === 'presence-owner')
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'presence-owner',
+        callExpr,
+        `presence.owner.${m} is not portable to compiled targets.`
+      );
     if (env.isCtx(recv)) {
       if (m === 'targetAlignment') {
         checkArguments(callExpr, 1);

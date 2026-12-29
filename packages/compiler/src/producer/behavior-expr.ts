@@ -16,6 +16,7 @@ import {
   readNumber,
   reads,
   rejectAnatomy,
+  rejectSource,
   twTokens,
   type CompBuilder,
   type HandleValue,
@@ -533,6 +534,21 @@ function lowerCallExpr(
   if (member) {
     const recv = unwrap(member.expression),
       method = member.name.text;
+    const recvHandle = host.lookupHandle(comp, recv, bound);
+    if (recvHandle?.kind === 'presence-view' && method === 'owner')
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'presence-owner',
+        expr,
+        'presence.owner is not portable to compiled targets.'
+      );
+    if (recvHandle?.kind === 'presence-owner')
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'presence-owner',
+        expr,
+        `presence.owner.${method} is not portable to compiled targets.`
+      );
     if (host.authName(recv) === 'text') {
       if (
         method === 'fold' ||

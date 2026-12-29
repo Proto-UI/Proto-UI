@@ -529,6 +529,7 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   targetAlignment?: ts.Identifier;
   focusRovingProvider: ts.Identifier | undefined;
   focusRovingMember: ts.Identifier | undefined;
+  presenceProvider: ts.Identifier | undefined;
   publicHandle: LocalPublicHandle | undefined;
   publicAppearance: ts.Expression | undefined;
   presenceGate: ts.Expression | undefined;

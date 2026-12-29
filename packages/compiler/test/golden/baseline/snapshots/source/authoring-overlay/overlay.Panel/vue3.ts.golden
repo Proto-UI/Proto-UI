@@ -60,9 +60,9 @@ const Panel = defineComponent({
             context_open: context_open
         }));
         const $initialInputs = $owner.read();
+        const $presence = new StructuralPresence();
         const $geometry = new ViewGeometry();
         const $overlay = new OverlaySurface();
-        const $presence = new StructuralPresence();
         const $portalOwner = shallowRef<HTMLElement>();
         const $refreshTick = shallowRef(0);
         const $refresh = () => {
@@ -109,7 +109,7 @@ const Panel = defineComponent({
                     open: $inputs.context_open(),
                     portal: true,
                     container: $inputs.destination,
-                    shown: $inputs.context_open() || $presence.keepsContent($inputs.context_open()),
+                    shown: $presence.keepsContent($inputs.context_open(), $inputs.context_open()),
                     position: {
                         sideOffset: 5,
                         alignOffset: 2,
@@ -225,7 +225,7 @@ const Panel = defineComponent({
                     }, [h("section", {
                             ref: $bindView,
                             class: "layer"
-                        }, [...(context_open() || $presence.keepsContent(context_open()) ? [h(Label, { key: "caption" }), ...$slots.default?.() ?? []] : [])])]);
+                        }, [...($presence.keepsContent(context_open(), context_open()) ? [h(Label, { key: "caption" }), ...$slots.default?.() ?? []] : [])])]);
                 })()] : []);
         };
     }

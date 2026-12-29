@@ -103,6 +103,56 @@ test('发布、合并提交、隐藏、断开与销毁分别处理', (t) => {
     next.abort();
   }
 });
+test('几何样本使用未变换 border-box 尺寸，display:none 视为不可测量', (t) => {
+  const { node } = root(t);
+  let style = {
+    display: 'block',
+    boxSizing: 'border-box',
+    width: '80px',
+    height: '20px',
+  };
+  node.ownerDocument = {
+    defaultView: { getComputedStyle: () => style },
+  };
+  // A transform scales the painted rect; layout size must stay untransformed.
+  node.getBoundingClientRect = () => ({ width: 160, height: 40 });
+  const g = new ViewGeometry('exact'),
+    life = new AbortController(),
+    samples = [];
+  g.attach(node, life.signal, (sample) => samples.push(sample));
+  g.publish(1);
+  g.commit(1);
+  assert.deepEqual(
+    [samples.at(-1).measurable, samples.at(-1).width, samples.at(-1).height],
+    [true, 80, 20]
+  );
+  style = { display: 'none', boxSizing: 'border-box', width: '80px', height: '20px' };
+  g.publish(2);
+  g.commit(2);
+  assert.deepEqual(
+    [samples.at(-1).measurable, samples.at(-1).width, samples.at(-1).height],
+    [false, 0, 0]
+  );
+  // Content-box adds padding and border to the specified size.
+  style = {
+    display: 'block',
+    boxSizing: 'content-box',
+    width: '60px',
+    height: '10px',
+    paddingLeft: '5px',
+    paddingRight: '5px',
+    paddingTop: '2px',
+    paddingBottom: '2px',
+    borderLeftWidth: '1px',
+    borderRightWidth: '1px',
+    borderTopWidth: '1px',
+    borderBottomWidth: '1px',
+  };
+  g.publish(3);
+  g.commit(3);
+  assert.deepEqual([samples.at(-1).width, samples.at(-1).height], [72, 16]);
+  life.abort();
+});
 test('请求可早于目标提交，按登记顺序排出当前可确认项', (t) => {
   const { node } = root(t),
     g = new ViewGeometry('at-least'),

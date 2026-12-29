@@ -2,6 +2,9 @@ import { createOverlaySurface } from '../../../modules/overlay/src/authoring-sur
 import type { AnatomyPartView, DefHandle, Prototype, RunHandle } from '@proto.ui/core';
 import { createRendererPrimitives } from '../../src/spec/template';
 import { enterActiveAsHookContext, exitActiveAsHookContext } from '../../src/internal';
+import { installCorePresenceLayer } from '@proto.ui/core/authoring-presence';
+
+installCorePresenceLayer();
 
 type LifecycleBag = {
   created: Array<(run: RunHandle<any>) => void>;
@@ -32,6 +35,9 @@ export function createTestHarness(options?: {
   anatomySelfIndex?: number;
   descendants?: RunHandle<any>['anatomy']['descendantsOf'];
   emit?: (name: string) => void;
+  feedbackPresence?: Record<string, unknown>;
+  feedbackPresenceRuntime?: Record<string, unknown>;
+  stylePresence?: (presentation: unknown) => () => void;
 }) {
   const lifecycle: LifecycleBag = {
     created: [],
@@ -112,7 +118,9 @@ export function createTestHarness(options?: {
       },
       style: {
         use: () => () => undefined,
+        ...(options?.stylePresence ? { presence: options.stylePresence } : {}),
       },
+      presence: options?.feedbackPresence ?? {},
     },
     rule: (spec: unknown) => {
       rules.push({ spec });
@@ -190,7 +198,7 @@ export function createTestHarness(options?: {
       emit: options?.emit ?? (() => undefined),
     },
     feedback: {
-      presence: {},
+      presence: options?.feedbackPresenceRuntime ?? {},
       style: { patch: () => undefined, suppress: () => undefined, clearPatch: () => undefined },
     },
     anatomy: {

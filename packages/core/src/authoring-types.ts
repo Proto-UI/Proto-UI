@@ -636,7 +636,9 @@ export interface PresenceViewHandle {
   }>;
   configure(patch: PresenceConfigurePatch): void;
   interrupt(mode: InputVal<PresenceInterrupt>): void;
-  owner(): PresenceOwnerHandle | undefined;
+  /** Keeps or releases the runtime view without changing the presence phase. */
+  setPresent(shown: boolean): void;
+  owner(): PresenceOwnerHandle;
 }
 
 export interface ScrollViewHandle {
@@ -1038,6 +1040,7 @@ export interface ExposeDefinition {
   ): void;
   state<T>(name: string, handle: ReadHandle<T>): void;
   action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>): void;
+  value<T>(name: string, value: T): void;
   event<T>(name: string): EventHandle<T>;
   controlled<T>(
     prop: PropHandle<Presence<T>>,

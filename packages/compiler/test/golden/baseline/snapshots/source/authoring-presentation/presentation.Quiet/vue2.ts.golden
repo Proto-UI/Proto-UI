@@ -48,7 +48,10 @@ const Quiet = Vue.extend({
             $geometry.publishInputs($inputs.shown, $inputs.ms);
             $presence.attach($geometry, $signal, "transition", () => {
                 const $inputs = $owner.read();
-                return { present: $inputs.shown, duration: $inputs.ms };
+                return {
+                    present: $inputs.shown,
+                    duration: $inputs.ms
+                };
             }, $refresh, undefined);
         });
         Object.defineProperty($vm, QuietKey, {

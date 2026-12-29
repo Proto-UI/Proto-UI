@@ -2,6 +2,9 @@ import type { AnchoredPositionHandle, AvailableSpaceHandle, ModuleInstance } fro
 
 export type PositioningFacade = {
   declareContextMenuInput(): import('@proto.ui/core').ContextMenuInputHandle;
+  declareGeometry(
+    options?: import('./geometry-authoring').GeometryAuthoringOptions
+  ): import('./geometry-authoring').GeometryAuthoringHandle;
   getAnchoredPosition(): AnchoredPositionHandle;
   getAvailableSpace(): AvailableSpaceHandle;
 };

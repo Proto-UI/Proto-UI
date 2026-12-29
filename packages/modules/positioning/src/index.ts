@@ -2,6 +2,12 @@ export { PositioningModuleDef } from './create';
 export { ANCHORED_POSITION_HOST_CAP } from './caps';
 export type { AnchoredPositionHost, AnchoredPositionHostLease } from './caps';
 export type { PositioningFacade, PositioningModule, PositioningPort } from './types';
+export type {
+  GeometryAuthoringHandle,
+  GeometryAuthoringMode,
+  GeometryAuthoringOptions,
+  GeometryAuthoringRequest,
+} from './geometry-authoring';
 export { createFloatingUiAnchoredPositionHost } from './web/floating-ui-host';
 
 export { AVAILABLE_SPACE_HOST_CAP } from './caps';

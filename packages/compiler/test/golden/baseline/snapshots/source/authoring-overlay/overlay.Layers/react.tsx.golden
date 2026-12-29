@@ -192,7 +192,7 @@ function Panel(props_5: PanelProps) {
                 open: $inputs_5.context_open.getSnapshot(),
                 portal: true,
                 container: $inputs_5.destination,
-                shown: $inputs_5.context_open.getSnapshot() || $presence.keepsContent($inputs_5.context_open.getSnapshot()),
+                shown: $presence.keepsContent($inputs_5.context_open.getSnapshot(), $inputs_5.context_open.getSnapshot()),
                 position: {
                     sideOffset: 5,
                     alignOffset: 2,
@@ -246,9 +246,9 @@ function Panel(props_5: PanelProps) {
         $signal_positioned: readCallback(props_5.onPositioned, "Panel.onPositioned"),
         context_open: context_open
     });
+    const [$presence] = useState(() => new StructuralPresence());
     const [$geometry] = useState(() => new ViewGeometry());
     const [$overlay] = useState(() => new OverlaySurface());
-    const [$presence] = useState(() => new StructuralPresence());
     const [$portalOwner, $setPortalOwner] = useState<HTMLElement | null>(null);
     const $refresh = useReducer((v: number) => v + 1, 0)[1];
     const $rendered: readonly unknown[] = [context_openValue, true, destination, context_openValue, exitMs, true, true, true, false, true, 5, 2, 8, true];
@@ -293,7 +293,7 @@ function Panel(props_5: PanelProps) {
     }), $portalOwner ? createPortal(createElement("section", {
         ref: $bindView_3,
         className: ["layer", props_5.className].filter(Boolean).join(" ")
-    }, ...(context_openValue || $presence.keepsContent(context_openValue) ? [createElement(Label, { key: "caption" }), props_5.children] : [])), $overlay.target($portalOwner)) : null));
+    }, ...($presence.keepsContent(context_openValue, context_openValue) ? [createElement(Label, { key: "caption" }), props_5.children] : [])), $overlay.target($portalOwner)) : null));
 }
 export { Panel };
 function Dialog(props_6: DialogProps) {
@@ -305,7 +305,7 @@ function Dialog(props_6: DialogProps) {
                 open: $inputs_6.context_open_2.getSnapshot(),
                 portal: true,
                 container: $inputs_6.destination,
-                shown: $inputs_6.context_open_2.getSnapshot() || $presence_2.keepsContent($inputs_6.context_open_2.getSnapshot()),
+                shown: $presence_2.keepsContent($inputs_6.context_open_2.getSnapshot(), $inputs_6.context_open_2.getSnapshot()),
                 scope: {
                     trap: true,
                     loop: true,
@@ -349,9 +349,9 @@ function Dialog(props_6: DialogProps) {
         focusDismiss: focusDismiss,
         context_open_2: context_open_2
     });
+    const [$presence_2] = useState(() => new StructuralPresence());
     const [$geometry_2] = useState(() => new ViewGeometry());
     const [$overlay_2] = useState(() => new OverlaySurface());
-    const [$presence_2] = useState(() => new StructuralPresence());
     const [$portalOwner_2, $setPortalOwner_2] = useState<HTMLElement | null>(null);
     const $refresh_2 = useReducer((v: number) => v + 1, 0)[1];
     const $rendered_2: readonly unknown[] = [context_open_2Value, true, destination_2, context_open_2Value, exitMs_2, true, true, focusDismiss, true, true];
@@ -385,7 +385,7 @@ function Dialog(props_6: DialogProps) {
     }), $portalOwner_2 ? createPortal(createElement("section", {
         ref: $bindView_4,
         className: ["layer", props_6.className].filter(Boolean).join(" ")
-    }, ...(context_open_2Value || $presence_2.keepsContent(context_open_2Value) ? [createElement(Label, { key: "caption" }), props_6.children] : [])), $overlay_2.target($portalOwner_2)) : null));
+    }, ...($presence_2.keepsContent(context_open_2Value, context_open_2Value) ? [createElement(Label, { key: "caption" }), props_6.children] : [])), $overlay_2.target($portalOwner_2)) : null));
 }
 export { Dialog };
 function matches(item_2: string, query_2: string): boolean {

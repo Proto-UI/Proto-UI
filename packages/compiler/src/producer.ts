@@ -127,6 +127,7 @@ class ModuleProducer implements ProducerHost {
   readonly run: SetupRun;
   cur?: CompBuilder;
   setupDepth = 0;
+  hookDepth = 0;
   globalSeq = 0;
 
   constructor(program: ts.Program, entryFile: ts.SourceFile, rootDir: string) {

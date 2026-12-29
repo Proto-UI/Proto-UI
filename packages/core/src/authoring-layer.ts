@@ -53,6 +53,7 @@ export type AuthoringLayer = {
   presenceControl?(action: 'enter' | 'leave' | 'complete'): void;
   presenceConfigure?(patch: PresenceConfigurePatch): void;
   presenceInterrupt?(mode: AuthoringLayerInput<PresenceInterrupt>): void;
+  presenceSetPresent?(shown: boolean): void;
   presenceOwner?(): PresenceOwnerHandle | undefined;
 };
 

@@ -489,6 +489,7 @@ export function createVueModules<Props extends PropsBaseType>(args: {
       [BOUNDARY_HOST_BRIDGE_CAP, createWebBoundaryHostBridge()],
     ])
     .use('positioning', [
+      [HOST_ELEMENT_CAP, el],
       [ANCHORED_POSITION_HOST_CAP, createFloatingUiAnchoredPositionHost()],
       [CONTEXT_MENU_INPUT_HOST_CAP, createWebContextMenuInputHost()],
       [CONTEXT_MENU_INPUT_RUN_IN_CALLBACK_CAP, args.runInCallbackScope],

@@ -776,7 +776,10 @@ const Fade = Vue.extend({
             $geometry_6.publish($inputs_7.noise);
             $presence.attach($geometry_6, $signal_7, "transition", () => {
                 const $inputs_7 = $owner_7.read();
-                return { present: $inputs_7.shown, duration: $inputs_7.ms };
+                return {
+                    present: $inputs_7.shown,
+                    duration: $inputs_7.ms
+                };
             }, $refresh_2, $sample => {
                 observeNativeAction(change($sample));
             });
@@ -875,7 +878,10 @@ const Quiet = Vue.extend({
             $geometry_7.publishInputs($inputs_8.shown, $inputs_8.ms);
             $presence_2.attach($geometry_7, $signal_8, "transition", () => {
                 const $inputs_8 = $owner_8.read();
-                return { present: $inputs_8.shown, duration: $inputs_8.ms };
+                return {
+                    present: $inputs_8.shown,
+                    duration: $inputs_8.ms
+                };
             }, $refresh_3, undefined);
         });
         Object.defineProperty($vm_8, QuietKey, {
