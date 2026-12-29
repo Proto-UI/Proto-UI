@@ -121,10 +121,6 @@ export const missingSources = [
     ['brutalist'],
     ['dialog-close-icon', 'dialog-trigger', 'drawer-close', 'drawer-trigger']
   ),
-  ...parts(
-    ['brutalist', 'duostrap', 'liquid-glass', 'shadcn'],
-    ['checkbox-group-all', 'checkbox-group-item']
-  ),
   ...parts(['brutalist', 'shadcn'], ['command-dialog-content', 'switch-root', 'switch-thumb']),
   ...parts(['duostrap', 'liquid-glass', 'shadcn'], ['field-select-trigger']),
   ...parts(['liquid-glass', 'shadcn'], ['slider-track']),

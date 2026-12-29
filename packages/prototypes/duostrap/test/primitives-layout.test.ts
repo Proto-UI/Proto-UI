@@ -672,13 +672,17 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     );
     document.body.append(root);
     await settle();
+    const glyph = () => all.querySelector('svg path')?.getAttribute('d');
     expect(all.getAttribute('aria-checked')).toBe('mixed');
+    expect(glyph()).toBe('M5 12H19');
     await click(b);
     expect(requests).toEqual([['a', 'b']]);
     expect(root.getExposes().getValue()).toEqual(['a']);
     expect(b.textContent).toContain('Beta');
     b.remove();
     await settle();
+    expect(all.getAttribute('aria-checked')).toBe('true');
+    expect(glyph()).toBe('M5 12L10 17L19 7');
     expect(root.getExposes().requestToggle('b')).toBe(false);
     expect(requests).toHaveLength(1);
     await update(root, { value: ['a'], readOnly: true });

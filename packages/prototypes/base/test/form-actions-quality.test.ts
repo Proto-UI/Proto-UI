@@ -151,7 +151,26 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
 for (const group of [shadcnCheckbox, brutalistCheckbox, bootstrapCheckbox, liquidCheckbox])
   for (const p of Object.values(group))
     if (typeof p === 'object' && p && 'setup' in p) AdaptToWebComponent(p as any);
-for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
+for (const [family, disabledOpacity, indicatorTokens] of [
+  [
+    'shadcn',
+    'opacity-50',
+    ['size-4.5', 'rounded-[6px]', 'ring-[3px]', 'bg-input/90', 'bg-primary'],
+  ],
+  ['brutalist', 'opacity-50', ['size-5', 'rounded-none', 'border-2', 'bg-main']],
+  ['duostrap', 'opacity-65', ['w-[20px]', 'rounded-[4px]', 'bg-[linear-gradient(#08c,#0077b3)]']],
+  [
+    'liquid-glass',
+    'opacity-40',
+    [
+      'rounded-[5px]',
+      'bg-primary',
+      'bg-primary-strong',
+      'text-primary-foreground',
+      'bg-slider-track',
+    ],
+  ],
+] as const)
   it(`${family} Checkbox Group has passive checked/mixed glyphs and unchanged controlled ownership`, async () => {
     const root = document.createElement(family + '-checkbox-group-root') as any;
     const a = document.createElement(family + '-checkbox-group-item') as any,
@@ -165,8 +184,6 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
     all.textContent = 'All';
     root.append(all, a, b);
     document.body.append(root);
-    await flush();
-    await new Promise((resolve) => setTimeout(resolve, 5));
     await flush();
     const svg = (el: any) => el.shadowRoot?.querySelector('svg') ?? el.querySelector('svg');
     const glyph = (el: any) => svg(el)?.querySelector('path')?.getAttribute('d') ?? null;
@@ -210,14 +227,11 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
     root.addEventListener('valueChange', () => proposals++);
     b.click();
     await flush();
-    await new Promise((resolve) => setTimeout(resolve, 5));
     expect(proposals).toBe(1);
     expect(glyph(b)).toBe(null);
     expect(root.getExposes().getValue()).toEqual(['a']);
     if (family === 'liquid-glass') expect(glyphPaint(b)).toContain('bg-slider-track');
     setElementProps(root, { value: ['a', 'b'] });
-    await flush();
-    await new Promise((resolve) => setTimeout(resolve, 5));
     await flush();
     expect(glyph(all)).toBe(glyph(a));
     expect(all.getAttribute('aria-checked')).toBe('true');
@@ -231,21 +245,16 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
     }
     setElementProps(root, { value: [], disabled: true });
     await flush();
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    await flush();
     expect(glyph(a)).toBe(null);
     expect(glyph(all)).toBe(null);
-    if (family === 'liquid-glass') {
-      for (const control of [a, b, all]) {
+    for (const control of [a, b, all]) {
+      expect(control.getAttribute('aria-disabled')).toBe('true');
+      expect(control.getAttribute('data-pui-style').split(/\s+/)).toEqual(
+        expect.arrayContaining([disabledOpacity, 'cursor-not-allowed'])
+      );
+      if (family === 'liquid-glass') {
         expect(glyphPaint(control)).toEqual(
           expect.arrayContaining(['bg-slider-track', 'text-foreground'])
-        );
-        expect(control.getAttribute('aria-disabled')).toBe('true');
-        expect(control.getAttribute('data-pui-style').split(/\s+/)).toEqual(
-          expect.arrayContaining([
-            'data-[disabled]:opacity-40',
-            'data-[disabled]:cursor-not-allowed',
-          ])
         );
         expect(glyphPaint(control)).not.toContain('bg-primary');
       }
@@ -257,34 +266,13 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
     )) as string[];
     const css = renderProtoStyleTokenCss(tokens);
     expect(css).not.toContain('Unsupported Proto UI style tokens');
-    // Disabled stays a rule-lowered Web state in every family. Focus-visible
-    // lowers everywhere except shadcn, whose glyph-paint focus rules are gated
-    // on the parameter state and emit unprefixed runtime tokens instead
-    // (forced-colors-focus-outline proven below). Checked and mixed paint is
-    // renderer-driven through watched-state glyph updates in every family;
-    // the collector emits unprefixed indicator tokens rather than checked/mixed
-    // variants. Controlled acceptance, refusal and disabled DOM paint are checked above.
-    expect(
-      tokens.some((x) => x.includes('data-[disabled]:')),
-      tokens.join('\n')
-    ).toBe(true);
-    if (family === 'shadcn') {
-      expect(tokens).toContain('forced-colors-focus-outline');
-    } else {
-      expect(
-        tokens.some((x) => x.includes('data-[focus-visible]:')),
-        tokens.join('\n')
-      ).toBe(true);
-    }
-    if (family === 'liquid-glass') {
-      expect(tokens).toEqual(
-        expect.arrayContaining([
-          'rounded-[5px]',
-          'bg-primary',
-          'text-primary-foreground',
-          'bg-slider-track',
-          'data-[disabled]:opacity-40',
-        ])
-      );
-    }
+    // Check both active DOM paint above and static utility discovery for production CSS.
+    expect(tokens).toEqual(
+      expect.arrayContaining([
+        'forced-colors-focus-outline',
+        'cursor-not-allowed',
+        disabledOpacity,
+        ...indicatorTokens,
+      ])
+    );
   });

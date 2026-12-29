@@ -14,27 +14,29 @@ The protocol contracts own Component behavior. The [authoring contract](../../sp
 
 ## Official source inventory and admission probes
 
-The inventory imports package roots and public subpaths, expands Lucide’s wildcard and groups aliases by Prototype identity. Each family includes a source digest. The table records the original migration baseline. Run the command below for current counts.
+The [official gap map](prototype-03-gap-map.md#source-and-public-exports) counts 3,082 public Prototype identities, 429 package export keys and 1,146 `.proto.ts` files at [ca389ff8](https://github.com/Proto-UI/Proto-UI/commit/ca389ff8b3b01df14e1c0165073f19cce20c44cc). The original 0.3 baseline recorded zero outputs from six probes. At the linked revision the inventory generated all 36 outputs from five Buttons and Lucide Activity across six targets.
 
-| Family | Prototype identities | Package export keys | `.proto.ts` files | Unchanged probe |
-| --- | --: | --: | --: | --- |
-| Base | 274 | 61 | 184 | Button: unavailable |
-| Shadcn | 287 | 59 | 222 | Button: unavailable |
-| Brutalist | 277 | 60 | 212 | Button: unavailable |
-| Duostrap | 274 | 56 | 209 | Button: unavailable |
-| Liquid Glass | 270 | 56 | 205 | Button: unavailable |
-| Lucide | 1,696 | 7 | 1 | Activity: unavailable |
-| **Total** | **3,078** | **299** | **1,033** | **0 of 6 source probes emitted** |
+Five probes generated without warnings on every target. GPUI reported `host-unexpressed` for Liquid Glass Button. Its size stays fixed during the press. The inventory verified zero native builds and zero independent traces. A source output alone leaves both checks open.
+
+The [official part test](../../packages/compiler/test/official-native-coverage.node-test.mjs) checks a different population. The [Checkbox Group migration](prototype-03-gap-map.md#migration-by-source-file) adds eight parts. Each new Item and All emits on the four Web targets. GPUI and Flutter each report a source-bound `host-lowering` diagnostic for these parts.
+
+| Target | Before migration | With Checkbox Group | What the test checks |
+| --- | ---: | ---: | --- |
+| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 716 / 716 each | Emission and TypeScript checks on generated modules |
+| GPUI | 371 / 708 | 371 / 716 | Standalone source generation |
+| GPUI with shared modules | 426 / 708 | 426 / 716 | Source generation with shared Context and anatomy bindings |
+| Flutter | 619 / 708 | 619 / 716 | Dart source generation |
+
+Both GPUI rows describe the same target under different bindings. For every rejection the test requires a diagnostic tied to the source. Record native builds and interaction traces separately for each public identity.
 
 ```sh
 node packages/compiler/test/benchmarks/official-library-inventory.mjs
+node --test packages/compiler/test/official-native-coverage.node-test.mjs
 ```
 
-The five Buttons and Lucide Activity each probe six targets. `generatedSourceEntrypoints` counts probes with any output, `generatedOnAllTargets` requires all six outputs and `generatedWithoutWarningsOnAllTargets` also requires empty warning lists. A `host-limit` warning names the omitted behavior and its source.
+`--plan` on the inventory command lists all public bindings. `--measure --shard 1/8` measures the first partition in schema 3, including `targets.flutter`. Failed targets stay visible.
 
-`--plan` lists all public bindings. `--measure --shard 1/8` measures the first partition in schema 3, including `targets.flutter`. Failed targets stay visible. Native builds, independent traces and application acceptance need separate verification.
-
-The full export denominator and remaining migration waves are listed in the [official gap map](prototype-03-gap-map.md). The independent handwritten host cost baseline is described in [application consumers](application-consumers.md).
+See [application consumers](application-consumers.md) for the handwritten host cost baseline.
 
 ## What Button and Toggle reach
 
@@ -98,7 +100,7 @@ GPUI registers a part only if a module looks up its role, and keeps the parts in
 
 The same definitions run in Chromium through React, Vue 3, Vue 2 and Web Components. The timer tests exercise pause, resume, replacement and unmount. [Author fixture](../../packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt) · [Chromium consumers](../../packages/compiler/test/native-controls-hosts.node-test.mjs)
 
-GPUI 原生支持[文本编辑器](gpui-host.md#text-controls)、时钟采样和任务延迟。图片和文件选择仍会产生带源码位置的 `host-lowering` 诊断。 The Flutter probe also runs instance-owned delay and cancellation cases. [Receiver tests](../../packages/compiler/test/native-controls.node-test.mjs) · [Flutter task consumer](../../packages/compiler/test/flutter-segments.node-test.mjs)
+GPUI supports [text controls](gpui-host.md#text-controls), clock sampling and task delays. Image and file picker declarations still produce a source-bound `host-lowering` diagnostic. The Flutter probe also runs instance-owned delay and cancellation cases. [Receiver tests](../../packages/compiler/test/native-controls.node-test.mjs) · [Flutter task consumer](../../packages/compiler/test/flutter-segments.node-test.mjs)
 
 ## Geometry and presentation
 
@@ -161,7 +163,7 @@ GPUI supports ordered style rules and bounded focus/accessibility capabilities. 
 
 ### Root bindings on the native hosts
 
-[One test](../../packages/compiler/test/official-native-coverage.node-test.mjs) covers every official part on every target. It lists the parts that compile to GPUI and Flutter, and the parts that a Web target rejects. A part that does not compile has to carry a source-bound diagnostic, and each Web module has to type-check. A new capability updates those lists and no other test.
+The [part test](../../packages/compiler/test/official-native-coverage.node-test.mjs) lists the authoring parts that compile to GPUI and Flutter, and the parts that a Web target rejects. Each rejection must name its source. Each Web module must type-check.
 
 [A second test](../../packages/compiler/test/official-parts-live.node-test.mjs) runs the parts that have behavior of their own on the Web targets, one table row per part. After each step the style, the accessible attributes, the exposed state and the events must equal those of the React Adapter. It pins no known difference.
 

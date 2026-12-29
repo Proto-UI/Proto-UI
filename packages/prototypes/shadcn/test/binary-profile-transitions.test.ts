@@ -438,6 +438,30 @@ describe('source-bound binary profiles retain Base ownership', () => {
     expect(all.getAttribute('aria-checked')).toBe('mixed');
     expect(all.querySelector('path')?.getAttribute('d')).toBe('M5 12h14');
     expect(styleContains(b.querySelector('span')!, 'bg-input/90')).toBe(true);
+    focusVisible(b);
+    await settle();
+    for (const [styleProfile, corner, ring, size] of [
+      ['new-york-v4', 'rounded-[4px]', 'ring-3', '16'],
+      ['vega', 'rounded-[4px]', 'ring-3', '14'],
+      ['nova', 'rounded-[4px]', 'ring-3', '14'],
+      ['maia', 'rounded-[6px]', 'ring-[3px]', '14'],
+      ['lyra', 'rounded-none', 'ring-1', '14'],
+      ['mira', 'rounded-[4px]', 'ring-2', '14'],
+      ['luma', 'rounded-[5px]', 'ring-3', '14'],
+      ['sera', 'rounded-none', 'ring-2', '14'],
+      ['rhea', 'rounded-[5px]', 'ring-3', '14'],
+    ] as const) {
+      setElementProps(b, { value: 'b', styleProfile });
+      await settle();
+      const box = b.querySelector('span')!;
+      expect(styleContains(box, corner), styleProfile).toBe(true);
+      expect(styleContains(box, ring), styleProfile).toBe(true);
+      expect(box.querySelector('svg')?.getAttribute('width')).toBe(size);
+      expect(document.activeElement).toBe(b);
+      expect(getValue()).toEqual(['a']);
+      expect(styleContains(all.querySelector('span')!, 'rounded-[5px]')).toBe(true);
+    }
+    setElementProps(b, { value: 'b' });
     setElementProps(root, { styleProfile: 'sera' });
     await settle();
     for (const item of [a, b, all]) {
