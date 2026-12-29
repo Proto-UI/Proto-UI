@@ -72,7 +72,10 @@ const Fade = Vue.extend({
             $geometry.publish($inputs.noise);
             $presence.attach($geometry, $signal, "transition", () => {
                 const $inputs = $owner.read();
-                return { present: $inputs.shown, duration: $inputs.ms };
+                return {
+                    present: $inputs.shown,
+                    duration: $inputs.ms
+                };
             }, $refresh, $sample => {
                 observeNativeAction(change($sample));
             });

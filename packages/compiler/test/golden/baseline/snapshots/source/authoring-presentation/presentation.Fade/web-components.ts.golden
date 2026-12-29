@@ -131,7 +131,10 @@ class Fade extends HTMLElement {
             $geometry.publish($inputs.noise);
             $presence.attach($geometry, $signal, "transition", () => {
                 const $inputs = $owner.read();
-                return { present: $inputs.shown, duration: $inputs.ms };
+                return {
+                    present: $inputs.shown,
+                    duration: $inputs.ms
+                };
             }, $invalidate, $sample => {
                 observeNativeAction(change($sample));
             });
