@@ -220,6 +220,7 @@ class List extends HTMLElement {
     }
     #anatomyProvide0: (() => PartScope<RowsParts>) | undefined;
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         let view = this.#view;

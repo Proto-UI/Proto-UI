@@ -27,6 +27,7 @@ The caller can do so at any time, and often rewrites `class` as a whole. The cus
 ### Default display
 
 - The Adapter gives its host root a block display unless a class sets another one. The custom element does the same.
+- A same-turn move into another document keeps the compiled root and its content. On reconnection the root installs the default display rule in the destination document if needed, even when the move requires no render.
 - A `hidden` attribute wins over this default. A part that hides itself sets `hidden`, and a visible part leaves the attribute to the caller.
 - A pass-through component returns a slot without any rule, role, attribute, event, input or handle. It prints no support code and stays inline.
 

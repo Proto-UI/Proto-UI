@@ -440,6 +440,14 @@ export class HostRoot {
     this.#dress();
   }
 
+  // A move can keep the live root without repainting it. The class travels with
+  // the element, but the rule that makes it a block belongs to its document.
+  reconnect(): void {
+    const el = this.#el;
+    if (this.#classes && el.isConnected && el.classList.contains(HOST_DISPLAY_CLASS))
+      addDisplayRule(el.ownerDocument);
+  }
+
   #dress(): void {
     const added = this.#added;
     const live = new Set<string>();

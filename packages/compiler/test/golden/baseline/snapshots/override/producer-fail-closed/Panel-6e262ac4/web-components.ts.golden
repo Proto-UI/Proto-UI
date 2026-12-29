@@ -36,6 +36,7 @@ class Panel extends HTMLElement {
     }
     #bind: ((root: Element | null) => void) | undefined;
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         if (this.#root) {

@@ -416,6 +416,55 @@ test(
   }
 );
 
+test(
+  'a live host root keeps its default display when adopted by another document',
+  limit,
+  async () => {
+    const seen = await page.evaluate(async () => {
+      const el = await window.mount('<compiled-text class="mine">Text</compiled-text>');
+      const child = el.firstChild;
+      const frame = document.body.appendChild(document.createElement('iframe'));
+      const display = () => el.ownerDocument.defaultView.getComputedStyle(el).display;
+      try {
+        const before = display();
+        frame.contentDocument.body.append(el);
+        const adopted = display();
+        el.hidden = true;
+        const hidden = display();
+        el.hidden = false;
+        el.classList.add('inline');
+        const overridden = display();
+        el.classList.remove('inline');
+        document.querySelector('main').append(el);
+        await window.settle();
+        const back = display();
+        el.remove();
+        await window.settle();
+        return {
+          before,
+          adopted,
+          hidden,
+          overridden,
+          back,
+          same: child === el.firstChild,
+          caller: el.className,
+        };
+      } finally {
+        frame.remove();
+      }
+    });
+    assert.deepEqual(seen, {
+      before: 'block',
+      adopted: 'block',
+      hidden: 'none',
+      overridden: 'inline',
+      back: 'block',
+      same: true,
+      caller: 'mine',
+    });
+  }
+);
+
 test('the caller and the part can both hide the element', limit, async () => {
   const seen = await page.evaluate(async () => {
     const display = (el) => getComputedStyle(el).display;

@@ -86,6 +86,7 @@ class Selector extends HTMLElement {
     #anatomyProvide0: (() => PartScope<SameParts>) | undefined;
     #anatomyProvide1: (() => PartScope<SameParts_2>) | undefined;
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         let view = this.#view;
