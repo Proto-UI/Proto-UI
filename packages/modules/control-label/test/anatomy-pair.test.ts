@@ -1,3 +1,4 @@
+import { acquireAnatomyControlLabelPair } from '../src/anatomy-pair';
 import { createWebAnatomyLabelParticipant } from '../src/web';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createAnatomyFamily, createControlLabelRef, definePrototype } from '@proto.ui/core';
@@ -115,6 +116,37 @@ afterEach(async () => {
   await flush();
 });
 describe('ControlLabel module-only anatomy pair bridge', () => {
+  it('keeps role boundaries and scope distinct while sharing live leases', () => {
+    const scope = {};
+    const roles = { family, labelRole: 'a:b', targetRole: 'c' };
+    const first = acquireAnatomyControlLabelPair(roles, scope);
+    const second = acquireAnatomyControlLabelPair({ ...roles }, scope);
+    const otherPair = acquireAnatomyControlLabelPair(
+      { family, labelRole: 'a', targetRole: 'b:c' },
+      scope
+    );
+    const sameJoinedText = acquireAnatomyControlLabelPair(
+      { family, labelRole: 'a:', targetRole: 'bc' },
+      scope
+    );
+    const otherScope = acquireAnatomyControlLabelPair(roles, {});
+    expect(second.ref).toBe(first.ref);
+    expect(otherPair.ref).not.toBe(first.ref);
+    expect(sameJoinedText.ref).not.toBe(first.ref);
+    expect(otherScope.ref).not.toBe(first.ref);
+    first.dispose();
+    first.dispose();
+    const remaining = acquireAnatomyControlLabelPair(roles, scope);
+    expect(remaining.ref).toBe(second.ref);
+    second.dispose();
+    remaining.dispose();
+    otherPair.dispose();
+    sameJoinedText.dispose();
+    otherScope.dispose();
+    const next = acquireAnatomyControlLabelPair(roles, scope);
+    expect(next.ref).not.toBe(first.ref);
+    next.dispose();
+  });
   it('重新加入同域会撤销旧激活，旧清理不影响当前目标', async () => {
     const label = createWebAnatomyLabelParticipant('label', 'target');
     const target = createWebAnatomyLabelParticipant('label', 'target');

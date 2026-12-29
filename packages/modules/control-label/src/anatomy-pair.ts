@@ -16,7 +16,8 @@ export function acquireAnatomyControlLabelPair(
   if (!domains) families.set(pair.family, (domains = new Map()));
   let entries = domains.get(scope);
   if (!entries) domains.set(scope, (entries = new Map()));
-  const key = JSON.stringify([pair.labelRole, pair.targetRole]);
+  // Prefix the label's UTF-16 length so punctuation in either role stays unambiguous.
+  const key = `${pair.labelRole.length}:${pair.labelRole}${pair.targetRole}`;
   let entry = entries.get(key);
   if (!entry) entries.set(key, (entry = { ref: createControlLabelRef(), count: 0 }));
   entry.count++;
