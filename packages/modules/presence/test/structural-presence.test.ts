@@ -363,6 +363,16 @@ describe('StructuralPresence content retention with imperative targets', () => {
     controller2.abort();
   });
 
+  it('lets explicit lifecycle presence override an open composite overlay', () => {
+    const presence = new StructuralPresence();
+    expect(presence.keepsContent(false, true)).toBe(true);
+    presence.setPresent(false);
+    expect(presence.keepsContent(false, true)).toBe(false);
+    presence.setPresent(true);
+    expect(presence.keepsContent(false, true)).toBe(true);
+    expect(presence.keepsContent(false)).toBe(false);
+  });
+
   it('retains content for a manual enter over a false declaration and clears it on declaration changes', () => {
     const geometry = new TestGeometry();
     const controller = new AbortController();

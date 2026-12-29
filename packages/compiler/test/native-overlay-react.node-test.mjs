@@ -56,7 +56,9 @@ function compositeProgram() {
       const positioned = def.expose.event<PositionSample>('positioned');
       const dismissed = def.expose.event<DismissReason>('dismissed');
       def.view.overlay({ open: props.open, portal: true, container: props.destination });
-      def.view.presence({ present: props.open, mode: 'transition', duration: props.exitMs });
+      const presence = def.view.presence({ present: props.open, mode: 'transition', duration: props.exitMs });
+      def.expose.action('hide', def.action('hide', () => presence.setPresent(false)));
+      def.expose.action('show', def.action('show', () => presence.setPresent(true)));
       def.view.boundary({
         closeOnEscape: true,
         closeOnOutsidePress: true,
@@ -96,7 +98,10 @@ async function bundleComposite(moduleText) {
         import { flushSync } from "react-dom";
         import { CompositeOverlay } from "generated:composite";
         const root = createRoot(document.getElementById("app"));
-        window.renderComposite = (props) => flushSync(() => root.render(createElement(CompositeOverlay, props)));
+        window.compositeRef = { current: null };
+        window.renderComposite = (props) => flushSync(() => root.render(createElement(CompositeOverlay, { ...props, ref: window.compositeRef })));
+        window.hideComposite = () => flushSync(() => window.compositeRef.current.hide());
+        window.showComposite = () => flushSync(() => window.compositeRef.current.show());
         window.disposeComposite = () => root.unmount();`,
       loader: 'ts',
       resolveDir,
@@ -251,7 +256,7 @@ test('a composed React overlay surface lowers Panel natively with shared geometr
   assert.match(generated, /new StructuralPresence\(\)/);
   assert.match(generated, /new PartParticipant</);
   assert.match(generated, /surfacesOf\("opener"\)/);
-  assert.match(generated, /shown:\s*[^,\n]+ \|\| \$presence\.keepsContent\(/);
+  assert.match(generated, /shown:\s*\$presence\.keepsContent\([^,\n]+,\s*[^,\n]+\)/);
   assert.match(generated, /position:\s*\{/);
   assert.match(generated, /scope:\s*\{/);
   assert.match(generated, /boundary:\s*\{/);
@@ -346,6 +351,14 @@ test('native composite overlay executes portal, focus, boundary and positioning 
   assert.deepEqual(await page.evaluate(() => window.dismissed), ['escape', 'outside.press']);
 
   await render(true, 'destination');
+  await settle();
+  await settle();
+  assert.equal(await page.locator('#destination section.layer:not([hidden])').count(), 1);
+
+  await page.evaluate(() => window.hideComposite());
+  await settle();
+  assert.equal(await page.locator('#destination section.layer:not([hidden])').count(), 0);
+  await page.evaluate(() => window.showComposite());
   await settle();
   await settle();
   assert.equal(await page.locator('#destination section.layer:not([hidden])').count(), 1);

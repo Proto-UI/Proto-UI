@@ -373,9 +373,9 @@ const Panel = (Vue as VueConstructor<Vue & {
             context_open: context_open
         }));
         const $initialInputs_3 = $owner_5.read();
+        const $presence = new StructuralPresence();
         const $geometry = new ViewGeometry();
         const $overlay = new OverlaySurface();
-        const $presence = new StructuralPresence();
         const $refresh = () => $vm_5.$forceUpdate();
         const $commitView = () => {
             $overlay.project();
@@ -414,7 +414,7 @@ const Panel = (Vue as VueConstructor<Vue & {
                     open: $inputs_5.context_open(),
                     portal: true,
                     container: $inputs_5.destination,
-                    shown: $inputs_5.context_open() || $presence.keepsContent($inputs_5.context_open()),
+                    shown: $presence.keepsContent($inputs_5.context_open(), $inputs_5.context_open()),
                     position: {
                         sideOffset: 5,
                         alignOffset: 2,
@@ -467,7 +467,7 @@ const Panel = (Vue as VueConstructor<Vue & {
                     }, [h_5("section", {
                             ref: "overlaySurface",
                             class: "layer"
-                        }, [...(context_open() || $presence.keepsContent(context_open()) ? [h_5(Label, { key: ":caption" }), ...$vm_5.$slots.default ?? []] : [])])]);
+                        }, [...($presence.keepsContent(context_open(), context_open()) ? [h_5(Label, { key: ":caption" }), ...$vm_5.$slots.default ?? []] : [])])]);
                 },
                 provide() {
                     return {
@@ -573,9 +573,9 @@ const Dialog = (Vue as VueConstructor<Vue & {
             context_open_3: context_open_3
         }));
         const $initialInputs_4 = $owner_6.read();
+        const $presence_2 = new StructuralPresence();
         const $geometry_2 = new ViewGeometry();
         const $overlay_2 = new OverlaySurface();
-        const $presence_2 = new StructuralPresence();
         const $refresh_2 = () => $vm_6.$forceUpdate();
         const $commitView_2 = () => {
             $overlay_2.project();
@@ -603,7 +603,7 @@ const Dialog = (Vue as VueConstructor<Vue & {
                     open: $inputs_6.context_open_3(),
                     portal: true,
                     container: $inputs_6.destination,
-                    shown: $inputs_6.context_open_3() || $presence_2.keepsContent($inputs_6.context_open_3()),
+                    shown: $presence_2.keepsContent($inputs_6.context_open_3(), $inputs_6.context_open_3()),
                     scope: {
                         trap: true,
                         loop: true,
@@ -645,7 +645,7 @@ const Dialog = (Vue as VueConstructor<Vue & {
                     }, [h_6("section", {
                             ref: "overlaySurface",
                             class: "layer"
-                        }, [...(context_open_3() || $presence_2.keepsContent(context_open_3()) ? [h_6(Label, { key: ":caption" }), ...$vm_6.$slots.default ?? []] : [])])]);
+                        }, [...($presence_2.keepsContent(context_open_3(), context_open_3()) ? [h_6(Label, { key: ":caption" }), ...$vm_6.$slots.default ?? []] : [])])]);
                 },
                 provide() {
                     return {

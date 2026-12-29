@@ -49,6 +49,7 @@ export function setupOverlayAndComposite(
     helpers,
     compositeOverlay,
     presenceCap,
+    presenceProvider: presence,
     presenceEnd,
     positioningCap,
     focusScopeCap,
@@ -164,9 +165,6 @@ export function setupOverlayAndComposite(
     const portal = portalHost();
     const refresh = presenceCap ? viewCommit.refresh!() : undefined;
     const { geometry, surface, owner: overlayOwner } = overlaySurface(portal);
-    const presence =
-      presenceCap && controller('$presence', 'structural-presence', 'StructuralPresence');
-    if (presence) ctx.presenceProvider = presence;
     body.push(...portal.setup, ...(refresh?.setup ?? []));
     const presentationCaps = ir.capabilities.filter(
       (cap) =>
@@ -186,12 +184,10 @@ export function setupOverlayAndComposite(
     const presentInput = presenceCap?.inputs.find((input) => input.name === 'present');
     const keepsExpr = (environment: Environment): ts.Expression =>
       presence && presentInput
-        ? f.createLogicalOr(
+        ? call(member(presence, 'keepsContent'), [
+            readBehavior(ctx, presentInput.fn, environment),
             readBehavior(ctx, openInput.fn, environment),
-            call(member(presence, 'keepsContent'), [
-              readBehavior(ctx, presentInput.fn, environment),
-            ])
-          )
+          ])
         : readBehavior(ctx, openInput.fn, environment);
     const capabilityObject = (cap: CapabilityUse, environment: Environment) =>
       f.createObjectLiteralExpression(

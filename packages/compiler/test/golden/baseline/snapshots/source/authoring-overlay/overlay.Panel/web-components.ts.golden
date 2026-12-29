@@ -127,9 +127,9 @@ class Panel extends HTMLElement {
             context_open: context_open
         }));
         const $initialInputs = $owner.read();
+        const $presence = new StructuralPresence();
         const $geometry = new ViewGeometry();
         const $overlay = new OverlaySurface();
-        const $presence = new StructuralPresence();
         const readConnection = () => this.#epoch;
         function dismiss(reason: string): ActionDispatch<void> {
             if (!$owner.active())
@@ -167,7 +167,7 @@ class Panel extends HTMLElement {
                     open: $inputs.context_open(),
                     portal: true,
                     container: $inputs.destination,
-                    shown: $inputs.context_open() || $presence.keepsContent($inputs.context_open()),
+                    shown: $presence.keepsContent($inputs.context_open(), $inputs.context_open()),
                     position: {
                         sideOffset: 5,
                         alignOffset: 2,
@@ -231,7 +231,7 @@ class Panel extends HTMLElement {
             const $rendered: readonly unknown[] = [context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true];
             $geometry.land();
             _root.className = "layer";
-            if (context_open() || $presence.keepsContent(context_open())) {
+            if ($presence.keepsContent(context_open(), context_open())) {
                 if ($park) {
                     _root.append($park);
                     $park = undefined;

@@ -67,9 +67,10 @@ export class StructuralPresence {
       this.#manual = undefined;
     this.#lastInput = input;
   }
-  keepsContent(intent: boolean) {
+  /** `open` retains composite overlay content only while lifecycle presence is enabled. */
+  keepsContent(intent: boolean, open = false) {
     this.#observeInput(intent);
-    return this.#lifecyclePresent && ((this.#manual ?? intent) || this.#phase !== 'absent');
+    return this.#lifecyclePresent && (open || (this.#manual ?? intent) || this.#phase !== 'absent');
   }
   configure(patch: {
     duration?: number;
