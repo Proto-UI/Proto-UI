@@ -3,6 +3,7 @@
  * evaluation, and purity analysis for native Dart lowering.
  */
 import type { Behavior, ComponentBody, DataType, Expr as IrExpr, ValueType } from '../ir.ts';
+import { staticConstBool } from '../middle/body-facts.ts';
 import type { LoweredUnit } from '../middle.ts';
 import type { NameAllocator } from './names.ts';
 import type { Expr, Type } from './dart-ast.ts';
@@ -153,7 +154,8 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
 
   /** A constant boolean value Dart's flow analysis knows for a test expression. */
   const constBool = (e: IrExpr, env: DartEnv | undefined): boolean | undefined => {
-    if (e.kind === 'lit' && e.value.kind === 'bool') return e.value.value;
+    const known = staticConstBool(e);
+    if (known !== undefined) return known;
     if (e.kind === 'state' && env?.staged.has(e.id)) return env.knownBools.get(e.id);
     if (e.kind === 'unary' && e.op === 'not') {
       const inner = constBool(e.value, env);

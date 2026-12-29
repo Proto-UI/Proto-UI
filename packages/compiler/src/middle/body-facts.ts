@@ -1,7 +1,7 @@
 /** Pure body/IR fact queries shared by middle lowering and target printers. */
 import {
+  childExprs,
   lookupDataType,
-  walkExpr,
   walkStmts,
   type ChangeObserver,
   type ComponentBody,
@@ -96,14 +96,36 @@ export interface LiveStorageInfo {
 
 const PURE_LEAF_EXPR = /^(lit|ref|prop|state|capture|prepared)$/;
 
+/** A boolean literal, possibly behind negations, known without flow state. */
+export function staticConstBool(expr: Expr): boolean | undefined {
+  if (expr.kind === 'lit' && expr.value.kind === 'bool') return expr.value.value;
+  if (expr.kind === 'unary' && expr.op === 'not') {
+    const inner = staticConstBool(expr.value);
+    return inner === undefined ? undefined : !inner;
+  }
+  return undefined;
+}
+
+/** Walk live expression nodes: a statically constant conditional has one reachable arm. */
+function walkLiveExpr(expr: Expr, visit: (node: Expr) => void): void {
+  if (expr.kind === 'cond') {
+    const known = staticConstBool(expr.test);
+    if (known !== undefined) {
+      walkLiveExpr(known ? expr.then : expr.else, visit);
+      return;
+    }
+  }
+  visit(expr);
+  for (const child of childExprs(expr)) walkLiveExpr(child, visit);
+}
+
 /**
  * Live fields and per-behavior live locals after eliminating dead stores and locals whose
- * values only feed unread storage.
+ * values only feed unread storage. Arms of statically constant conditionals are unreachable.
  */
 export function liveStorage(
   body: ComponentBody,
-  info: LiveStorageInfo,
-  walkValue: typeof walkExpr = walkExpr
+  info: LiveStorageInfo
 ): {
   readonly liveFields: ReadonlySet<string>;
   readonly liveLocals: ReadonlyMap<string, ReadonlySet<string>>;
@@ -122,7 +144,7 @@ export function liveStorage(
     localsOut: Set<string>,
     origLocals: ReadonlySet<string>
   ) => {
-    walkValue(e, (node) => {
+    walkLiveExpr(e, (node) => {
       if ((node.kind === 'state' || node.kind === 'capture') && read.has(node.id))
         fieldsOut.add(node.id);
       else if (node.kind === 'ref' && origLocals.has(node.id)) localsOut.add(node.id);
