@@ -144,14 +144,25 @@ test('asFocusRetainedVisibility keeps a focused element visible and hides it on 
   }
 });
 
-test('focusSelf and blurSelf move focus on the Web and are rejected on native targets', async () => {
+test('focus actions move Web focus and report distinct native limits', async () => {
   const ir = component('base/live-focus-blur');
-  for (const emit of [emitGpui, emitFlutter])
-    assert.throws(() => emit(ir), {
-      code: 'host-lowering',
-      category: 'backend-missing',
-      message: /focus|blurCommand|focusSelf/i,
-    });
+  assert.throws(() => emitGpui(ir), {
+    code: 'host-lowering',
+    category: 'backend-missing',
+    message: /focus|blurCommand|focusSelf/i,
+  });
+  const warnings = [];
+  // Acknowledging the scrolling warning must still surface the unsupported tabIndex.
+  assert.throws(() => emitFlutter(ir, { onWarning: (warning) => warnings.push(warning) }), {
+    code: 'host-lowering',
+    category: 'backend-missing',
+    message: /tabIndex/,
+  });
+  assert.equal(warnings.length, 1);
+  assert.equal(warnings[0].code, 'host-unexpressed');
+  assert.equal(warnings[0].category, 'host-limit');
+  assert.match(warnings[0].message, /focusSelf preventScroll/);
+  assert.throws(() => emitFlutter(ir), { code: 'host-unexpressed', category: 'host-limit' });
   for (const [target, emit] of Object.entries(webEmitters)) {
     typecheckNativeModule(emit(ir), target);
     const mounted = await mount(target, { name: 'part', use: loadCompiled(target, ir).Part });

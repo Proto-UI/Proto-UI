@@ -42,11 +42,7 @@ import {
 import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
 import { observerProbe, observedTask } from './fixtures/native-observers.mjs';
-import {
-  confirmedLifecycleCounter,
-  lifecycleProbe,
-  lifecycleTree,
-} from './fixtures/native-lifecycle.mjs';
+import * as lifecycle from './fixtures/native-lifecycle.mjs';
 import {
   nativeGlobalInputs,
   nativeInputs,
@@ -1083,8 +1079,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['field_label', labelled('FieldLabel')],
     ['native_control_target', labelled('NativeControlTarget')],
     ['observer_probe', observerProbe()],
-    ['lifecycle_probe', lifecycleProbe()],
-    ['lifecycle_tree', lifecycleTree()],
+    ['lifecycle_probe', lifecycle.lifecycleProbe()],
+    ['lifecycle_tree', lifecycle.lifecycleTree()],
     ['native_inputs', withSameScopeResponses(nativeInputs())],
     ['native_global_inputs', withSameScopeResponses(nativeGlobalInputs())],
     ['performance_key', performanceKeyProbe()],
@@ -1103,7 +1099,7 @@ test('external Rust consumer renders and interacts with generated views in headl
       ).component,
     ],
     ['lifecycle_counter', lifecycleCounter()],
-    ['confirmed_counter', confirmedLifecycleCounter()],
+    ['confirmed_counter', lifecycle.confirmedLifecycleCounter()],
     [
       'conditional_task_flow',
       conditionalTaskFlow(),
