@@ -107,11 +107,11 @@ describe('StructuralPresence wait interrupt', () => {
     controller.abort();
   });
 
-  it('clears a stale queued target when complete() ends the phase', async () => {
+  it('completes the active entry before draining a queued leave', async () => {
     const geometry = new TestGeometry();
     const controller = new AbortController();
     const presence = new StructuralPresence();
-    let input = { present: true, duration: 10, interrupt: 'wait' as const };
+    let input = { present: true, duration: 20, interrupt: 'wait' as const };
     const phases: PresencePhase[] = [];
     presence.attach(
       geometry,
@@ -122,11 +122,42 @@ describe('StructuralPresence wait interrupt', () => {
       (sample) => phases.push(sample.phase)
     );
     geometry.publish(1);
+    expect(phases).toEqual(['mounting']);
     input = { present: false, duration: 20, interrupt: 'wait' };
     geometry.publish(2);
     presence.complete();
+    expect(phases).toEqual(['mounting', 'present', 'unmounting']);
+    await wait(60);
+    expect(phases).toEqual(['mounting', 'present', 'unmounting', 'absent']);
+    controller.abort();
+  });
+
+  it('completes the active exit before draining a queued enter', async () => {
+    const geometry = new TestGeometry();
+    const controller = new AbortController();
+    const presence = new StructuralPresence();
+    let input = { present: true, duration: 20, interrupt: 'wait' as const };
+    const phases: PresencePhase[] = [];
+    presence.attach(
+      geometry,
+      controller.signal,
+      'transition',
+      () => input,
+      () => {},
+      (sample) => phases.push(sample.phase)
+    );
+    geometry.publish(1);
     await wait(50);
-    expect(phases).toEqual(['mounting', 'absent']);
+    expect(phases).toEqual(['mounting', 'present']);
+    input = { present: false, duration: 20, interrupt: 'wait' };
+    geometry.publish(2);
+    expect(phases.at(-1)).toBe('unmounting');
+    input = { present: true, duration: 20, interrupt: 'wait' };
+    geometry.publish(3);
+    presence.complete();
+    expect(phases.slice(-3)).toEqual(['unmounting', 'absent', 'mounting']);
+    await wait(60);
+    expect(phases).toEqual(['mounting', 'present', 'unmounting', 'absent', 'mounting', 'present']);
     controller.abort();
   });
 });

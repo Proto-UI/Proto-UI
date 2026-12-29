@@ -126,6 +126,7 @@ export class StructuralPresence {
     let lastIntent: boolean | undefined;
     let waiting: boolean | undefined;
     let attempt = 0;
+    let attemptGeneration: number | undefined;
     let pending: AbortController | undefined;
     let completion:
       | {
@@ -164,6 +165,7 @@ export class StructuralPresence {
     function start(present: boolean, frame: { generation: number; revision: number }) {
       const initial = lastIntent === undefined;
       lastIntent = present;
+      attemptGeneration = frame.generation;
       completion = undefined;
       const token = ++attempt;
       cancelPending();
@@ -246,13 +248,20 @@ export class StructuralPresence {
     this.#control = (action) => {
       if (!currentGeneration() || signal.aborted) return;
       if (action === 'complete') {
+        if (
+          lastIntent === undefined ||
+          (this.#phase !== 'mounting' && this.#phase !== 'unmounting' && !pending && !completion)
+        )
+          return;
+        // Complete the active attempt at its own target, then drain any target queued under wait.
+        const present = lastIntent;
+        const frame = geometry.current();
         cancelPending();
         completion = undefined;
-        waiting = undefined;
         ++attempt;
-        const present = this.#manual ?? read().present;
-        lastIntent = present;
-        publish(present ? 'present' : 'absent');
+        if (frame && frame.generation === attemptGeneration) finishAttempt(present, frame);
+        else if (attemptGeneration !== undefined)
+          completion = { generation: attemptGeneration, token: attempt, present };
         return;
       }
       const next = action === 'enter';
@@ -273,6 +282,7 @@ export class StructuralPresence {
         if (!currentGeneration()) return;
         completion = undefined;
         waiting = undefined;
+        attemptGeneration = undefined;
         ++attempt;
         this.#phase = 'absent';
         cancelPending();
