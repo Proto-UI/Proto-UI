@@ -4,7 +4,16 @@ import type {
   ScrollSurfaceRequestOutcome,
 } from './scroll.ts';
 import type { AccessibleHandle } from './a11y.ts';
-import type { ReadHandle, ScrollViewHandle } from './authoring-types.ts';
+import type {
+  FocusRoving,
+  FocusRovingOptions,
+  GeometrySample,
+  ReadContext,
+  ReadHandle,
+  ScrollViewHandle,
+  ViewDefinition,
+} from './authoring-types.ts';
+import type { FocusRovingConfigPatch, FocusRovingHandle } from './focus.ts';
 
 export function createScrollViewHandle(
   surface: ScrollSurfaceHandle | undefined,
@@ -36,4 +45,123 @@ export function createAccessibleId(
       throw new TypeError('[Authoring] asAccessible().id requires a string or owned read handle');
     if (a11y && canBridge) a11y.id(bridge(value, 'id') as never);
   };
+}
+
+export type GeometryRuntimeFacade = {
+  declareGeometry(options: {
+    mode?: 'exact' | 'at-least';
+    report?: (sample: GeometrySample) => void;
+  }): { sync(request: { revision: number; request: number }): void };
+};
+
+type FocusRovingHost = {
+  roving?: FocusRovingHandle;
+  isCoreHandle(value: unknown): boolean;
+  addSync(compute: (read: ReadContext) => unknown, apply: (value: unknown) => void): void;
+  resolveInput<T>(read: ReadContext, input: T | ReadHandle<T>): T;
+};
+
+export function createFocusRoving(
+  options: FocusRovingOptions = {},
+  host: FocusRovingHost
+): FocusRoving {
+  const roving = host.roving;
+  if (roving) {
+    const { navigation, entry, orientation, loop, selectOnFocus } = options;
+    const orientationHandle = host.isCoreHandle(orientation);
+    const loopHandle = host.isCoreHandle(loop);
+    const initial: { -readonly [K in keyof FocusRovingConfigPatch]: FocusRovingConfigPatch[K] } =
+      {};
+    if (navigation !== undefined) initial.navigation = navigation;
+    if (entry !== undefined) initial.entry = entry;
+    if (!orientationHandle && orientation !== undefined)
+      initial.orientation = orientation as FocusRovingConfigPatch['orientation'];
+    if (!loopHandle && loop !== undefined) initial.loop = Boolean(loop);
+    if (selectOnFocus !== undefined && !host.isCoreHandle(selectOnFocus))
+      initial.selectOnFocus = Boolean(selectOnFocus);
+    roving.configure(initial);
+    if (orientationHandle) {
+      host.addSync(
+        (read) => String(host.resolveInput(read, orientation as ReadHandle<unknown>)),
+        (next) =>
+          roving.setOrientation(next as Exclude<FocusRovingConfigPatch['orientation'], undefined>)
+      );
+    }
+    if (loopHandle) {
+      host.addSync(
+        (read) => Boolean(host.resolveInput(read, loop as ReadHandle<unknown>)),
+        (next) => roving.setLoop(Boolean(next))
+      );
+    }
+  }
+  return Object.freeze({
+    focusFirst: () => roving?.focusFirst(),
+    focusLast: () => roving?.focusLast(),
+    focusNext: () => roving?.focusNext(),
+    focusPrev: () => roving?.focusPrev(),
+    focusSelected: () => roving?.focusSelected(),
+    configure(next: FocusRovingOptions) {
+      if (!next) throw new TypeError('[Authoring] focusRoving.configure requires options');
+      roving?.configure(next as FocusRovingConfigPatch);
+    },
+  });
+}
+
+type GeometryOptions = Parameters<ViewDefinition['geometry']>[0];
+
+export function installViewGeometry(
+  options: GeometryOptions,
+  host: {
+    positioning?: GeometryRuntimeFacade;
+    resolveInput<T>(read: ReadContext, input: T | ReadHandle<T>): T;
+    addSync(compute: (read: ReadContext) => unknown, apply: (value: unknown) => void): void;
+    deliver(sample: GeometrySample): void;
+  }
+): void {
+  if (options.mode !== undefined && options.mode !== 'exact' && options.mode !== 'at-least')
+    throw new TypeError('[Authoring] view.geometry mode must be exact or at-least');
+  const report = options.onSample === undefined ? undefined : host.deliver;
+  const positioning = host.positioning;
+  const geometry =
+    typeof positioning?.declareGeometry === 'function'
+      ? positioning.declareGeometry({
+          ...(options.mode !== undefined ? { mode: options.mode } : {}),
+          ...(report ? { report } : {}),
+        })
+      : undefined;
+  let publishedRevision: number | undefined;
+  let lastQueuedRequest: number | undefined;
+  host.addSync(
+    (read) => ({
+      revision: Number(host.resolveInput(read, options.revision)),
+      request: Number(host.resolveInput(read, options.request ?? options.revision)),
+    }),
+    (next) => {
+      const { revision, request } = next as { revision: number; request: number };
+      if (geometry) {
+        geometry.sync({ revision, request });
+        return;
+      }
+      if (
+        !Number.isSafeInteger(revision) ||
+        !Number.isSafeInteger(request) ||
+        revision < 0 ||
+        request < 0
+      )
+        throw new RangeError('Invalid view revision');
+      if (publishedRevision !== undefined && revision < publishedRevision) return;
+      publishedRevision = revision;
+      if (request === lastQueuedRequest) return;
+      lastQueuedRequest = request;
+      report?.({
+        generation: 1,
+        revision: 0,
+        requested: request,
+        status: 'host-unavailable',
+        measurable: false,
+        width: 0,
+        height: 0,
+      });
+    }
+  );
 }

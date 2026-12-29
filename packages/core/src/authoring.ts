@@ -12,7 +12,6 @@ import type { ControlLabelFacade, ControlLabelAnatomyPair } from './control-labe
 import type {
   FocusableHandle,
   FocusEntryHandle,
-  FocusRovingConfigPatch,
   FocusRovingHandle,
   FocusScopeHandle,
 } from './focus';
@@ -37,7 +36,6 @@ import {
   type PrototypeModuleDeclaration,
 } from './prototype.ts';
 import type { ObservedStateHandle } from './state';
-import type { GeometrySample } from './authoring-types.ts';
 import {
   CONTEXT_ENVELOPE,
   CONTEXT_MISSING,
@@ -48,7 +46,13 @@ import {
 import { createHitParticipationInstaller } from './authoring-hit-participation.ts';
 import { createPresenceViewHandle } from './authoring-presence-view.ts';
 import { createRegisteredCorePresenceLayer } from './authoring-presence-registry.ts';
-import { createAccessibleId, createScrollViewHandle } from './authoring-view-handles.ts';
+import {
+  createAccessibleId,
+  createFocusRoving,
+  createScrollViewHandle,
+  installViewGeometry,
+  type GeometryRuntimeFacade,
+} from './authoring-view-handles.ts';
 import type { OwnedDecorationTarget, StyleHandle } from './spec/feedback/style';
 import type { TemplateChildrenInput } from './spec/template';
 import type { TextControlEvent, TextControlHandle } from './text-control';
@@ -137,7 +141,12 @@ import { registerAuthoringPrototype } from './internal/authoring-host.ts';
 import { bindings } from './authoring-bindings.ts';
 import { createHandle, isCoreHandle } from './handle.ts';
 import { inputValue, InputRejection } from './authoring-input.ts';
-import { createTaskGroup, type TaskGroup, type TaskHost } from './authoring-task.ts';
+import {
+  createTaskGroup,
+  scheduleTaskDelay,
+  type TaskGroup,
+  type TaskHost,
+} from './authoring-task.ts';
 import {
   createProjection,
   createQueue,
@@ -148,7 +157,7 @@ import {
   type Effect,
   type Outcome,
 } from './authoring-publication.ts';
-import { getActiveRuntimeDelayContext, tryGetActiveAsHookContext } from './internal.ts';
+import { tryGetActiveAsHookContext } from './internal.ts';
 import {
   defaultMatchesFieldType,
   isNumberArray,
@@ -704,12 +713,6 @@ type OverlayRuntimeFacade = {
   createLayer(host: AuthoringLayerHost): AuthoringLayer;
 };
 type AxisRuntimeFacade = { declare<P extends PropsBaseType = PropsBaseType>(): AxisInputHandle<P> };
-type GeometryRuntimeFacade = {
-  declareGeometry(options: {
-    mode?: 'exact' | 'at-least';
-    report?: (sample: GeometrySample) => void;
-  }): { sync(request: { revision: number; request: number }): void };
-};
 
 type RuleMetaRuntimeFacade = { get(key: string): unknown };
 
@@ -1331,19 +1334,7 @@ function createAuthoringOwner(
         enqueue(enter);
       },
       now: () => performance.now(),
-      scheduleDelay(milliseconds, callback) {
-        const context = getActiveRuntimeDelayContext();
-        if (context) return context.scheduleDelay(milliseconds, callback);
-        if (invokeInCallbackScope) {
-          let task: { cancel(): void } | undefined;
-          invokeInCallbackScope(() => {
-            task = getActiveRuntimeDelayContext()?.scheduleDelay(milliseconds, callback);
-          });
-          if (task) return task;
-        }
-        const timeout = setTimeout(callback, milliseconds);
-        return { cancel: () => clearTimeout(timeout) };
-      },
+      scheduleDelay: (ms, cb) => scheduleTaskDelay(ms, cb, invokeInCallbackScope),
       bind: host?.bind ?? (() => undefined),
       report:
         host?.onTaskError ??
@@ -1551,45 +1542,7 @@ function createAuthoringOwner(
   function installFocusRoving(options: FocusRovingOptions = {}): FocusRoving {
     claimSingletonCap('focusRoving');
     const roving = (facades.focus as FocusRuntimeFacade | undefined)?.getRoving();
-    if (roving) {
-      const { navigation, entry, orientation, loop, selectOnFocus } = options;
-      const orientationHandle = isCoreHandle(orientation);
-      const loopHandle = isCoreHandle(loop);
-      const initial: { -readonly [K in keyof FocusRovingConfigPatch]: FocusRovingConfigPatch[K] } =
-        {};
-      if (navigation !== undefined) initial.navigation = navigation;
-      if (entry !== undefined) initial.entry = entry;
-      if (!orientationHandle && orientation !== undefined)
-        initial.orientation = orientation as FocusRovingConfigPatch['orientation'];
-      if (!loopHandle && loop !== undefined) initial.loop = Boolean(loop);
-      if (selectOnFocus !== undefined && !isCoreHandle(selectOnFocus))
-        initial.selectOnFocus = Boolean(selectOnFocus);
-      roving.configure(initial);
-      if (orientationHandle) {
-        addSync(
-          (read) => String(resolveInput(read, orientation as ReadHandle<unknown>)),
-          (next) =>
-            roving.setOrientation(next as Exclude<FocusRovingConfigPatch['orientation'], undefined>)
-        );
-      }
-      if (loopHandle) {
-        addSync(
-          (read) => Boolean(resolveInput(read, loop as ReadHandle<unknown>)),
-          (next) => roving.setLoop(Boolean(next))
-        );
-      }
-    }
-    return Object.freeze({
-      focusFirst: () => roving?.focusFirst(),
-      focusLast: () => roving?.focusLast(),
-      focusNext: () => roving?.focusNext(),
-      focusPrev: () => roving?.focusPrev(),
-      focusSelected: () => roving?.focusSelected(),
-      configure(next: FocusRovingOptions) {
-        if (!next) throw new TypeError('[Authoring] focusRoving.configure requires options');
-        roving?.configure(next as FocusRovingConfigPatch);
-      },
-    });
+    return createFocusRoving(options, { roving, isCoreHandle, addSync, resolveInput });
   }
 
   function fact<V>(state?: ObservedStateHandle<V, PropsBaseType>): ReadHandle<V> {
@@ -1963,30 +1916,29 @@ function createAuthoringOwner(
   const layerOf = (input: keyof AuthoringLayer): AuthoringLayer => {
     if (layer && typeof layer[input] === 'function') return layer;
     const overlay = facades.overlay as OverlayRuntimeFacade | undefined;
+    const host = {
+      def,
+      motionSettled: (done: () => void) => motionSettled(facades.feedback, done),
+      resolve: resolveInput as never,
+      read: () => readView(),
+      sync: addSync,
+      preference: (key: PreferenceKey) => definition.meta.preference(key),
+      run: () => runtime,
+      deliver: <T extends DismissReason | PresenceSample>(
+        action: ActionHandle<[T], void>,
+        value: T
+      ) => observeDelivery(submit(action, value)),
+    };
     if (overlay)
       return (layer = overlay.createLayer({
-        def,
+        ...host,
         focus: facades.focus as FocusRuntimeFacade | undefined,
-        motionSettled: (done) => motionSettled(facades.feedback, done),
         hasRole: (family, role) => Object.hasOwn(getAnatomyRoles(family as never) ?? {}, role),
-        resolve: resolveInput as never,
-        read: () => readView(),
-        sync: addSync,
-        preference: (key) => definition.meta.preference(key),
-        run: () => runtime,
         withdrawAlignment: () => alignment?.withdraw(),
-        deliver: (action, value) => observeDelivery(submit(action, value)),
       }));
     if (input === 'presence') {
       const create = createRegisteredCorePresenceLayer({
-        def,
-        run: () => runtime,
-        read: () => readView(),
-        resolve: resolveInput as never,
-        sync: addSync,
-        preference: (key) => definition.meta.preference(key),
-        motionSettled: (done) => motionSettled(facades.feedback, done),
-        deliver: (action, value) => observeDelivery(submit(action, value)),
+        ...host,
         schedule: (milliseconds, callback) => taskHost().scheduleDelay!(milliseconds, callback),
       });
       if (create) return (layer = create);
@@ -2077,58 +2029,13 @@ function createAuthoringOwner(
         claimSingletonCap('geometry');
         if (!options || options.revision === undefined)
           throw new TypeError('[Authoring] view.geometry requires revision');
-        if (options.mode !== undefined && options.mode !== 'exact' && options.mode !== 'at-least')
-          throw new TypeError('[Authoring] view.geometry mode must be exact or at-least');
         if (options.onSample !== undefined) actions.get(options.onSample);
-        const report =
-          options.onSample === undefined
-            ? undefined
-            : (sample: GeometrySample) => {
-                if (alive) observeDelivery(submit(options.onSample!, sample));
-              };
-        const positioning = facades.positioning as GeometryRuntimeFacade | undefined;
-        const geometry =
-          typeof positioning?.declareGeometry === 'function'
-            ? positioning.declareGeometry({
-                ...(options.mode !== undefined ? { mode: options.mode } : {}),
-                ...(report ? { report } : {}),
-              })
-            : undefined;
-        let publishedRevision: number | undefined;
-        let lastQueuedRequest: number | undefined;
-        addSync(
-          (read) => ({
-            revision: Number(resolveInput(read, options.revision)),
-            request: Number(resolveInput(read, options.request ?? options.revision)),
-          }),
-          (next) => {
-            const { revision, request } = next as { revision: number; request: number };
-            if (geometry) {
-              geometry.sync({ revision, request });
-              return;
-            }
-            if (
-              !Number.isSafeInteger(revision) ||
-              !Number.isSafeInteger(request) ||
-              revision < 0 ||
-              request < 0
-            )
-              throw new RangeError('Invalid view revision');
-            if (publishedRevision !== undefined && revision < publishedRevision) return;
-            publishedRevision = revision;
-            if (request === lastQueuedRequest) return;
-            lastQueuedRequest = request;
-            report?.({
-              generation: 1,
-              revision: 0,
-              requested: request,
-              status: 'host-unavailable',
-              measurable: false,
-              width: 0,
-              height: 0,
-            });
-          }
-        );
+        installViewGeometry(options, {
+          positioning: facades.positioning as GeometryRuntimeFacade | undefined,
+          resolveInput,
+          addSync,
+          deliver: (sample) => alive && observeDelivery(submit(options.onSample!, sample)),
+        });
       },
       axis(options) {
         claimSingletonCap('axis');

@@ -2,6 +2,7 @@ import { PROTO_TARGETS, type ProtoTarget } from './targets.ts';
 import { createHandle } from './handle.ts';
 import { bindings } from './authoring-bindings.ts';
 import { isTaskFactory, type TaskExecution, type TaskYield } from './internal/task-operators.ts';
+import { getActiveRuntimeDelayContext } from './internal.ts';
 
 import type { Handle, Operation, ReadContext, ReadValue, StateHandle } from './authoring-types.ts';
 
@@ -1102,4 +1103,22 @@ export function createTaskGroup<A extends readonly unknown[], R>(
   if (typeof execute === 'function')
     return createAsyncTaskGroup(host, name, { policy }, execute, lifetime);
   throw new TypeError(`[Core] ${name} requires a task function`);
+}
+
+export function scheduleTaskDelay(
+  milliseconds: number,
+  callback: () => void,
+  invokeInCallbackScope?: (fn: () => void) => void
+): { cancel(): void } {
+  const context = getActiveRuntimeDelayContext();
+  if (context) return context.scheduleDelay(milliseconds, callback);
+  if (invokeInCallbackScope) {
+    let task: { cancel(): void } | undefined;
+    invokeInCallbackScope(() => {
+      task = getActiveRuntimeDelayContext()?.scheduleDelay(milliseconds, callback);
+    });
+    if (task) return task;
+  }
+  const timeout = setTimeout(callback, milliseconds);
+  return { cancel: () => clearTimeout(timeout) };
 }
