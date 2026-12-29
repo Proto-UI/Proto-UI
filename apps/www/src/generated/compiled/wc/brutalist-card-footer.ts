@@ -52,6 +52,7 @@ class BrutalistCardFooter extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;

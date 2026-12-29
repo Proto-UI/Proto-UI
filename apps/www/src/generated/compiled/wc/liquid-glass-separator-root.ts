@@ -236,6 +236,7 @@ class LiquidGlassSeparatorRoot extends HTMLElement {
         return (this.#view ?? this.#open()).handle.decorative;
     }
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         let view = this.#view;

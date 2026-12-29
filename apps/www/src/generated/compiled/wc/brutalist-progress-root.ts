@@ -468,6 +468,7 @@ class BrutalistProgressRoot extends HTMLElement {
     });
     #anatomyProvide0: (() => PartScope<Base_progressParts>) | undefined;
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         let view = this.#view;

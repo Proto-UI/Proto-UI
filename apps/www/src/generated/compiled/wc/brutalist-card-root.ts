@@ -92,6 +92,7 @@ class BrutalistCardRoot extends HTMLElement {
         return this.#provide0!();
     });
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected || this.#root)
             return;
         let view = this.#view;

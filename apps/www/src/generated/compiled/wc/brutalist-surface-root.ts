@@ -359,6 +359,7 @@ class BrutalistSurfaceRoot extends HTMLElement {
         };
     }
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         let view = this.#view;

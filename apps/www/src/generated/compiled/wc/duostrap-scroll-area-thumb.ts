@@ -147,6 +147,7 @@ class DuostrapScrollAreaThumb extends HTMLElement {
     #anatomyOff0: (() => void) | undefined;
     #anatomyProvide0: (() => PartScope<Base_scroll_areaParts>) | undefined;
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         let view = this.#view;

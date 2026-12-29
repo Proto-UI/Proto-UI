@@ -147,6 +147,7 @@ class ShadcnSelectItemText extends HTMLElement {
     #anatomyOff0: (() => void) | undefined;
     #anatomyProvide0: (() => PartScope<Base_selectParts>) | undefined;
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;

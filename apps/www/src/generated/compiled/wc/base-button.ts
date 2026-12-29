@@ -482,6 +482,7 @@ class BaseButton extends HTMLElement {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
     }
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         let view = this.#view;

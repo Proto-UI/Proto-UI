@@ -528,6 +528,7 @@ class ShadcnCollapsibleRoot extends HTMLElement {
     });
     #anatomyProvide0: (() => PartScope<Base_collapsibleParts>) | undefined;
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;

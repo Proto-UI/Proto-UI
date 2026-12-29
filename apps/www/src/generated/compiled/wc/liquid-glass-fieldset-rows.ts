@@ -158,6 +158,7 @@ class LiquidGlassFieldsetRows extends HTMLElement {
     }
     #provide0: (() => Data0) | undefined;
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         let view = this.#view;

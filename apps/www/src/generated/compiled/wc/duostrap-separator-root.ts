@@ -136,6 +136,7 @@ class DuostrapSeparatorRoot extends HTMLElement {
         return (this.#view ?? this.#open()).handle.decorative;
     }
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected || this.#root)
             return;
         let view = this.#view;

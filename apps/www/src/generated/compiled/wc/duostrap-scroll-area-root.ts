@@ -74,6 +74,7 @@ class DuostrapScrollAreaRoot extends HTMLElement {
     #provide0: (() => Data1) | undefined;
     #anatomyProvide0: (() => PartScope<Base_scroll_areaParts>) | undefined;
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         let view = this.#view;
