@@ -334,7 +334,7 @@ function readRoles(
     for (const cap of body.capabilities) {
       if (cap.kind === 'anatomy')
         for (const sub of cap.meta?.subscriptions ?? []) read(cap.meta?.family, sub.role);
-      else if (cap.kind === 'overlay' || cap.kind === 'axis') {
+      else if (cap.kind === 'overlay' || cap.kind === 'axis' || cap.kind === 'contextMenuInput') {
         const { family, ...regions } = cap.meta?.regions ?? {};
         for (const role of Object.values(regions)) read(family, role);
       } else if (cap.kind === 'accessible')

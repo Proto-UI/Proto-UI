@@ -414,6 +414,12 @@ export class OverlaySurface {
   #project?: () => void;
   #stop?: (restore: boolean) => void;
   #alignment?: WebTargetAlignment;
+  #rawRead?: () => OverlayLayerInputs;
+  #refresh?: () => void;
+  #openOverride?: boolean;
+  #openOverrideBase?: boolean;
+  #scopeOverride?: Partial<OverlayScope>;
+  #scopeActive = false;
 
   target(owner: HTMLElement) {
     this.owner = owner;
@@ -429,14 +435,110 @@ export class OverlaySurface {
   close() {
     this.#adoptedFocus = undefined;
     this.#alignment?.clear();
+    this.#scopeActive = false;
     this.#stop?.(true);
+  }
+  #currentOpen(): boolean {
+    const raw = this.#rawRead?.().open;
+    if (this.#openOverride !== undefined && raw !== this.#openOverrideBase) {
+      this.#openOverride = undefined;
+      this.#openOverrideBase = undefined;
+    }
+    return this.#openOverride ?? raw ?? false;
+  }
+  openOverlay(_reason?: string) {
+    this.#openOverrideBase = this.#rawRead?.().open;
+    this.#openOverride = true;
+    this.#refresh?.();
+  }
+  closeOverlay(_reason?: string) {
+    this.#openOverrideBase = this.#rawRead?.().open;
+    this.#openOverride = false;
+    this.#refresh?.();
+  }
+  toggleOverlay(_reason?: string) {
+    const next = !this.#currentOpen();
+    this.#openOverrideBase = this.#rawRead?.().open;
+    this.#openOverride = next;
+    this.#refresh?.();
+  }
+  isOpen(): boolean {
+    return this.#currentOpen();
+  }
+  isScopeActive(): boolean {
+    return this.#scopeActive;
+  }
+  activateScope(options?: {
+    reason?: OverlayScope['reason'];
+    preventScroll?: boolean;
+    entry?: 'configured' | 'manual';
+  }) {
+    this.#scopeActive = true;
+    const layer = this.#layer;
+    if (!layer) return;
+    const scope = layer.read().scope;
+    const entry = options?.entry && options.entry !== 'configured' ? options.entry : scope?.entry;
+    enter(layer, entry === 'container', false, options?.reason ?? scope?.reason);
+  }
+  deactivateScope(options?: { reason?: OverlayScope['reason']; preventScroll?: boolean }) {
+    this.#scopeActive = false;
+    const layer = this.#layer;
+    if (!layer) return;
+    const scope = layer.read().scope;
+    if (!scope || scope.restore === 'none') return;
+    const reason = options?.reason ?? scope.reason;
+    const triggers = scope.restore === 'trigger' ? (layer.regions.trigger?.() ?? []) : [];
+    const opener =
+      layer.previous && triggers.includes(layer.previous) ? layer.previous : triggers[0];
+    if (focusEl(opener, reason) || focusEl(layer.previous, reason)) return;
+    const doc = layer.owner.ownerDocument as LayerDocument;
+    const parent = doc[stackKey]?.focusScope();
+    if (parent?.read().scope?.trap) enter(parent);
+  }
+  configureScope(patch: Partial<OverlayScope>) {
+    this.#scopeOverride = { ...this.#scopeOverride, ...patch };
+    this.#refresh?.();
+  }
+  focusScopeFirst() {
+    const layer = this.#layer;
+    if (layer)
+      enter(layer, layer.read().scope?.entry === 'container', false, layer.read().scope?.reason);
+  }
+  focusScopeLast() {
+    const layer = this.#layer;
+    if (layer) enter(layer, false, true, layer.read().scope?.reason);
+  }
+  focusScopeNext() {
+    this.#moveScopeFocus(1);
+  }
+  focusScopePrev() {
+    this.#moveScopeFocus(-1);
+  }
+  focusScopeSelected() {
+    const layer = this.#layer;
+    if (!layer) return;
+    const selected = layer.root.querySelector<HTMLElement>(
+      '[aria-selected="true"],[data-selected="true"],[data-state="selected"]'
+    );
+    if (selected) focusEl(selected, layer.read().scope?.reason);
+    else enter(layer, false, false, layer.read().scope?.reason);
+  }
+  #moveScopeFocus(delta: number) {
+    const layer = this.#layer;
+    if (!layer) return;
+    const list = tabbable(layer.root);
+    if (!list.length) return;
+    const active = activeEl(layer.root.ownerDocument);
+    const index = active ? list.indexOf(active) : -1;
+    const next = list[(index + delta + list.length) % list.length]!;
+    focusEl(next, layer.read().scope?.reason);
   }
   attach(
     geometry: ViewGeometry,
     root: HTMLElement,
     owner: HTMLElement,
     signal: AbortSignal,
-    read: () => OverlayLayerInputs,
+    rawRead: () => OverlayLayerInputs,
     regions: OverlayRegions,
     dismiss?: (reason: DismissReason) => void,
     report?: (sample: PositionSample) => void,
@@ -446,6 +548,20 @@ export class OverlaySurface {
     connectionEpoch?: () => number
   ) {
     if (signal.aborted) return;
+    this.#rawRead = rawRead;
+    const read = (): OverlayLayerInputs => {
+      const inputs = rawRead();
+      if (this.#openOverride !== undefined && inputs.open !== this.#openOverrideBase) {
+        this.#openOverride = undefined;
+        this.#openOverrideBase = undefined;
+      }
+      const open = this.#openOverride ?? inputs.open;
+      const shown = this.#openOverride === undefined ? inputs.shown : open;
+      const scope = this.#scopeOverride
+        ? { ...inputs.scope, ...this.#scopeOverride }
+        : inputs.scope;
+      return { ...inputs, open, shown, ...(scope ? { scope } : {}) };
+    };
     const holder = this.#holder;
     const moved = holder ?? root;
     this.#alignment = alignment;
@@ -474,6 +590,12 @@ export class OverlaySurface {
         portalOwners.delete(root);
         unlink();
         this.#project = undefined;
+        this.#refresh = undefined;
+        this.#rawRead = undefined;
+        this.#openOverride = undefined;
+        this.#openOverrideBase = undefined;
+        this.#scopeOverride = undefined;
+        this.#scopeActive = false;
         this.#adoptedFocus = undefined;
         if (holder) holder.remove();
         else if (root.parentNode !== owner) owner.append(root);
@@ -569,6 +691,7 @@ export class OverlaySurface {
         };
         this.#layer = layer;
         stack.add(layer);
+        this.#scopeActive = Boolean(inputs.scope && inputs.scope.entry !== 'manual');
         entering = this.#adoptedFocus === undefined;
         this.#adoptedFocus = undefined;
         tabIndex = root.getAttribute('tabindex');
@@ -634,6 +757,7 @@ export class OverlaySurface {
           enter(this.#layer, inputs.scope.entry === 'container', false, inputs.scope.reason);
       }
     };
+    this.#refresh = update;
     if (alignment && participant && onAlignment)
       alignment.attach(
         root,

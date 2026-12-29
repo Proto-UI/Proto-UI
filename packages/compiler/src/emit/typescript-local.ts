@@ -494,6 +494,7 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     signal: '',
     root: '',
     overlay: undefined,
+    overlaySurface: undefined,
     overlayOpen: undefined,
     overlayWrap: undefined,
     accessible: undefined,

@@ -83,6 +83,7 @@ export function setupOverlayAndComposite(
   const overlaySurface = (portal: NativePortalView) => {
     const geometry = viewGeometry();
     const surface = controller('$overlay', 'overlay', 'OverlaySurface');
+    ctx.overlaySurface = surface;
     const overlayOwner = portal.owner
       ? portal.owner(surface)
       : f.createAsExpression(member(surface, 'owner'), f.createTypeReferenceNode('HTMLElement'));

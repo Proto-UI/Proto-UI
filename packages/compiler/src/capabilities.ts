@@ -97,6 +97,13 @@ const CAPABILITY_ROWS = {
     sourceOptions: ['family', 'trigger', 'anchor'],
     metadata: { regions: 'record' },
   },
+  contextMenuInput: {
+    category: 'presentation',
+    inputs: { disabled: 'bool' },
+    callbackKey: 'onIntent',
+    sourceOptions: ['anatomy', 'inputRole'],
+    metadata: { regions: 'record' },
+  },
   positioning: {
     category: 'presentation',
     inputsTogether: [['x', 'y']],

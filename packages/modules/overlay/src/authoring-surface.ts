@@ -7,7 +7,10 @@ import {
   type OverlayPositionPatch,
 } from '@proto.ui/core';
 import type {
+  FocusScopeActivationOptions,
   FocusScopeOptions,
+  FocusScopeViewHandle,
+  OverlayViewHandle,
   PresenceConfigurePatch,
   PresenceInterrupt,
   PresenceOwnerHandle,
@@ -122,6 +125,17 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       overlay.afterViewReconciled(activate);
     else activate();
   };
+  const ensureScope = () => (scope ??= host.focus?.getScope());
+  const applyScope = (options: FocusScopeOptions) => {
+    host.focus?.getScope().configure(
+      defined({
+        entry: options.entry,
+        restore: options.restore,
+        trap: given(options.trap, (trap) => host.focus?.getScope().setTrap(trap)),
+        loop: given(options.loop, (loop) => host.focus?.getScope().setLoop(loop)),
+      })
+    );
+  };
   const joinScope = () => {
     if (!layered || !scopeOptions || !host.focus) return;
     scope = host.focus.getScope();
@@ -132,7 +146,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     entry = host.focus.getEntry();
     entry.configure({ strategy: 'descendant-first', fallback: 'self', disabled: true });
   };
-  const setOpen = (next: boolean) => {
+  const setOpen = (next: boolean, why = 'controlled.sync') => {
     if (open === next) return;
     open = next;
     if (!next) {
@@ -141,14 +155,58 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       entry?.setDisabled(true);
       // The scope hands the focus back before the closing view goes away.
       scope?.deactivate({ reason: reason() });
-      overlay.close('controlled.sync');
+      overlay.close(why);
     } else {
       entry?.setDisabled(false);
-      overlay.openOverlay('controlled.sync');
+      overlay.openOverlay(why);
     }
     if (!presence) show(next);
     if (next) enter();
   };
+  const overlayHandle: OverlayViewHandle = Object.freeze({
+    openOverlay(reason = 'programmatic') {
+      setOpen(true, reason);
+    },
+    close(reason = 'programmatic') {
+      setOpen(false, reason);
+    },
+    toggle(reason = 'programmatic') {
+      setOpen(!open, reason);
+    },
+    isOpen: () => open,
+  });
+  const focusScopeHandle: FocusScopeViewHandle = Object.freeze({
+    activate(options?: FocusScopeActivationOptions) {
+      ensureScope()?.activate(options);
+    },
+    deactivate(options?: FocusRequestOptions) {
+      ensureScope()?.deactivate(options);
+    },
+    isActive() {
+      return ensureScope()?.isActive() ?? false;
+    },
+    configure(patch: FocusScopeOptions) {
+      if (!patch) throw new TypeError('[Authoring] focusScope.configure requires options');
+      scopeOptions = { ...scopeOptions, ...patch };
+      if (ensureScope()) applyScope(patch);
+      joinScope();
+    },
+    focusFirst() {
+      ensureScope()?.focusFirst();
+    },
+    focusLast() {
+      ensureScope()?.focusLast();
+    },
+    focusNext() {
+      ensureScope()?.focusNext();
+    },
+    focusPrev() {
+      ensureScope()?.focusPrev();
+    },
+    focusSelected() {
+      ensureScope()?.focusSelected();
+    },
+  });
 
   return {
     overlay(options: Options<'overlay'>) {
@@ -181,6 +239,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         (read) => Boolean(host.resolve(read, options.open)),
         (next) => setOpen(next as boolean)
       );
+      return overlayHandle;
     },
     get alignmentHost() {
       return open && mounted ? overlay : undefined;
@@ -232,15 +291,9 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     },
     focusScope(options: FocusScopeOptions) {
       scopeOptions = options;
-      host.focus?.getScope().configure(
-        defined({
-          entry: options.entry,
-          restore: options.restore,
-          trap: given(options.trap, (trap) => host.focus?.getScope().setTrap(trap)),
-          loop: given(options.loop, (loop) => host.focus?.getScope().setLoop(loop)),
-        })
-      );
+      if (ensureScope()) applyScope(options);
       joinScope();
+      return focusScopeHandle;
     },
     presence(options: Options<'presence'>) {
       const reducedMotion = host.preference?.('preference.reducedMotion');

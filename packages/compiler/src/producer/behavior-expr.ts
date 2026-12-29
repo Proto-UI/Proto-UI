@@ -8,6 +8,7 @@ import { lookupDataType } from '../ir.ts';
 import type * as IR from '../ir.ts';
 import {
   BIN_OPS,
+  ROVING_MOVES,
   SK,
   TF,
   calledMember,
@@ -549,6 +550,35 @@ function lowerCallExpr(
         expr,
         `presence.owner.${method} is not portable to compiled targets.`
       );
+    if (recvHandle?.kind === 'overlay-view') {
+      if (method === 'isOpen') checkArguments(expr, 0);
+      else if (method === 'openOverlay' || method === 'close' || method === 'toggle')
+        checkArguments(expr, 0, 1);
+      else fail('producer/call', expr, `Unsupported overlay view method ${method}.`);
+      return capExpr(
+        env,
+        expr,
+        'overlay',
+        method,
+        expr.arguments.map((a) => lowerExpr(env, a, 'text').expr),
+        method === 'isOpen' ? 'bool' : 'unit'
+      );
+    }
+    if (recvHandle?.kind === 'focus-scope-view') {
+      if (method === 'isActive') checkArguments(expr, 0);
+      else if (method === 'configure') checkArguments(expr, 1);
+      else if (method === 'activate' || method === 'deactivate') checkArguments(expr, 0, 1);
+      else if (ROVING_MOVES.includes(method)) checkArguments(expr, 0);
+      else fail('producer/call', expr, `Unsupported focus scope view method ${method}.`);
+      return capExpr(
+        env,
+        expr,
+        'focusScope',
+        method,
+        expr.arguments.map((a) => lowerScopeOptionsArg(env, a)),
+        method === 'isActive' ? 'bool' : 'unit'
+      );
+    }
     if (host.authName(recv) === 'text') {
       if (
         method === 'fold' ||
@@ -673,6 +703,35 @@ function lowerCallExpr(
   const helper = fn && env.lowerHelperCall(expr, fn, rt, 'pure');
   if (helper) return env.typed({ kind: 'call', fn: helper.fn, args: helper.args }, rt);
   fail('producer/call', expr, `Unsupported call ${expr.getText()}.`);
+}
+
+/** Focus-scope options carry optional literal fields; lower them without demanding a declared record type. */
+export function lowerScopeOptionsArg(env: BehaviorEnv, raw: ts.Expression): IR.Expr {
+  const arg = unwrap(raw);
+  if (!ts.isObjectLiteralExpression(arg)) return lowerExpr(env, raw).expr;
+  const { host } = env;
+  const span = host.spanOf(arg);
+  const fields: IR.DataField[] = [];
+  const values: { name: string; value: IR.Expr }[] = [];
+  for (const prop of arg.properties) {
+    if (!ts.isPropertyAssignment(prop) && !ts.isShorthandPropertyAssignment(prop))
+      return lowerExpr(env, raw).expr;
+    const name = host.keyOf(prop.name);
+    if (name === undefined) return lowerExpr(env, raw).expr;
+    const valueNode = ts.isPropertyAssignment(prop) ? prop.initializer : prop.name;
+    const value = unwrap(valueNode);
+    if (ts.isIdentifier(value) && value.text === 'undefined') continue;
+    const lowered = lowerExpr(env, valueNode);
+    const at = fields.findIndex((field) => field.name === name);
+    if (at >= 0) {
+      fields.splice(at, 1);
+      values.splice(at, 1);
+    }
+    fields.push({ name, type: lowered.type, source: span });
+    values.push({ name, value: lowered.expr });
+  }
+  const record = host.internRecord(fields, span);
+  return env.typed({ kind: 'record', type: record, fields: values }, record).expr;
 }
 
 export function lowerExpr(

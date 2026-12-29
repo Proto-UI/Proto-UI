@@ -76,6 +76,7 @@ interface CapabilityRule {
 
 const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   overlay: { beside: ['hitParticipation'], drawnRoot: true, composes: true },
+  contextMenuInput: { drawnRoot: true, composes: true },
   positioning: { beside: [], drawnRoot: true },
   focusScope: { beside: [], drawnRoot: true },
   boundary: { beside: [], drawnRoot: true },
@@ -100,6 +101,7 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
       'axis',
       'anatomy',
       'text-control',
+      'contextMenuInput',
     ],
     drawnRoot: true,
     nativeControl: true,
@@ -129,6 +131,7 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
       'focusRoving',
       'axis',
       'presence',
+      'contextMenuInput',
     ],
   },
   focusRoving: { composes: true },
@@ -151,6 +154,7 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
       'focusEntry',
       'presence',
       'axis',
+      'contextMenuInput',
     ],
   },
   anatomy: {
@@ -169,6 +173,7 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
       'preferences',
       'material',
       'material-rule',
+      'contextMenuInput',
     ],
     composes: true,
   },
@@ -227,6 +232,24 @@ function callbackBlocker(
   if (!use.callback) return;
   const callback = body.behaviors.find((fn) => fn.binding.id === use.callback)!;
   const count = callback.params.length;
+  if (use.kind === 'contextMenuInput') {
+    if (count !== 1) return `the contextMenuInput callback takes ${count} parameters`;
+    if (callback.binding.type !== 'bool')
+      return 'the contextMenuInput callback does not return bool';
+    const intent = lookupDataType(unit.ir.types, callback.params[0]!.type);
+    const origin = intent?.kind === 'record' && intent.fields.find((f) => f.name === 'origin');
+    const anchor = intent?.kind === 'record' && intent.fields.find((f) => f.name === 'anchor');
+    if (
+      intent?.kind !== 'record' ||
+      intent.fields.length !== 2 ||
+      !origin ||
+      origin.type !== 'text' ||
+      !anchor ||
+      lookupDataType(unit.ir.types, anchor.type)?.kind !== 'record'
+    )
+      return 'the contextMenuInput callback does not take a context-menu intent';
+    return;
+  }
   if (use.kind === 'accessible' || use.kind === 'control-label') {
     if (count) return `the ${use.kind} callback takes a payload`;
   } else if (isNativeControl(use) ? count !== 1 : count > 1)
@@ -445,11 +468,31 @@ const PRESENCE_OPS = new Set(
   )
 );
 
+const OVERLAY_OPS = new Set(
+  ['openOverlay', 'close', 'toggle', 'isOpen'].map((name) => `overlay.${name}`)
+);
+
+const FOCUS_SCOPE_OPS = new Set(
+  [
+    'activate',
+    'deactivate',
+    'isActive',
+    'configure',
+    'focusFirst',
+    'focusLast',
+    'focusNext',
+    'focusPrev',
+    'focusSelected',
+  ].map((name) => `focusScope.${name}`)
+);
+
 const loweredOp = (op: string): boolean =>
   hasTsOperation(op) ||
   ANATOMY_OPS.has(op) ||
   FOCUS_ROVING_OPS.has(op) ||
   PRESENCE_OPS.has(op) ||
+  OVERLAY_OPS.has(op) ||
+  FOCUS_SCOPE_OPS.has(op) ||
   op === 'positioning.targetAlignment' ||
   op === 'focus.focusSelf' ||
   op.startsWith('anatomy:');

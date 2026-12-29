@@ -29,7 +29,13 @@ import {
   type ProducerHost,
   type StaticVal,
 } from './context.ts';
-import { lowerExpr, type BehaviorEnv, type LocalBinding, type TypedExpr } from './behavior-expr.ts';
+import {
+  lowerExpr,
+  lowerScopeOptionsArg,
+  type BehaviorEnv,
+  type LocalBinding,
+  type TypedExpr,
+} from './behavior-expr.ts';
 
 interface Discriminant {
   srcId: string;
@@ -333,6 +339,36 @@ function lowerCallStmt(
         cap: 'focusRoving',
         op: m,
         args: callExpr.arguments.map((a) => lowerExpr(env, a).expr),
+        source,
+      };
+    }
+    const overlayView = host.lookupHandle(comp, recv, bound);
+    if (overlayView?.kind === 'overlay-view') {
+      if (!['openOverlay', 'close', 'toggle'].includes(m)) return undefined;
+      checkArguments(callExpr, 0, 1);
+      return {
+        kind: 'call',
+        fn: `overlay.${m}`,
+        effect: 'cap',
+        cap: 'overlay',
+        op: m,
+        args: callExpr.arguments.map((a) => lowerExpr(env, a, 'text').expr),
+        source,
+      };
+    }
+    const scopeView = host.lookupHandle(comp, recv, bound);
+    if (scopeView?.kind === 'focus-scope-view') {
+      if (m === 'configure') checkArguments(callExpr, 1);
+      else if (m === 'activate' || m === 'deactivate') checkArguments(callExpr, 0, 1);
+      else if (ROVING_MOVES.includes(m)) checkArguments(callExpr, 0);
+      else return undefined;
+      return {
+        kind: 'call',
+        fn: `focusScope.${m}`,
+        effect: 'cap',
+        cap: 'focusScope',
+        op: m,
+        args: callExpr.arguments.map((a) => lowerScopeOptionsArg(env, a)),
         source,
       };
     }

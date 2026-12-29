@@ -15,6 +15,7 @@ import {
   viewNodes,
   SCROLL_FACTS,
   walkStmts,
+  type CapabilityUse,
   type ComponentBody,
   type Expr,
   type SourceSpan,
@@ -115,6 +116,36 @@ export function validateBodyCapabilities(
         (reg.anchor !== undefined && !hasRole(reg.family, reg.anchor))
       )
         shapeFail('Invalid overlay region declaration.');
+    }
+    if (cap.kind === 'contextMenuInput') {
+      const regions = cap.meta?.regions;
+      if (!regions || !families.has(regions.family) || !hasRole(regions.family, regions.inputRole))
+        shapeFail('Invalid contextMenuInput region declaration.');
+      if (!cap.callback) shapeFail('contextMenuInput requires onIntent callback.');
+      const claim = body.capabilities.find(
+        (c): c is CapabilityUse<'anatomy'> =>
+          c.kind === 'anatomy' && c.meta?.family === regions!.family
+      );
+      if (!claim || claim.meta?.role !== regions!.inputRole)
+        shapeFail('contextMenuInput requires the component to claim its input role.');
+      if (cap.callback) {
+        const action = actionRef(cap.callback, cap.source);
+        const intent = dtOf(action.params[0]?.type);
+        const fields = intent?.kind === 'record' ? intent.fields : undefined;
+        const origin = fields?.find((field) => field.name === 'origin');
+        const anchor = fields?.find((field) => field.name === 'anchor');
+        if (
+          action.params.length !== 1 ||
+          action.binding.type !== 'bool' ||
+          !fields ||
+          fields.length !== 2 ||
+          !origin ||
+          !(isText(origin.type) || dtOf(origin.type)?.kind === 'text-literal') ||
+          !anchor ||
+          dtOf(anchor.type)?.kind !== 'record'
+        )
+          fail('type-mismatch', cap.source, 'Invalid contextMenuInput callback type.');
+      }
     }
     if (cap.kind === 'positioning' && cap.meta?.targetAlignment !== undefined) {
       const family = body.capabilities.find((c) => c.kind === 'overlay')?.meta?.regions?.family;

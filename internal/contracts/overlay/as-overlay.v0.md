@@ -371,3 +371,36 @@ This separation keeps overlay as a reusable structural capability while allowing
 `M-OVERLAY-0001` coordinates optional `HC-OVERLAY-PORTAL-0001`, `HC-OVERLAY-MODAL-0001` and `HC-OVERLAY-LAYER-0001`. Missing providers acquire no corresponding resource. Replacement releases through the old provider before the active mounted view reconciles through the new one. The Web modal realization shares body scroll-lock ownership and restores the original inline overflow only after the final release; it does not supply inertness or a focus trap. The numeric layer scheduler preserves/restores inline z-index and its priority; role offsets do not establish an absolute hierarchy.
 
 `C-AS-OVERLAY-0001-P` defines one eligible owner per Escape sample within a shared input scope. Overlay owns selection, Event carries opaque privileged scope/sample identity, and ordinary Event broadcasts remain unchanged. Synchronous controlled reopen cannot pass the same sample to another Overlay. Repeated open does not reorder an already eligible candidate.
+
+## 15. Legacy `overlay.configure(...)` Field Mapping
+
+The 0.4 authoring surface replaces the setup-time `overlay.configure(patch)` call with explicit `view.overlay`, `view.positioning`, `view.boundary` and `view.focusScope` declarations. The table below maps every `OverlayConfigPatch` field to its portable 0.4 equivalent. Fields marked "none" remain host/provider policy and are not part of the portable authoring surface; prototypes must not depend on them through 0.4 code.
+
+| Legacy `overlay.configure` field | 0.4 equivalent | Semantics |
+| --- | --- | --- |
+| `defaultOpen` | `view.overlay({ open })` with author-owned state | Open state is controlled by `open`; initial state belongs to the prototype. The overlay handle exposes `openOverlay`/`close`/`toggle` and `isOpen` for imperative requests. |
+| `closeOnEscape` | `view.boundary({ closeOnEscape, onDismiss })` | A matching Escape request is delivered to `onDismiss`; the layer closes only when the author changes `open`. |
+| `closeOnOutsidePress` | `view.boundary({ closeOnOutsidePress, onDismiss })` | Outside-press is a Boundary classification request, not an implicit close. |
+| `closeOnFocusOutside` | `view.boundary({ closeOnFocusOutside, onDismiss })` (or `onFocusOutside`) | Focus-outside consumes a host-proven `focus.move` observation without moving focus. |
+| `closeOnAnchorPress` | none | 0.4 has no generic anchor-press dismissal; the trigger/anchor action decides explicitly (for example by calling `overlay.close()`). |
+| `closeOnTriggerPress` | none | 0.4 has no generic trigger-press dismissal; trigger actions own toggle/close requests. |
+| `boundaryStack` | `view.boundary(...)` participation | Dismiss policy participates in Boundary outside arbitration while logically open; there is no separate boolean switch. |
+| `placement` | `view.positioning({ placement })` | Placement policy is declared separately from overlay lifecycle. |
+| `align` | `view.positioning({ align })` | Alignment policy is declared separately from overlay lifecycle. |
+| `sideOffset` | `view.positioning({ sideOffset })` | Numeric offset resolved by the host positioning provider. |
+| `alignOffset` | `view.positioning({ alignOffset })` | Numeric alignment offset resolved by the host positioning provider. |
+| `anchored` | `view.overlay({ trigger, anchor })` | Anchoring is expressed structurally through the trigger/anchor anatomy role; there is no standalone boolean. |
+| `availableSpace` | none | Available-space projection is owned by the host positioning provider; authors observe samples through `view.positioning({ onSample, targetAlignment })`. |
+| `availableLayout` | none | Provider-owned layout binding; not exposed as a portable author field. |
+| `strategy` | `view.positioning({ strategy })` | `'fixed'` or `'absolute'` strategy for the positioning provider. |
+| `avoidCollisions` | `view.positioning({ avoidCollisions })` | Collision avoidance policy. |
+| `collisionBoundary` | none (positioning sets `clippingAncestors`) | The 0.4 positioning declaration uses clipping ancestors internally; custom boundary overrides are not exposed. |
+| `collisionPadding` | `view.positioning({ collisionPadding })` | Collision padding for the positioning provider. |
+| `excludeAnchorTranslation` | none | Host positioning-provider detail; no portable author field. |
+| `entry` | `view.focusScope({ entry })` | Legacy `first` maps to `first`, `content` to `container`, `manual` to `manual`. Legacy `selected` has no setup entry; use manual entry and `focusScope.focusSelected()`. |
+| `restore` | `view.focusScope({ restore })` | `trigger`, `previous` and `none` keep the same meaning when the scope deactivates. |
+| `portal` | `view.overlay({ portal })` | Portal projection remains an opt-in structural capability. |
+| `modal` | none | No portable `modal` field on `view.overlay`; modal resources remain host/provider policy and are composed through `view.boundary` and `view.focusScope({ trap, loop })`. |
+| `layerRole` | none | Layer role is assigned by the host layer provider, not by the prototype author. |
+| `layerOffset` | none | Layer ordering is owned by the host layer scheduler. |
+| `meta` | none | No portable author metadata field on the 0.4 overlay surface. |

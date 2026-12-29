@@ -69,6 +69,7 @@
     "./support/react/earlier": "./src/support/react/earlier.ts",
     "./support/actions": "./src/support/actions.ts",
     "./support/context": "./src/support/context.ts",
+    "./support/context-menu-input": "./src/support/context-menu-input.ts",
     "./support/elements": "./src/support/elements.ts",
     "./support/anatomy": "./src/support/anatomy.ts",
     "./support/focus-entry": "./src/support/focus-entry.ts",

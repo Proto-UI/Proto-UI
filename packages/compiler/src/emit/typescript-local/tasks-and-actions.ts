@@ -115,6 +115,9 @@ export function emitOwnedTasks(
     focusRovingProvider,
     presenceProvider,
   } = ctx;
+  const hasViewHandle = Boolean(
+    ctx.overlay || ctx.ir.capabilities.some((cap) => cap.kind === 'focusScope')
+  );
   const owner = ctx.publicOwner!.expression;
   const snapshot = accepted;
 
@@ -162,7 +165,11 @@ export function emitOwnedTasks(
           ? { run: id(fnNames.get(target)!), args, observe: taskSupport('observeNativeTask') }
           : undefined
       ),
-    ...(focusRovingProvider || focusTarget || presenceProvider || ctx.targetAlignment
+    ...(focusRovingProvider ||
+    focusTarget ||
+    presenceProvider ||
+    ctx.targetAlignment ||
+    hasViewHandle
       ? {
           capability: (cap: string, op: string | undefined, args: readonly ts.Expression[]) => {
             if (cap === 'positioning' && op === 'targetAlignment' && ctx.targetAlignment) {
@@ -199,6 +206,38 @@ export function emitOwnedTasks(
             }
             if (cap === 'focus' && op === 'focusSelf' && focusTarget) {
               return call(member(focusTarget, 'focusSelf'), args);
+            }
+            if (cap === 'overlay' && op && ctx.overlaySurface) {
+              const method =
+                op === 'openOverlay'
+                  ? 'openOverlay'
+                  : op === 'close'
+                    ? 'closeOverlay'
+                    : op === 'toggle'
+                      ? 'toggleOverlay'
+                      : undefined;
+              if (method) return call(member(ctx.overlaySurface, method), args);
+            }
+            if (cap === 'focusScope' && op && ctx.overlaySurface) {
+              const method =
+                op === 'activate'
+                  ? 'activateScope'
+                  : op === 'deactivate'
+                    ? 'deactivateScope'
+                    : op === 'configure'
+                      ? 'configureScope'
+                      : op === 'focusFirst'
+                        ? 'focusScopeFirst'
+                        : op === 'focusLast'
+                          ? 'focusScopeLast'
+                          : op === 'focusNext'
+                            ? 'focusScopeNext'
+                            : op === 'focusPrev'
+                              ? 'focusScopePrev'
+                              : op === 'focusSelected'
+                                ? 'focusScopeSelected'
+                                : undefined;
+              if (method) return call(member(ctx.overlaySurface, method), args);
             }
             reject('host-lowering', ir.source, `Cannot deliver ${cap}.${op ?? ''}.`);
           },

@@ -6,6 +6,8 @@ import type {
   ActionHandle,
   DismissReason,
   FocusScopeOptions,
+  FocusScopeViewHandle,
+  OverlayViewHandle,
   PreferenceHandle,
   PreferenceKey,
   PresenceConfigurePatch,
@@ -46,10 +48,12 @@ export type AuthoringLayerHost = {
 };
 
 export type AuthoringLayer = {
-  [K in ViewInput]: (options: AuthoringLayerOptions<K>) => void;
+  [K in ViewInput]: (
+    options: AuthoringLayerOptions<K>
+  ) => K extends 'overlay' ? OverlayViewHandle : void;
 } & {
   readonly alignmentHost?: OverlayModuleHandle<PropsBaseType>;
-  focusScope(options: FocusScopeOptions): void;
+  focusScope(options: FocusScopeOptions): FocusScopeViewHandle;
   presenceControl?(action: 'enter' | 'leave' | 'complete'): void;
   presenceConfigure?(patch: PresenceConfigurePatch): void;
   presenceInterrupt?(mode: AuthoringLayerInput<PresenceInterrupt>): void;
