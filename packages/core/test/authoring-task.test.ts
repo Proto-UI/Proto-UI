@@ -4,6 +4,7 @@ import {
   createTaskGroup,
   declareExtern,
   delay,
+  scheduleTaskDelay,
   type TaskContext,
   type TaskExtern,
   type TaskExternDecl,
@@ -12,7 +13,13 @@ import {
   type TaskSegment,
 } from '../src/authoring-task';
 import { createHandle } from '../src/handle';
-import { taskOperators, type TaskExecution, type TaskYield } from '../src/internal';
+import {
+  enterActiveRuntimeDelayContext,
+  exitActiveRuntimeDelayContext,
+  taskOperators,
+  type TaskExecution,
+  type TaskYield,
+} from '../src/internal';
 import type { ReadHandle, ReadValue, StateHandle } from '../src/authoring-types';
 
 type Harness = {
@@ -854,6 +861,60 @@ describe('owned task scheduler contract', () => {
     await flushMicrotasks();
     expect(pending.cancel).toHaveBeenCalled();
     expect(aborted).toEqual([{ status: 'owner-ended' }]);
+  });
+
+  it('prefers the owning instance callback scope over an ambient runtime delay context', () => {
+    const ambient = vi.fn();
+    const owned = vi.fn();
+    const ambientCancel = vi.fn();
+    const ownedCancel = vi.fn();
+    const ambientContext = {
+      prototypeName: 'ambient-owner',
+      scheduleDelay: (ms: number, callback: () => void) => {
+        ambient(ms, callback);
+        return { cancel: ambientCancel };
+      },
+    };
+    const ownedContext = {
+      prototypeName: 'task-owner',
+      scheduleDelay: (ms: number, callback: () => void) => {
+        owned(ms, callback);
+        return { cancel: ownedCancel };
+      },
+    };
+    enterActiveRuntimeDelayContext(ambientContext);
+    try {
+      const task = scheduleTaskDelay(
+        30,
+        () => undefined,
+        (fn) => {
+          enterActiveRuntimeDelayContext(ownedContext);
+          try {
+            fn();
+          } finally {
+            exitActiveRuntimeDelayContext();
+          }
+        }
+      );
+      expect(owned).toHaveBeenCalledTimes(1);
+      expect(owned.mock.calls[0]![0]).toBe(30);
+      expect(ambient).not.toHaveBeenCalled();
+      task.cancel();
+      expect(ownedCancel).toHaveBeenCalledTimes(1);
+      expect(ambientCancel).not.toHaveBeenCalled();
+
+      const fallback = scheduleTaskDelay(
+        40,
+        () => undefined,
+        () => undefined
+      );
+      expect(ambient).toHaveBeenCalledTimes(1);
+      expect(ambient.mock.calls[0]![0]).toBe(40);
+      fallback.cancel();
+      expect(ambientCancel).toHaveBeenCalledTimes(1);
+    } finally {
+      exitActiveRuntimeDelayContext();
+    }
   });
 
   it('falls back to a real timer without a host scheduler', async () => {

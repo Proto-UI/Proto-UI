@@ -918,7 +918,6 @@ function createAuthoringOwner(
   let declaring = true;
   let hasRendered = false;
   let renderReads = new Set<object>();
-
   function ensureSetup(op: string): void {
     if (!declaring) throw new Error(`[Authoring] ${op} requires setup`);
   }
@@ -2957,6 +2956,7 @@ function createAuthoringOwner(
   }
   function renderWith(render: ReturnType<Declaration['setup']>) {
     return <P extends PropsBaseType>(renderer: RendererHandle<P>) => {
+      geometry.beginRender();
       let rendering = true;
       const reads = new Set<object>();
       try {

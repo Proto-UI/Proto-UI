@@ -225,22 +225,20 @@ export class StructuralPresence {
         return;
       }
       const interrupt = interruptMode();
-      if (
-        interrupt === 'wait' &&
-        (this.#phase === 'mounting' || this.#phase === 'unmounting') &&
-        lastIntent !== undefined
-      ) {
-        waiting = present;
-        return;
-      }
-      if (interrupt === 'immediate') {
-        cancelPending();
-        waiting = undefined;
-        completion = undefined;
-        ++attempt;
-        lastIntent = present;
-        publish(present ? 'present' : 'absent');
-        return;
+      if (lastIntent !== undefined) {
+        if (interrupt === 'wait' && (this.#phase === 'mounting' || this.#phase === 'unmounting')) {
+          waiting = present;
+          return;
+        }
+        if (interrupt === 'immediate') {
+          cancelPending();
+          waiting = undefined;
+          completion = undefined;
+          ++attempt;
+          lastIntent = present;
+          publish(present ? 'present' : 'absent');
+          return;
+        }
       }
       start(present, frame);
     };

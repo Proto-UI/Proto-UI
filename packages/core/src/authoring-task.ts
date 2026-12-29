@@ -1110,8 +1110,6 @@ export function scheduleTaskDelay(
   callback: () => void,
   invokeInCallbackScope?: (fn: () => void) => void
 ): { cancel(): void } {
-  const context = getActiveRuntimeDelayContext();
-  if (context) return context.scheduleDelay(milliseconds, callback);
   if (invokeInCallbackScope) {
     let task: { cancel(): void } | undefined;
     invokeInCallbackScope(() => {
@@ -1119,6 +1117,8 @@ export function scheduleTaskDelay(
     });
     if (task) return task;
   }
+  const context = getActiveRuntimeDelayContext();
+  if (context) return context.scheduleDelay(milliseconds, callback);
   const timeout = setTimeout(callback, milliseconds);
   return { cancel: () => clearTimeout(timeout) };
 }

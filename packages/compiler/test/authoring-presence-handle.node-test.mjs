@@ -199,6 +199,26 @@ test('presence handle calls during setup are rejected with source-bound diagnost
     ['SetupControlsEnter', `presence.controls.enter();`, 'presence.controls.enter'],
     ['SetupControlsLeave', `presence.controls.leave();`, 'presence.controls.leave'],
     ['SetupControlsComplete', `presence.controls.complete();`, 'presence.controls.complete'],
+    [
+      'SetupOwnerOnCompletionRequest',
+      `const owner = presence.owner();\nowner.onCompletionRequest(() => undefined);`,
+      'owner.onCompletionRequest',
+    ],
+    [
+      'SetupOwnerPublish',
+      `const owner = presence.owner();\nowner.publish({ revision: 1, phase: 'entering', attempt: { ownerEpoch: 1, phaseAttempt: 1 }, completion: 'timer', durationMs: 10, timeoutMs: null });`,
+      'owner.publish',
+    ],
+    [
+      'SetupOwnerSettle',
+      `const owner = presence.owner();\nowner.settle('finished');`,
+      'owner.settle',
+    ],
+    [
+      'SetupOwnerIsCurrent',
+      `const owner = presence.owner();\nowner.isCurrent({ outcome: 'finished' });`,
+      'owner.isCurrent',
+    ],
   ];
   for (const [name, call, label] of cases) {
     const source = `import { definePrototype } from '@proto.ui/core/authoring';
@@ -221,8 +241,14 @@ export default definePrototype({
     );
     assert.ok(diagnostic, JSON.stringify(result.diagnostics));
     assert.ok(diagnostic.location, JSON.stringify(diagnostic));
-    assert.equal(diagnostic.location.file, path.join(import.meta.dirname, `__cprhandle_${name}.proto.ts`));
-    assert.match(source.split('\n')[diagnostic.location.line - 1], new RegExp(label.replace('.', '\\.')));
+    assert.equal(
+      diagnostic.location.file,
+      path.join(import.meta.dirname, `__cprhandle_${name}.proto.ts`)
+    );
+    assert.match(
+      source.split('\n')[diagnostic.location.line - 1],
+      new RegExp(label.replace('.', '\\.'))
+    );
     assert.ok(diagnostic.location.column > 0 && diagnostic.location.length > 0);
   }
 });

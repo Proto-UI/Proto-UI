@@ -194,6 +194,29 @@ describe('StructuralPresence lifecycle refresh', () => {
   });
 });
 
+describe('StructuralPresence initial transition', () => {
+  it('keeps the initial mounting transition when interrupt is immediate', async () => {
+    const geometry = new TestGeometry();
+    const controller = new AbortController();
+    const presence = new StructuralPresence();
+    const input = { present: true, duration: 20, interrupt: 'immediate' as const };
+    const phases: PresencePhase[] = [];
+    presence.attach(
+      geometry,
+      controller.signal,
+      'transition',
+      () => input,
+      () => {},
+      (sample) => phases.push(sample.phase)
+    );
+    geometry.publish(1);
+    expect(phases).toEqual(['mounting']);
+    await wait(60);
+    expect(phases).toEqual(['mounting', 'present']);
+    controller.abort();
+  });
+});
+
 describe('StructuralPresence imperative interruption policy', () => {
   it('waits for the active phase before draining an imperative target while mounting and unmounting', async () => {
     const geometry = new TestGeometry();
@@ -406,7 +429,7 @@ describe('StructuralPresence explicit configuration', () => {
     const geometry = new TestGeometry();
     const controller = new AbortController();
     const presence = new StructuralPresence();
-    const input = { present: true, duration: 120, interrupt: 'reverse' as const };
+    let input = { present: true, duration: 20, interrupt: 'reverse' as const };
     const phases: PresencePhase[] = [];
     presence.attach(
       geometry,
@@ -418,7 +441,12 @@ describe('StructuralPresence explicit configuration', () => {
     );
     presence.configure({ interrupt: 'immediate' });
     geometry.publish(1);
-    expect(phases).toEqual(['present']);
+    expect(phases).toEqual(['mounting']);
+    await wait(60);
+    expect(phases).toEqual(['mounting', 'present']);
+    input = { ...input, present: false };
+    geometry.publish(2);
+    expect(phases).toEqual(['mounting', 'present', 'absent']);
     controller.abort();
   });
 });

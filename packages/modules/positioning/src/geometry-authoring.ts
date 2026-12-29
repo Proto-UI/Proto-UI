@@ -14,6 +14,7 @@ export type GeometryAuthoringRequest = Readonly<{ revision: number; request: num
 
 export type GeometryAuthoringHandle = Readonly<{
   sync(request: GeometryAuthoringRequest): void;
+  beginRender(): void;
 }>;
 
 /** Runs the web ViewGeometry for one authored view, attached to the host element. */
@@ -23,6 +24,7 @@ export class GeometryAuthoringModuleImpl extends ModuleBase {
   private report: ((sample: GeometrySample) => void) | undefined;
   private latestRevision: number | undefined;
   private latestRequest: number | undefined;
+  private renderRevision: number | undefined;
   private publishedRevision: number | undefined;
   private unavailableRequest: number | undefined;
   private controller: AbortController | undefined;
@@ -79,6 +81,10 @@ export class GeometryAuthoringModuleImpl extends ModuleBase {
         }
         this.geometry.publish(revision, requested);
       },
+      beginRender: () => {
+        if (this.terminal || !this.geometry) return;
+        this.renderRevision = this.latestRevision;
+      },
     });
   }
 
@@ -118,12 +124,15 @@ export class GeometryAuthoringModuleImpl extends ModuleBase {
     const controller = this.controller;
     this.controller = undefined;
     this.attached = null;
+    this.renderRevision = undefined;
     controller?.abort();
   }
 
   private commitLatest(): void {
-    if (this.terminal || !this.geometry || this.latestRevision === undefined) return;
-    this.geometry.commit(this.latestRevision);
+    if (this.terminal || !this.geometry) return;
+    const revision = this.renderRevision ?? this.latestRevision;
+    if (revision === undefined) return;
+    this.geometry.commit(revision);
   }
 
   protected override onCapsEpoch(): void {
@@ -155,7 +164,8 @@ export class GeometryAuthoringModuleImpl extends ModuleBase {
   afterRenderCommit(): void {
     if (this.terminal) return;
     this.attachIfReady();
-    this.commitLatest();
+    if (this.geometry && this.renderRevision !== undefined)
+      this.geometry.commit(this.renderRevision);
   }
 
   dispose(): void {

@@ -108,6 +108,7 @@ describe('GeometryAuthoringModuleImpl on real DOM elements', () => {
     f.module.onMountPhase('mounting', 1);
     f.module.onMountPhase('mounted', 1);
     f.handle.sync({ revision: 1, request: 1 });
+    f.handle.beginRender();
     f.module.afterRenderCommit();
     expect(f.samples.at(-1)).toMatchObject({
       requested: 1,
@@ -126,6 +127,7 @@ describe('GeometryAuthoringModuleImpl on real DOM elements', () => {
     });
     f.handle.sync({ revision: 2, request: 2 });
     f.handle.sync({ revision: 3, request: 3 });
+    f.handle.beginRender();
     f.module.afterRenderCommit();
     expect(f.samples.at(-2)).toMatchObject({
       requested: 2,
@@ -159,6 +161,7 @@ describe('GeometryAuthoringModuleImpl on real DOM elements', () => {
       borderBottomWidth: '1px',
     });
     f.handle.sync({ revision: 4, request: 4 });
+    f.handle.beginRender();
     f.module.afterRenderCommit();
     expect(f.samples.at(-1)).toMatchObject({ width: 72, height: 16 });
 
@@ -173,6 +176,7 @@ describe('GeometryAuthoringModuleImpl on real DOM elements', () => {
     f.module.onMountPhase('mounting', 1);
     f.module.onMountPhase('mounted', 1);
     f.handle.sync({ revision: 1, request: 1 });
+    f.handle.beginRender();
     f.module.afterRenderCommit();
     expect(f.samples.at(-1)).toMatchObject({
       requested: 1,
@@ -210,6 +214,7 @@ describe('GeometryAuthoringModuleImpl on real DOM elements', () => {
     f.module.onMountPhase('mounting', 1);
     f.module.onMountPhase('mounted', 1);
     f.handle.sync({ revision: 1, request: 1 });
+    f.handle.beginRender();
     f.module.afterRenderCommit();
     expect(f.samples.at(-1)).toMatchObject({
       requested: 1,
@@ -218,6 +223,43 @@ describe('GeometryAuthoringModuleImpl on real DOM elements', () => {
       measurable: true,
       width: 50,
       height: 18,
+    });
+    f.module.dispose();
+  });
+
+  it('commits the revision captured for each render instead of a later published revision', () => {
+    const f = fixture(true);
+    f.module.onMountPhase('mounting', 1);
+    f.module.onMountPhase('mounted', 1);
+    f.handle.sync({ revision: 1, request: 1 });
+    f.handle.beginRender();
+    f.handle.sync({ revision: 2, request: 2 });
+    f.module.afterRenderCommit();
+    expect(f.samples.at(-1)).toMatchObject({
+      requested: 1,
+      revision: 1,
+      status: 'acknowledged',
+      measurable: true,
+      width: 80,
+      height: 20,
+    });
+    expect(f.samples.some((sample) => sample.requested === 2)).toBe(false);
+
+    f.setComputed({
+      display: 'block',
+      boxSizing: 'border-box',
+      width: '90px',
+      height: '30px',
+    });
+    f.handle.beginRender();
+    f.module.afterRenderCommit();
+    expect(f.samples.at(-1)).toMatchObject({
+      requested: 2,
+      revision: 2,
+      status: 'acknowledged',
+      measurable: true,
+      width: 90,
+      height: 30,
     });
     f.module.dispose();
   });
@@ -233,6 +275,7 @@ describe('GeometryAuthoringModuleImpl on real DOM elements', () => {
     f.module.onMountPhase('mounting', 1);
     f.module.onMountPhase('mounted', 1);
     f.handle.sync({ revision: 1, request: 1 });
+    f.handle.beginRender();
     f.module.afterRenderCommit();
     expect(f.samples.at(-1)).toMatchObject({
       status: 'acknowledged',

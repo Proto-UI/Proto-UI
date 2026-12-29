@@ -84,9 +84,7 @@ describe('0.4 view.geometry render scheduling', () => {
             height: '20px',
           }) as unknown as CSSStyleDeclaration
       );
-      vi.spyOn(element, 'getClientRects').mockImplementation(
-        () => [{}] as unknown as DOMRectList
-      );
+      vi.spyOn(element, 'getClientRects').mockImplementation(() => [{}] as unknown as DOMRectList);
       vi.spyOn(element, 'getBoundingClientRect').mockImplementation(
         () =>
           ({
@@ -119,8 +117,10 @@ describe('0.4 view.geometry render scheduling', () => {
       const harness = createTestHarness({
         facades: {
           positioning: {
-            declareGeometry: (options: { mode?: 'exact' | 'at-least'; report?: (sample: GeometrySample) => void }) =>
-              module.declare(options),
+            declareGeometry: (options: {
+              mode?: 'exact' | 'at-least';
+              report?: (sample: GeometrySample) => void;
+            }) => module.declare(options),
           },
         },
       });
@@ -157,6 +157,7 @@ describe('0.4 view.geometry render scheduling', () => {
       (harness.exposes.get('bumpGeometry') as () => void)();
       expect(harness.updates).toBe(updates + 1);
       expect(samples).toHaveLength(1);
+      mounted.render();
       module.afterRenderCommit();
       expect(samples.at(-1)).toMatchObject({
         requested: 2,

@@ -51,7 +51,7 @@ export type GeometryRuntimeFacade = {
   declareGeometry(options: {
     mode?: 'exact' | 'at-least';
     report?: (sample: GeometrySample) => void;
-  }): { sync(request: { revision: number; request: number }): void };
+  }): { sync(request: { revision: number; request: number }): void; beginRender?(): void };
 };
 
 type FocusRovingHost = {
@@ -112,6 +112,7 @@ type GeometryHandler = NonNullable<GeometryOptions['onSample']>;
 
 export type ViewGeometryInstaller = {
   install(options: GeometryOptions): void;
+  beginRender(): void;
   schedule(
     needsRender: boolean,
     runtime: { update?: () => void },
@@ -130,6 +131,9 @@ export function createViewGeometryInstaller(
 ): ViewGeometryInstaller {
   let hasGeometry = false;
   let renderRequested = false;
+  let activeGeometry:
+    | { sync(request: { revision: number; request: number }): void; beginRender?(): void }
+    | undefined;
   return {
     install(options) {
       claim();
@@ -149,6 +153,7 @@ export function createViewGeometryInstaller(
               ...(report ? { report } : {}),
             })
           : undefined;
+      activeGeometry = geometry;
       hasGeometry = geometry !== undefined;
       let publishedRevision: number | undefined;
       let lastQueuedRequest: number | undefined;
@@ -191,6 +196,9 @@ export function createViewGeometryInstaller(
           });
         }
       );
+    },
+    beginRender() {
+      activeGeometry?.beginRender?.();
     },
     schedule(needsRender, runtime, notify) {
       if (!needsRender && !hasGeometry) return;

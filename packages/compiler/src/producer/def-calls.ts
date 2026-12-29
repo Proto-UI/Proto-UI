@@ -915,6 +915,13 @@ function defViewCapability(
         site,
         `presence.${op} is not supported during setup; configure the view.presence declaration instead.`
       );
+    const setupOwner = (op: string) => (site: ts.CallExpression) =>
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'presence-setup',
+        site,
+        `presence.${op} is not supported during setup; presence owner operations are not portable to compiled targets.`
+      );
     const setupConfigure = (site: ts.CallExpression, patch?: unknown) => {
       if (patch !== null && typeof patch === 'object' && !Array.isArray(patch)) {
         for (const key of Reflect.ownKeys(patch)) {
@@ -949,10 +956,13 @@ function defViewCapability(
     const owner = host.handle(
       { kind: 'presence-owner', cap },
       host.run.obj({
-        onCompletionRequest: host.authFn('presence.owner.onCompletionRequest', () => undefined),
-        publish: host.authFn('presence.owner.publish', () => undefined),
-        settle: host.authFn('presence.owner.settle', () => undefined),
-        isCurrent: host.authFn('presence.owner.isCurrent', () => false),
+        onCompletionRequest: host.authFn(
+          'presence.owner.onCompletionRequest',
+          setupOwner('owner.onCompletionRequest')
+        ),
+        publish: host.authFn('presence.owner.publish', setupOwner('owner.publish')),
+        settle: host.authFn('presence.owner.settle', setupOwner('owner.settle')),
+        isCurrent: host.authFn('presence.owner.isCurrent', setupOwner('owner.isCurrent')),
       })
     );
     return host.handle(
