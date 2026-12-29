@@ -1,6 +1,6 @@
 import { setupSelectStyle } from './style';
 import { SHADCN_STYLE_SCOPE, type ShadcnStyleId } from '../style-scope';
-import { definePrototype, delay, type DelayTask, type RendererHandle, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { asSelectItem } from '@proto.ui/prototypes-base/select';
 import type { ShadcnSelectItemExposes, ShadcnSelectItemProps } from './types';
 import {
@@ -39,7 +39,7 @@ function renderCheck(
   );
 }
 
-const selectItem = definePrototype<ShadcnSelectItemProps, ShadcnSelectItemExposes>({
+const selectItem = definePrototype({
   name: 'shadcn-select-item',
   setup(def) {
     const style = setupSelectStyle(def);
@@ -50,19 +50,17 @@ const selectItem = definePrototype<ShadcnSelectItemProps, ShadcnSelectItemExpose
     const { disabled, focused, focusVisible, pressed, active, selected } = state;
 
     // P-SHADCN-SELECT-ITEM-CURRENT-VISUAL-SURFACE
-    def.feedback.style.use(
-      tw('relative flex w-full cursor-default items-center outline-none select-none')
-    );
+    def.rule({ when: () => true, style: tw('relative flex w-full cursor-default items-center outline-none select-none') });
     def.rule({
       when: (w) => w.state(style).eq('new-york-v4'),
       // The row reserves its inline-end space for the check indicator with
       // logical inline padding, so the same reservation holds in an RTL row.
-      intent: (i) => i.feedback.style.use(tw('gap-2 rounded-sm ps-2 pe-8 py-1.5 text-sm')),
+      style: tw('gap-2 rounded-sm ps-2 pe-8 py-1.5 text-sm'),
     });
     for (const profile of SELECT_TRANSLUCENT_STYLES)
       def.rule({
         when: (w) => w.state(style).eq(profile),
-        intent: (i) => i.feedback.style.use(tw(SELECT_ITEM_SURFACE[profile])),
+        style: tw(SELECT_ITEM_SURFACE[profile]),
       });
     // P-SHADCN-SELECT-ITEM-STATE-DRIVEN-STYLES
     // Base pointer.move hands off Focus/active directly; hovered alone must not
@@ -73,15 +71,15 @@ const selectItem = definePrototype<ShadcnSelectItemProps, ShadcnSelectItemExpose
           w.state(style).eq('new-york-v4'),
           w.any(w.state(active).eq(true), w.state(focused).eq(true), w.state(focusVisible).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw('bg-accent text-accent-foreground')),
+      style: tw('bg-accent text-accent-foreground'),
     });
     def.rule({
       when: (w) => w.all(w.state(style).eq('new-york-v4'), w.state(pressed).eq(true)),
-      intent: (i) => i.feedback.style.use(tw('bg-accent/80')),
+      style: tw('bg-accent/80'),
     });
     def.rule({
       when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('pointer-events-none opacity-50')),
+      style: tw('pointer-events-none opacity-50'),
     });
 
     def.rule({
@@ -90,7 +88,7 @@ const selectItem = definePrototype<ShadcnSelectItemProps, ShadcnSelectItemExpose
           w.not(w.state(style).eq('new-york-v4')),
           w.any(w.state(active).eq(true), w.state(focused).eq(true), w.state(focusVisible).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw('bg-foreground/10 text-accent-foreground')),
+      style: tw('bg-foreground/10 text-accent-foreground'),
     });
     let renderedStyle = style.get();
     let renderTask: DelayTask | null = null;
@@ -129,7 +127,7 @@ const selectItem = definePrototype<ShadcnSelectItemProps, ShadcnSelectItemExpose
       return [renderer.r.slot(), renderCheck(renderer, selected.get(), renderedStyle)];
     };
   },
-});
+}) as Prototype<ShadcnSelectItemProps, ShadcnSelectItemExposes>;
 
 /** P-SHADCN-SELECT-ITEM-DIRECT-ENTRY; parity is bounded by P-SHADCN-SELECT-ITEM-COMPATIBILITY-SUBSET. */
 

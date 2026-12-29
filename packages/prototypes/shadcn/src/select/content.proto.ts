@@ -1,11 +1,11 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { asSelectContent, SELECT_CONTEXT } from '@proto.ui/prototypes-base/select';
 import { SELECT_VISUAL_04 } from './visual-authoring';
 import { setupSelectStyle } from './style';
 import { SHADCN_STYLE_SCOPE } from '../style-scope';
 import type { ShadcnSelectContentExposes, ShadcnSelectContentProps } from './types';
 
-const selectContent = definePrototype<ShadcnSelectContentProps, ShadcnSelectContentExposes>({
+const selectContent = definePrototype({
   name: 'shadcn-select-content',
   setup(def) {
     const select = asSelectContent();
@@ -58,22 +58,19 @@ const selectContent = definePrototype<ShadcnSelectContentProps, ShadcnSelectCont
 
     def.rule({
       when: (w) => w.state(alignmentFull).eq(true),
-      intent: (i) => i.feedback.style.use(tw('flex flex-col')),
+      style: tw('flex flex-col'),
     });
     def.rule({
       when: (w) => w.all(w.state(alignmentFull).eq(true), w.prop('position').eq('popper')),
-      intent: (i) => i.feedback.style.use(tw('max-h-[var(--proto-ui-available-height)]')),
+      style: tw('max-h-[var(--proto-ui-available-height)]'),
     });
     // The legacy zero-new-parts composition retains its old paint temporarily.
     // P-SHADCN-SELECT-CONTENT-CURRENT-VISUAL-SURFACE
     def.rule({
       when: (w) => w.all(w.state(style).eq('new-york-v4'), w.state(alignmentFull).eq(false)),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(
+      style: tw(
             'relative z-50 w-[var(--proto-ui-anchor-width)] min-w-[var(--proto-ui-anchor-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none transition-none duration-150'
-          )
-        ),
+          ),
     });
     // P-SHADCN-SELECT-CONTENT-OPEN-AND-SIDE-STYLES
     def.rule({
@@ -83,7 +80,7 @@ const selectContent = definePrototype<ShadcnSelectContentProps, ShadcnSelectCont
           w.state(alignmentFull).eq(false),
           w.any(w.state(transitionState).eq('entering'), w.state(transitionState).eq('entered'))
         ),
-      intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95')),
+      style: tw('animate-in fade-in-0 zoom-in-95'),
     });
     def.rule({
       when: (w) =>
@@ -92,7 +89,7 @@ const selectContent = definePrototype<ShadcnSelectContentProps, ShadcnSelectCont
           w.state(alignmentFull).eq(false),
           w.state(open).eq(false)
         ),
-      intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95')),
+      style: tw('animate-out fade-out-0 zoom-out-95'),
     });
     def.rule({
       when: (w) =>
@@ -103,7 +100,7 @@ const selectContent = definePrototype<ShadcnSelectContentProps, ShadcnSelectCont
           w.prop('position').eq('popper'),
           w.prop('side').eq('bottom')
         ),
-      intent: (i) => i.feedback.style.use(tw('slide-in-from-top-2')),
+      style: tw('slide-in-from-top-2'),
     });
     def.rule({
       when: (w) =>
@@ -114,7 +111,7 @@ const selectContent = definePrototype<ShadcnSelectContentProps, ShadcnSelectCont
           w.prop('position').eq('popper'),
           w.prop('side').eq('top')
         ),
-      intent: (i) => i.feedback.style.use(tw('slide-in-from-bottom-2')),
+      style: tw('slide-in-from-bottom-2'),
     });
     def.rule({
       when: (w) =>
@@ -125,7 +122,7 @@ const selectContent = definePrototype<ShadcnSelectContentProps, ShadcnSelectCont
           w.prop('position').eq('popper'),
           w.prop('side').eq('left')
         ),
-      intent: (i) => i.feedback.style.use(tw('slide-in-from-right-2')),
+      style: tw('slide-in-from-right-2'),
     });
     def.rule({
       when: (w) =>
@@ -136,7 +133,7 @@ const selectContent = definePrototype<ShadcnSelectContentProps, ShadcnSelectCont
           w.prop('position').eq('popper'),
           w.prop('side').eq('right')
         ),
-      intent: (i) => i.feedback.style.use(tw('slide-in-from-left-2')),
+      style: tw('slide-in-from-left-2'),
     });
     // Every modern source recipe includes cn-menu-translucent. Its paint
     // belongs to the existing public Surface owner, not a second popup owner.
@@ -160,6 +157,6 @@ const selectContent = definePrototype<ShadcnSelectContentProps, ShadcnSelectCont
     def.context.trySubscribe(SHADCN_STYLE_SCOPE, validateComposition);
     def.props.watchRaw(['styleProfile'], validateComposition);
   },
-});
+}) as Prototype<ShadcnSelectContentProps, ShadcnSelectContentExposes>;
 
 export default selectContent;
