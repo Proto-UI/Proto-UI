@@ -406,7 +406,6 @@ export const SHADCN_STYLE_TOKENS: string[] = [
   'data-[range-start]:not-[data-range-end]:not-[data-range-pending]:rounded-l-md',
   'data-[range-start]:not-[data-range-end]:not-[data-range-pending]:rounded-none',
   'data-[read-only]:not-[data-disabled]:bg-muted/50',
-  'data-[read-only]:not-[data-disabled]:cursor-default',
   'data-[read-only]:not-[data-disabled]:text-muted-foreground',
   'data-[selected]:bg-muted',
   'data-[selected]:font-medium',

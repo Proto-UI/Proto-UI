@@ -353,7 +353,6 @@ export const BRUTALIST_STYLE_TOKENS: string[] = [
   'data-[range-start]:not-[data-range-end]:not-[data-range-pending]:rounded-none',
   'data-[read-only]:bg-muted',
   'data-[read-only]:not-[data-disabled]:bg-muted',
-  'data-[read-only]:not-[data-disabled]:cursor-default',
   'data-[read-only]:not-[data-disabled]:text-muted-foreground',
   'data-[selected]:bg-main',
   'data-[selected]:border-black',

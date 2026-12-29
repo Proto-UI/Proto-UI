@@ -122,6 +122,8 @@ export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
     'alert-dialog/title',
     'carousel/next',
     'carousel/previous',
+    'checkbox-group/all',
+    'checkbox-group/item',
     'collapsible/content',
     'date-picker/content',
     'dialog/description',
@@ -177,7 +179,6 @@ export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
     ['base', 'duostrap', 'liquid-glass', 'shadcn'],
     ['dialog/trigger', 'drawer/close', 'drawer/trigger']
   ),
-  ...familyEntries(['base'], ['checkbox-group/all', 'checkbox-group/item']),
   ...familyEntries(FAMILIES, ['alert-dialog/trigger', 'tooltip/trigger']),
   ...familyEntries(['brutalist', 'liquid-glass', 'shadcn'], ['drawer/header']),
   ...familyEntries(['duostrap', 'shadcn'], ['dialog/close-icon']),

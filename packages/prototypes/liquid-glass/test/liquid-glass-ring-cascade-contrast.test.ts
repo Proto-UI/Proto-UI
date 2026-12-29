@@ -125,18 +125,22 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
     setElementProps(off!, { value: 'b', disabled: true });
     root!.append(all!, on!, off!);
     document.body.append(root!);
-    const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
-    await settle();
+    await flush();
     const box = (row: HTMLElement) => tokens(row.querySelector('span')!);
     expect(box(on!)).toContain('bg-primary');
     expect(box(off!)).toContain('border-transparent');
-    expect(tokens(off!)).toContain('data-[disabled]:opacity-40');
+    expect(tokens(off!)).toContain('opacity-40');
     expect(box(off!)).not.toContain('opacity-40');
     await change({ '(prefers-contrast: more)': true });
-    await settle();
+    await flush();
     expect(box(on!)).toContain('bg-primary-strong');
     expect(box(all!)).toContain('bg-primary-strong');
     expect(box(off!)).toContain('border-foreground');
+    await change({ '(prefers-contrast: more)': false });
+    await flush();
+    expect(box(on!)).toContain('bg-primary');
+    expect(box(all!)).not.toContain('bg-primary-strong');
+    expect(box(off!)).toContain('border-transparent');
   });
 
   it('withdraws translucent details on missing or conflicting facts and restores them live', async () => {

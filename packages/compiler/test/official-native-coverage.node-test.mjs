@@ -18,7 +18,9 @@ import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const prototypes = path.join(root, 'packages/prototypes');
-const checkboxGroupParts = ['base/checkbox-group/all', 'base/checkbox-group/item'];
+const checkboxGroupParts = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap(
+  (library) => [`${library}/checkbox-group/all`, `${library}/checkbox-group/item`]
+);
 const numberFieldSteps = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap(
   (library) => [`${library}/number-field/decrement`, `${library}/number-field/increment`]
 );
@@ -707,7 +709,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 708;
+const partCount = 716;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

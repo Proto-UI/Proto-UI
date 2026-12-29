@@ -1,47 +1,41 @@
 # 0.3 prototype compiler gap map
 
-Support all 3,078 official prototype exports by extending the 0.4 compiler. Change a shared prototype only when its idiom violates static Proto semantics. The same source and helpers must preserve the interaction on the Adapter and compiled targets. [Foundation decision](../../spec/decisions/D-COMPILER-FOUNDATION-0001.yaml)
+The migration covers 3,082 public Prototype identities across six packages. Preserve each interaction on the Adapter and generated hosts while moving shared definitions to the [0.4 authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml).
 
 ## Scope & Limits
 
-The inventory covers the six source packages in `packages/prototypes` and the former Bootstrap name. It counts package exports at this checkout. Target conformance requires independent consumer traces on React, GPUI, Vue 3, Vue 2 and Web Components. The 0.4 Badge, Toggle, Tabs and pointer fixtures exercise individual capabilities. [Delivery evidence](README.md) · [Slice 1](library-coverage.md)
+The [foundation decision](../../spec/decisions/D-COMPILER-FOUNDATION-0001.yaml) requires independent consumer evidence. Test React, GPUI, Vue 3, Vue 2, Web Components and Flutter separately. Track source generation, native builds, interaction and cleanup independently. [Library coverage](library-coverage.md) explains which entries the compiler tests exercise.
 
 ## Source and public exports
 
-| Package | `src` dirs | Export keys | `*.proto.ts` | Prototypes | `asHook` / `hook` | Representative entry and 0.4 gap |
-| --- | --: | --: | --: | --: | --: | --- |
-| Base | 61 | 61 | 184 | 274 | 275 / 4 | Button, Toggle and Tabs. Root pointer connections exist on four Web hosts. Global keys, traits and anatomy remain. |
-| Shadcn | 57 | 59 | 222 | 287 | 0 / 0 | StyleScope, InputShell and Dialog. Base hook composition, scoped styles and part rules remain. |
-| Brutalist | 58 | 60 | 212 | 277 | 0 / 0 | Button, Badge, Skeleton and Spinner. Borrowed states and finite token rules remain. |
-| Duostrap | 54 | 56 | 209 | 274 | 0 / 0 | Button needs state-selected paint and motion. Its Tabs Indicator borrows Base Context without adding paint. |
-| Liquid Glass | 54 | 56 | 205 | 270 | 0 / 0 | Button and Surface. Material intent, live preferences and opaque fallback remain. |
-| Lucide | 3 | 7 | 1 | 1,696 | 1,696 / 0 | Name-based Icon and 1,695 fixed icons. Four Web hosts compile the 0.4 fixed and finite-registry patterns. The 0.3 source closures still need migration. |
-| bootstrap-2-3-2 | 0 | 0 | 0 | 0 | 0 / 0 | All 116 catalog identities have `removedSince: 0.3.0` and Duostrap replacements. [Button history](../../spec/prototypes/P-BOOTSTRAP-2-3-2-BUTTON.yaml) |
-| **Total** | **287** | **299** | **1,033** | **3,078** | **1,971 / 4** | Six current packages |
+The original 0.3 inventory counted 3,078 identities, 299 package export keys and 1,033 source files. The following inventory uses [ca389ff8](https://github.com/Proto-UI/Proto-UI/commit/ca389ff8b3b01df14e1c0165073f19cce20c44cc). Each package contributes its own keys, including its root. One entry can expose many Prototypes. Aliases of the same object count once per package.
 
-- **Directory and file counts** cover immediate directories under each `src` and recursive `*.proto.ts` files. The sibling `test-utils` contains test helpers. Base also declares parts in factories and in files with other names.
-- **Export keys** count `package.json` entries, including `.` and the one Lucide wildcard. The Prototype and hook counts expand those entries and deduplicate aliases by value identity within each package. Types, render helpers and theme data have their own roles.
-- **Hooks** count callable values marked `asHook` or `hook` by Core. The four Base hooks are `useEscapeKey`, `useOpenState`, `useTooltipTrigger` and `useTypeaheadNavigation`. Styled packages borrow Base hooks internally. [Core definitions](../../packages/core/src/prototype.ts)
+| Package | Export keys | Expanded entries | `*.proto.ts` files | Prototype identities |
+| --- | ---: | ---: | ---: | ---: |
+| Base | 191 | 191 | 212 | 275 |
+| Shadcn | 59 | 59 | 243 | 288 |
+| Brutalist | 60 | 60 | 232 | 277 |
+| Duostrap | 56 | 56 | 229 | 274 |
+| Liquid Glass | 56 | 56 | 229 | 272 |
+| Lucide | 7 | 1,702 | 1 | 1,696 |
+| **Total** | **429** | **2,124** | **1,146** | **3,082** |
 
-The union of all subpaths, including individual Lucide icon modules, gives the same component and hook counts as each root barrel. To reproduce the counts from repository sources, run this at the repository root:
+Lucide's wildcard expands to individual icon modules. Other families also define parts through factories and helpers outside `*.proto.ts`. The former [Bootstrap package](../../spec/prototypes/P-BOOTSTRAP-2-3-2-BUTTON.yaml) has Duostrap replacements and contributes no current exports.
+
+Run the [inventory](../../packages/compiler/test/benchmarks/official-library-inventory.mjs) from the repository root. The first command reports family counts and probes one source per family. The second selects a source binding per public identity, retaining its aliases and source digest.
 
 ```sh
-node --require tsx/cjs <<'JS'
-const { readdirSync } = require('node:fs');
-for (const family of ['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass', 'lucide']) {
-  const pkg = `./packages/prototypes/${family}`, src = `${pkg}/src`;
-  const dirs = readdirSync(src, { withFileTypes: true }).filter(d => d.isDirectory()).length;
-  const keys = Object.keys(require(`${pkg}/package.json`).exports).length;
-  const files = readdirSync(src, { recursive: true }).filter(f => f.endsWith('.proto.ts')).length;
-  const values = [...new Set(Object.values(require(`${src}/index.ts`)))];
-  const parts = values.filter(v => typeof v === 'object' && typeof v?.name === 'string' && typeof v.setup === 'function');
-  const hooks = kind => values.filter(v => typeof v === 'function' && v.kind === kind).length;
-  console.log(family, dirs, keys, files, parts.length, hooks('asHook'), hooks('hook'));
-}
-JS
+node packages/compiler/test/benchmarks/official-library-inventory.mjs
+node packages/compiler/test/benchmarks/official-library-inventory.mjs --plan
 ```
 
-As a compiler spot check, `compile --target react` on each family's `src/button/button.proto.ts` and Lucide's `src/icons/activity.ts` emitted no source for any of the six inputs. The frontend reported both `compiler-missing` and `source-invalid` diagnostics in their 0.3 closures. Full-family execution on all five targets is pending.
+### Migration by source file
+
+The [official part test](../../packages/compiler/test/official-native-coverage.node-test.mjs) scans five families for `@proto.ui/core/authoring`. At the inventory revision, 712 of 1,145 files contained that entry. Four files produced no component IR, leaving 708 parts. Lucide has separate icon coverage.
+
+Migrating Checkbox Group Item and All in Shadcn, Brutalist, Duostrap and Liquid Glass adds eight parts. The resulting source set has 720 files with the entry, 716 parts that produce component IR and 425 files still using the older entry. The four exclusions remain Base's focus visibility helper, Liquid Glass's held bar and panel, and the Shadcn style scope root.
+
+Keep each unconverted source and each target rejection visible. For example, the multi-value Slider still needs shared value ordering and collision handling, and Table needs live row and span coordinates. Check the corresponding interaction before counting a migration.
 
 ## Capability dependencies
 
@@ -59,7 +53,7 @@ Each row names its direct prerequisites. Independent branches can land separatel
 
 ### Route for every family
 
-These are all 62 distinct non-icon public component subpaths, plus Lucide. Each row gives the first wave for the named family across packages. A part becomes deliverable in the latest wave its own capabilities require. The same rule covers every generated part and every styled projection.
+The rows group related components by the first wave of capabilities they need. Several package subpaths can serve a single component family. A part becomes deliverable in the latest wave its own capabilities require. The same rule covers every generated part and every styled projection.
 
 | First wave | Component family subpaths |
 | --- | --- |
@@ -73,7 +67,7 @@ These are all 62 distinct non-icon public component subpaths, plus Lucide. Each 
 
 Switch starts with Root and Thumb in wave 2. Its draggable path needs axis geometry in wave 3. DatePicker needs Calendar and Popover. Shadcn ancestors can supply a button's style in wave 2, and Liquid Glass material uses wave 3 even on a Button. A NavigationMenu owns link interaction while the host performs routing. [Switch](../../packages/prototypes/base/src/switch/root.proto.ts) · [Style selection](../../packages/prototypes/shadcn/src/style-scope/selection.ts) · [Menu family](../../packages/prototypes/base/src/menu-primitives/family.ts)
 
-## Compiler capabilities to add
+## Compiler capabilities by source pattern
 
 | Source and symbol | Lowering work |
 | --- | --- |
@@ -87,7 +81,7 @@ Switch starts with Root and Thumb in wave 2. Its draggable path needs axis geome
 
 ## Shared-source adaptations
 
-These idioms keep mutable data or a write capability beyond its declared lifetime. Change the storage or binding in the shared source, not the interaction. [Foundation: CAPTURES, VALUES and ASYNC](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml)
+These 0.3 examples describe earlier source patterns. Use the linked implementations to check how their portable replacements handle lifetime and publication. [Foundation: CAPTURES, VALUES and ASYNC](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml)
 
 | 0.3 idiom | Why this form needs a change | Portable expression |
 | --- | --- | --- |

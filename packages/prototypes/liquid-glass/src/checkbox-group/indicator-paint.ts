@@ -1,88 +1,97 @@
 import {
-  delay,
   tw,
-  type DelayTask,
-  type DefHandle,
-  type ObservedStateHandle,
-  type RendererHandle,
-} from '@proto.ui/core';
-import type {
-  CheckboxGroupItemProps,
-  CheckboxGroupItemExposes,
-} from '@proto.ui/prototypes-base/checkbox-group';
+  type Definition,
+  type Renderer,
+  type SvgFactories,
+  type SvgNode,
+} from '@proto.ui/core/authoring';
+import type { CheckboxGroupItemHookResult } from '@proto.ui/prototypes-base/checkbox-group/item/proto';
+
 import {
-  CHECK_MARK,
   CHECKBOX,
-  CHOICE_ON,
-  CHOICE_ON_STRONG,
-  CHOICE_STRONG,
+  CHECK_MARK,
   MIXED_MARK,
+  CHOICE_ON,
+  CHOICE_STRONG,
+  CHOICE_ON_STRONG,
+  CHOICE_DISABLED,
 } from '../choice-paint';
 import { COMMAND_FOCUS } from '../interactive-surface';
 
-// The Group owns these row state reads and its box paint.
-export function checkboxGroupGlyph(
-  def: DefHandle<CheckboxGroupItemProps, CheckboxGroupItemExposes>,
-  state: {
-    checked: ObservedStateHandle<boolean, any>;
-    indeterminate: ObservedStateHandle<boolean, any>;
-    focusVisible: ObservedStateHandle<boolean, any>;
-  }
-) {
-  let refresh: DelayTask | null = null;
-  let strong = () => false;
-  let contrastChanged = () => {};
-  const update = (run: { update(): void }, event: { type: string }) => {
-    if (event.type !== 'next') return;
-    refresh?.cancel();
-    refresh = delay(0, () => {
-      refresh = null;
-      run.update();
-    });
-  };
-  state.checked.watch(update);
-  state.indeterminate.watch(update);
-  state.focusVisible.watch(update);
-  def.lifecycle.onCreated((run) => {
-    strong = () => run.meta?.get('preference.contrast') === 'more';
-    contrastChanged = () => run.update();
+const GLYPHS = {
+  none: (_svg: SvgFactories): readonly SvgNode[] => [],
+  checked: (svg: SvgFactories): readonly SvgNode[] => [svg.path({ d: CHECK_MARK })],
+  mixed: (svg: SvgFactories): readonly SvgNode[] => [svg.path({ d: MIXED_MARK })],
+};
+
+// Base owns membership and activation. The box is passive and only paints accepted state.
+export function setupCheckboxRow(def: Definition, state: CheckboxGroupItemHookResult) {
+  const contrast = def.meta.preference('preference.contrast');
+  const glyph = def.derive<'none' | 'checked' | 'mixed'>('glyph', (read) =>
+    read.get(state.indeterminate) ? 'mixed' : read.get(state.checked) ? 'checked' : 'none'
+  );
+  def.rule({
+    when: () => true,
+    style: tw(
+      'inline-flex min-h-6 min-w-0 items-center gap-1.5 text-sm font-medium leading-5 text-foreground select-none cursor-pointer outline-none'
+    ),
   });
-  def.meta?.subscribe(['preference.contrast'], () => contrastChanged());
-  const cancel = () => {
-    refresh?.cancel();
-    refresh = null;
-  };
-  def.lifecycle.onUnmounted(cancel);
-  def.lifecycle.onBeforeDispose(cancel);
-  return (r: RendererHandle<any>) => {
-    const mixed = state.indeterminate.get();
-    const checked = state.checked.get();
-    const style = tw(
-      'pointer-events-none',
-      CHECKBOX,
-      checked || mixed ? CHOICE_ON : '',
-      strong() ? (checked || mixed ? CHOICE_ON_STRONG : CHOICE_STRONG) : '',
-      state.focusVisible.get() ? COMMAND_FOCUS : ''
-    );
-    const mark = mixed ? MIXED_MARK : checked ? CHECK_MARK : null;
-    return r.el(
-      'span',
-      { style },
-      mark &&
-        r.svg.root(
-          {
-            viewBox: '0 0 16 16',
-            width: 16,
-            height: 16,
-            'aria-hidden': 'true',
-            fill: 'none',
-            stroke: 'currentColor',
-            strokeWidth: 2,
-            strokeLinecap: 'round',
-            strokeLinejoin: 'round',
-          },
-          r.svg.path({ d: mark })
-        )
-    );
-  };
+  def.rule({
+    when: (read) => read.get(state.disabled),
+    style: tw(CHOICE_DISABLED),
+  });
+  def.rule({
+    when: (read) => read.get(state.readOnly) && !read.get(state.disabled),
+    style: tw('cursor-default'),
+  });
+  def.rule({
+    when: (read) => read.get(state.focusVisible),
+    style: tw('forced-colors-focus-outline'),
+  });
+  const box = def.derive('rowBox', (read) => {
+    const focused = read.get(state.focusVisible);
+    const strong = read.get(contrast) === 'more';
+    if (read.get(glyph) !== 'none') {
+      if (strong)
+        return focused
+          ? tw('pointer-events-none', CHECKBOX, CHOICE_ON, CHOICE_ON_STRONG, COMMAND_FOCUS)
+          : tw('pointer-events-none', CHECKBOX, CHOICE_ON, CHOICE_ON_STRONG);
+      return focused
+        ? tw('pointer-events-none', CHECKBOX, CHOICE_ON, COMMAND_FOCUS)
+        : tw('pointer-events-none', CHECKBOX, CHOICE_ON);
+    }
+    if (strong)
+      return focused
+        ? tw('pointer-events-none', CHECKBOX, CHOICE_STRONG, COMMAND_FOCUS)
+        : tw('pointer-events-none', CHECKBOX, CHOICE_STRONG);
+    return focused
+      ? tw('pointer-events-none', CHECKBOX, COMMAND_FOCUS)
+      : tw('pointer-events-none', CHECKBOX);
+  });
+  return (r: Renderer) =>
+    r.el('div', {}, [
+      r.el(
+        'span',
+        {
+          style: r.get(box),
+        },
+        [
+          r.svg.root(
+            {
+              viewBox: '0 0 16 16',
+              width: 16,
+              height: 16,
+              'aria-hidden': 'true',
+              fill: 'none',
+              stroke: 'currentColor',
+              strokeWidth: 2,
+              strokeLinecap: 'round',
+              strokeLinejoin: 'round',
+            },
+            GLYPHS[r.get(glyph)](r.svg)
+          ),
+        ]
+      ),
+      r.el('span', { style: tw('min-w-0 whitespace-normal break-words') }, [r.slot()]),
+    ]);
 }

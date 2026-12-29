@@ -1,5 +1,6 @@
 import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
 import { setupCheckboxGroupItem, type CheckboxGroupItemHookResult } from './item-setup';
+export type { CheckboxGroupItemHookResult } from './item-setup';
 
 export const asCheckboxGroupItem: AsHook<CheckboxGroupItemHookResult> =
   defineAsHook<CheckboxGroupItemHookResult>({

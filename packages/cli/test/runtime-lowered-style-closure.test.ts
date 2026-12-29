@@ -73,12 +73,19 @@ describe('runtime lowered rule & style token closure across all shipped prototyp
         'runtime-lowered or RuleIR style tokens missing from generated family style table'
       ).toEqual([]);
 
+      // Both parts share the 0.4 row rules. Include inactive focus and disabled
+      // paint even when the headless setup starts with an idle, enabled row.
+      for (const part of ['item', 'all']) {
+        const row = `${family.name}-checkbox-group-${part}`;
+        expect(result.tokensByPrototype.get(row), row).toEqual(
+          expect.arrayContaining(['forced-colors-focus-outline', 'cursor-not-allowed'])
+        );
+      }
       if (family.name === 'brutalist') {
-        // Preserve direct reachability coverage for two-step inherited state
-        // handles (`asCheckboxGroupItem().stateHandles.focusVisible`).
-        const checkboxItemTokens = result.tokensByPrototype.get('brutalist-checkbox-group-item');
-        expect(checkboxItemTokens?.some((token) => token.startsWith('data-[focus-visible]:'))).toBe(
-          true
+        // Keep a live check of two-step 0.3 lowering via
+        // asCarouselViewport().stateHandles.focusVisible.
+        expect(result.tokensByPrototype.get('brutalist-carousel-viewport')).toContain(
+          'data-[focus-visible]:forced-colors-focus-outline'
         );
       }
 
