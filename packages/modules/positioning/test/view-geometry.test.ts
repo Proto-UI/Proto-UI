@@ -152,7 +152,6 @@ describe('GeometryAuthoringModuleImpl on real DOM elements', () => {
     const observer = f.observers.at(-1)!;
     f.module.onMountPhase('detached', 1);
     expect(observer.disconnect).toHaveBeenCalled();
-    f.module.onMountPhase('unmounted', 1);
     f.module.dispose();
   });
 
