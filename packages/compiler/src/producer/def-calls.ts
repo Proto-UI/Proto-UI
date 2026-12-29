@@ -444,20 +444,6 @@ const fixedEmptyMessage = (name: string) =>
   `Fixed-instance prop ${name} cannot declare empty, because presence selects its owner. ` +
   'Drop empty, or declare a default instead of optional.';
 
-function portableExposeValue(value: unknown, seen = new Set<object>()): boolean {
-  if (value === null || value === undefined) return true;
-  const type = typeof value;
-  if (type === 'string' || type === 'number' || type === 'boolean') return true;
-  if (type !== 'object') return false;
-  if (seen.has(value)) return false;
-  seen.add(value);
-  if (Array.isArray(value)) return value.every((item) => portableExposeValue(item, seen));
-  // Setup values come from the producer's sandbox realm, so accept any realm's plain object.
-  const proto = Object.getPrototypeOf(value);
-  if (proto !== null && Object.getPrototypeOf(proto) !== null) return false;
-  return Object.values(value).every((item) => portableExposeValue(item, seen));
-}
-
 function defExpose(
   host: ProducerHost,
   comp: CompBuilder,
@@ -525,15 +511,14 @@ function defExpose(
   comp.exposed.add(name);
   if (method === 'value') {
     // A hook runs inside a component, but its exposed values are not component-target
-    // ports. A component's own opaque value cannot be emitted into target code.
+    // ports. A component's expose.value has no public projection in the compiled ABI.
     if (host.hookDepth > 0) return;
-    if (!portableExposeValue(a[1]))
-      rejectSource(
-        DIAGNOSTIC_CODES.exposeHandle,
-        'expose',
-        site.arguments[1] ?? site,
-        `expose.value ${JSON.stringify(name)} carries an opaque value the compiler cannot lower for a component target.`
-      );
+    rejectSource(
+      DIAGNOSTIC_CODES.exposeHandle,
+      'expose',
+      site,
+      `expose.value ${JSON.stringify(name)} is not supported on component targets; expose it with expose.state, expose.action, or expose.method instead.`
+    );
     return;
   }
   if (method === 'event') {

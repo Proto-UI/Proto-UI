@@ -35,9 +35,6 @@ export default definePrototype({
       present: open,
       mode: 'transition',
       duration: 120,
-      easing: [0.2, 0, 0, 1],
-      closed: { opacity: 0 },
-      entered: { opacity: 1 },
       interrupt: 'reverse',
     });
     const apply = def.action('apply', () => {
@@ -47,9 +44,6 @@ export default definePrototype({
         enterDuration: 30,
         leaveDuration: 20,
         interrupt: 'wait',
-        easing: [0.2, 0, 0, 1],
-        closed: { opacity: 0 },
-        entered: { opacity: 1 },
       });
       presence.interrupt('immediate');
       presence.controls.enter();
@@ -157,7 +151,46 @@ test('presence owner calls are rejected as non-portable source', () => {
   }
 });
 
-test('expose.value accepts portable component values and ignores hook-local opaque values', () => {
+test('presence style options are rejected with explicit diagnostics instead of silently dropped', () => {
+  for (const [name, body] of [
+    [
+      'PresenceStyleDeclaration',
+      `def.view.presence({ present: open, mode: 'transition', easing: [0.2, 0, 0, 1], closed: { opacity: 0 }, entered: { opacity: 1 } });`,
+    ],
+    [
+      'PresenceStyleConfigure',
+      `const presence = def.view.presence({ present: open, mode: 'transition' });
+       const apply = def.action('apply', () => {
+         presence.configure({ easing: [0.2, 0, 0, 1], closed: { opacity: 0 }, entered: { opacity: 1 } });
+       });
+       def.expose.action('apply', apply);`,
+    ],
+  ]) {
+    const result = produce(
+      `import { definePrototype } from '@proto.ui/core/authoring';
+       export default definePrototype({
+         name: 'presence-style-subject',
+         setup(def) {
+           const open = def.state.define<boolean>('open', { initialize: () => false });
+           ${body}
+           return (r) => r.slot();
+         },
+       });`,
+      name
+    );
+    assert.equal(result.status, 'unavailable', JSON.stringify(result.diagnostics));
+    assert.ok(
+      result.diagnostics.some(
+        (diagnostic) =>
+          diagnostic.code === 'PUI_UNKNOWN_OPTION' ||
+          /Invalid presence\.configure option/.test(diagnostic.message)
+      ),
+      JSON.stringify(result.diagnostics)
+    );
+  }
+});
+
+test('expose.value is rejected on component targets and ignored for hook-local values', () => {
   const portable = produce(
     `import { definePrototype } from '@proto.ui/core/authoring';
      export default definePrototype({
@@ -169,7 +202,16 @@ test('expose.value accepts portable component values and ignores hook-local opaq
      });`,
     'ExposePortable'
   );
-  assert.equal(portable.status, 'produced', JSON.stringify(portable.diagnostics));
+  assert.equal(portable.status, 'unavailable');
+  assert.ok(
+    portable.diagnostics.some(
+      (diagnostic) =>
+        diagnostic.code === 'PUI_EXPOSE_HANDLE' &&
+        /expose\.value "version" is not supported on component targets/.test(diagnostic.message) &&
+        diagnostic.location
+    ),
+    JSON.stringify(portable.diagnostics)
+  );
 
   const hook = produce(
     `import { defineAsHook, definePrototype } from '@proto.ui/core/authoring';
@@ -189,29 +231,4 @@ test('expose.value accepts portable component values and ignores hook-local opaq
     'ExposeHook'
   );
   assert.equal(hook.status, 'produced', JSON.stringify(hook.diagnostics));
-});
-
-test('expose.value rejects opaque component values with a source-bound diagnostic', () => {
-  const result = produce(
-    `import { definePrototype } from '@proto.ui/core/authoring';
-     export default definePrototype({
-       name: 'expose-opaque',
-       setup(def) {
-         const controls = { enter: () => undefined };
-         def.expose.value('controls', controls);
-         return (r) => r.slot();
-       },
-     });`,
-    'ExposeOpaque'
-  );
-  assert.equal(result.status, 'unavailable');
-  assert.ok(
-    result.diagnostics.some(
-      (diagnostic) =>
-        diagnostic.code === 'PUI_EXPOSE_HANDLE' &&
-        /expose\.value "controls" carries an opaque value/.test(diagnostic.message) &&
-        diagnostic.location
-    ),
-    JSON.stringify(result.diagnostics)
-  );
 });

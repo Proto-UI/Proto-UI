@@ -155,6 +155,37 @@ describe('GeometryAuthoringModuleImpl on real DOM elements', () => {
     f.module.dispose();
   });
 
+  it('replays the latest revision and request after detach and reattach', () => {
+    const f = fixture(true);
+    f.module.onMountPhase('mounting', 1);
+    f.module.onMountPhase('mounted', 1);
+    f.handle.sync({ revision: 1, request: 1 });
+    f.module.afterRenderCommit();
+    expect(f.samples.at(-1)).toMatchObject({
+      requested: 1,
+      revision: 1,
+      status: 'acknowledged',
+      measurable: true,
+      width: 80,
+      height: 20,
+    });
+
+    f.module.onMountPhase('detached', 1);
+    f.handle.sync({ revision: 2, request: 2 });
+    expect(f.samples).toHaveLength(1);
+    f.module.onMountPhase('mounting', 2);
+    f.module.onMountPhase('mounted', 2);
+    expect(f.samples.at(-1)).toMatchObject({
+      requested: 2,
+      revision: 2,
+      status: 'acknowledged',
+      measurable: true,
+      width: 80,
+      height: 20,
+    });
+    f.module.dispose();
+  });
+
   it('reports host-unavailable when the host has no element capability', () => {
     const f = fixture(false);
     f.module.onMountPhase('mounting', 1);

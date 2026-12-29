@@ -22,6 +22,7 @@ export class GeometryAuthoringModuleImpl extends ModuleBase {
   private geometry: ViewGeometry | undefined;
   private report: ((sample: GeometrySample) => void) | undefined;
   private latestRevision: number | undefined;
+  private latestRequest: number | undefined;
   private publishedRevision: number | undefined;
   private unavailableRequest: number | undefined;
   private controller: AbortController | undefined;
@@ -60,6 +61,7 @@ export class GeometryAuthoringModuleImpl extends ModuleBase {
         if (this.publishedRevision !== undefined && revision < this.publishedRevision) return;
         this.publishedRevision = revision;
         this.latestRevision = revision;
+        this.latestRequest = requested;
         if (!this.caps.has(HOST_ELEMENT_CAP)) {
           if (requested !== this.unavailableRequest) {
             this.unavailableRequest = requested;
@@ -104,6 +106,12 @@ export class GeometryAuthoringModuleImpl extends ModuleBase {
         this.report?.(sample);
       });
     });
+    this.replayLatest();
+  }
+
+  private replayLatest(): void {
+    if (this.terminal || !this.geometry || this.latestRevision === undefined) return;
+    this.geometry.publish(this.latestRevision, this.latestRequest ?? this.latestRevision);
   }
 
   private detach(): void {

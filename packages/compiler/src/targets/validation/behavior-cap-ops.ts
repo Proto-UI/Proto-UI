@@ -306,15 +306,7 @@ function checkPresenceOptions(
 ): void {
   const fields = state.context.recordFields.get(type);
   if (!fields) state.fail('type-mismatch', source, 'presence.configure requires a record.');
-  const allowed = new Set([
-    'duration',
-    'enterDuration',
-    'leaveDuration',
-    'interrupt',
-    'easing',
-    'closed',
-    'entered',
-  ]);
+  const allowed = new Set(['duration', 'enterDuration', 'leaveDuration', 'interrupt']);
   const choices = CAPABILITY_REGISTRY.presence.policies?.interrupt ?? [
     'reverse',
     'wait',

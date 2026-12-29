@@ -53,6 +53,7 @@ export type PresenceInterrupt = 'reverse' | 'wait' | 'immediate';
 export class StructuralPresence {
   #phase: PresencePhase = 'absent';
   #interrupt: PresenceInterrupt = 'reverse';
+  #interruptExplicit = false;
   #enterDuration: number | undefined;
   #leaveDuration: number | undefined;
   #lifecyclePresent = true;
@@ -72,10 +73,14 @@ export class StructuralPresence {
     }
     if (typeof patch.enterDuration === 'number') this.#enterDuration = patch.enterDuration;
     if (typeof patch.leaveDuration === 'number') this.#leaveDuration = patch.leaveDuration;
-    if (patch.interrupt !== undefined) this.#interrupt = patch.interrupt;
+    if (patch.interrupt !== undefined) {
+      this.#interrupt = patch.interrupt;
+      this.#interruptExplicit = true;
+    }
   }
   interrupt(mode: PresenceInterrupt) {
     this.#interrupt = mode;
+    this.#interruptExplicit = true;
   }
   setPresent(shown: boolean) {
     this.#lifecyclePresent = shown;
@@ -122,14 +127,15 @@ export class StructuralPresence {
       pending?.abort();
       pending = undefined;
     };
-    const interruptMode = () => read().interrupt ?? this.#interrupt;
+    const interruptMode = () =>
+      this.#interruptExplicit ? this.#interrupt : (read().interrupt ?? this.#interrupt);
     const durationFor = (present: boolean) => {
+      if (present && this.#enterDuration !== undefined) return this.#enterDuration;
+      if (!present && this.#leaveDuration !== undefined) return this.#leaveDuration;
       const value = read();
       if (typeof value.duration === 'number') return value.duration;
       if (present && typeof value.enterDuration === 'number') return value.enterDuration;
       if (!present && typeof value.leaveDuration === 'number') return value.leaveDuration;
-      if (present && this.#enterDuration !== undefined) return this.#enterDuration;
-      if (!present && this.#leaveDuration !== undefined) return this.#leaveDuration;
       return 0;
     };
     const publish = (phase: PresencePhase) => {
@@ -139,7 +145,7 @@ export class StructuralPresence {
       refresh();
       report?.({ generation: frame.generation, revision: frame.revision, phase });
     };
-    const start = (present: boolean, frame: { generation: number; revision: number }) => {
+    function start(present: boolean, frame: { generation: number; revision: number }) {
       const initial = lastIntent === undefined;
       lastIntent = present;
       completion = undefined;
@@ -167,28 +173,31 @@ export class StructuralPresence {
       void Promise.resolve<unknown>(over).then(
         () => {
           if (pending === wait) pending = undefined;
-          const target = manual ?? read().present;
-          if (token === attempt && !signal.aborted && target === present) {
-            const current = geometry.current();
-            if (!current) completion = { generation: frame.generation, token, present };
-            else if (current.generation === frame.generation) {
-              publish(present ? 'present' : 'absent');
-              const next = waiting;
-              waiting = undefined;
-              if (next !== undefined) {
-                const after = geometry.current();
-                if (after && !signal.aborted) start(next, after);
-              }
-            }
-          }
+          if (token !== attempt || signal.aborted) return;
+          const current = geometry.current();
+          if (!current) completion = { generation: frame.generation, token, present };
+          else if (current.generation === frame.generation) finishAttempt(present, current);
         },
         () => {}
       );
-    };
+    }
+    function finishAttempt(
+      attemptPresent: boolean,
+      currentFrame?: { generation: number; revision: number }
+    ) {
+      publish(attemptPresent ? 'present' : 'absent');
+      const next = waiting;
+      waiting = undefined;
+      if (next !== undefined && next !== attemptPresent && !signal.aborted) {
+        const after = geometry.current() ?? currentFrame;
+        if (after) start(next, after);
+      }
+    }
     this.#control = (action) => {
       if (action === 'complete') {
         cancelPending();
         completion = undefined;
+        waiting = undefined;
         ++attempt;
         const present = manual ?? read().present;
         lastIntent = present;
@@ -205,16 +214,16 @@ export class StructuralPresence {
       if (manual !== undefined && input !== lastInput) manual = undefined;
       lastInput = input;
       const present = manual ?? input;
-      if (present === lastIntent) {
-        const completed = completion;
+      const completed = completion;
+      if (completed && completed.token === attempt && completed.generation === frame.generation) {
         completion = undefined;
-        if (
-          completed &&
-          completed.token === attempt &&
-          completed.generation === frame.generation &&
-          completed.present === present
-        )
-          publish(present ? 'present' : 'absent');
+        finishAttempt(completed.present, frame);
+        if (present === lastIntent) {
+          waiting = undefined;
+          return;
+        }
+      } else if (present === lastIntent) {
+        waiting = undefined;
         return;
       }
       const interrupt = interruptMode();

@@ -183,7 +183,6 @@ const CAPABILITY_ROWS = {
     required: ['present'],
     modes: ['transition', 'immediate'],
     policies: { until: ['motion'], interrupt: ['reverse', 'wait', 'immediate'] },
-    sourceOptions: ['easing', 'closed', 'entered'],
     callbackKey: 'onSample',
   },
   material: {
