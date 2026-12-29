@@ -12,7 +12,7 @@ export default definePrototype({
     def.rule({
       when: () => true,
       style: tw(
-        'absolute flex items-center justify-center -translate-x/2 -translate-y-1/2 outline-none select-none'
+        'absolute flex items-center justify-center -translate-x-1/2 -translate-y-1/2 outline-none select-none'
       ),
     });
     def.rule({
@@ -48,7 +48,7 @@ export default definePrototype({
     def.rule({
       when: (read) =>
         read.get(state.direction) === 'rtl' && read.get(state.orientation) === 'horizontal',
-      style: tw('left-auto right-[calc(var(--pui-display-percentage)*1%)] translate-x/2'),
+      style: tw('left-auto right-[calc(var(--pui-display-percentage)*1%)] translate-x-1/2'),
     });
     const paint = sliderThumbPaint(def, state, style);
     return (r) => r.el('div', {}, [r.decoration(paint), r.slot()]);

@@ -112,6 +112,9 @@ describe('Shadcn layout, cascade, reduced-motion, and interaction tokens', () =>
     // The 0.4 Thumb emits only its active plain layout tokens.
     expect(tokens(thumb)).toContain('top-1/2');
     expect(tokens(thumb)).toContain('left-[calc(var(--pui-display-percentage)*1%)]');
+    expect(tokens(thumb)).toContain('-translate-x-1/2');
+    expect(tokens(thumb)).not.toContain('-translate-x/2');
+    expect(tokens(thumb)).not.toContain('translate-x/2');
     expect(tokens(thumb)).not.toContain('left-1/2');
     expect(tokens(thumb)).not.toContain('top-auto');
     expect(tokens(thumb)).not.toContain('left-auto');
@@ -161,6 +164,9 @@ describe('Shadcn layout, cascade, reduced-motion, and interaction tokens', () =>
     expect(tokens(thumb)).toContain('top-1/2');
     expect(tokens(thumb)).toContain('right-[calc(var(--pui-display-percentage)*1%)]');
     expect(tokens(thumb)).toContain('left-auto');
+    expect(tokens(thumb)).toContain('translate-x-1/2');
+    expect(tokens(thumb)).not.toContain('-translate-x/2');
+    expect(tokens(thumb)).not.toContain('translate-x/2');
     expect(tokens(thumb)).not.toContain('left-[calc(var(--pui-display-percentage)*1%)]');
     expect(tokens(thumb)).not.toContain('bottom-[calc(var(--pui-display-percentage)*1%)]');
   });
