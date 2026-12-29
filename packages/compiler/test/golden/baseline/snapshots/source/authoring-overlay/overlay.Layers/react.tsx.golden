@@ -293,7 +293,7 @@ function Panel(props_5: PanelProps) {
     }), $portalOwner ? createPortal(createElement("section", {
         ref: $bindView_3,
         className: ["layer", props_5.className].filter(Boolean).join(" ")
-    }, ...($presence.keepsContent(context_openValue, context_openValue) ? [createElement(Label, { key: "caption" }), props_5.children] : [])), $overlay.target($portalOwner)) : null));
+    }, ...($presence.keepsContent(context_openValue, $overlay.isOpen(context_openValue)) ? [createElement(Label, { key: "caption" }), props_5.children] : [])), $overlay.target($portalOwner)) : null));
 }
 export { Panel };
 function Dialog(props_6: DialogProps) {
@@ -385,7 +385,7 @@ function Dialog(props_6: DialogProps) {
     }), $portalOwner_2 ? createPortal(createElement("section", {
         ref: $bindView_4,
         className: ["layer", props_6.className].filter(Boolean).join(" ")
-    }, ...($presence_2.keepsContent(context_open_2Value, context_open_2Value) ? [createElement(Label, { key: "caption" }), props_6.children] : [])), $overlay_2.target($portalOwner_2)) : null));
+    }, ...($presence_2.keepsContent(context_open_2Value, $overlay_2.isOpen(context_open_2Value)) ? [createElement(Label, { key: "caption" }), props_6.children] : [])), $overlay_2.target($portalOwner_2)) : null));
 }
 export { Dialog };
 function matches(item_2: string, query_2: string): boolean {

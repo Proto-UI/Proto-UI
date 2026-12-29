@@ -216,7 +216,21 @@ export function emitOwnedTasks(
                     : op === 'toggle'
                       ? 'toggleOverlay'
                       : undefined;
-              if (method) return call(member(ctx.overlaySurface, method), args);
+              if (method) {
+                const result = call(member(ctx.overlaySurface, method), args);
+                if (
+                  ctx.overlayRefresh &&
+                  (method === 'openOverlay' ||
+                    method === 'closeOverlay' ||
+                    method === 'toggleOverlay')
+                )
+                  return f.createBinaryExpression(
+                    result,
+                    ts.SyntaxKind.CommaToken,
+                    call(ctx.overlayRefresh, [])
+                  );
+                return result;
+              }
             }
             if (cap === 'focusScope' && op && ctx.overlaySurface) {
               const method =

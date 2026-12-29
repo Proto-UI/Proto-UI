@@ -182,6 +182,8 @@ export interface FocusEntryHandle<P extends PropsBaseType = PropsBaseType> {
   focus(options?: FocusRequestOptions): void;
   setDisabled(disabled: boolean): void;
   configure(patch: FocusEntryConfigPatch): void;
+  /** Update entry configuration without requiring setup (safe in callbacks). */
+  update(patch: FocusEntryConfigPatch): void;
 }
 
 export interface FocusScopeHandle<P extends PropsBaseType = PropsBaseType> {
@@ -199,6 +201,8 @@ export interface FocusScopeHandle<P extends PropsBaseType = PropsBaseType> {
   isActive(): boolean;
 
   configure(patch: FocusScopeConfigPatch): void;
+  /** Update scope configuration without requiring setup (safe in callbacks). */
+  update(patch: FocusScopeConfigPatch): void;
   setTrap(trap: boolean): void;
   setLoop(loop: boolean): void;
   getRoving(): FocusRovingHandle<P> | null;

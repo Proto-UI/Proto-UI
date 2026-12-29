@@ -545,6 +545,8 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   root: string;
   overlay: CapabilityUse<'overlay'> | undefined;
   overlaySurface: ts.Identifier | undefined;
+  overlayRefresh: ts.Expression | undefined;
+  overlayRefreshSetup: readonly ts.Statement[] | undefined;
   overlayOpen: (() => ts.Expression) | undefined;
   overlayWrap: ((view: ts.Expression) => ts.Expression) | undefined;
   accessible: CapabilityUse<'accessible'> | undefined;

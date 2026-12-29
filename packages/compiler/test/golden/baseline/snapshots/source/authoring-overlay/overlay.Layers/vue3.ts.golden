@@ -384,7 +384,7 @@ const Panel = defineComponent({
                     }, [h("section", {
                             ref: $bindView_3,
                             class: "layer"
-                        }, [...($presence.keepsContent(context_open(), context_open()) ? [h(Label, { key: "caption" }), ...$slots_5.default?.() ?? []] : [])])]);
+                        }, [...($presence.keepsContent(context_open(), $overlay.isOpen(context_open())) ? [h(Label, { key: "caption" }), ...$slots_5.default?.() ?? []] : [])])]);
                 })()] : []);
         };
     }
@@ -562,7 +562,7 @@ const Dialog = defineComponent({
                     }, [h("section", {
                             ref: $bindView_4,
                             class: "layer"
-                        }, [...($presence_2.keepsContent(context_open_2(), context_open_2()) ? [h(Label, { key: "caption" }), ...$slots_6.default?.() ?? []] : [])])]);
+                        }, [...($presence_2.keepsContent(context_open_2(), $overlay_2.isOpen(context_open_2())) ? [h(Label, { key: "caption" }), ...$slots_6.default?.() ?? []] : [])])]);
                 })()] : []);
         };
     }

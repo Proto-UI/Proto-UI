@@ -234,7 +234,7 @@ function Frame(props_4: FrameProps) {
     }), $portalOwner ? createPortal(createElement("section", {
         ref: $bindView_3,
         className: ["geo-frame", props_4.className].filter(Boolean).join(" ")
-    }, ...(true ? [createElement("span", null, result), props_4.children] : [])), $overlay.target($portalOwner)) : null));
+    }, ...($overlay.isOpen(true) ? [createElement("span", null, result), props_4.children] : [])), $overlay.target($portalOwner)) : null));
 }
 export { Frame };
 function Surface(props_5: SurfaceProps) {

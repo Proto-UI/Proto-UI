@@ -302,7 +302,7 @@ const Frame = defineComponent({
                     }, [h("section", {
                             ref: $bindView_3,
                             class: "geo-frame"
-                        }, [...(true ? [h("span", null, [result.value]), ...$slots_4.default?.() ?? []] : [])])]);
+                        }, [...($overlay.isOpen(true) ? [h("span", null, [result.value]), ...$slots_4.default?.() ?? []] : [])])]);
                 })()] : []);
         };
     }

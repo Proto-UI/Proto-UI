@@ -176,7 +176,7 @@ const Panel = (Vue as VueConstructor<Vue & {
                     }, [h("section", {
                             ref: "overlaySurface",
                             class: "layer"
-                        }, [...($presence.keepsContent(context_open(), context_open()) ? [h(Label, { key: ":caption" }), ...$vm.$slots.default ?? []] : [])])]);
+                        }, [...($presence.keepsContent(context_open(), $overlay.isOpen(context_open())) ? [h(Label, { key: ":caption" }), ...$vm.$slots.default ?? []] : [])])]);
                 },
                 provide() {
                     return {

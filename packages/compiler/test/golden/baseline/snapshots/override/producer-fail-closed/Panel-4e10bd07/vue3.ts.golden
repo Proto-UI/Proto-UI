@@ -15,15 +15,16 @@ const Panel = defineComponent({
         };
         $geometry.publishInputs();
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
-            $overlay.attach($geometry, _root, $overlay.owner as HTMLElement, $signal, () => {
+            $overlay.attachStandalone($geometry, _root, $signal, () => {
                 return {
                     open: true,
                     shown: true,
                     portal: false,
                     scope: {},
-                    scopeActive: $overlay.isScopeActive()
+                    scopeActive: $overlay.isScopeActive(),
+                    scopeOnly: true
                 };
-            }, {});
+            });
             $geometry.attach(_root, $signal, undefined);
             $geometry.publishInputs();
         });

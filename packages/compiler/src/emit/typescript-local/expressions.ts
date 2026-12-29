@@ -56,6 +56,7 @@ export type PureFunctionContext = Pick<
   readonly info: Pick<LowerBodyContext['info'], 'inlinedPureBehaviors'>;
   readonly host: Pick<LowerBodyContext['host'], 'notify'>;
   readonly overlaySurface?: LowerBodyContext['overlaySurface'];
+  readonly overlayRefresh?: LowerBodyContext['overlayRefresh'];
 };
 
 function lookup(ctx: PureFunctionContext, environment: Environment, key: string): ts.Expression {
@@ -186,7 +187,18 @@ export function lowerBodyExpression(
             expr.source ?? ir.source,
             `Local TypeScript backend has no ${expr.cap}.${expr.op} realization.`
           );
-        return call(member(surface, method), args);
+        const result = call(member(surface, method), args);
+        if (
+          expr.cap === 'overlay' &&
+          ctx.overlayRefresh &&
+          (method === 'openOverlay' || method === 'closeOverlay' || method === 'toggleOverlay')
+        )
+          return f.createBinaryExpression(
+            result,
+            ts.SyntaxKind.CommaToken,
+            call(ctx.overlayRefresh, [])
+          );
+        return result;
       }
       if (expr.cap !== 'anatomy')
         reject(

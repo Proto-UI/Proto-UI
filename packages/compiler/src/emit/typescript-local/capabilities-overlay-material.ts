@@ -34,6 +34,7 @@ export function setupOverlayAndComposite(
     unit,
     host,
     names,
+    imports,
     body,
     viewGroups,
     current,
@@ -109,10 +110,16 @@ export function setupOverlayAndComposite(
     viewGroups.push(exprStmt(call(id(observe), args)));
   }
 
+  const createSurface = () => {
+    const name = ctx.overlaySurface ?? id(names.take('$overlay'));
+    ctx.overlaySurface = id(name.text);
+    const constructor = id(imports.add('@proto.ui/compiler/support/overlay', 'OverlaySurface'));
+    body.push(host.stable(name.text, f.createNewExpression(constructor, undefined, [])));
+    return id(name.text);
+  };
   const overlaySurface = (portal: NativePortalView) => {
     const geometry = viewGeometry();
-    const surface = controller('$overlay', 'overlay', 'OverlaySurface');
-    ctx.overlaySurface = surface;
+    const surface = createSurface();
     const overlayOwner = portal.owner
       ? portal.owner(surface)
       : f.createAsExpression(member(surface, 'owner'), f.createTypeReferenceNode('HTMLElement'));
@@ -122,7 +129,7 @@ export function setupOverlayAndComposite(
   if (overlay && !compositeOverlay) {
     const portalHost = host.portal,
       viewCommit = host.viewCommit;
-    if (!portalHost || !viewCommit)
+    if (!portalHost || !viewCommit || !viewCommit.refresh)
       reject(
         'host-lowering',
         overlay.source,
@@ -131,7 +138,7 @@ export function setupOverlayAndComposite(
       );
     const portal = portalHost();
     const { geometry, surface, owner: overlayOwner } = overlaySurface(portal);
-    body.push(...portal.setup);
+    body.push(...portal.setup, ...(ctx.overlayRefreshSetup ?? []));
     const followed = followGeometry(geometry, overlay.inputs);
     const findInput = (name: string) => overlay.inputs.find((input) => input.name === name);
     const openInput = findInput('open')!,
@@ -178,7 +185,7 @@ export function setupOverlayAndComposite(
     // admitted live values. The owner-backed callback above supplies current props on
     // every later projection.
     body.push(...followed.commit(viewCommit, [exprStmt(call(member(surface, 'project'), []))]));
-    ctx.overlayOpen = () => readBehavior(ctx, openInput.fn);
+    ctx.overlayOpen = () => call(member(surface, 'isOpen'), [readBehavior(ctx, openInput.fn)]);
     ctx.overlayWrap = (view) => portal.wrap(view, surface);
   }
 
@@ -191,8 +198,7 @@ export function setupOverlayAndComposite(
         `${unit.description.name} host binding has no standalone focusScope realization.`,
         [ir.id]
       );
-    const surface = controller('$overlay', 'overlay', 'OverlaySurface');
-    ctx.overlaySurface = surface;
+    const surface = createSurface();
     const readScopeInputs = arrow(
       block([
         f.createReturnStatement(
@@ -203,6 +209,7 @@ export function setupOverlayAndComposite(
               property('portal', f.createFalse()),
               property('scope', capabilityObject(focusScopeCap, snapshot)),
               property('scopeActive', call(member(surface, 'isScopeActive'))),
+              property('scopeOnly', f.createTrue()),
             ],
             true
           )
@@ -211,14 +218,7 @@ export function setupOverlayAndComposite(
     );
     viewGroups.push(
       exprStmt(
-        call(member(surface, 'attach'), [
-          geometry,
-          id(root),
-          f.createAsExpression(member(surface, 'owner'), f.createTypeReferenceNode('HTMLElement')),
-          id(signal),
-          readScopeInputs,
-          f.createObjectLiteralExpression([], true),
-        ])
+        call(member(surface, 'attachStandalone'), [geometry, id(root), id(signal), readScopeInputs])
       )
     );
   }
@@ -226,7 +226,7 @@ export function setupOverlayAndComposite(
   if (compositeOverlay && overlay) {
     const portalHost = host.portal,
       viewCommit = host.viewCommit;
-    if (!portalHost || !viewCommit || (presenceCap && !viewCommit.refresh))
+    if (!portalHost || !viewCommit || !viewCommit.refresh)
       reject(
         'host-lowering',
         overlay.source,
@@ -234,7 +234,16 @@ export function setupOverlayAndComposite(
         [ir.id]
       );
     const portal = portalHost();
-    const refresh = presenceCap ? viewCommit.refresh!() : undefined;
+    const refresh =
+      ctx.overlayRefresh && ctx.overlayRefreshSetup
+        ? { setup: ctx.overlayRefreshSetup, trigger: ctx.overlayRefresh }
+        : presenceCap
+          ? viewCommit.refresh!()
+          : undefined;
+    if (refresh) {
+      ctx.overlayRefresh = refresh.trigger;
+      ctx.overlayRefreshSetup = refresh.setup;
+    }
     const { geometry, surface, owner: overlayOwner } = overlaySurface(portal);
     body.push(...portal.setup, ...(refresh?.setup ?? []));
     const presentationCaps = ir.capabilities.filter(
@@ -253,13 +262,15 @@ export function setupOverlayAndComposite(
     const findOverlayInput = (name: string) => overlay.inputs.find((input) => input.name === name);
     const openInput = findOverlayInput('open')!;
     const presentInput = presenceCap?.inputs.find((input) => input.name === 'present');
-    const keepsExpr = (environment: Environment): ts.Expression =>
+    const effectiveOpen = (environment: Environment): ts.Expression =>
+      call(member(surface, 'isOpen'), [readBehavior(ctx, openInput.fn, environment)]);
+    const keepsExpr = (environment: Environment, open?: ts.Expression): ts.Expression =>
       presence && presentInput
         ? call(member(presence, 'keepsContent'), [
             readBehavior(ctx, presentInput.fn, environment),
-            readBehavior(ctx, openInput.fn, environment),
+            open ?? readBehavior(ctx, openInput.fn, environment),
           ])
-        : readBehavior(ctx, openInput.fn, environment);
+        : (open ?? readBehavior(ctx, openInput.fn, environment));
     const readOverlayInputs = arrow(
       block([
         ...followed.fresh(),
@@ -342,8 +353,8 @@ export function setupOverlayAndComposite(
         : [])
     );
     body.push(...followed.commit(viewCommit, [exprStmt(call(member(surface, 'project'), []))]));
-    if (presence && presentInput) ctx.presenceGate = keepsExpr(rendered);
-    else ctx.overlayOpen = () => readBehavior(ctx, openInput.fn);
+    if (presence && presentInput) ctx.presenceGate = keepsExpr(rendered, effectiveOpen(rendered));
+    else ctx.overlayOpen = () => effectiveOpen(rendered);
     ctx.overlayWrap = (view) => portal.wrap(view, surface);
   }
 }

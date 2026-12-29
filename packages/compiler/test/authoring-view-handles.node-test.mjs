@@ -98,6 +98,26 @@ export default definePrototype({
 });
 `;
 
+const TASK_HANDLES_SOURCE = `
+import { definePrototype } from '@proto.ui/core/authoring';
+
+export default definePrototype({
+  name: 'task-view-handles',
+  setup(def) {
+    const open = def.state.define<boolean>('open', { initialize: () => true });
+    const overlay = def.view.overlay({ open });
+    const scope = def.view.focusScope({ entry: 'first', trap: true, loop: true });
+    const work = def.task('work', { policy: 'latest' }, async () => {
+      overlay.close('task');
+      scope.deactivate({ reason: 'programmatic' });
+    });
+    const run = def.action('run', (run) => run.start(work));
+    def.expose.action('run', run);
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+`;
+
 const FOCUS_SCOPE_ONLY_SOURCE = `
 import { definePrototype } from '@proto.ui/core/authoring';
 
@@ -200,11 +220,22 @@ test('a standalone focusScope lowers to OverlaySurface without an overlay', () =
 
   const react = emitReact(ir);
   assert.match(react, /new OverlaySurface\(\)/);
+  assert.match(react, /\$overlay\.attachStandalone\(/);
+  assert.match(react, /scopeOnly: true/);
   assert.match(react, /\$overlay\.activateScope\(/);
   assert.match(react, /\$overlay\.isScopeActive\(\)/);
   assert.match(react, /scopeActive: \$overlay\.isScopeActive\(\)/);
   assert.match(react, /\$overlay\.focusScopeNext\(\)/);
   assert.match(react, /\$overlay\.deactivateScope\(/);
+});
+
+test('tasks can call overlay and focusScope handles before the surface declaration', () => {
+  const result = produce(TASK_HANDLES_SOURCE, 'TaskViewHandles');
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const react = emitReact(result.component);
+  assert.match(react, /\$overlay\.closeOverlay\("task"\)/);
+  assert.match(react, /\$overlay\.deactivateScope\(/);
+  assert.match(react, /\$refresh\(\)/);
 });
 
 test('GPUI and Flutter reject overlay handle operations with explicit diagnostics', () => {

@@ -24,15 +24,16 @@ class Panel extends HTMLElement {
         const $geometry = new ViewGeometry();
         const $overlay = new OverlaySurface();
         const $bindView = bindViewEpoch((_root_2, $signal) => {
-            $overlay.attach($geometry, _root_2, $overlay.owner as HTMLElement, $signal, () => {
+            $overlay.attachStandalone($geometry, _root_2, $signal, () => {
                 return {
                     open: true,
                     shown: true,
                     portal: false,
                     scope: {},
-                    scopeActive: $overlay.isScopeActive()
+                    scopeActive: $overlay.isScopeActive(),
+                    scopeOnly: true
                 };
-            }, {});
+            });
             $geometry.attach(_root_2, $signal, undefined);
             $geometry.publishInputs();
         });

@@ -127,7 +127,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
   };
   const ensureScope = () => (scope ??= host.focus?.getScope());
   const applyScope = (options: FocusScopeOptions) => {
-    host.focus?.getScope().configure(
+    ensureScope()?.update(
       defined({
         entry: options.entry,
         restore: options.restore,
@@ -142,9 +142,9 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     if (scopeOptions.entry === 'manual' || scopeOptions.entry === 'container') return;
     // `first` is the first control inside, or the layer itself when it has none.
     // A layer with only plain controls inside still holds the focus.
-    scope.configure({ entryFallback: 'entry', emptyPolicy: 'container' });
+    scope.update({ entryFallback: 'entry', emptyPolicy: 'container' });
     entry = host.focus.getEntry();
-    entry.configure({ strategy: 'descendant-first', fallback: 'self', disabled: true });
+    entry.update({ strategy: 'descendant-first', fallback: 'self', disabled: true });
   };
   const setOpen = (next: boolean, why = 'controlled.sync') => {
     if (open === next) return;
