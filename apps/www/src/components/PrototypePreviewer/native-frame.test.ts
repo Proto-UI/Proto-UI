@@ -26,7 +26,10 @@ describe('native preview document ownership', () => {
     document.body.append(host);
     const ready = mountNativeFrame(host, 'flutter', 'Flutter', component, owner.signal);
     const frame = host.querySelector('iframe')!;
-    const source = frame.contentWindow;
+    const source = frame.contentWindow!;
+    // Happy DOM assigns srcdoc an opaque origin. Capture the outbound
+    // settings here and exercise real same-origin delivery in verify.mjs.
+    const settings = vi.spyOn(source, 'postMessage').mockImplementation(() => {});
     const send = (event: string, extra = {}, origin = location.origin) =>
       window.dispatchEvent(
         new MessageEvent('message', {
@@ -35,11 +38,11 @@ describe('native preview document ownership', () => {
           data: { type: 'proto-ui:native-preview', target: 'flutter', component, event, ...extra },
         })
       );
-    return { host, frame, ready, send };
+    return { host, frame, ready, send, settings };
   }
 
   it('counts only activations by the current component after its first frame', async () => {
-    const { host, frame, send, ready } = mount('button');
+    const { host, frame, send, ready, settings } = mount('button');
     expect(new URL(frame.src).searchParams.get('component')).toBe('button');
     send('ready', { component: 'toggle' });
     send('ready', { target: 'gpui' });
@@ -48,6 +51,10 @@ describe('native preview document ownership', () => {
     expect(frame.dataset.ready).toBeUndefined();
     send('ready', { pressed: false });
     await ready;
+    expect(settings).toHaveBeenCalledWith(
+      { type: 'proto-ui:native-settings', glass: 'full' },
+      location.origin
+    );
     const count = host.querySelector('output')!;
     expect(count.textContent).toContain('0');
     send('activate', { component: 'toggle' });
