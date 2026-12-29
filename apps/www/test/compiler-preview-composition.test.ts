@@ -4,16 +4,16 @@ import type { DemoSetupContext } from '../src/components/PrototypePreviewer/demo
 
 // 只切换测试使用的清单，真实工厂、框架、实例和宿主卸载均由站点执行。
 vi.mock(import('../src/generated/compiled/react/index.mjs'), async (original) => {
-  const registry = await original();
-  return { ...registry, default: registry.compilerHosts };
+  const { compilerHosts } = await import('../src/generated/compiled/react/compiler.mjs');
+  return { default: compilerHosts((await original()).default) };
 });
 vi.mock(import('../src/generated/compiled/vue/index.mjs'), async (original) => {
-  const registry = await original();
-  return { ...registry, default: registry.compilerHosts };
+  const { compilerHosts } = await import('../src/generated/compiled/vue/compiler.mjs');
+  return { default: compilerHosts((await original()).default) };
 });
 vi.mock(import('../src/generated/compiled/vue2/index.mjs'), async (original) => {
-  const registry = await original();
-  return { ...registry, default: registry.compilerHosts };
+  const { compilerHosts } = await import('../src/generated/compiled/vue2/compiler.mjs');
+  return { default: compilerHosts((await original()).default) };
 });
 const unexpected = vi.hoisted(() => () => {
   throw new Error('意外加载 Adapter');

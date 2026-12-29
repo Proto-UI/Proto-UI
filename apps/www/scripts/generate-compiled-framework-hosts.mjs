@@ -136,10 +136,70 @@ async function reactHooks(hookImports) {
   return banner + factory(result.outputFiles[0].text, { support: true });
 }
 
+const printer = ts.createPrinter();
+const f = ts.factory;
+const identifier = (node, name) => ts.isIdentifier(node) && node.text === name;
+
+function readsRootClass(node) {
+  return (
+    (ts.isPropertyAccessExpression(node) &&
+      identifier(node.expression, 'props') &&
+      identifier(node.name, 'className')) ||
+    ts.forEachChild(node, readsRootClass)
+  );
+}
+
+function previewEffect(component, projected) {
+  const prop = (key) => f.createPropertyAccessExpression(f.createIdentifier('props'), key);
+  const call = (fn, args) => f.createCallExpression(fn, undefined, args);
+  const arrow = (body) =>
+    f.createArrowFunction(undefined, undefined, [], undefined, undefined, body);
+  const statement = f.createExpressionStatement;
+  if (ts.isArrowFunction(component)) {
+    if (!projected) {
+      const ref = component.parameters[1]?.name;
+      if (!ref || !ts.isIdentifier(ref)) throw new Error('Expected a React forwarded ref');
+      return statement(
+        f.createBinaryExpression(ref, ts.SyntaxKind.QuestionQuestionEqualsToken, prop('previewRef'))
+      );
+    }
+    const commit = f.createCallChain(
+      prop('previewCommit'),
+      f.createToken(ts.SyntaxKind.QuestionDotToken),
+      undefined,
+      []
+    );
+    return statement(
+      call(f.createIdentifier('previewLayout'), [arrow(f.createBlock([statement(commit)]))])
+    );
+  }
+  const attach = f.createIdentifier('attach');
+  const setup = f.createBlock([
+    f.createVariableStatement(
+      undefined,
+      f.createVariableDeclarationList(
+        [f.createVariableDeclaration(attach, undefined, undefined, prop('previewRef'))],
+        ts.NodeFlags.Const
+      )
+    ),
+    f.createIfStatement(
+      attach,
+      f.createBlock([
+        statement(call(attach, [f.createObjectLiteralExpression()])),
+        f.createReturnStatement(arrow(call(attach, [f.createNull()]))),
+      ])
+    ),
+  ]);
+  return statement(
+    call(f.createIdentifier('previewLayout'), [
+      arrow(setup),
+      f.createArrayLiteralExpression([prop('previewRef')]),
+    ])
+  );
+}
+
 function reactRoot(code, id, ir) {
   const slot = ir.view.kind === 'slot';
-  // React only forwards className. Forward the preview's owner/ref attributes
-  // and surface styles to the same native root, never to an SVG child or wrapper.
   const file = ts.createSourceFile('component.ts', code, ts.ScriptTarget.Latest, true);
   const roots = [];
   const components = [];
@@ -148,24 +208,23 @@ function reactRoot(code, id, ir) {
       (ts.isFunctionDeclaration(node) ||
         (ts.isArrowFunction(node) &&
           ts.isCallExpression(node.parent) &&
-          node.parent.expression.getText(file) === 'forwardRef')) &&
-      node.parameters[0]?.name.getText(file) === 'props' &&
+          identifier(node.parent.expression, 'forwardRef'))) &&
+      node.parameters[0] &&
+      identifier(node.parameters[0].name, 'props') &&
       node.body &&
       ts.isBlock(node.body)
     )
       components.push(node);
-    if (
-      ts.isCallExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      node.expression.text === 'createElement'
-    ) {
+    if (!slot && ts.isCallExpression(node) && identifier(node.expression, 'createElement')) {
       const attrs = node.arguments[1];
       if (
         attrs &&
         ts.isObjectLiteralExpression(attrs) &&
         attrs.properties.some(
           (p) =>
-            p.name?.getText(file) === 'className' && p.getText(file).includes('props.className')
+            ts.isPropertyAssignment(p) &&
+            identifier(p.name, 'className') &&
+            readsRootClass(p.initializer)
         )
       )
         roots.push(attrs);
@@ -174,23 +233,53 @@ function reactRoot(code, id, ir) {
   }
   visit(file);
   if (!slot && roots.length !== 1) throw new Error(`Expected one React host root for ${id}`);
-  const at = slot ? undefined : roots[0].getStart(file) + 1;
   const candidates = components.filter(
-    ({ body }) => at === undefined || (body.pos < at && body.end > at)
+    ({ body }) => slot || (body.pos < roots[0].pos && body.end > roots[0].end)
   );
   if (candidates.length !== 1) throw new Error(`Expected one React component for ${id}`);
   const component = candidates[0];
-  const forwarded = slot ? code : code.slice(0, at) + '...props.previewRoot,' + code.slice(at);
-  const start = component.body.getStart(file) + 1;
-  const effect = ts.isArrowFunction(component)
-    ? ir.projections.length
-      ? `previewLayout(() => { props.previewCommit?.(); });`
-      : `${component.parameters[1].name.getText(file)} ??= props.previewRef;`
-    : `previewLayout(()=>{
-        const attach=props.previewRef;
-        if(attach){attach({});return ()=>attach(null);}
-      },[props.previewRef]);`;
-  return `import {useLayoutEffect as previewLayout} from "react";\n${forwarded.slice(0, start)}${effect}${forwarded.slice(start)}`;
+  const layoutImport = f.createImportDeclaration(
+    undefined,
+    f.createImportClause(
+      false,
+      undefined,
+      f.createNamedImports([
+        f.createImportSpecifier(
+          false,
+          f.createIdentifier('useLayoutEffect'),
+          f.createIdentifier('previewLayout')
+        ),
+      ])
+    ),
+    f.createStringLiteral('react')
+  );
+  const result = ts.transform(file, [
+    (context) => {
+      const lower = (node) => {
+        if (node === roots[0]) {
+          return f.updateObjectLiteralExpression(node, [
+            f.createSpreadAssignment(
+              f.createPropertyAccessExpression(f.createIdentifier('props'), 'previewRoot')
+            ),
+            ...node.properties,
+          ]);
+        }
+        const child = ts.visitEachChild(node, lower, context);
+        return node === component.body
+          ? f.updateBlock(child, [
+              previewEffect(component, ir.projections.length > 0),
+              ...child.statements,
+            ])
+          : child;
+      };
+      return (source) => f.updateSourceFile(source, [layoutImport, ...lower(source).statements]);
+    },
+  ]);
+  try {
+    return printer.printFile(result.transformed[0]);
+  } finally {
+    result.dispose();
+  }
 }
 
 export async function compileFrameworkHosts() {
@@ -290,18 +379,38 @@ export async function compileFrameworkHosts() {
     console.log(
       `${host} ${rows.length + extensions[host].length} compiled, host-lowering: ${rejected[host].join(', ')}`
     );
-    outputs.set(
-      `${host}/index.mjs`,
-      banner +
-        `const registry = new Map([\n${rows.join('\n')}\n]);\nexport default registry;\nexport const compilerHosts = new Map([\n  ...registry,\n${extensions[host].join('\n')}\n]);\n`
-    );
-    outputs.set(
-      `${host}/index.d.mts`,
-      banner +
-        `import type { HostEntry } from '../../../components/PrototypePreviewer/renderers/compiled-framework';\ndeclare const registry: Map<string, HostEntry>;\nexport default registry;\nexport declare const compilerHosts: Map<string, HostEntry>;\n`
-    );
+    for (const [name, text] of frameworkRegistries(host, rows, extensions[host]))
+      outputs.set(name, text);
   }
   return outputs;
+}
+
+// The mixed preview imports only index.mjs. A second exported Map in that
+// dynamic entry makes bundlers traverse every compiler-only host as well.
+export function frameworkRegistries(host, rows, extensions) {
+  const types =
+    banner +
+    `import type { HostEntry } from '../../../components/PrototypePreviewer/renderers/compiled-framework';\n`;
+  return new Map([
+    [
+      `${host}/index.mjs`,
+      banner + `const registry = new Map([\n${rows.join('\n')}\n]);\nexport default registry;\n`,
+    ],
+    [
+      `${host}/index.d.mts`,
+      types + `declare const registry: ReadonlyMap<string, HostEntry>;\nexport default registry;\n`,
+    ],
+    [
+      `${host}/compiler.mjs`,
+      banner +
+        `export function compilerHosts(registry) {\n  return new Map([\n  ...registry,\n${extensions.join('\n')}\n  ]);\n}\n`,
+    ],
+    [
+      `${host}/compiler.d.mts`,
+      types +
+        `export declare function compilerHosts(registry: ReadonlyMap<string, HostEntry>): ReadonlyMap<string, HostEntry>;\n`,
+    ],
+  ]);
 }
 
 async function run(check) {
@@ -316,14 +425,23 @@ async function run(check) {
       if (!check && /\.(mjs|ts|d\.mts)$/.test(file)) await rm(path.join(dir, file));
     }
   }
-  for (const [key, text] of expected) {
-    const file = path.join(out, key);
-    const current = await readFile(file, 'utf8').catch((e) => {
-      if (e.code !== 'ENOENT') throw e;
-    });
-    if (current === text) continue;
-    changed.push(key);
-    if (!check) await writeFile(file, text);
+  // Keep the number of open files bounded and drift reports in manifest order.
+  const files = [...expected];
+  const batchSize = 16;
+  for (let offset = 0; offset < files.length; offset += batchSize) {
+    const batch = files.slice(offset, offset + batchSize);
+    const drift = await Promise.all(
+      batch.map(async ([key, text]) => {
+        const file = path.join(out, key);
+        const current = await readFile(file, 'utf8').catch((e) => {
+          if (e.code !== 'ENOENT') throw e;
+        });
+        if (current === text) return;
+        if (!check) await writeFile(file, text);
+        return key;
+      })
+    );
+    for (const key of drift) if (key) changed.push(key);
   }
   if (check && changed.length)
     throw new Error(`Run generate:framework-hosts. Drift: ${changed.join(', ')}`);

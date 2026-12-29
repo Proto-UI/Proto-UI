@@ -44,12 +44,14 @@ const tabsTrigger = definePrototype({
     def.rule({
       when: (read) => read.get(props.appearance) === 'default',
       style: tw(
-        'relative inline-flex h-[calc(100%_-_1px)] flex-1 items-center justify-center whitespace-nowrap text-foreground/60 transition-all select-none border border-transparent'
+        'relative inline-flex h-[calc(100%_-_1px)] flex-1 items-center justify-center whitespace-nowrap text-foreground/60 transition-all select-none border border-transparent outline-none'
       ),
     });
     def.rule({
-      when: (read) => read.get(props.appearance) === 'default',
-      style: tw('outline-none'),
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        (read.get(style) === 'vega' || read.get(style) === 'new-york-v4'),
+      style: tw('gap-1.5 rounded-md px-2 py-1 text-sm font-medium'),
     });
     for (let i = 0; i < TAB_TRIGGER_RECIPES.length; i++) {
       const profile = TAB_TRIGGER_RECIPES[i]![0];
@@ -62,6 +64,13 @@ const tabsTrigger = definePrototype({
     def.rule({
       when: (read) => read.get(props.appearance) === 'default' && read.get(vertical),
       style: tw('w-full justify-start'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(vertical) &&
+        (read.get(style) === 'lyra' || read.get(style) === 'mira'),
+      style: tw('py-[0.3125rem]'),
     });
     for (let i = 0; i < TAB_TRIGGER_VERTICAL.length; i++) {
       const profile = TAB_TRIGGER_VERTICAL[i]![0];

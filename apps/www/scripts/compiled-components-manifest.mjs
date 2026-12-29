@@ -87,6 +87,7 @@ export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
     'alert-dialog/action',
     'alert-dialog/cancel',
     'autocomplete/empty',
+    'autocomplete/group',
     'autocomplete/label',
     'autocomplete/separator',
     'autocomplete/trigger',
@@ -95,14 +96,17 @@ export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
     'combobox/chip-remove',
     'combobox/chips',
     'combobox/empty',
+    'combobox/group',
     'combobox/label',
     'combobox/separator',
     'combobox/trigger',
     'command/empty',
+    'command/group',
     'command/label',
     'command/separator',
     'dialog/close',
     'field/error',
+    'field/label',
     'field/validity',
     'number-field/decrement',
     'number-field/increment',
@@ -148,6 +152,7 @@ export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
     'slider/root',
     'slider/value',
     'tabs/content',
+    'toast/action',
     'toast/close',
     'toast/description',
     'toast/title',
@@ -178,6 +183,7 @@ export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
   ...familyEntries(['duostrap', 'shadcn'], ['dialog/close-icon']),
   ...familyEntries(['liquid-glass'], ['popover/close', 'popover/trigger']),
   prototypeEntry('shadcn/src/input-shell/control'),
+  prototypeEntry('shadcn/src/tabs/trigger'),
   prototypeEntry('shadcn/src/command/input-wrapper'),
   ...['rotate-ccw', 'send-horizontal', 'sparkles'].map((icon) => ({
     ...prototypeEntry(`lucide/src/${icon}/icon`),
@@ -1449,7 +1455,8 @@ for (const entry of [
 
 // All parts are planned together. A declaration used across libraries, such as
 // the Base anatomy family, must have one identity across those libraries too.
-// The Shadcn Tabs trigger still uses the legacy decoration API.
+// The Shadcn toolbar uses a single Adapter tree. Its authored Tabs parts
+// remain in the compiler registry rather than the mixed preview's manual links.
 const requiredLinks = Object.freeze(
   [
     ...linkedReadouts.map((entry) => entry.id),

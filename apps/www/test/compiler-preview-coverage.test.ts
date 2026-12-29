@@ -1,4 +1,4 @@
-import { missingSources, missingBackend, missingCatalogOnly } from './compiler-preview-gaps';
+import { missingSources, missingCatalogOnly } from './compiler-preview-gaps';
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createHomepageShowcase } from '../src/components/Homepage/homepage-showcase';
@@ -25,13 +25,9 @@ import {
   isCompiledPreviewWc,
   planPreviewWc,
 } from '../src/components/PrototypePreviewer/wc-registry';
-import { compilerPreviewWc } from '../src/generated/compiled/wc/previewer-registry.generated';
-import mixedReact, { compilerHosts as react } from '../src/generated/compiled/react/index.mjs';
-import mixedVue, { compilerHosts as vue } from '../src/generated/compiled/vue/index.mjs';
-import mixedVue2, { compilerHosts as vue2 } from '../src/generated/compiled/vue2/index.mjs';
+import { compilerPreviewWc } from '../src/generated/compiled/wc/compiler-registry.generated';
+import { hosts, mixed } from './compiler-preview-registries';
 
-const hosts = { react, vue, vue2 };
-const mixed = { react: mixedReact, vue: mixedVue, vue2: mixedVue2 };
 const ordered = (ids: Iterable<string>) => [...new Set(ids)].sort();
 const nodes = (ids: readonly string[]): DemoChild => ({
   kind: 'box',
@@ -40,7 +36,7 @@ const nodes = (ids: readonly string[]): DemoChild => ({
 
 async function consumers() {
   const trees = new Map<string, DemoChild>();
-  const demos = getAvailableDemos().sort();
+  const demos = new Set(getAvailableDemos().sort());
   for (const id of demos) trees.set(id, (await loadDemo(id)).root);
   const embedded: Record<string, string[]> = {};
   const pages: Record<string, string[]> = {};
@@ -53,8 +49,7 @@ async function consumers() {
       if (!match) throw new Error(`Unresolved preview in ${file}: ${tag}`);
       const [, kind, id] = match;
       if (kind === 'prototypeId') trees.set(`prototype/${id}`, nodes([id!]));
-      if (kind === 'demoId' && !demos.includes(id!))
-        throw new Error(`Unknown preview ${id} in ${file}`);
+      if (kind === 'demoId' && !demos.has(id!)) throw new Error(`Unknown preview ${id} in ${file}`);
       (pages[file] ??= []).push(id!);
     }
   }
@@ -205,6 +200,8 @@ it('递归核对全站配方、投影、嵌套外壳、工具栏和动态子项�
     string,
     { added: string[]; resolved: string[]; unexpectedRefusals: string[]; catalogChanges: string[] }
   > = {};
+  const expected = new Set(missingSources);
+  const expectedCatalog = new Set(missingCatalogOnly);
   for (const host of ['wc', 'react', 'vue', 'vue2'] as const) {
     const has = (id: string) =>
       host === 'wc'
@@ -262,7 +259,6 @@ it('递归核对全站配方、投影、嵌套外壳、工具栏和动态子项�
     }
     const missing = ordered([...all].filter((id) => !has(id)));
     const catalogOnly = ordered(catalog.filter((id) => !all.has(id)));
-    const expected = new Set([...missingSources, ...missingBackend(host)]);
     const knownRefusals = new Set([
       'brutalist-button',
       'duostrap-button',
@@ -286,12 +282,13 @@ it('递归核对全站配方、投影、嵌套外壳、工具栏和动态子项�
         : []),
     ]);
     const added = missing.filter((id) => !expected.has(id));
-    const resolved = ordered([...expected].filter((id) => !missing.includes(id)));
+    const resolved = ordered([...expected].filter((id) => !all.has(id) || has(id)));
     const unexpectedRefusals = ordered([...refused].filter((id) => !knownRefusals.has(id)));
     const catalogOnlyMissing = catalogOnly.filter((id) => !has(id));
+    const absentCatalog = new Set(catalogOnlyMissing);
     const catalogChanges = ordered([
-      ...catalogOnlyMissing.filter((id) => !missingCatalogOnly.includes(id)),
-      ...missingCatalogOnly.filter((id) => !catalogOnlyMissing.includes(id)),
+      ...catalogOnlyMissing.filter((id) => !expectedCatalog.has(id)),
+      ...missingCatalogOnly.filter((id) => !absentCatalog.has(id)),
     ]);
     if (added.length || resolved.length || unexpectedRefusals.length || catalogChanges.length)
       regressions[host] = { added, resolved, unexpectedRefusals, catalogChanges };
@@ -313,7 +310,7 @@ it('递归核对全站配方、投影、嵌套外壳、工具栏和动态子项�
     writeFileSync(
       file,
       JSON.stringify(
-        { pages, embedded, demos: demos.length, demoIds: ordered(demoIds), report },
+        { pages, embedded, demos: demos.size, demoIds: ordered(demoIds), report },
         null,
         2
       )

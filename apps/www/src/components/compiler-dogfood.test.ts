@@ -99,6 +99,7 @@ describe('compiled Web Components on the website', () => {
     expect(onDisk).toEqual(
       [
         PREVIEW_REGISTRY_FILE,
+        'compiler-registry.generated.ts',
         'previewer-virtual.generated.d.ts',
         ...COMPILED_WC_ENTRIES.map((entry) => `${entry.id}.ts`),
       ].sort()
