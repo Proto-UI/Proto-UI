@@ -8,11 +8,11 @@ import {
 
 class TestGeometry implements PresenceGeometryHost {
   private frame: PresenceLayoutFrame = Object.freeze({ generation: 1, revision: 0 });
-  private currentFrame: PresenceLayoutFrame | undefined = this.frame;
+  private held = false;
   private readonly listeners = new Set<(frame: PresenceLayoutFrame) => void>();
 
   current(): PresenceLayoutFrame | undefined {
-    return this.currentFrame;
+    return this.held ? undefined : this.frame;
   }
 
   listen(signal: AbortSignal, listener: (frame: PresenceLayoutFrame) => void): void {
@@ -23,16 +23,19 @@ class TestGeometry implements PresenceGeometryHost {
 
   publish(revision: number): void {
     this.frame = Object.freeze({ generation: 1, revision });
-    this.currentFrame = this.frame;
-    for (const listener of [...this.listeners]) listener(this.frame);
+    this.notify();
   }
 
   hold(): void {
-    this.currentFrame = undefined;
+    this.held = true;
   }
 
   release(): void {
-    this.currentFrame = this.frame;
+    this.held = false;
+    this.notify();
+  }
+
+  private notify(): void {
     for (const listener of [...this.listeners]) listener(this.frame);
   }
 }
