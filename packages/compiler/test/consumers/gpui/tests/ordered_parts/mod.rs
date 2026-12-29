@@ -137,6 +137,54 @@ macro_rules! ordered_parts {
                 })
             }
 
+            fn identify(cx: &mut TestAppContext, row: &Entity<Row>) -> String {
+                row.update(cx, |row, cx| {
+                    assert_eq!(row.actions(cx).identify(), ActionOutcome::Committed);
+                    row.projection().ownId().to_owned()
+                })
+            }
+
+            fn track(cx: &mut TestAppContext, list: &Entity<List>, id: &str) -> (String, f64) {
+                list.update(cx, |list, cx| {
+                    assert_eq!(list.actions(cx).track(id.into()), ActionOutcome::Committed);
+                    let seen = list.projection();
+                    (seen.firstId().to_owned(), seen.place())
+                })
+            }
+
+            #[gpui::test]
+            fn identity_follows_the_drawn_entity_through_filter_reorder_and_replacement(
+                cx: &mut TestAppContext,
+            ) {
+                let (list, shown) = new_list(cx, &list::ContextScope::default());
+                let scope = within(&list.read_with(cx, |list, _| list.child_scope()));
+                let [a, b, replacement] = [(); 3].map(|_| new_row(cx, "same", &scope));
+                let view = list.clone();
+                cx.add_window(|_, _| Surface(vec![view.into()]));
+                show(cx, &list, &shown, &[&a, &b]);
+                let (one, two) = (identify(cx, &a), identify(cx, &b));
+                assert!(!one.is_empty() && !two.is_empty());
+                assert_ne!(one, two);
+                assert_eq!(track(cx, &list, &two), (one.clone(), 1.));
+                assert_eq!(track(cx, &list, "").1, -1.);
+
+                show(cx, &list, &shown, &[&b, &a]);
+                assert_eq!(track(cx, &list, &one), (two.clone(), 1.));
+                b.update(cx, |row, cx| row.actions(cx).disable());
+                assert_eq!(track(cx, &list, &two), (one.clone(), -1.));
+                assert_eq!(track(cx, &list, &one).1, 0.);
+                assert_eq!(identify(cx, &b), two, "filtered out but still drawn");
+
+                show(cx, &list, &shown, &[&b, &replacement]);
+                assert_eq!(identify(cx, &a), "", "the old entity is still alive");
+                let new_id = identify(cx, &replacement);
+                assert!(!new_id.is_empty());
+                assert_ne!(new_id, one);
+                assert_eq!(track(cx, &list, &one), (new_id, -1.));
+                show(cx, &list, &shown, &[]);
+                assert_eq!(track(cx, &list, &two), (String::new(), -1.));
+            }
+
             #[gpui::test]
             fn lookups_follow_the_drawn_order_and_the_committed_states(cx: &mut TestAppContext) {
                 let (list, shown) = new_list(cx, &list::ContextScope::default());
@@ -254,6 +302,9 @@ macro_rules! ordered_parts {
                 show(cx, &inner, &inner_shown, &[&b]);
                 assert_eq!(survey(cx, &outer, "b"), (1., "a".into(), -1.));
                 assert_eq!(survey(cx, &inner, "b"), (1., "b".into(), 0.));
+                let id = identify(cx, &b);
+                assert_eq!(track(cx, &outer, &id).1, -1.);
+                assert_eq!(track(cx, &inner, &id).1, 0.);
 
                 b.update(cx, |row, cx| row.rebind(&within(&outer_scope), cx))
                     .ok()
@@ -261,6 +312,9 @@ macro_rules! ordered_parts {
                 cx.run_until_parked();
                 assert_eq!(survey(cx, &outer, "b"), (2., "a".into(), 1.));
                 assert_eq!(survey(cx, &inner, "b").0, 0.);
+                assert_eq!(identify(cx, &b), id);
+                assert_eq!(track(cx, &outer, &id).1, 1.);
+                assert_eq!(track(cx, &inner, &id).1, -1.);
             }
 
             #[gpui::test]
@@ -297,6 +351,8 @@ macro_rules! ordered_parts {
 
                 let alone = new_row(cx, "alone", &row::ContextScope::default());
                 assert_eq!(failure(locate(cx, &alone).0).reason, "missing-anatomy-root");
+                let outcome = alone.update(cx, |row, cx| row.actions(cx).identify());
+                assert_eq!(failure(outcome).reason, "missing-anatomy-root");
             }
 
             #[gpui::test]
@@ -327,6 +383,39 @@ ordered_parts!(separate_modules, list_part, row_part, |scope| {
     row::ContextScope::default().with_shared(scope.shared())
 });
 ordered_parts!(one_module, rows, rows, Clone::clone);
+
+#[gpui::test]
+fn official_toggle_group_normalizes_text_list_defaults(cx: &mut TestAppContext) {
+    use generated_gpui_consumer::separate_modules::ToggleGroupRoot::{
+        ContextScope, Part, PartProps,
+    };
+    let styled = Rc::new(Cell::new(false));
+    let painted = styled.clone();
+    let scope = ContextScope::new(move |_, _| painted.set(true));
+    let mount = |cx: &mut TestAppContext, props| {
+        cx.update(|app| Part::mount(props, &scope, app))
+            .ok()
+            .unwrap()
+    };
+    let empty = mount(cx, PartProps::new());
+    assert!(empty.read_with(cx, |group, _| group.projection().value().is_empty()));
+
+    let group = mount(
+        cx,
+        PartProps {
+            multiple: Some(Some(true)),
+            defaultValue: Some(Some(["", "青", "red", "青"].map(String::from).into())),
+            ..PartProps::new()
+        },
+    );
+    let view = group.clone();
+    cx.add_window(|_, _| Surface(vec![view.into()]));
+    cx.run_until_parked();
+    assert!(styled.get());
+    group.read_with(cx, |group, _| {
+        assert_eq!(group.projection().value().as_slice(), ["青", "red"]);
+    });
+}
 
 mod places {
     //! What GPUI draws late, reuses, measures or hides still gets its place in the tree.

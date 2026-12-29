@@ -23,6 +23,7 @@ export interface RowProps {
     readonly ref?: Ref<RowHandle>;
 }
 export interface RowProjection {
+    readonly ownId: string;
     readonly noticed: number;
     readonly label: string;
     readonly disabled: boolean;
@@ -31,6 +32,7 @@ export interface RowProjection {
 export interface RowHandle extends RowProjection {
     disable(): ActionDispatch<void>;
     locate(): ActionDispatch<void>;
+    identify(): ActionDispatch<void>;
 }
 const Row = forwardRef<RowHandle, RowProps>((props, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
@@ -54,6 +56,8 @@ const Row = forwardRef<RowHandle, RowProps>((props, ref) => {
     const indexRef = useRef(index);
     const [noticed, set_noticed] = useState<number>(() => -1);
     const noticedRef = useRef(noticed);
+    const [ownId, set_ownId] = useState<string>(() => "");
+    const ownIdRef = useRef(ownId);
     useInputPublication({
         label: label
     }, ($before, $after) => observeCallback(dispatchAction($owner, () => {
@@ -98,11 +102,23 @@ const Row = forwardRef<RowHandle, RowProps>((props, ref) => {
             return;
         });
     }
+    function identify(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            let ownId_2: string = ownIdRef.current;
+            ownId_2 = $part_fam_0.idOfSelf();
+            set_ownId(ownIdRef.current = ownId_2);
+            return;
+        });
+    }
     useCreatedActions($owner, () => {
         observeNativeAction(notice());
     });
     const $handle = useRef<RowHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get ownId(): string {
+            $owner.read();
+            return ownIdRef.current;
+        },
         get noticed(): number {
             $owner.read();
             return noticedRef.current;
@@ -120,13 +136,15 @@ const Row = forwardRef<RowHandle, RowProps>((props, ref) => {
             return indexRef.current;
         },
         disable: disable,
-        locate: locate
+        locate: locate,
+        identify: identify
     }), [$owner], createElement(RowsDomain.Provider, {
         value: $part_fam_0
     }, createElement("span", {
         ref: $bindView,
         className: props.className,
         style: readCallback(props.styleProjection, "Row.styleProjection")?.(Object.freeze({
+            ownId: ownId,
             noticed: noticed,
             label: label,
             disabled: disabled,

@@ -29,7 +29,8 @@ pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt
 pub use focus::FocusEvents;
 pub use key::portable_key;
 pub use list_support::{
-    list_append, list_contains, list_copy, list_take, list_unique, list_without,
+    list_append, list_concat, list_contains, list_copy, list_retain, list_take, list_unique,
+    list_without, list_without_all,
 };
 pub use number_format::format_number;
 pub use preferences::{reduced_motion, ColorScheme};

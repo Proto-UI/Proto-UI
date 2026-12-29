@@ -397,8 +397,12 @@ function layout(e0: Expr, indent: number, col: number, tail: number, text = flat
     case 'paren':
       return `(${layout(e.expr, indent, col + 1, tail + 1)})`;
     case 'member': {
-      if (!hasBlock(e.on)) return chain(e, indent, tail) ?? text;
       const suffix = `${e.nullAware ? '?.' : '.'}${e.name}`;
+      if (e.on.kind === 'paren' && e.on.expr.kind === 'cond') {
+        const inner = indent + 4;
+        return `${layout(e.on, inner, col, 0)}\n${pad(inner)}${suffix}`;
+      }
+      if (!hasBlock(e.on)) return chain(e, indent, tail) ?? text;
       return `${layout(e.on, indent, col, tail + suffix.length)}${suffix}`;
     }
     case 'postfix':
@@ -420,9 +424,13 @@ function layout(e0: Expr, indent: number, col: number, tail: number, text = flat
       // A callee can contain a statement closure. Its flat preview is only a width estimate.
       const keyword = e.const ? 'const ' : '';
       const fn = hasBlock(e.fn) ? layout(e.fn, indent, col + keyword.length, 1) : undefined;
-      const head = `${keyword}${callHead(e, fn)}(`;
+      let head = `${keyword}${callHead(e, fn)}(`;
+      if (e.fn.kind === 'name' && e.fn.types?.length && !fits(col, head, 0)) {
+        const types = e.fn.types.map((type) => pad(indent + 2) + printType(type));
+        head = `${keyword}${e.fn.name}<\n${types.join(',\n')}\n${pad(indent)}>${typeArguments(e.types)}(`;
+      }
       const at = endColumn(col, head);
-      if (fn !== undefined && !blockArgs) {
+      if (head.includes('\n') && !blockArgs) {
         const args = e.args.map(flatArg).join(', ');
         if (!args || fits(at, args, tail + 1)) return `${head}${args})`;
       }
@@ -782,16 +790,14 @@ function printMember(m: Exclude<Member, Constructor>, indent: number): string {
   const p = pad(indent);
   switch (m.kind) {
     case 'field': {
-      const decl = [
-        p,
-        declarationWords(
-          m.static && 'static',
-          m.late && 'late',
-          m.final && 'final',
-          m.type && printType(m.type),
-          m.name
-        ),
-      ].join('');
+      const prefix = declarationWords(
+        m.static && 'static',
+        m.late && 'late',
+        m.final && 'final',
+        m.type && printType(m.type)
+      );
+      const decl = p + declarationWords(prefix, m.name);
+      if (!m.init && prefix && !fits(0, decl, 1)) return `${p}${prefix}\n${p}${m.name};\n`;
       return m.init ? `${decl} =${assigned(m.init, indent, decl.length + 3, 1)};\n` : `${decl};\n`;
     }
     case 'operator':

@@ -160,14 +160,35 @@ struct Shown {
     completing: bool,
 }
 
+/// Identity and projected values travel together through ordered and filtered lookups.
+/// The identity belongs to the GPUI entity, including its generation, never its place.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Snapshot<P> {
+    id: SharedString,
+    pub state: P,
+}
+
+impl<P> Snapshot<P> {
+    pub fn id(&self) -> String {
+        self.id.to_string()
+    }
+}
+
+pub fn index_of_id<P>(parts: &[Snapshot<P>], id: &str) -> f64 {
+    parts
+        .iter()
+        .position(|part| part.id.as_ref() == id)
+        .map_or(-1., |index| index as f64)
+}
+
 pub struct Parts<P> {
     tree: Tree,
-    states: HashMap<EntityId, P>,
+    states: HashMap<EntityId, Snapshot<P>>,
     windows: Vec<Shown>,
     order: Vec<EntityId>,
     places: HashMap<EntityId, usize>,
     announced: Vec<EntityId>,
-    list: OnceCell<Rc<[P]>>,
+    list: OnceCell<Rc<[Snapshot<P>]>>,
     settling: bool,
 }
 
@@ -192,7 +213,7 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
     }
 
     /// The current parts. The list keeps its values when parts change later.
-    pub fn all(&self) -> Rc<[P]> {
+    pub fn all(&self) -> Rc<[Snapshot<P>]> {
         let list = || self.order.iter().map(|part| self.states[part].clone());
         self.list.get_or_init(|| list().collect()).clone()
     }
@@ -211,6 +232,15 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         self.places.get(&owner).map_or(-1., |index| *index as f64)
     }
 
+    /// A view can still be alive without a drawn place under this root.
+    pub fn id_of(&self, owner: EntityId) -> String {
+        if self.places.contains_key(&owner) {
+            self.states[&owner].id()
+        } else {
+            String::new()
+        }
+    }
+
     /// Whether the last frame of `window` gave every part its place there.
     pub fn placed(&self, window: WindowId) -> bool {
         let mut shown = self.windows.iter();
@@ -219,8 +249,12 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
 
     /// A joined part committed new exposed values.
     pub fn publish(&mut self, owner: EntityId, state: P) {
-        if let Some(known) = self.states.get_mut(&owner).filter(|known| **known != state) {
-            *known = state;
+        if let Some(known) = self
+            .states
+            .get_mut(&owner)
+            .filter(|known| known.state != state)
+        {
+            known.state = state;
             self.list = OnceCell::new();
         }
     }
@@ -234,7 +268,10 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         cx: &mut Context<Self>,
     ) -> Rc<Cell<usize>> {
         self.tree.record(window, Step::Drawn(owner, bounds));
-        self.states.entry(owner).or_insert(state);
+        self.states.entry(owner).or_insert_with(|| Snapshot {
+            id: format!("pui-part-{owner}").into(),
+            state,
+        });
         if !mem::replace(&mut self.settling, true) {
             // Runs when the frame is complete and the views it dropped are gone.
             let parts = cx.weak_entity();
@@ -327,7 +364,8 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         if self.tree.held.get() > 0 {
             let parts = cx.weak_entity();
             cx.defer(move |app| drop(parts.update(app, Self::announce)));
-        } else if self.windows.iter().all(|shown| !shown.completing) && self.order != self.announced {
+        } else if self.windows.iter().all(|shown| !shown.completing) && self.order != self.announced
+        {
             self.announced.clone_from(&self.order);
             cx.emit(PartsChanged);
         }

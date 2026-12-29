@@ -40,6 +40,7 @@ class RowState extends widgets.State<Row> {
   bool _disabled = false;
   double _index = -1.0;
   double _noticed = -1.0;
+  String _ownId = '';
 
   @override
   void didChangeDependencies() {
@@ -137,6 +138,15 @@ class RowState extends widgets.State<Row> {
     });
   }
 
+  ProtoActionDispatch<void> _identify() {
+    return _actions.runWithParts<void>(() {
+      var pending_ownId = _ownId;
+      pending_ownId = _rows.maybeParts?.row.idOfSelf(handle) ?? '';
+      _ownId = pending_ownId;
+      return;
+    });
+  }
+
   @override
   widgets.Widget build(widgets.BuildContext context) {
     return widgets.Text(widget.label);
@@ -147,6 +157,13 @@ class RowHandle implements _RowsRowPart {
   RowHandle._(this._state);
 
   final RowState _state;
+
+  String get ownId {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._ownId;
+  }
 
   @override
   double get noticed {
@@ -191,5 +208,12 @@ class RowHandle implements _RowsRowPart {
       throw StateError('Disposed.');
     }
     return _state._locate();
+  }
+
+  ProtoActionDispatch<void> identify() {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._identify();
   }
 }

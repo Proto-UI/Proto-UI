@@ -28,6 +28,8 @@ export interface DartHost {
   repaint(): Stmt;
   /** Expression thrown by a failed action. */
   failure(reason: string): Expr;
+  /** Private method requesting focus on this body after a commit. */
+  requestFocus?: string;
   /** The roving group this body owns. */
   roving?(): Expr;
   /** Result type and value of a completed action. */

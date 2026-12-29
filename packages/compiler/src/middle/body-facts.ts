@@ -102,7 +102,8 @@ const PURE_LEAF_EXPR = /^(lit|ref|prop|state|capture|prepared)$/;
  */
 export function liveStorage(
   body: ComponentBody,
-  info: LiveStorageInfo
+  info: LiveStorageInfo,
+  walkValue: typeof walkExpr = walkExpr
 ): {
   readonly liveFields: ReadonlySet<string>;
   readonly liveLocals: ReadonlyMap<string, ReadonlySet<string>>;
@@ -121,7 +122,7 @@ export function liveStorage(
     localsOut: Set<string>,
     origLocals: ReadonlySet<string>
   ) => {
-    walkExpr(e, (node) => {
+    walkValue(e, (node) => {
       if ((node.kind === 'state' || node.kind === 'capture') && read.has(node.id))
         fieldsOut.add(node.id);
       else if (node.kind === 'ref' && origLocals.has(node.id)) localsOut.add(node.id);

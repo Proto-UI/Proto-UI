@@ -80,6 +80,7 @@ interface BodyPrivates {
   readonly axisCtrl: FlutterBodyContext['axisCtrl'];
   readonly textCtrl: FlutterBodyContext['textCtrl'];
   readonly focusNode: FlutterBodyContext['focusNode'];
+  readonly requestFocus: string;
   readonly roving: FlutterBodyContext['roving'];
   readonly entryNode: FlutterBodyContext['entryNode'];
   readonly syncFocus: FlutterBodyContext['syncFocus'];
@@ -273,6 +274,10 @@ function allocateBodyPrivates(
   const axisCtrl = features.axisCap ? takePriv('axis') : '';
   const textCtrl = textCap ? takePriv('textCtrl') : '';
   const focusNode = focusCap ? takePriv('focusNode') : '';
+  const requestFocus =
+    focusCap && [...info.behaviors.values()].some((facts) => facts.capOps.has('focus.focusSelf'))
+      ? takePriv('requestFocus')
+      : '';
   const roving = capOf('focusRoving') ? takePriv('roving') : '';
   const entryCap = capOf('focusEntry');
   const entryNode =
@@ -347,6 +352,7 @@ function allocateBodyPrivates(
     axisCtrl,
     textCtrl,
     focusNode,
+    requestFocus,
     roving,
     entryNode,
     syncFocus,
@@ -384,6 +390,7 @@ function buildBodyDartHost(
     inputs,
   } = privates;
   const host: DartHost = {
+    ...(privates.requestFocus ? { requestFocus: privates.requestFocus } : {}),
     ...(dispatcher ? { dispatcher } : {}),
     serialize: hasDispatcher,
     ...(featureFormatting ? { transactional: true } : {}),
@@ -477,7 +484,7 @@ function buildBodyDartHost(
         own.role.member,
         !own.root
       );
-      const ownId = call(member(parts, 'idOfSelf', !own.root), [partSelf()]);
+      const ownId = call(member(parts, 'idOfSelf'), [partSelf()]);
       return own.root ? ownId : bin('??', ownId, { kind: 'string', value: '' });
     },
     roving: () => name(roving),

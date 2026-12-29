@@ -60,6 +60,10 @@ class RovingItemState extends State<RovingItem> {
       return;
     }
     final focused = _focusNode.hasPrimaryFocus;
+    if (focused && widget.disabled) {
+      _focusNode.unfocus();
+      return;
+    }
     _publishFocus(
       focused,
       focused &&

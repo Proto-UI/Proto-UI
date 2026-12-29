@@ -17,6 +17,8 @@ Where a role is looked up, the root owns one GPUI entity with that role's parts.
 - The order is tree order. A part takes its place when a window draws it, in plain, cached, list or deferred content. Windows follow in the order in which they first drew a part.
 - A part that hides itself stays in the order. A part below a hidden ancestor leaves it.
 - States follow each commit without a new frame.
+- A part keeps its opaque identity when it moves or changes state. A replacement with the same label gets a new identity. `idOfSelf` and `at(index).id()` agree for a drawn member. An attached member outside the order gets the empty string. An absent root fails the action.
+- `indexOfId` searches the current root and role after filtering. It returns the index within that projection or `-1` when the member is absent.
 - An observer or created hook that looks up parts runs after the next frame of its view. In a part, one that emits an event waits too, because the listener can look up parts. The hooks authored after it wait with it.
 - A geometry sample that looks up parts comes after the frame has placed them.
 - Subscribers hear of a change after those hooks, so they read what the hooks wrote. The first frame announces one.

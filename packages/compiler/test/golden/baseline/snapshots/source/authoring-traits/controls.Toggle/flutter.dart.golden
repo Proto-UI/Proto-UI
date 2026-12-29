@@ -107,6 +107,10 @@ class ToggleState extends State<Toggle> {
       return;
     }
     final focused = _focusNode.hasPrimaryFocus;
+    if (focused && widget.focusDisabled) {
+      _focusNode.unfocus();
+      return;
+    }
     _publishFocus(
       focused,
       focused &&

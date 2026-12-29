@@ -13,6 +13,7 @@ interface RowsParts {
 }
 const RowsDomain: InjectionKey<PartScope<RowsParts> | undefined> = Symbol("RowsDomain");
 export interface RowProjection {
+    readonly ownId: string;
     readonly noticed: number;
     readonly label: string;
     readonly disabled: boolean;
@@ -21,6 +22,7 @@ export interface RowProjection {
 export interface RowHandle extends RowProjection {
     disable(): ActionDispatch<void>;
     locate(): ActionDispatch<void>;
+    identify(): ActionDispatch<void>;
 }
 const Row = defineComponent({
     name: "Row",
@@ -49,6 +51,7 @@ const Row = defineComponent({
         const disabled = shallowRef<boolean>(false);
         const index = shallowRef<number>(-1);
         const noticed = shallowRef<number>(-1);
+        const ownId = shallowRef<string>("");
         watch($readInputs, ($after, $before) => observeCallback(dispatchAction($owner, () => {
             const previous = $before.label;
             const previous_2 = $before.label;
@@ -91,6 +94,14 @@ const Row = defineComponent({
                 return;
             });
         }
+        function identify(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let ownId_2: string = ownId.value;
+                ownId_2 = $part_fam_0.idOfSelf();
+                ownId.value = ownId_2;
+                return;
+            });
+        }
         provide(RowsDomain, $part_fam_0);
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $part_fam_0.attach(_root, $signal, { label: () => {
@@ -114,6 +125,10 @@ const Row = defineComponent({
             $owner.release();
         });
         $expose({
+            get ownId(): string {
+                $owner.read();
+                return ownId.value;
+            },
             get noticed(): number {
                 $owner.read();
                 return noticed.value;
@@ -131,13 +146,15 @@ const Row = defineComponent({
                 return index.value;
             },
             disable: disable,
-            locate: locate
+            locate: locate,
+            identify: identify
         });
         return () => {
             const $renderInputs = $owner.read();
             return h("span", {
                 ref: $bindView,
                 style: readCallback(props.styleProjection, "Row.styleProjection")?.(Object.freeze({
+                    ownId: ownId.value,
                     noticed: noticed.value,
                     label: $renderInputs.label,
                     disabled: disabled.value,

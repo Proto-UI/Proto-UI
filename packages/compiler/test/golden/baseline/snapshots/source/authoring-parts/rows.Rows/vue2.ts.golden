@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope, indexOfPartId, readPartId } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
@@ -36,6 +36,7 @@ const Rows = Vue.extend({
 });
 export { Rows };
 export interface ListProjection {
+    readonly firstId: string;
     readonly count: number;
     readonly first: string;
     readonly place: number;
@@ -45,6 +46,7 @@ export interface ListProjection {
 export interface ListHandle extends ListProjection {
     survey(label: string): ActionDispatch<void>;
     pick(index: number): ActionDispatch<void>;
+    track(id: string): ActionDispatch<void>;
 }
 const ListKey = Symbol();
 const readListOwner = (vm: object) => (vm as {
@@ -75,13 +77,15 @@ const List = Vue.extend({
         const place: number = -1;
         const changes: number = 0;
         const last: number = -1;
+        const firstId: string = "";
         const stateCell = Vue.observable({
-            value: Object.freeze({ "st_count:1": count, "st_first:3": first, "st_place:5": place, "st_changes:7": changes, "st_last:9": last }) as {
+            value: Object.freeze({ "st_count:1": count, "st_first:3": first, "st_place:5": place, "st_changes:7": changes, "st_last:9": last, "st_firstId:15": firstId }) as {
                 readonly "st_count:1": number;
                 readonly "st_first:3": string;
                 readonly "st_place:5": number;
                 readonly "st_changes:7": number;
                 readonly "st_last:9": number;
+                readonly "st_firstId:15": string;
             }
         });
         function survey(label: string): ActionDispatch<void> {
@@ -96,7 +100,7 @@ const List = Vue.extend({
                 count_2 = enabled.length;
                 place_2 = enabled.findIndex($p => $p().label() === label);
                 first_2 = enabled.length === 0 ? "" : enabled[0]!().label();
-                stateCell.value = Object.freeze({ "st_count:1": count_2, "st_first:3": first_2, "st_place:5": place_2, "st_changes:7": stateCell.value["st_changes:7"], "st_last:9": stateCell.value["st_last:9"] });
+                stateCell.value = Object.freeze({ "st_count:1": count_2, "st_first:3": first_2, "st_place:5": place_2, "st_changes:7": stateCell.value["st_changes:7"], "st_last:9": stateCell.value["st_last:9"], "st_firstId:15": stateCell.value["st_firstId:15"] });
                 return;
             });
         }
@@ -109,7 +113,7 @@ const List = Vue.extend({
                 let first_2: string = stateCell.value["st_first:3"];
                 count_2 = -1;
                 first_2 = $part_fam_0.partsOf("row")[index]!().label();
-                stateCell.value = Object.freeze({ "st_count:1": count_2, "st_first:3": first_2, "st_place:5": stateCell.value["st_place:5"], "st_changes:7": stateCell.value["st_changes:7"], "st_last:9": stateCell.value["st_last:9"] });
+                stateCell.value = Object.freeze({ "st_count:1": count_2, "st_first:3": first_2, "st_place:5": stateCell.value["st_place:5"], "st_changes:7": stateCell.value["st_changes:7"], "st_last:9": stateCell.value["st_last:9"], "st_firstId:15": stateCell.value["st_firstId:15"] });
                 return;
             });
         }
@@ -125,7 +129,21 @@ const List = Vue.extend({
                 if (parts.length > 0) {
                     last_2 = parts[parts.length - 1]!().noticed();
                 }
-                stateCell.value = Object.freeze({ "st_count:1": count_2, "st_first:3": stateCell.value["st_first:3"], "st_place:5": stateCell.value["st_place:5"], "st_changes:7": changes_2, "st_last:9": last_2 });
+                stateCell.value = Object.freeze({ "st_count:1": count_2, "st_first:3": stateCell.value["st_first:3"], "st_place:5": stateCell.value["st_place:5"], "st_changes:7": changes_2, "st_last:9": last_2, "st_firstId:15": stateCell.value["st_firstId:15"] });
+                return;
+            });
+        }
+        function track(id: string): ActionDispatch<void> {
+            if (!$owner_2.active())
+                return disposed;
+            readText(id, "List.track.id");
+            return dispatchAction($owner_2, () => {
+                let firstId_2: string = stateCell.value["st_firstId:15"];
+                let place_2: number = stateCell.value["st_place:5"];
+                const enabled = $part_fam_0.partsOf("row").filter($p => $p().disabled() === false);
+                firstId_2 = enabled.length === 0 ? "" : readPartId(enabled[0]!);
+                place_2 = indexOfPartId(enabled, id);
+                stateCell.value = Object.freeze({ "st_count:1": stateCell.value["st_count:1"], "st_first:3": stateCell.value["st_first:3"], "st_place:5": place_2, "st_changes:7": stateCell.value["st_changes:7"], "st_last:9": stateCell.value["st_last:9"], "st_firstId:15": firstId_2 });
                 return;
             });
         }
@@ -136,6 +154,7 @@ const List = Vue.extend({
             value: {
                 render: (h_2: CreateElement): VNode => h_2("div", {
                     style: readCallback($vm_2.styleProjection, "List.styleProjection")?.(Object.freeze({
+                        firstId: stateCell.value["st_firstId:15"],
                         count: stateCell.value["st_count:1"],
                         first: stateCell.value["st_first:3"],
                         place: stateCell.value["st_place:5"],
@@ -149,6 +168,10 @@ const List = Vue.extend({
                     };
                 },
                 handle: Object.freeze({
+                    get firstId(): string {
+                        $owner_2.read();
+                        return stateCell.value["st_firstId:15"];
+                    },
                     get count(): number {
                         $owner_2.read();
                         return stateCell.value["st_count:1"];
@@ -170,7 +193,8 @@ const List = Vue.extend({
                         return stateCell.value["st_last:9"];
                     },
                     survey: survey,
-                    pick: pick
+                    pick: pick,
+                    track: track
                 }),
                 mounted() {
                     $viewEpoch($vm_2.$el);
@@ -215,6 +239,7 @@ const List = Vue.extend({
 });
 export { List };
 export interface RowProjection {
+    readonly ownId: string;
     readonly noticed: number;
     readonly label: string;
     readonly disabled: boolean;
@@ -223,6 +248,7 @@ export interface RowProjection {
 export interface RowHandle extends RowProjection {
     disable(): ActionDispatch<void>;
     locate(): ActionDispatch<void>;
+    identify(): ActionDispatch<void>;
 }
 const RowKey = Symbol();
 const readRowOwner = (vm: object) => (vm as {
@@ -279,6 +305,9 @@ const Row = (Vue as VueConstructor<Vue & {
                 value: -1 as number
             })
         });
+        const ownId = Vue.observable({
+            value: "" as string
+        });
         function disable(): ActionDispatch<void> {
             return dispatchAction($owner_3, () => {
                 let disabled_2: boolean = disabled.value;
@@ -315,6 +344,14 @@ const Row = (Vue as VueConstructor<Vue & {
                 return;
             });
         }
+        function identify(): ActionDispatch<void> {
+            return dispatchAction($owner_3, () => {
+                let ownId_2: string = ownId.value;
+                ownId_2 = $part_fam_0_2.idOfSelf();
+                ownId.value = ownId_2;
+                return;
+            });
+        }
         const $viewEpoch_2 = bindViewEpoch((_root_3, $signal_3) => {
             $part_fam_0_2.attach(_root_3, $signal_3, { label: () => {
                     const $inputs_3 = $owner_3.read();
@@ -327,6 +364,7 @@ const Row = (Vue as VueConstructor<Vue & {
                     const $renderInputs_3 = $owner_3.read();
                     return h_3("span", {
                         style: readCallback($vm_3.styleProjection, "Row.styleProjection")?.(Object.freeze({
+                            ownId: ownId.value,
                             noticed: noticed.value.value,
                             label: $renderInputs_3.label,
                             disabled: disabled.value,
@@ -340,6 +378,10 @@ const Row = (Vue as VueConstructor<Vue & {
                     };
                 },
                 handle: Object.freeze({
+                    get ownId(): string {
+                        $owner_3.read();
+                        return ownId.value;
+                    },
                     get noticed(): number {
                         $owner_3.read();
                         return noticed.value.value;
@@ -357,7 +399,8 @@ const Row = (Vue as VueConstructor<Vue & {
                         return index.value.value;
                     },
                     disable: disable,
-                    locate: locate
+                    locate: locate,
+                    identify: identify
                 }),
                 created() {
                     $vm_3.$watch($readInputs, ($after, $before) => observeCallback(dispatchAction($owner_3, () => {

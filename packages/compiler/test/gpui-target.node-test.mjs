@@ -42,11 +42,7 @@ import {
 import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
 import { observerProbe, observedTask } from './fixtures/native-observers.mjs';
-import {
-  confirmedLifecycleCounter,
-  lifecycleProbe,
-  lifecycleTree,
-} from './fixtures/native-lifecycle.mjs';
+import * as lifecycle from './fixtures/native-lifecycle.mjs';
 import {
   nativeGlobalInputs,
   nativeInputs,
@@ -1083,8 +1079,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['field_label', labelled('FieldLabel')],
     ['native_control_target', labelled('NativeControlTarget')],
     ['observer_probe', observerProbe()],
-    ['lifecycle_probe', lifecycleProbe()],
-    ['lifecycle_tree', lifecycleTree()],
+    ['lifecycle_probe', lifecycle.lifecycleProbe()],
+    ['lifecycle_tree', lifecycle.lifecycleTree()],
     ['native_inputs', withSameScopeResponses(nativeInputs())],
     ['native_global_inputs', withSameScopeResponses(nativeGlobalInputs())],
     ['performance_key', performanceKeyProbe()],
@@ -1103,7 +1099,7 @@ test('external Rust consumer renders and interacts with generated views in headl
       ).component,
     ],
     ['lifecycle_counter', lifecycleCounter()],
-    ['confirmed_counter', confirmedLifecycleCounter()],
+    ['confirmed_counter', lifecycle.confirmedLifecycleCounter()],
     [
       'conditional_task_flow',
       conditionalTaskFlow(),
@@ -1293,6 +1289,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['DialogTitle', officialPart('base/dialog/title')],
     ['SwitchRoot', officialPart('base/switch/root')],
     ['SwitchThumb', officialPart('base/switch/thumb')],
+    ['ToggleGroupRoot', officialPart('brutalist/toggle-group/root')],
+    ['ToolbarRoot', officialPart('duostrap/toolbar/root')],
   ]) {
     assert.deepEqual(diagnostics, [], name);
     const shared = new Map();
@@ -1502,9 +1500,11 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test control_label::a_label_names_its_button_and_runs_its_action \.\.\. ok\r?$/m,
     /^test control_label::a_label_names_a_root_that_declares_no_role \.\.\. ok\r?$/m,
     /^test control_label::an_association_follows_its_only_mounted_pair \.\.\. ok\r?$/m,
+    /^test ordered_parts::official_toggle_group_normalizes_text_list_defaults \.\.\. ok\r?$/m,
     ...['separate_modules', 'one_module'].flatMap((form) =>
       [
         'lookups_follow_the_drawn_order_and_the_committed_states',
+        'identity_follows_the_drawn_entity_through_filter_reorder_and_replacement',
         'a_part_belongs_to_the_nearest_root_and_follows_a_new_scope',
         'a_failed_lookup_ends_the_action_without_a_commit',
         'a_new_part_among_cached_views_gets_its_own_place',

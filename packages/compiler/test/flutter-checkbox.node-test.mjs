@@ -189,3 +189,204 @@ void main() {
     ['a disabled one says so, and its tap action does nothing', 'it announces its state']
   );
 });
+
+test('official Checkbox Group parts commit label focus and route requests to their own root in the SDK', (t) => {
+  const probe = '/virtual/focus-request.proto.ts';
+  const files = compile(
+    [
+      ['FocusRequest', probe, 'default'],
+      ['BaseLabel', official('base/label/root'), 'default'],
+      ...Object.entries({
+        Base: 'base',
+        Brutalist: 'brutalist',
+        Duostrap: 'duostrap',
+        LiquidGlass: 'liquid-glass',
+        Shadcn: 'shadcn',
+      }).flatMap(([name, library]) => [
+        [`${name}Item`, official(`${library}/checkbox-group/item`)],
+        [`${name}All`, official(`${library}/checkbox-group/all`)],
+      ]),
+    ],
+    {
+      sources: {
+        [probe]: `
+import { asFocusable, asControlLabel, definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'focus-request',
+  setup(def) {
+    const props = def.props.define({
+      request: { type: 'boolean', default: false },
+      disable: { type: 'boolean', default: false },
+    });
+    const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
+    const focus = asFocusable();
+    focus.configure({ disabled });
+    def.expose.state('focused', focus.focused);
+    asControlLabel().target(def.action('activate', (run) => {
+      if (!run.get(props.request)) return;
+      run.set(disabled, run.get(props.disable));
+      run.focusSelf({ reason: 'pointer' });
+    }));
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+`,
+      },
+    }
+  );
+  project(
+    t,
+    'checkbox_group',
+    files,
+    `
+import 'package:ledger_probe/proto_support.dart';
+
+class GroupOwner implements BaseCheckboxGroupRootPart {
+  final requests = <String>[];
+  @override
+  void requestToggle(String value) => requests.add(value);
+  @override
+  void requestAll() => requests.add('all');
+  @override
+  void itemsChanged(String id, String value, bool disabled) {}
+  @override
+  void focus() {}
+}
+
+Widget app(Widget child) => WidgetsApp(
+  color: const Color(0xFF000000),
+  builder: (_, __) => child,
+);
+
+void main() {
+  testWidgets('a label focuses its item or all without changing controlled state', (tester) async {
+    final owner = GroupOwner();
+    final parts = BaseCheckboxGroupParts();
+    final item = InstanceAssociations(controlLabel: ControlLabelRef());
+    final all = InstanceAssociations(controlLabel: ControlLabelRef());
+    CheckboxGroupContextData1 group({bool disabled = false, bool readOnly = false}) =>
+        CheckboxGroupContextData1(
+          checked: false, indeterminate: true, disabled: disabled, readOnly: readOnly,
+          value: ['tea'],
+        );
+    final controller = checkboxGroupContext.createProvider(group());
+    final disableItem = ValueNotifier(false);
+    addTearDown(controller.dispose);
+    addTearDown(disableItem.dispose);
+    await tester.pumpWidget(app(Builder(builder: (context) {
+      parts.root.join(context, owner);
+      return ProtoPartScope(
+        parts: parts,
+        child: checkboxGroupContext.provide(
+          provider: controller,
+          child: Column(children: [
+            BaseLabel(instanceAssociations: item, child: const Text('Tea')),
+            ValueListenableBuilder<bool>(
+              valueListenable: disableItem,
+              builder: (_, disabled, __) => BaseItem(instanceAssociations: item,
+                value: 'tea', disabled: disabled, child: const Text('Item')),
+            ),
+            BaseLabel(instanceAssociations: all, child: const Text('Select all')),
+            BaseAll(instanceAssociations: all, child: const Text('All')),
+          ]),
+        ),
+      );
+    })));
+    await tester.pumpAndSettle();
+    final leaf = tester.state<BaseItemState>(find.byType(BaseItem)).handle;
+    final aggregate = tester.state<BaseAllState>(find.byType(BaseAll)).handle;
+    expect(leaf.checked, isTrue);
+    expect(leaf.indeterminate, isFalse);
+    expect(aggregate.indeterminate, isTrue);
+    await tester.tap(find.text('Tea'));
+    await tester.pumpAndSettle();
+    expect(leaf.focused, isTrue);
+    expect(owner.requests, ['tea']);
+    expect(leaf.checked, isTrue);
+    await tester.tap(find.text('Select all'));
+    await tester.pumpAndSettle();
+    expect(leaf.focused, isFalse);
+    expect(aggregate.focused, isTrue);
+    expect(owner.requests, ['tea', 'all']);
+    controller.publish(group(readOnly: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tea'));
+    await tester.pumpAndSettle();
+    expect(leaf.focused, isTrue);
+    expect(owner.requests, ['tea', 'all']);
+    controller.publish(group(disabled: true));
+    await tester.pumpAndSettle();
+    expect(leaf.focused, isFalse);
+    expect(aggregate.focused, isFalse);
+    expect(Focus.of(tester.element(find.text('All'))).hasPrimaryFocus, isFalse);
+    await tester.tap(find.text('Select all'));
+    await tester.pumpAndSettle();
+    expect(aggregate.focused, isFalse);
+    expect(owner.requests, ['tea', 'all']);
+
+    controller.publish(group(readOnly: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select all'));
+    await tester.pumpAndSettle();
+    disableItem.value = true;
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tea'));
+    await tester.pumpAndSettle();
+    expect(leaf.disabled, isTrue);
+    expect(aggregate.focused, isTrue);
+    expect(Focus.of(tester.element(find.text('All'))).hasPrimaryFocus, isTrue);
+    expect(owner.requests, ['tea', 'all']);
+  });
+
+  testWidgets('a skipped request or a disabled commit never takes focus', (tester) async {
+    for (final (request, disable) in [(false, false), (true, true), (true, false)]) {
+      final link = InstanceAssociations(controlLabel: ControlLabelRef());
+      await tester.pumpWidget(app(Column(children: [
+        BaseLabel(instanceAssociations: link, child: const Text('Name')),
+        FocusRequest(key: UniqueKey(), request: request, disable: disable,
+          instanceAssociations: link, child: const Text('Target')),
+      ])));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Name'));
+      await tester.pumpAndSettle();
+      final state = tester.state<FocusRequestState>(find.byType(FocusRequest));
+      expect(state.handle.focused, request && !disable);
+      expect(Focus.of(tester.element(find.text('Target'))).hasPrimaryFocus, request && !disable);
+    }
+  });
+}
+`
+  );
+});
+
+test('only an explicit preventScroll request warns about the Flutter focus option', () => {
+  const file = '/virtual/focus-options.proto.ts';
+  const source = `
+import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'focus-options',
+  setup(def) {
+    asFocusable();
+    def.expose.action('request', def.action('request', (run) => {
+      run.focusSelf();
+      run.focusSelf({ reason: 'pointer' });
+      run.focusSelf({ preventScroll: false });
+      run.focusSelf({ preventScroll: true });
+    }));
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+`;
+  const warnings = [];
+  compile([['FocusOptions', file, 'default']], {
+    sources: { [file]: source },
+    onWarning: (warning) => warnings.push(warning),
+  });
+  assert.equal(warnings.length, 1);
+  const [warning] = warnings;
+  assert.equal(warning.code, 'host-unexpressed');
+  assert.equal(warning.category, 'host-limit');
+  assert.match(warning.message, /focusSelf preventScroll/);
+  assert.equal(warning.source.file, 'focus-options.proto.ts');
+  assert.match(source.slice(warning.source.start, warning.source.end), /preventScroll: true/);
+});
