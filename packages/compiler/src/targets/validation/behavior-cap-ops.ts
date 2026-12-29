@@ -324,16 +324,22 @@ function checkPresenceOptions(
     if (!allowed.has(name))
       state.fail('type-mismatch', source, `Invalid presence.configure option ${name}.`);
     if (name === 'interrupt') {
-      const field =
-        value.kind === 'record'
-          ? value.fields.find((item) => item.name === name)?.value
-          : undefined;
-      const literal =
-        field?.kind === 'lit' && field.value.kind === 'text' ? field.value.value : undefined;
-      if (literal !== undefined && !choices.includes(literal))
-        state.fail('type-mismatch', source, `Invalid presence.configure option ${name}.`);
-      if (literal === undefined && fieldType !== 'text')
-        state.fail('type-mismatch', source, `presence.configure.${name} requires text.`);
+      if (fieldType === 'text') {
+        const field =
+          value.kind === 'record'
+            ? value.fields.find((item) => item.name === name)?.value
+            : undefined;
+        if (
+          field?.kind === 'lit' &&
+          field.value.kind === 'text' &&
+          !choices.includes(field.value.value)
+        )
+          state.fail('type-mismatch', source, `Invalid presence.configure option ${name}.`);
+        continue;
+      }
+      const literal = dataTypeOf(state, fieldType);
+      if (literal?.kind === 'text-literal' && choices.includes(literal.value)) continue;
+      state.fail('type-mismatch', source, `presence.configure.${name} requires text.`);
     }
   }
 }
