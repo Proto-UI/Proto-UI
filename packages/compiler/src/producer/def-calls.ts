@@ -452,8 +452,9 @@ function portableExposeValue(value: unknown, seen = new Set<object>()): boolean 
   if (seen.has(value)) return false;
   seen.add(value);
   if (Array.isArray(value)) return value.every((item) => portableExposeValue(item, seen));
+  // Setup values come from the producer's sandbox realm, so accept any realm's plain object.
   const proto = Object.getPrototypeOf(value);
-  if (proto !== Object.prototype && proto !== null) return false;
+  if (proto !== null && Object.getPrototypeOf(proto) !== null) return false;
   return Object.values(value).every((item) => portableExposeValue(item, seen));
 }
 

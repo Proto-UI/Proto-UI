@@ -147,10 +147,17 @@ export function lowerType(
       : internType(host, `lit:${v}`, () => ({ kind: 'text-literal', value: v, source: sp() }));
   }
   if (handleKindOf(host, type) === 'style-tokens') return 'tokens';
-  if (ch.isArrayType(type)) {
-    const elem = ch.getTypeArguments(type as ts.TypeReference)[0];
-    if (elem && elem.flags & TF.String) return internTextList(host, sp());
-    if (elem && elem.flags & TF.Number) return internNumberList(host, sp());
+  if (ch.isArrayType(type) || ch.isTupleType(type)) {
+    const args = ch.getTypeArguments(type as ts.TypeReference);
+    const elem = ch.isArrayType(type) ? args[0] : undefined;
+    const tupleNumbers =
+      ch.isTupleType(type) && args.length > 0 && args.every((item) => item.flags & TF.Number);
+    if (
+      (elem && elem.flags & TF.String) ||
+      (ch.isTupleType(type) && args.length > 0 && args.every((item) => item.flags & TF.StringLike))
+    )
+      return internTextList(host, sp());
+    if ((elem && elem.flags & TF.Number) || tupleNumbers) return internNumberList(host, sp());
     return bad('Unsupported array');
   }
   if (type.isUnion()) {
