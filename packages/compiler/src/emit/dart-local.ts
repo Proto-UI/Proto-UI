@@ -6,9 +6,7 @@
  * classes (`dart-data.ts`). A host binds the lowered pieces to its framework.
  */
 import {
-  childExprs,
   lookupDataType,
-  type walkExpr,
   trivialPureValue,
   type Behavior,
   type ComponentBody,
@@ -85,6 +83,7 @@ export function lowerDartBody(
   const isPresence = (t: ValueType | undefined) => !!t && dataOf(t)?.kind === 'presence';
   const sameHelper = (t: ValueType): string => data.same(t);
 
+  const { liveFields, liveLocals } = liveStorage(body, info);
   // Private state members never collide with public Flutter API.
   const members = new NameAllocator([]);
   for (const hint of privates)
@@ -155,18 +154,6 @@ export function lowerDartBody(
     },
     markTaskRequested,
   });
-
-  // The expression lowerer drops unselected constant arms. Do not keep locals alive
-  // solely for reads in those arms. Staged values still require the flow environment.
-  const walkValue: typeof walkExpr = (value, visit) => {
-    if (value.kind === 'cond') {
-      const known = exprLowerer.constBool(value.test, undefined);
-      if (known !== undefined) return walkValue(known ? value.then : value.else, visit);
-    }
-    visit(value);
-    for (const child of childExprs(value)) walkValue(child, visit);
-  };
-  const { liveFields, liveLocals } = liveStorage(body, info, walkValue);
 
   const invoke = (id: string, args: Expr[], env: DartEnv | undefined): Expr => {
     const behavior = byId.get(id);

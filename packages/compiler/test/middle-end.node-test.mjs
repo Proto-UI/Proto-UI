@@ -6,7 +6,7 @@ import test from 'node:test';
 import ts from 'typescript';
 import { createProtoProgram, PROTO_TARGETS } from '@proto.ui/compiler/frontend';
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
-import { affectedObservers } from '../src/middle/body-facts.ts';
+import { affectedObservers, liveStorage } from '../src/middle/body-facts.ts';
 import { passiveSelection } from './fixtures/backend-programs.ts';
 import {
   analyzeComponent,
@@ -360,6 +360,44 @@ test('analysis distinguishes successful publication from failed-only writes', ()
   assert.deepEqual([...facts.writes], ['first', 'second']);
   assert.deepEqual([...facts.publishedFields], ['first']);
   assert.deepEqual([...facts.reads], []);
+});
+
+test('liveStorage drops fields and locals read only in an unselected constant conditional arm', async (t) => {
+  const ir = await produce(
+    t,
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'live-cond', setup(def) {
+      const kept = def.state.define<number>('kept', { initialize: () => 0 });
+      const dead = def.state.define<number>('dead', { initialize: () => 0 });
+      const other = def.state.define<number>('other', { initialize: () => 0 });
+      const flag = def.state.define<boolean>('flag', { initialize: () => false });
+      const constant = def.action('constant', run => {
+        const liveLocal = run.get(kept);
+        const deadLocal = 1;
+        run.set(kept, !false ? liveLocal : run.get(dead) + deadLocal);
+      });
+      const dynamic = def.action('dynamic', run => {
+        run.set(kept, run.get(flag) ? run.get(kept) : run.get(other));
+      });
+      def.expose.action('constant', constant);
+      def.expose.action('dynamic', dynamic);
+      return view => view.el('span', {}, []);
+    } });`
+  );
+  const unit = analyzeComponent(ir, 'flutter');
+  const body = unit.ir;
+  const analysis = unit.bodies.get(body.id);
+  const { liveFields, liveLocals } = liveStorage(body, analysis);
+  const fieldId = (name) => body.fields.find((field) => field.binding.name === name).binding.id;
+  assert.deepEqual([...liveFields].sort(), ['flag', 'kept', 'other'].map(fieldId).sort());
+  const actionId = (name) => body.actions.find((action) => action.name === name).fn;
+  const constantId = actionId('constant');
+  const constantBody = body.behaviors.find((fn) => fn.binding.id === constantId).body;
+  assert.equal(constantBody[0].kind, 'let');
+  assert.equal(constantBody[0].binding.name, 'liveLocal');
+  assert.deepEqual([...liveLocals.get(constantId)], [constantBody[0].binding.id]);
+  assert.deepEqual([...liveLocals.get(actionId('dynamic'))], []);
 });
 
 test('lowerControlledInputs normalizes fixed-instance and generates presence-match init for dynamic controlled pairs', async (t) => {
