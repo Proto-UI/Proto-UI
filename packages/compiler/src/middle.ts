@@ -1033,6 +1033,28 @@ function dropUnusedFacts(
       );
       warnings.push(Object.freeze(diagnostic));
     };
+    const focus = realizations.focus;
+    const reason = focus.role === 'unsupported' ? undefined : focus.unexpressedPreventScroll;
+    if (reason && body.capabilities.some((cap) => cap.kind === 'focus')) {
+      for (const fn of body.behaviors)
+        walkStmts(fn.body, (stmt) => {
+          if (
+            stmt.kind !== 'call' ||
+            stmt.effect !== 'cap' ||
+            stmt.cap !== 'focus' ||
+            stmt.op !== 'focusSelf'
+          )
+            return;
+          // Validation has checked this static options object. Keep the focus request.
+          const options = stmt.args[0];
+          if (
+            options?.kind === 'lit' &&
+            options.value.kind === 'text' &&
+            JSON.parse(options.value.value).preventScroll === true
+          )
+            warn('focusSelf preventScroll', reason, stmt.source);
+        });
+    }
     const used = body.capabilities.filter((cap) => {
       const binding = realizations[cap.kind];
       if (binding.role !== 'unsupported' || !binding.optional) return true;

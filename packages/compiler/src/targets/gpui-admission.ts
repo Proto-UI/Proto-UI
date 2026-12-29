@@ -192,7 +192,7 @@ function admitAnatomyLookups(unit: LoweredUnit, shared?: SharedModules): void {
       admit(body.id, family, role, capabilityOf(body.capabilities, 'accessible')!.source);
     for (const facts of unit.bodies.get(body.id)!.behaviors.values())
       for (const { cap, op, args, source } of facts.capOpSites)
-        if (cap === 'anatomy' && (op === 'partsOf' || op === 'indexOfSelf'))
+        if (cap === 'anatomy' && (op === 'partsOf' || op === 'indexOfSelf' || op === 'idOfSelf'))
           admit(
             body.id,
             text(args[0]),

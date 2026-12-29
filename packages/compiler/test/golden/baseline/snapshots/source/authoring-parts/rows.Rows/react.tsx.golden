@@ -1,5 +1,5 @@
 import { type ActionDispatch, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope, indexOfPartId, readPartId } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useInputPublication } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
@@ -39,6 +39,7 @@ function Rows(props: RowsProps) {
 }
 export { Rows };
 export interface ListProjection {
+    readonly firstId: string;
     readonly count: number;
     readonly first: string;
     readonly place: number;
@@ -48,6 +49,7 @@ export interface ListProjection {
 export interface ListHandle extends ListProjection {
     survey(label: string): ActionDispatch<void>;
     pick(index: number): ActionDispatch<void>;
+    track(id: string): ActionDispatch<void>;
 }
 const List = forwardRef<ListHandle, ListProps>((props_2, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root_2, $signal_2) => {
@@ -66,6 +68,8 @@ const List = forwardRef<ListHandle, ListProps>((props_2, ref) => {
     const changesRef = useRef(changes);
     const [last, set_last] = useState<number>(() => -1);
     const lastRef = useRef(last);
+    const [firstId, set_firstId] = useState<string>(() => "");
+    const firstIdRef = useRef(firstId);
     function survey(label: string): ActionDispatch<void> {
         if (!$owner_2.active())
             return disposed;
@@ -116,8 +120,27 @@ const List = forwardRef<ListHandle, ListProps>((props_2, ref) => {
             return;
         });
     }
+    function track(id: string): ActionDispatch<void> {
+        if (!$owner_2.active())
+            return disposed;
+        readText(id, "List.track.id");
+        return dispatchAction($owner_2, () => {
+            let firstId_2: string = firstIdRef.current;
+            let place_2: number = placeRef.current;
+            const enabled = $part_fam_0.partsOf("row").filter($p => $p().disabled() === false);
+            firstId_2 = enabled.length === 0 ? "" : readPartId(enabled[0]!);
+            place_2 = indexOfPartId(enabled, id);
+            set_firstId(firstIdRef.current = firstId_2);
+            set_place(placeRef.current = place_2);
+            return;
+        });
+    }
     const $handle = useRef<ListHandle | null>(null);
     return useRetainedHandle($owner_2, ref, () => $handle.current ??= Object.freeze({
+        get firstId(): string {
+            $owner_2.read();
+            return firstIdRef.current;
+        },
         get count(): number {
             $owner_2.read();
             return countRef.current;
@@ -139,13 +162,15 @@ const List = forwardRef<ListHandle, ListProps>((props_2, ref) => {
             return lastRef.current;
         },
         survey: survey,
-        pick: pick
+        pick: pick,
+        track: track
     }), [$owner_2], createElement(RowsDomain.Provider, {
         value: $part_fam_0
     }, createElement("div", {
         ref: $bindView,
         className: props_2.className,
         style: readCallback(props_2.styleProjection, "List.styleProjection")?.(Object.freeze({
+            firstId: firstId,
             count: count,
             first: first,
             place: place,
@@ -156,6 +181,7 @@ const List = forwardRef<ListHandle, ListProps>((props_2, ref) => {
 });
 export { List };
 export interface RowProjection {
+    readonly ownId: string;
     readonly noticed: number;
     readonly label: string;
     readonly disabled: boolean;
@@ -164,6 +190,7 @@ export interface RowProjection {
 export interface RowHandle extends RowProjection {
     disable(): ActionDispatch<void>;
     locate(): ActionDispatch<void>;
+    identify(): ActionDispatch<void>;
 }
 const Row = forwardRef<RowHandle, RowProps>((props_3, ref_2) => {
     const [$bindView_2] = useState(() => bindViewEpoch((_root_3, $signal_3) => {
@@ -187,6 +214,8 @@ const Row = forwardRef<RowHandle, RowProps>((props_3, ref_2) => {
     const indexRef = useRef(index);
     const [noticed, set_noticed] = useState<number>(() => -1);
     const noticedRef = useRef(noticed);
+    const [ownId, set_ownId] = useState<string>(() => "");
+    const ownIdRef = useRef(ownId);
     useInputPublication({
         label: label
     }, ($before, $after) => observeCallback(dispatchAction($owner_3, () => {
@@ -231,11 +260,23 @@ const Row = forwardRef<RowHandle, RowProps>((props_3, ref_2) => {
             return;
         });
     }
+    function identify(): ActionDispatch<void> {
+        return dispatchAction($owner_3, () => {
+            let ownId_2: string = ownIdRef.current;
+            ownId_2 = $part_fam_0_2.idOfSelf();
+            set_ownId(ownIdRef.current = ownId_2);
+            return;
+        });
+    }
     useCreatedActions($owner_3, () => {
         observeNativeAction(notice());
     });
     const $handle_2 = useRef<RowHandle | null>(null);
     return useRetainedHandle($owner_3, ref_2, () => $handle_2.current ??= Object.freeze({
+        get ownId(): string {
+            $owner_3.read();
+            return ownIdRef.current;
+        },
         get noticed(): number {
             $owner_3.read();
             return noticedRef.current;
@@ -253,13 +294,15 @@ const Row = forwardRef<RowHandle, RowProps>((props_3, ref_2) => {
             return indexRef.current;
         },
         disable: disable,
-        locate: locate
+        locate: locate,
+        identify: identify
     }), [$owner_3], createElement(RowsDomain.Provider, {
         value: $part_fam_0_2
     }, createElement("span", {
         ref: $bindView_2,
         className: props_3.className,
         style: readCallback(props_3.styleProjection, "Row.styleProjection")?.(Object.freeze({
+            ownId: ownId,
             noticed: noticed,
             label: label,
             disabled: disabled,

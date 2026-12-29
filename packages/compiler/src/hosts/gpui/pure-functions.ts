@@ -408,7 +408,7 @@ function exprMutates(e: Expr, roots: ReadonlySet<string>): boolean {
         return e.args.some((a) => exprMutates(a, roots));
       for (const a of e.args) {
         const ar = rootOfPlace(a);
-        if (ar && roots.has(ar)) return true;
+        if ((ar && roots.has(ar)) || exprMutates(a, roots)) return true;
       }
       return e.fn.kind !== 'path' && exprMutates(e.fn, roots);
     }
@@ -691,7 +691,11 @@ type Candidate = {
   deps: Set<string>;
 };
 
-type Occurrence = Candidate & { count: number; firstStmt: number; lastStmt: number };
+type Occurrence = Candidate & {
+  sites: { expr: Expr; stmtIdx: number }[];
+  firstStmt: number;
+  lastStmt: number;
+};
 type CseEntry = { name: string; copy: boolean };
 
 function stableKey(value: unknown): string {
@@ -840,10 +844,10 @@ function scanBlockCandidates(
 
 function replaceEager(
   e: Expr,
-  table: ReadonlyMap<string, CseEntry>,
+  table: ReadonlyMap<Expr, CseEntry>,
   mode: 'normal' | 'borrow' | 'methodRecv' = 'normal'
 ): Expr {
-  const hit = table.get(stableKey(e));
+  const hit = table.get(e);
   if (hit) {
     const replacement =
       hit.copy || mode === 'borrow' || mode === 'methodRecv'
@@ -934,31 +938,43 @@ function applyCseToBlock(
 ): Block {
   const occurrences = new Map<string, Occurrence>();
   scanBlockCandidates(b, helpers, (c, stmtIdx) => {
+    const site = { expr: c.expr, stmtIdx };
     const cur = occurrences.get(c.key);
     if (cur) {
-      cur.count += 1;
-      if (stmtIdx < cur.firstStmt) cur.firstStmt = stmtIdx;
-      if (stmtIdx > cur.lastStmt) cur.lastStmt = stmtIdx;
+      cur.sites.push(site);
+      cur.lastStmt = stmtIdx;
     } else {
-      occurrences.set(c.key, { ...c, count: 1, firstStmt: stmtIdx, lastStmt: stmtIdx });
+      occurrences.set(c.key, { ...c, sites: [site], firstStmt: stmtIdx, lastStmt: stmtIdx });
     }
   });
   const selected = [...occurrences.values()]
     .filter(
       (v) =>
-        v.count >= 2 && !blockMutates({ stmts: b.stmts.slice(v.firstStmt, v.lastStmt + 1) }, v.deps)
+        v.sites.length >= 2 &&
+        !blockMutates(
+          {
+            stmts: b.stmts.slice(v.firstStmt, v.lastStmt + 1),
+            tail: v.lastStmt === b.stmts.length ? b.tail : undefined,
+          },
+          v.deps
+        )
     )
-    .sort(
-      (a, c) => a.firstStmt - c.firstStmt || stableKey(a.expr).length - stableKey(c.expr).length
-    );
+    .sort((a, c) => a.firstStmt - c.firstStmt || a.key.length - c.key.length);
   if (!selected.length) return b;
 
-  const table = new Map<string, CseEntry>();
+  // A structurally equal read can also occur before the binding, after a
+  // mutation, or behind an effectful sibling. Rewrite only the sites we proved safe.
+  const sites = new Map<number, Map<Expr, CseEntry>>();
   const inserts = new Map<number, Stmt[]>();
   for (const v of selected) {
-    const init = replaceEager(v.expr, table);
+    const earlier = sites.get(v.firstStmt);
+    const init = earlier ? replaceEager(v.expr, earlier) : v.expr;
     const name = `__pui_cse_${nameCounter.n++}`;
-    table.set(v.key, { name, copy: v.copy });
+    const entry = { name, copy: v.copy };
+    for (const { expr, stmtIdx } of v.sites) {
+      if (!sites.has(stmtIdx)) sites.set(stmtIdx, new Map());
+      sites.get(stmtIdx)!.set(expr, entry);
+    }
     const stmt: Stmt = {
       kind: 'let',
       pat: { kind: 'ident', name },
@@ -974,7 +990,9 @@ function applyCseToBlock(
     const pre = inserts.get(i);
     if (pre) stmts.push(...pre);
     const s = b.stmts[i]!;
-    if (s.kind === 'let')
+    const table = sites.get(i);
+    if (!table) stmts.push(s);
+    else if (s.kind === 'let')
       stmts.push(withOrigin(s, { ...s, init: s.init ? replaceEager(s.init, table) : undefined }));
     else if (s.kind === 'expr')
       stmts.push(withOrigin(s, { ...s, expr: replaceEager(s.expr, table) }));
@@ -982,7 +1000,8 @@ function applyCseToBlock(
   }
   const trailing = inserts.get(b.stmts.length);
   if (trailing) stmts.push(...trailing);
-  return { stmts, tail: b.tail ? replaceEager(b.tail, table) : undefined };
+  const tailSites = sites.get(b.stmts.length);
+  return { stmts, tail: b.tail && tailSites ? replaceEager(b.tail, tailSites) : b.tail };
 }
 
 function mapEveryBlockInBlock(b: Block, f: (blk: Block) => Block): Block {

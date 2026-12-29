@@ -276,11 +276,20 @@ export function admitFlutter(
       walkStmts(fn.body, (stmt) => {
         if (stmt.kind !== 'commit') return;
         for (const effect of stmt.effects) {
+          if (effect.kind !== 'call' || effect.effect !== 'cap') continue;
           if (
-            effect.kind === 'call' &&
-            effect.effect === 'cap' &&
-            !supportsDartEffect(effect.cap, effect.op)
+            effect.cap === 'focus' &&
+            effect.op === 'focusSelf' &&
+            capabilityOf(body.capabilities, 'text-control')
           ) {
+            reject(
+              'host-lowering',
+              effect.source,
+              'Flutter cannot request focus on the native text editor through focus.focusSelf.',
+              [body.id, fn.binding.id]
+            );
+          }
+          if (!supportsDartEffect(effect.cap, effect.op)) {
             reject(
               'host-lowering',
               effect.source,

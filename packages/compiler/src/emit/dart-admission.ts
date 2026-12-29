@@ -52,6 +52,7 @@ const OPERATIONS = new Set([
 const EFFECTS = new Set([
   'anatomy.call',
   'anatomy.focusSelf',
+  'focus.focusSelf',
   'focusRoving.focusFirst',
   'focusRoving.focusLast',
   'focusRoving.focusNext',

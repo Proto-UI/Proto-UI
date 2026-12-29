@@ -44,6 +44,10 @@ class PanelState extends State<Panel> {
       return;
     }
     final focused = _focusNode.hasPrimaryFocus;
+    if (focused && false) {
+      _focusNode.unfocus();
+      return;
+    }
     _publishFocus(
       focused,
       focused &&

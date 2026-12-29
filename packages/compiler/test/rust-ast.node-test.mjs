@@ -14,6 +14,7 @@ import {
   strLit,
   withRustOrigin,
 } from '../src/emit/rust-ast.ts';
+import { optimizeGpuiPureItems } from '../src/hosts/gpui/pure-functions.ts';
 import { readBaseline } from './golden/archive.mjs';
 import { resolveRustTools } from './fixtures/rust-tools.mjs';
 
@@ -622,6 +623,48 @@ function layoutItems() {
     },
   ]; // prettier-ignore
 }
+
+test('GPUI keeps reads separate across mutations in call arguments', (t) => {
+  const tools = resolveRustTools(t, ['rustc'], 'cannot execute the optimized GPUI reads');
+  if (!tools) return;
+  const read = () => call('Self::__pui_fn_0', field(self, 'flag'));
+  const probe = (name, effect) =>
+    fnItem(
+      name,
+      [{ ...selfRef, mut: true }],
+      ty('bool'),
+      block([letStmt('before', read()), exprStmt(effect)], bin('!=', ref('before'), read()))
+    );
+  const items = optimizeGpuiPureItems([
+    {
+      kind: 'impl',
+      self: ty('Switch'),
+      items: [
+        fnItem('__pui_fn_0', [param('flag', ty('bool'))], ty('bool'), block([], ref('flag')), {
+          vis: undefined,
+        }),
+        probe('borrowed', call('flip', un('&mut', field(self, 'flag')))),
+        probe('nested', call('consume', method(self, 'toggle'))),
+      ],
+    },
+  ]);
+  const result = runMain(
+    tools.rustc,
+    `
+struct Switch { flag: bool }
+fn flip(flag: &mut bool) { *flag = !*flag; }
+fn consume(_: ()) {}
+impl Switch { fn toggle(&mut self) { flip(&mut self.flag); } }
+${printItems(items)}
+fn main() {
+    let mut switch = Switch { flag: false };
+    println!("{} {}", switch.borrowed(), switch.nested());
+}
+`
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), 'true true');
+});
 
 test('a module with every item kind prints as rustfmt-stable Rust that compiles', (t) => {
   const source = printItems(sampleModule());

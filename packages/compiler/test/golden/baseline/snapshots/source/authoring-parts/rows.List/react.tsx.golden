@@ -1,5 +1,5 @@
 import { type ActionDispatch, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope, indexOfPartId, readPartId } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
@@ -21,6 +21,7 @@ export interface ListProps {
 }
 type Data0 = readonly Lease<RowsParts["row"]>[];
 export interface ListProjection {
+    readonly firstId: string;
     readonly count: number;
     readonly first: string;
     readonly place: number;
@@ -30,6 +31,7 @@ export interface ListProjection {
 export interface ListHandle extends ListProjection {
     survey(label: string): ActionDispatch<void>;
     pick(index: number): ActionDispatch<void>;
+    track(id: string): ActionDispatch<void>;
 }
 const List = forwardRef<ListHandle, ListProps>((props, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
@@ -48,6 +50,8 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
     const changesRef = useRef(changes);
     const [last, set_last] = useState<number>(() => -1);
     const lastRef = useRef(last);
+    const [firstId, set_firstId] = useState<string>(() => "");
+    const firstIdRef = useRef(firstId);
     function survey(label: string): ActionDispatch<void> {
         if (!$owner.active())
             return disposed;
@@ -98,8 +102,27 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
             return;
         });
     }
+    function track(id: string): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(id, "List.track.id");
+        return dispatchAction($owner, () => {
+            let firstId_2: string = firstIdRef.current;
+            let place_2: number = placeRef.current;
+            const enabled = $part_fam_0.partsOf("row").filter($p => $p().disabled() === false);
+            firstId_2 = enabled.length === 0 ? "" : readPartId(enabled[0]!);
+            place_2 = indexOfPartId(enabled, id);
+            set_firstId(firstIdRef.current = firstId_2);
+            set_place(placeRef.current = place_2);
+            return;
+        });
+    }
     const $handle = useRef<ListHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get firstId(): string {
+            $owner.read();
+            return firstIdRef.current;
+        },
         get count(): number {
             $owner.read();
             return countRef.current;
@@ -121,13 +144,15 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
             return lastRef.current;
         },
         survey: survey,
-        pick: pick
+        pick: pick,
+        track: track
     }), [$owner], createElement(RowsDomain.Provider, {
         value: $part_fam_0
     }, createElement("div", {
         ref: $bindView,
         className: props.className,
         style: readCallback(props.styleProjection, "List.styleProjection")?.(Object.freeze({
+            firstId: firstId,
             count: count,
             first: first,
             place: place,

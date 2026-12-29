@@ -36,6 +36,9 @@ export const ANATOMY_LOOKUPS = new Set([
   'whereIn',
   'indexOfState',
   'indexOfSelf',
+  'idOfSelf',
+  'partId',
+  'indexOfId',
 ]);
 
 /** One role whose parts register, with the states a registered part publishes. */
@@ -230,22 +233,31 @@ export function rustLookups(
       const role = roleOf(text(e.args[0]), text(e.args[1]));
       return { e: query(role, 'all'), t: listType(role), owned: true };
     }
-    if (e.op === 'indexOfSelf') {
+    if (e.op === 'indexOfSelf' || e.op === 'idOfSelf') {
       const role = parts.joins.find((join) => join.role.family === text(e.args[0]))!.role;
+      const identity = e.op === 'idOfSelf';
       return {
-        e: query(role, 'index_of', [rMethod(rPath('cx'), 'entity_id')]),
-        t: 'number',
+        e: query(role, identity ? 'id_of' : 'index_of', [rMethod(rPath('cx'), 'entity_id')]),
+        t: identity ? 'text' : 'number',
         owned: true,
       };
     }
     const list = x.expr(e.args[0]!, env);
+    if (e.op === 'partId') return { e: rMethod(list.e, 'id'), t: 'text', owned: true };
+    if (e.op === 'indexOfId')
+      return {
+        e: rCall('an::index_of_id', [x.bor(list), x.bor(x.expr(e.args[1]!, env))]),
+        t: 'number',
+        owned: true,
+      };
     const data = types.data(list.t) as { family: string; role: string };
     const role = roleOf(data.family, data.role);
+    const projected = (field: string, part = rPath('part')) => rField(rField(part, 'state'), field);
     if (e.op === 'values') {
       const state = role.states.find((entry) => entry.name === text(e.args[1]))!;
       const listIdx = types.ir.types.findIndex((type) => type.kind === 'text-list');
       if (listIdx < 0) throw new Error('anatomy.values needs a text-list type');
-      const field = rField(rPath('part'), state.field);
+      const field = projected(state.field);
       const getter: R = {
         kind: 'closure',
         params: [{ pat: rIdent('part') }],
@@ -274,9 +286,9 @@ export function rustLookups(
       };
     const state = role.states.find((entry) => entry.name === text(e.args[1]))!;
     if (e.op === 'get') {
-      const place = rField(
-        list.e.kind === 'unary' && list.e.op === '&' ? list.e.expr : list.e,
-        state.field
+      const place = projected(
+        state.field,
+        list.e.kind === 'unary' && list.e.op === '&' ? list.e.expr : list.e
       );
       return types.copy(state.type) || list.owned
         ? { e: place, t: state.type, owned: true }
@@ -289,7 +301,7 @@ export function rustLookups(
     if (e.op === 'whereIn') {
       const wanted = x.expr(e.args[2]!, env);
       const sought = x.own(wanted, wanted.t);
-      const field = rField(rPath('part'), state.field);
+      const field = projected(state.field);
       const same = rCall('p::list_contains', [rBorrow(rPath('wanted')), rBorrow(field)]);
       const matches: R = { kind: 'closure', params: [{ pat: rIdent('part') }], body: same };
       const result: R = rCall('an::matching', [x.bor(list), matches]);
@@ -310,7 +322,7 @@ export function rustLookups(
     const inline = e.args[2]!.kind === 'lit';
     const sought = state.type === 'text' ? wanted.e : x.own(wanted, state.type);
     const value = inline ? sought : rPath('wanted');
-    const field = rField(rPath('part'), state.field);
+    const field = projected(state.field);
     const same: R =
       state.type === 'text' || state.type === 'bool'
         ? rBin('==', field, value)

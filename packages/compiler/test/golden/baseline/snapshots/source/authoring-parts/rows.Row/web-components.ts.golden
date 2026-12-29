@@ -32,6 +32,7 @@ interface Row {
     } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
 export interface RowProjection {
+    readonly ownId: string;
     readonly noticed: number;
     readonly label: string;
     readonly disabled: boolean;
@@ -40,6 +41,7 @@ export interface RowProjection {
 export interface RowHandle extends RowProjection {
     disable(): ActionDispatch<void>;
     locate(): ActionDispatch<void>;
+    identify(): ActionDispatch<void>;
 }
 type RowView = {
     readonly root: HTMLElement;
@@ -109,6 +111,7 @@ class Row extends HTMLElement {
         let disabled: boolean = false;
         let index: number = -1;
         let noticed: number = -1;
+        let ownId: string = "";
         let $lastInputs = $readInputs();
         const $observeInputs = () => {
             if (!$owner.active())
@@ -162,6 +165,15 @@ class Row extends HTMLElement {
                 return;
             });
         }
+        function identify(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let ownId_2: string = ownId;
+                ownId_2 = $part_fam_0.idOfSelf();
+                if (!Object.is(ownId, ownId = ownId_2))
+                    $invalidate();
+                return;
+            });
+        }
         this.#anatomyProvide0 = () => {
             return $part_fam_0!;
         };
@@ -190,6 +202,7 @@ class Row extends HTMLElement {
             const $renderInputs = $owner.read();
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "Row.styleProjection")?.(Object.freeze({
+                ownId: ownId,
                 noticed: noticed,
                 label: $renderInputs.label,
                 disabled: disabled,
@@ -230,6 +243,10 @@ class Row extends HTMLElement {
             },
             observe: $observeInputs,
             handle: Object.freeze({
+                get ownId(): string {
+                    $owner.read();
+                    return ownId;
+                },
                 get noticed(): number {
                     $owner.read();
                     return noticed;
@@ -247,9 +264,13 @@ class Row extends HTMLElement {
                     return index;
                 },
                 disable: disable,
-                locate: locate
+                locate: locate,
+                identify: identify
             })
         };
+    }
+    get ownId() {
+        return (this.#view ?? this.#open()).handle.ownId;
     }
     get noticed() {
         return (this.#view ?? this.#open()).handle.noticed;
@@ -268,6 +289,9 @@ class Row extends HTMLElement {
     }
     locate(...args: Parameters<RowHandle["locate"]>) {
         return (this.#view ?? this.#open()).handle.locate(...args);
+    }
+    identify(...args: Parameters<RowHandle["identify"]>) {
+        return (this.#view ?? this.#open()).handle.identify(...args);
     }
     #anatomyOff0: (() => void) | undefined;
     #anatomyProvide0: (() => PartScope<RowsParts>) | undefined;

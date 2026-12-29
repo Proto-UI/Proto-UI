@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { type Lease, PartParticipant, type PartScope, indexOfPartId, readPartId } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createChild, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 interface RowsParts {
@@ -61,6 +61,7 @@ class Rows extends HTMLElement {
 }
 export { Rows };
 export interface ListProjection {
+    readonly firstId: string;
     readonly count: number;
     readonly first: string;
     readonly place: number;
@@ -70,6 +71,7 @@ export interface ListProjection {
 export interface ListHandle extends ListProjection {
     survey(label: string): ActionDispatch<void>;
     pick(index: number): ActionDispatch<void>;
+    track(id: string): ActionDispatch<void>;
 }
 type ListView = {
     readonly root: HTMLElement;
@@ -124,6 +126,7 @@ class List extends HTMLElement {
         let place: number = -1;
         let changes: number = 0;
         let last: number = -1;
+        let firstId: string = "";
         function survey(label: string): ActionDispatch<void> {
             if (!$owner_2.active())
                 return disposed;
@@ -182,6 +185,23 @@ class List extends HTMLElement {
                 return;
             });
         }
+        function track(id: string): ActionDispatch<void> {
+            if (!$owner_2.active())
+                return disposed;
+            readText(id, "List.track.id");
+            return dispatchAction($owner_2, () => {
+                let firstId_2: string = firstId;
+                let place_2: number = place;
+                const enabled = $part_fam_0.partsOf("row").filter($p => $p().disabled() === false);
+                firstId_2 = enabled.length === 0 ? "" : readPartId(enabled[0]!);
+                place_2 = indexOfPartId(enabled, id);
+                if (!Object.is(firstId, firstId = firstId_2))
+                    $invalidate_2();
+                if (!Object.is(place, place = place_2))
+                    $invalidate_2();
+                return;
+            });
+        }
         this.#anatomyProvide0 = () => {
             return $part_fam_0!;
         };
@@ -203,6 +223,7 @@ class List extends HTMLElement {
         const $render_2 = () => {
             this.#hostRoot.classes("");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "List.styleProjection")?.(Object.freeze({
+                firstId: firstId,
                 count: count,
                 first: first,
                 place: place,
@@ -220,6 +241,10 @@ class List extends HTMLElement {
                 this.#hostRoot.release();
             },
             handle: Object.freeze({
+                get firstId(): string {
+                    $owner_2.read();
+                    return firstId;
+                },
                 get count(): number {
                     $owner_2.read();
                     return count;
@@ -241,9 +266,13 @@ class List extends HTMLElement {
                     return last;
                 },
                 survey: survey,
-                pick: pick
+                pick: pick,
+                track: track
             })
         };
+    }
+    get firstId() {
+        return (this.#view ?? this.#open()).handle.firstId;
     }
     get count() {
         return (this.#view ?? this.#open()).handle.count;
@@ -265,6 +294,9 @@ class List extends HTMLElement {
     }
     pick(...args: Parameters<ListHandle["pick"]>) {
         return (this.#view ?? this.#open()).handle.pick(...args);
+    }
+    track(...args: Parameters<ListHandle["track"]>) {
+        return (this.#view ?? this.#open()).handle.track(...args);
     }
     #anatomyProvide0: (() => PartScope<RowsParts>) | undefined;
     connectedCallback(): void {
@@ -305,6 +337,7 @@ class List extends HTMLElement {
 }
 export { List };
 export interface RowProjection {
+    readonly ownId: string;
     readonly noticed: number;
     readonly label: string;
     readonly disabled: boolean;
@@ -313,6 +346,7 @@ export interface RowProjection {
 export interface RowHandle extends RowProjection {
     disable(): ActionDispatch<void>;
     locate(): ActionDispatch<void>;
+    identify(): ActionDispatch<void>;
 }
 type RowView = {
     readonly root: HTMLElement;
@@ -382,6 +416,7 @@ class Row extends HTMLElement {
         let disabled: boolean = false;
         let index: number = -1;
         let noticed: number = -1;
+        let ownId: string = "";
         let $lastInputs = $readInputs();
         const $observeInputs = () => {
             if (!$owner_3.active())
@@ -435,6 +470,15 @@ class Row extends HTMLElement {
                 return;
             });
         }
+        function identify(): ActionDispatch<void> {
+            return dispatchAction($owner_3, () => {
+                let ownId_2: string = ownId;
+                ownId_2 = $part_fam_0_2.idOfSelf();
+                if (!Object.is(ownId, ownId = ownId_2))
+                    $invalidate_3();
+                return;
+            });
+        }
         this.#anatomyProvide0 = () => {
             return $part_fam_0_2!;
         };
@@ -463,6 +507,7 @@ class Row extends HTMLElement {
             const $renderInputs_3 = $owner_3.read();
             _root_3.removeAttribute("style");
             Object.assign(_root_3.style, readCallback(this.#in_styleProjection, "Row.styleProjection")?.(Object.freeze({
+                ownId: ownId,
                 noticed: noticed,
                 label: $renderInputs_3.label,
                 disabled: disabled,
@@ -503,6 +548,10 @@ class Row extends HTMLElement {
             },
             observe: $observeInputs,
             handle: Object.freeze({
+                get ownId(): string {
+                    $owner_3.read();
+                    return ownId;
+                },
                 get noticed(): number {
                     $owner_3.read();
                     return noticed;
@@ -520,9 +569,13 @@ class Row extends HTMLElement {
                     return index;
                 },
                 disable: disable,
-                locate: locate
+                locate: locate,
+                identify: identify
             })
         };
+    }
+    get ownId() {
+        return (this.#view ?? this.#open()).handle.ownId;
     }
     get noticed() {
         return (this.#view ?? this.#open()).handle.noticed;
@@ -541,6 +594,9 @@ class Row extends HTMLElement {
     }
     locate(...args: Parameters<RowHandle["locate"]>) {
         return (this.#view ?? this.#open()).handle.locate(...args);
+    }
+    identify(...args: Parameters<RowHandle["identify"]>) {
+        return (this.#view ?? this.#open()).handle.identify(...args);
     }
     #anatomyOff0: (() => void) | undefined;
     #anatomyProvide0: (() => PartScope<RowsParts>) | undefined;

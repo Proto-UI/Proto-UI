@@ -28,9 +28,21 @@ export function createLiteralLowering(
         owned: true,
       };
     }
+    if (lit.kind === 'texts') {
+      const listIdx = types.ir.types.findIndex((dt) => dt.kind === 'text-list');
+      if (listIdx < 0) throw new Error('A text list literal needs a text-list type');
+      return {
+        e: {
+          kind: 'macro',
+          path: path('vec'),
+          brackets: true,
+          args: lit.values.map((v) => rCall('String::from', [text(v)])),
+        },
+        t: `data:${listIdx}`,
+        owned: true,
+      };
+    }
     const tokens = rType('Str');
-    const listIdx =
-      lit.kind === 'texts' ? types.ir.types.findIndex((dt) => dt.kind === 'text-list') : -1;
     return {
       e: {
         kind: 'block',
@@ -52,7 +64,7 @@ export function createLiteralLowering(
           tail: rCall('g::ArcCow::Borrowed', [rPath('T')]),
         },
       },
-      t: lit.kind === 'texts' && listIdx >= 0 ? `data:${listIdx}` : 'tokens',
+      t: 'tokens',
       owned: true,
     };
   };

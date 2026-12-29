@@ -494,6 +494,18 @@ export function buildGlobalInputMethods(ctx: FlutterBodyContext): Member[] {
   ];
 }
 
+/** Both public commands and committed effects ask the real FocusNode. Flutter owns
+ * highlight modality, and has no preventScroll option for a focus request. */
+export function requestFocusBody(ctx: FlutterBodyContext, receiver?: Expr): Stmt[] {
+  const disabled = capInputExpr(ctx.lowered, ctx.focusCap, 'disabled', receiver);
+  const on = (key: string) => (receiver ? member(receiver, key) : name(key));
+  const body: Stmt[] = [];
+  if (disabled) body.push({ kind: 'if', cond: disabled, then: [{ kind: 'return' }] });
+  body.push({ kind: 'expr', expr: call(member(on(ctx.focusNode), 'requestFocus')) });
+  if (ctx.syncFocus) body.push({ kind: 'expr', expr: call(on(ctx.syncFocus)) });
+  return body;
+}
+
 export function buildFocusSyncMethods(ctx: FlutterBodyContext): Member[] {
   const {
     lib: { fw },
@@ -503,9 +515,33 @@ export function buildFocusSyncMethods(ctx: FlutterBodyContext): Member[] {
     highlightChanged,
     lowered,
   } = ctx;
-  if (!syncFocus || !focusPublish) return [];
+  const methods: Member[] = [];
+  if (ctx.host.requestFocus)
+    methods.push({
+      kind: 'method',
+      ret: { name: 'void' },
+      name: ctx.host.requestFocus,
+      body: requestFocusBody(ctx),
+    });
+  if (!syncFocus || !focusPublish) return methods;
   const focused = createHostLocals(ctx).take('focused');
+  const disabled = capInputExpr(lowered, ctx.focusCap, 'disabled');
+  // Disabling siblings together can make Flutter restore the previously focused
+  // sibling after it too became disabled. Let the host release it and notify us.
+  const releaseDisabled: Stmt[] = disabled
+    ? [
+        {
+          kind: 'if',
+          cond: bin('&&', name(focused), disabled),
+          then: [
+            { kind: 'expr', expr: call(member(name(focusNode), 'unfocus')) },
+            { kind: 'return' },
+          ],
+        },
+      ]
+    : [];
   return [
+    ...methods,
     {
       kind: 'method',
       ret: { name: 'void' },
@@ -521,6 +557,7 @@ export function buildFocusSyncMethods(ctx: FlutterBodyContext): Member[] {
           name: focused,
           init: member(name(focusNode), 'hasPrimaryFocus'),
         },
+        ...releaseDisabled,
         {
           kind: 'expr',
           expr: call(lowered.entry(focusPublish), [

@@ -19,6 +19,8 @@ type Implementation =
   | { readonly role: 'native' }
   | { readonly role: 'translated' | 'emulated'; readonly reason: string };
 
+type FocusRealization = { readonly unexpressedPreventScroll?: string };
+
 export type DomControlFactory = 'createTextControl' | 'createImageView' | 'createFilePicker';
 
 export interface DomControlRealization {
@@ -36,6 +38,7 @@ export type TargetCapabilities = {
     | (Implementation &
         CapabilitySlice<K> &
         Pick<CapabilityTargetBinding, 'reservedProps' | 'needsSyncRecord' | 'roots'> &
+        (K extends 'focus' ? FocusRealization : unknown) &
         (K extends NativeControlKind ? Partial<DomControlRealization> : unknown));
 };
 
@@ -309,6 +312,7 @@ const flutter = {
   'file-picker': missing('There is no native file selection binding.'),
   focus: {
     ...native,
+    unexpressedPreventScroll: 'Flutter FocusNode has no preventScroll option.',
     inputs: ['disabled', 'selected', 'active'],
     metadata: ['publish', 'command', 'blurCommand'],
   },
@@ -389,6 +393,7 @@ export type ReservedHostProp =
 export type RootHostProp = ReservedHostProp | 'className';
 export type CapabilityImplementation = Implementation &
   CapabilityTargetBinding &
+  FocusRealization &
   Partial<DomControlRealization> & {
     readonly reservedProps?: readonly ReservedHostProp[];
   };

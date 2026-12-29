@@ -473,7 +473,6 @@ test('GPUI rejects what a part cannot do there, and names it cannot spell, at th
     [act(`${rows}.at(0).focusSelf();`), `${rows}.at(0).focusSelf()`],
     [act(`run.set(seen, ${rows}.step(0, 1));`), `${rows}.step(0, 1)`],
     [act(`run.set(seen, ${rows}.matchPrefix('label', 'a'));`), `${rows}.matchPrefix('label', 'a')`],
-    [act(`run.set(seen, ${rows}.indexOfId(${rows}.at(0).id()));`), `${rows}.at(0).id()`],
   ]) {
     const { unit, source, shared } = emitted(body);
     assert.throws(
@@ -486,6 +485,8 @@ test('GPUI rejects what a part cannot do there, and names it cannot spell, at th
       at
     );
   }
+  const identity = emitted(act(`run.set(seen, ${rows}.indexOfId(${rows}.at(0).id()));`));
+  assert.doesNotThrow(() => emitGpui(identity.unit, { shared: identity.shared }));
   // The shared validator refuses equality for every target.
   for (const pair of [`${rows}, ${rows}`, `${rows}.at(0), ${rows}.at(1)`]) {
     const { diagnostics } = produce(probe(act(`run.set(same, equals(${pair}));`)));

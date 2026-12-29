@@ -18,14 +18,16 @@ The [official gap map](prototype-03-gap-map.md#source-and-public-exports) counts
 
 Five probes generated without warnings on every target. GPUI reported `host-unexpressed` for Liquid Glass Button. Its size stays fixed during the press. The inventory verified zero native builds and zero independent traces. A source output alone leaves both checks open.
 
-The [official part test](../../packages/compiler/test/official-native-coverage.node-test.mjs) checks a different population. The [Checkbox Group migration](prototype-03-gap-map.md#migration-by-source-file) adds eight parts. Each new Item and All emits on the four Web targets. GPUI and Flutter each report a source-bound `host-lowering` diagnostic for these parts.
+The [official part test](../../packages/compiler/test/official-native-coverage.node-test.mjs) checks a different population. The [Checkbox Group migration](prototype-03-gap-map.md#migration-by-source-file) adds eight parts. Each new Item and All emits on the four Web targets and Flutter. GPUI still reports a source-bound `host-lowering` diagnostic for those parts.
 
-| Target | Before migration | With Checkbox Group | What the test checks |
+In each of the five families, [GPUI with shared modules](gpui-host.md#order-and-timing) also generates Hover Card Root, Toggle Group Root, Toolbar Root and Tooltip Group. [Flutter](flutter-host.md#names-and-focus) gains Checkbox Group Item and All, Combobox Chips and Virtual List Content.
+
+| Target | Before migration | Current parts | What the test checks |
 | --- | ---: | ---: | --- |
 | React, Vue 3, Vue 2, Web Components | 708 / 708 each | 716 / 716 each | Emission and TypeScript checks on generated modules |
 | GPUI | 371 / 708 | 371 / 716 | Standalone source generation |
-| GPUI with shared modules | 426 / 708 | 426 / 716 | Source generation with shared Context and anatomy bindings |
-| Flutter | 619 / 708 | 619 / 716 | Dart source generation |
+| GPUI with shared modules | 426 / 708 | 446 / 716 | Source generation with shared Context and anatomy bindings |
+| Flutter | 619 / 708 | 639 / 716 | Dart source generation |
 
 Both GPUI rows describe the same target under different bindings. For every rejection the test requires a diagnostic tied to the source. Record native builds and interaction traces separately for each public identity.
 

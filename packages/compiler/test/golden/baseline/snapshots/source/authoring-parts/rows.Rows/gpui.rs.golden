@@ -212,14 +212,14 @@ mod __pui_generated {
                 (
                     &key_0,
                     "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                    3356,
-                    3400,
+                    4047,
+                    4091,
                 ),
                 (
                     &key_1,
                     "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                    3410,
-                    3452,
+                    4101,
+                    4143,
                 ),
             ];
             for (i, &(k, file, start, end)) in keys.iter().enumerate() {
@@ -330,6 +330,7 @@ mod __pui_generated {
 
     #[derive(Clone, Debug)]
     pub struct ListProjection {
+        firstId: String,
         count: f64,
         first: String,
         place: f64,
@@ -338,6 +339,10 @@ mod __pui_generated {
     }
 
     impl ListProjection {
+        pub fn firstId(&self) -> &str {
+            self.firstId.as_str()
+        }
+
         pub fn count(&self) -> f64 {
             self.count
         }
@@ -370,6 +375,7 @@ mod __pui_generated {
         field_2: f64,
         field_3: f64,
         field_4: f64,
+        field_5: String,
         publication: p::PublicationQueue<ListCommand>,
         scope: ContextScope,
         retired: bool,
@@ -403,13 +409,24 @@ mod __pui_generated {
                 |f, c| c.emit(f),
             )
         }
+
+        pub fn track(&mut self, arg_0: String) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(ListCommand::Action9(arg_0), __pui_c),
+                |f, c| c.emit(f),
+            )
+        }
     }
 
     enum ListCommand {
         Sync(Option<ContextScope>, Option<ListProps>),
         Action5(String),
         Action6(f64),
-        Action7(::std::rc::Rc<[__PuiPart0_1]>),
+        Action9(String),
+        Action7(::std::rc::Rc<[an::Snapshot<__PuiPart0_1>]>),
     }
 
     impl List {
@@ -453,6 +470,7 @@ mod __pui_generated {
                 let field_2 = -1.0;
                 let field_3 = 0.0;
                 let field_4 = -1.0;
+                let field_5 = String::from("");
                 let tree = an::Tree::default();
                 let parts_0_1 = cx.new(|_| an::Parts::new(&tree));
                 let watch_0 = Some(Self::__pui_watch_0(&parts_0_1, cx));
@@ -465,6 +483,7 @@ mod __pui_generated {
                     field_2,
                     field_3,
                     field_4,
+                    field_5,
                     publication: p::PublicationQueue::new(),
                     scope: scope.clone(),
                     retired: false,
@@ -571,6 +590,7 @@ mod __pui_generated {
 
         pub fn projection(&self) -> ListProjection {
             ListProjection {
+                firstId: String::from(self.field_5.as_str()),
                 count: self.field_0,
                 first: String::from(self.field_1.as_str()),
                 place: self.field_2,
@@ -625,6 +645,7 @@ mod __pui_generated {
                 }
                 ListCommand::Action5(arg_0) => self.__pui_action_5(cx, arg_0),
                 ListCommand::Action6(arg_0) => self.__pui_action_6(cx, arg_0),
+                ListCommand::Action9(arg_0) => self.__pui_action_9(cx, arg_0),
                 ListCommand::Action7(arg_0) => self.__pui_action_7(cx, arg_0),
             }
         }
@@ -636,14 +657,14 @@ mod __pui_generated {
             let mut pending_0 = p::PendingWrite::new(&self.field_0);
             let mut pending_2 = p::PendingWrite::new(&self.field_2);
             let mut pending_1 = p::PendingWrite::new(&self.field_1);
-            let local_1: ::std::rc::Rc<[__PuiPart0_1]> =
-                an::matching(&self.parts_0_1.read(cx).all(), |part| !part.disabled);
+            let local_1: ::std::rc::Rc<[an::Snapshot<__PuiPart0_1>]> =
+                an::matching(&self.parts_0_1.read(cx).all(), |part| !part.state.disabled);
             pending_0.write((&local_1).len() as f64);
             pending_2.write({
                 let wanted = arg_0.as_str();
                 (&local_1)
                     .iter()
-                    .position(|part| part.label == wanted)
+                    .position(|part| part.state.label == wanted)
                     .map_or(-1.0, |index| index as f64)
             });
             pending_1.write(if (&local_1).len() as f64 == 0.0 {
@@ -661,6 +682,7 @@ mod __pui_generated {
                         });
                     }
                 })
+                .state
                 .label
             });
             let mut changed = false;
@@ -705,6 +727,7 @@ mod __pui_generated {
                         });
                     }
                 }
+                .state
                 .label,
             );
             let mut changed = false;
@@ -725,10 +748,54 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
+        fn __pui_action_9(&mut self, cx: &mut Cx<Self>, arg_0: String) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let mut pending_5 = p::PendingWrite::new(&self.field_5);
+            let mut pending_2 = p::PendingWrite::new(&self.field_2);
+            let local_1: ::std::rc::Rc<[an::Snapshot<__PuiPart0_1>]> =
+                an::matching(&self.parts_0_1.read(cx).all(), |part| !part.state.disabled);
+            pending_5.write(if (&local_1).len() as f64 == 0.0 {
+                String::from("")
+            } else {
+                (match an::at(&local_1, 0.0) {
+                    Some(part) => part.clone(),
+                    None => {
+                        return ActionOutcome::Failed(p::SegmentFailure {
+                            reason: "missing-anatomy-part",
+                            file:
+                                "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                            start: 1968,
+                            end: 1981,
+                        });
+                    }
+                })
+                .id()
+            });
+            pending_2.write(an::index_of_id(&local_1, arg_0.as_str()));
+            let mut changed = false;
+            if let Some(next) = pending_5.finish() {
+                changed |= self.field_5 != next;
+                self.field_5 = next;
+            }
+            if let Some(next) = pending_2.finish() {
+                changed |= p::diff_f64(self.field_2, next);
+                self.field_2 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            ActionOutcome::Committed
+        }
+
         fn __pui_action_7(
             &mut self,
             cx: &mut Cx<Self>,
-            arg_0: ::std::rc::Rc<[__PuiPart0_1]>,
+            arg_0: ::std::rc::Rc<[an::Snapshot<__PuiPart0_1>]>,
         ) -> ActionOutcome {
             if self.retired {
                 return ActionOutcome::Disposed;
@@ -752,6 +819,7 @@ mod __pui_generated {
                             });
                         }
                     }
+                    .state
                     .noticed,
                 );
             }
@@ -843,6 +911,7 @@ mod __pui_generated {
 
     #[derive(Clone, Debug)]
     pub struct RowProjection {
+        ownId: String,
         noticed: f64,
         label: String,
         disabled: bool,
@@ -850,6 +919,10 @@ mod __pui_generated {
     }
 
     impl RowProjection {
+        pub fn ownId(&self) -> &str {
+            self.ownId.as_str()
+        }
+
         pub fn noticed(&self) -> f64 {
             self.noticed
         }
@@ -881,6 +954,7 @@ mod __pui_generated {
         field_0: bool,
         field_1: f64,
         field_2: f64,
+        field_3: String,
         observer_value_0: String,
         observer_value_1: String,
         publication: p::PublicationQueue<RowCommand>,
@@ -914,12 +988,23 @@ mod __pui_generated {
                 |f, c| c.emit(f),
             )
         }
+
+        pub fn identify(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(RowCommand::Action10, __pui_c),
+                |f, c| c.emit(f),
+            )
+        }
     }
 
     enum RowCommand {
         Sync(Option<ContextScope>, Option<RowProps>),
         Action2,
         Action3,
+        Action10,
         Action4,
         Action7,
     }
@@ -957,6 +1042,7 @@ mod __pui_generated {
                 let field_0 = false;
                 let field_1 = -1.0;
                 let field_2 = -1.0;
+                let field_3 = String::from("");
                 let observer_value_0 = String::from(props.label.as_str());
                 let observer_value_1 = String::from(props.label.as_str());
                 let after_frame = an::AfterFrame::new(vec![7]);
@@ -966,6 +1052,7 @@ mod __pui_generated {
                     field_0,
                     field_1,
                     field_2,
+                    field_3,
                     observer_value_0,
                     observer_value_1,
                     publication: p::PublicationQueue::new(),
@@ -1084,6 +1171,7 @@ mod __pui_generated {
 
         pub fn projection(&self) -> RowProjection {
             RowProjection {
+                ownId: String::from(self.field_3.as_str()),
                 noticed: self.field_2,
                 label: String::from(self.props.label.as_str()),
                 disabled: self.field_0,
@@ -1134,6 +1222,7 @@ mod __pui_generated {
                 }
                 RowCommand::Action2 => self.__pui_action_2(cx),
                 RowCommand::Action3 => self.__pui_action_3(cx),
+                RowCommand::Action10 => self.__pui_action_10(cx),
                 RowCommand::Action4 => self.__pui_action_4(cx),
                 RowCommand::Action7 => self.__pui_action_7(cx),
             }
@@ -1170,8 +1259,8 @@ mod __pui_generated {
                     return ActionOutcome::Failed(p::SegmentFailure {
                         reason: "missing-anatomy-root",
                         file: "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                        start: 2482,
-                        end: 2517,
+                        start: 2920,
+                        end: 2955,
                     });
                 }
             });
@@ -1179,6 +1268,36 @@ mod __pui_generated {
             if let Some(next) = pending_1.finish() {
                 changed |= p::diff_f64(self.field_1, next);
                 self.field_1 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_10(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let mut pending_3 = p::PendingWrite::new(&self.field_3);
+            pending_3.write(match self.scope.shared.get::<an::Parts<__PuiPart0_1>>() {
+                Some(parts) => parts.read(cx).id_of(cx.entity_id()),
+                None => {
+                    return ActionOutcome::Failed(p::SegmentFailure {
+                        reason: "missing-anatomy-root",
+                        file: "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                        start: 3591,
+                        end: 3623,
+                    });
+                }
+            });
+            let mut changed = false;
+            if let Some(next) = pending_3.finish() {
+                changed |= self.field_3 != next;
+                self.field_3 = next;
             }
             if changed {
                 p::begin_delivery(cx);
@@ -1211,8 +1330,8 @@ mod __pui_generated {
                     return ActionOutcome::Failed(p::SegmentFailure {
                         reason: "missing-anatomy-root",
                         file: "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                        start: 2861,
-                        end: 2896,
+                        start: 3299,
+                        end: 3334,
                     });
                 }
             });

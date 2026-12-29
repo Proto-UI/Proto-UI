@@ -37,6 +37,16 @@ export const List = definePrototype({
     });
     def.expose.action('survey', survey);
     def.expose.action('pick', pick);
+    const firstId = def.state.define<string>('firstId', { initialize: () => '' });
+    def.expose.action(
+      'track',
+      def.action('track', (run, id: string) => {
+        const enabled = run.anatomy.order.partsOf(rows, 'row').where('disabled', false);
+        run.set(firstId, enabled.length === 0 ? '' : enabled.at(0).id());
+        run.set(place, enabled.indexOfId(id));
+      })
+    );
+    def.expose.state('firstId', firstId);
     def.expose.state('count', count);
     def.expose.state('first', first);
     def.expose.state('place', place);
@@ -72,6 +82,12 @@ export const Row = definePrototype({
     );
     def.observe(props.label, notice);
     def.lifecycle.onCreated(notice);
+    const ownId = def.state.define<string>('ownId', { initialize: () => '' });
+    def.expose.action(
+      'identify',
+      def.action('identify', (run) => run.set(ownId, run.anatomy.order.idOfSelf(rows)))
+    );
+    def.expose.state('ownId', ownId);
     def.expose.state('noticed', noticed);
     def.expose.state('label', props.label);
     def.expose.state('disabled', disabled);

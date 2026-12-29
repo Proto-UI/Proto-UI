@@ -411,7 +411,9 @@ export function createFlutterViewRenderer(
         activate: controlLabel.activate
           ? guardedActivation(
               disabled,
-              focusNode
+              // An authored request belongs to its own commit, including its guard.
+              focusNode &&
+                !lowered.info.behaviors.get(controlLabel.activate)?.capOps.has('focus.focusSelf')
                 ? [
                     { kind: 'expr', expr: call(member(name(focusNode), 'requestFocus')) },
                     ...(syncFocus ? [{ kind: 'expr' as const, expr: call(name(syncFocus)) }] : []),

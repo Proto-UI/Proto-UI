@@ -11,7 +11,8 @@ import { eventPropName } from '../../targets/host-props.ts';
 import { unsupportedHostName } from '../../targets/validate.ts';
 import { associationsField, associationsParam } from '../flutter-control-label.ts';
 import { checkHiddenTypes } from '../flutter-parts.ts';
-import { bin, call, capInputExpr, member, name, type FlutterBodyContext } from './ast.ts';
+import { bin, call, member, name, type FlutterBodyContext } from './ast.ts';
+import { requestFocusBody } from './events.ts';
 
 export function buildWidgetClass(ctx: FlutterBodyContext): Class {
   const {
@@ -181,17 +182,7 @@ export function buildHandleDecls(ctx: FlutterBodyContext): {
   handleMembers: Member[];
   partTypes: Type[];
 } {
-  const {
-    body,
-    joined,
-    retiring,
-    focusCommand,
-    blurCommand,
-    focusCap,
-    focusNode,
-    syncFocus,
-    lowered,
-  } = ctx;
+  const { body, joined, retiring, focusCommand, blurCommand, focusNode, syncFocus, lowered } = ctx;
   const { type } = lowered;
   // Handle: projections, then actions, guarded by the State's lifetime.
   const seen = new Map<string, { source: SourceSpan; bindings: string[] }>();
@@ -272,7 +263,6 @@ export function buildHandleDecls(ctx: FlutterBodyContext): {
   }
   if (focusCommand) {
     const exposed = claim(focusCommand, body.id);
-    const disabled = capInputExpr(lowered, focusCap, 'disabled', state);
     handleMembers.push({
       kind: 'method',
       ret: { name: 'void' },
@@ -284,14 +274,7 @@ export function buildHandleDecls(ctx: FlutterBodyContext): {
           default: { kind: 'bool', value: false },
         },
       ],
-      body: [
-        actionGuard,
-        ...(disabled
-          ? [{ kind: 'if' as const, cond: disabled, then: [{ kind: 'return' as const }] }]
-          : []),
-        { kind: 'expr', expr: call(member(member(state, focusNode), 'requestFocus')) },
-        ...(syncFocus ? [{ kind: 'expr' as const, expr: call(member(state, syncFocus)) }] : []),
-      ],
+      body: [actionGuard, ...requestFocusBody(ctx, state)],
     });
   }
   if (blurCommand) {

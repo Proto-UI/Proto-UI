@@ -132,7 +132,7 @@ export class RustTypes {
         const data = this.data(t);
         if (data?.kind !== 'part' && data?.kind !== 'parts')
           return rType(this.names[this.index(t)]!);
-        const part = rType(this.partType!(data.family, data.role));
+        const part = rType('an::Snapshot', [rType(this.partType!(data.family, data.role))]);
         return data.kind === 'part' ? part : rType('::std::rc::Rc', [{ kind: 'slice', of: part }]);
       }
     }

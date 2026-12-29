@@ -1,6 +1,6 @@
 /// Portable list operations for compiled authoring behaviors.
-pub fn list_contains<T: PartialEq>(values: &[T], item: &T) -> bool {
-    values.contains(item)
+pub fn list_contains<T: PartialEq<Q>, Q: ?Sized>(values: &[T], item: &Q) -> bool {
+    values.iter().any(|value| value == item)
 }
 
 pub fn list_copy<T: Clone>(values: &[T]) -> Vec<T> {
@@ -17,7 +17,7 @@ pub fn list_unique<T: PartialEq + Clone>(values: &[T]) -> Vec<T> {
     out
 }
 
-pub fn list_without<T: PartialEq + Clone>(values: &[T], item: &T) -> Vec<T> {
+pub fn list_without<T: PartialEq<Q> + Clone, Q: ?Sized>(values: &[T], item: &Q) -> Vec<T> {
     values
         .iter()
         .filter(|value| *value != item)
@@ -25,11 +25,11 @@ pub fn list_without<T: PartialEq + Clone>(values: &[T], item: &T) -> Vec<T> {
         .collect()
 }
 
-pub fn list_append<T: Clone>(values: &[T], item: &T) -> Vec<T> {
+pub fn list_append<T: Clone, Q: ?Sized + ToOwned<Owned = T>>(values: &[T], item: &Q) -> Vec<T> {
     values
         .iter()
         .cloned()
-        .chain(std::iter::once(item.clone()))
+        .chain(std::iter::once(item.to_owned()))
         .collect()
 }
 
@@ -70,6 +70,17 @@ pub fn list_take<T: Clone>(values: &[T], count: f64) -> Vec<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn text_list_items_can_be_borrowed_from_action_arguments() {
+        let values = vec![String::from("red"), String::from("青"), String::from("red")];
+        let input = String::from("red");
+        assert!(list_contains(&values, input.as_str()));
+        let remaining = list_without(&values, input.as_str());
+        assert_eq!(remaining, ["青"]);
+        assert_eq!(list_append(&remaining, "green"), ["青", "green"]);
+        assert_eq!(values, ["red", "青", "red"]);
+    }
 
     #[test]
     fn list_ops_preserve_source_order() {

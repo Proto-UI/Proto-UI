@@ -217,7 +217,7 @@ test('the native targets compile a form control or refuse it as not lowered', ()
       (error) => error instanceof ComponentIRDiagnostic && error.category === 'backend-missing',
       name
     );
-  // `single` binds focus.focusSelf, which Flutter does not implement; multiline lowers natively.
+  // Flutter cannot yet focus a native editor through its label.
   refuses(emitFlutter, 'single');
   const multilineWarnings = [];
   const multilineFlutter = emitFlutter(irs.multiline, {

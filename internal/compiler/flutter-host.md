@@ -22,7 +22,8 @@ Inputs change during a build, while parts still move. An action that reads or ca
 
 ### Names and focus
 
-- `focusSelf({ preventScroll: true })` reaches the part. A focus `reason` changes nothing on Flutter or the Web.
+- A committed `focusSelf()` on a focusable widget uses the same Flutter `FocusNode` as the public command. A disabled widget ignores the request. Flutter controls scrolling and the focus highlight. Native text editors still need a separate label binding.
+- A `list` role maps to `SemanticsRole.list`, including Combobox Chips and Virtual List Content.
 - A member exposed as `__name` prints as `name`, because Dart keeps a leading underscore inside its library.
 
 ## Roving focus and tabs

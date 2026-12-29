@@ -45,6 +45,8 @@ const virtualListContents = ['base', 'brutalist', 'duostrap', 'liquid-glass', 's
   (library) => `${library}/virtual-list/content`
 );
 const both = [
+  ...searchChips,
+  ...virtualListContents,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/calendar/caption`,
     `${library}/calendar/weekdays`,
@@ -131,8 +133,6 @@ const both = [
 ];
 const gpui = [
   ...both,
-  ...searchChips,
-  ...virtualListContents,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/slider/label`,
     `${library}/slider/indicator`,
@@ -380,9 +380,6 @@ const targets = {
         'liquid-glass/popover/close',
         'liquid-glass/popover/trigger',
         ...numberFieldSteps,
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/toggle-group/root`
-        ),
         ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
           `${library}/accordion/item`,
           `${library}/accordion/trigger`,
@@ -402,10 +399,8 @@ const targets = {
           `${library}/message-scroller/jump`,
         ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
-          `${library}/hover-card/root`,
           `${library}/hover-card/content`,
           `${library}/hover-card/trigger`,
-          `${library}/tooltip/group`,
           `${library}/tooltip/root`,
         ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
@@ -438,6 +433,10 @@ const targets = {
         `${library}/fieldset/root`,
         `${library}/meter/root`,
         `${library}/progress/root`,
+        `${library}/hover-card/root`,
+        `${library}/toggle-group/root`,
+        `${library}/toolbar/root`,
+        `${library}/tooltip/group`,
         `${library}/toolbar/separator`,
       ]),
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/group`),
@@ -454,10 +453,7 @@ const targets = {
         ...fieldLabels,
         'base/scroll-area/viewport',
         'shadcn/scroll-area/viewport',
-        ...checkboxGroupParts,
         ...searchButtons,
-        ...searchChips,
-        ...virtualListContents,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/toast/action`
         ),
@@ -477,6 +473,7 @@ const targets = {
     compiles: [
       ...searchGroups,
       ...both,
+      ...checkboxGroupParts,
       ...numberFieldSteps,
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/slider/root`,

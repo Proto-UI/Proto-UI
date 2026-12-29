@@ -845,3 +845,61 @@ void main() {
   );
   assert.deepEqual(run.mutant('loop?.call() ?? false', 'false'), ['a looping list wraps around']);
 });
+
+test('official Chips and Virtual List Content expose list semantics in the SDK', (t) => {
+  const files = compile(
+    Object.entries({
+      Base: 'base',
+      Brutalist: 'brutalist',
+      Duostrap: 'duostrap',
+      LiquidGlass: 'liquid-glass',
+      Shadcn: 'shadcn',
+    }).flatMap(([name, library]) => [
+      [`${name}Chips`, official(`${library}/combobox/chips`)],
+      [`${name}Content`, official(`${library}/virtual-list/content`)],
+    ])
+  );
+  project(
+    t,
+    'lists',
+    files,
+    `
+void main() {
+  Widget app(Widget child) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (_, __) => child,
+  );
+
+  testWidgets('chips announce their explicit name or their owning combobox name', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final choices = ComboboxContextData1(
+      active: '', activeToken: '', activeValue: '', completionMode: '', completionTarget: '',
+      disabled: false, displayQuery: '', id: 'places', label: 'Places', multiple: true,
+      open: false, query: '', readOnly: false, value: '', values: ['Oslo', 'Tokyo'],
+      visible: [], visibleGroups: [],
+    );
+    for (final name in ['', 'Cities']) {
+      await tester.pumpWidget(app(comboboxContext.provideValue(
+        value: choices,
+        child: BaseChips(a11yLabel: name, child: const SizedBox.square(dimension: 32)),
+      )));
+      final node = tester.getSemantics(find.byType(BaseChips)).getSemanticsData();
+      expect(node.role, SemanticsRole.list);
+      expect(node.label, name.isEmpty ? 'Places' : name);
+      expect(tester.state<BaseChipsState>(find.byType(BaseChips)).handle.count, 2);
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('virtual list content retains its slotted item and list role', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(app(const BaseContent(child: Text('Oslo'))));
+    final node = tester.getSemantics(find.text('Oslo')).getSemanticsData();
+    expect(node.role, SemanticsRole.list);
+    expect(node.label, 'Oslo');
+    semantics.dispose();
+  });
+}
+`
+  );
+});

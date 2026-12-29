@@ -29,6 +29,9 @@ type Raw = Record<(typeof keys)[number] | 'calls', Set<string>> & {
 };
 export type RawBehaviorFacts = Raw;
 
+const usesAnatomyRoot = (op: string) =>
+  op === 'partsOf' || op === 'descendantsOf' || op === 'indexOfSelf' || op === 'idOfSelf';
+
 export function collectRawBehaviorFacts(body: ComponentBody, description: TargetDescription) {
   const returnsFailures = description.ownership === 'move';
   const ownRoots = new Set(
@@ -38,7 +41,7 @@ export function collectRawBehaviorFacts(body: ComponentBody, description: Target
   );
   const lookupMayFail = ({ op, args: [family] }: Extract<Expr, { kind: 'capOp' }>) =>
     op === 'at' ||
-    ((op === 'partsOf' || op === 'descendantsOf' || op === 'indexOfSelf') &&
+    (usesAnatomyRoot(op) &&
       !(
         family?.kind === 'lit' &&
         family.value.kind === 'text' &&
@@ -125,7 +128,7 @@ function scanBehaviorRaw(
         raw.capOps.add(`${node.cap}.${node.op}`);
         if (
           node.cap === 'anatomy' &&
-          (node.op === 'partsOf' || node.op === 'descendantsOf' || node.op === 'indexOfSelf') &&
+          usesAnatomyRoot(node.op) &&
           node.args[0]?.kind === 'lit' &&
           node.args[0].value.kind === 'text'
         )

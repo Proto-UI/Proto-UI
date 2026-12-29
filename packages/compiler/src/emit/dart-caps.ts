@@ -272,6 +272,14 @@ export function deliverCommitEffect(
         throw new Error('task cancel effect requires a Flutter task group');
       return ctx.host.scheduleEffect(call(member(name(group), 'cancel')));
     }
+    if (
+      effect.effect === 'cap' &&
+      effect.cap === 'focus' &&
+      effect.op === 'focusSelf' &&
+      ctx.host.requestFocus &&
+      ctx.host.scheduleEffect
+    )
+      return ctx.host.scheduleEffect(call(name(ctx.host.requestFocus)));
     if (effect.effect === 'cap' && effect.cap === 'focusRoving' && ctx.host.scheduleEffect)
       return ctx.host.scheduleEffect(call(member(ctx.host.roving!(), effect.op!)));
     if (effect.effect === 'cap' && effect.cap === 'anatomy' && ctx.host.scheduleEffect) {
