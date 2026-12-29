@@ -62,6 +62,28 @@ export default definePrototype({
 });
 `;
 
+const NATIVE_HANDLE_SOURCE = `
+import { definePrototype } from '@proto.ui/core/authoring';
+
+export default definePrototype({
+  name: 'presence-handle-native',
+  setup(def) {
+    const open = def.state.define<boolean>('open', { initialize: () => false });
+    const presence = def.view.presence({ present: open, mode: 'immediate' });
+    const apply = def.action('apply', () => {
+      presence.setPresent(true);
+      presence.configure({ duration: 40 });
+      presence.interrupt('immediate');
+      presence.controls.enter();
+      presence.controls.leave();
+      presence.controls.complete();
+    });
+    def.expose.action('apply', apply);
+    return (v) => v.el('div', {}, [v.slot()]);
+  },
+});
+`;
+
 test('presence handle methods lower to presence capability calls and emit provider calls', () => {
   const result = produce(HANDLE_SOURCE, 'PresenceHandleSubject');
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
@@ -87,7 +109,7 @@ test('presence handle methods lower to presence capability calls and emit provid
 });
 
 test('GPUI and Flutter reject presence handle operations with explicit diagnostics', () => {
-  const result = produce(HANDLE_SOURCE, 'PresenceHandleNative');
+  const result = produce(NATIVE_HANDLE_SOURCE, 'PresenceHandleNative');
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   assert.throws(
     () => emitGpui(result.component),
