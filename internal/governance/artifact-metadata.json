@@ -866,11 +866,12 @@
         "packages/compiler/test/fixtures/structured-task-flow.ts",
         "packages/compiler/test/fixtures/style-rule-source.mjs",
         "packages/compiler/test/fixtures/switch-programs.mjs",
+        "packages/compiler/test/fixtures/tabs-replay.json",
         "packages/compiler/test/fixtures/typecheck-native.mjs",
         "packages/compiler/test/fixtures/vue-backend-programs.ts",
         "packages/compiler/test/fixtures/web-hosts.mjs"
       ],
-      "behavior": "Shared compiler host and program fixture modules covering accessibility programs, authored host scripts, backend programs, DOM gestures, native lifecycle/input/observer semantics, ledger traces, and module loaders."
+      "behavior": "Shared compiler host and program fixture modules covering accessibility programs, authored host scripts, backend programs, DOM gestures, native lifecycle/input/observer semantics, ledger traces, async Tabs replay inputs for React and GPUI, and module loaders."
     },
     {
       "productLayer": "docs-site",

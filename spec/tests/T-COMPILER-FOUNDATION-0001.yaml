@@ -345,7 +345,36 @@ cases:
       For a common source whose derived label follows a changed prop, both Adapter and generated consumers produce the independently specified new label without author-written watch/update plumbing. Explicit scalar traversal of A followed by U+1F642 produces two values in both paths. An Adapter incorrectly counting three UTF-16 code units fails the normative expectation rather than changing the compiler golden. Matching stale labels or matching wrong text results in both implementations still fail. Differential traces compare declared semantic observations, not unrelated host pixel layouts or historical Adapter snapshots.
 
 
+  - id: T-COMPILER-FOUNDATION-0001-CASE-TABS-REPLAY
+    title: Replay the same asynchronous Tabs inputs on React and GPUI
+    covers:
+      [
+        C-COMPILER-FOUNDATION-0001-CONFORMANCE,
+        C-COMPILER-FOUNDATION-0001-ASYNC,
+        C-COMPILER-FOUNDATION-0001-CONTEXT,
+        C-COMPILER-FOUNDATION-0001-LIFETIME,
+      ]
+    expectation: >-
+      Each generated panel publishes loading before its loader observes the request.
+      A provider change leaves that request alive. Its completion reports the captured and current
+      selections as stale. A reload can succeed or publish a typed business error.
+      A superseded request cannot overwrite a newer result. A cancellable transport is withdrawn.
+      An uncancellable transport actually returns after cancellation. A late completion after cancellation
+      or owner retirement cannot change the cancelled panel or its replacement.
+      Compare the panel, label and request history with independent expectations at each checkpoint.
+      Inverting the selection guard after await must first diverge on the stale completion on both hosts,
+      even if the mutated traces agree.
+
+
 implementations:
+  - id: react-gpui-tabs-replay
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/compiler/test/gpui-react-longitudinal-differential.node-test.mjs
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-TABS-REPLAY]
+    notes:
+      - Chromium and the GPUI test application consume fixtures/tabs-replay.json. This case checks generated panel behavior only.
   - id: web-public-listener-errors
     kind: runtime-test
     status: active
@@ -833,4 +862,7 @@ revisions:
   - version: 0.4.0-alpha.0
     change: clarified
     summary: Dated the introduction at 0.4.0-alpha.0, the first version that contains it. Earlier revisions keep the 0.4.0 they were recorded with.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Map the shared async Tabs recording and selection-guard negative controls to the generated React and GPUI consumers.
 tags: [compiler, language, foundation, conformance, transaction, async, context]

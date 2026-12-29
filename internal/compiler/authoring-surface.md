@@ -177,7 +177,7 @@ The example's visible `cancelled` value is written by the explicit cancel action
 
 The synchronous Context fixture exercises nominal provider identity, required reads and stable keyed composition in React and GPUI.
 
-Both original Tabs exports exercise tagged state, creation-triggered tasks, fresh post-await reads and the typed loader binding. React uses a loopback fetch; GPUI reads files. Each independently observes the outcomes above, and both emitters locate missing registration at the reached await.
+The [shared replay](application-consumers.md#existing-shared-workflow) checks panel state, labels and loader calls through React fetches and GPUI file reads. Both emitters locate missing loader bindings at the await.
 
 [React consumer](../../packages/compiler/test/tabs-source-react.node-test.mjs) · [GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/tabs_source/mod.rs)
 

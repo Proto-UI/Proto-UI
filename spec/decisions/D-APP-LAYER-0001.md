@@ -4,7 +4,7 @@
 
 The application layer composes Components into portable features, screens, state and user workflows. `@proto.ui/app` uses one manifest and the `pui` command to generate ordinary host source and invoke the host's build, run and package tools.
 
-The decision stays draft until Shenko and Verdant adopt the manifest, execute generated components and validate their feature traces. Command orchestration is available independently of the remaining collection and page-composition language work.
+The decision stays draft until both applications build through the manifest and run their generated components in real feature traces. The [Compiler 99 ledger](https://github.com/Proto-UI/Proto-UI/issues/2519) records the React Adapter path for Shenko (C43) and generated GPUI components for Verdant (C44). Keep each result tied to its revision and execution path.
 
 ## Rationale
 
@@ -18,7 +18,9 @@ The decision stays draft until Shenko and Verdant adopt the manifest, execute ge
 
 **Why build and development differ on broken source.** Build, run and package need a completely successful generation before a host command starts. Development deliberately keeps the last good outputs available while the author repairs a source. `pui dev` retains that behavior and invokes only `host.dev`; it does not run the build pipeline after every edit.
 
-**Why an application feature is the acceptance unit.** Existing Context/owned-async Tabs consumers provide a shared workflow to exercise through the application tools. A later list/detail/edit feature must keep its state and save/failure/cancel policy in shared source and execute on Web and a native host. A generated file, a successful host build and a running or packaged application each supply different evidence.
+**What the replay proves.** The [async Tabs test](../../packages/compiler/test/gpui-react-longitudinal-differential.node-test.mjs) drives generated React and GPUI panels from one recording. It checks which request may publish after a provider change, reload, cancellation or replacement. The [application toolchain tests](../../packages/compiler/test/c45-app-toolchain.node-test.mjs) exercise a shared rule change in list, detail and edit workflows. Each application still needs its own [feature checks](../../internal/compiler/application-consumers.md).
+
+**How design is reviewed.** In Shenko, check that switching conversations preserves orientation and keyboard focus when responses arrive out of order. In Verdant, check that a drag preview, a committed edit and a cancellation are visually distinct. Use each host’s input conventions and an original layout. Assess legibility, hierarchy and feedback in the running application. Pixel similarity to another product cannot establish those properties.
 
 **Why files in the application's tree and not a bundler plugin or a runtime.** A file works for every target, Rust included, and under any bundler. The host's own tools compile it, type-check it and reload it. The project still runs when the tool is removed. A bundler plugin serves the JavaScript hosts only and can be added on top of the files later. A runtime would be the second framework that the compiler's native-output bar forbids.
 

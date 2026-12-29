@@ -1,6 +1,6 @@
 # Proto compiler
 
-The private 0.4 compiler records authored setup, lowers behavior into checked IR, and emits native host source. React, GPUI, Vue 3, Vue 2 and Web Components are partial delivery targets. Flutter remains an experimental probe.
+The private 0.4 compiler records authored setup, lowers behavior into checked IR, and emits native host source. React, GPUI, Vue 3, Vue 2 and Web Components are partial delivery targets. Flutter is the sixth official target and remains in pre-acceptance.
 
 ## Current implementation
 
@@ -10,12 +10,12 @@ The private 0.4 compiler records authored setup, lowers behavior into checked IR
 | Producer | Executes reached modules and setup with a recording authoring API; statically lowers runtime functions |
 | Middle end | Checked pass plan for domains, action expansion, controlled inputs, explicit commits and host selection |
 | Verification | Checks semantic IR and each rewritten form before a target prints |
-| Emitters | TypeScript factory expressions/imports and complete local React modules; general host shells, Rust and probe Dart still use `CodeWriter` |
+| Emitters | TypeScript, Rust and Dart syntax trees with host-specific bindings |
 | Support | Reached host primitives for input boundaries, logical lifetime, reentry, Context and owned tasks |
 
 The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) and [authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml) own the accepted direction. They remain draft while complete implementation and conformance are outstanding. [Compatibility and migration](docs/compatibility-and-migration.md) · [Current middle end](../../internal/compiler/middle-end.md) · [Simplification plan](../../internal/compiler/slim-90-plan.md)
 
-TypeScript factory nodes now own shared expression construction, imports and complete scalar local React modules. That module path constructs declarations, statements and native component calls directly, then uses the official printer. General TypeScript host shells retain text construction and bridge host expression leaves. Rust and Dart still require real target AST migration; GPUI does not invoke a `syn`/`quote`/`prettyplease` generator.
+The [review rules](../../internal/compiler/review-rules.md) keep shared decisions in checked passes and guard native emitters against code concatenation and reparsing. The [async Tabs replay](../../internal/compiler/application-consumers.md#existing-shared-workflow) exercises generated React and GPUI consumers with the same inputs and independent expectations.
 
 ## Compile an author source
 
@@ -87,7 +87,7 @@ Public Web actions return `ActionDispatch<T>` for their declared result type. A 
 | `emitVue2` | TypeScript Options API for Vue 2.6; shared commits and publication cells |
 | `emitWebComponents` | TypeScript custom elements; native properties, element lifecycle and shared commits |
 | `emitGpui` | Rust GPUI source; no generator executable is launched |
-| `emitFlutter` | Experimental Dart widget probe; unsupported reached semantics diagnose |
+| `emitFlutter` | Dart widget output in pre-acceptance. Unsupported reached semantics produce diagnostics. |
 
 These functions are exported from `@proto.ui/compiler/targets/<target>`. `ComponentIR` is available from `@proto.ui/compiler/ir`; `validateComponent` and `ComponentIRDiagnostic` are exported from `/targets/validate`.
 
