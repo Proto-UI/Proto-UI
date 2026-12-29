@@ -4,8 +4,8 @@
   "name": "AsyncTabPanel",
   "source": {
     "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-    "start": 1600,
-    "end": 3545
+    "start": 1611,
+    "end": 3556
   },
   "props": [],
   "consumes": [
@@ -17,8 +17,8 @@
         "type": "data:0",
         "source": {
           "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-          "start": 1692,
-          "end": 1726
+          "start": 1703,
+          "end": 1737
         }
       }
     }
@@ -33,8 +33,8 @@
         "type": "data:8",
         "source": {
           "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-          "start": 1746,
-          "end": 1836
+          "start": 1757,
+          "end": 1847
         }
       },
       "init": "init_panel:3"
@@ -50,8 +50,8 @@
         "type": "data:8",
         "source": {
           "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-          "start": 1804,
-          "end": 1828
+          "start": 1815,
+          "end": 1839
         }
       },
       "phase": "init",
@@ -71,8 +71,8 @@
           },
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1810,
-            "end": 1828
+            "start": 1821,
+            "end": 1839
           }
         }
       ],
@@ -85,8 +85,8 @@
         "type": "text",
         "source": {
           "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-          "start": 1185,
-          "end": 1569
+          "start": 1196,
+          "end": 1580
         }
       },
       "phase": "pure",
@@ -97,8 +97,8 @@
           "type": "data:8",
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1205,
-            "end": 1222
+            "start": 1216,
+            "end": 1233
           }
         }
       ],
@@ -126,8 +126,8 @@
                   },
                   "source": {
                     "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    "start": 1544,
-                    "end": 1563
+                    "start": 1555,
+                    "end": 1574
                   }
                 }
               ]
@@ -151,8 +151,8 @@
                   },
                   "source": {
                     "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    "start": 1408,
-                    "end": 1437
+                    "start": 1419,
+                    "end": 1448
                   }
                 }
               ]
@@ -171,8 +171,8 @@
                   },
                   "source": {
                     "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    "start": 1281,
-                    "end": 1295
+                    "start": 1292,
+                    "end": 1306
                   }
                 }
               ]
@@ -191,8 +191,8 @@
                   },
                   "source": {
                     "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    "start": 1322,
-                    "end": 1339
+                    "start": 1333,
+                    "end": 1350
                   }
                 }
               ]
@@ -212,8 +212,8 @@
                   },
                   "source": {
                     "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    "start": 1364,
-                    "end": 1382
+                    "start": 1375,
+                    "end": 1393
                   }
                 }
               ]
@@ -232,8 +232,8 @@
                   },
                   "source": {
                     "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    "start": 1462,
-                    "end": 1515
+                    "start": 1473,
+                    "end": 1526
                   }
                 }
               ]
@@ -241,8 +241,8 @@
           ],
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1236,
-            "end": 1567
+            "start": 1247,
+            "end": 1578
           }
         }
       ],
@@ -255,8 +255,8 @@
         "type": "text",
         "source": {
           "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-          "start": 1876,
-          "end": 1913
+          "start": 1887,
+          "end": 1924
         }
       },
       "phase": "pure",
@@ -276,8 +276,8 @@
           },
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1886,
-            "end": 1913
+            "start": 1897,
+            "end": 1924
           }
         }
       ],
@@ -292,8 +292,8 @@
         "type": "unit",
         "source": {
           "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-          "start": 1973,
-          "end": 2853
+          "start": 1984,
+          "end": 2864
         }
       },
       "phase": "task",
@@ -307,8 +307,8 @@
             "type": "text",
             "source": {
               "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-              "start": 2003,
-              "end": 2040
+              "start": 2014,
+              "end": 2051
             }
           },
           "value": {
@@ -321,8 +321,8 @@
           },
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1997,
-            "end": 2041
+            "start": 2008,
+            "end": 2052
           }
         },
         {
@@ -348,8 +348,8 @@
           },
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 2048,
-            "end": 2096
+            "start": 2059,
+            "end": 2107
           }
         },
         {
@@ -360,8 +360,8 @@
             "type": "data:10",
             "source": {
               "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-              "start": 2254,
-              "end": 2260
+              "start": 2265,
+              "end": 2271
             }
           },
           "extern": "loadTab",
@@ -373,8 +373,8 @@
           ],
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 2263,
-            "end": 2299
+            "start": 2274,
+            "end": 2310
           }
         },
         {
@@ -385,8 +385,8 @@
             "type": "text",
             "source": {
               "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-              "start": 2313,
-              "end": 2348
+              "start": 2324,
+              "end": 2359
             }
           },
           "value": {
@@ -399,8 +399,8 @@
           },
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 2307,
-            "end": 2349
+            "start": 2318,
+            "end": 2360
           }
         },
         {
@@ -449,24 +449,24 @@
               },
               "source": {
                 "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                "start": 2473,
-                "end": 2528
+                "start": 2484,
+                "end": 2539
               }
             },
             {
               "kind": "return",
               "source": {
                 "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                "start": 2537,
-                "end": 2544
+                "start": 2548,
+                "end": 2555
               }
             }
           ],
           "else": [],
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 2356,
-            "end": 2552
+            "start": 2367,
+            "end": 2563
           }
         },
         {
@@ -515,16 +515,16 @@
                   },
                   "source": {
                     "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    "start": 2664,
-                    "end": 2742
+                    "start": 2675,
+                    "end": 2753
                   }
                 },
                 {
                   "kind": "return",
                   "source": {
                     "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    "start": 2751,
-                    "end": 2758
+                    "start": 2762,
+                    "end": 2769
                   }
                 }
               ]
@@ -536,8 +536,8 @@
           ],
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 2559,
-            "end": 2766
+            "start": 2570,
+            "end": 2777
           }
         },
         {
@@ -574,8 +574,8 @@
           },
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 2773,
-            "end": 2847
+            "start": 2784,
+            "end": 2858
           }
         }
       ],
@@ -590,8 +590,8 @@
         "type": "unit",
         "source": {
           "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-          "start": 2897,
-          "end": 2936
+          "start": 2908,
+          "end": 2947
         }
       },
       "phase": "action",
@@ -604,8 +604,8 @@
           "args": [],
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 2914,
-            "end": 2930
+            "start": 2925,
+            "end": 2941
           }
         }
       ],
@@ -618,8 +618,8 @@
         "type": "unit",
         "source": {
           "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-          "start": 2979,
-          "end": 3064
+          "start": 2990,
+          "end": 3075
         }
       },
       "phase": "action",
@@ -632,8 +632,8 @@
           "args": [],
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 2996,
-            "end": 3013
+            "start": 3007,
+            "end": 3024
           }
         },
         {
@@ -651,8 +651,8 @@
           },
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 3020,
-            "end": 3058
+            "start": 3031,
+            "end": 3069
           }
         }
       ],
@@ -665,8 +665,8 @@
         "type": "data:8",
         "source": {
           "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-          "start": 3134,
-          "end": 3139
+          "start": 3145,
+          "end": 3150
         }
       },
       "phase": "pure",
@@ -683,8 +683,8 @@
           },
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 3134,
-            "end": 3139
+            "start": 3145,
+            "end": 3150
           }
         }
       ]
@@ -696,8 +696,8 @@
         "type": "text",
         "source": {
           "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-          "start": 3515,
-          "end": 3534
+          "start": 3526,
+          "end": 3545
         }
       },
       "phase": "pure",
@@ -711,8 +711,8 @@
           },
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 3515,
-            "end": 3534
+            "start": 3526,
+            "end": 3545
           }
         }
       ],
@@ -727,8 +727,8 @@
         "type": "tokens",
         "source": {
           "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-          "start": 3485,
-          "end": 3510
+          "start": 3496,
+          "end": 3521
         }
       },
       "phase": "pure",
@@ -747,8 +747,8 @@
           },
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 3485,
-            "end": 3510
+            "start": 3496,
+            "end": 3521
           }
         }
       ],
@@ -761,8 +761,8 @@
       "policy": "latest",
       "source": {
         "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-        "start": 1934,
-        "end": 2854
+        "start": 1945,
+        "end": 2865
       }
     }
   ],
@@ -798,15 +798,15 @@
         "value": "text:13",
         "source": {
           "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-          "start": 3515,
-          "end": 3534
+          "start": 3526,
+          "end": 3545
         }
       }
     ],
     "source": {
       "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-      "start": 3453,
-      "end": 3536
+      "start": 3464,
+      "end": 3547
     },
     "style": "style:14"
   },
@@ -835,8 +835,8 @@
       "fields": [],
       "source": {
         "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-        "start": 1746,
-        "end": 1836
+        "start": 1757,
+        "end": 1847
       }
     },
     {
@@ -847,15 +847,15 @@
           "type": "text",
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1746,
-            "end": 1836
+            "start": 1757,
+            "end": 1847
           }
         }
       ],
       "source": {
         "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-        "start": 1746,
-        "end": 1836
+        "start": 1757,
+        "end": 1847
       }
     },
     {
@@ -866,8 +866,8 @@
           "type": "text",
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1746,
-            "end": 1836
+            "start": 1757,
+            "end": 1847
           }
         },
         {
@@ -875,15 +875,15 @@
           "type": "text",
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1746,
-            "end": 1836
+            "start": 1757,
+            "end": 1847
           }
         }
       ],
       "source": {
         "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-        "start": 1746,
-        "end": 1836
+        "start": 1757,
+        "end": 1847
       }
     },
     {
@@ -891,8 +891,8 @@
       "value": "unavailable",
       "source": {
         "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-        "start": 1746,
-        "end": 1836
+        "start": 1757,
+        "end": 1847
       }
     },
     {
@@ -903,8 +903,8 @@
           "type": "data:4",
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1746,
-            "end": 1836
+            "start": 1757,
+            "end": 1847
           }
         },
         {
@@ -912,15 +912,15 @@
           "type": "text",
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1746,
-            "end": 1836
+            "start": 1757,
+            "end": 1847
           }
         }
       ],
       "source": {
         "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-        "start": 1746,
-        "end": 1836
+        "start": 1757,
+        "end": 1847
       }
     },
     {
@@ -931,8 +931,8 @@
           "type": "data:5",
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1746,
-            "end": 1836
+            "start": 1757,
+            "end": 1847
           }
         },
         {
@@ -940,15 +940,15 @@
           "type": "text",
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1746,
-            "end": 1836
+            "start": 1757,
+            "end": 1847
           }
         }
       ],
       "source": {
         "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-        "start": 1746,
-        "end": 1836
+        "start": 1757,
+        "end": 1847
       }
     },
     {
@@ -959,8 +959,8 @@
           "type": "text",
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1746,
-            "end": 1836
+            "start": 1757,
+            "end": 1847
           }
         },
         {
@@ -968,15 +968,15 @@
           "type": "text",
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1746,
-            "end": 1836
+            "start": 1757,
+            "end": 1847
           }
         }
       ],
       "source": {
         "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-        "start": 1746,
-        "end": 1836
+        "start": 1757,
+        "end": 1847
       }
     },
     {
@@ -988,8 +988,8 @@
           "payload": "data:1",
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1746,
-            "end": 1836
+            "start": 1757,
+            "end": 1847
           }
         },
         {
@@ -997,8 +997,8 @@
           "payload": "data:6",
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1746,
-            "end": 1836
+            "start": 1757,
+            "end": 1847
           }
         },
         {
@@ -1006,8 +1006,8 @@
           "payload": "data:1",
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1746,
-            "end": 1836
+            "start": 1757,
+            "end": 1847
           }
         },
         {
@@ -1015,8 +1015,8 @@
           "payload": "data:2",
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1746,
-            "end": 1836
+            "start": 1757,
+            "end": 1847
           }
         },
         {
@@ -1024,8 +1024,8 @@
           "payload": "data:3",
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1746,
-            "end": 1836
+            "start": 1757,
+            "end": 1847
           }
         },
         {
@@ -1033,15 +1033,15 @@
           "payload": "data:7",
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-            "start": 1746,
-            "end": 1836
+            "start": 1757,
+            "end": 1847
           }
         }
       ],
       "source": {
         "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-        "start": 1746,
-        "end": 1836
+        "start": 1757,
+        "end": 1847
       }
     },
     {
@@ -1053,14 +1053,14 @@
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
             "start": 953,
-            "end": 1182
+            "end": 1193
           }
         }
       ],
       "source": {
         "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
         "start": 953,
-        "end": 1182
+        "end": 1193
       }
     },
     {
@@ -1073,7 +1073,7 @@
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
             "start": 953,
-            "end": 1182
+            "end": 1193
           }
         },
         {
@@ -1082,14 +1082,14 @@
           "source": {
             "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
             "start": 953,
-            "end": 1182
+            "end": 1193
           }
         }
       ],
       "source": {
         "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
         "start": 953,
-        "end": 1182
+        "end": 1193
       }
     }
   ],
@@ -1118,7 +1118,7 @@
         "source": {
           "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
           "start": 953,
-          "end": 1182
+          "end": 1193
         }
       },
       "name": "authoring.load-tab",
@@ -1142,7 +1142,8 @@
         "gpui",
         "vue2",
         "vue3",
-        "web-components"
+        "web-components",
+        "flutter"
       ]
     }
   ],

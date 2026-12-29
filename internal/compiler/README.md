@@ -49,7 +49,7 @@ All four Web targets and the Flutter probe use a support-free path when shared a
 | Web Components | Partial target with native element lifecycle and shared commits |
 | Flutter | Sixth official target in pre-acceptance with shared commits, view-owned tasks, native view epochs, global pointers and real SDK consumers; missing slices diagnose |
 
-Start with the [async Tabs replay](application-consumers.md#existing-shared-workflow) on React and GPUI. Use the same authored source for independent host traces. Check operand evaluation, publication, signal order, helper failure, successive awaits and owner retirement. Source snapshots and agreement between two generators are supplementary evidence.
+Start with the [async Tabs replay](application-consumers.md#existing-shared-workflow) on React, Vue 2, Vue 3, Web Components, GPUI and Flutter. Use the same authored source for independent host traces. Check operand evaluation, publication, signal order, helper failure, successive awaits and owner retirement. Source snapshots and agreement between two generators are supplementary evidence.
 
 ```sh
 node --test packages/compiler/test/producer-fail-closed.node-test.mjs

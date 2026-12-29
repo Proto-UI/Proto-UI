@@ -74,7 +74,7 @@ criteria:
 
 
       en: >-
-        Start with `pui create`, manifest-driven generation, host hot reload through `pui dev` and host build, run and package commands. Replay async Tabs on React and GPUI to check Context and task ownership, then exercise a shared rule change through list, detail and edit workflows. Let the applications drive typed collections, keyed rows, screens and atomic extern requirements. Build Shenko and Verdant from their manifests and replay each feature inside its application. Additional native hosts require a real consumer.
+        Start with `pui create`, manifest-driven generation, host hot reload through `pui dev` and host build, run and package commands. Replay async Tabs on React, Vue 2, Vue 3, Web Components, GPUI and Flutter to check Context and task ownership, then exercise a shared rule change through list, detail and edit workflows. Let the applications drive typed collections, keyed rows, screens and atomic extern requirements. Build Shenko and Verdant from their manifests and replay each feature inside its application. Additional native hosts require a real consumer.
 
 
 relates:
@@ -107,4 +107,7 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Separate cross-host replay from application evidence in Shenko and Verdant and specify host-native design review.
+  - version: 0.4.0-alpha.0
+    change: clarified
+    summary: Identify the six consumers of the shared panel replay and preserve the separate application adoption checks.
 tags: [application, cli, compiler, architecture]

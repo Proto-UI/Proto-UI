@@ -346,7 +346,7 @@ cases:
 
 
   - id: T-COMPILER-FOUNDATION-0001-CASE-TABS-REPLAY
-    title: Replay the same asynchronous Tabs inputs on React and GPUI
+    title: Replay one asynchronous Tabs recording on React, Vue 2, Vue 3, Web Components, GPUI and Flutter
     covers:
       [
         C-COMPILER-FOUNDATION-0001-CONFORMANCE,
@@ -362,8 +362,8 @@ cases:
       An uncancellable transport actually returns after cancellation. A late completion after cancellation
       or owner retirement cannot change the cancelled panel or its replacement.
       Compare the panel, label and request history with independent expectations at each checkpoint.
-      Inverting the selection guard after await must first diverge on the stale completion on both hosts,
-      even if the mutated traces agree.
+      Inverting the selection guard after await must first diverge on the stale completion on each host,
+      even if all mutated traces agree.
 
 
 implementations:
@@ -375,6 +375,22 @@ implementations:
     consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-TABS-REPLAY]
     notes:
       - Chromium and the GPUI test application consume fixtures/tabs-replay.json. This case checks generated panel behavior only.
+  - id: web-tabs-replay
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/compiler/test/tabs-source-hosts.node-test.mjs
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-TABS-REPLAY]
+    notes:
+      - Chromium runs the generated Vue 2, Vue 3 and Web Components panels against the same recording and oracle.
+  - id: flutter-tabs-replay
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/compiler/test/flutter-target.node-test.mjs
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-TABS-REPLAY]
+    notes:
+      - PUI_FLUTTER selects the SDK for the generated widget test. A skipped SDK run supplies no replay evidence.
   - id: web-public-listener-errors
     kind: runtime-test
     status: active
@@ -865,4 +881,7 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Map the shared async Tabs recording and selection-guard negative controls to the generated React and GPUI consumers.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Reuse the asynchronous Tabs inputs, independent expectations and negative control for Vue 2, Vue 3, Web Components and Flutter.
 tags: [compiler, language, foundation, conformance, transaction, async, context]

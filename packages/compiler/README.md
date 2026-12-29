@@ -15,7 +15,7 @@ The private 0.4 compiler records authored setup, lowers behavior into checked IR
 
 The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) and [authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml) own the accepted direction. They remain draft while complete implementation and conformance are outstanding. [Compatibility and migration](docs/compatibility-and-migration.md) · [Current middle end](../../internal/compiler/middle-end.md) · [Simplification plan](../../internal/compiler/slim-90-plan.md)
 
-The [review rules](../../internal/compiler/review-rules.md) keep shared decisions in checked passes and guard native emitters against code concatenation and reparsing. The [async Tabs replay](../../internal/compiler/application-consumers.md#existing-shared-workflow) exercises generated React and GPUI consumers with the same inputs and independent expectations.
+The [review rules](../../internal/compiler/review-rules.md) keep shared decisions in checked passes and guard native emitters against code concatenation and reparsing. The [async Tabs replay](../../internal/compiler/application-consumers.md#existing-shared-workflow) exercises generated React, Vue 2, Vue 3, Web Components, GPUI and Flutter consumers with the same inputs and independent expectations.
 
 ## Compile an author source
 

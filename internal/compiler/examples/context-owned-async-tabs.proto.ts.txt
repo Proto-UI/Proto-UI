@@ -22,7 +22,7 @@ const loadTab = declareExtern<[selected: string], Result<string, PanelFailure>>(
   effect: 'after-state-commit',
   lifetime: 'task',
   async: true,
-  targets: ['react', 'gpui', 'vue2', 'vue3', 'web-components'],
+  targets: ['react', 'gpui', 'vue2', 'vue3', 'web-components', 'flutter'],
 });
 
 function panelLabel(state: PanelState): string {
