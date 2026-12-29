@@ -7,6 +7,13 @@ import { toastDescription, toastTitle } from '../src/toast';
 const flush = async () => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
 };
+// happy-dom delivers MutationObserver records on a timer, so root preference
+// marker changes reach the runtime after a macrotask as well as microtasks.
+const settle = async () => {
+  await flush();
+  await new Promise((done) => setTimeout(done, 0));
+  await flush();
+};
 const tokensOf = (el: Element) =>
   (el.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean);
 
@@ -35,7 +42,7 @@ async function mount() {
   title.textContent = 'Saved';
   description.textContent = 'Your changes are on this device.';
   document.body.append(title, description);
-  await flush();
+  await settle();
   return { title, description };
 }
 
@@ -56,10 +63,10 @@ describe('Liquid Glass Toast typography', () => {
   it('follows the coarse and fine type scales and keeps the title semibold', async () => {
     const { title, description } = await mount();
     document.documentElement.dataset.controlProfile = 'fine';
-    await flush();
+    await settle();
     const fineTokens = [...tokensOf(title), ...tokensOf(description)];
     document.documentElement.dataset.controlProfile = 'coarse';
-    await flush();
+    await settle();
     installStyles([...tokensOf(title), ...tokensOf(description), ...fineTokens]);
 
     const coarseTitle = getComputedStyle(title);
@@ -72,7 +79,7 @@ describe('Liquid Glass Toast typography', () => {
     expect(tokensOf(description)).toContain('text-muted-foreground');
 
     document.documentElement.dataset.controlProfile = 'fine';
-    await flush();
+    await settle();
 
     const fineTitle = getComputedStyle(title);
     const fineDescription = getComputedStyle(description);
