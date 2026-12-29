@@ -1,16 +1,13 @@
-import { missingBackend } from './compiler-preview-gaps';
 import { loadReact } from '../src/components/PrototypePreviewer/runtimes/react-runtime';
 import { loadVue } from '../src/components/PrototypePreviewer/runtimes/vue-runtime';
 import { loadVue2 } from '../src/components/PrototypePreviewer/runtimes/vue2-runtime';
 import { afterEach, expect, it } from 'vitest';
+import { compilerPreviewWc } from '../src/generated/compiled/wc/compiler-registry.generated';
 import {
-  compilerPreviewWc,
   compiledPreviewWc,
   deferredPreviewWc,
 } from '../src/generated/compiled/wc/previewer-registry.generated';
-import * as react from '../src/generated/compiled/react/index.mjs';
-import * as vue from '../src/generated/compiled/vue/index.mjs';
-import * as vue2 from '../src/generated/compiled/vue2/index.mjs';
+import { hosts, mixed } from './compiler-preview-registries';
 import {
   COMPILER_PREVIEW_ENTRIES,
   REQUIRED_WC_LINKS,
@@ -60,19 +57,14 @@ it('虚拟 Fieldset 与落盘 Legend 共享 Context，父项更新会传递给�
   expect(legend).toHaveProperty('disabled', true);
 });
 
-for (const [host, registry] of Object.entries({ react, vue, vue2 }))
+for (const host of ['react', 'vue', 'vue2'] as const)
   it(`${host} 编译模式按需加载扩展，默认入口保持不变`, async () => {
-    expect([...registry.default.keys()].sort()).toEqual(frameworkEntries.map((e) => e.id).sort());
-    expect([...registry.compilerHosts.keys()].sort()).toEqual(
-      compilerEntries
-        .map((e) => e.id)
-        .filter((id) => !missingBackend(host).includes(id))
-        .sort()
-    );
+    expect([...mixed[host].keys()].sort()).toEqual(frameworkEntries.map((e) => e.id).sort());
+    expect([...hosts[host].keys()].sort()).toEqual(compilerEntries.map((e) => e.id).sort());
     const reactRuntime = host === 'react' ? await loadReact() : undefined;
     const runtime = reactRuntime?.React ?? (host === 'vue' ? await loadVue() : await loadVue2());
-    for (const [id, entry] of registry.compilerHosts) {
-      if (registry.default.has(id)) expect(entry).toBe(registry.default.get(id));
+    for (const [id, entry] of hosts[host]) {
+      if (mixed[host].has(id)) expect(entry).toBe(mixed[host].get(id));
       const { default: bind } = await entry.load();
       expect(bind, id).toBeTypeOf('function');
       expect(bind(runtime, reactRuntime?.ReactDOM), id).toBeTruthy();

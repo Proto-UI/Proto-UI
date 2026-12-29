@@ -2,4 +2,3 @@
 import type { HostEntry } from '../../../components/PrototypePreviewer/renderers/compiled-framework';
 declare const registry: Map<string, HostEntry>;
 export default registry;
-export declare const compilerHosts: Map<string, HostEntry>;

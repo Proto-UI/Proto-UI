@@ -59,7 +59,6 @@ export const missingSources = [
     'dropdown-item',
     'dropdown-root',
     'field-control',
-    'field-label',
     'field-root',
     'field-switch',
     'field-textarea',
@@ -106,7 +105,6 @@ export const missingSources = [
     'table-header-cell',
     'table-root',
     'table-row',
-    'toast-action',
     'toast-root',
     'toast-viewport',
     'transition',
@@ -130,7 +128,7 @@ export const missingSources = [
   ...parts(['brutalist', 'shadcn'], ['command-dialog-content', 'switch-root', 'switch-thumb']),
   ...parts(['duostrap', 'liquid-glass', 'shadcn'], ['field-select-trigger']),
   ...parts(['liquid-glass', 'shadcn'], ['slider-track']),
-  ...parts(['shadcn'], ['command-dialog-mask', 'select-surface', 'slider-thumb', 'tabs-trigger']),
+  ...parts(['shadcn'], ['command-dialog-mask', 'select-surface', 'slider-thumb']),
 ];
 // 只由目录加载器公开的缺口独立维护。它们一旦被配方消费，必须重新归类。
 const menuChoices = [
@@ -144,17 +142,9 @@ const menuChoices = [
 export const missingCatalogOnly = [
   'lucide-icon',
   ...parts(families, [
-    'autocomplete-group',
     'autocomplete-textarea',
     'combobox-chip',
-    'combobox-group',
-    'command-group',
     ...parts(['context-menu', 'dropdown', 'menubar'], menuChoices),
     ...parts(['context-menu', 'menubar'], ['group', 'label', 'separator']),
   ]),
 ];
-
-// 官方覆盖测试逐目标验证 backend-missing 诊断，站点核对这些目标确实没有发布宿主。
-export function missingBackend(_host: string): string[] {
-  return [];
-}
