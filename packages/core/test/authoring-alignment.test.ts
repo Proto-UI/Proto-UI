@@ -956,7 +956,8 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
 
     const mounted = harness.mount(proto);
     expect(overlayOpen).toHaveBeenCalledWith('controlled.sync');
-    expect(harness.presentChanges).toEqual([true]);
+    // Presence phases drive overlay viewActive; lifecycle presence stays with setPresent.
+    expect(harness.presentChanges).toEqual([]);
     expect(mounted.render()).toMatchObject({ type: 'input' });
 
     requestDismiss?.('escape');

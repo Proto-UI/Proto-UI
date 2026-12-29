@@ -96,7 +96,15 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
   const enter = () => {
     if (!open || !mounted || entered || !scope) return;
     entered = true;
-    scope.activate({ reason: reason(), preventScroll: true });
+    const activate = () => {
+      if (!open || !mounted) return;
+      scope?.activate({ reason: reason(), preventScroll: true });
+    };
+    // The portal/layer can relocate the view; focus it after that reconciliation so the
+    // relocation does not restore focus a second time.
+    if (layered && typeof overlay.afterViewReconciled === 'function')
+      overlay.afterViewReconciled(activate);
+    else activate();
   };
   const joinScope = () => {
     if (!layered || !scopeOptions || !host.focus) return;

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HOST_ELEMENT_CAP } from '@proto.ui/core';
-import { CapsVault } from '@proto.ui/module-base';
+import { CapsVault, SYS_CAP, type SystemCaps } from '@proto.ui/module-base';
 import type { GeometrySample } from '@proto.ui/core/authoring';
 import { GeometryAuthoringModuleImpl } from '../src/geometry-authoring';
 
@@ -65,6 +65,14 @@ describe('GeometryAuthoringModuleImpl on real DOM elements', () => {
     );
 
     const caps = new CapsVault();
+    const sys = {
+      ensureSetup() {},
+      ensureCallback() {},
+      isDisposed: () => false,
+      getCallbackCtx: () => undefined,
+      deferAfterCallback: (callback: () => void) => callback(),
+    } as unknown as SystemCaps;
+    caps.attachBase([[SYS_CAP, sys]]);
     if (withHostCap) caps.attach([[HOST_ELEMENT_CAP, element]]);
     const module = new GeometryAuthoringModuleImpl(caps);
     module.setCallbackDispatcher((callback) => callback());

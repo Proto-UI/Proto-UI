@@ -382,7 +382,8 @@ it('keeps overlay viewActive separate from retained lifecycle presence', async (
   expect(layerNode.hasAttribute('data-pui-view-detached')).toBe(false);
   // The absent phase deactivates overlay resources but retained lifecycle keeps the view attached.
   await set({ open: false });
-  await vi.waitFor(() => expect(layerNode.parentNode).toBe(rootNode));
+  await vi.waitFor(() => expect(layerNode.style.zIndex).toBe(''));
+  expect(layerNode.isConnected).toBe(true);
   expect(layerNode.hasAttribute('data-pui-view-detached')).toBe(false);
   rootNode.remove();
 });
