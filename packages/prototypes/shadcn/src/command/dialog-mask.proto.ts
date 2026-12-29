@@ -1,4 +1,4 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import {
   asDialogMask,
   type DialogMaskProps,
@@ -15,12 +15,13 @@ export type CommandDialogMaskProps = Required<
  * blocker belongs to Mask, so keep that semantic part without visible paint.
  * Explicit durations come from the same consumer profile as Content.
  */
-export default definePrototype<CommandDialogMaskProps, DialogMaskExposes>({
+export default definePrototype({
   name: 'shadcn-command-dialog-mask',
   setup(def) {
     // P-SHADCN-COMMAND-DIALOG-MASK: no query/open owner or page-level backdrop.
     const dialog = asDialogMask();
     dialog.asTransition.configure({ enterDuration: 200, leaveDuration: 200 });
-    def.feedback.style.use(tw('fixed inset-0 bg-transparent'));
+    def.rule({ when: () => true, style: tw('fixed inset-0 bg-transparent') });
+    return (r) => r.slot();
   },
-});
+}) as Prototype<CommandDialogMaskProps, DialogMaskExposes>;

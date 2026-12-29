@@ -1,20 +1,19 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { baseFact } from "../combobox/base-facts";
 import { asCommandInput, type CommandInputExposes } from '@proto.ui/prototypes-base/command';
 import type { CommandInputProps } from './types';
-import { setupInputShellContainment } from '../input-shell/context';
+import { inputGrouped } from "../combobox/visual";
 import { setupCommandPartPaint } from './visual';
-export default definePrototype<CommandInputProps, CommandInputExposes>({
+const editor = definePrototype({
   name: 'shadcn-command-input',
-  modules: asCommandInput.modules,
   setup(def) {
     const behavior = asCommandInput();
-    const style = setupCommandPartPaint(def, 'input');
-    const grouped = setupInputShellContainment(def);
-    def.feedback.style.use(
-      tw(
+    const disabled = baseFact(def, "disabled", behavior.getState!("disabled")!);
+    const { style, presentation } = setupCommandPartPaint(def, 'input');
+    const grouped = inputGrouped(def);
+    def.rule({ when: () => true, style: tw(
         'min-w-0 w-full grow border-0 bg-transparent text-foreground outline-none placeholder:text-muted-foreground'
-      )
-    );
+      ) });
     // The bounded InputShell contract currently excludes addons. Adopt the
     // same profile's ordinary Input inset for this icon-free editor; upstream
     // Command otherwise gets its leading space from a real Search addon.
@@ -31,27 +30,24 @@ export default definePrototype<CommandInputProps, CommandInputExposes>({
     ] as const;
     for (const [profile, inset] of noAddonInsets) {
       def.rule({
-        when: (w) =>
-          w.all(
-            w.state(style).eq(profile),
-            w.state(grouped).eq(true),
-            w.prop('presentation').eq('default')
-          ),
-        intent: (i) => i.feedback.style.use(tw(inset)),
+        when: (read) => read.get(style) === profile && read.get(grouped) && read.get(presentation) === 'default',
+        style: tw(inset),
       });
     }
     def.rule({
-      when: (w) => w.all(w.state(style).eq('new-york-v4'), w.state(grouped).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('rounded-md')),
+      when: (read) => read.get(style) === 'new-york-v4' && !read.get(grouped),
+      style: tw('rounded-md'),
     });
     def.rule({
-      when: (w) => w.any(w.not(w.state(style).eq('new-york-v4')), w.state(grouped).eq(true)),
-      intent: (i) => i.feedback.style.use(tw('rounded-none')),
+      when: (read) => read.get(style) !== 'new-york-v4' || read.get(grouped),
+      style: tw('rounded-none'),
     });
     def.rule({
-      when: (w) => w.state(behavior.getState!('disabled')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed')),
+      when: (read) => read.get(disabled),
+      style: tw('opacity-50 cursor-not-allowed'),
     });
     return () => null;
   },
-});
+}) as Prototype<CommandInputProps, CommandInputExposes>;
+editor.modules = asCommandInput.modules;
+export default editor;

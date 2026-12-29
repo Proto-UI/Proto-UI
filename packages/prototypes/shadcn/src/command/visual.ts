@@ -1,23 +1,24 @@
 import { COMMAND_PROFILES, COMMAND_MENU_PARTS } from './profiles';
 export { COMMAND_PROFILES } from './profiles';
-import { tw, type DefHandle, type RunHandle } from '@proto.ui/core';
+import type { DefHandle, RunHandle } from "@proto.ui/core";
+import { tw, type Definition } from "@proto.ui/core/authoring";
+import { setupShadcnStyleSelection04 } from "../style-scope/authoring";
+import { setupBaseStyleScope } from "../combobox/base-facts";
 import {
   SHADCN_STYLE_IDS,
-  setupShadcnStyleScope,
-  setupShadcnStyleSelection,
   type ShadcnStyleProps,
 } from '../style-scope';
-import type { CommandPresentationProps } from './types';
 import { COMMAND_INPUT_PAINT } from './paint-context';
 export { COMMAND_INPUT_PAINT };
 export const COMMAND_PROJECTED_STYLES = SHADCN_STYLE_IDS;
 
-export function setupCommandStyle<
-  Props extends ShadcnStyleProps,
-  Exposes = Record<string, unknown>,
->(def: DefHandle<Props, Exposes>, root = false) {
-  if (root) setupShadcnStyleScope(def);
-  return setupShadcnStyleSelection(def, 'new-york-v4');
+export function setupCommandStyle(def: Definition, root = false) {
+  if (!root) return setupShadcnStyleSelection04(def, "new-york-v4");
+  const scope = setupBaseStyleScope(def);
+  return def.derive("commandStyle", (read) => {
+    const style = read.get(scope);
+    return style === "inherit" ? "new-york-v4" : style;
+  });
 }
 
 export function setupCommandInputMode<
@@ -38,15 +39,10 @@ export function setupCommandInputMode<
   return command;
 }
 
-export function setupCommandPresentation<
-  Props extends ShadcnStyleProps & CommandPresentationProps,
-  Exposes = Record<string, unknown>,
->(def: DefHandle<Props, Exposes>) {
-  const cdef = def as unknown as DefHandle<ShadcnStyleProps & CommandPresentationProps>;
-  cdef.props.define({
-    presentation: { type: 'enum', options: ['default', 'menu'], empty: 'fallback' },
-  });
-  cdef.props.setDefaults({ presentation: 'default' });
+export function setupCommandPresentation(def: Definition) {
+  return def.props.define({
+    presentation: { type: "enum", options: ["default", "menu"], empty: "fallback", default: "default" },
+  }).presentation;
 }
 
 /** Private wrapper-owned presentation, never optional prefix/Anatomy presence. */
@@ -66,30 +62,22 @@ export function setupCommandMenuInputMode(def: DefHandle<ShadcnStyleProps>) {
   return menu;
 }
 
-export function setupCommandPartPaint<
-  Props extends ShadcnStyleProps & { presentation?: 'default' | 'menu' },
-  Exposes = Record<string, unknown>,
->(
-  def: DefHandle<Props, Exposes>,
-  part: 'root' | 'wrapper' | 'input' | 'item' | 'list',
+export function setupCommandPartPaint(def: Definition, part: 'root' | 'wrapper' | 'input' | 'item' | 'list',
   root = false
 ) {
   const style = setupCommandStyle(def, root);
-  setupCommandPresentation(def);
-  const cdef = def as unknown as DefHandle<
-    ShadcnStyleProps & { presentation?: 'default' | 'menu' }
-  >;
-  cdef.rule({
-    when: (w) => w.prop('presentation').eq('menu'),
-    intent: (i) => i.feedback.style.use(tw(COMMAND_MENU_PARTS[part])),
+  const presentation = setupCommandPresentation(def);
+  def.rule({
+    when: (read) => read.get(presentation) === "menu",
+    style: tw(COMMAND_MENU_PARTS[part]),
   });
   for (const id of SHADCN_STYLE_IDS) {
     const tokens = COMMAND_PROFILES[id][part];
     if (tokens)
-      cdef.rule({
-        when: (w) => w.all(w.state(style).eq(id), w.prop('presentation').eq('default')),
-        intent: (i) => i.feedback.style.use(tw(tokens)),
+      def.rule({
+        when: (read) => read.get(style) === id && read.get(presentation) === "default",
+        style: tw(tokens),
       });
   }
-  return style;
+  return { style, presentation };
 }

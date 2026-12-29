@@ -1,19 +1,20 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { baseFact } from "../combobox/base-facts";
 import { asAutocompleteContent } from '@proto.ui/prototypes-base/autocomplete';
 import type { AutocompleteContentProps, AutocompleteContentExposes } from './types';
 import { setupSearchContentPaint } from '../combobox/visual';
 
-export default definePrototype<AutocompleteContentProps, AutocompleteContentExposes>({
+export default definePrototype({
   name: 'shadcn-autocomplete-content',
-  modules: asAutocompleteContent.modules,
   setup(def) {
+    const motion = def.meta.preference("preference.reducedMotion");
     const behavior = asAutocompleteContent();
-    setupSearchContentPaint(def, behavior.getState!('open')!);
-    def.feedback.style.use(tw('transition-none'));
+    setupSearchContentPaint(def, baseFact(def, "open", behavior.getState!("open")!));
+    def.rule({ when: () => true, style: tw('transition-none') });
     def.rule({
-      when: (w) => w.not(w.meta('preference.reducedMotion').eq('no-preference')),
-      intent: (i) => i.feedback.style.use(tw('duration-0')),
+      when: (read) => read.get(motion) !== "no-preference",
+      style: tw('duration-0'),
     });
-    return behavior.render;
+    return (r) => r.slot();
   },
-});
+}) as Prototype<AutocompleteContentProps, AutocompleteContentExposes>;

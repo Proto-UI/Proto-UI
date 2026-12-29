@@ -1,14 +1,13 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { asComboboxRoot } from '@proto.ui/prototypes-base/combobox';
 import type { ComboboxRootProps, ComboboxRootExposes } from './types';
-import { setupShadcnStyleScope } from '../style-scope';
-export default definePrototype<ComboboxRootProps, ComboboxRootExposes>({
+import { setupBaseStyleScope } from "./base-facts";
+export default definePrototype({
   name: 'shadcn-combobox-root',
-  modules: asComboboxRoot.modules,
   setup(def) {
-    const behavior = asComboboxRoot();
-    setupShadcnStyleScope(def);
-    def.feedback.style.use(tw('relative flex min-w-0 w-full max-w-md items-center gap-1.5'));
-    return behavior.render;
+    asComboboxRoot();
+    setupBaseStyleScope(def);
+    def.rule({ when: () => true, style: tw('relative flex min-w-0 w-full max-w-md items-center gap-1.5') });
+    return (r) => r.slot();
   },
-});
+}) as Prototype<ComboboxRootProps, ComboboxRootExposes>;

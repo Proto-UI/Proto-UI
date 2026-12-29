@@ -1,45 +1,48 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { baseFact } from "../combobox/base-facts";
 import { asAutocompleteInput } from '@proto.ui/prototypes-base/autocomplete';
 import type { AutocompleteInputProps, AutocompleteInputExposes } from './types';
 import { setupSearchInputPaint } from '../combobox/visual';
 
-export default definePrototype<AutocompleteInputProps, AutocompleteInputExposes>({
+const editor = definePrototype({
   name: 'shadcn-autocomplete-input',
-  modules: asAutocompleteInput.modules,
   setup(def) {
+    const motion = def.meta.preference("preference.reducedMotion");
     const behavior = asAutocompleteInput();
-    const disabled = behavior.getState!('disabled')!;
-    const focusVisible = behavior.getState!('focusVisible')!;
-    def.props.define({
-      size: { type: 'enum', empty: 'fallback', options: ['sm', 'default', 'lg'] },
-      invalid: { type: 'boolean', empty: 'fallback' },
+    const disabled = baseFact(def, "disabled", behavior.getState!("disabled")!);
+    const focusVisible = baseFact(def, "focusVisible", behavior.getState!("focusVisible")!);
+    const props = def.props.define({
+      size: { default: "default", type: 'enum', empty: 'fallback', options: ['sm', 'default', 'lg'] },
+      invalid: { default: false, type: 'boolean', empty: 'fallback' },
     });
-    def.props.setDefaults({ size: 'default', invalid: false });
     setupSearchInputPaint(def, {
       disabled,
       focusVisible,
+      invalid: props.invalid,
     });
-    def.feedback.style.use(tw('flex-1'));
+    def.rule({ when: () => true, style: tw('flex-1') });
     def.rule({
-      when: (w) => w.prop('size').eq('sm'),
-      intent: (i) => i.feedback.style.use(tw('h-7 px-2 text-xs')),
-    });
-    def.rule({
-      when: (w) => w.prop('size').eq('lg'),
-      intent: (i) => i.feedback.style.use(tw('h-10 px-3.5 text-sm')),
+      when: (read) => read.get(props.size) === 'sm',
+      style: tw('h-7 px-2 text-xs'),
     });
     def.rule({
-      when: (w) => w.all(w.prop('invalid').eq(true), w.state(focusVisible).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('border-destructive ring-destructive/20')),
+      when: (read) => read.get(props.size) === 'lg',
+      style: tw('h-10 px-3.5 text-sm'),
     });
     def.rule({
-      when: (w) => w.all(w.prop('invalid').eq(true), w.state(focusVisible).eq(true)),
-      intent: (i) => i.feedback.style.use(tw('border-destructive ring-3 ring-destructive/30')),
+      when: (read) => read.get(props.invalid) === true && !read.get(focusVisible),
+      style: tw('border-destructive ring-destructive/20'),
     });
     def.rule({
-      when: (w) => w.not(w.meta('preference.reducedMotion').eq('no-preference')),
-      intent: (i) => i.feedback.style.use(tw('transition-none')),
+      when: (read) => read.get(props.invalid) === true && read.get(focusVisible),
+      style: tw('border-destructive ring-3 ring-destructive/30'),
+    });
+    def.rule({
+      when: (read) => read.get(motion) !== "no-preference",
+      style: tw('transition-none'),
     });
     return () => null;
   },
-});
+}) as Prototype<AutocompleteInputProps, AutocompleteInputExposes>;
+editor.modules = asAutocompleteInput.modules;
+export default editor;
