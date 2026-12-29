@@ -77,7 +77,7 @@ function mount(proto: Prototype) {
   };
 }
 
-it('runs an exposed action reentered by a value subscriber after the current publication', () => {
+function mountCounter() {
   const Counter = definePrototype({
     name: 'exposed-action-reentry',
     setup(def) {
@@ -91,7 +91,11 @@ it('runs an exposed action reentered by a value subscriber after the current pub
       return (r) => r.el('div');
     },
   });
-  const node = mount(Counter);
+  return mount(Counter);
+}
+
+it('runs an exposed action reentered by a value subscriber after the current publication', () => {
+  const node = mountCounter();
   try {
     const seen: number[] = [];
     node.exposedValues.value.subscribe((event) => {
@@ -105,6 +109,23 @@ it('runs an exposed action reentered by a value subscriber after the current pub
   } finally {
     node.dispose();
   }
+});
+
+it('keeps a committed result when its subscriber disposes the owner before reentry', async () => {
+  const node = mountCounter();
+  const set = node.exposedMethods.set;
+  let queued: unknown;
+  node.exposedValues.value.subscribe((event) => {
+    if (event.type === 'next' && event.next === 1) {
+      queued = set(2);
+      node.dispose();
+    }
+  });
+  expect(set(1)).toBe(true);
+  expect(queued).toMatchObject({ status: 'queued' });
+  const { completion } = queued as { completion: Promise<unknown> };
+  await expect(completion).resolves.toEqual({ status: 'disposed' });
+  expect(set(3)).toEqual({ status: 'disposed' });
 });
 
 it('snapshots exposed action arguments before a queued reentrant call executes', () => {
