@@ -2,7 +2,7 @@ import { PROTO_TARGETS, type ProtoTarget } from './targets.ts';
 import { createHandle } from './handle.ts';
 import { bindings } from './authoring-bindings.ts';
 import { isTaskFactory, type TaskExecution, type TaskYield } from './internal/task-operators.ts';
-import { getActiveRuntimeDelayContext } from './internal.ts';
+import { getActiveRuntimeDelayContext } from './internal/runtime-delay-context.ts';
 
 import type { Handle, Operation, ReadContext, ReadValue, StateHandle } from './authoring-types.ts';
 

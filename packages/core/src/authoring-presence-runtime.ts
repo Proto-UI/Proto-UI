@@ -1,5 +1,5 @@
 import { delay, type DelayTask } from './delay.ts';
-import { getActiveRuntimeDelayContext } from './internal.ts';
+import { getActiveRuntimeDelayContext } from './internal/runtime-delay-context.ts';
 import {
   snapshotPresentationOwnerFrame,
   type CompletionRequest,

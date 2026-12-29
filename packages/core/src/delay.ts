@@ -1,4 +1,4 @@
-import { getActiveRuntimeDelayContext } from './internal.ts';
+import { getActiveRuntimeDelayContext } from './internal/runtime-delay-context.ts';
 
 export type DelayCallback = () => void;
 
