@@ -57,7 +57,7 @@ export default definePrototype({
       presence.controls.complete();
     });
     def.expose.action('apply', apply);
-    return (r) => r.slot();
+    return (v) => v.el('div', {}, [v.slot()]);
   },
 });
 `;
