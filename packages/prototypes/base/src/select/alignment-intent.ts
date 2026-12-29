@@ -1,6 +1,15 @@
-import type { AnchoredPositionConfig } from '@proto.ui/core';
-
 /** 只转交调用方的部件引用，选择策略无需读取宿主或调用部件方法。 */
+export type SelectAlignmentEdge = Readonly<{
+  side: 'top' | 'right' | 'bottom' | 'left';
+  align: 'start' | 'center' | 'end';
+  sideOffset: number;
+  alignOffset: number;
+  strategy: 'fixed' | 'absolute';
+  avoidCollisions: boolean;
+  collisionBoundary: 'clippingAncestors' | 'viewport';
+  collisionPadding: number;
+}>;
+
 export type SelectAlignmentInput<Part extends object> = Readonly<{
   phase: 'initial-settled' | 'unsettled' | 'open-update';
   committed: Readonly<{ kind: 'unset' }> | Readonly<{ kind: 'value'; value: string }>;
@@ -12,7 +21,7 @@ export type SelectAlignmentInput<Part extends object> = Readonly<{
   }>[];
   reference: Readonly<{ trigger: Part | null; value: Part | null }>;
 }> &
-  (Readonly<{ mode: 'popper'; edge: AnchoredPositionConfig }> | Readonly<{ mode: 'item-aligned' }>);
+  (Readonly<{ mode: 'popper'; edge: SelectAlignmentEdge }> | Readonly<{ mode: 'item-aligned' }>);
 
 // 首次定位和换值定位沿用同一组几何约束。
 const SELECT_ALIGNMENT_CONSTRAINTS = Object.freeze({

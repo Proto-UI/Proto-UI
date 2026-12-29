@@ -1,9 +1,27 @@
-import type { AnatomyPartView, OverlayHandle, RunHandle } from '@proto.ui/core';
-import type { SelectContentProps } from './types';
-import { SELECT_CONTEXT, SELECT_FAMILY } from './shared';
+import type {
+  OrderedParts,
+  PartView,
+  TargetAlignmentRequest,
+  TargetAlignmentStatus,
+} from '@proto.ui/core/authoring';
+import type { SelectFamily } from './authoring';
+import type { SelectContextValue } from './shared';
 import { resolveSelectAlignment } from './alignment-intent';
 
-type Run = RunHandle<SelectContentProps>;
+export type SelectAlignmentPart = PartView<SelectFamily['item']>;
+export type SelectAlignmentParts = OrderedParts<SelectFamily['item']>;
+export type SelectAlignmentMode = 'popper' | 'item-aligned';
+
+export type SelectAlignmentItemRecord = Readonly<{
+  value: string;
+  textValue: string;
+  disabled: boolean;
+  hasSnapshot: boolean;
+  rowId: string;
+  row: SelectAlignmentPart;
+  text: SelectAlignmentPart | null;
+}>;
+
 export type SelectPresentationPhase =
   | 'unsettled'
   | 'legacy'
@@ -14,20 +32,81 @@ export type SelectPresentationPhase =
   | 'unsupported-selection'
   | 'geometry-unavailable';
 
-/** Private semantic controller; Content alone applies presence, gate and focus effects. */
-export function createSelectAlignmentController(options: {
-  overlay: Pick<OverlayHandle<SelectContentProps>, 'registerTargetAlignment'>;
-  changed(run: Run): void;
+export type SelectAlignmentHost<Run> = Readonly<{
+  readContext(run: Run): SelectContextValue | null;
+  readMode(run: Run): SelectAlignmentMode;
+  partsOf(
+    run: Run,
+    role: keyof SelectFamily & string
+  ): OrderedParts<SelectFamily[keyof SelectFamily]>;
+  descendantsOf(
+    run: Run,
+    row: SelectAlignmentPart,
+    role: 'item-text'
+  ): OrderedParts<SelectFamily['item-text']>;
+  readItem(run: Run, row: SelectAlignmentPart): SelectAlignmentItemRecord;
+  canRegister(run: Run): boolean;
+  registerAlignment(run: Run, request: TargetAlignmentRequest | null): void;
+  changed(run: Run, controller: SelectAlignmentController): void;
   applied(
     run: Run,
-    row: AnatomyPartView | null,
-    current: () => boolean,
+    rowId: string | null,
+    current: (checkRun?: Run) => boolean,
     admission: {
       preserveFocus: boolean;
       accept(): boolean;
     }
   ): void;
-}) {
+}>;
+
+type RegistrationContext<Run> = {
+  id: number;
+  ctx: SelectContextValue;
+  revision: number;
+  mode: SelectAlignmentMode;
+};
+
+type FocusShape = string;
+type InitialFallback = { rootValue: string; candidateValue: string; structureVersion: number };
+
+type Applied<Run> = {
+  id: number;
+  rowId: string | null;
+  fallback: InitialFallback | null;
+  focusShape: FocusShape;
+  preserveFocus: boolean;
+  spec: RegistrationContext<Run>;
+};
+
+type PendingRegistration<Run> = RegistrationContext<Run> & {
+  recordScalars: readonly (readonly [string, string, boolean])[];
+  recordCount: number;
+  nonemptyValueCount: number;
+  blockTargetId: string;
+  fallback: InitialFallback | null;
+  focusShape: FocusShape;
+  preserveFocus: boolean;
+};
+
+export type SelectAlignmentController<Run = unknown> = {
+  getPhase(): SelectPresentationPhase;
+  getSurfacePaint(): boolean;
+  getDiagnostic(): string;
+  retainsPendingFocusScope(): boolean;
+  reconcile(run: Run, structural?: boolean): void;
+  deliver(run: Run): void;
+  handleAlignmentStatus(run: Run, status: TargetAlignmentStatus): void;
+  structureChanged(run: Run): void;
+  mounted(run: Run): void;
+  updated(run: Run): void;
+  unmounted(): void;
+  dispose(run?: Run): void;
+};
+
+/** Private semantic controller; Content alone applies presence, gate and focus effects. */
+export function createSelectAlignmentController<Run>(options: {
+  host: SelectAlignmentHost<Run>;
+}): SelectAlignmentController<Run> {
   let phase: SelectPresentationPhase = 'unsettled';
   let diagnostic = '';
   let surfacePaint = false;
@@ -42,6 +121,7 @@ export function createSelectAlignmentController(options: {
   let cycle = 0;
   let wasOpen = false;
   let initial = true;
+  let pendingRegistration = false;
   let rejectedGeometry: {
     recordCount: number;
     nonemptyValueCount: number;
@@ -49,29 +129,23 @@ export function createSelectAlignmentController(options: {
   } | null = null;
   // A policy-only remeasurement confirms layout without acquiring a new entry-focus right.
   // Retain only semantic scalars and structural generation, never DOM targets or measurements.
-  type FocusShape = string;
   let lastAcceptedFocusShape: FocusShape | null = null;
   let lastObservedFocusValue: string | null = null;
-  let lastObservedFocusMode: string | null = null;
-  type InitialFallback = { rootValue: string; candidateValue: string; structureVersion: number };
+  let lastObservedFocusMode: SelectAlignmentMode | null = null;
   let initialFallback: InitialFallback | null = null;
-  let applied: {
-    id: number;
-    run: Run;
-    row: AnatomyPartView | null;
-    fallback: InitialFallback | null;
-    focusShape: FocusShape;
-    preserveFocus: boolean;
-    current(): boolean;
-  } | null = null;
+  let applied: Applied<Run> | null = null;
+  let registration: PendingRegistration<Run> | null = null;
 
-  const readContext = (run: Run) => {
-    try {
-      return run.context.read(SELECT_CONTEXT);
-    } catch (error) {
-      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
-      throw error;
-    }
+  const isCurrent = (run: Run, spec: RegistrationContext<Run>) => {
+    if (disposed || spec.id !== request) return false;
+    const latest = options.host.readContext(run);
+    if (!latest) return false;
+    return (
+      latest.open &&
+      latest.value === spec.ctx.value &&
+      (latest.collectionRevision ?? 0) === spec.revision &&
+      options.host.readMode(run) === spec.mode
+    );
   };
   const notify = (run: Run, next: SelectPresentationPhase, reason = '') => {
     // An aborted presentation cannot lend its old entry rights to a later repair.
@@ -79,12 +153,14 @@ export function createSelectAlignmentController(options: {
     if (next === 'valid') rejectedGeometry = null;
     phase = next;
     diagnostic = reason;
-    options.changed(run);
+    options.host.changed(run, controller);
   };
-  const clear = () => {
+  const clear = (run: Run) => {
     const id = ++request;
     applied = null;
-    options.overlay.registerTargetAlignment(null);
+    registration = null;
+    pendingRegistration = false;
+    options.host.registerAlignment(run, null);
     return id;
   };
   const prepareDetachedView = (run: Run) => {
@@ -92,43 +168,49 @@ export function createSelectAlignmentController(options: {
     // must use the parts committed by the returning presentation.
     settled = false;
     lastKey = '';
+    pendingRegistration = false;
     notify(run, 'unsettled');
   };
   let delivering = false;
-  const deliver = () => {
+  const deliver = (run: Run) => {
     const next = applied;
-    if (delivering || !mounted || !next || !next.current()) return;
+    if (delivering || !mounted || !next || !isCurrent(run, next.spec)) return;
     delivering = true;
     let completedNormally = false;
     try {
       let accepted = false;
-      options.applied(next.run, next.row, () => mounted && next.current(), {
-        preserveFocus: next.preserveFocus,
-        accept() {
-          if (!mounted || !next.current()) return false;
-          if (accepted) return true;
-          accepted = true;
-          // Content confirms readiness before any focus callback can reenter.
-          lastAcceptedFocusShape = next.focusShape;
-          if (initial) initialFallback = next.fallback;
-          initial = false;
-          if (applied === next) applied = null;
-          return true;
-        },
-      });
+      options.host.applied(
+        run,
+        next.rowId,
+        (checkRun?: Run) => mounted && isCurrent(checkRun ?? run, next.spec),
+        {
+          preserveFocus: next.preserveFocus,
+          accept() {
+            if (!mounted || !isCurrent(run, next.spec)) return false;
+            if (accepted) return true;
+            accepted = true;
+            // Content confirms readiness before any focus callback can reenter.
+            lastAcceptedFocusShape = next.focusShape;
+            if (initial) initialFallback = next.fallback;
+            initial = false;
+            if (applied === next) applied = null;
+            return true;
+          },
+        }
+      );
       completedNormally = true;
     } finally {
       delivering = false;
       // A focus callback may synchronously complete a newer request. Drain only
       // that successor, never spin the same rejected admission or replace an error.
-      if (completedNormally && applied && applied !== next) deliver();
+      if (completedNormally && applied && applied !== next) deliver(run);
     }
   };
   const reconcile = (run: Run, structural = false) => {
     if (disposed) return;
-    const ctx = readContext(run);
+    const ctx = options.host.readContext(run);
     if (!ctx) return;
-    const mode = run.props.get().position ?? 'popper';
+    const mode = options.host.readMode(run);
     // 同批打开和赋值可先后发布。首个定位请求发出后再换值才算打开期间更新。
     if (wasOpen && phase === 'full-pending' && ctx.value !== lastObservedFocusValue)
       initial = false;
@@ -149,12 +231,14 @@ export function createSelectAlignmentController(options: {
       initialFallback = null;
     }
     if (!ctx.open) {
-      if (wasOpen) clear();
+      if (wasOpen) clear(run);
       wasOpen = false;
       rejectedGeometry = null;
       initial = true;
       initialFallback = null;
       lastAcceptedFocusShape = null;
+      pendingRegistration = false;
+      registration = null;
       lastKey = '';
       return;
     }
@@ -179,28 +263,17 @@ export function createSelectAlignmentController(options: {
     )
       return;
     const key = `${cycle}:${structureVersion}:${revision}:${mode}:${ctx.value}`;
-    if (key === lastKey) return;
+    if (key === lastKey && !pendingRegistration) return;
+    if (key === lastKey && pendingRegistration && !options.host.canRegister(run)) return;
     lastKey = key;
     lastRevision = revision;
-    const id = clear();
-    const current = () => {
-      if (disposed || id !== request) return false;
-      const latest = readContext(run);
-      if (!latest) return false;
-      return (
-        latest.open &&
-        latest.value === ctx.value &&
-        (latest.collectionRevision ?? 0) === revision &&
-        (run.props.get().position ?? 'popper') === mode
-      );
-    };
-    if (!current()) return;
-    const parts = run.anatomy.parts(SELECT_FAMILY);
-    const role = (name: string) => parts.filter((part) => part.role === name);
-    const triggers = role('trigger');
-    const surfaces = role('surface'),
-      viewports = role('viewport'),
-      texts = role('item-text');
+    const id = clear(run);
+    const spec: RegistrationContext<Run> = { id, ctx, revision, mode };
+    if (!isCurrent(run, spec)) return;
+    const triggers = options.host.partsOf(run, 'trigger');
+    const surfaces = options.host.partsOf(run, 'surface');
+    const viewports = options.host.partsOf(run, 'viewport');
+    const texts = options.host.partsOf(run, 'item-text');
     surfacePaint = surfaces.length === 1;
     if (mode === 'popper' && (surfaces.length !== 1 || triggers.length !== 1)) {
       notify(run, 'popper');
@@ -210,7 +283,7 @@ export function createSelectAlignmentController(options: {
       if (!recoveringGeometry) notify(run, 'legacy');
       return;
     }
-    const values = role('value');
+    const values = options.host.partsOf(run, 'value');
     if (
       mode !== 'popper' &&
       (surfaces.length !== 1 ||
@@ -222,32 +295,25 @@ export function createSelectAlignmentController(options: {
         notify(run, 'structure-invalid', 'select.structure.missing-or-ambiguous-parts');
       return;
     }
-    const rows = run.anatomy.order.partsOf(SELECT_FAMILY, 'item');
-    const records = rows.map((row) => {
-      const snapshot = (
-        row.getExpose('getCollectionItem') as
-          | (() => { value: string; textValue?: unknown; disabled: boolean })
-          | null
-      )?.();
-      const text = run.anatomy.descendantsOf(SELECT_FAMILY, row, 'item-text');
-      return {
-        value: snapshot?.value ?? '',
-        textValue: String(snapshot?.textValue ?? ''),
-        disabled: snapshot?.disabled ?? true,
-        hasSnapshot: snapshot !== null && snapshot !== undefined,
+    const rows = options.host.partsOf(run, 'item') as SelectAlignmentParts;
+    const records = [];
+    for (let index = 0; index < rows.length; index += 1) {
+      const row = rows.at(index) as SelectAlignmentPart;
+      const item = options.host.readItem(run, row);
+      const descendants = options.host.descendantsOf(run, row, 'item-text');
+      records.push({
+        ...item,
         row,
-        text: text.length === 1 ? text[0] : null,
-      };
-    });
-    if (!current()) return;
+        text: descendants.length === 1 ? (descendants.at(0) as SelectAlignmentPart) : null,
+      });
+    }
+    if (!isCurrent(run, spec)) return;
     // A replacing view can register a row before its collection expose is
     // ready. The temporary default record is not evidence of an author repair.
     if (recoveringGeometry && records.some((record) => !record.hasSnapshot)) return;
-    const recordScalars = records.map(({ value, textValue, disabled }) => [
-      value,
-      textValue,
-      disabled,
-    ]);
+    const recordScalars = records.map(
+      ({ value, textValue, disabled }) => [value, textValue, disabled] as const
+    );
     // Detaching can remove or recreate presentation-owned claims. A collection
     // notification alone can retry a detached view only with a real scalar edit
     // to a complete list, not an intermediate count or the same re-created list.
@@ -285,11 +351,11 @@ export function createSelectAlignmentController(options: {
         // A previous popper request may already have reached valid. The new
         // request still owns a fresh admission (including close/reopen); its
         // identity, not the previous presentation phase, decides delivery.
-        if (!current()) return;
+        if (!isCurrent(run, spec)) return;
         notify(run, 'valid');
-        if (!current()) return;
-        applied = { id, run, row: null, fallback: null, focusShape, preserveFocus, current };
-        deliver();
+        if (!isCurrent(run, spec)) return;
+        applied = { id, rowId: null, fallback: null, focusShape, preserveFocus, spec };
+        deliver(run);
       };
       // Semantic readiness only: a popper Select matches no physical size.
       complete();
@@ -311,7 +377,10 @@ export function createSelectAlignmentController(options: {
           ? { kind: 'value', value: ctx.value }
           : { kind: 'unset' },
       records,
-      reference: { trigger: triggers[0] ?? null, value: values[0] ?? null },
+      reference: {
+        trigger: (triggers.length ? triggers.at(0) : null) as SelectAlignmentPart | null,
+        value: (values.length ? values.at(0) : null) as SelectAlignmentPart | null,
+      },
     });
     if (intent.kind !== 'target-pair') {
       if (recoveringGeometry) return;
@@ -336,47 +405,74 @@ export function createSelectAlignmentController(options: {
         : { rootValue: ctx.value, candidateValue: intent.fallbackValue, structureVersion };
     const preserveFocus = !initial && lastAcceptedFocusShape === focusShape;
     notify(run, 'full-pending');
-    if (!current()) return;
-    options.overlay.registerTargetAlignment({
-      family: SELECT_FAMILY,
-      surface: surfaces[0]!,
-      scrollport: viewports[0]!,
-      ...intent.targetAlignment,
-      onAlignment(status) {
-        if (!current()) return;
-        if (status.status === 'pending-target') return;
-        if (status.status === 'unavailable') {
-          clear();
-          if (status.reason !== 'invalid-association')
-            rejectedGeometry = {
-              recordCount: records.length,
-              nonemptyValueCount: records.filter((record) => record.value !== '').length,
-              recordsSignature: JSON.stringify(recordScalars),
-            };
-          notify(
-            run,
-            status.reason === 'invalid-association' ? 'structure-invalid' : 'geometry-unavailable',
-            `select.${status.reason === 'invalid-association' ? 'structure' : 'geometry'}.${status.reason}`
-          );
-          return;
-        }
-        if (phase === 'valid') return;
-        notify(run, 'valid');
-        if (!current()) return;
-        applied = {
-          id,
-          run,
-          row: intent.targetAlignment.blockTarget,
-          fallback,
-          focusShape,
-          preserveFocus,
-          current,
-        };
-        deliver();
+    if (!isCurrent(run, spec)) return;
+    if (!options.host.canRegister(run)) {
+      pendingRegistration = true;
+      return;
+    }
+    pendingRegistration = false;
+    const target = intent.targetAlignment;
+    const blockTargetId = target.blockTarget.id();
+    registration = {
+      ...spec,
+      recordScalars,
+      recordCount: records.length,
+      nonemptyValueCount: records.filter((record) => record.value !== '').length,
+      blockTargetId,
+      fallback,
+      focusShape,
+      preserveFocus,
+    };
+    const alignmentRequest: TargetAlignmentRequest = {
+      surface: surfaces.at(0) as SelectAlignmentPart,
+      scrollport: viewports.at(0) as SelectAlignmentPart,
+      blockReference: target.blockReference as SelectAlignmentPart,
+      inlineReference: target.inlineReference as SelectAlignmentPart,
+      blockTarget: target.blockTarget as SelectAlignmentPart,
+      inlineTarget: target.inlineTarget as SelectAlignmentPart,
+      atStart: target.atStart,
+      atEnd: target.atEnd,
+      constraints: target.constraints,
+      sizeMatch: {
+        reference: target.sizeMatch.reference as SelectAlignmentPart,
+        targets: rows as unknown as OrderedParts<{}>,
       },
-    });
+    };
+    options.host.registerAlignment(run, alignmentRequest);
   };
-  return {
+  const handleAlignmentStatus = (run: Run, status: TargetAlignmentStatus) => {
+    const pending = registration;
+    if (!pending || !isCurrent(run, pending)) return;
+    if (status.status === 'pending-target') return;
+    if (status.status === 'unavailable') {
+      clear(run);
+      if (status.reason !== 'invalid-association')
+        rejectedGeometry = {
+          recordCount: pending.recordCount,
+          nonemptyValueCount: pending.nonemptyValueCount,
+          recordsSignature: JSON.stringify(pending.recordScalars),
+        };
+      notify(
+        run,
+        status.reason === 'invalid-association' ? 'structure-invalid' : 'geometry-unavailable',
+        `select.${status.reason === 'invalid-association' ? 'structure' : 'geometry'}.${status.reason}`
+      );
+      return;
+    }
+    if (phase === 'valid') return;
+    notify(run, 'valid');
+    if (!isCurrent(run, pending)) return;
+    applied = {
+      id: pending.id,
+      rowId: pending.blockTargetId,
+      fallback: pending.fallback,
+      focusShape: pending.focusShape,
+      preserveFocus: pending.preserveFocus,
+      spec: { id: pending.id, ctx: pending.ctx, revision: pending.revision, mode: pending.mode },
+    };
+    deliver(run);
+  };
+  const controller: SelectAlignmentController<Run> = {
     getPhase() {
       return phase;
     },
@@ -393,19 +489,19 @@ export function createSelectAlignmentController(options: {
     },
     reconcile,
     deliver,
-    structureChanged(run: Run) {
+    handleAlignmentStatus,
+    structureChanged(run) {
       ++structureVersion;
       lastAcceptedFocusShape = null;
       structureDirty = true;
       reconcile(run, true);
     },
-    mounted(run: Run) {
+    mounted(run) {
       if (disposed) return;
       mounted = true;
-      run.update();
-      deliver();
+      deliver(run);
     },
-    updated(run: Run) {
+    updated(run) {
       if (disposed) return;
       const structural = !settled || structureDirty;
       settled = true;
@@ -420,12 +516,21 @@ export function createSelectAlignmentController(options: {
       ++request;
       lastKey = '';
       applied = null;
+      registration = null;
+      pendingRegistration = false;
       lastAcceptedFocusShape = null;
     },
-    dispose() {
+    dispose(run) {
       disposed = true;
       lastAcceptedFocusShape = null;
-      clear();
+      if (run !== undefined) clear(run);
+      else {
+        ++request;
+        applied = null;
+        registration = null;
+        pendingRegistration = false;
+      }
     },
   };
+  return controller;
 }
