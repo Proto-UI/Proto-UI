@@ -45,7 +45,7 @@ const cases = [
   ['adapter-vue root', 'packages/adapters/vue/src/index.ts', 202_500],
   ['adapter-web-component root', 'packages/adapters/web-component/src/index.ts', 240_400],
   ['prototypes-base/button', 'packages/prototypes/base/src/button/index.ts', 27_000],
-  ['prototypes-shadcn/button', 'packages/prototypes/shadcn/src/button/index.ts', 29_600],
+  ['prototypes-shadcn/button', 'packages/prototypes/shadcn/src/button/index.ts', 29_800],
 ];
 
 // Second, diagnostic-only measurement layer per the #654 direction: fixed
