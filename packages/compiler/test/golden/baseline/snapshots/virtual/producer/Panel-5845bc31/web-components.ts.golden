@@ -94,6 +94,7 @@ class Panel extends HTMLElement {
     readonly #ctx0 = new ContextSlot<number>(missingProvider("provider parts count", "Panel.provider parts count"));
     #anatomyProvide0: (() => PartScope<ProviderPartsParts>) | undefined;
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;

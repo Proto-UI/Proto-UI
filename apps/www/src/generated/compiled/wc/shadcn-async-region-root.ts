@@ -137,6 +137,7 @@ class ShadcnAsyncRegionRoot extends HTMLElement {
         return (this.#view ?? this.#open()).handle.busy;
     }
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected || this.#root)
             return;
         let view = this.#view;

@@ -454,6 +454,7 @@ class BrutalistCollapsibleRoot extends HTMLElement {
     });
     #anatomyProvide0: (() => PartScope<Base_collapsibleParts>) | undefined;
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         let view = this.#view;

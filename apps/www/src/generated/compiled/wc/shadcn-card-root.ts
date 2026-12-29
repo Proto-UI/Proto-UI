@@ -263,6 +263,7 @@ class ShadcnCardRoot extends HTMLElement {
         return this.#provide0!();
     });
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;

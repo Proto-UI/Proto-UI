@@ -440,6 +440,7 @@ class ShadcnInputShellRoot extends HTMLElement {
     });
     #provide0: (() => Data0) | undefined;
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;

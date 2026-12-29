@@ -769,6 +769,7 @@ class LiquidGlassTabsList extends HTMLElement {
     #anatomyProvide0: (() => PartScope<Base_tabsParts>) | undefined;
     #anatomyProvide1: (() => PartScope<Liquid_glass_barParts>) | undefined;
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;

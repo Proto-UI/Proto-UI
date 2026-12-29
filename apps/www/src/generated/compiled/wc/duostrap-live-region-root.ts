@@ -57,6 +57,7 @@ class DuostrapLiveRegionRoot extends HTMLElement {
         this.#hostRoot.changed(name, before, now);
     }
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected || this.#root)
             return;
         const $admitInputs = retainInputs(($prev?: unknown) => ({

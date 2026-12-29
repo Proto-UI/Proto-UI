@@ -1032,6 +1032,7 @@ class ShadcnCheckboxRoot extends HTMLElement {
     });
     #anatomyProvide0: (() => PartScope<Base_checkboxParts>) | undefined;
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;

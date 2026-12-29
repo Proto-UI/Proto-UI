@@ -275,6 +275,7 @@ export function assembleWebComponentModule(
       method(
         'connectedCallback',
         [
+          ...(lowered.writesHost ? [stmt(call(member(priv('#hostRoot'), 'reconnect')))] : []),
           // Every connection, a move included, asks its current providers again. A
           // view that binds a root, or an owner that runs creation, settles its own reentry.
           ...(bind ||

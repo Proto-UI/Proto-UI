@@ -152,6 +152,7 @@ class ShadcnScrollAreaRoot extends HTMLElement {
     #provide0: (() => Data1) | undefined;
     #anatomyProvide0: (() => PartScope<Base_scroll_areaParts>) | undefined;
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;

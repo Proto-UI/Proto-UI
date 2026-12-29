@@ -522,6 +522,7 @@ class DuostrapTabsList extends HTMLElement {
     #anatomyOff0: (() => void) | undefined;
     #anatomyProvide0: (() => PartScope<Base_tabsParts>) | undefined;
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;

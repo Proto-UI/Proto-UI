@@ -196,6 +196,7 @@ class LiquidGlassSelectLabel extends HTMLElement {
     #anatomyProvide0: (() => PartScope<Base_selectParts>) | undefined;
     #anatomyProvide1: (() => PartScope<Base_select_group_scopeParts>) | undefined;
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         let view = this.#view;

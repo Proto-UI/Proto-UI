@@ -83,6 +83,7 @@ class BrutalistDrawerFooter extends HTMLElement {
     #anatomyOff0: (() => void) | undefined;
     #anatomyProvide0: (() => PartScope<Base_drawerParts>) | undefined;
     connectedCallback(): void {
+        this.#hostRoot.reconnect();
         if (!this.isConnected)
             return;
         let view = this.#view;
