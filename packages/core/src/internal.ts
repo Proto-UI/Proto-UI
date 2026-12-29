@@ -4,6 +4,14 @@ import type { DefHandle } from './handles';
 export type * from './authoring-layer';
 export type { AuthoringScroll } from './authoring-types';
 export { bindUnboundAuthoring } from './internal/authoring-host.ts';
+export {
+  createFallbackPresenceOwner,
+  createFeedbackPresenceOwner,
+  createPresence,
+  whenSettled,
+  type PresencePhase,
+  type PresenceScheduler,
+} from './authoring-presence.ts';
 export * from './exposed-state-names.ts';
 export * from './spec/feedback/root-effect.ts';
 export { isPercentageRootTranslationV1 } from './spec/feedback/application-role.ts';

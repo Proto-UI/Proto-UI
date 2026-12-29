@@ -14,6 +14,84 @@ export interface LayoutFrame extends ViewStamp {
   readonly bounds: DOMRect;
   readonly measurable: boolean;
 }
+interface MeasuredFrame extends LayoutFrame {
+  readonly width: number;
+  readonly height: number;
+}
+
+function parsePx(value: string | null | undefined): number | null {
+  if (typeof value !== 'string') return null;
+  const match = /^(-?(?:\d+\.?\d*|\.\d+))px$/i.exec(value.trim());
+  if (!match) return null;
+  const parsed = Number(match[1]);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function computedBorderBoxExtent(
+  style: CSSStyleDeclaration | null | undefined,
+  horizontal: boolean
+): number {
+  if (!style) return 0;
+  const specified = parsePx(horizontal ? style.width : style.height);
+  if (specified === null || specified <= 0) return 0;
+  if (style.boxSizing === 'border-box') return specified;
+  const before = parsePx(horizontal ? style.paddingLeft : style.paddingTop) ?? 0;
+  const after = parsePx(horizontal ? style.paddingRight : style.paddingBottom) ?? 0;
+  const borderBefore = parsePx(horizontal ? style.borderLeftWidth : style.borderTopWidth) ?? 0;
+  const borderAfter = parsePx(horizontal ? style.borderRightWidth : style.borderBottomWidth) ?? 0;
+  return (
+    specified +
+    Math.max(0, before) +
+    Math.max(0, after) +
+    Math.max(0, borderBefore) +
+    Math.max(0, borderAfter)
+  );
+}
+
+/** Untransformed border-box layout size; transforms and display:none do not change layout facts. */
+function measureBorderBox(root: HTMLElement): {
+  measurable: boolean;
+  width: number;
+  height: number;
+} {
+  let style: CSSStyleDeclaration | null = null;
+  try {
+    const view =
+      root.ownerDocument?.defaultView ??
+      (typeof window !== 'undefined' ? (window as Window) : null);
+    style = view?.getComputedStyle?.(root) ?? null;
+  } catch {
+    style = null;
+  }
+  if (style?.display === 'none') return { measurable: false, width: 0, height: 0 };
+  let measurable = true;
+  try {
+    measurable = root.getClientRects().length > 0;
+  } catch {
+    measurable = false;
+  }
+  if (!measurable) return { measurable: false, width: 0, height: 0 };
+  const computedWidth = computedBorderBoxExtent(style, true);
+  const computedHeight = computedBorderBoxExtent(style, false);
+  let rectWidth = 0;
+  let rectHeight = 0;
+  if (computedWidth <= 0 || computedHeight <= 0) {
+    try {
+      const rect = root.getBoundingClientRect();
+      rectWidth = typeof rect.width === 'number' && Number.isFinite(rect.width) ? rect.width : 0;
+      rectHeight =
+        typeof rect.height === 'number' && Number.isFinite(rect.height) ? rect.height : 0;
+    } catch {
+      rectWidth = 0;
+      rectHeight = 0;
+    }
+  }
+  return {
+    measurable: true,
+    width: computedWidth > 0 ? computedWidth : rectWidth,
+    height: computedHeight > 0 ? computedHeight : rectHeight,
+  };
+}
 
 function sameInputs(before: readonly unknown[] | undefined, after: readonly unknown[]): boolean {
   return (
@@ -42,10 +120,10 @@ export class ViewGeometry {
   #observer?: ResizeObserver;
   #observerDoc?: Document | null;
   #report?: (sample: GeometrySample) => void;
-  #frame?: LayoutFrame;
+  #frame?: MeasuredFrame;
   #lastAck?: GeometrySample;
   #delivering = false;
-  #deferred?: { frame: LayoutFrame; ready: number[] }[];
+  #deferred?: { frame: MeasuredFrame; ready: number[] }[];
   #listeners = new Set<(frame: LayoutFrame) => void>();
   /** The inputs after the latest write. The host has not drawn them yet if they differ from the
    * committed ones. A view that numbers its revisions has none. */
@@ -228,7 +306,8 @@ export class ViewGeometry {
     const generation = this.#generation;
     const previous = this.#frame;
     const bounds = root.getBoundingClientRect();
-    const measurable = root.getClientRects().length > 0;
+    const measured = measureBorderBox(root);
+    const measurable = measured.measurable;
     // Host reads can reenter. Only their original view may claim the waiting requests.
     if (!this.#live(generation) || this.#frame !== previous) return;
     if (!root.isConnected) {
@@ -247,9 +326,9 @@ export class ViewGeometry {
       }
       this.#pending.length = kept;
     }
-    const width = measurable ? bounds.width : 0;
-    const height = measurable ? bounds.height : 0;
-    const frame = Object.freeze({ generation, revision, root, bounds, measurable });
+    const width = measurable ? measured.width : 0;
+    const height = measurable ? measured.height : 0;
+    const frame = Object.freeze({ generation, revision, root, bounds, measurable, width, height });
     this.#frame = frame;
     const last = this.#lastAck;
     if (
@@ -281,8 +360,8 @@ export class ViewGeometry {
     if (errors) throw new AggregateError(errors, 'View subscribers failed');
   }
 
-  #deliver(frame: LayoutFrame, ready: number[], errors: unknown[] | undefined) {
-    const { generation, revision, root, bounds, measurable } = frame;
+  #deliver(frame: MeasuredFrame, ready: number[], errors: unknown[] | undefined) {
+    const { generation, revision, root, measurable, width, height } = frame;
     for (const requested of ready) {
       if (!this.#live(generation)) return errors;
       const status = !root.isConnected
@@ -297,8 +376,8 @@ export class ViewGeometry {
         requested,
         status,
         measurable: ack && measurable,
-        width: ack && measurable ? bounds.width : 0,
-        height: ack && measurable ? bounds.height : 0,
+        width: ack && measurable ? width : 0,
+        height: ack && measurable ? height : 0,
       });
       if (ack && this.#frame === frame) this.#lastAck = facts;
       try {

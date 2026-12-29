@@ -46,6 +46,7 @@ import {
 } from './authoring-context-runtime.ts';
 import { createHitParticipationInstaller } from './authoring-hit-participation.ts';
 import { createPresenceViewHandle } from './authoring-presence-view.ts';
+import { createCorePresenceLayer } from './authoring-presence-layer.ts';
 import { createAccessibleId, createScrollViewHandle } from './authoring-view-handles.ts';
 import type { OwnedDecorationTarget, StyleHandle } from './spec/feedback/style';
 import type { TemplateChildrenInput } from './spec/template';
@@ -146,7 +147,7 @@ import {
   type Effect,
   type Outcome,
 } from './authoring-publication.ts';
-import { tryGetActiveAsHookContext } from './internal.ts';
+import { getActiveRuntimeDelayContext, tryGetActiveAsHookContext } from './internal.ts';
 import {
   defaultMatchesFieldType,
   isNumberArray,
@@ -702,6 +703,12 @@ type OverlayRuntimeFacade = {
   createLayer(host: AuthoringLayerHost): AuthoringLayer;
 };
 type AxisRuntimeFacade = { declare<P extends PropsBaseType = PropsBaseType>(): AxisInputHandle<P> };
+type GeometryRuntimeFacade = {
+  declareGeometry(options: {
+    mode?: 'exact' | 'at-least';
+    report?: (sample: GeometrySample) => void;
+  }): { sync(request: { revision: number; request: number }): void };
+};
 
 type RuleMetaRuntimeFacade = { get(key: string): unknown };
 
@@ -1323,6 +1330,19 @@ function createAuthoringOwner(
         enqueue(enter);
       },
       now: () => performance.now(),
+      scheduleDelay(milliseconds, callback) {
+        const context = getActiveRuntimeDelayContext();
+        if (context) return context.scheduleDelay(milliseconds, callback);
+        if (invokeInCallbackScope) {
+          let task: { cancel(): void } | undefined;
+          invokeInCallbackScope(() => {
+            task = getActiveRuntimeDelayContext()?.scheduleDelay(milliseconds, callback);
+          });
+          if (task) return task;
+        }
+        const timeout = setTimeout(callback, milliseconds);
+        return { cancel: () => clearTimeout(timeout) };
+      },
       bind: host?.bind ?? (() => undefined),
       report:
         host?.onTaskError ??
@@ -1940,22 +1960,35 @@ function createAuthoringOwner(
   let layer: AuthoringLayer | undefined;
   // Only the overlay module knows how to run a layer, so a part without one does not carry it.
   const layerOf = (input: keyof AuthoringLayer): AuthoringLayer => {
-    if (layer) return layer;
+    if (layer && typeof layer[input] === 'function') return layer;
     const overlay = facades.overlay as OverlayRuntimeFacade | undefined;
-    if (!overlay) throw new TypeError(`[Authoring] view.${input} needs the overlay module`);
-    return (layer = overlay.createLayer({
-      def,
-      focus: facades.focus as FocusRuntimeFacade | undefined,
-      motionSettled: (done) => motionSettled(facades.feedback, done),
-      hasRole: (family, role) => Object.hasOwn(getAnatomyRoles(family as never) ?? {}, role),
-      resolve: resolveInput as never,
-      read: () => readView(),
-      sync: addSync,
-      preference: (key) => definition.meta.preference(key),
-      run: () => runtime,
-      withdrawAlignment: () => alignment?.withdraw(),
-      deliver: (action, value) => observeDelivery(submit(action, value)),
-    }));
+    if (overlay)
+      return (layer = overlay.createLayer({
+        def,
+        focus: facades.focus as FocusRuntimeFacade | undefined,
+        motionSettled: (done) => motionSettled(facades.feedback, done),
+        hasRole: (family, role) => Object.hasOwn(getAnatomyRoles(family as never) ?? {}, role),
+        resolve: resolveInput as never,
+        read: () => readView(),
+        sync: addSync,
+        preference: (key) => definition.meta.preference(key),
+        run: () => runtime,
+        withdrawAlignment: () => alignment?.withdraw(),
+        deliver: (action, value) => observeDelivery(submit(action, value)),
+      }));
+    if (input === 'presence')
+      return (layer = createCorePresenceLayer({
+        def,
+        run: () => runtime,
+        read: () => readView(),
+        resolve: resolveInput as never,
+        sync: addSync,
+        preference: (key) => definition.meta.preference(key),
+        motionSettled: (done) => motionSettled(facades.feedback, done),
+        deliver: (action, value) => observeDelivery(submit(action, value)),
+        schedule: (milliseconds, callback) => taskHost().scheduleDelay!(milliseconds, callback),
+      }));
+    throw new TypeError(`[Authoring] view.${input} needs the overlay module`);
   };
   let decorations: Set<OwnedDecorationTarget> | undefined;
   const ownedDecoration = (target: OwnedDecorationTarget | undefined) => {
@@ -2041,7 +2074,58 @@ function createAuthoringOwner(
         claimSingletonCap('geometry');
         if (!options || options.revision === undefined)
           throw new TypeError('[Authoring] view.geometry requires revision');
+        if (options.mode !== undefined && options.mode !== 'exact' && options.mode !== 'at-least')
+          throw new TypeError('[Authoring] view.geometry mode must be exact or at-least');
         if (options.onSample !== undefined) actions.get(options.onSample);
+        const report =
+          options.onSample === undefined
+            ? undefined
+            : (sample: GeometrySample) => {
+                if (alive) observeDelivery(submit(options.onSample!, sample));
+              };
+        const positioning = facades.positioning as GeometryRuntimeFacade | undefined;
+        const geometry =
+          typeof positioning?.declareGeometry === 'function'
+            ? positioning.declareGeometry({
+                ...(options.mode !== undefined ? { mode: options.mode } : {}),
+                ...(report ? { report } : {}),
+              })
+            : undefined;
+        let publishedRevision: number | undefined;
+        let lastQueuedRequest: number | undefined;
+        addSync(
+          (read) => ({
+            revision: Number(resolveInput(read, options.revision)),
+            request: Number(resolveInput(read, options.request ?? options.revision)),
+          }),
+          (next) => {
+            const { revision, request } = next as { revision: number; request: number };
+            if (geometry) {
+              geometry.sync({ revision, request });
+              return;
+            }
+            if (
+              !Number.isSafeInteger(revision) ||
+              !Number.isSafeInteger(request) ||
+              revision < 0 ||
+              request < 0
+            )
+              throw new RangeError('Invalid view revision');
+            if (publishedRevision !== undefined && revision < publishedRevision) return;
+            publishedRevision = revision;
+            if (request === lastQueuedRequest) return;
+            lastQueuedRequest = request;
+            report?.({
+              generation: 1,
+              revision: 0,
+              requested: request,
+              status: 'host-unavailable',
+              measurable: false,
+              width: 0,
+              height: 0,
+            });
+          }
+        );
       },
       axis(options) {
         claimSingletonCap('axis');
@@ -2516,6 +2600,8 @@ function createAuthoringOwner(
         const fields: Record<string, object> = Object.create(null);
         for (const [name, spec] of Object.entries(schema as Record<string, Field>)) {
           if (inputNames.has(name)) throw new TypeError(`[Authoring] duplicate input ${name}`);
+          if (spec.optional && 'default' in spec && spec.default !== undefined)
+            throw new TypeError(`[Authoring] Optional prop ${name} cannot declare a default`);
           let normalizedSpec: Field = spec;
           if ('constraints' in spec && spec.constraints !== undefined) {
             if (spec.type !== 'number' && spec.type !== 'number-list') {
@@ -2710,6 +2796,10 @@ function createAuthoringOwner(
           if (!alive && typeof result.value === 'boolean') return false;
           return result.value !== undefined ? result.value : result;
         });
+      },
+      value<T>(name: string, value: T) {
+        claimExposeName(name);
+        def.expose.value(name, value);
       },
       event<T>(name: string) {
         claimExposeName(name);

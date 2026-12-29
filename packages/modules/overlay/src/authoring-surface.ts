@@ -1,7 +1,5 @@
 import {
-  delay,
   type AnatomyPartView,
-  type DelayTask,
   type FocusEntryHandle,
   type FocusRequestOptions,
   type FocusScopeHandle,
@@ -13,16 +11,13 @@ import type {
   PresenceConfigurePatch,
   PresenceInterrupt,
   PresenceOwnerHandle,
-  PresenceSample,
 } from '@proto.ui/core/authoring';
 import { snapshotPresencePresentation } from '@proto.ui/core';
-import type {
-  CompletionRequest,
-  PresentationOutcome,
-  PresentationOwnerFrame,
-  PresentationReceipt,
-} from '@proto.ui/core';
-import { getActiveRuntimeDelayContext } from '@proto.ui/core/internal';
+import {
+  createFallbackPresenceOwner,
+  createFeedbackPresenceOwner,
+  createPresence,
+} from '@proto.ui/core/internal';
 import type {
   AuthoringLayer,
   AuthoringLayerHost,
@@ -59,11 +54,17 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
   let scopeOptions: FocusScopeOptions | undefined;
   let presence: ReturnType<typeof createPresence> | undefined;
   let presenceOwner: PresenceOwnerHandle | undefined;
+  let disposed = false;
+  let lifecycleOwned = false;
+  let styleDispose: (() => void) | undefined;
   let presenceConfig: {
     duration?: Options<'presence'>['duration'];
     enterDuration?: Options<'presence'>['duration'];
     leaveDuration?: Options<'presence'>['duration'];
     interrupt?: Options<'presence'>['interrupt'];
+    easing?: Options<'presence'>['easing'];
+    closed?: Options<'presence'>['closed'];
+    entered?: Options<'presence'>['entered'];
   } = {};
   const requirePresence = (op: string) => {
     if (!presence) throw new TypeError(`[Authoring] presence.${op} requires view.presence`);
@@ -84,7 +85,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       port.setViewActive(shown);
       if (shown) port.reconcileViewResourcesAfterCallback();
     }
-    host.run()?.lifecycle?.setPresent?.(shown);
+    if (!lifecycleOwned) host.run()?.lifecycle?.setPresent?.(shown);
   };
   const reason = (): FocusRequestOptions['reason'] =>
     scopeOptions?.reason === undefined
@@ -219,42 +220,32 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     presence(options: Options<'presence'>) {
       const reducedMotion = host.preference?.('preference.reducedMotion');
       const declaration = def.feedback?.presence?.owner?.();
-      if (declaration) {
-        if (options.closed && options.entered) {
-          def.feedback?.style?.presence?.(
-            snapshotPresencePresentation({
-              owner: declaration.ref,
-              closed: options.closed,
-              entered: options.entered,
-              easing: options.easing ?? [0.2, 0, 0, 1],
-            })
-          );
-        }
-        const owner = declaration;
-        presenceOwner = Object.freeze({
-          ref: owner.ref,
-          onCompletionRequest(callback: (request: CompletionRequest) => void) {
-            owner.onCompletionRequest((_run, request) => callback(request));
-          },
-          publish(frame: Omit<PresentationOwnerFrame, 'owner'>) {
-            const run = host.run();
-            if (!run) throw new Error('[Authoring] presence owner requires a live runtime');
-            run.feedback.presence.publish(owner.writer, { ...frame, owner: owner.ref });
-          },
-          settle(outcome: PresentationOutcome) {
-            const run = host.run();
-            if (run) run.feedback.presence.settle(owner.writer, outcome);
-          },
-          isCurrent(receipt: PresentationReceipt) {
-            const run = host.run();
-            return Boolean(run && run.feedback.presence.isCurrent(owner.writer, receipt));
-          },
-        });
-      }
+      presenceOwner = declaration
+        ? createFeedbackPresenceOwner(declaration, () => host.run())
+        : createFallbackPresenceOwner();
       presenceConfig = {
         ...(options.duration !== undefined ? { duration: options.duration } : {}),
         ...(options.interrupt !== undefined ? { interrupt: options.interrupt } : {}),
+        ...(options.easing !== undefined ? { easing: options.easing } : {}),
+        ...(options.closed !== undefined ? { closed: options.closed } : {}),
+        ...(options.entered !== undefined ? { entered: options.entered } : {}),
       };
+      const applyStylePresence = () => {
+        const style = def.feedback?.style?.presence;
+        if (!declaration || !style) return;
+        const { closed, entered } = presenceConfig;
+        if (!closed || !entered) return;
+        styleDispose?.();
+        styleDispose = style(
+          snapshotPresencePresentation({
+            owner: declaration.ref,
+            closed,
+            entered,
+            easing: presenceConfig.easing ?? [0.2, 0, 0, 1],
+          })
+        );
+      };
+      applyStylePresence();
       const current = (presence = createPresence(
         options.mode === 'immediate',
         show,
@@ -269,7 +260,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         (read) => {
           const reduced =
             reducedMotion !== undefined && host.resolve(read, reducedMotion) === 'reduce';
-          const durationOf = (input: Options<'presence'>['duration']) => {
+          const durationOf = (input: Options<'presence'>['duration'] | undefined) => {
             if (input === undefined) return 0;
             const raw = host.resolve(read, input);
             return raw < 0 ? raw : reduced ? 0 : raw;
@@ -299,7 +290,12 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
           current.set(present, present ? enterDuration : leaveDuration);
         }
       );
-      def.lifecycle.onBeforeDispose(() => current.dispose());
+      def.lifecycle.onBeforeDispose(() => {
+        disposed = true;
+        current.dispose();
+        styleDispose?.();
+        styleDispose = undefined;
+      });
     },
     presenceControl(action) {
       const current = requirePresence(action);
@@ -308,11 +304,30 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       else current.complete();
     },
     presenceConfigure(patch: PresenceConfigurePatch) {
+      if (disposed) throw new Error('[Authoring] view.presence configure after dispose');
       const current = requirePresence('configure');
       if (patch.duration !== undefined) presenceConfig.duration = patch.duration;
       if (patch.enterDuration !== undefined) presenceConfig.enterDuration = patch.enterDuration;
       if (patch.leaveDuration !== undefined) presenceConfig.leaveDuration = patch.leaveDuration;
       if (patch.interrupt !== undefined) presenceConfig.interrupt = patch.interrupt;
+      if (patch.easing !== undefined) presenceConfig.easing = patch.easing;
+      if (patch.closed !== undefined) presenceConfig.closed = patch.closed;
+      if (patch.entered !== undefined) presenceConfig.entered = patch.entered;
+      if (!host.run()) {
+        const style = def.feedback?.style?.presence;
+        const declaration = def.feedback?.presence?.owner?.();
+        if (declaration && style && presenceConfig.closed && presenceConfig.entered) {
+          styleDispose?.();
+          styleDispose = style(
+            snapshotPresencePresentation({
+              owner: declaration.ref,
+              closed: presenceConfig.closed,
+              entered: presenceConfig.entered,
+              easing: presenceConfig.easing ?? [0.2, 0, 0, 1],
+            })
+          );
+        }
+      }
       if (
         typeof patch.duration === 'number' ||
         typeof patch.enterDuration === 'number' ||
@@ -336,192 +351,12 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       presenceConfig.interrupt = mode;
       if (typeof mode === 'string') current.configure({ interrupt: mode });
     },
+    presenceSetPresent(shown) {
+      lifecycleOwned = true;
+      host.run()?.lifecycle?.setPresent?.(shown);
+    },
     presenceOwner() {
       return presenceOwner;
-    },
-  };
-}
-
-type Phase = PresenceSample['phase'];
-
-/** The host answers outside any callback, so the answer enters one the way a delay does. */
-function whenSettled(settled: (done: () => void) => () => void, end: () => void) {
-  const context = getActiveRuntimeDelayContext();
-  if (!context) throw new Error('[Authoring] a presence phase needs a runtime callback');
-  let task: DelayTask | undefined;
-  const stop = settled(() => {
-    task = context.scheduleDelay(0, end);
-  });
-  return {
-    cancel() {
-      stop();
-      task?.cancel();
-    },
-  };
-}
-
-/**
- * Keeps a view while it leaves. The view is there before it enters, and it goes `duration`
- * milliseconds after `present` turned false, or when the motion has settled. A new target replaces
- * the one under way.
- */
-function createPresence(
-  immediate: boolean,
-  show: (shown: boolean) => void,
-  report: (phase: Phase) => void,
-  settled?: (done: () => void) => () => void
-) {
-  let phase: Phase | undefined;
-  let present = false;
-  let duration = 0;
-  let enterDuration = 0;
-  let leaveDuration = 0;
-  let interrupt: PresenceInterrupt = 'reverse';
-  let pendingWait: { next: boolean; milliseconds: number } | undefined;
-  let isMounted = false;
-  let unmountQuiet = false;
-  let timer: Pick<DelayTask, 'cancel'> | undefined;
-  let applying = false;
-  let deferredSet: { next: boolean; milliseconds: number } | undefined;
-  const cancel = () => {
-    timer?.cancel();
-    timer = undefined;
-  };
-  const enterPhase = (next: Phase) => {
-    if (phase === next) return;
-    phase = next;
-    report(next);
-  };
-  const settle = () => {
-    cancel();
-    enterPhase(present ? 'present' : 'absent');
-    if (!present && !unmountQuiet) show(false);
-    if (pendingWait) {
-      deferredSet = pendingWait;
-      pendingWait = undefined;
-    }
-  };
-  const move = () => {
-    cancel();
-    if (immediate || !Number.isFinite(duration) || duration < 0) return settle();
-    enterPhase(present ? 'mounting' : 'unmounting');
-    if (settled) timer = whenSettled(settled, () => guard(settle));
-    else timer = delay(duration, () => guard(settle));
-  };
-  const applySet = (next: boolean, milliseconds: number) => {
-    duration = milliseconds;
-    if (phase !== undefined && next === present) {
-      pendingWait = undefined;
-      // A replacement (or a shortened exit) can settle an exit that is under way.
-      if (!next && milliseconds <= 0 && phase !== 'absent') {
-        cancel();
-        settle();
-      }
-      return;
-    }
-    if (phase !== undefined && next !== present) {
-      if (interrupt === 'wait' && (phase === 'mounting' || phase === 'unmounting')) {
-        pendingWait = { next, milliseconds };
-        return;
-      }
-      if (interrupt === 'immediate') {
-        cancel();
-        pendingWait = undefined;
-        present = next;
-        if (next && !unmountQuiet) show(true);
-        enterPhase(next ? 'present' : 'absent');
-        if (!next && !unmountQuiet) show(false);
-        return;
-      }
-    }
-    const first = phase === undefined;
-    present = next;
-    if (next && !unmountQuiet) show(true);
-    // Nothing can be seen to leave before its first view, and it enters when it has one.
-    if (immediate || (first && !next)) settle();
-    else if (isMounted) move();
-    else if (!next) settle();
-  };
-  const drainDeferredSet = () => {
-    while (deferredSet !== undefined) {
-      const pending = deferredSet;
-      deferredSet = undefined;
-      applying = true;
-      try {
-        applySet(pending.next, pending.milliseconds);
-      } finally {
-        applying = false;
-      }
-    }
-  };
-  const guard = (work: () => void) => {
-    if (applying) {
-      work();
-      return;
-    }
-    applying = true;
-    try {
-      work();
-    } finally {
-      applying = false;
-    }
-    drainDeferredSet();
-  };
-  return {
-    set(next: boolean, milliseconds: number) {
-      if (applying) {
-        // A phase callback can change the target synchronously. Finish settling the
-        // current phase before applying the replacement so its events stay ordered.
-        deferredSet = { next, milliseconds };
-        return;
-      }
-      guard(() => applySet(next, milliseconds));
-    },
-    setTarget(next: boolean) {
-      guard(() => applySet(next, next ? enterDuration : leaveDuration));
-    },
-    complete() {
-      guard(() => {
-        pendingWait = undefined;
-        settle();
-      });
-    },
-    configure(patch: {
-      enterDuration?: number;
-      leaveDuration?: number;
-      interrupt?: PresenceInterrupt;
-    }) {
-      if (typeof patch.enterDuration === 'number') enterDuration = patch.enterDuration;
-      if (typeof patch.leaveDuration === 'number') leaveDuration = patch.leaveDuration;
-      if (patch.interrupt !== undefined) interrupt = patch.interrupt;
-    },
-    mounted(next: boolean) {
-      guard(() => {
-        isMounted = next;
-        if (!next) {
-          // A teardown hook may re-sync a target; keep that update quiet because the
-          // host must not change view presence after unmount or terminal disposal begins.
-          unmountQuiet = true;
-          queueMicrotask(() => {
-            unmountQuiet = false;
-          });
-          cancel();
-          pendingWait = undefined;
-          // Unmount invalidates the active phase instead of completing it.
-          if (phase !== undefined && phase !== 'absent') enterPhase('absent');
-        } else {
-          unmountQuiet = false;
-          if (!present) show(false);
-          else if (phase !== 'present') {
-            show(true);
-            move();
-          }
-        }
-      });
-    },
-    dispose() {
-      cancel();
-      pendingWait = undefined;
     },
   };
 }

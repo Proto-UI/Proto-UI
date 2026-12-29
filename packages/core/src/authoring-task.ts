@@ -100,6 +100,8 @@ export interface TaskHost {
   enqueue(enter: (release: () => void) => void): void;
   open(): TaskSegment;
   now(): number;
+  /** Host-owned delay scheduling. The returned task cancels a pending delay. */
+  scheduleDelay?(milliseconds: number, callback: () => void): { cancel(): void };
   bind<A extends readonly unknown[], R>(
     command: TaskExtern<A, R>,
     declaration: TaskExternDecl
@@ -143,24 +145,60 @@ function waitFor(
   ms: number
 ): DelayResult | Promise<DelayResult> {
   if (!Number.isFinite(ms) || ms < 0) return { kind: 'err', error: 'invalid-duration' };
+  if (signal.aborted) return Promise.reject(signal.reason);
   return new Promise((resolve, reject) => {
     const start = host.now();
-    let timer: ReturnType<typeof setTimeout>;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    let scheduled: { cancel(): void } | undefined;
+    let armGeneration = 0;
+    let settled = false;
+    const clear = () => {
+      armGeneration++;
+      if (timeout !== undefined) {
+        clearTimeout(timeout);
+        timeout = undefined;
+      }
+      scheduled?.cancel();
+      scheduled = undefined;
+    };
     function abort() {
-      clearTimeout(timer);
+      if (settled) return;
+      settled = true;
+      clear();
       reject(signal.reason);
     }
     function arm(remaining: number) {
-      timer = setTimeout(wake, Math.min(0x7fffffff, Math.ceil(remaining)));
+      if (settled) return;
+      const generation = ++armGeneration;
+      const milliseconds = Math.min(0x7fffffff, Math.ceil(remaining));
+      if (host.scheduleDelay) {
+        const task = host.scheduleDelay(milliseconds, () => {
+          if (settled || generation !== armGeneration) return;
+          scheduled = undefined;
+          wake();
+        });
+        if (settled || generation !== armGeneration) task.cancel();
+        else scheduled = task;
+        return;
+      }
+      timeout = setTimeout(() => {
+        if (settled || generation !== armGeneration) return;
+        timeout = undefined;
+        wake();
+      }, milliseconds);
     }
     function wake() {
       try {
         const now = host.now();
         const remaining = ms - (now - start);
         if (remaining > 0) return arm(remaining);
+        settled = true;
+        clear();
         signal.removeEventListener('abort', abort);
         resolve({ kind: 'ok', value: now });
       } catch (error) {
+        settled = true;
+        clear();
         signal.removeEventListener('abort', abort);
         reject(error);
       }
