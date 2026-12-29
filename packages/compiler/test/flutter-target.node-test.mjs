@@ -1,4 +1,11 @@
 import assert from 'node:assert/strict';
+import {
+  checkInvertedGuard,
+  checkTrace,
+  expectedTrace,
+  replayFile,
+} from './consumers/shared/tabs-replay.mjs';
+import { flutter, sdk } from './fixtures/flutter-sdk.mjs';
 import { spawnSync } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -1019,4 +1026,53 @@ void main() {
 }
 `
   );
+});
+
+test('the Flutter widget replays the shared async Tabs recording', async (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  const source = authoredSource(
+    'context-owned-async-tabs.proto.ts.txt',
+    'AsyncTabPanel',
+    'AsyncTabPanel'
+  );
+  assert.equal(source.status, 'produced', JSON.stringify(source.diagnostics));
+  const dart = emitFlutter(source.component, {
+    bindings: { 'authoring.load-tab': { import: 'tabs_loader.dart', name: 'loadTab' } },
+  });
+  const panel = path.join(env.dir, 'lib/async_tab_panel.dart');
+  await writeFile(panel, dart);
+  await copyFile(replayFile, path.join(env.dir, 'tabs-replay.json'));
+  for (const [folder, file] of [
+    ['lib', 'tabs_loader.dart'],
+    ['test', 'tabs_replay_test.dart'],
+  ])
+    await copyFile(
+      new URL(`./consumers/flutter/${file}.in`, import.meta.url),
+      path.join(env.dir, folder, file)
+    );
+  env.ok(env.dart, ['analyze', '--fatal-infos']);
+  const run = async () => {
+    const observations = path.join(env.dir, 'tabs-observed.json');
+    await rm(observations, { force: true });
+    env.ok(flutter, [
+      '--suppress-analytics',
+      'test',
+      '--no-pub',
+      '-r',
+      'expanded',
+      'test/tabs_replay_test.dart',
+    ]);
+    return JSON.parse(await readFile(observations, 'utf8'));
+  };
+  const expected = expectedTrace();
+  checkTrace('Flutter', await run(), expected);
+  const guard = 'if (current != requested)';
+  assert.equal(dart.split(guard).length, 2);
+  await writeFile(panel, dart.replace(guard, 'if (current == requested)'));
+  try {
+    checkInvertedGuard('Flutter', await run(), expected);
+  } finally {
+    await writeFile(panel, dart);
+  }
 });

@@ -1,6 +1,6 @@
 # Compiler simplification plan
 
-[Compiler 99](https://github.com/Proto-UI/Proto-UI/issues/2519) measures shared behavior in working hosts. Start with one async Tabs recording on React and GPUI. Apply that method to Shenko and Verdant before extending the host surface.
+[Compiler 99](https://github.com/Proto-UI/Proto-UI/issues/2519) measures shared behavior in working hosts. Replay one async Tabs recording on React, Vue 2, Vue 3, Web Components, GPUI and Flutter. Apply that method to Shenko and Verdant before extending the host surface.
 
 ## Scope & Limits
 
@@ -28,7 +28,7 @@ The [middle-end description](middle-end.md) names the checked pass plan, consume
 
 | Existing scope | Next check | Evidence |
 | --- | --- | --- |
-| C20–C22, C30–C31, C48, C51 | Replay [async Tabs](../../packages/compiler/test/fixtures/tabs-replay.json) in Chromium and a native GPUI test app. Keep the inputs separate from the expected observations. | First differing step and host, including a wrong result both targets could share. Flip the post-await check in each artifact and verify that it fails at the expected step. |
+| C20–C22, C30–C31, C48, C51 | Replay [async Tabs](../../packages/compiler/test/fixtures/tabs-replay.json) in Chromium, a GPUI test app and a Flutter widget test. Keep the inputs separate from the expected observations. | First differing step and host, including a wrong result all targets could share. Flip the post-await check in each artifact and verify that it fails at the expected step. |
 | C23–C36 | Extend the recording pattern to a second unrelated interaction before sharing a runner. Use the same source and independent expectations across applicable targets, including Adapter and upstream checks where contracts overlap. | Record run, rejection, skip and unsupported capability separately for every family and target. Exercise focus, semantics and disposal in the real hosts. |
 | C37–C42 | Identify the most expensive retained support, duplicate work and regeneration in a real feature. Move pure work out of the event path only when captures and ownership allow it. | Compare cold, warm and one-edit builds, retained bytes, and p50/p95 interaction latency on identical inputs. Report the 10× speed goal per named workload and track maintainable source reduction separately. |
 | C43–C45 | Change one rule in the list and edit fixture without changing either binding. Then run [Shenko and Verdant](application-consumers.md) through their own manifests. | Show the intended change in both generated test apps. Capture application adoption and host-specific visual and input checks separately. |

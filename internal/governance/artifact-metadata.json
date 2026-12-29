@@ -871,7 +871,7 @@
         "packages/compiler/test/fixtures/vue-backend-programs.ts",
         "packages/compiler/test/fixtures/web-hosts.mjs"
       ],
-      "behavior": "Shared compiler host and program fixture modules covering accessibility programs, authored host scripts, backend programs, DOM gestures, native lifecycle/input/observer semantics, ledger traces, async Tabs replay inputs for React and GPUI, and module loaders."
+      "behavior": "Shared compiler host and program fixture modules covering accessibility programs, authored host scripts, backend programs, DOM gestures, native lifecycle/input/observer semantics, ledger traces, async Tabs replay inputs for React, Vue 2, Vue 3, Web Components, GPUI and Flutter, and module loaders."
     },
     {
       "productLayer": "docs-site",

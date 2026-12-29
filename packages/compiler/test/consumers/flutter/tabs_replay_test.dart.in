@@ -1,0 +1,80 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/async_tab_panel.dart';
+import 'package:ledger_probe/proto_support.dart';
+import 'package:ledger_probe/tabs_loader.dart';
+
+void main() {
+  testWidgets(
+    'replay the async panel through real provider and widget lifetimes',
+    (tester) async {
+      final inputs =
+          jsonDecode(File('tabs-replay.json').readAsStringSync()) as List;
+      final trace = <Map<String, Object?>>[];
+      var key = GlobalKey<AsyncTabPanelState>();
+      currentPanel = () => key.currentState!.handle;
+
+      Future<void> bind(String selection) => tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: TAB_SELECTION.provideValue(
+            sourceToken: Object(),
+            value: AsyncTabPanelData0(value: selection),
+            child: AsyncTabPanel(key: key),
+          ),
+        ),
+      );
+
+      for (final row in inputs) {
+        final [String step, Map<String, dynamic> input] = row as List;
+        switch (input['op']) {
+          case 'mount':
+            await bind(input['selected'] as String);
+          case 'rebind':
+            final previous = currentPanel();
+            await bind(input['selected'] as String);
+            expect(currentPanel(), same(previous), reason: step);
+          case 'reload':
+            cancellable = input['cancellable'] as bool;
+            expect(
+              currentPanel().reload().outcome?.status,
+              ProtoActionStatus.completed,
+              reason: step,
+            );
+          case 'cancel':
+            expect(
+              currentPanel().cancel().outcome?.status,
+              ProtoActionStatus.completed,
+              reason: step,
+            );
+            expect(currentPanel().panel.kind, 'cancelled', reason: step);
+            expect(requests.last.withdrawn, cancellable, reason: step);
+          case 'release':
+            requests[input['request'] as int].release();
+          case 'replace':
+            final old = currentPanel();
+            await tester.pumpWidget(const SizedBox.shrink());
+            expect(() => old.label, throwsStateError);
+            expect(old.reload, throwsStateError);
+            key = GlobalKey<AsyncTabPanelState>();
+            cancellable = true;
+            await bind(input['selected'] as String);
+          default:
+            fail('Unknown input at $step');
+        }
+        await tester.pumpAndSettle();
+        final panel = currentPanel();
+        expect(find.text(panel.label), findsOneWidget, reason: step);
+        trace.add({
+          'step': step,
+          ...observe(panel),
+          'requests': [for (final request in requests) request.snapshot()],
+        });
+      }
+      File('tabs-observed.json').writeAsStringSync(jsonEncode(trace));
+    },
+  );
+}

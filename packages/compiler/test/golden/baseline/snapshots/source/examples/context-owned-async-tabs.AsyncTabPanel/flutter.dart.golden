@@ -1,0 +1,485 @@
+// Preserve explicit union casts; Dart can narrow some branches more than the IR.
+// ignore_for_file: unnecessary_cast
+
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+import 'proto_externs.dart' as extern0;
+
+final class AsyncTabPanelData0 {
+  const AsyncTabPanelData0({required this.value});
+
+  final String value;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AsyncTabPanelData0 && value == other.value;
+
+  @override
+  int get hashCode => Object.hash(AsyncTabPanelData0, value);
+}
+
+final class AsyncTabPanelData1 {
+  const AsyncTabPanelData1();
+
+  @override
+  bool operator ==(Object other) => other is AsyncTabPanelData1;
+
+  @override
+  int get hashCode => Object.hashAll([AsyncTabPanelData1]);
+}
+
+final class AsyncTabPanelData2 {
+  const AsyncTabPanelData2({required this.requested});
+
+  final String requested;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AsyncTabPanelData2 && requested == other.requested;
+
+  @override
+  int get hashCode => Object.hash(AsyncTabPanelData2, requested);
+}
+
+final class AsyncTabPanelData3 {
+  const AsyncTabPanelData3({required this.selected, required this.text});
+
+  final String selected;
+  final String text;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AsyncTabPanelData3 &&
+      selected == other.selected &&
+      text == other.text;
+
+  @override
+  int get hashCode => Object.hash(AsyncTabPanelData3, selected, text);
+}
+
+final class AsyncTabPanelData5 {
+  const AsyncTabPanelData5({required this.kind, required this.message});
+
+  final String kind;
+  final String message;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AsyncTabPanelData5 &&
+      kind == other.kind &&
+      message == other.message;
+
+  @override
+  int get hashCode => Object.hash(AsyncTabPanelData5, kind, message);
+}
+
+final class AsyncTabPanelData6 {
+  const AsyncTabPanelData6({required this.failure, required this.selected});
+
+  final AsyncTabPanelData5 failure;
+  final String selected;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AsyncTabPanelData6 &&
+      failure == other.failure &&
+      selected == other.selected;
+
+  @override
+  int get hashCode => Object.hash(AsyncTabPanelData6, failure, selected);
+}
+
+final class AsyncTabPanelData7 {
+  const AsyncTabPanelData7({required this.current, required this.requested});
+
+  final String current;
+  final String requested;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AsyncTabPanelData7 &&
+      current == other.current &&
+      requested == other.requested;
+
+  @override
+  int get hashCode => Object.hash(AsyncTabPanelData7, current, requested);
+}
+
+sealed class AsyncTabPanelData8 {
+  const AsyncTabPanelData8();
+
+  String get kind;
+}
+
+final class AsyncTabPanelData8_cancelled extends AsyncTabPanelData8 {
+  const AsyncTabPanelData8_cancelled(this.payload);
+
+  final AsyncTabPanelData1 payload;
+
+  @override
+  String get kind => 'cancelled';
+
+  @override
+  bool operator ==(Object other) =>
+      other is AsyncTabPanelData8_cancelled && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(AsyncTabPanelData8_cancelled, payload);
+}
+
+final class AsyncTabPanelData8_failed extends AsyncTabPanelData8 {
+  const AsyncTabPanelData8_failed(this.payload);
+
+  final AsyncTabPanelData6 payload;
+
+  @override
+  String get kind => 'failed';
+
+  @override
+  bool operator ==(Object other) =>
+      other is AsyncTabPanelData8_failed && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(AsyncTabPanelData8_failed, payload);
+}
+
+final class AsyncTabPanelData8_idle extends AsyncTabPanelData8 {
+  const AsyncTabPanelData8_idle(this.payload);
+
+  final AsyncTabPanelData1 payload;
+
+  @override
+  String get kind => 'idle';
+
+  @override
+  bool operator ==(Object other) =>
+      other is AsyncTabPanelData8_idle && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(AsyncTabPanelData8_idle, payload);
+}
+
+final class AsyncTabPanelData8_loading extends AsyncTabPanelData8 {
+  const AsyncTabPanelData8_loading(this.payload);
+
+  final AsyncTabPanelData2 payload;
+
+  @override
+  String get kind => 'loading';
+
+  @override
+  bool operator ==(Object other) =>
+      other is AsyncTabPanelData8_loading && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(AsyncTabPanelData8_loading, payload);
+}
+
+final class AsyncTabPanelData8_ready extends AsyncTabPanelData8 {
+  const AsyncTabPanelData8_ready(this.payload);
+
+  final AsyncTabPanelData3 payload;
+
+  @override
+  String get kind => 'ready';
+
+  @override
+  bool operator ==(Object other) =>
+      other is AsyncTabPanelData8_ready && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(AsyncTabPanelData8_ready, payload);
+}
+
+final class AsyncTabPanelData8_stale extends AsyncTabPanelData8 {
+  const AsyncTabPanelData8_stale(this.payload);
+
+  final AsyncTabPanelData7 payload;
+
+  @override
+  String get kind => 'stale';
+
+  @override
+  bool operator ==(Object other) =>
+      other is AsyncTabPanelData8_stale && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(AsyncTabPanelData8_stale, payload);
+}
+
+final class AsyncTabPanelData9 {
+  const AsyncTabPanelData9({required this.error});
+
+  final AsyncTabPanelData5 error;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AsyncTabPanelData9 && error == other.error;
+
+  @override
+  int get hashCode => Object.hash(AsyncTabPanelData9, error);
+}
+
+sealed class AsyncTabPanelData10 {
+  const AsyncTabPanelData10();
+
+  String get kind;
+}
+
+final class AsyncTabPanelData10_err extends AsyncTabPanelData10 {
+  const AsyncTabPanelData10_err(this.payload);
+
+  final AsyncTabPanelData9 payload;
+
+  @override
+  String get kind => 'err';
+
+  @override
+  bool operator ==(Object other) =>
+      other is AsyncTabPanelData10_err && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(AsyncTabPanelData10_err, payload);
+}
+
+final class AsyncTabPanelData10_ok extends AsyncTabPanelData10 {
+  const AsyncTabPanelData10_ok(this.payload);
+
+  final AsyncTabPanelData0 payload;
+
+  @override
+  String get kind => 'ok';
+
+  @override
+  bool operator ==(Object other) =>
+      other is AsyncTabPanelData10_ok && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(AsyncTabPanelData10_ok, payload);
+}
+
+bool sameAsyncTabPanelData0(
+  AsyncTabPanelData0 left,
+  AsyncTabPanelData0 right,
+) => sameValue(left.value, right.value);
+
+final class AsyncTabPanelContext0 {
+  const AsyncTabPanelContext0._();
+}
+
+const TAB_SELECTION =
+    ProtoContextKey<AsyncTabPanelContext0, AsyncTabPanelData0>(
+      'authoring-tab-selection',
+      sameAsyncTabPanelData0,
+    );
+
+class AsyncTabPanel extends StatefulWidget {
+  const AsyncTabPanel({super.key});
+
+  @override
+  State<AsyncTabPanel> createState() => AsyncTabPanelState();
+}
+
+class AsyncTabPanelState extends State<AsyncTabPanel> {
+  late final _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final OwnedTaskGroup<void> _tasks = OwnedTaskGroup(
+    _actions,
+    TaskPolicy.latest,
+  );
+  late final AsyncTabPanelHandle handle = AsyncTabPanelHandle._(this);
+  bool _created = false;
+  late ProtoContextSource<AsyncTabPanelData0> _ctx_authoring_tab_selection;
+  late AsyncTabPanelData8 _panel;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctx_authoring_tab_selection = TAB_SELECTION.readOnce(
+      context,
+      'AsyncTabPanel.authoring-tab-selection',
+    );
+    _panel = _init_panel();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ctx_authoring_tab_selection = TAB_SELECTION.depend(
+      context,
+      'AsyncTabPanel.authoring-tab-selection',
+    );
+    if (!_created) {
+      _created = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _reload();
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    protoCleanup(() => _viewRetiring = true, errors);
+    protoCleanup(() => _tasks.dispose(), errors);
+    protoCleanup(() => _actions.dispose(), errors);
+    protoCleanup(() => super.dispose(), errors);
+    protoReportErrors(errors);
+  }
+
+  AsyncTabPanelData8 _init_panel() {
+    return AsyncTabPanelData8_idle(AsyncTabPanelData1());
+  }
+
+  String _panelLabel(AsyncTabPanelData8 state) {
+    switch (state) {
+      case AsyncTabPanelData8_cancelled():
+        return 'Cancelled';
+      case AsyncTabPanelData8_failed():
+        return state.payload.failure.message;
+      case AsyncTabPanelData8_idle():
+        return 'Idle';
+      case AsyncTabPanelData8_loading():
+        return 'Loading';
+      case AsyncTabPanelData8_ready():
+        return state.payload.text;
+      case AsyncTabPanelData8_stale():
+        return 'Selection changed; reload requested content';
+    }
+  }
+
+  String _label() {
+    return _panelLabel(_panel);
+  }
+
+  ProtoTaskInvocation<void> _load() {
+    return _tasks.start((task) {
+      var pending_panel = _panel;
+      final requested = _ctx_authoring_tab_selection.read().value;
+      pending_panel = AsyncTabPanelData8_loading(
+        AsyncTabPanelData2(requested: requested),
+      );
+      final operand = requested;
+      _panel = pending_panel;
+      if (!_viewRetiring) {
+        setState(() {});
+      }
+      task.wait<AsyncTabPanelData10>(() => extern0.authoringLoadTab(operand), (
+        result,
+      ) {
+        var pending_panel_2 = _panel;
+        final current = _ctx_authoring_tab_selection.read().value;
+        if (current != requested) {
+          pending_panel_2 = AsyncTabPanelData8_stale(
+            AsyncTabPanelData7(requested: requested, current: current),
+          );
+          _panel = pending_panel_2;
+          if (!_viewRetiring) {
+            setState(() {});
+          }
+          task.complete();
+          return;
+        }
+        switch (result) {
+          case AsyncTabPanelData10_err():
+            pending_panel_2 = AsyncTabPanelData8_failed(
+              AsyncTabPanelData6(
+                selected: current,
+                failure: result.payload.error,
+              ),
+            );
+            _panel = pending_panel_2;
+            if (!_viewRetiring) {
+              setState(() {});
+            }
+            task.complete();
+            return;
+          case AsyncTabPanelData10_ok():
+            break;
+        }
+        pending_panel_2 = AsyncTabPanelData8_ready(
+          AsyncTabPanelData3(
+            selected: current,
+            text: (result as AsyncTabPanelData10_ok).payload.value,
+          ),
+        );
+        _panel = pending_panel_2;
+        if (!_viewRetiring) {
+          setState(() {});
+        }
+        task.complete();
+        return;
+      });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _reload() {
+    return _actions.run<void>(() {
+      _actions.effect(() {
+        _load();
+      });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _cancel() {
+    return _actions.run<void>(() {
+      var pending_panel = _panel;
+      pending_panel = AsyncTabPanelData8_cancelled(AsyncTabPanelData1());
+      _panel = pending_panel;
+      if (!_viewRetiring) {
+        setState(() {});
+      }
+      _actions.effect(() {
+        _tasks.cancel();
+      });
+      return;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TokenStyle(
+      tokens: const <String>['authoring-tab-panel'],
+      child: Text(_label()),
+    );
+  }
+}
+
+class AsyncTabPanelHandle {
+  AsyncTabPanelHandle._(this._state);
+
+  final AsyncTabPanelState _state;
+
+  AsyncTabPanelData8 get panel {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._panel;
+  }
+
+  String get label {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._label();
+  }
+
+  ProtoActionDispatch<void> reload() {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._reload();
+  }
+
+  ProtoActionDispatch<void> cancel() {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._cancel();
+  }
+}

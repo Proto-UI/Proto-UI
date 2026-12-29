@@ -292,12 +292,11 @@ test('emitTargetComponent forwards minimumReact and target bindings and passes I
 
 test('shared declarations and shared import specifiers dispatch by target through compileUnit', async (t) => {
   const root = makeWorkspace(t);
-  const everyTarget = tabsSource.replace('targets: [', "targets: ['flutter', 'gpui', ");
   const {
     source,
     component: tabs,
     declarations,
-  } = produceIn(root, 'tabs.proto.ts', everyTarget, {
+  } = produceIn(root, 'tabs.proto.ts', tabsSource, {
     exportName: 'AsyncTabPanel',
   });
   assert.ok(declarations.size > 0, 'tabs fixture declares shared Context keys');

@@ -1,0 +1,90 @@
+import 'dart:async';
+
+import 'async_tab_panel.dart';
+import 'proto_support.dart';
+
+// Freeze public handle reads at observation time. Never retain a live projection
+// as a historical snapshot.
+Map<String, Object?> observe(AsyncTabPanelHandle handle) {
+  final state = handle.panel;
+  final fields = switch (state) {
+    AsyncTabPanelData8_loading(:final payload) => {
+      'requested': payload.requested,
+    },
+    AsyncTabPanelData8_ready(:final payload) => {
+      'selected': payload.selected,
+      'text': payload.text,
+    },
+    AsyncTabPanelData8_failed(:final payload) => {
+      'selected': payload.selected,
+      'failure': {
+        'kind': payload.failure.kind,
+        'message': payload.failure.message,
+      },
+    },
+    AsyncTabPanelData8_stale(:final payload) => {
+      'requested': payload.requested,
+      'current': payload.current,
+    },
+    AsyncTabPanelData8_idle() ||
+    AsyncTabPanelData8_cancelled() => <String, Object?>{},
+  };
+  return {
+    'panel': {'kind': state.kind, ...fields},
+    'label': handle.label,
+  };
+}
+
+final requests = <Request>[];
+late AsyncTabPanelHandle Function() currentPanel;
+bool cancellable = true;
+
+Future<AsyncTabPanelData10> loadTab(String selected) {
+  final request = Request(selected, observe(currentPanel()));
+  requests.add(request);
+  final future = request.response.future;
+  if (!cancellable) return future;
+  return ProtoCancellableFuture(future, request.withdraw);
+}
+
+final class Request {
+  Request(this.selected, this.atIssue);
+  final String selected;
+  final Map<String, Object?> atIssue;
+  final response = Completer<AsyncTabPanelData10>();
+  bool withdrawn = false;
+  Map<String, String>? result;
+
+  void withdraw() {
+    withdrawn = true;
+    response.completeError(StateError('Transport withdrawn'));
+  }
+
+  void release() {
+    if (selected == 'missing') {
+      const failure = AsyncTabPanelData5(
+        kind: 'unavailable',
+        message: 'No document for missing',
+      );
+      result = {'kind': 'err', 'message': failure.message};
+      response.complete(
+        const AsyncTabPanelData10_err(AsyncTabPanelData9(error: failure)),
+      );
+      return;
+    }
+    final text = switch (selected) {
+      'alpha' => 'Amber field notes',
+      'beta' => 'Blue archive',
+      _ => throw StateError('Unexpected selection $selected'),
+    };
+    result = {'kind': 'ok', 'value': text};
+    response.complete(AsyncTabPanelData10_ok(AsyncTabPanelData0(value: text)));
+  }
+
+  Map<String, Object?> snapshot() => {
+    'selected': selected,
+    'atIssue': atIssue,
+    'withdrawn': withdrawn,
+    'result': result,
+  };
+}

@@ -403,8 +403,8 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    start: 4171,
-                    end: 4191,
+                    start: 4182,
+                    end: 4202,
                 });
             }
             Ok(Self::__pui_mount(props, scope, app))
@@ -466,8 +466,8 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    start: 4171,
-                    end: 4191,
+                    start: 4182,
+                    end: 4202,
                 });
             }
             if !self.retired {
@@ -785,16 +785,16 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    start: 1692,
-                    end: 1726,
+                    start: 1703,
+                    end: 1737,
                 });
             }
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    start: 3485,
-                    end: 3510,
+                    start: 3496,
+                    end: 3521,
                 });
             }
             Ok(Self::__pui_mount(props, scope, app))
@@ -867,16 +867,16 @@ mod __pui_generated {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    start: 1692,
-                    end: 1726,
+                    start: 1703,
+                    end: 1737,
                 });
             }
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
                     file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
-                    start: 3485,
-                    end: 3510,
+                    start: 3496,
+                    end: 3521,
                 });
             }
             if !self.retired {

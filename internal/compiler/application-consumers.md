@@ -1,6 +1,6 @@
 # Application scenarios for the new compiler
 
-Start with the same async Tabs recording in React and GPUI. Then exercise Shenko’s conversation view and Verdant’s editor in their own applications.
+Run the same async Tabs recording on React, Vue 2, Vue 3, Web Components, GPUI and Flutter. Then exercise Shenko’s conversation view and Verdant’s editor in their own applications.
 
 ## Scope & Limits
 
@@ -12,17 +12,20 @@ The [compiler foundation](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) 
 
 ## Existing shared workflow
 
-The [replay test](../../packages/compiler/test/gpui-react-longitudinal-differential.node-test.mjs) compiles the [same authored panel](examples/context-owned-async-tabs.proto.ts.txt) for React in Chromium and a GPUI test app. The [recording](../../packages/compiler/test/fixtures/tabs-replay.json) supplies ordered inputs. Each row pairs a checkpoint name with an operation. Release indices start at zero and refer to request issue order. Keep all expected observations in the independent test oracle.
+Three drivers compile the [same authored panel](examples/context-owned-async-tabs.proto.ts.txt) and run it in [React and a GPUI test app](../../packages/compiler/test/gpui-react-longitudinal-differential.node-test.mjs), [Vue 2, Vue 3 and Web Components](../../packages/compiler/test/tabs-source-hosts.node-test.mjs), and a [Flutter widget test](../../packages/compiler/test/flutter-target.node-test.mjs). The [recording](../../packages/compiler/test/fixtures/tabs-replay.json) supplies ordered inputs. Each row pairs a checkpoint name with an operation. Release indices start at zero and refer to request issue order. Keep all expected observations in the [independent test oracle](../../packages/compiler/test/consumers/shared/tabs-replay.mjs).
 
-From a frozen workspace install, use Node 24, Chromium and the pinned Rust toolchain. Run the compiler gates first to build workspace dependencies. Set `CARGO_TARGET_DIR` to a task-local absolute directory to reuse Cargo builds.
+From a frozen workspace install, use Node 24, Chromium and the pinned Rust and Flutter toolchains. A skipped SDK test gives no evidence for that host. Run the compiler gates first to build workspace dependencies. Set `CARGO_TARGET_DIR` to a task-local absolute directory to reuse Cargo builds.
 
 ```sh
 corepack pnpm@10.32.1 check:compiler-gates
-PUI_CHROMIUM_EXECUTABLE=/path/to/chromium node --test packages/compiler/test/gpui-react-longitudinal-differential.node-test.mjs
+PUI_CHROMIUM_EXECUTABLE=/path/to/chromium PROTO_UI_REQUIRE_RUST_TOOLS=1 node --test --test-concurrency=1 \
+  packages/compiler/test/gpui-react-longitudinal-differential.node-test.mjs \
+  packages/compiler/test/tabs-source-hosts.node-test.mjs
+PUI_FLUTTER=/path/to/flutter/bin/flutter node --test --test-name-pattern="shared async Tabs" packages/compiler/test/flutter-target.node-test.mjs
 PROTO_UI_REQUIRE_RUST_TOOLS=1 node --test --test-concurrency=1 packages/compiler/test/c45-app-toolchain.node-test.mjs
 ```
 
-| Input | Observation to compare on both hosts |
+| Input | Observation to compare on every host |
 | --- | --- |
 | Mount, then change provider during the first load | The loader sees committed loading. No second request starts. Completion shows stale content with the captured and current keys. |
 | Reload, then load a missing document | Check the ready text and a typed failure with the correct selection. |
@@ -30,7 +33,7 @@ PROTO_UI_REQUIRE_RUST_TOOLS=1 node --test --test-concurrency=1 packages/compiler
 | Cancel with and without transport cancellation | Observe a closed request in one case and an actual late result in the other. Both panels stay cancelled. |
 | Replace the owner with a new panel, then finish the old request | The old owner is gone. Its late result cannot replace the new panel's document. |
 
-Compare each host with the oracle at every checkpoint, including loader order, state at issue, withdrawal and result. Inverting both post-await guards must expose the same first mismatch on the stale completion. The [React consumer](../../packages/compiler/test/tabs-source-react.node-test.mjs) and [GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/tabs_source/mod.rs) also test host-specific identity and lifetime. The replay reads projections. Review physical input and paint separately.
+Compare each host with the oracle at every checkpoint, including loader order, state at issue, withdrawal and result. Inverting the post-await guard in each generated artifact must expose the same first mismatch on the stale completion. The [React consumer](../../packages/compiler/test/tabs-source-react.node-test.mjs) and [GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/tabs_source/mod.rs) also test host-specific identity and lifetime. The replay reads projections. Review physical input and paint separately.
 
 ## Current compiler-fixture boundary
 
@@ -100,4 +103,4 @@ This is one authored Toggle scenario, not full Base Toggle acceptance or a zero-
 
 Start from the behavior the application needs and independent component definitions. Migrate its relevant `.proto.ts` declarations and callbacks into the new language, then compile and execute an ordinary application consumer. Track unsupported language or backend work directly; do not rewrite application behavior merely to fit a compiler special case.
 
-Keep Vue 2, Vue 3, Web Components and Flutter in the target matrix. The initial React and GPUI workflow covers only the consumers it executes.
+The six-host result covers the generated panel. The manifest workflow exercises React and GPUI. Track Shenko and Verdant separately, with a pinned application revision and an interaction trace for each.

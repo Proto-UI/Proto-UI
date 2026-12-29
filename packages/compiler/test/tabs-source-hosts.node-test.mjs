@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { copyFile, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -11,6 +11,13 @@ import ts from 'typescript';
 import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
 import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
 import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
+import {
+  checkInvertedGuard,
+  checkTrace,
+  expectedTrace,
+  invertWebGuard,
+  replayBrowser,
+} from './consumers/shared/tabs-replay.mjs';
 import { openTabsServer } from './consumers/react/tabs-server.mjs';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 
@@ -73,13 +80,25 @@ async function bundle(t, emit, folder, vue, client) {
       getNewLine: () => '\n',
     })
   );
-  const built = await build({
-    entryPoints: [app],
-    bundle: true,
-    write: false,
-    define: { 'process.env.NODE_ENV': '"development"' },
-  });
-  return built.outputFiles[0].text;
+  const compile = async () =>
+    (
+      await build({
+        entryPoints: [app],
+        bundle: true,
+        write: false,
+        define: { 'process.env.NODE_ENV': '"development"' },
+      })
+    ).outputFiles[0].text;
+  const script = await compile();
+  if (client !== 'tabs-panel') return { script };
+  const file = path.join(directory, 'AsyncTabPanel.ts');
+  const panel = await readFile(file, 'utf8');
+  try {
+    await writeFile(file, invertWebGuard(panel));
+    return { script, mutant: await compile() };
+  } finally {
+    await writeFile(file, panel);
+  }
 }
 
 async function open(t, browser, origin, script) {
@@ -170,7 +189,7 @@ async function expectPanel(page, panel, label, visible = true) {
 
 for (const [name, emit, folder, vue] of hosts) {
   test(`the original Tabs owner runs its Context-reading task natively on ${name}`, async (t) => {
-    const script = await bundle(t, emit, folder, vue, 'tabs-owner');
+    const { script } = await bundle(t, emit, folder, vue, 'tabs-owner');
     const server = await openTabsServer(t);
     const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
     t.after(() => browser.close());
@@ -230,10 +249,19 @@ for (const [name, emit, folder, vue] of hosts) {
 
 for (const [name, emit, folder, vue] of hosts) {
   test(`the original Tabs panel loads, keeps and withdraws natively on ${name}`, async (t) => {
-    const script = await bundle(t, emit, folder, vue, 'tabs-panel');
+    const { script, mutant } = await bundle(t, emit, folder, vue, 'tabs-panel');
     const server = await openTabsServer(t);
     const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
     t.after(() => browser.close());
+
+    await t.test(
+      'replays the shared async Tabs recording against the independent history',
+      async () => {
+        const expected = expectedTrace();
+        checkTrace(name, await replayBrowser(name, browser, script), expected);
+        checkInvertedGuard(name, await replayBrowser(name, browser, mutant), expected);
+      }
+    );
 
     await t.test(
       'the loader sees committed loading, a hidden panel keeps its work and a typed error returns',
