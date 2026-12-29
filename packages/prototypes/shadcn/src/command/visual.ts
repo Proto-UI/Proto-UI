@@ -1,18 +1,29 @@
 import { COMMAND_PROFILES, COMMAND_MENU_PARTS } from './profiles';
 export { COMMAND_PROFILES } from './profiles';
-import type { DefHandle, RunHandle } from "@proto.ui/core";
+import { defineHook, type DefHandle, type RunHandle } from "@proto.ui/core";
 import { tw, type Definition } from "@proto.ui/core/authoring";
 import { setupShadcnStyleSelection04 } from "../style-scope/authoring";
 import { setupBaseStyleScope } from "../combobox/base-facts";
 import {
   SHADCN_STYLE_IDS,
+  normalizeShadcnStyle,
   type ShadcnStyleProps,
 } from '../style-scope';
 import { COMMAND_INPUT_PAINT } from './paint-context';
 export { COMMAND_INPUT_PAINT };
 export const COMMAND_PROJECTED_STYLES = SHADCN_STYLE_IDS;
 
+const validateCommandProfile = defineHook<ShadcnStyleProps>({
+  name: "validate-command-profile",
+  setup(def) {
+    def.props.watchRaw(["styleProfile"], (run) => {
+      normalizeShadcnStyle(run.props.getRaw().styleProfile);
+    });
+  },
+});
+
 export function setupCommandStyle(def: Definition, root = false) {
+  validateCommandProfile();
   if (!root) return setupShadcnStyleSelection04(def, "new-york-v4");
   const scope = setupBaseStyleScope(def);
   return def.derive("commandStyle", (read) => {

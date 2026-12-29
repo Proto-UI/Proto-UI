@@ -1,7 +1,5 @@
-import type { DefHandle, RunHandle } from '@proto.ui/core';
+import { defineHook, type DefHandle } from '@proto.ui/core';
 import {
-  SHADCN_STYLE_SCOPE,
-  setupShadcnStyleScope,
   setupShadcnStyleSelection,
   type ShadcnStyleId,
   type ShadcnStyleProps,
@@ -26,18 +24,19 @@ export function setupSelectStyle<Props extends ShadcnStyleProps, Exposes = Recor
     supportedStyles: SELECT_PROJECTED_STYLES,
   });
 }
-/** The Root delegates resolution to the shared family boundary, including portal logical descendants. */
-export function setupSelectScope<Props extends ShadcnStyleProps, Exposes = Record<string, unknown>>(
-  def: DefHandle<Props, Exposes>
-) {
-  setupShadcnStyleScope(def);
-  const validate = (run: RunHandle<Props>) => {
-    const style = run.context.tryRead(SHADCN_STYLE_SCOPE)?.style ?? 'new-york-v4';
-    if (!SELECT_PROJECTED_STYLES.includes(style as (typeof SELECT_PROJECTED_STYLES)[number]))
-      throw new Error(`[shadcn-select] Unsupported style: ${style}`);
-  };
-  def.context.trySubscribe(SHADCN_STYLE_SCOPE, validate);
-  def.lifecycle.onCreated(validate);
-  def.lifecycle.onMounted(validate);
-  def.lifecycle.onUpdated(validate);
-}
+import { SELECT_CONTEXT, type asSelectContent, type SelectContentProps } from '@proto.ui/prototypes-base/select';
+
+// Base 的默认值栈优先于属性声明。通过同一 Hook 会话覆盖定位策略并同步结束零时长退出。
+export const useSelectContentPolicy = defineHook<SelectContentProps, {}, {}, ReturnType<typeof asSelectContent>>({
+  name: 'use-shadcn-select-content-policy',
+  setup(def, select) {
+    def.props.setDefaults({ position: 'item-aligned', align: 'center', sideOffset: 0 });
+    let disposed = false;
+    def.lifecycle.onBeforeDispose(() => { disposed = true; });
+    def.context.subscribe(SELECT_CONTEXT, (run, next) => {
+      if (next.open || disposed) return;
+      if (!run.context.read(SELECT_CONTEXT).open && select.asTransition.transitionState.get() === 'leaving')
+        select.asTransition.controls.complete();
+    });
+  },
+});
