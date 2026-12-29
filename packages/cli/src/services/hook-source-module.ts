@@ -18,6 +18,8 @@ export type HookSourceMetadataFactory =
   | 'tw';
 
 export type HookSourceModuleContext = {
+  /** Reuse resolved paths for one synchronous, read-only token inventory walk. */
+  withSynchronousStyleWalk<T>(walk: () => T): T;
   /** Share successful path observations only inside one synchronous summary query.
    * Reentrant public module queries still own an independent observation. */
   withSynchronousIdentityQuery<T>(query: () => T): T;
@@ -154,10 +156,17 @@ function hasConflictingWrite(
   lexicalIndex: LexicalIndex,
   declaration: ts.VariableDeclaration,
   name: string,
-  holderObject: ts.Node | null = declaration.initializer ? unwrap(declaration.initializer) : null
+  holderObject: ts.Node
 ): boolean {
-  const target = declaration.name;
-  if (!ts.isIdentifier(target)) return true;
+  if (!ts.isIdentifier(declaration.name)) return true;
+  // Both syntax trees matter when a factory in another file returns the
+  // holder. A replaced caller or factory must miss even at identical offsets.
+  let byHolder = lexicalIndex.conflicts.get(declaration);
+  if (!byHolder) lexicalIndex.conflicts.set(declaration, (byHolder = new WeakMap()));
+  let byName = byHolder.get(holderObject);
+  if (!byName) byHolder.set(holderObject, (byName = new Map()));
+  const cached = byName.get(name);
+  if (cached !== undefined) return cached;
   const source = declaration.getSourceFile();
   let conflict = false;
   const aliases = new Set<ts.Node>([declaration]);
@@ -283,8 +292,8 @@ function hasConflictingWrite(
     }
   };
   inspect(source);
-  if (holderObject && holderObject.getSourceFile() !== source)
-    inspect(holderObject.getSourceFile());
+  if (holderObject.getSourceFile() !== source) inspect(holderObject.getSourceFile());
+  byName.set(name, conflict);
   return conflict;
 }
 
@@ -360,6 +369,7 @@ type LexicalIndex = {
   direct: WeakMap<readonly ts.Statement[], ReadonlyMap<string, ts.Node>>;
   vars: WeakMap<ts.Node, ReadonlyMap<string, ts.Node>>;
   syntax: WeakMap<ts.SourceFile, SourceSyntax>;
+  conflicts: WeakMap<ts.VariableDeclaration, WeakMap<ts.Node, Map<string, boolean>>>;
 };
 
 type ImportedBinding = {
@@ -1191,6 +1201,7 @@ export function createHookSourceModuleContext(): HookSourceModuleContext {
     vars: new WeakMap(),
     references: new WeakMap(),
     syntax: new WeakMap(),
+    conflicts: new WeakMap(),
   };
   // One operation may retain multiple immutable ASTs for the same physical
   // path. Their declaration, export and caller-conflict facts must not share
@@ -1220,9 +1231,9 @@ export function createHookSourceModuleContext(): HookSourceModuleContext {
   >();
   const coreStarFactoryNames = new WeakMap<HookSourceSymbol, string>();
 
-  // A synchronous public lookup is one filesystem-identity observation. Share
-  // duplicate path resolution only inside that lookup, never across calls.
-  // Source/AST and parsed-module caches retain their existing separate rules.
+  // Standalone lookups own their filesystem observations. A synchronous
+  // inventory below can share successful paths across lookups. Keep all
+  // symbol facts and query identities local to their original queries.
   let canonicalQueryCache: Map<string, string> | undefined;
   let publicQueryDepth = 0;
   let summaryQuery: { paths: Map<string, string>; depth: number; identity: object } | undefined;
@@ -1232,8 +1243,8 @@ export function createHookSourceModuleContext(): HookSourceModuleContext {
     try {
       return query();
     } finally {
-      // This ends before any returned promise settles: no observation crosses
-      // an await, a later summary call, or a separately entered public query.
+      // Query identity ends before a returned promise settles, including
+      // when a style walker owns a longer-lived path observation.
       summaryQuery = previous;
     }
   };
@@ -1249,16 +1260,40 @@ export function createHookSourceModuleContext(): HookSourceModuleContext {
     }
   };
 
+  // A style walk asks many independent questions about a single source.
+  // Only successful filesystem observations can be shared across them.
+  // Keep the symbol and producer proofs scoped to their original queries.
+  let styleWalk:
+    | {
+        depth: number;
+        paths: Map<string, string>;
+        imports: Map<string, Map<string, string>>;
+      }
+    | undefined;
+  const withSynchronousStyleWalk = <T>(walk: () => T): T => {
+    const previous = styleWalk;
+    styleWalk = { depth: publicQueryDepth, paths: new Map(), imports: new Map() };
+    try {
+      return walk();
+    } finally {
+      styleWalk = previous;
+    }
+  };
+  const activeWalk = () => (styleWalk?.depth === publicQueryDepth - 1 ? styleWalk : undefined);
+
   const canonical = (file: string): string => {
     const absolute = path.resolve(file);
-    const cached = canonicalQueryCache?.get(absolute);
+    const cached = canonicalQueryCache?.get(absolute) ?? activeWalk()?.paths.get(absolute);
     if (cached !== undefined) return cached;
     try {
       const physical = realpathSync.native(absolute);
       canonicalQueryCache?.set(absolute, physical);
+      activeWalk()?.paths.set(absolute, physical);
       return physical;
     } catch {
-      // Do not cache failed observations, even within the current lookup.
+      // A fallback path is not a physical identity. Avoid retaining import
+      // results derived from one, even if a later read happens to succeed.
+      if (activeWalk()) styleWalk = undefined;
       return absolute;
     }
   };
@@ -1296,8 +1331,7 @@ export function createHookSourceModuleContext(): HookSourceModuleContext {
   };
 
   const moduleForSource = (source: ts.SourceFile): HookSourceModule => {
-    // Registration already resolved this exact source path. Do not resolve it
-    // again or retain a path cache across later registrations/symlink changes.
+    // registerSource owns the path lookup and records AST replacements.
     return registerSource(source);
   };
 
@@ -1450,8 +1484,18 @@ export function createHookSourceModuleContext(): HookSourceModuleContext {
   };
 
   const resolveModule = (from: string, specifier: string): HookSourceModule | null => {
+    const imports = activeWalk()?.imports;
+    const bySpecifier = imports?.get(from);
+    const cached = bySpecifier?.get(specifier);
+    if (cached) return parseModule(cached);
     const file = resolveModulePath(from, specifier);
-    return file ? parseModule(file) : null;
+    if (!file) return null;
+    const module = parseModule(file);
+    if (module && imports) {
+      if (bySpecifier) bySpecifier.set(specifier, file);
+      else imports.set(from, new Map([[specifier, file]]));
+    }
+    return module;
   };
 
   const localDeclaration = (module: HookSourceModule, name: string): ts.Node | null => {
@@ -1938,7 +1982,7 @@ export function createHookSourceModuleContext(): HookSourceModuleContext {
     if (ts.isVariableDeclaration(declaration) && declaration.initializer) {
       if (
         !isConstantDeclaration(declaration) ||
-        hasConflictingWrite(lexicalIndex, declaration, name)
+        hasConflictingWrite(lexicalIndex, declaration, name, unwrap(declaration.initializer))
       ) {
         objectMemberCache.set(cacheKey, null);
         return null;
@@ -2095,6 +2139,7 @@ export function createHookSourceModuleContext(): HookSourceModuleContext {
     isDefineReference(node, module, new Set(), 'defineHook');
 
   return {
+    withSynchronousStyleWalk,
     withSynchronousIdentityQuery,
     synchronousQueryIdentity: () => summaryQuery?.identity,
     registerSource: (source) => inCanonicalQuery(() => registerSource(source)),

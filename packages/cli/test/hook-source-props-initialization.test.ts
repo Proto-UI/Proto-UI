@@ -58,6 +58,7 @@ describe('native Props initialization before authored hook capture', () => {
   it.each([
     ['empty schema', 'def.props.define({});'],
     ['empty defaults', 'def.props.setDefaults({});'],
+    ['wrapped receiver', '((def!).props as any).define({});'],
     [
       'schema and defaults',
       "def.props.define({ appearance: { type: 'enum', options: ['default', 'underline'], empty: 'fallback' } }); def.props.setDefaults({ appearance: 'default' });",
@@ -519,6 +520,18 @@ describe('native Props initialization before authored hook capture', () => {
     expect(projected?.kind).toBe('standard-runtime-root-style-tokens');
     expect(projected?.source).toBe(first);
     expect(ordinary.resolveCall(callIn(first), first).value.kind).toBe('unknown');
+  });
+
+  it('skips the independent metadata graph when no setup has a Props prefix', async () => {
+    const entry = path.join(directory, 'entry.proto.ts');
+    const source = ts.createSourceFile(entry, sourceFor(''), ts.ScriptTarget.Latest, true);
+    const exists = vi.spyOn(ts.sys, 'fileExists');
+    try {
+      expect(await projectStandardRuntimeRootStyleTokens(source, async () => [])).toBeNull();
+      expect(exists).not.toHaveBeenCalled();
+    } finally {
+      exists.mockRestore();
+    }
   });
 
   it('does not treat a named non-entry Prototype as a fresh Runtime Root', async () => {
