@@ -195,7 +195,6 @@ export function setupOverlayAndComposite(
     ctx.overlaySurface = surface;
     const readScopeInputs = arrow(
       block([
-        variable(current, readOwner()),
         f.createReturnStatement(
           f.createObjectLiteralExpression(
             [

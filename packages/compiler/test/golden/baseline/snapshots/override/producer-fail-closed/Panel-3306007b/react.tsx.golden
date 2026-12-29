@@ -1,4 +1,5 @@
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
@@ -7,12 +8,22 @@ export interface PanelProps {
 }
 function Panel(props: PanelProps) {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $overlay.attach($geometry, _root, $overlay.owner as HTMLElement, $signal, () => {
+            return {
+                open: true,
+                shown: true,
+                portal: false,
+                scope: {},
+                scopeActive: $overlay.isScopeActive()
+            };
+        }, {});
         $geometry.attach(_root, $signal, undefined);
         $geometry.publishInputs();
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     usePublishedInputs(undefined);
     const [$geometry] = useState(() => new ViewGeometry());
+    const [$overlay] = useState(() => new OverlaySurface());
     const $rendered: readonly unknown[] = [];
     useInsertionEffect(() => {
         $geometry.land();
