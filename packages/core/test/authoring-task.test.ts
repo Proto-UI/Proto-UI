@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   bindTaskExtern,
   createTaskGroup,
@@ -787,5 +787,99 @@ describe('owned task scheduler contract', () => {
     await flushMicrotasks();
     expect(value.value).toBe('two');
     expect(events).toEqual(['commit:idle', 'commit:one', 'commit:one', 'commit:two']);
+  });
+
+  it('schedules delay through the host clock and cancels it on view abort', async () => {
+    const { host, state: value, events } = harness();
+    let now = 1000;
+    const scheduled: Array<{ ms: number; cb: () => void; cancel: ReturnType<typeof vi.fn> }> = [];
+    host.now = () => now;
+    host.scheduleDelay = (ms, cb) => {
+      const cancel = vi.fn();
+      scheduled.push({ ms, cb, cancel });
+      return { cancel };
+    };
+    const delayBody = taskOperators.body(
+      (execution: TaskExecution) =>
+        function* (task: TaskContext): Generator<TaskYield, unknown, unknown> {
+          const result = task.await(delay, 50);
+          const delayed = yield taskOperators.suspend(execution, result);
+          task.set(state, String((delayed as { value?: number }).value));
+          return delayed;
+        }
+    );
+    const group = createTaskGroup<[], unknown>(
+      host,
+      'delay-scheduled',
+      { policy: 'latest' },
+      delayBody
+    );
+    const view = new AbortController();
+    const outcomes: TaskOutcome<unknown>[] = [];
+    group.bindView(view.signal);
+    group.start(
+      (commit) => commit(),
+      [],
+      (outcome) => outcomes.push(outcome)
+    );
+    await flushMicrotasks();
+    expect(scheduled.map((item) => item.ms)).toEqual([50]);
+    now = 1020;
+    scheduled[0]!.cb();
+    expect(scheduled.map((item) => item.ms)).toEqual([50, 30]);
+    now = 1050;
+    scheduled[1]!.cb();
+    await flushMicrotasks();
+    expect(outcomes).toEqual([{ status: 'completed', value: { kind: 'ok', value: 1050 } }]);
+    expect(value.value).toBe('1050');
+    expect(events).toEqual(['commit:idle', 'commit:1050']);
+
+    const abortGroup = createTaskGroup<[], unknown>(
+      host,
+      'delay-abort',
+      { policy: 'latest' },
+      delayBody
+    );
+    const abortView = new AbortController();
+    const aborted: TaskOutcome<unknown>[] = [];
+    abortGroup.bindView(abortView.signal);
+    abortGroup.start(
+      (commit) => commit(),
+      [],
+      (outcome) => aborted.push(outcome)
+    );
+    await flushMicrotasks();
+    const pending = scheduled.at(-1)!;
+    abortView.abort();
+    await flushMicrotasks();
+    expect(pending.cancel).toHaveBeenCalled();
+    expect(aborted).toEqual([{ status: 'owner-ended' }]);
+  });
+
+  it('falls back to a real timer without a host scheduler', async () => {
+    const { host } = harness();
+    delete host.scheduleDelay;
+    const outcomes: TaskOutcome<unknown>[] = [];
+    const group = createTaskGroup<[], unknown>(
+      host,
+      'delay-timer',
+      { policy: 'latest' },
+      taskOperators.body(
+        (execution: TaskExecution) =>
+          function* (task: TaskContext): Generator<TaskYield, unknown, unknown> {
+            return yield taskOperators.suspend(execution, task.await(delay, 0));
+          }
+      )
+    );
+    const view = new AbortController();
+    group.bindView(view.signal);
+    group.start(
+      (commit) => commit(),
+      [],
+      (outcome) => outcomes.push(outcome)
+    );
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    await flushMicrotasks();
+    expect(outcomes).toEqual([{ status: 'completed', value: { kind: 'ok', value: 100 } }]);
   });
 });

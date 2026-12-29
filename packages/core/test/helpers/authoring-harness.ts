@@ -32,6 +32,9 @@ export function createTestHarness(options?: {
   anatomySelfIndex?: number;
   descendants?: RunHandle<any>['anatomy']['descendantsOf'];
   emit?: (name: string) => void;
+  feedbackPresence?: Record<string, unknown>;
+  feedbackPresenceRuntime?: Record<string, unknown>;
+  stylePresence?: (presentation: unknown) => () => void;
 }) {
   const lifecycle: LifecycleBag = {
     created: [],
@@ -112,7 +115,9 @@ export function createTestHarness(options?: {
       },
       style: {
         use: () => () => undefined,
+        ...(options?.stylePresence ? { presence: options.stylePresence } : {}),
       },
+      presence: options?.feedbackPresence ?? {},
     },
     rule: (spec: unknown) => {
       rules.push({ spec });
@@ -190,7 +195,7 @@ export function createTestHarness(options?: {
       emit: options?.emit ?? (() => undefined),
     },
     feedback: {
-      presence: {},
+      presence: options?.feedbackPresenceRuntime ?? {},
       style: { patch: () => undefined, suppress: () => undefined, clearPatch: () => undefined },
     },
     anatomy: {
