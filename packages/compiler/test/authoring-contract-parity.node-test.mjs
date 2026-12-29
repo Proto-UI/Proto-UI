@@ -152,7 +152,11 @@ import {
   type AccessibleStateValues,
   type ActionContextContext,
   type AxisSample,
+  type ContextMenuInputIntent,
+  type ContextMenuInputOptions,
   type DismissReason,
+  type FocusScopeActivationOptions,
+  type FocusScopeViewHandle,
   type FileSelectionFacts,
   type GeometrySample,
   type HitParticipationMode,
@@ -163,6 +167,7 @@ import {
   type NumberConstraints,
   type NumberListConstraints,
   type NumberListSortOrder,
+  type OverlayViewHandle,
   type PointerFacts,
   type PositionSample,
   type TargetAlignmentStatus,
@@ -356,7 +361,35 @@ export const ParitySurface = definePrototype({
     const onPres = def.action<[PresenceSample], void>('pres', () => undefined);
     const onMat = def.action<[MaterialSample], void>('mat', () => undefined);
 
-    def.view.overlay({ open: selected, portal: true, family, trigger: 'item', anchor: 'item' });
+    const overlayView: OverlayViewHandle = def.view.overlay({ open: selected, portal: true, family, trigger: 'item', anchor: 'item' });
+    overlayView.openOverlay('programmatic');
+    overlayView.close('programmatic');
+    overlayView.toggle('trigger.press');
+    const overlayOpen: boolean = overlayView.isOpen();
+    const scopeOptions: FocusScopeActivationOptions = { entry: 'configured', reason: 'keyboard' };
+    const focusScopeView: FocusScopeViewHandle = def.view.focusScope({ entry: 'first', restore: 'trigger', trap: true, loop: true, reason: 'keyboard' });
+    focusScopeView.activate(scopeOptions);
+    focusScopeView.deactivate({ reason: 'pointer' });
+    const scopeActive: boolean = focusScopeView.isActive();
+    focusScopeView.configure({ entry: 'manual', restore: 'none', trap: false, loop: false });
+    focusScopeView.focusFirst();
+    focusScopeView.focusLast();
+    focusScopeView.focusNext();
+    focusScopeView.focusPrev();
+    focusScopeView.focusSelected();
+    const menuIntent = def.action<[ContextMenuInputIntent], boolean>('menuIntent', (_run, intent) => {
+      void intent.origin;
+      void intent.anchor;
+      return true;
+    });
+    const _menuOptionsType: ContextMenuInputOptions | null = null;
+    void _menuOptionsType;
+    def.view.contextMenuInput({
+      anatomy: family,
+      inputRole: 'item',
+      disabled: selected,
+      onIntent: menuIntent,
+    });
     def.view.positioning({ placement: 'bottom', align: 'start', onSample: onPos, targetAlignment:def.action<[TargetAlignmentStatus], void>('align',(_run, status)=>{if(status.status!=='applied') void status.reason;}) });
     def.view.boundary({ closeOnEscape: true, onDismiss });
     def.view.geometry({ revision: 1, onSample: onGeo });

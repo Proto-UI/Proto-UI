@@ -390,6 +390,7 @@ export function buildViewLifecycle(ctx: LowerBodyContext): void {
         cap.kind === 'focusScope' ||
         (cap.kind === 'boundary' && cap.meta?.observation === 'focus.move') ||
         cap.kind === 'focusRoving' ||
+        cap.kind === 'contextMenuInput' ||
         cap.kind === 'axis'
     )
   );

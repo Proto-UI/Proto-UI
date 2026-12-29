@@ -16,6 +16,7 @@ import type {
   FocusScopeHandle,
 } from './focus';
 import type { DefHandle, RendererHandle, RunHandle } from './handles';
+import type { ContextMenuInputHandle } from './context-menu-input';
 import {
   declareMotion,
   motionSettled,
@@ -111,7 +112,12 @@ import type {
   FocusRequestOptions,
   FocusRoving,
   FocusRovingOptions,
+  FocusScopeActivationOptions,
   FocusScopeOptions,
+  FocusScopeViewHandle,
+  OverlayViewHandle,
+  ContextMenuInputIntent,
+  ContextMenuInputOptions,
   Handle,
   InputReadContext,
   InputResponse,
@@ -214,7 +220,12 @@ export type {
   FocusRequestOptions,
   FocusRoving,
   FocusRovingOptions,
+  FocusScopeActivationOptions,
   FocusScopeOptions,
+  FocusScopeViewHandle,
+  OverlayViewHandle,
+  ContextMenuInputIntent,
+  ContextMenuInputOptions,
   GeometrySample,
   HitParticipationMode,
   HitParticipationViewHandle,
@@ -371,7 +382,7 @@ interface Installation {
   accessible(): Accessible;
   trigger(): void;
   controlLabel(): ControlLabel;
-  focusScope(options: FocusScopeOptions): void;
+  focusScope(options: FocusScopeOptions): FocusScopeViewHandle;
   focusRoving(options?: FocusRovingOptions): FocusRoving;
 }
 let installation: Installation | undefined;
@@ -411,8 +422,8 @@ export function asControlLabel(): ControlLabel {
   return (owner.traits.controlLabel ??= owner.controlLabel());
 }
 
-export function asFocusScope(options: FocusScopeOptions): void {
-  requireSetup('asFocusScope').focusScope(options);
+export function asFocusScope(options: FocusScopeOptions): FocusScopeViewHandle {
+  return requireSetup('asFocusScope').focusScope(options);
 }
 
 const IMAGE_VIEW_MODULE_DECLARATION: PrototypeModuleDeclaration<{
@@ -504,7 +515,7 @@ function discoverAuthoringModules(
     accessible: () => probeStub as unknown as Accessible,
     trigger: () => undefined,
     controlLabel: () => probeStub as unknown as ControlLabel,
-    focusScope: () => undefined,
+    focusScope: () => probeStub as unknown as FocusScopeViewHandle,
     focusRoving: () => probeStub as unknown as FocusRoving,
   };
   installation = probeInstallation;
@@ -1535,9 +1546,9 @@ function createAuthoringOwner(
     };
   }
 
-  function installFocusScope(options: FocusScopeOptions): void {
+  function installFocusScope(options: FocusScopeOptions): FocusScopeViewHandle {
     claimSingletonCap('focusScope');
-    layerOf('focusScope').focusScope(options);
+    return layerOf('focusScope').focusScope(options);
   }
 
   function installFocusRoving(options: FocusRovingOptions = {}): FocusRoving {
@@ -1974,7 +1985,7 @@ function createAuthoringOwner(
         if (options.family !== undefined && !getAnatomyRoles(options.family))
           throw new TypeError('[Authoring] view.overlay family must come from createAnatomyFamily');
         overlayFamily = options.family;
-        layerOf('overlay').overlay(options as Parameters<ViewDefinition['overlay']>[0]);
+        return layerOf('overlay').overlay(options as Parameters<ViewDefinition['overlay']>[0]);
       },
       positioning(options) {
         claimSingletonCap('positioning');
@@ -2015,6 +2026,41 @@ function createAuthoringOwner(
         layerOf('boundary').boundary(options);
       },
       focusScope: installFocusScope,
+      contextMenuInput(options) {
+        claimSingletonCap('contextMenuInput');
+        if (!options || typeof options !== 'object')
+          throw new TypeError('[Authoring] view.contextMenuInput requires options');
+        if (!options.anatomy || !getAnatomyRoles(options.anatomy as never))
+          throw new TypeError(
+            '[Authoring] view.contextMenuInput anatomy must come from createAnatomyFamily'
+          );
+        const roles = getAnatomyRoles(options.anatomy as never) ?? {};
+        if (typeof options.inputRole !== 'string' || !Object.hasOwn(roles, options.inputRole))
+          throw new TypeError(
+            '[Authoring] view.contextMenuInput inputRole must belong to the anatomy family'
+          );
+        actions.get(options.onIntent);
+        const positioning = facades.positioning as
+          | { declareContextMenuInput?(): ContextMenuInputHandle }
+          | undefined;
+        const handle = positioning?.declareContextMenuInput?.();
+        if (!handle) return;
+        handle.configure({ anatomy: options.anatomy, inputRole: options.inputRole });
+        handle.on((_run, intent) => {
+          if (!alive) return false;
+          const result = submit(options.onIntent, intent);
+          if (result.status === 'queued') {
+            void result.completion;
+            return false;
+          }
+          observeDelivery(result);
+          return result.status === 'committed' && result.value === true;
+        });
+        addSync(
+          (read) => Boolean(resolveInput(read, options.disabled ?? false)),
+          (disabled) => handle.sync({ disabled: Boolean(disabled) })
+        );
+      },
       focusRoving: installFocusRoving,
       focusEntry(options = {}) {
         claimSingletonCap('focusEntry');

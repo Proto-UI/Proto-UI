@@ -231,7 +231,7 @@ class Panel extends HTMLElement {
             const $rendered: readonly unknown[] = [context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true];
             $geometry.land();
             _root.className = "layer";
-            if ($presence.keepsContent(context_open(), context_open())) {
+            if ($presence.keepsContent(context_open(), $overlay.isOpen(context_open()))) {
                 if ($park) {
                     _root.append($park);
                     $park = undefined;

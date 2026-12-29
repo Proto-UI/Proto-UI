@@ -410,6 +410,7 @@ class Frame extends HTMLElement {
         });
         let $unslot_3: (() => void) | undefined;
         const _root_4 = this.ownerDocument.createElement("section");
+        let $park: globalThis.DocumentFragment | undefined;
         const node = this.ownerDocument.createElement("span");
         const text = node.appendChild(this.ownerDocument.createTextNode(""));
         _root_4.append(node);
@@ -430,7 +431,17 @@ class Frame extends HTMLElement {
             const $rendered: readonly unknown[] = [true, true];
             $geometry.land();
             _root_4.className = "geo-frame";
-            text.data = result;
+            if ($overlay.isOpen(true)) {
+                if ($park) {
+                    _root_4.append($park);
+                    $park = undefined;
+                }
+                text.data = result;
+            }
+            else if (!$park) {
+                $park = this.ownerDocument.createDocumentFragment();
+                $park.append(..._root_4.childNodes);
+            }
             $overlay.project();
             $geometry.commitRender($rendered, $publishView);
         };
@@ -461,6 +472,8 @@ class Frame extends HTMLElement {
             retire: () => {
                 $owner_4.release();
                 $part_fam_0_3.bind(undefined);
+                $park?.replaceChildren();
+                $park = undefined;
             },
             publishView: () => {
                 if (!this.#root)

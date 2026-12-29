@@ -14,6 +14,8 @@ import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import type * as IR from '../ir.ts';
 import {
   ACCESSIBLE_STATE_READS,
+  FOCUS_SCOPE_VIEW_METHODS,
+  OVERLAY_VIEW_METHODS,
   TRAIT_CAPS,
   fail,
   init,
@@ -24,6 +26,44 @@ import {
   type HandleValue,
   type ProducerHost,
 } from './context.ts';
+
+function viewHandleSetupOnly(kind: 'overlay' | 'focusScope') {
+  return (op: string) => (site: ts.CallExpression) =>
+    rejectSource(
+      DIAGNOSTIC_CODES.capabilityInput,
+      `${kind}-setup`,
+      site,
+      `${kind}.${op} is not supported during setup; use it from an action or event handler.`
+    );
+}
+
+/** The public handle of an overlay declaration. */
+export function overlayViewHandle(host: ProducerHost, cap: IR.CapabilityUse<'overlay'>): unknown {
+  const setupOnly = viewHandleSetupOnly('overlay');
+  const methods = host.run.obj(
+    Object.fromEntries(
+      OVERLAY_VIEW_METHODS.map((name) => [name, host.authFn(`overlay.${name}`, setupOnly(name))])
+    )
+  );
+  return host.handle({ kind: 'overlay-view', cap }, methods);
+}
+
+/** The public handle of a focus scope declaration. */
+export function focusScopeViewHandle(
+  host: ProducerHost,
+  cap: IR.CapabilityUse<'focusScope'>
+): unknown {
+  const setupOnly = viewHandleSetupOnly('focusScope');
+  const methods = host.run.obj(
+    Object.fromEntries(
+      FOCUS_SCOPE_VIEW_METHODS.map((name) => [
+        name,
+        host.authFn(`focusScope.${name}`, setupOnly(name)),
+      ])
+    )
+  );
+  return host.handle({ kind: 'focus-scope-view', cap }, methods);
+}
 
 export function lowerCap<K extends IR.CapabilityKind>(
   host: ProducerHost,
@@ -81,6 +121,13 @@ export function lowerCap<K extends IR.CapabilityKind>(
     } else if (spec.policies && Object.hasOwn(spec.policies, name)) {
       const handle = host.asHandle(v);
       if (handle.kind !== 'value') {
+        if (!host.valuesIn(handle, spec.policies[name]!))
+          rejectSource(
+            DIAGNOSTIC_CODES.capabilityPolicy,
+            'capability-policy',
+            at,
+            `A ${kind} ${name} handle must read only ${spec.policies[name]!.join(' | ')}.`
+          );
         inputs.push({
           name,
           fn: host.readOf(comp, `${kind}_${name}`, handle, 'text', at),
@@ -622,5 +669,7 @@ export function lowerTrait(
   if (cap.kind === 'focus') return traitFocus(helpers, cap, site);
   if (cap.kind === 'accessible') return traitAccessible(helpers, cap);
   if (cap.kind === 'control-label') return traitControlLabel(helpers, cap);
+  if (cap.kind === 'focusScope')
+    return focusScopeViewHandle(host, cap as IR.CapabilityUse<'focusScope'>);
   return undefined;
 }

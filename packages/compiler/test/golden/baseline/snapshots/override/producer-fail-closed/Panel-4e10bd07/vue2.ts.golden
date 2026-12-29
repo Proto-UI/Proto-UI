@@ -1,5 +1,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import Vue, { type CreateElement, type VNode } from "vue";
 const PanelKey = Symbol();
@@ -20,11 +21,22 @@ const Panel = Vue.extend({
         let $rendered: readonly unknown[];
         const $owner = new LiveInputs(() => undefined);
         const $geometry = new ViewGeometry();
+        const $overlay = new OverlaySurface();
         const $commitView = () => {
             $geometry.commitRender($rendered);
         };
         $geometry.publishInputs();
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $overlay.attachStandalone($geometry, _root, $signal, () => {
+                return {
+                    open: true,
+                    shown: true,
+                    portal: false,
+                    scope: {},
+                    scopeActive: $overlay.isScopeActive(),
+                    scopeOnly: true
+                };
+            });
             $geometry.attach(_root, $signal, undefined);
             $geometry.publishInputs();
         });

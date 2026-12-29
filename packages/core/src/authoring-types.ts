@@ -676,6 +676,35 @@ export type FocusScopeOptions = {
   /** What moves the focus in and, with `restore`, back. A pointer shows no focus ring. */
   reason?: InputVal<'programmatic' | 'keyboard' | 'pointer'>;
 };
+export type FocusScopeActivationOptions = FocusRequestOptions &
+  Readonly<{ entry?: 'configured' | 'manual' }>;
+export interface OverlayViewHandle {
+  openOverlay(reason?: string): void;
+  close(reason?: string): void;
+  toggle(reason?: string): void;
+  isOpen(): boolean;
+}
+export interface FocusScopeViewHandle {
+  activate(options?: FocusScopeActivationOptions): void;
+  deactivate(options?: FocusRequestOptions): void;
+  isActive(): boolean;
+  configure(options: FocusScopeOptions): void;
+  focusFirst(): void;
+  focusLast(): void;
+  focusNext(): void;
+  focusPrev(): void;
+  focusSelected(): void;
+}
+export type ContextMenuInputIntent = Readonly<{
+  origin: 'pointer' | 'keyboard' | 'long-press';
+  anchor: object;
+}>;
+export type ContextMenuInputOptions<R extends PartRoles = PartRoles> = Readonly<{
+  anatomy: AnatomyFamily<R>;
+  inputRole: keyof R & string;
+  disabled?: BoolIn;
+  onIntent: ActionHandle<[ContextMenuInputIntent], boolean>;
+}>;
 export type HitParticipationMode = AuthoringHitParticipationMode;
 type HitInsetLength = Readonly<{ value: number; unit: 'px' | 'rem' }>;
 type HitInsetInput = Readonly<Partial<Record<'top' | 'right' | 'bottom' | 'left', HitInsetLength>>>;
@@ -703,7 +732,7 @@ export interface ViewDefinition {
     family?: AnatomyFamily<R>;
     trigger?: keyof R & string;
     anchor?: keyof R & string;
-  }): void;
+  }): OverlayViewHandle;
   positioning(options: {
     placement?: InputVal<OverlayPlacement>;
     align?: InputVal<OverlayAlign>;
@@ -734,7 +763,8 @@ export interface ViewDefinition {
           onDismiss: Handler<DismissReason>;
         }
   ): void;
-  focusScope(options: FocusScopeOptions): void;
+  focusScope(options: FocusScopeOptions): FocusScopeViewHandle;
+  contextMenuInput<R extends PartRoles>(options: ContextMenuInputOptions<R>): void;
   focusRoving(options?: FocusRovingOptions): FocusRoving;
   focusEntry(options?: {
     strategy?: 'self' | 'descendant-first';

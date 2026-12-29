@@ -61,15 +61,52 @@ type FocusRovingHost = {
   resolveInput<T>(read: ReadContext, input: T | ReadHandle<T>): T;
 };
 
+const ROVING_NAVIGATION = ['none', 'tab', 'arrow', 'tab+arrow'] as const;
+const ROVING_ORIENTATION = ['vertical', 'horizontal', 'both'] as const;
+const ROVING_ENTRY = ['first', 'selected', 'active', 'manual'] as const;
+const ROVING_OPTION_KEYS = new Set(['navigation', 'orientation', 'entry', 'loop', 'selectOnFocus']);
+
+function rovingDomain(name: string, value: unknown, choices: readonly string[], op: string): void {
+  if (typeof value !== 'string' || !choices.includes(value))
+    throw new TypeError(`[Authoring] ${op} ${name} must be one of: ${choices.join(', ')}`);
+}
+
+function rovingBool(name: string, value: unknown, isHandle: boolean, op: string): void {
+  if (!isHandle && typeof value !== 'boolean')
+    throw new TypeError(`[Authoring] ${op} ${name} must be a boolean or read handle`);
+}
+
+function validateFocusRovingOptions(
+  options: FocusRovingOptions,
+  host: FocusRovingHost,
+  op: string
+): void {
+  if (!options || typeof options !== 'object' || Array.isArray(options))
+    throw new TypeError(`[Authoring] ${op} requires options`);
+  for (const key of Object.keys(options))
+    if (!ROVING_OPTION_KEYS.has(key))
+      throw new TypeError(`[Authoring] ${op} has unknown option ${key}`);
+  const { navigation, orientation, entry, loop, selectOnFocus } = options;
+  if (navigation !== undefined) rovingDomain('navigation', navigation, ROVING_NAVIGATION, op);
+  if (entry !== undefined) rovingDomain('entry', entry, ROVING_ENTRY, op);
+  if (orientation !== undefined && !host.isCoreHandle(orientation))
+    rovingDomain('orientation', orientation, ROVING_ORIENTATION, op);
+  if (loop !== undefined) rovingBool('loop', loop, host.isCoreHandle(loop), op);
+  if (selectOnFocus !== undefined)
+    rovingBool('selectOnFocus', selectOnFocus, host.isCoreHandle(selectOnFocus), op);
+}
+
 export function createFocusRoving(
   options: FocusRovingOptions = {},
   host: FocusRovingHost
 ): FocusRoving {
+  validateFocusRovingOptions(options, host, 'view.focusRoving');
   const roving = host.roving;
   if (roving) {
     const { navigation, entry, orientation, loop, selectOnFocus } = options;
     const orientationHandle = host.isCoreHandle(orientation);
     const loopHandle = host.isCoreHandle(loop);
+    const selectHandle = host.isCoreHandle(selectOnFocus);
     const initial: { -readonly [K in keyof FocusRovingConfigPatch]: FocusRovingConfigPatch[K] } =
       {};
     if (navigation !== undefined) initial.navigation = navigation;
@@ -77,20 +114,28 @@ export function createFocusRoving(
     if (!orientationHandle && orientation !== undefined)
       initial.orientation = orientation as FocusRovingConfigPatch['orientation'];
     if (!loopHandle && loop !== undefined) initial.loop = Boolean(loop);
-    if (selectOnFocus !== undefined && !host.isCoreHandle(selectOnFocus))
+    if (!selectHandle && selectOnFocus !== undefined)
       initial.selectOnFocus = Boolean(selectOnFocus);
     roving.configure(initial);
     if (orientationHandle) {
       host.addSync(
         (read) => String(host.resolveInput(read, orientation as ReadHandle<unknown>)),
-        (next) =>
-          roving.setOrientation(next as Exclude<FocusRovingConfigPatch['orientation'], undefined>)
+        (next) => {
+          rovingDomain('orientation', next, ROVING_ORIENTATION, 'focusRoving.orientation');
+          roving.setOrientation(next as Exclude<FocusRovingConfigPatch['orientation'], undefined>);
+        }
       );
     }
     if (loopHandle) {
       host.addSync(
         (read) => Boolean(host.resolveInput(read, loop as ReadHandle<unknown>)),
         (next) => roving.setLoop(Boolean(next))
+      );
+    }
+    if (selectHandle) {
+      host.addSync(
+        (read) => Boolean(host.resolveInput(read, selectOnFocus as ReadHandle<unknown>)),
+        (next) => roving.setSelectOnFocus(Boolean(next))
       );
     }
   }
@@ -101,8 +146,43 @@ export function createFocusRoving(
     focusPrev: () => roving?.focusPrev(),
     focusSelected: () => roving?.focusSelected(),
     configure(next: FocusRovingOptions) {
-      if (!next) throw new TypeError('[Authoring] focusRoving.configure requires options');
-      roving?.configure(next as FocusRovingConfigPatch);
+      validateFocusRovingOptions(next, host, 'focusRoving.configure');
+      const patch: { -readonly [K in keyof FocusRovingConfigPatch]: FocusRovingConfigPatch[K] } =
+        {};
+      if (next.navigation !== undefined) patch.navigation = next.navigation;
+      if (next.entry !== undefined) patch.entry = next.entry;
+      if (next.orientation !== undefined && !host.isCoreHandle(next.orientation))
+        patch.orientation = next.orientation as Exclude<
+          FocusRovingConfigPatch['orientation'],
+          undefined
+        >;
+      if (next.loop !== undefined && !host.isCoreHandle(next.loop)) patch.loop = Boolean(next.loop);
+      if (next.selectOnFocus !== undefined && !host.isCoreHandle(next.selectOnFocus))
+        patch.selectOnFocus = Boolean(next.selectOnFocus);
+      roving?.configure(patch);
+      if (next.orientation !== undefined && host.isCoreHandle(next.orientation)) {
+        host.addSync(
+          (read) => String(host.resolveInput(read, next.orientation as ReadHandle<unknown>)),
+          (value) => {
+            rovingDomain('orientation', value, ROVING_ORIENTATION, 'focusRoving.orientation');
+            roving?.setOrientation(
+              value as Exclude<FocusRovingConfigPatch['orientation'], undefined>
+            );
+          }
+        );
+      }
+      if (next.loop !== undefined && host.isCoreHandle(next.loop)) {
+        host.addSync(
+          (read) => Boolean(host.resolveInput(read, next.loop as ReadHandle<unknown>)),
+          (value) => roving?.setLoop(Boolean(value))
+        );
+      }
+      if (next.selectOnFocus !== undefined && host.isCoreHandle(next.selectOnFocus)) {
+        host.addSync(
+          (read) => Boolean(host.resolveInput(read, next.selectOnFocus as ReadHandle<unknown>)),
+          (value) => roving?.setSelectOnFocus(Boolean(value))
+        );
+      }
     },
   });
 }

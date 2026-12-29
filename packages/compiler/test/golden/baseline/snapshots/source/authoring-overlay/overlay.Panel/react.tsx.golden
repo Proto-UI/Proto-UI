@@ -157,7 +157,7 @@ function Panel(props: PanelProps) {
     }), $portalOwner ? createPortal(createElement("section", {
         ref: $bindView,
         className: ["layer", props.className].filter(Boolean).join(" ")
-    }, ...($presence.keepsContent(context_openValue, context_openValue) ? [createElement(Label, { key: "caption" }), props.children] : [])), $overlay.target($portalOwner)) : null));
+    }, ...($presence.keepsContent(context_openValue, $overlay.isOpen(context_openValue)) ? [createElement(Label, { key: "caption" }), props.children] : [])), $overlay.target($portalOwner)) : null));
 }
 export { Panel };
 function Label(props_2: LabelProps) {

@@ -494,6 +494,9 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     signal: '',
     root: '',
     overlay: undefined,
+    overlaySurface: undefined,
+    overlayRefresh: undefined,
+    overlayRefreshSetup: undefined,
     overlayOpen: undefined,
     overlayWrap: undefined,
     accessible: undefined,
@@ -528,6 +531,22 @@ function lowerLocalBody(input: LowerLocalBodyInput): readonly ts.Statement[] {
         'overlay',
         'WebTargetAlignment'
       );
+    if (ctx.overlay || ctx.ir.capabilities.some((cap) => cap.kind === 'focusScope'))
+      ctx.overlaySurface = id(ctx.names.take('$overlay'));
+    if (
+      ctx.overlay &&
+      ctx.host.viewCommit?.refresh &&
+      [...ctx.info.behaviors.values()].some(
+        (facts) =>
+          facts.capOps.has('overlay.openOverlay') ||
+          facts.capOps.has('overlay.close') ||
+          facts.capOps.has('overlay.toggle')
+      )
+    ) {
+      const refresh = ctx.host.viewCommit.refresh();
+      ctx.overlayRefresh = refresh.trigger;
+      ctx.overlayRefreshSetup = refresh.setup;
+    }
     const delivery = emitOwnedTasks(ctx, publishSegment);
     setupOverlayAndComposite(ctx, geometryResult);
     emitViewAttachBindings(

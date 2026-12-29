@@ -225,7 +225,7 @@ const Panel = defineComponent({
                     }, [h("section", {
                             ref: $bindView,
                             class: "layer"
-                        }, [...($presence.keepsContent(context_open(), context_open()) ? [h(Label, { key: "caption" }), ...$slots.default?.() ?? []] : [])])]);
+                        }, [...($presence.keepsContent(context_open(), $overlay.isOpen(context_open())) ? [h(Label, { key: "caption" }), ...$slots.default?.() ?? []] : [])])]);
                 })()] : []);
         };
     }

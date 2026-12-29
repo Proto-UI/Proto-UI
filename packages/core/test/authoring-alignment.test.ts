@@ -588,7 +588,12 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
   it('keeps static focus options separate from owned values until publication', () => {
     for (const controlled of [false, true]) {
       const entry = { configure: vi.fn(), setDisabled: vi.fn() };
-      const roving = { configure: vi.fn(), setOrientation: vi.fn(), setLoop: vi.fn() };
+      const roving = {
+        configure: vi.fn(),
+        setOrientation: vi.fn(),
+        setLoop: vi.fn(),
+        setSelectOnFocus: vi.fn(),
+      };
       const harness = createTestHarness({
         facades: {
           focus: { getEntry: () => entry, getRoving: () => roving },
@@ -719,7 +724,7 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
         overlay: overlayFacade({}),
         focus: {
           getScope: () => ({
-            configure: (cfg: unknown) => calls.push(['focusScope.configure', cfg]),
+            update: (cfg: unknown) => calls.push(['focusScope.update', cfg]),
           }),
         },
       },
@@ -759,11 +764,87 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     expect(calls.filter((c) => (c as string[])[0] === 'trigger.apply')).toHaveLength(1);
     expect(calls).toContainEqual(['controlLabel.label.sync', { naming: true, activation: true }]);
     expect(calls).toContainEqual([
-      'focusScope.configure',
+      'focusScope.update',
       { entry: 'first', restore: 'trigger', trap: true, loop: true },
     ]);
     labelTargetCallback?.();
     expect(activated).toBe(1);
+    mounted.dispose();
+  });
+
+  it('focusScope.configure updates scope and entry from an action callback without setup-only calls', () => {
+    const calls: unknown[] = [];
+    const scope = {
+      configure: () => {
+        throw new Error('setup-only scope configure');
+      },
+      update: (patch: unknown) => calls.push(['scope.update', patch]),
+      setTrap: (value: boolean) => calls.push(['scope.setTrap', value]),
+      setLoop: (value: boolean) => calls.push(['scope.setLoop', value]),
+      activate: (options: unknown) => calls.push(['scope.activate', options]),
+      deactivate: () => undefined,
+      isActive: () => false,
+      focusFirst: () => undefined,
+      focusLast: () => undefined,
+      focusNext: () => undefined,
+      focusPrev: () => undefined,
+      focusSelected: () => undefined,
+    };
+    const entry = {
+      configure: () => {
+        throw new Error('setup-only entry configure');
+      },
+      update: (patch: unknown) => calls.push(['entry.update', patch]),
+      setDisabled: (value: boolean) => calls.push(['entry.setDisabled', value]),
+      focus: () => undefined,
+    };
+    const harness = createTestHarness({
+      facades: {
+        overlay: overlayFacade({
+          configure: vi.fn(),
+          openOverlay: vi.fn(),
+          close: vi.fn(),
+          registerAnchor: vi.fn(),
+          registerAnchorPart: vi.fn(),
+          registerContent: vi.fn(),
+          afterViewReconciled: (callback: () => void) => callback(),
+          requestDismiss: vi.fn(),
+          setPortal: vi.fn(),
+          updatePosition: vi.fn(),
+        }),
+        focus: { getScope: () => scope, getEntry: () => entry },
+      },
+    });
+    const proto = definePrototype({
+      name: 'focus-scope-configure-callback',
+      setup(def) {
+        const open = def.state.define<boolean>('open', { initialize: () => false });
+        def.view.overlay({ open });
+        const focusScope = def.view.focusScope({ entry: 'first', trap: true, loop: true });
+        const configure = def.action('configure', () => {
+          focusScope.configure({ trap: false, loop: false, entry: 'first', restore: 'previous' });
+        });
+        def.expose.action('configure', configure);
+        return (r) => r.el('div', {}, []);
+      },
+    });
+    const mounted = harness.mount(proto);
+    calls.length = 0;
+    const invoke = harness.exposes.get('configure') as (() => unknown) | undefined;
+    expect(typeof invoke).toBe('function');
+    invoke!();
+    expect(calls).toContainEqual([
+      'scope.update',
+      { entry: 'first', restore: 'previous', trap: false, loop: false },
+    ]);
+    expect(calls).toContainEqual([
+      'scope.update',
+      { entryFallback: 'entry', emptyPolicy: 'container' },
+    ]);
+    expect(calls).toContainEqual([
+      'entry.update',
+      { strategy: 'descendant-first', fallback: 'self', disabled: true },
+    ]);
     mounted.dispose();
   });
 

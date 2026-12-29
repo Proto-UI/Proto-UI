@@ -467,7 +467,7 @@ const Panel = (Vue as VueConstructor<Vue & {
                     }, [h_5("section", {
                             ref: "overlaySurface",
                             class: "layer"
-                        }, [...($presence.keepsContent(context_open(), context_open()) ? [h_5(Label, { key: ":caption" }), ...$vm_5.$slots.default ?? []] : [])])]);
+                        }, [...($presence.keepsContent(context_open(), $overlay.isOpen(context_open())) ? [h_5(Label, { key: ":caption" }), ...$vm_5.$slots.default ?? []] : [])])]);
                 },
                 provide() {
                     return {
@@ -645,7 +645,7 @@ const Dialog = (Vue as VueConstructor<Vue & {
                     }, [h_6("section", {
                             ref: "overlaySurface",
                             class: "layer"
-                        }, [...($presence_2.keepsContent(context_open_3(), context_open_3()) ? [h_6(Label, { key: ":caption" }), ...$vm_6.$slots.default ?? []] : [])])]);
+                        }, [...($presence_2.keepsContent(context_open_3(), $overlay_2.isOpen(context_open_3())) ? [h_6(Label, { key: ":caption" }), ...$vm_6.$slots.default ?? []] : [])])]);
                 },
                 provide() {
                     return {

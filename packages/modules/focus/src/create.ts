@@ -251,6 +251,7 @@ class FocusModuleImpl extends ModuleBase {
       focus: (options?: FocusRequestOptions) => this.requestEntryFocus(options),
       setDisabled: (disabled: boolean) => this.setEntryDisabled(disabled),
       configure: (patch: FocusEntryConfigPatch) => this.configureEntry(patch),
+      update: (patch: FocusEntryConfigPatch) => this.updateEntryConfig(patch),
     };
 
     this.scopeHandle = {
@@ -266,6 +267,7 @@ class FocusModuleImpl extends ModuleBase {
       deactivate: (options?: FocusRequestOptions) => this.deactivateScope(options),
       isActive: () => this.isScopeActive(),
       configure: (patch: FocusScopeConfigPatch) => this.configureScope(patch),
+      update: (patch: FocusScopeConfigPatch) => this.updateScopeConfig(patch),
       setTrap: (trap: boolean) => this.updateScope({ trap }),
       setLoop: (loop: boolean) => this.updateScope({ loop }),
       getRoving: () => this.getRoving(),
@@ -283,6 +285,7 @@ class FocusModuleImpl extends ModuleBase {
       setLoop: (loop: boolean) => this.setRovingLoop(loop),
       setOrientation: (orientation: FocusRovingConfig['orientation']) =>
         this.setRovingOrientation(orientation),
+      setSelectOnFocus: (selectOnFocus: boolean) => this.setRovingSelectOnFocus(selectOnFocus),
     };
 
     this.syncTargetReadySubscription();
@@ -964,6 +967,10 @@ class FocusModuleImpl extends ModuleBase {
 
   configureEntry(patch: FocusEntryConfigPatch): void {
     this.ensureSetup('focus.configureEntry');
+    this.updateEntryConfig(patch);
+  }
+
+  updateEntryConfig(patch: FocusEntryConfigPatch): void {
     this.declareEntry();
     warnConfigPatch(this.warnings, 'entry', this.entryConfig, patch, [
       'strategy',
@@ -981,6 +988,10 @@ class FocusModuleImpl extends ModuleBase {
 
   configureScope(patch: FocusScopeConfigPatch): void {
     this.ensureSetup('focus.configureScope');
+    this.updateScopeConfig(patch);
+  }
+
+  updateScopeConfig(patch: FocusScopeConfigPatch): void {
     this.declareScope();
     warnConfigPatch(this.warnings, 'scope', this.scopeConfig, patch, [
       'key',
@@ -994,7 +1005,7 @@ class FocusModuleImpl extends ModuleBase {
       'emptyPolicy',
       'group',
     ]);
-    if (patch.group && typeof patch.group === 'object') this.configureRoving(patch.group);
+    if (patch.group && typeof patch.group === 'object') this.applyRovingConfig(patch.group);
 
     this.scopeConfig = Object.freeze({
       ...this.scopeConfig,
@@ -1009,6 +1020,10 @@ class FocusModuleImpl extends ModuleBase {
 
   configureRoving(patch: FocusRovingConfigPatch): void {
     this.ensureSetup('focus.configureRoving');
+    this.applyRovingConfig(patch);
+  }
+
+  private applyRovingConfig(patch: FocusRovingConfigPatch): void {
     this.declareRoving();
     warnConfigPatch(
       this.warnings,
@@ -1039,6 +1054,14 @@ class FocusModuleImpl extends ModuleBase {
     this.rovingConfig = Object.freeze({
       ...this.rovingConfig,
       orientation,
+    });
+    this.syncCenter();
+  }
+
+  setRovingSelectOnFocus(selectOnFocus: boolean): void {
+    this.rovingConfig = Object.freeze({
+      ...this.rovingConfig,
+      selectOnFocus,
     });
     this.syncCenter();
   }

@@ -91,6 +91,10 @@ export interface OverlayLayerInputs {
   portal?: boolean;
   container?: string;
   scope?: OverlayScope;
+  /** Present for a standalone focus scope. `false` keeps the layer out of scope navigation. */
+  scopeActive?: boolean;
+  /** Standalone focus scope layers do not own dismissal arbitration. */
+  scopeOnly?: boolean;
   boundary?: {
     closeOnEscape?: boolean;
     closeOnOutsidePress?: boolean;
@@ -232,9 +236,9 @@ class LayerStack {
       'keydown',
       (e) => {
         this.#press = undefined;
-        const top = this.top();
-        if (!top || e.isComposing) return;
-        if (e.key === 'Escape' && top.read().boundary?.closeOnEscape && top.dismiss) {
+        if (e.isComposing) return;
+        const top = this.dismissTop();
+        if (top && e.key === 'Escape' && top.read().boundary?.closeOnEscape && top.dismiss) {
           e.preventDefault();
           top.dismiss('escape');
           return;
@@ -256,7 +260,7 @@ class LayerStack {
     doc.addEventListener(
       'pointerdown',
       (e) => {
-        const top = this.top();
+        const top = this.dismissTop();
         this.#press = { owner: top?.root, dismissed: false };
         if (
           !top ||
@@ -278,15 +282,17 @@ class LayerStack {
       'focusin',
       (e) => {
         const top = this.#focusOwner(e);
-        if (!top || this.#byRoot.get(top.root) !== top || e.target !== doc.activeElement) return;
+        if (e.target !== doc.activeElement) return;
         const path = e.composedPath();
-        const press = this.#press;
-        if (
-          (!press || (press.owner === top.root && !press.dismissed)) &&
-          !this.contains(top, path) &&
-          top.read().boundary?.closeOnFocusOutside
-        )
-          top.dismiss?.('focus.outside');
+        if (top && this.#byRoot.get(top.root) === top) {
+          const press = this.#press;
+          if (
+            (!press || (press.owner === top.root && !press.dismissed)) &&
+            !this.contains(top, path) &&
+            top.read().boundary?.closeOnFocusOutside
+          )
+            top.dismiss?.('focus.outside');
+        }
         const active = doc.activeElement;
         let currentPath = path;
         if (active !== e.target) {
@@ -312,7 +318,7 @@ class LayerStack {
   #focusOwner(event: FocusEvent) {
     let owner = this.#focusOwners.get(event);
     if (owner === undefined) {
-      owner = this.top() ?? null;
+      owner = this.dismissTop() ?? null;
       this.#focusOwners.set(event, owner);
     }
     return owner;
@@ -337,8 +343,15 @@ class LayerStack {
   top() {
     return this.#last(this.#isLive);
   }
+  dismissTop() {
+    return this.#last((l) => this.#isLive(l) && !l.read().scopeOnly);
+  }
   focusScope() {
-    return this.#last((l) => this.#isLive(l) && l.read().scope);
+    return this.#last((l) => {
+      if (!this.#isLive(l)) return false;
+      const inputs = l.read();
+      return Boolean(inputs.scope) && inputs.scopeActive !== false;
+    });
   }
   contains(layer: Layer, path: EventTarget[], regions = true) {
     for (const item of this.layers) {
@@ -414,6 +427,18 @@ export class OverlaySurface {
   #project?: () => void;
   #stop?: (restore: boolean) => void;
   #alignment?: WebTargetAlignment;
+  #rawRead?: () => OverlayLayerInputs;
+  #refresh?: () => void;
+  #openOverride?: boolean;
+  #openOverrideBase?: boolean;
+  #scopeOverride?: Partial<OverlayScope>;
+  #scopeActive = false;
+  #scopeIntent?: boolean;
+  #scopePending?: {
+    reason?: OverlayScope['reason'];
+    preventScroll?: boolean;
+    entry?: 'configured' | 'manual';
+  };
 
   target(owner: HTMLElement) {
     this.owner = owner;
@@ -429,14 +454,131 @@ export class OverlaySurface {
   close() {
     this.#adoptedFocus = undefined;
     this.#alignment?.clear();
+    this.#scopeActive = false;
+    this.#scopeIntent = undefined;
+    this.#scopePending = undefined;
     this.#stop?.(true);
+  }
+  #currentOpen(): boolean {
+    const raw = this.#rawRead?.().open;
+    if (this.#openOverride !== undefined && raw !== this.#openOverrideBase) {
+      this.#openOverride = undefined;
+      this.#openOverrideBase = undefined;
+    }
+    return this.#openOverride ?? raw ?? false;
+  }
+  openOverlay(_reason?: string) {
+    this.#openOverrideBase = this.#rawRead?.().open;
+    this.#openOverride = true;
+    this.#project?.();
+    this.#refresh?.();
+  }
+  closeOverlay(_reason?: string) {
+    this.#openOverrideBase = this.#rawRead?.().open;
+    this.#openOverride = false;
+    this.#project?.();
+    this.#refresh?.();
+  }
+  toggleOverlay(_reason?: string) {
+    const next = !this.#currentOpen();
+    this.#openOverrideBase = this.#rawRead?.().open;
+    this.#openOverride = next;
+    this.#project?.();
+    this.#refresh?.();
+  }
+  isOpen(fallback = false): boolean {
+    if (this.#openOverride === undefined && !this.#rawRead) return fallback;
+    return this.#currentOpen();
+  }
+  isScopeActive(): boolean {
+    return this.#scopeActive;
+  }
+  activateScope(options?: {
+    reason?: OverlayScope['reason'];
+    preventScroll?: boolean;
+    entry?: 'configured' | 'manual';
+  }) {
+    const wasActive = this.#scopeActive;
+    this.#scopeActive = true;
+    this.#scopeIntent = true;
+    this.#scopePending = undefined;
+    const layer = this.#layer;
+    if (!layer) {
+      this.#scopePending = options ? { ...options } : {};
+      return;
+    }
+    const scope = layer.read().scope;
+    const entry = options?.entry && options.entry !== 'configured' ? options.entry : scope?.entry;
+    if (!wasActive && layer.read().scopeOnly) layer.previous = activeEl(layer.owner.ownerDocument);
+    if (entry === 'manual') return;
+    enter(layer, entry === 'container', false, options?.reason ?? scope?.reason);
+  }
+  deactivateScope(options?: { reason?: OverlayScope['reason']; preventScroll?: boolean }) {
+    const wasActive = this.#scopeActive;
+    this.#scopeActive = false;
+    this.#scopeIntent = false;
+    this.#scopePending = undefined;
+    const layer = this.#layer;
+    if (!layer || !wasActive) return;
+    const scope = layer.read().scope;
+    if (!scope || scope.restore === 'none') return;
+    const reason = options?.reason ?? scope.reason;
+    const triggers = scope.restore === 'trigger' ? (layer.regions.trigger?.() ?? []) : [];
+    const opener =
+      layer.previous && triggers.includes(layer.previous) ? layer.previous : triggers[0];
+    if (focusEl(opener, reason) || focusEl(layer.previous, reason)) return;
+    const doc = layer.owner.ownerDocument as LayerDocument;
+    const parent = doc[stackKey]?.focusScope();
+    if (parent?.read().scope?.trap) enter(parent);
+  }
+  configureScope(patch: Partial<OverlayScope>) {
+    this.#scopeOverride = { ...this.#scopeOverride, ...patch };
+    this.#refresh?.();
+  }
+  focusScopeFirst() {
+    const layer = this.#layer;
+    if (layer)
+      enter(layer, layer.read().scope?.entry === 'container', false, layer.read().scope?.reason);
+  }
+  focusScopeLast() {
+    const layer = this.#layer;
+    if (layer) enter(layer, false, true, layer.read().scope?.reason);
+  }
+  focusScopeNext() {
+    this.#moveScopeFocus(1);
+  }
+  focusScopePrev() {
+    this.#moveScopeFocus(-1);
+  }
+  focusScopeSelected() {
+    const layer = this.#layer;
+    if (!layer) return;
+    const selected = layer.root.querySelector<HTMLElement>(
+      '[aria-selected="true"],[data-selected="true"],[data-state="selected"]'
+    );
+    if (selected) focusEl(selected, layer.read().scope?.reason);
+    else enter(layer, false, false, layer.read().scope?.reason);
+  }
+  #moveScopeFocus(delta: number) {
+    const layer = this.#layer;
+    if (!layer) return;
+    const list = tabbable(layer.root);
+    if (!list.length) return;
+    const active = activeEl(layer.root.ownerDocument);
+    const index = active ? list.indexOf(active) : -1;
+    const moved = index >= 0 ? index + delta : delta > 0 ? 0 : list.length - 1;
+    const scope = layer.read().scope;
+    const nextIndex = scope?.loop
+      ? ((moved % list.length) + list.length) % list.length
+      : Math.max(0, Math.min(list.length - 1, moved));
+    focusEl(list[nextIndex]!, scope?.reason);
   }
   attach(
     geometry: ViewGeometry,
     root: HTMLElement,
     owner: HTMLElement,
     signal: AbortSignal,
-    read: () => OverlayLayerInputs,
+    rawRead: () => OverlayLayerInputs,
     regions: OverlayRegions,
     dismiss?: (reason: DismissReason) => void,
     report?: (sample: PositionSample) => void,
@@ -445,11 +587,84 @@ export class OverlaySurface {
     onAlignment?: (status: TargetAlignmentStatus) => void,
     connectionEpoch?: () => number
   ) {
+    this.#attach(
+      geometry,
+      root,
+      owner,
+      signal,
+      rawRead,
+      regions,
+      dismiss,
+      report,
+      alignment,
+      participant,
+      onAlignment,
+      connectionEpoch,
+      false
+    );
+  }
+  attachStandalone(
+    geometry: ViewGeometry,
+    root: HTMLElement,
+    signal: AbortSignal,
+    rawRead: () => OverlayLayerInputs
+  ) {
+    this.#attach(
+      geometry,
+      root,
+      root,
+      signal,
+      rawRead,
+      {},
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      true
+    );
+  }
+  #attach(
+    geometry: ViewGeometry,
+    root: HTMLElement,
+    owner: HTMLElement,
+    signal: AbortSignal,
+    rawRead: () => OverlayLayerInputs,
+    regions: OverlayRegions,
+    dismiss: ((reason: DismissReason) => void) | undefined,
+    report: ((sample: PositionSample) => void) | undefined,
+    alignment: WebTargetAlignment | undefined,
+    participant: AlignmentOwner | undefined,
+    onAlignment: ((status: TargetAlignmentStatus) => void) | undefined,
+    connectionEpoch: (() => number) | undefined,
+    standalone: boolean
+  ) {
     if (signal.aborted) return;
+    this.#rawRead = rawRead;
+    const read = (): OverlayLayerInputs => {
+      const inputs = rawRead();
+      if (this.#openOverride !== undefined && inputs.open !== this.#openOverrideBase) {
+        this.#openOverride = undefined;
+        this.#openOverrideBase = undefined;
+      }
+      const open = this.#openOverride ?? inputs.open;
+      const shown = this.#openOverride === undefined ? inputs.shown : open;
+      const scope = this.#scopeOverride
+        ? { ...inputs.scope, ...this.#scopeOverride }
+        : inputs.scope;
+      return {
+        ...inputs,
+        open,
+        shown,
+        ...(scope ? { scope } : {}),
+        ...(this.#layer ? { scopeActive: this.#scopeActive } : {}),
+      };
+    };
     const holder = this.#holder;
     const moved = holder ?? root;
     this.#alignment = alignment;
-    portalOwners.set(root, owner);
+    if (!standalone) portalOwners.set(root, owner);
     // portal 移走的节点保留通往声明位置的逻辑路径，尊重宿主已有的父链。
     const linked = moved as HTMLElement & Record<symbol, unknown>;
     let ownsLink = false;
@@ -457,26 +672,40 @@ export class OverlaySurface {
       if (ownsLink && linked[logicalParent] === owner) delete linked[logicalParent];
       ownsLink = false;
     };
-    this.#project = () => {
-      const { open, shown, portal = true, container } = read();
-      if (!open) this.close();
-      if (!shown || !portal) unlink();
-      else if (moved !== owner && !(logicalParent in linked)) {
-        linked[logicalParent] = owner;
-        ownsLink = true;
-      }
-      projectPortal(moved, owner, shown, portal, container);
-      if (holder) root.hidden = !shown;
-    };
+    this.#project = standalone
+      ? () => {}
+      : () => {
+          const { open, shown, portal = true, container } = read();
+          if (!open) this.close();
+          if (!shown || !portal) unlink();
+          else if (moved !== owner && !(logicalParent in linked)) {
+            linked[logicalParent] = owner;
+            ownsLink = true;
+          }
+          projectPortal(moved, owner, shown, portal, container);
+          if (holder) root.hidden = !shown;
+        };
     signal.addEventListener(
       'abort',
       () => {
-        portalOwners.delete(root);
-        unlink();
+        if (!standalone) {
+          portalOwners.delete(root);
+          unlink();
+        }
         this.#project = undefined;
+        this.#refresh = undefined;
+        this.#rawRead = undefined;
+        this.#openOverride = undefined;
+        this.#openOverrideBase = undefined;
+        this.#scopeOverride = undefined;
+        this.#scopeActive = false;
+        this.#scopeIntent = undefined;
+        this.#scopePending = undefined;
         this.#adoptedFocus = undefined;
-        if (holder) holder.remove();
-        else if (root.parentNode !== owner) owner.append(root);
+        if (!standalone) {
+          if (holder) holder.remove();
+          else if (root.parentNode !== owner) owner.append(root);
+        }
       },
       { once: true }
     );
@@ -569,6 +798,12 @@ export class OverlaySurface {
         };
         this.#layer = layer;
         stack.add(layer);
+        this.#scopeActive =
+          this.#scopeIntent !== undefined
+            ? this.#scopeIntent
+            : inputs.scopeActive !== undefined
+              ? inputs.scopeActive
+              : Boolean(inputs.scope);
         entering = this.#adoptedFocus === undefined;
         this.#adoptedFocus = undefined;
         tabIndex = root.getAttribute('tabindex');
@@ -626,14 +861,26 @@ export class OverlaySurface {
       }
       if (entering && this.#layer && geometry.current() === frame && read().open) {
         entering = false;
+        const pending = this.#scopePending;
+        this.#scopePending = undefined;
+        const scope = inputs.scope;
+        const entry = pending
+          ? pending.entry === 'manual'
+            ? 'manual'
+            : pending.entry === 'configured' || pending.entry === undefined
+              ? scope?.entry
+              : pending.entry
+          : scope?.entry;
         if (
-          inputs.scope &&
-          inputs.scope.entry !== 'manual' &&
+          this.#scopeActive &&
+          scope &&
+          entry !== 'manual' &&
           doc[stackKey]?.focusScope() === this.#layer
         )
-          enter(this.#layer, inputs.scope.entry === 'container', false, inputs.scope.reason);
+          enter(this.#layer, entry === 'container', false, pending?.reason ?? scope.reason);
       }
     };
+    this.#refresh = update;
     if (alignment && participant && onAlignment)
       alignment.attach(
         root,

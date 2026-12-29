@@ -16,6 +16,7 @@ import {
   type NumberListConstraints,
 } from '@proto.ui/core/internal';
 import { CAPABILITY_REGISTRY, materialError, PREFERENCE_KEYS } from '../capabilities.ts';
+import { focusScopeViewHandle, overlayViewHandle } from './capabilities.ts';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import { SCROLL_FACTS, INPUT_EVENTS, inputFields, lookupDataType } from '../ir.ts';
 import type * as IR from '../ir.ts';
@@ -827,9 +828,50 @@ function defViewCapability(
     if (report.kind !== 'action')
       fail('producer/positioning', site, 'targetAlignment requires an action.');
     host.lowerCap(comp, method, site, o, { targetAlignment: report.id });
-  } else if (method === 'overlay' || method === 'axis') {
-    const regions =
-      method === 'overlay' ? ['trigger', 'anchor'] : ['inputRole', 'geometryRole', 'travelRole'];
+  } else if (method === 'overlay') {
+    const fv = pick(o, 'family');
+    let named: Record<string, string> | undefined;
+    if (fv !== undefined) {
+      named = { family: host.familyOf(fv, host.at(o, 'family', site)).id };
+      for (const key of ['trigger', 'anchor']) {
+        const role = val(key);
+        if (role !== undefined) named[key] = host.declName(role, host.at(o, key, site), key);
+      }
+    }
+    const cap = host.lowerCap(
+      comp,
+      'overlay',
+      site,
+      o,
+      named && { regions: named as { family: string } }
+    );
+    return overlayViewHandle(host, cap);
+  } else if (method === 'focusScope') {
+    const cap = host.lowerCap(comp, 'focusScope', site, o);
+    return focusScopeViewHandle(host, cap);
+  } else if (method === 'contextMenuInput') {
+    const fv = pick(o, 'anatomy');
+    if (fv === undefined)
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'capability-input',
+        host.at(o, 'anatomy', site),
+        'contextMenuInput requires an anatomy family.'
+      );
+    const family = host.familyOf(fv, host.at(o, 'anatomy', site));
+    const role = val('inputRole');
+    if (typeof role !== 'string' || !family.roles.some((item) => item.name === role))
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'capability-input',
+        host.at(o, 'inputRole', site),
+        'contextMenuInput inputRole must name a role of its anatomy family.'
+      );
+    host.lowerCap(comp, 'contextMenuInput', site, o, {
+      regions: { family: family.id, inputRole: role },
+    });
+  } else if (method === 'axis') {
+    const regions = ['inputRole', 'geometryRole', 'travelRole'];
     const fv = pick(o, 'family');
     let named: Record<string, string> | undefined;
     if (fv !== undefined) {

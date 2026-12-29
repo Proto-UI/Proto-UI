@@ -55,6 +55,8 @@ export type PureFunctionContext = Pick<
   readonly sharedFunctions?: SharedFunctions;
   readonly info: Pick<LowerBodyContext['info'], 'inlinedPureBehaviors'>;
   readonly host: Pick<LowerBodyContext['host'], 'notify'>;
+  readonly overlaySurface?: LowerBodyContext['overlaySurface'];
+  readonly overlayRefresh?: LowerBodyContext['overlayRefresh'];
 };
 
 function lookup(ctx: PureFunctionContext, environment: Environment, key: string): ts.Expression {
@@ -141,6 +143,63 @@ export function lowerBodyExpression(
       return lowerCheckedEquality(data, unit, expr, left, right);
     },
     capability(expr, args) {
+      if (expr.cap === 'overlay' || expr.cap === 'focusScope') {
+        const surface = ctx.overlaySurface;
+        if (!surface)
+          reject(
+            'host-lowering',
+            expr.source ?? ir.source,
+            `Local TypeScript backend has no ${expr.cap}.${expr.op} realization.`
+          );
+        const method =
+          expr.op === 'isOpen'
+            ? 'isOpen'
+            : expr.op === 'isActive'
+              ? 'isScopeActive'
+              : expr.cap === 'overlay'
+                ? expr.op === 'openOverlay'
+                  ? 'openOverlay'
+                  : expr.op === 'close'
+                    ? 'closeOverlay'
+                    : expr.op === 'toggle'
+                      ? 'toggleOverlay'
+                      : undefined
+                : expr.op === 'activate'
+                  ? 'activateScope'
+                  : expr.op === 'deactivate'
+                    ? 'deactivateScope'
+                    : expr.op === 'configure'
+                      ? 'configureScope'
+                      : expr.op === 'focusFirst'
+                        ? 'focusScopeFirst'
+                        : expr.op === 'focusLast'
+                          ? 'focusScopeLast'
+                          : expr.op === 'focusNext'
+                            ? 'focusScopeNext'
+                            : expr.op === 'focusPrev'
+                              ? 'focusScopePrev'
+                              : expr.op === 'focusSelected'
+                                ? 'focusScopeSelected'
+                                : undefined;
+        if (!method)
+          reject(
+            'host-lowering',
+            expr.source ?? ir.source,
+            `Local TypeScript backend has no ${expr.cap}.${expr.op} realization.`
+          );
+        const result = call(member(surface, method), args);
+        if (
+          expr.cap === 'overlay' &&
+          ctx.overlayRefresh &&
+          (method === 'openOverlay' || method === 'closeOverlay' || method === 'toggleOverlay')
+        )
+          return f.createBinaryExpression(
+            result,
+            ts.SyntaxKind.CommaToken,
+            call(ctx.overlayRefresh, [])
+          );
+        return result;
+      }
       if (expr.cap !== 'anatomy')
         reject(
           'host-lowering',

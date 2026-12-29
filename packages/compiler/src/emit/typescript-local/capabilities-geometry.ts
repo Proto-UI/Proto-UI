@@ -71,6 +71,8 @@ export interface GeometryFollowersResult {
   readonly positioningCap: CapabilityUse<'positioning'> | undefined;
   readonly focusScopeCap: CapabilityUse<'focusScope'> | undefined;
   readonly boundaryCap: CapabilityUse<'boundary'> | undefined;
+  /** The geometry attached by the standalone view-input follower, if any. */
+  readonly viewInputsGeometry: ts.Identifier | undefined;
 }
 
 export function createFollowerHelpers(ctx: LowerBodyContext): FollowerHelpers {
@@ -266,6 +268,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
     rendered,
     accepted,
     surfacesOf,
+    fnNames,
     scroll,
     scrollGeometryName,
     windowCap,
@@ -296,6 +299,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
   let presenceFollower: ViewFollower | undefined;
   let geometryFollower: ViewFollower | undefined;
   let viewInputsFollower: ViewFollower | undefined;
+  let viewInputsGeometry: ts.Identifier | undefined;
   let axisFollower: ViewFollower | undefined;
   let presenceGeometry: ts.Identifier | undefined;
 
@@ -394,7 +398,8 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
 
   if (viewInputsCap && !compositeOverlay) {
     const viewCommit = viewCommitFor(viewInputsCap);
-    const followed = followGeometry(viewGeometry(), viewInputsCap.inputs);
+    viewInputsGeometry = viewGeometry();
+    const followed = followGeometry(viewInputsGeometry, viewInputsCap.inputs);
     publishView = followed.publisher('$publishView');
     viewInputsFollower = { attach: followed.attach, commit: () => followed.commit(viewCommit) };
   }
@@ -402,6 +407,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
   const hitParticipation = capabilityOf(ir.capabilities, 'hitParticipation');
   const focusEntry = capabilityOf(ir.capabilities, 'focusEntry');
   const motion = capabilityOf(ir.capabilities, 'motion');
+  const contextMenuInput = capabilityOf(ir.capabilities, 'contextMenuInput');
   for (const { cap, inputs: names, name, publisher, module, type, args } of [
     {
       cap: hitParticipation,
@@ -446,6 +452,15 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
       type: 'RootMotion',
       args: undefined,
     },
+    {
+      cap: contextMenuInput,
+      inputs: ['disabled'],
+      name: '$contextMenuInput',
+      publisher: '$publishContextMenuInput',
+      module: 'context-menu-input',
+      type: 'ContextMenuInputTarget',
+      args: undefined,
+    },
   ]) {
     if (!cap) continue;
     const viewCommit = viewCommitFor(cap);
@@ -470,7 +485,29 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
     rootSyncs.push({
       ...(publish ? { publish } : {}),
       attach: (rootName, signalName) => [
-        exprStmt(call(member(target, 'attach'), [id(rootName), id(signalName)])),
+        exprStmt(
+          call(
+            member(target, 'attach'),
+            cap === contextMenuInput && cap.callback
+              ? [
+                  id(rootName),
+                  id(signalName),
+                  functionArrow(
+                    [param('intent')],
+                    call(
+                      id(
+                        imports.add(
+                          '@proto.ui/compiler/support/context-menu-input',
+                          'contextMenuInputAccepted'
+                        )
+                      ),
+                      [call(id(fnNames.get(cap.callback)!), [id('intent')])]
+                    )
+                  ),
+                ]
+              : [id(rootName), id(signalName)]
+          )
+        ),
         // In its own scope: other parts of the view read the inputs here under the same name.
         ...(followed?.fresh().length ? [block(followed.latest())] : (followed?.latest() ?? [])),
       ],
@@ -629,6 +666,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
     positioningCap,
     focusScopeCap,
     boundaryCap,
+    viewInputsGeometry,
   };
 }
 

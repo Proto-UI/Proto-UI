@@ -355,7 +355,7 @@ const Frame = (Vue as VueConstructor<Vue & {
                     }, [h_4("section", {
                             ref: "overlaySurface",
                             class: "geo-frame"
-                        }, [...(true ? [h_4("span", {}, [result.value]), ...$vm_4.$slots.default ?? []] : [])])]);
+                        }, [...($overlay.isOpen(true) ? [h_4("span", {}, [result.value]), ...$vm_4.$slots.default ?? []] : [])])]);
                 },
                 provide() {
                     return {

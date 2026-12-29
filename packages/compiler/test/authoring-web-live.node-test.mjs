@@ -121,6 +121,41 @@ const component = createParts([], {
       },
     });
   `,
+  'base/live-overlay-handle': `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'live-overlay-handle',
+      setup(def) {
+        const open = def.state.define<boolean>('open', { initialize: () => false });
+        const overlay = def.view.overlay({ open, portal: false });
+        const show = def.action('show', () => overlay.openOverlay('programmatic'));
+        const hide = def.action('hide', () => overlay.close('programmatic'));
+        def.expose.action('show', show);
+        def.expose.action('hide', hide);
+        return (r) => r.el('div', {}, [r.el('span', {}, ['Panel'])]);
+      },
+    });
+  `,
+  'base/live-standalone-scope': `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'live-standalone-scope',
+      setup(def) {
+        const scope = def.view.focusScope({
+          entry: 'first',
+          restore: 'previous',
+          trap: true,
+          loop: true,
+          reason: 'programmatic',
+        });
+        const activate = def.action('activate', () => scope.activate({ entry: 'configured' }));
+        const deactivate = def.action('deactivate', () => scope.deactivate());
+        def.expose.action('activate', activate);
+        def.expose.action('deactivate', deactivate);
+        return (r) => r.el('div', {}, [r.el('button', {}, ['One']), r.el('button', {}, ['Two'])]);
+      },
+    });
+  `,
 });
 
 test('asFocusRetainedVisibility keeps a focused element visible and hides it on blur', async () => {
@@ -304,3 +339,50 @@ for (const variant of ['alias', 'helper']) {
     );
   });
 }
+
+test('overlay handles open and close controlled overlay content on every Web target', async () => {
+  const ir = component('base/live-overlay-handle');
+  for (const [target, emit] of Object.entries(webEmitters)) {
+    typecheckNativeModule(emit(ir), target);
+    const mounted = await mount(target, { name: 'part', use: loadCompiled(target, ir).Part });
+    try {
+      const handle = mounted.handle('part');
+      const text = () => mounted.host.textContent ?? '';
+      assert.equal(text().includes('Panel'), false, target);
+      await mounted.run(() => handle.show());
+      assert.equal(text().includes('Panel'), true, `${target} opened`);
+      await mounted.run(() => handle.hide());
+      assert.equal(text().includes('Panel'), false, `${target} closed`);
+    } finally {
+      await mounted.dispose();
+    }
+  }
+});
+
+test('standalone focusScope mounts and manages focus on every Web target', async () => {
+  const ir = component('base/live-standalone-scope');
+  for (const [target, emit] of Object.entries(webEmitters)) {
+    typecheckNativeModule(emit(ir), target);
+    const mounted = await mount(target, { name: 'part', use: loadCompiled(target, ir).Part });
+    try {
+      const root = mounted.host.querySelector('div');
+      assert.ok(root, target);
+      assert.equal(mounted.host.querySelectorAll('span').length, 0, target);
+      const buttons = root.querySelectorAll('button');
+      assert.equal(buttons.length, 2, target);
+      // happy-dom reports no default visibility or tabIndex for a button.
+      for (const button of buttons) {
+        button.style.visibility = 'visible';
+        button.tabIndex = 0;
+      }
+      const handle = mounted.handle('part');
+      buttons[1].focus();
+      await mounted.run(() => handle.activate());
+      assert.equal(window.document.activeElement === buttons[0], true, `${target} activate`);
+      await mounted.run(() => handle.deactivate());
+      assert.equal(window.document.activeElement === buttons[1], true, `${target} restore`);
+    } finally {
+      await mounted.dispose();
+    }
+  }
+});

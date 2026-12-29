@@ -232,6 +232,7 @@ export function lowerType(
       internRecord(host, lowerObjectFields(host, type, node, undefined, active), sp())
     );
   }
+  if (type.flags & TF.NonPrimitive) return internRecord(host, [], sp());
   return bad('Unsupported type');
 }
 

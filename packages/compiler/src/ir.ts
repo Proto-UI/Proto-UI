@@ -367,6 +367,7 @@ export interface CapabilityMetaByKind {
   positioning: { targetAlignment?: string };
   boundary: { observation?: 'focus.move' };
   overlay: { regions?: { family: string; trigger?: string; anchor?: string } };
+  contextMenuInput: { regions?: { family: string; inputRole: string } };
   axis: {
     regions?: { family: string; inputRole?: string; geometryRole?: string; travelRole?: string };
   };

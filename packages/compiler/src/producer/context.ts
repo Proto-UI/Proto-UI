@@ -186,6 +186,14 @@ export const NATIVE_CAPS: Record<string, IR.CapabilityKind> = {
 };
 
 export const ROVING_MOVES = ['focusFirst', 'focusLast', 'focusNext', 'focusPrev', 'focusSelected'];
+export const OVERLAY_VIEW_METHODS = ['openOverlay', 'close', 'toggle', 'isOpen'] as const;
+export const FOCUS_SCOPE_VIEW_METHODS = [
+  'activate',
+  'deactivate',
+  'isActive',
+  'configure',
+  ...ROVING_MOVES,
+] as const;
 
 export const CONTEXT_TYPES = new Set([
   'ReadContext',
@@ -312,6 +320,8 @@ export type HandleValue =
   | { kind: 'focus-cmd'; cap: IR.CapabilityUse<'focus'> }
   | { kind: 'blur-cmd'; cap: IR.CapabilityUse<'focus'> }
   | { kind: 'focus-roving'; cap: IR.CapabilityUse<'focusRoving'> }
+  | { kind: 'overlay-view'; cap: IR.CapabilityUse<'overlay'> }
+  | { kind: 'focus-scope-view'; cap: IR.CapabilityUse<'focusScope'> }
   | { kind: 'presence-view'; cap: IR.CapabilityUse<'presence'> }
   | { kind: 'presence-controls'; cap: IR.CapabilityUse<'presence'> }
   | { kind: 'presence-owner'; cap: IR.CapabilityUse<'presence'> }

@@ -19,6 +19,14 @@ import {
 } from './behavior-context.ts';
 import { isObjectRecord, ownField } from './shape.ts';
 
+const FOCUS_MOVES: readonly string[] = [
+  'focusFirst',
+  'focusLast',
+  'focusNext',
+  'focusPrev',
+  'focusSelected',
+];
+
 export type ExprTypeEvaluator = (e: Expr, scope: BehaviorScope, src: SourceSpan) => ValueType;
 
 const CAP_OP_ARITY: Readonly<Record<string, number>> = {
@@ -55,6 +63,19 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'anatomy.partId': 1,
   'anatomy.get': 2,
   'anatomy.values': 2,
+  'overlay.isOpen': 0,
+  'overlay.openOverlay': 1,
+  'overlay.close': 1,
+  'overlay.toggle': 1,
+  'focusScope.isActive': 0,
+  'focusScope.activate': 1,
+  'focusScope.deactivate': 1,
+  'focusScope.configure': 1,
+  'focusScope.focusFirst': 0,
+  'focusScope.focusLast': 0,
+  'focusScope.focusNext': 0,
+  'focusScope.focusPrev': 0,
+  'focusScope.focusSelected': 0,
 };
 
 const TABLE_COORDINATES: readonly (readonly [name: string, type: ValueType])[] = [
@@ -83,14 +104,18 @@ export function checkCapOpExpr(
     state.fail('ir-shape', source, 'Capability operation requires an argument list.');
   const args: ValueType[] = [];
   forEachArgument(state, e.args, source, (arg) => args.push(evalExpr(arg, scope, source)));
-  const arity = Object.hasOwn(CAP_OP_ARITY, op)
-    ? CAP_OP_ARITY[op]!
-    : state.fail('ir-shape', source, `Unknown capability operation ${op}.`);
+  const overlayOp = e.cap === 'overlay' || e.cap === 'focusScope';
+  const arity = overlayOp
+    ? 0
+    : Object.hasOwn(CAP_OP_ARITY, op)
+      ? CAP_OP_ARITY[op]!
+      : state.fail('ir-shape', source, `Unknown capability operation ${op}.`);
   const onFamily = ['partsOf', 'descendantsOf', 'indexOfSelf', 'idOfSelf', 'tableCell'].includes(
     e.op
   );
   // An operation on parts reports a wrong receiver before a wrong argument count.
-  if (e.cap !== 'anatomy' || onFamily) checkArity(state, args.length, arity, source, op);
+  if (!overlayOp && (e.cap !== 'anatomy' || onFamily))
+    checkArity(state, args.length, arity, source, op);
   const text = (index: number): string => literalText(state, e.args[index], source);
   const takes = (first: number, ...types: ValueType[]): void =>
     types.forEach((type, i) =>
@@ -107,6 +132,29 @@ export function checkCapOpExpr(
     if (isComputesPhase(state))
       state.fail('illegal-effect', source, 'Clock access is not allowed in pure/init phase.');
     return 'number';
+  }
+  if (overlayOp) {
+    if (!state.body.capabilities.some((cap) => cap.kind === e.cap))
+      bad(`requires a ${e.cap} provider on this component.`);
+    const read = e.cap === 'overlay' ? 'isOpen' : 'isActive';
+    if (e.op === read) {
+      if (args.length) bad('expects no arguments.');
+      return 'bool';
+    }
+    if (e.cap === 'overlay') {
+      if (!['openOverlay', 'close', 'toggle'].includes(e.op)) bad('no result type.');
+      if (args.length > 1) bad('expects at most one argument.');
+      if (args.length) takes(0, 'text');
+    } else if (e.op === 'configure') {
+      if (args.length !== 1) bad('expects one argument.');
+      checkFocusScopeOptions(state, e.args[0]!, args[0]!, source);
+    } else if (e.op === 'activate' || e.op === 'deactivate') {
+      if (args.length > 1) bad('expects at most one argument.');
+      if (args.length) checkFocusScopeOptions(state, e.args[0]!, args[0]!, source);
+    } else if (FOCUS_MOVES.includes(e.op)) {
+      if (args.length) bad('expects no arguments.');
+    } else bad('no result type.');
+    return 'unit';
   }
   if (e.cap === 'list') {
     const listType = args[0]!;
@@ -264,6 +312,69 @@ function checkFocusOptions(
       continue;
     state.fail('ir-shape', source, `Invalid focusSelf option ${name}.`);
   }
+}
+
+interface ScopeOptionSpec {
+  readonly type: 'bool' | 'text';
+  readonly choices?: readonly string[];
+}
+
+function checkScopeOptionRecord(
+  state: BehaviorCheckState,
+  value: Expr,
+  type: ValueType,
+  source: SourceSpan,
+  what: string,
+  spec: Readonly<Record<string, ScopeOptionSpec>>
+): void {
+  const fields = state.context.recordFields.get(type);
+  if (!fields) state.fail('type-mismatch', source, `${what} requires a record.`);
+  for (const [name, fieldType] of fields) {
+    const expected = Object.hasOwn(spec, name) ? spec[name] : undefined;
+    if (!expected) state.fail('type-mismatch', source, `Invalid ${what} option ${name}.`);
+    if (expected.type === 'bool') {
+      if (fieldType === 'bool') continue;
+      state.fail('type-mismatch', source, `Invalid ${what} option ${name}.`);
+    }
+    const choices = expected.choices;
+    if (fieldType === 'text') {
+      const field =
+        value.kind === 'record'
+          ? value.fields.find((item) => item.name === name)?.value
+          : undefined;
+      if (
+        field?.kind !== 'lit' ||
+        (field.value.kind === 'text' && (!choices || choices.includes(field.value.value)))
+      )
+        continue;
+    } else {
+      const literal = dataTypeOf(state, fieldType);
+      if (literal?.kind === 'text-literal' && (!choices || choices.includes(literal.value)))
+        continue;
+    }
+    state.fail('type-mismatch', source, `Invalid ${what} option ${name}.`);
+  }
+}
+
+const FOCUS_REASON_CHOICES = ['programmatic', 'keyboard', 'pointer'] as const;
+
+function checkFocusScopeOptions(
+  state: BehaviorCheckState,
+  value: Expr,
+  type: ValueType,
+  source: SourceSpan
+): void {
+  const fields = state.context.recordFields.get(type);
+  if (!fields) state.fail('type-mismatch', source, 'focusScope options require a record.');
+  const spec: Record<string, ScopeOptionSpec> = {
+    reason: { type: 'text', choices: FOCUS_REASON_CHOICES },
+    preventScroll: { type: 'bool' },
+    entry: { type: 'text', choices: ['first', 'container', 'manual', 'configured'] },
+    restore: { type: 'text', choices: ['trigger', 'previous', 'none'] },
+    trap: { type: 'bool' },
+    loop: { type: 'bool' },
+  };
+  checkScopeOptionRecord(state, value, type, source, 'focusScope', spec);
 }
 
 function checkRovingOptions(
@@ -444,6 +555,39 @@ export function checkCapCallStmt(
       return;
     }
     state.fail('ir-shape', stmt.source, `Invalid presence call ${stmt.op}.`);
+  }
+  if (stmt.cap === 'overlay') {
+    if (!state.body.capabilities.some((cap) => cap.kind === 'overlay'))
+      state.fail(
+        'ir-shape',
+        stmt.source,
+        `overlay.${stmt.op} requires an overlay provider on this component.`
+      );
+    if (!['openOverlay', 'close', 'toggle'].includes(stmt.op!) || args.length > 1)
+      state.fail('ir-shape', stmt.source, `Invalid overlay call ${stmt.op}.`);
+    if (args.length)
+      requireAssignable(state, stmt.args[0]!, args[0]!, 'text', stmt.source, 'overlay reason');
+    return;
+  }
+  if (stmt.cap === 'focusScope') {
+    if (!state.body.capabilities.some((cap) => cap.kind === 'focusScope'))
+      state.fail(
+        'ir-shape',
+        stmt.source,
+        `focusScope.${stmt.op} requires a focusScope provider on this component.`
+      );
+    if (stmt.op === 'configure') {
+      if (args.length !== 1)
+        state.fail('ir-shape', stmt.source, 'Invalid focusScope call configure.');
+      checkFocusScopeOptions(state, stmt.args[0]!, args[0]!, stmt.source);
+    } else if (stmt.op === 'activate' || stmt.op === 'deactivate') {
+      if (args.length > 1)
+        state.fail('ir-shape', stmt.source, `Invalid focusScope call ${stmt.op}.`);
+      if (args.length) checkFocusScopeOptions(state, stmt.args[0]!, args[0]!, stmt.source);
+    } else if (FOCUS_MOVES.includes(stmt.op!)) {
+      if (args.length) state.fail('ir-shape', stmt.source, `Invalid focusScope call ${stmt.op}.`);
+    } else state.fail('ir-shape', stmt.source, `Invalid focusScope call ${stmt.op}.`);
+    return;
   }
   if (stmt.cap === 'focusRoving') {
     if (

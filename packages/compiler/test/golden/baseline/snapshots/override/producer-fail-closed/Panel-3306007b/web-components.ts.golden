@@ -1,5 +1,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { HostRoot, bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 type PanelView = {
     readonly root: HTMLElement;
@@ -21,7 +22,18 @@ class Panel extends HTMLElement {
     #open(): PanelView {
         const $owner = new LiveInputs(() => undefined);
         const $geometry = new ViewGeometry();
+        const $overlay = new OverlaySurface();
         const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $overlay.attachStandalone($geometry, _root_2, $signal, () => {
+                return {
+                    open: true,
+                    shown: true,
+                    portal: false,
+                    scope: {},
+                    scopeActive: $overlay.isScopeActive(),
+                    scopeOnly: true
+                };
+            });
             $geometry.attach(_root_2, $signal, undefined);
             $geometry.publishInputs();
         });
