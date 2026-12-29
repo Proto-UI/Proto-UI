@@ -328,13 +328,11 @@ function checkPresenceOptions(
         value.kind === 'record'
           ? value.fields.find((item) => item.name === name)?.value
           : undefined;
-      if (
-        field?.kind === 'lit' &&
-        field.value.kind === 'text' &&
-        !choices.includes(field.value.value)
-      )
+      const literal =
+        field?.kind === 'lit' && field.value.kind === 'text' ? field.value.value : undefined;
+      if (literal !== undefined && !choices.includes(literal))
         state.fail('type-mismatch', source, `Invalid presence.configure option ${name}.`);
-      if (fieldType !== 'text')
+      if (literal === undefined && fieldType !== 'text')
         state.fail('type-mismatch', source, `presence.configure.${name} requires text.`);
     }
   }
