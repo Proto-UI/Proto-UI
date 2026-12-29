@@ -111,18 +111,17 @@ describe('GeometryAuthoringModuleImpl on real DOM elements', () => {
       width: '80px',
       height: '20px',
     });
-    f.handle.sync({ revision: 2, request: 1 });
+    f.handle.sync({ revision: 2, request: 2 });
+    f.handle.sync({ revision: 3, request: 3 });
     f.module.afterRenderCommit();
-    expect(f.samples.at(-1)).toMatchObject({
-      requested: 1,
-      revision: 2,
+    expect(f.samples.at(-2)).toMatchObject({
+      requested: 2,
+      revision: 3,
       status: 'superseded',
       measurable: false,
       width: 0,
       height: 0,
     });
-    f.handle.sync({ revision: 3, request: 3 });
-    f.module.afterRenderCommit();
     expect(f.samples.at(-1)).toMatchObject({
       requested: 3,
       revision: 3,

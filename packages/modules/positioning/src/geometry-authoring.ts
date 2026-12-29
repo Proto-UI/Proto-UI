@@ -23,6 +23,7 @@ export class GeometryAuthoringModuleImpl extends ModuleBase {
   private report: ((sample: GeometrySample) => void) | undefined;
   private latestRevision: number | undefined;
   private publishedRevision: number | undefined;
+  private unavailableRequest: number | undefined;
   private controller: AbortController | undefined;
   private attached: HTMLElement | null = null;
   private terminal = false;
@@ -57,11 +58,24 @@ export class GeometryAuthoringModuleImpl extends ModuleBase {
         )
           throw new RangeError('Invalid view revision');
         if (this.publishedRevision !== undefined && revision < this.publishedRevision) return;
-        const geometry = this.geometry;
-        geometry.publish(revision, requested);
         this.publishedRevision = revision;
         this.latestRevision = revision;
-        if (!this.caps.has(HOST_ELEMENT_CAP)) geometry.unavailable();
+        if (!this.caps.has(HOST_ELEMENT_CAP)) {
+          if (requested !== this.unavailableRequest) {
+            this.unavailableRequest = requested;
+            this.report?.({
+              generation: 1,
+              revision: 0,
+              requested,
+              status: 'host-unavailable',
+              measurable: false,
+              width: 0,
+              height: 0,
+            });
+          }
+          return;
+        }
+        this.geometry.publish(revision, requested);
       },
     });
   }
