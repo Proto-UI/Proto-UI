@@ -173,7 +173,7 @@ test('presence style options are rejected with explicit diagnostics instead of s
          setup(def) {
            const open = def.state.define<boolean>('open', { initialize: () => false });
            ${body}
-           return (r) => r.slot();
+           return (r) => r.el('div', {}, [r.slot()]);
          },
        });`,
       name
