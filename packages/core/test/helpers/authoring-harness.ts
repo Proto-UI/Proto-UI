@@ -2,6 +2,9 @@ import { createOverlaySurface } from '../../../modules/overlay/src/authoring-sur
 import type { AnatomyPartView, DefHandle, Prototype, RunHandle } from '@proto.ui/core';
 import { createRendererPrimitives } from '../../src/spec/template';
 import { enterActiveAsHookContext, exitActiveAsHookContext } from '../../src/internal';
+import { installCorePresenceLayer } from '@proto.ui/core/authoring-presence';
+
+installCorePresenceLayer();
 
 type LifecycleBag = {
   created: Array<(run: RunHandle<any>) => void>;

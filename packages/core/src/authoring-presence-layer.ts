@@ -5,7 +5,7 @@ import {
   createPresence,
   type PresencePhase,
   type PresenceScheduler,
-} from './authoring-presence.ts';
+} from './authoring-presence-runtime.ts';
 import type {
   ActionHandle,
   PresenceConfigurePatch,

@@ -11,7 +11,7 @@ export {
   whenSettled,
   type PresencePhase,
   type PresenceScheduler,
-} from './authoring-presence.ts';
+} from './authoring-presence-runtime.ts';
 export * from './exposed-state-names.ts';
 export * from './spec/feedback/root-effect.ts';
 export { isPercentageRootTranslationV1 } from './spec/feedback/application-role.ts';

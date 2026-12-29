@@ -47,7 +47,7 @@ import {
 } from './authoring-context-runtime.ts';
 import { createHitParticipationInstaller } from './authoring-hit-participation.ts';
 import { createPresenceViewHandle } from './authoring-presence-view.ts';
-import { createCorePresenceLayer } from './authoring-presence-layer.ts';
+import { createRegisteredCorePresenceLayer } from './authoring-presence-registry.ts';
 import { createAccessibleId, createScrollViewHandle } from './authoring-view-handles.ts';
 import type { OwnedDecorationTarget, StyleHandle } from './spec/feedback/style';
 import type { TemplateChildrenInput } from './spec/template';
@@ -1977,8 +1977,8 @@ function createAuthoringOwner(
         withdrawAlignment: () => alignment?.withdraw(),
         deliver: (action, value) => observeDelivery(submit(action, value)),
       }));
-    if (input === 'presence')
-      return (layer = createCorePresenceLayer({
+    if (input === 'presence') {
+      const create = createRegisteredCorePresenceLayer({
         def,
         run: () => runtime,
         read: () => readView(),
@@ -1988,7 +1988,9 @@ function createAuthoringOwner(
         motionSettled: (done) => motionSettled(facades.feedback, done),
         deliver: (action, value) => observeDelivery(submit(action, value)),
         schedule: (milliseconds, callback) => taskHost().scheduleDelay!(milliseconds, callback),
-      }));
+      });
+      if (create) return (layer = create);
+    }
     throw new TypeError(`[Authoring] view.${input} needs the overlay module`);
   };
   let decorations: Set<OwnedDecorationTarget> | undefined;
