@@ -2706,6 +2706,7 @@ function createAuthoringOwner(
               ? { status: 'disposed' }
               : outcome;
           });
+          // Disposal during delivery retires later work, but the action already committed.
           if (result.status !== 'committed') return result;
           return result.value !== undefined ? result.value : result;
         });
