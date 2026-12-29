@@ -48,6 +48,27 @@ function computedBorderBoxExtent(
   );
 }
 
+const REPLACED_TAGS = new Set([
+  'AUDIO',
+  'BUTTON',
+  'CANVAS',
+  'EMBED',
+  'IFRAME',
+  'IMG',
+  'INPUT',
+  'MATH',
+  'OBJECT',
+  'SELECT',
+  'SVG',
+  'TEXTAREA',
+  'VIDEO',
+]);
+function isReplaced(root: HTMLElement): boolean {
+  if (REPLACED_TAGS.has(root.tagName.toUpperCase())) return true;
+  const ns = root.namespaceURI;
+  return ns === 'http://www.w3.org/2000/svg' || ns === 'http://www.w3.org/1998/Math/MathML';
+}
+
 /** Untransformed border-box layout size; transforms and display:none do not change layout facts. */
 function measureBorderBox(
   root: HTMLElement,
@@ -80,6 +101,23 @@ function measureBorderBox(
     typeof bounds.width === 'number' && Number.isFinite(bounds.width) ? bounds.width : 0;
   const rectHeight =
     typeof bounds.height === 'number' && Number.isFinite(bounds.height) ? bounds.height : 0;
+  // CSS width/height are ignored on non-replaced inline boxes; offsetWidth/offsetHeight report
+  // their actual untransformed layout size.
+  if (style?.display === 'inline' && !isReplaced(root)) {
+    const layoutWidth = root.offsetWidth;
+    const layoutHeight = root.offsetHeight;
+    return {
+      measurable: true,
+      width:
+        typeof layoutWidth === 'number' && Number.isFinite(layoutWidth) && layoutWidth > 0
+          ? layoutWidth
+          : rectWidth,
+      height:
+        typeof layoutHeight === 'number' && Number.isFinite(layoutHeight) && layoutHeight > 0
+          ? layoutHeight
+          : rectHeight,
+    };
+  }
   return {
     measurable: true,
     width: computedWidth > 0 ? computedWidth : rectWidth,

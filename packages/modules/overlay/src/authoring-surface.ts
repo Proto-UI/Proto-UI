@@ -70,6 +70,22 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     if (!presence) throw new TypeError(`[Authoring] presence.${op} requires view.presence`);
     return presence;
   };
+  let declaration: Parameters<typeof createFeedbackPresenceOwner>[0] | undefined;
+  const applyStylePresence = () => {
+    const style = def.feedback?.style?.presence;
+    if (!declaration || !style) return;
+    const { closed, entered } = presenceConfig;
+    if (!closed || !entered) return;
+    styleDispose?.();
+    styleDispose = style(
+      snapshotPresencePresentation({
+        owner: declaration.ref,
+        closed,
+        entered,
+        easing: presenceConfig.easing ?? [0.2, 0, 0, 1],
+      })
+    );
+  };
 
   /** What a module takes in setup as it is, or else through `apply` whenever the handle changes. */
   const given = (input: InputVal<boolean> | undefined, apply: (value: boolean) => void) => {
@@ -228,7 +244,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     },
     presence(options: Options<'presence'>) {
       const reducedMotion = host.preference?.('preference.reducedMotion');
-      const declaration = def.feedback?.presence?.owner?.();
+      declaration = def.feedback?.presence?.owner?.();
       presenceOwner = declaration
         ? createFeedbackPresenceOwner(declaration, () => host.run())
         : createFallbackPresenceOwner();
@@ -238,21 +254,6 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         ...(options.easing !== undefined ? { easing: options.easing } : {}),
         ...(options.closed !== undefined ? { closed: options.closed } : {}),
         ...(options.entered !== undefined ? { entered: options.entered } : {}),
-      };
-      const applyStylePresence = () => {
-        const style = def.feedback?.style?.presence;
-        if (!declaration || !style) return;
-        const { closed, entered } = presenceConfig;
-        if (!closed || !entered) return;
-        styleDispose?.();
-        styleDispose = style(
-          snapshotPresencePresentation({
-            owner: declaration.ref,
-            closed,
-            entered,
-            easing: presenceConfig.easing ?? [0.2, 0, 0, 1],
-          })
-        );
       };
       applyStylePresence();
       const current = (presence = createPresence(
@@ -322,21 +323,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       if (patch.easing !== undefined) presenceConfig.easing = patch.easing;
       if (patch.closed !== undefined) presenceConfig.closed = patch.closed;
       if (patch.entered !== undefined) presenceConfig.entered = patch.entered;
-      if (!host.run()) {
-        const style = def.feedback?.style?.presence;
-        const declaration = def.feedback?.presence?.owner?.();
-        if (declaration && style && presenceConfig.closed && presenceConfig.entered) {
-          styleDispose?.();
-          styleDispose = style(
-            snapshotPresencePresentation({
-              owner: declaration.ref,
-              closed: presenceConfig.closed,
-              entered: presenceConfig.entered,
-              easing: presenceConfig.easing ?? [0.2, 0, 0, 1],
-            })
-          );
-        }
-      }
+      if (!host.run()) applyStylePresence();
       if (
         typeof patch.duration === 'number' ||
         typeof patch.enterDuration === 'number' ||

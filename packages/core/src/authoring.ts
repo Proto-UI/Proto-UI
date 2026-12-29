@@ -905,6 +905,11 @@ function createAuthoringOwner(
   let epoch: AbortController | undefined;
   let viewPhase: 'detached' | 'mounting' | 'mounted' = 'detached';
   let viewGeneration = 0;
+  let geometryRenderRegistered = false;
+  let geometryRenderRequested = false;
+  const requestGeometryRender = () => {
+    if (viewPhase === 'mounted') geometryRenderRequested = true;
+  };
   let localPressActions: Set<object> | undefined;
   const deferredFocusObservers: Signal[] = [];
   function releaseView() {
@@ -1203,7 +1208,13 @@ function createAuthoringOwner(
     }
     for (const [index, projection] of projections.entries())
       projection.publish(projected[index], initial, notifications);
-    if (!initial && needsRender) notifyModules(() => runtime.update?.());
+    if (!initial && (needsRender || geometryRenderRegistered)) {
+      notifyModules(() => {
+        if (!needsRender && !geometryRenderRequested) return;
+        geometryRenderRequested = false;
+        runtime.update?.();
+      });
+    }
     if (!bridged) notifications.push(...effectItems);
     return deliver(notifications, value);
   }
@@ -2030,11 +2041,13 @@ function createAuthoringOwner(
         if (!options || options.revision === undefined)
           throw new TypeError('[Authoring] view.geometry requires revision');
         if (options.onSample !== undefined) actions.get(options.onSample);
+        geometryRenderRegistered = true;
         installViewGeometry(options, {
           positioning: facades.positioning as GeometryRuntimeFacade | undefined,
           resolveInput,
           addSync,
           deliver: (sample) => alive && observeDelivery(submit(options.onSample!, sample)),
+          requestRender: requestGeometryRender,
         });
       },
       axis(options) {

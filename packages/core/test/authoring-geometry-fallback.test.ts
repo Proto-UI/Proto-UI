@@ -32,4 +32,38 @@ describe('0.4 view.geometry without a positioning host', () => {
     ]);
     mounted.dispose();
   });
+
+  it('keeps geometry-only changes off the host render update path without a positioning host', () => {
+    const samples: GeometrySample[] = [];
+    const harness = createTestHarness();
+    const proto = definePrototype({
+      name: 'geometry-fallback-render',
+      setup(def) {
+        const onSample = def.action<[GeometrySample], void>('onSample', (_run, sample) => {
+          samples.push(sample);
+        });
+        const revision = def.state.define<number>('revision', { initialize: () => 1 });
+        const bump = def.action('bump', (run) => {
+          run.set(revision, 2);
+        });
+        def.view.geometry({ revision, onSample });
+        def.expose.action('bump', bump);
+        return (r) => r.slot();
+      },
+    });
+    const mounted = harness.mount(proto);
+    mounted.render();
+    const updates = harness.updates;
+    expect(samples.at(-1)).toMatchObject({
+      requested: 1,
+      status: 'host-unavailable',
+    });
+    (harness.exposes.get('bump') as () => void)();
+    expect(harness.updates).toBe(updates);
+    expect(samples.at(-1)).toMatchObject({
+      requested: 2,
+      status: 'host-unavailable',
+    });
+    mounted.dispose();
+  });
 });

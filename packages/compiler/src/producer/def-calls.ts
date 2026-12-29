@@ -908,12 +908,42 @@ function defViewCapability(
     host.lowerCap(comp, 'hitParticipation', site, o, meta);
   } else if (method === 'presence') {
     const cap = host.lowerCap(comp, 'presence', site, o);
+    const setupOnly = (op: string) => (site: ts.CallExpression) =>
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'presence-setup',
+        site,
+        `presence.${op} is not supported during setup; configure the view.presence declaration instead.`
+      );
+    const setupConfigure = (site: ts.CallExpression, patch?: unknown) => {
+      if (patch !== null && typeof patch === 'object' && !Array.isArray(patch)) {
+        for (const key of Reflect.ownKeys(patch)) {
+          if (
+            typeof key === 'string' &&
+            ['duration', 'enterDuration', 'leaveDuration', 'interrupt'].includes(key)
+          )
+            continue;
+          rejectSource(
+            DIAGNOSTIC_CODES.unknownOption,
+            'presence-setup',
+            typeof key === 'string' ? host.at(patch, key, site) : site,
+            `Invalid presence.configure option ${String(key)}: not supported during setup; configure the view.presence declaration instead.`
+          );
+        }
+      }
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'presence-setup',
+        site,
+        'presence.configure is not supported during setup; configure the view.presence declaration instead.'
+      );
+    };
     const controls = host.handle(
       { kind: 'presence-controls', cap },
       host.run.obj({
-        enter: host.authFn('presence.controls.enter', () => undefined),
-        leave: host.authFn('presence.controls.leave', () => undefined),
-        complete: host.authFn('presence.controls.complete', () => undefined),
+        enter: host.authFn('presence.controls.enter', setupOnly('controls.enter')),
+        leave: host.authFn('presence.controls.leave', setupOnly('controls.leave')),
+        complete: host.authFn('presence.controls.complete', setupOnly('controls.complete')),
       })
     );
     const owner = host.handle(
@@ -929,9 +959,9 @@ function defViewCapability(
       { kind: 'presence-view', cap },
       host.run.obj({
         controls,
-        configure: host.authFn('presence.configure', () => undefined),
-        interrupt: host.authFn('presence.interrupt', () => undefined),
-        setPresent: host.authFn('presence.setPresent', () => undefined),
+        configure: host.authFn('presence.configure', setupConfigure),
+        interrupt: host.authFn('presence.interrupt', setupOnly('interrupt')),
+        setPresent: host.authFn('presence.setPresent', setupOnly('setPresent')),
         owner: host.authFn('presence.owner', () => owner),
       })
     );

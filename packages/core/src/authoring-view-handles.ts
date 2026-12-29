@@ -116,6 +116,7 @@ export function installViewGeometry(
     resolveInput<T>(read: ReadContext, input: T | ReadHandle<T>): T;
     addSync(compute: (read: ReadContext) => unknown, apply: (value: unknown) => void): void;
     deliver(sample: GeometrySample): void;
+    requestRender?: () => void;
   }
 ): void {
   if (options.mode !== undefined && options.mode !== 'exact' && options.mode !== 'at-least')
@@ -131,6 +132,7 @@ export function installViewGeometry(
       : undefined;
   let publishedRevision: number | undefined;
   let lastQueuedRequest: number | undefined;
+  let lastGeometryInput: { revision: number; request: number } | undefined;
   host.addSync(
     (read) => ({
       revision: Number(host.resolveInput(read, options.revision)),
@@ -139,7 +141,12 @@ export function installViewGeometry(
     (next) => {
       const { revision, request } = next as { revision: number; request: number };
       if (geometry) {
+        const changed =
+          lastGeometryInput !== undefined &&
+          (lastGeometryInput.revision !== revision || lastGeometryInput.request !== request);
+        lastGeometryInput = { revision, request };
         geometry.sync({ revision, request });
+        if (changed) host.requestRender?.();
         return;
       }
       if (

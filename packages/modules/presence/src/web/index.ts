@@ -58,8 +58,18 @@ export class StructuralPresence {
   #leaveDuration: number | undefined;
   #lifecyclePresent = true;
   #control: ((action: 'enter' | 'leave' | 'complete') => void) | undefined;
+  #refresh: (() => void) | undefined;
+  #attachGeneration = 0;
+  #manual: boolean | undefined;
+  #lastInput: boolean | undefined;
+  #observeInput(input: boolean) {
+    if (this.#lastInput !== undefined && input !== this.#lastInput && this.#manual !== undefined)
+      this.#manual = undefined;
+    this.#lastInput = input;
+  }
   keepsContent(intent: boolean) {
-    return this.#lifecyclePresent && (intent || this.#phase !== 'absent');
+    this.#observeInput(intent);
+    return this.#lifecyclePresent && ((this.#manual ?? intent) || this.#phase !== 'absent');
   }
   configure(patch: {
     duration?: number;
@@ -83,7 +93,9 @@ export class StructuralPresence {
     this.#interruptExplicit = true;
   }
   setPresent(shown: boolean) {
+    if (this.#lifecyclePresent === shown) return;
     this.#lifecyclePresent = shown;
+    this.#refresh?.();
   }
   enter() {
     this.#control?.('enter');
@@ -111,8 +123,6 @@ export class StructuralPresence {
     settled?: (done: () => void) => () => void
   ) {
     let lastIntent: boolean | undefined;
-    let lastInput: boolean | undefined;
-    let manual: boolean | undefined;
     let waiting: boolean | undefined;
     let attempt = 0;
     let pending: AbortController | undefined;
@@ -123,6 +133,11 @@ export class StructuralPresence {
           readonly present: boolean;
         }
       | undefined;
+    const attachGeneration = ++this.#attachGeneration;
+    const currentGeneration = () => this.#attachGeneration === attachGeneration;
+    this.#manual = undefined;
+    this.#lastInput = read().present;
+    this.#refresh = refresh;
     const cancelPending = () => {
       pending?.abort();
       pending = undefined;
@@ -140,7 +155,7 @@ export class StructuralPresence {
     };
     const publish = (phase: PresencePhase) => {
       const frame = geometry.current();
-      if (!frame || signal.aborted) return;
+      if (!frame || signal.aborted || !currentGeneration()) return;
       this.#phase = phase;
       refresh();
       report?.({ generation: frame.generation, revision: frame.revision, phase });
@@ -151,6 +166,7 @@ export class StructuralPresence {
       completion = undefined;
       const token = ++attempt;
       cancelPending();
+      if (!currentGeneration()) return;
       const duration = durationFor(present);
       if (
         (initial && !present) ||
@@ -173,7 +189,7 @@ export class StructuralPresence {
       void Promise.resolve<unknown>(over).then(
         () => {
           if (pending === wait) pending = undefined;
-          if (token !== attempt || signal.aborted) return;
+          if (token !== attempt || signal.aborted || !currentGeneration()) return;
           const current = geometry.current();
           if (!current) completion = { generation: frame.generation, token, present };
           else if (current.generation === frame.generation) finishAttempt(present, current);
@@ -185,6 +201,7 @@ export class StructuralPresence {
       attemptPresent: boolean,
       currentFrame?: { generation: number; revision: number }
     ) {
+      if (!currentGeneration() || signal.aborted) return;
       publish(attemptPresent ? 'present' : 'absent');
       const next = waiting;
       waiting = undefined;
@@ -193,27 +210,8 @@ export class StructuralPresence {
         if (after) start(next, after);
       }
     }
-    this.#control = (action) => {
-      if (action === 'complete') {
-        cancelPending();
-        completion = undefined;
-        waiting = undefined;
-        ++attempt;
-        const present = manual ?? read().present;
-        lastIntent = present;
-        publish(present ? 'present' : 'absent');
-        return;
-      }
-      const next = action === 'enter';
-      manual = next;
-      const frame = geometry.current();
-      if (frame && !signal.aborted) start(next, frame);
-    };
-    geometry.listen(signal, (frame) => {
-      const input = read().present;
-      if (manual !== undefined && input !== lastInput) manual = undefined;
-      lastInput = input;
-      const present = manual ?? input;
+    const transition = (present: boolean, frame: { generation: number; revision: number }) => {
+      if (!currentGeneration() || signal.aborted) return;
       const completed = completion;
       if (completed && completed.token === attempt && completed.generation === frame.generation) {
         completion = undefined;
@@ -245,16 +243,45 @@ export class StructuralPresence {
         return;
       }
       start(present, frame);
+    };
+    this.#control = (action) => {
+      if (!currentGeneration() || signal.aborted) return;
+      if (action === 'complete') {
+        cancelPending();
+        completion = undefined;
+        waiting = undefined;
+        ++attempt;
+        const present = this.#manual ?? read().present;
+        lastIntent = present;
+        publish(present ? 'present' : 'absent');
+        return;
+      }
+      const next = action === 'enter';
+      this.#manual = next;
+      const frame = geometry.current();
+      if (frame && !signal.aborted) transition(next, frame);
+    };
+    geometry.listen(signal, (frame) => {
+      if (!currentGeneration() || signal.aborted) return;
+      const input = read().present;
+      this.#observeInput(input);
+      const present = this.#manual ?? input;
+      transition(present, frame);
     });
     signal.addEventListener(
       'abort',
       () => {
+        if (!currentGeneration()) return;
         completion = undefined;
         waiting = undefined;
         ++attempt;
         this.#phase = 'absent';
         cancelPending();
         this.#control = undefined;
+        this.#refresh = undefined;
+        this.#manual = undefined;
+        this.#lastInput = undefined;
+        this.#attachGeneration++;
       },
       { once: true }
     );

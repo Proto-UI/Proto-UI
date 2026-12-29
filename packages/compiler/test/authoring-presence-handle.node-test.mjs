@@ -190,6 +190,73 @@ test('presence style options are rejected with explicit diagnostics instead of s
   }
 });
 
+test('presence handle calls during setup are rejected with source-bound diagnostics', () => {
+  const cases = [
+    ['SetupConfigureDuration', `presence.configure({ duration: 30 });`, 'presence.configure'],
+    ['SetupConfigureInterrupt', `presence.configure({ interrupt: 'wait' });`, 'presence.configure'],
+    ['SetupInterrupt', `presence.interrupt('immediate');`, 'presence.interrupt'],
+    ['SetupSetPresent', `presence.setPresent(true);`, 'presence.setPresent'],
+    ['SetupControlsEnter', `presence.controls.enter();`, 'presence.controls.enter'],
+    ['SetupControlsLeave', `presence.controls.leave();`, 'presence.controls.leave'],
+    ['SetupControlsComplete', `presence.controls.complete();`, 'presence.controls.complete'],
+  ];
+  for (const [name, call, label] of cases) {
+    const source = `import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'presence-setup-subject',
+  setup(def) {
+    const open = def.state.define<boolean>('open', { initialize: () => false });
+    const presence = def.view.presence({ present: open, mode: 'transition', duration: 120 });
+    ${call}
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});`;
+    const result = produce(source, name);
+    assert.equal(result.status, 'unavailable', JSON.stringify(result.diagnostics));
+    const diagnostic = result.diagnostics.find(
+      (item) =>
+        item.code === 'PUI_CAPABILITY_INPUT' &&
+        item.message.includes(label) &&
+        item.message.includes('during setup')
+    );
+    assert.ok(diagnostic, JSON.stringify(result.diagnostics));
+    assert.ok(diagnostic.location, JSON.stringify(diagnostic));
+    assert.equal(diagnostic.location.file, path.join(import.meta.dirname, `__cprhandle_${name}.proto.ts`));
+    assert.match(source.split('\n')[diagnostic.location.line - 1], new RegExp(label.replace('.', '\\.')));
+    assert.ok(diagnostic.location.column > 0 && diagnostic.location.length > 0);
+  }
+});
+
+test('setup presence.configure rejects unsupported options with property locations', () => {
+  for (const [name, option] of [
+    ['SetupConfigureEasing', 'easing: [0.2, 0, 0, 1]'],
+    ['SetupConfigureClosed', 'closed: { opacity: 0 }'],
+    ['SetupConfigureEntered', 'entered: { opacity: 1 }'],
+  ]) {
+    const source = `import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'presence-setup-style-subject',
+  setup(def) {
+    const open = def.state.define<boolean>('open', { initialize: () => false });
+    const presence = def.view.presence({ present: open, mode: 'transition' });
+    presence.configure({ duration: 30, ${option} });
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});`;
+    const result = produce(source, name);
+    assert.equal(result.status, 'unavailable', JSON.stringify(result.diagnostics));
+    const key = option.split(':')[0];
+    const diagnostic = result.diagnostics.find(
+      (item) =>
+        item.code === 'PUI_UNKNOWN_OPTION' &&
+        new RegExp(`Invalid presence\\.configure option ${key}`).test(item.message)
+    );
+    assert.ok(diagnostic, JSON.stringify(result.diagnostics));
+    assert.ok(diagnostic.location, JSON.stringify(diagnostic));
+    assert.match(source.split('\n')[diagnostic.location.line - 1], new RegExp(key));
+  }
+});
+
 test('expose.value is rejected on component targets and ignored for hook-local values', () => {
   const portable = produce(
     `import { definePrototype } from '@proto.ui/core/authoring';

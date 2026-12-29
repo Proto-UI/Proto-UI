@@ -5,7 +5,7 @@ import {
   type PresenceSample,
   type PresenceViewHandle,
 } from '@proto.ui/core/authoring';
-import { createTestHarness } from './helpers/authoring-harness';
+import { createTestHarness, overlayFacade } from './helpers/authoring-harness';
 
 describe('0.4 view.presence handle', () => {
   it('drives phase samples, controls, configure and setPresent without changing phase', () => {
@@ -139,5 +139,49 @@ describe('0.4 view.presence handle', () => {
     expect(settle).toHaveBeenCalledWith(writer, 'finished');
     expect(isCurrent).toHaveBeenCalled();
     expect(style).toHaveBeenCalledTimes(1);
+  });
+
+  it('resolves the overlay presence declaration once and rebinds style on setup configure', () => {
+    const ref = Object.freeze({});
+    const writer = Object.freeze({});
+    const dispose = vi.fn();
+    const owner = vi.fn(() => ({
+      ref,
+      writer,
+      onCompletionRequest: () => undefined,
+    }));
+    const style = vi.fn((_presentation: unknown) => dispose);
+    const harness = createTestHarness({
+      facades: { overlay: overlayFacade({}) },
+      feedbackPresence: { owner },
+      stylePresence: style,
+    });
+    const proto = definePrototype({
+      name: 'presence-overlay-configure',
+      setup(def) {
+        const presence = def.view.presence({
+          present: false,
+          mode: 'immediate',
+          easing: [0.2, 0, 0, 1],
+          closed: { opacity: 0 },
+          entered: { opacity: 1 },
+        });
+        presence.configure({ duration: 30 });
+        def.expose.value('presence', presence);
+        return (r) => r.slot();
+      },
+    });
+    harness.mount(proto);
+    const presence = harness.exposes.get('presence') as PresenceViewHandle;
+    expect(owner).toHaveBeenCalledTimes(1);
+    expect(presence.owner().ref).toBe(ref);
+    expect(style).toHaveBeenCalledTimes(2);
+    expect(dispose).toHaveBeenCalledTimes(1);
+    expect(style.mock.calls.at(-1)?.[0]).toMatchObject({
+      owner: ref,
+      closed: { opacity: 0 },
+      entered: { opacity: 1 },
+      easing: [0.2, 0, 0, 1],
+    });
   });
 });

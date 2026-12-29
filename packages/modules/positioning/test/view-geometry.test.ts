@@ -17,8 +17,21 @@ describe('GeometryAuthoringModuleImpl on real DOM elements', () => {
     vi.restoreAllMocks();
   });
 
-  function fixture(withHostCap: boolean) {
-    const element = document.createElement('div');
+  function fixture(
+    withHostCap: boolean,
+    options?: { tag?: string; offsetWidth?: number; offsetHeight?: number }
+  ) {
+    const element = document.createElement(options?.tag ?? 'div');
+    if (options?.offsetWidth !== undefined)
+      Object.defineProperty(element, 'offsetWidth', {
+        configurable: true,
+        get: () => options.offsetWidth,
+      });
+    if (options?.offsetHeight !== undefined)
+      Object.defineProperty(element, 'offsetHeight', {
+        configurable: true,
+        get: () => options.offsetHeight,
+      });
     document.body.append(element);
     const observers: Array<{ disconnect: ReturnType<typeof vi.fn>; fire: () => void }> = [];
     const originalObserver = globalThis.ResizeObserver;
@@ -182,6 +195,50 @@ describe('GeometryAuthoringModuleImpl on real DOM elements', () => {
       measurable: true,
       width: 80,
       height: 20,
+    });
+    f.module.dispose();
+  });
+
+  it('uses untransformed layout size for non-replaced inline roots instead of ignored CSS dimensions', () => {
+    const f = fixture(true, { tag: 'span', offsetWidth: 50, offsetHeight: 18 });
+    f.setComputed({
+      display: 'inline',
+      boxSizing: 'content-box',
+      width: '200px',
+      height: '100px',
+    });
+    f.module.onMountPhase('mounting', 1);
+    f.module.onMountPhase('mounted', 1);
+    f.handle.sync({ revision: 1, request: 1 });
+    f.module.afterRenderCommit();
+    expect(f.samples.at(-1)).toMatchObject({
+      requested: 1,
+      revision: 1,
+      status: 'acknowledged',
+      measurable: true,
+      width: 50,
+      height: 18,
+    });
+    f.module.dispose();
+  });
+
+  it('keeps computed sizing for replaced inline roots', () => {
+    const f = fixture(true, { tag: 'img', offsetWidth: 50, offsetHeight: 18 });
+    f.setComputed({
+      display: 'inline',
+      boxSizing: 'border-box',
+      width: '200px',
+      height: '100px',
+    });
+    f.module.onMountPhase('mounting', 1);
+    f.module.onMountPhase('mounted', 1);
+    f.handle.sync({ revision: 1, request: 1 });
+    f.module.afterRenderCommit();
+    expect(f.samples.at(-1)).toMatchObject({
+      status: 'acknowledged',
+      measurable: true,
+      width: 200,
+      height: 100,
     });
     f.module.dispose();
   });
