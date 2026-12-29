@@ -398,7 +398,7 @@ export function frameworkRegistries(host, rows, extensions) {
     ],
     [
       `${host}/index.d.mts`,
-      types + `declare const registry: Map<string, HostEntry>;\nexport default registry;\n`,
+      types + `declare const registry: ReadonlyMap<string, HostEntry>;\nexport default registry;\n`,
     ],
     [
       `${host}/compiler.mjs`,
@@ -408,7 +408,7 @@ export function frameworkRegistries(host, rows, extensions) {
     [
       `${host}/compiler.d.mts`,
       types +
-        `export declare function compilerHosts(registry: ReadonlyMap<string, HostEntry>): Map<string, HostEntry>;\n`,
+        `export declare function compilerHosts(registry: ReadonlyMap<string, HostEntry>): ReadonlyMap<string, HostEntry>;\n`,
     ],
   ]);
 }
