@@ -108,67 +108,97 @@ export function createFocusRoving(
 }
 
 type GeometryOptions = Parameters<ViewDefinition['geometry']>[0];
+type GeometryHandler = NonNullable<GeometryOptions['onSample']>;
 
-export function installViewGeometry(
-  options: GeometryOptions,
-  host: {
-    positioning?: GeometryRuntimeFacade;
-    resolveInput<T>(read: ReadContext, input: T | ReadHandle<T>): T;
-    addSync(compute: (read: ReadContext) => unknown, apply: (value: unknown) => void): void;
-    deliver(sample: GeometrySample): void;
-    requestRender?: () => void;
-  }
-): void {
-  if (options.mode !== undefined && options.mode !== 'exact' && options.mode !== 'at-least')
-    throw new TypeError('[Authoring] view.geometry mode must be exact or at-least');
-  const report = options.onSample === undefined ? undefined : host.deliver;
-  const positioning = host.positioning;
-  const geometry =
-    typeof positioning?.declareGeometry === 'function'
-      ? positioning.declareGeometry({
-          ...(options.mode !== undefined ? { mode: options.mode } : {}),
-          ...(report ? { report } : {}),
-        })
-      : undefined;
-  let publishedRevision: number | undefined;
-  let lastQueuedRequest: number | undefined;
-  let lastGeometryInput: { revision: number; request: number } | undefined;
-  host.addSync(
-    (read) => ({
-      revision: Number(host.resolveInput(read, options.revision)),
-      request: Number(host.resolveInput(read, options.request ?? options.revision)),
-    }),
-    (next) => {
-      const { revision, request } = next as { revision: number; request: number };
-      if (geometry) {
-        const changed =
-          lastGeometryInput !== undefined &&
-          (lastGeometryInput.revision !== revision || lastGeometryInput.request !== request);
-        lastGeometryInput = { revision, request };
-        geometry.sync({ revision, request });
-        if (changed) host.requestRender?.();
-        return;
-      }
-      if (
-        !Number.isSafeInteger(revision) ||
-        !Number.isSafeInteger(request) ||
-        revision < 0 ||
-        request < 0
-      )
-        throw new RangeError('Invalid view revision');
-      if (publishedRevision !== undefined && revision < publishedRevision) return;
-      publishedRevision = revision;
-      if (request === lastQueuedRequest) return;
-      lastQueuedRequest = request;
-      report?.({
-        generation: 1,
-        revision: 0,
-        requested: request,
-        status: 'host-unavailable',
-        measurable: false,
-        width: 0,
-        height: 0,
+export type ViewGeometryInstaller = {
+  install(options: GeometryOptions): void;
+  schedule(
+    needsRender: boolean,
+    runtime: { update?: () => void },
+    notify: (effect: () => void) => void
+  ): void;
+};
+
+export function createViewGeometryInstaller(
+  claim: () => void,
+  action: (handle: GeometryHandler) => void,
+  positioning: GeometryRuntimeFacade | undefined,
+  resolveInput: <T>(read: ReadContext, input: T | ReadHandle<T>) => T,
+  addSync: (compute: (read: ReadContext) => unknown, apply: (value: unknown) => void) => void,
+  deliver: (sample: GeometrySample, onSample: GeometryHandler) => void,
+  isMounted: () => boolean
+): ViewGeometryInstaller {
+  let hasGeometry = false;
+  let renderRequested = false;
+  return {
+    install(options) {
+      claim();
+      if (!options || options.revision === undefined)
+        throw new TypeError('[Authoring] view.geometry requires revision');
+      if (options.onSample !== undefined) action(options.onSample);
+      if (options.mode !== undefined && options.mode !== 'exact' && options.mode !== 'at-least')
+        throw new TypeError('[Authoring] view.geometry mode must be exact or at-least');
+      const report =
+        options.onSample === undefined
+          ? undefined
+          : (sample: GeometrySample) => deliver(sample, options.onSample!);
+      const geometry =
+        typeof positioning?.declareGeometry === 'function'
+          ? positioning.declareGeometry({
+              ...(options.mode !== undefined ? { mode: options.mode } : {}),
+              ...(report ? { report } : {}),
+            })
+          : undefined;
+      hasGeometry = geometry !== undefined;
+      let publishedRevision: number | undefined;
+      let lastQueuedRequest: number | undefined;
+      let lastGeometryInput: { revision: number; request: number } | undefined;
+      addSync(
+        (read) => ({
+          revision: Number(resolveInput(read, options.revision)),
+          request: Number(resolveInput(read, options.request ?? options.revision)),
+        }),
+        (next) => {
+          const { revision, request } = next as { revision: number; request: number };
+          if (geometry) {
+            const changed =
+              lastGeometryInput !== undefined &&
+              (lastGeometryInput.revision !== revision || lastGeometryInput.request !== request);
+            lastGeometryInput = { revision, request };
+            geometry.sync({ revision, request });
+            if (changed && isMounted()) renderRequested = true;
+            return;
+          }
+          if (
+            !Number.isSafeInteger(revision) ||
+            !Number.isSafeInteger(request) ||
+            revision < 0 ||
+            request < 0
+          )
+            throw new RangeError('Invalid view revision');
+          if (publishedRevision !== undefined && revision < publishedRevision) return;
+          publishedRevision = revision;
+          if (request === lastQueuedRequest) return;
+          lastQueuedRequest = request;
+          report?.({
+            generation: 1,
+            revision: 0,
+            requested: request,
+            status: 'host-unavailable',
+            measurable: false,
+            width: 0,
+            height: 0,
+          });
+        }
+      );
+    },
+    schedule(needsRender, runtime, notify) {
+      if (!needsRender && !hasGeometry) return;
+      notify(() => {
+        if (!needsRender && !renderRequested) return;
+        renderRequested = false;
+        runtime.update?.();
       });
-    }
-  );
+    },
+  };
 }

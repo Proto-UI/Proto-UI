@@ -50,7 +50,7 @@ import {
   createAccessibleId,
   createFocusRoving,
   createScrollViewHandle,
-  installViewGeometry,
+  createViewGeometryInstaller,
   type GeometryRuntimeFacade,
 } from './authoring-view-handles.ts';
 import type { OwnedDecorationTarget, StyleHandle } from './spec/feedback/style';
@@ -905,11 +905,6 @@ function createAuthoringOwner(
   let epoch: AbortController | undefined;
   let viewPhase: 'detached' | 'mounting' | 'mounted' = 'detached';
   let viewGeneration = 0;
-  let geometryRenderRegistered = false;
-  let geometryRenderRequested = false;
-  const requestGeometryRender = () => {
-    if (viewPhase === 'mounted') geometryRenderRequested = true;
-  };
   let localPressActions: Set<object> | undefined;
   const deferredFocusObservers: Signal[] = [];
   function releaseView() {
@@ -1208,13 +1203,7 @@ function createAuthoringOwner(
     }
     for (const [index, projection] of projections.entries())
       projection.publish(projected[index], initial, notifications);
-    if (!initial && (needsRender || geometryRenderRegistered)) {
-      notifyModules(() => {
-        if (!needsRender && !geometryRenderRequested) return;
-        geometryRenderRequested = false;
-        runtime.update?.();
-      });
-    }
+    if (!initial) geometry.schedule(needsRender, runtime, notifyModules);
     if (!bridged) notifications.push(...effectItems);
     return deliver(notifications, value);
   }
@@ -1962,6 +1951,15 @@ function createAuthoringOwner(
       throw new TypeError('[Authoring] expected a live decoration owned by this instance');
     return target;
   };
+  const geometry = createViewGeometryInstaller(
+    () => claimSingletonCap('geometry'),
+    (handle) => actions.get(handle),
+    facades.positioning as GeometryRuntimeFacade | undefined,
+    resolveInput,
+    addSync,
+    (sample, onSample) => alive && observeDelivery(submit(onSample, sample)),
+    () => viewPhase === 'mounted'
+  );
   const definition: Definition = {
     declareDecoration() {
       ensureSetup('declareDecoration');
@@ -2037,18 +2035,7 @@ function createAuthoringOwner(
         }
       },
       geometry(options) {
-        claimSingletonCap('geometry');
-        if (!options || options.revision === undefined)
-          throw new TypeError('[Authoring] view.geometry requires revision');
-        if (options.onSample !== undefined) actions.get(options.onSample);
-        geometryRenderRegistered = true;
-        installViewGeometry(options, {
-          positioning: facades.positioning as GeometryRuntimeFacade | undefined,
-          resolveInput,
-          addSync,
-          deliver: (sample) => alive && observeDelivery(submit(options.onSample!, sample)),
-          requestRender: requestGeometryRender,
-        });
+        geometry.install(options);
       },
       axis(options) {
         claimSingletonCap('axis');
