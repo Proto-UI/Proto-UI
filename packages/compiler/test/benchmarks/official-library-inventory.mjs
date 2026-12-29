@@ -162,8 +162,11 @@ export function planEntries(families, { shard = 1, shards = 1 } = {}) {
   };
 }
 
-function inspectSource(fileName, exportName, publicName, project, sources) {
-  const program = createProtoProgram({ rootNames: [fileName], currentDirectory: root, project });
+function openEntry(fileName, project) {
+  return createProtoProgram({ rootNames: [fileName], currentDirectory: root, project });
+}
+
+function inspectSource(program, fileName, exportName, publicName, sources) {
   const analysis = analyzeProtoProgram(program);
   const result = produceComponentIR(program, { fileName, exportName, publicName });
   // A theme can reach a Base helper without changing its own public entry.
@@ -228,10 +231,10 @@ async function representativeProbe({ family }, sources) {
   if (!existsSync(fileName))
     return { family, entry: relative(fileName), status: 'missing-probe-entry' };
   const { analysis, result } = inspectSource(
+    openEntry(fileName),
     fileName,
     'default',
     'OfficialProbe',
-    undefined,
     sources
   );
   return {
@@ -276,7 +279,7 @@ function findings(diagnostics) {
   };
 }
 
-export async function measureEntry(entry, inventory) {
+function checkedFile(entry, inventory) {
   const fileName = path.resolve(root, entry.entry);
   if (fileName.startsWith(library + path.sep) || entry.sourceDigest !== undefined) {
     const family = inventory?.families.find((f) => f.family === entry.family);
@@ -288,12 +291,40 @@ export async function measureEntry(entry, inventory) {
     )
       throw new Error(`Source changed since planning: ${entry.id}`);
   }
+  return fileName;
+}
+
+export async function measureEntry(entry, inventory) {
+  const [row] = await measureEntries([entry], inventory);
+  return row;
+}
+
+// Each public barrel gets its own source closure. Combining unrelated roots would
+// let a source error in one barrel disable production for every sibling root.
+export async function measureEntries(entries, inventory) {
+  const groups = new Map();
+  for (const [index, entry] of entries.entries()) {
+    const fileName = checkedFile(entry, inventory);
+    const key = JSON.stringify([fileName, entry.project]);
+    if (!groups.has(key)) groups.set(key, { fileName, project: entry.project, indices: [] });
+    groups.get(key).indices.push(index);
+  }
+  const rows = new Array(entries.length);
+  for (const { fileName, project, indices } of groups.values()) {
+    const program = openEntry(fileName, project);
+    for (const index of indices)
+      rows[index] = await measureBinding(program, fileName, entries[index], inventory?.sources);
+  }
+  return rows;
+}
+
+async function measureBinding(program, fileName, entry, sources) {
   const { analysis, result } = inspectSource(
+    program,
     fileName,
     entry.exportName,
     entry.publicName,
-    entry.project,
-    inventory?.sources
+    sources
   );
   const closure = result.sourceClosure;
   const snapshot = closure.files.find((file) => file.path === fileName);
@@ -390,10 +421,7 @@ async function main() {
       shard: Number(partition[1]),
       shards: Number(partition[2]),
     });
-    if (values.measure) {
-      for (const [index, entry] of plan.entries.entries())
-        plan.entries[index] = await measureEntry(entry, inventory);
-    }
+    if (values.measure) plan.entries = await measureEntries(plan.entries, inventory);
     report = values.measure
       ? { schemaVersion: 3, revision, mode: 'measure', ...plan }
       : { schemaVersion: 2, revision, mode: 'plan', ...plan };
@@ -402,7 +430,8 @@ async function main() {
       : report;
   } else {
     const probes = [];
-    for (const family of families) probes.push(await representativeProbe(family, inventory.sources));
+    for (const family of families)
+      probes.push(await representativeProbe(family, inventory.sources));
     report = representativeReport(families, probes, revision);
     summary = {
       totals: report.totals,

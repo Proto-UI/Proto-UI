@@ -15,10 +15,12 @@ const tmpdir = () => realpathSync(osTmpdir());
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
+import ts from 'typescript';
 import {
   protoSourceEntries,
   protoSourceFiles,
   protoSourceTargets,
+  writeProtoSourceFiles,
 } from '../../build/proto-source.mjs';
 import {
   ROOT_DIR,
@@ -26,7 +28,7 @@ import {
   publicPackageSourceEntries,
 } from '../../build/public-packages.mjs';
 import { createPublishManifest, stagePackage, writeSupportingFiles } from '../lib.mjs';
-import { localManifest } from '../../build/draft-prototype-packages.mjs';
+import { draftExports, localManifest } from '../../build/draft-prototype-packages.mjs';
 
 function fixture(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'proto-source-pack-'));
@@ -253,6 +255,67 @@ test('the actual Transition package source export stages its machine and types u
       readFileSync(path.join(root, file), 'utf8'),
       readFileSync(path.join(pkg.dir, file), 'utf8')
     );
+});
+
+test('styled Tabs and CheckboxGroup leaves resolve to the same sources in a workspace and a staged package', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'styled-proto-leaves-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const { paths } = JSON.parse(
+    readFileSync(path.join(ROOT_DIR, 'tsconfig.json'), 'utf8')
+  ).compilerOptions;
+  const packages = getPublicPackages();
+  for (const family of ['shadcn', 'brutalist', 'liquid-glass', 'duostrap']) {
+    const dir = path.join(ROOT_DIR, 'packages/prototypes', family);
+    const manifest = JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8'));
+    const pkg = packages.find(({ name }) => name === manifest.name);
+    const exports = pkg
+      ? createPublishManifest(pkg, { access: 'public' }).exports
+      : draftExports(manifest);
+    const stage = path.join(root, 'node_modules', manifest.name);
+    const files = writeProtoSourceFiles({ dir, name: manifest.name, manifest }, stage);
+    writeFileSync(path.join(stage, 'package.json'), JSON.stringify({ exports }));
+    assert.ok(files.includes('src/checkbox-group/indicator-paint.ts'));
+    assert.ok(!files.includes('src/checkbox-group/root.proto.ts'));
+    const parts = [
+      'tabs/root',
+      'tabs/list',
+      'tabs/trigger',
+      'tabs/content',
+      'checkbox-group/item',
+      'checkbox-group/all',
+    ];
+    if (family !== 'brutalist') parts.push('tabs/indicator');
+    for (const part of parts) {
+      const specifier = `${manifest.name}/${part}/proto`;
+      const source = `src/${part}.proto.ts`;
+      assert.deepEqual(exports[`./${part}/proto`], {
+        proto: `./${source}`,
+        types: `./dist/${part}.proto.d.ts`,
+        import: `./dist/${part}.proto.js`,
+        default: `./dist/${part}.proto.js`,
+      });
+      for (const [base, sourceDir, resolution] of [
+        [ROOT_DIR, dir, { baseUrl: ROOT_DIR, paths }],
+        [root, stage, { customConditions: ['proto'] }],
+      ]) {
+        const result = ts.resolveModuleName(
+          specifier,
+          path.join(base, 'consumer.ts'),
+          { moduleResolution: ts.ModuleResolutionKind.Bundler, ...resolution },
+          ts.sys
+        );
+        assert.equal(
+          path.normalize(result.resolvedModule?.resolvedFileName ?? ''),
+          path.join(sourceDir, source),
+          specifier
+        );
+      }
+      assert.deepEqual(
+        readFileSync(path.join(stage, source)),
+        readFileSync(path.join(dir, source))
+      );
+    }
+  }
 });
 
 test('the actual Shadcn dialog, switch and tabs source closures survive packing', (t) => {

@@ -417,6 +417,27 @@
       ],
       "@proto.ui/prototypes-base/*": ["packages/prototypes/base/src/*/index.ts"],
       "@proto.ui/prototypes-shadcn": ["packages/prototypes/shadcn/src/index.ts"],
+      "@proto.ui/prototypes-shadcn/checkbox-group/all/proto": [
+        "packages/prototypes/shadcn/src/checkbox-group/all.proto.ts"
+      ],
+      "@proto.ui/prototypes-shadcn/checkbox-group/item/proto": [
+        "packages/prototypes/shadcn/src/checkbox-group/item.proto.ts"
+      ],
+      "@proto.ui/prototypes-shadcn/tabs/content/proto": [
+        "packages/prototypes/shadcn/src/tabs/content.proto.ts"
+      ],
+      "@proto.ui/prototypes-shadcn/tabs/indicator/proto": [
+        "packages/prototypes/shadcn/src/tabs/indicator.proto.ts"
+      ],
+      "@proto.ui/prototypes-shadcn/tabs/list/proto": [
+        "packages/prototypes/shadcn/src/tabs/list.proto.ts"
+      ],
+      "@proto.ui/prototypes-shadcn/tabs/root/proto": [
+        "packages/prototypes/shadcn/src/tabs/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-shadcn/tabs/trigger/proto": [
+        "packages/prototypes/shadcn/src/tabs/trigger.proto.ts"
+      ],
       "@proto.ui/prototypes-shadcn/*": ["packages/prototypes/shadcn/src/*/index.ts"],
       "@proto.ui/prototypes-lucide": ["packages/prototypes/lucide/src/index.ts"],
       "@proto.ui/prototypes-lucide/manifest": [
@@ -432,12 +453,72 @@
       "@proto.ui/prototypes-lucide/icons/*": ["packages/prototypes/lucide/src/icons/*.ts"],
       "@proto.ui/prototypes-lucide/*": ["packages/prototypes/lucide/src/*"],
       "@proto.ui/prototypes-brutalist": ["packages/prototypes/brutalist/src/index.ts"],
+      "@proto.ui/prototypes-brutalist/checkbox-group/all/proto": [
+        "packages/prototypes/brutalist/src/checkbox-group/all.proto.ts"
+      ],
+      "@proto.ui/prototypes-brutalist/checkbox-group/item/proto": [
+        "packages/prototypes/brutalist/src/checkbox-group/item.proto.ts"
+      ],
+      "@proto.ui/prototypes-brutalist/tabs/content/proto": [
+        "packages/prototypes/brutalist/src/tabs/content.proto.ts"
+      ],
+      "@proto.ui/prototypes-brutalist/tabs/list/proto": [
+        "packages/prototypes/brutalist/src/tabs/list.proto.ts"
+      ],
+      "@proto.ui/prototypes-brutalist/tabs/root/proto": [
+        "packages/prototypes/brutalist/src/tabs/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-brutalist/tabs/trigger/proto": [
+        "packages/prototypes/brutalist/src/tabs/trigger.proto.ts"
+      ],
       "@proto.ui/prototypes-brutalist/*": ["packages/prototypes/brutalist/src/*/index.ts"],
       "@proto.ui/prototypes-*": ["packages/prototypes/*/src"],
       "@proto.ui/*": ["packages/*/src", "packages/modules/*/src", "packages/adapters/*/src"],
       "@proto.ui/prototypes-duostrap": ["packages/prototypes/duostrap/src/index.ts"],
+      "@proto.ui/prototypes-duostrap/checkbox-group/all/proto": [
+        "packages/prototypes/duostrap/src/checkbox-group/all.proto.ts"
+      ],
+      "@proto.ui/prototypes-duostrap/checkbox-group/item/proto": [
+        "packages/prototypes/duostrap/src/checkbox-group/item.proto.ts"
+      ],
+      "@proto.ui/prototypes-duostrap/tabs/content/proto": [
+        "packages/prototypes/duostrap/src/tabs/content.proto.ts"
+      ],
+      "@proto.ui/prototypes-duostrap/tabs/indicator/proto": [
+        "packages/prototypes/duostrap/src/tabs/indicator.proto.ts"
+      ],
+      "@proto.ui/prototypes-duostrap/tabs/list/proto": [
+        "packages/prototypes/duostrap/src/tabs/list.proto.ts"
+      ],
+      "@proto.ui/prototypes-duostrap/tabs/root/proto": [
+        "packages/prototypes/duostrap/src/tabs/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-duostrap/tabs/trigger/proto": [
+        "packages/prototypes/duostrap/src/tabs/trigger.proto.ts"
+      ],
       "@proto.ui/prototypes-duostrap/*": ["packages/prototypes/duostrap/src/*/index.ts"],
       "@proto.ui/prototypes-liquid-glass": ["packages/prototypes/liquid-glass/src/index.ts"],
+      "@proto.ui/prototypes-liquid-glass/checkbox-group/all/proto": [
+        "packages/prototypes/liquid-glass/src/checkbox-group/all.proto.ts"
+      ],
+      "@proto.ui/prototypes-liquid-glass/checkbox-group/item/proto": [
+        "packages/prototypes/liquid-glass/src/checkbox-group/item.proto.ts"
+      ],
+      "@proto.ui/prototypes-liquid-glass/tabs/content/proto": [
+        "packages/prototypes/liquid-glass/src/tabs/content.proto.ts"
+      ],
+      "@proto.ui/prototypes-liquid-glass/tabs/indicator/proto": [
+        "packages/prototypes/liquid-glass/src/tabs/indicator.proto.ts"
+      ],
+      "@proto.ui/prototypes-liquid-glass/tabs/list/proto": [
+        "packages/prototypes/liquid-glass/src/tabs/list.proto.ts"
+      ],
+      "@proto.ui/prototypes-liquid-glass/tabs/root/proto": [
+        "packages/prototypes/liquid-glass/src/tabs/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-liquid-glass/tabs/trigger/proto": [
+        "packages/prototypes/liquid-glass/src/tabs/trigger.proto.ts"
+      ],
       "@proto.ui/prototypes-liquid-glass/*": ["packages/prototypes/liquid-glass/src/*/index.ts"],
       "@proto.ui/module-feedback/internal/*": ["packages/modules/feedback/src/material/*"],
       "@proto.ui/adapter-web-component/internal/visual-consumer": [

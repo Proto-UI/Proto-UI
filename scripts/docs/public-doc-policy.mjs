@@ -1,3 +1,13 @@
+// Each authoring subpath selects one part of its documented family.
+const styledPartFamilies = {
+  'tabs/root/proto': 'tabs',
+  'tabs/list/proto': 'tabs',
+  'tabs/trigger/proto': 'tabs',
+  'tabs/content/proto': 'tabs',
+  'checkbox-group/all/proto': 'checkbox-group',
+  'checkbox-group/item/proto': 'checkbox-group',
+};
+
 export const publicDocPolicy = {
   locales: ['en', 'zh-cn'],
   navigation: {
@@ -710,7 +720,11 @@ export const publicDocPolicy = {
       packageName: '@proto.ui/prototypes-shadcn',
       detailPrefix: 'ui-libraries/shadcn',
       catalogPrefix: 'P-SHADCN-',
-      familyAliases: { dropdown: 'dropdown-menu' },
+      familyAliases: {
+        ...styledPartFamilies,
+        'tabs/indicator/proto': 'tabs',
+        dropdown: 'dropdown-menu',
+      },
       exportClassifications: {
         '.': {
           kind: 'library-root',
@@ -727,7 +741,7 @@ export const publicDocPolicy = {
       packageName: '@proto.ui/prototypes-brutalist',
       detailPrefix: 'ui-libraries/brutalist/components',
       catalogPrefix: 'P-BRUTALIST-',
-      familyAliases: { dropdown: 'dropdown-menu' },
+      familyAliases: { ...styledPartFamilies, dropdown: 'dropdown-menu' },
       familyRoutes: {
         accordion: 'ui-libraries/brutalist/accordion',
         field: 'ui-libraries/brutalist/field',
