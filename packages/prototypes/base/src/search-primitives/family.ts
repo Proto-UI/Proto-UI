@@ -229,31 +229,30 @@ export function createSearchFamily<M extends SearchFamilyMode>(
         throw error;
       }
     },
-    itemsOf: (run: RunHandle<any>): SearchItem[] =>
-      run.anatomy.order.partsOf(family, 'item').flatMap((p) => {
-        const raw = p.getExpose('__collectionItem');
+    itemsOf: (run: RunHandle<any>): SearchItem[] => {
+      const items: SearchItem[] = [];
+      for (const part of run.anatomy.order.partsOf(family, 'item')) {
+        const raw = part.getExpose('__collectionItem');
         const item = typeof raw === 'function' ? raw() : raw;
+        if (!item || typeof item !== 'object') continue;
+        const record = item as Partial<SearchItem>;
         if (
-          item &&
-          typeof item === 'object' &&
-          typeof (item as SearchItem).id === 'string' &&
-          typeof (item as SearchItem).value === 'string' &&
-          typeof (item as SearchItem).text === 'string'
-        ) {
-          const record = item as Partial<SearchItem> & Pick<SearchItem, 'id' | 'value' | 'text'>;
-          return [
-            {
-              id: record.id,
-              value: record.value,
-              text: record.text,
-              completion: typeof record.completion === 'string' ? record.completion : record.text,
-              keywords: typeof record.keywords === 'string' ? record.keywords : '',
-              disabled: !!record.disabled,
-            },
-          ];
-        }
-        return [];
-      }),
+          typeof record.id !== 'string' ||
+          typeof record.value !== 'string' ||
+          typeof record.text !== 'string'
+        )
+          continue;
+        items.push({
+          id: record.id,
+          value: record.value,
+          text: record.text,
+          completion: typeof record.completion === 'string' ? record.completion : record.text,
+          keywords: typeof record.keywords === 'string' ? record.keywords : '',
+          disabled: !!record.disabled,
+        });
+      }
+      return items;
+    },
     inputFocus: (run: RunHandle<any>) => {
       try {
         const fn = run.anatomy.partsOf(family, 'input')[0]?.getExpose('focusSelf');

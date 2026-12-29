@@ -21,8 +21,26 @@ it('shares one membership pass across subscribers and keeps ordered values seria
 
 it('does not memoize mutable lists supplied by custom providers', () => {
   const values = ['one', 'two'];
+  const owned = indexedSearchList([...values], values);
+  expect(owned).not.toBe(values);
   expect(searchIncludes(values, 'two')).toBe(true);
   values[1] = 'three';
+  expect(searchIncludes(owned, 'two')).toBe(true);
   expect(searchIncludes(values, 'two')).toBe(false);
   expect(searchIncludes(values, 'three')).toBe(true);
+});
+
+it('reuses only ordered matches and preserves earlier snapshots across replacements', () => {
+  for (const values of [[], ['one']]) {
+    const snapshot = indexedSearchList([...values]);
+    expect(Object.isFrozen(snapshot)).toBe(true);
+    expect(indexedSearchList([...values], snapshot)).toBe(snapshot);
+  }
+  const first = indexedSearchList(['one', 'two']);
+  expect(indexedSearchList(['one', 'two'], first)).toBe(first);
+  const reordered = indexedSearchList(['two', 'one'], first);
+  expect(reordered).toEqual(['two', 'one']);
+  const next = indexedSearchList(['two', 'three'], reordered);
+  expect(searchIncludes(next, 'one')).toBe(false);
+  expect(searchIncludes(first, 'one')).toBe(true);
 });

@@ -8,7 +8,7 @@ import {
   type ResolvedCompletionTarget,
 } from './completion';
 import type { AllSearchRootProps, SearchContext, SearchFamilyEnv } from './family';
-import { indexedSearchList, searchIncludes } from './membership';
+import { indexedSearchList, searchIncludes, searchSnapshot } from './membership';
 import type * as T from './types';
 
 export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: SearchFamilyEnv) {
@@ -131,7 +131,7 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
   let published: SearchContext = {
     id,
     value: '',
-    values: [],
+    values: searchSnapshot([]),
     multiple: false,
     query: '',
     displayQuery: '',
@@ -141,8 +141,8 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
     readOnly: false,
     active: '',
     activeValue: '',
-    visible: [],
-    visibleGroups: [],
+    visible: searchSnapshot([]),
+    visibleGroups: searchSnapshot([]),
     label: '',
     completionMode: 'list',
     completionTarget: 'input',
@@ -270,7 +270,10 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
       open.get() &&
       !controlledInput &&
       !!completionPreview;
-    const visible = indexedSearchList(items.map((item) => item.id));
+    const visible = indexedSearchList(
+      items.map((item) => item.id),
+      published.visible
+    );
     const groupParts = run.anatomy.partsOf(family, 'group');
     const visibleGroups: string[] = [];
     if (groupParts.length > 0 && items.length > 0) {
@@ -290,7 +293,7 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
     const next: SearchContext = {
       id,
       value: value.get(),
-      values: indexedSearchList([...currentValues]),
+      values: indexedSearchList([...currentValues], published.values),
       multiple,
       query: query.get(),
       displayQuery: inlinePreviewAllowed ? completionPreview : query.get(),
@@ -301,12 +304,15 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
       active,
       activeValue: resolvedActiveValue,
       visible,
-      visibleGroups,
+      visibleGroups: searchSnapshot(visibleGroups, published.visibleGroups),
       label: p.a11yLabel ?? '',
       completionMode,
       completionTarget,
     };
-    if (JSON.stringify(next) === JSON.stringify(published)) return;
+    // All three ordered lists above retain identity when their contents match.
+    // The rest of SearchContext consists of strings and booleans.
+    if ((Object.keys(next) as (keyof SearchContext)[]).every((key) => next[key] === published[key]))
+      return;
     published = next;
     run.context.update(context, next);
   };
@@ -435,13 +441,13 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
       : isAutocomplete && candidate
         ? applyCompletionText(query.get(), span, completionText)
         : text;
+    const removing = multiSelect && selectedValues.includes(selectedValue);
     const nextValues = multiSelect
-      ? selectedValues.includes(selectedValue)
+      ? removing
         ? selectedValues.filter((v) => v !== selectedValue)
         : [...selectedValues, selectedValue]
       : [];
-    const multiAction: 'add' | 'remove' =
-      multiSelect && selectedValues.includes(selectedValue) ? 'remove' : 'add';
+    const multiAction = removing ? 'remove' : 'add';
     const result = multiSelect
       ? (nextValues[0] ?? '')
       : isAutocomplete

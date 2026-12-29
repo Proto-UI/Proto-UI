@@ -873,7 +873,7 @@ const NEGATIVE_TYPE_CASES = [
   },
 ];
 
-function checkUnderPublicTypes(entryPath, sourceText) {
+function checkUnderPublicTypes(sources) {
   const options = {
     target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.ESNext,
@@ -886,44 +886,66 @@ function checkUnderPublicTypes(entryPath, sourceText) {
   const host = ts.createCompilerHost(options);
   const origExists = host.fileExists.bind(host);
   const origGet = host.getSourceFile.bind(host);
-  host.fileExists = (file) => file === entryPath || origExists(file);
-  host.getSourceFile = (file, ...args) =>
-    file === entryPath
-      ? ts.createSourceFile(file, sourceText, args[0], true)
-      : origGet(file, ...args);
-  const program = ts.createProgram([entryPath], options, host);
+  host.fileExists = (file) => Object.hasOwn(sources, path.resolve(file)) || origExists(file);
+  host.getSourceFile = (file, ...args) => {
+    const source = sources[path.resolve(file)];
+    return source === undefined
+      ? origGet(file, ...args)
+      : ts.createSourceFile(file, source, args[0], true);
+  };
+  const program = ts.createProgram(Object.keys(sources), options, host);
   return ts.getPreEmitDiagnostics(program);
 }
 
-function checkUnderPrelude(entryPath, sourceText) {
+function checkUnderPrelude(sources) {
   const program = createProtoProgram({
-    rootNames: [entryPath],
+    rootNames: Object.keys(sources),
     currentDirectory: repoRoot,
     compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
-    sourceOverrides: { [entryPath]: sourceText },
+    sourceOverrides: sources,
   });
   return ts.getPreEmitDiagnostics(program);
 }
 
 test('full 0.4 authoring surface type-checks identically under compiler prelude and public @proto.ui/core/authoring', () => {
   const entry = path.join(import.meta.dirname, '__parity_positive.proto.ts');
-  const preludeDiags = checkUnderPrelude(entry, DUAL_SURFACE_SOURCE);
+  const sources = { [entry]: DUAL_SURFACE_SOURCE };
+  const preludeDiags = checkUnderPrelude(sources);
   assert.equal(
     preludeDiags.length,
     0,
     ts.formatDiagnostics(preludeDiags, ts.createCompilerHost({}))
   );
-  const publicDiags = checkUnderPublicTypes(entry, DUAL_SURFACE_SOURCE);
+  const publicDiags = checkUnderPublicTypes(sources);
   assert.equal(publicDiags.length, 0, ts.formatDiagnostics(publicDiags, ts.createCompilerHost({})));
 });
 
 test('negative type cases fail under both compiler prelude and public @proto.ui/core/authoring', () => {
-  for (const [index, tc] of NEGATIVE_TYPE_CASES.entries()) {
-    const entry = path.join(import.meta.dirname, `__parity_negative_${index}.proto.ts`);
-    const preludeDiags = checkUnderPrelude(entry, tc.source);
-    const publicDiags = checkUnderPublicTypes(entry, tc.source);
-    assert.ok(preludeDiags.length > 0, `expected prelude type error for: ${tc.name}`);
-    assert.ok(publicDiags.length > 0, `expected public .d.ts type error for: ${tc.name}`);
+  // Share library parsing within each surface. Each case remains a separate
+  // module, and only diagnostics attributed to that module can satisfy it.
+  const cases = NEGATIVE_TYPE_CASES.map(({ name, source }, index) => ({
+    name,
+    source,
+    entry: path.join(import.meta.dirname, `__parity_negative_${index}.proto.ts`),
+  }));
+  const sources = Object.fromEntries(cases.map(({ entry, source }) => [entry, source]));
+  for (const [label, check] of [
+    ['prelude', checkUnderPrelude],
+    ['public .d.ts', checkUnderPublicTypes],
+  ]) {
+    const rejected = new Set();
+    for (const diagnostic of check(sources)) {
+      if (diagnostic.category !== ts.DiagnosticCategory.Error) continue;
+      const file = diagnostic.file;
+      assert.ok(
+        file && Object.hasOwn(sources, path.resolve(file.fileName)),
+        ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')
+      );
+      assert.ok(ts.isExternalModule(file), `expected isolated module: ${file.fileName}`);
+      rejected.add(path.resolve(file.fileName));
+    }
+    for (const { entry, name } of cases)
+      assert.ok(rejected.has(entry), `expected ${label} type error for: ${name}`);
   }
 });
 
