@@ -104,6 +104,7 @@ import type {
   ControlLabel,
   Definition,
   DerivedHandle,
+  DismissReason,
   EventHandle,
   Field,
   Focusable,
@@ -125,6 +126,7 @@ import type {
   PreferenceKey,
   PreferenceValues,
   Presence,
+  PresenceSample,
   Props,
   ReadContext,
   ReadHandle,
@@ -1919,23 +1921,21 @@ function createAuthoringOwner(
     const host = {
       def,
       motionSettled: (done: () => void) => motionSettled(facades.feedback, done),
+      focus: facades.focus as FocusRuntimeFacade | undefined,
+      hasRole: (family: AnatomyFamily, role: string) =>
+        Object.hasOwn(getAnatomyRoles(family as never) ?? {}, role),
       resolve: resolveInput as never,
       read: () => readView(),
       sync: addSync,
-      preference: (key: PreferenceKey) => definition.meta.preference(key),
+      preference: definition.meta.preference,
       run: () => runtime,
+      withdrawAlignment: () => alignment?.withdraw(),
       deliver: <T extends DismissReason | PresenceSample>(
         action: ActionHandle<[T], void>,
         value: T
       ) => observeDelivery(submit(action, value)),
     };
-    if (overlay)
-      return (layer = overlay.createLayer({
-        ...host,
-        focus: facades.focus as FocusRuntimeFacade | undefined,
-        hasRole: (family, role) => Object.hasOwn(getAnatomyRoles(family as never) ?? {}, role),
-        withdrawAlignment: () => alignment?.withdraw(),
-      }));
+    if (overlay) return (layer = overlay.createLayer(host));
     if (input === 'presence') {
       const create = createRegisteredCorePresenceLayer({
         ...host,
