@@ -116,20 +116,22 @@ describe('0.4 view.presence handle', () => {
         });
         const owner = presence.owner();
         expect(owner.ref).toBe(ref);
-        owner.publish({
-          revision: 1,
-          phase: 'entering',
-          attempt: { ownerEpoch: 1, phaseAttempt: 1 },
-          completion: 'timer',
-          durationMs: 10,
-          timeoutMs: null,
-        });
-        owner.settle('finished');
-        expect(owner.isCurrent({} as never)).toBe(true);
+        def.expose.value('owner', owner);
         return (r) => r.slot();
       },
     });
     harness.mount(proto);
+    const owner = harness.exposes.get('owner') as PresenceOwnerHandle;
+    owner.publish({
+      revision: 1,
+      phase: 'entering',
+      attempt: { ownerEpoch: 1, phaseAttempt: 1 },
+      completion: 'timer',
+      durationMs: 10,
+      timeoutMs: null,
+    });
+    owner.settle('finished');
+    expect(owner.isCurrent({} as never)).toBe(true);
     expect(publish).toHaveBeenCalledWith(
       writer,
       expect.objectContaining({ revision: 1, owner: ref })
