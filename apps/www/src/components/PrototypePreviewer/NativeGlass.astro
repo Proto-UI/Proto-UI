@@ -11,7 +11,20 @@ const { component } = Astro.props;
 const built = builtTargetsFor(component);
 const control = component === 'button' ? 'Button' : 'Toggle';
 const zh = Astro.url.pathname.startsWith('/zh-cn/');
-const names = built.map((target) => nativeNames[target]).join(zh ? ' 和 ' : ' and ');
+const nativeList = built.map((target) => nativeNames[target]);
+const names = zh
+  ? nativeList.length > 1
+    ? `${nativeList.slice(0, -1).join('、')} 和 ${nativeList.at(-1)}`
+    : (nativeList[0] ?? '')
+  : nativeList.length > 1
+    ? `${nativeList.slice(0, -1).join(', ')} and ${nativeList.at(-1)}`
+    : (nativeList[0] ?? '');
+const introZh =
+  nativeList.length > 1 ? `在 Web 框架、${names} 中` : `在 Web 框架和 ${names} 中`;
+const introEn =
+  nativeList.length > 1
+    ? `Compare the same ${control} across Web frameworks, ${names}.`
+    : `Compare the same ${control} across Web frameworks and ${names}.`;
 ---
 
 {
@@ -19,8 +32,8 @@ const names = built.map((target) => nativeNames[target]).join(zh ? ' 和 ' : ' a
     <div id="wasm-preview" class="native-comparison">
       <p>
         {zh
-          ? `在 Web 框架和 ${names} 中试用同一个 ${control}。选中原生框架后才会下载对应的 WebAssembly 引擎。切换框架会重置示例。`
-          : `Compare the same ${control} across Web frameworks and ${names}. The browser downloads each WebAssembly engine only when selected. Switching frameworks resets the example.`}
+          ? `${introZh}试用同一个 ${control}。选中原生框架后才会下载对应的 WebAssembly 引擎。切换框架会重置示例。`
+          : `${introEn} The browser downloads each WebAssembly engine only when selected. Switching frameworks resets the example.`}
       </p>
       <PrototypePreviewer
         demoId={`demo-liquid-glass-${component}-targets`}
