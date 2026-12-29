@@ -48,22 +48,67 @@ export function ownedDelay(
   });
 }
 
+export type PresenceInterrupt = 'reverse' | 'wait' | 'immediate';
+
 export class StructuralPresence {
   #phase: PresencePhase = 'absent';
+  #interrupt: PresenceInterrupt = 'reverse';
+  #enterDuration: number | undefined;
+  #leaveDuration: number | undefined;
+  #lifecyclePresent = true;
+  #control: ((action: 'enter' | 'leave' | 'complete') => void) | undefined;
   keepsContent(intent: boolean) {
-    return intent || this.#phase !== 'absent';
+    return this.#lifecyclePresent && (intent || this.#phase !== 'absent');
+  }
+  configure(patch: {
+    duration?: number;
+    enterDuration?: number;
+    leaveDuration?: number;
+    interrupt?: PresenceInterrupt;
+  }) {
+    if (typeof patch.duration === 'number') {
+      this.#enterDuration = patch.duration;
+      this.#leaveDuration = patch.duration;
+    }
+    if (typeof patch.enterDuration === 'number') this.#enterDuration = patch.enterDuration;
+    if (typeof patch.leaveDuration === 'number') this.#leaveDuration = patch.leaveDuration;
+    if (patch.interrupt !== undefined) this.#interrupt = patch.interrupt;
+  }
+  interrupt(mode: PresenceInterrupt) {
+    this.#interrupt = mode;
+  }
+  setPresent(shown: boolean) {
+    this.#lifecyclePresent = shown;
+  }
+  enter() {
+    this.#control?.('enter');
+  }
+  leave() {
+    this.#control?.('leave');
+  }
+  complete() {
+    this.#control?.('complete');
   }
   attach(
     geometry: PresenceGeometryHost,
     signal: AbortSignal,
     mode: string,
-    read: () => { present: boolean; duration?: number },
+    read: () => {
+      present: boolean;
+      duration?: number;
+      enterDuration?: number;
+      leaveDuration?: number;
+      interrupt?: PresenceInterrupt;
+    },
     refresh: () => void,
     report?: (sample: PresenceSample) => void,
     /** Ends a phase when the motion of the part is at rest, instead of after a duration. */
     settled?: (done: () => void) => () => void
   ) {
     let lastIntent: boolean | undefined;
+    let lastInput: boolean | undefined;
+    let manual: boolean | undefined;
+    let waiting: boolean | undefined;
     let attempt = 0;
     let pending: AbortController | undefined;
     let completion:
@@ -77,6 +122,16 @@ export class StructuralPresence {
       pending?.abort();
       pending = undefined;
     };
+    const interruptMode = () => read().interrupt ?? this.#interrupt;
+    const durationFor = (present: boolean) => {
+      const value = read();
+      if (typeof value.duration === 'number') return value.duration;
+      if (present && typeof value.enterDuration === 'number') return value.enterDuration;
+      if (!present && typeof value.leaveDuration === 'number') return value.leaveDuration;
+      if (present && this.#enterDuration !== undefined) return this.#enterDuration;
+      if (!present && this.#leaveDuration !== undefined) return this.#leaveDuration;
+      return 0;
+    };
     const publish = (phase: PresencePhase) => {
       const frame = geometry.current();
       if (!frame || signal.aborted) return;
@@ -84,25 +139,13 @@ export class StructuralPresence {
       refresh();
       report?.({ generation: frame.generation, revision: frame.revision, phase });
     };
-    geometry.listen(signal, (frame) => {
-      const { present, duration = 0 } = read();
-      if (present === lastIntent) {
-        const completed = completion;
-        completion = undefined;
-        if (
-          completed &&
-          completed.token === attempt &&
-          completed.generation === frame.generation &&
-          completed.present === present
-        )
-          publish(present ? 'present' : 'absent');
-        return;
-      }
+    const start = (present: boolean, frame: { generation: number; revision: number }) => {
       const initial = lastIntent === undefined;
       lastIntent = present;
       completion = undefined;
       const token = ++attempt;
       cancelPending();
+      const duration = durationFor(present);
       if (
         (initial && !present) ||
         mode === 'immediate' ||
@@ -124,23 +167,85 @@ export class StructuralPresence {
       void Promise.resolve<unknown>(over).then(
         () => {
           if (pending === wait) pending = undefined;
-          if (token === attempt && !signal.aborted && read().present === present) {
+          const target = manual ?? read().present;
+          if (token === attempt && !signal.aborted && target === present) {
             const current = geometry.current();
             if (!current) completion = { generation: frame.generation, token, present };
-            else if (current.generation === frame.generation)
+            else if (current.generation === frame.generation) {
               publish(present ? 'present' : 'absent');
+              const next = waiting;
+              waiting = undefined;
+              if (next !== undefined) {
+                const after = geometry.current();
+                if (after && !signal.aborted) start(next, after);
+              }
+            }
           }
         },
         () => {}
       );
+    };
+    this.#control = (action) => {
+      if (action === 'complete') {
+        cancelPending();
+        completion = undefined;
+        ++attempt;
+        const present = manual ?? read().present;
+        lastIntent = present;
+        publish(present ? 'present' : 'absent');
+        return;
+      }
+      const next = action === 'enter';
+      manual = next;
+      const frame = geometry.current();
+      if (frame && !signal.aborted) start(next, frame);
+    };
+    geometry.listen(signal, (frame) => {
+      const input = read().present;
+      if (manual !== undefined && input !== lastInput) manual = undefined;
+      lastInput = input;
+      const present = manual ?? input;
+      if (present === lastIntent) {
+        const completed = completion;
+        completion = undefined;
+        if (
+          completed &&
+          completed.token === attempt &&
+          completed.generation === frame.generation &&
+          completed.present === present
+        )
+          publish(present ? 'present' : 'absent');
+        return;
+      }
+      const interrupt = interruptMode();
+      if (
+        interrupt === 'wait' &&
+        (this.#phase === 'mounting' || this.#phase === 'unmounting') &&
+        lastIntent !== undefined
+      ) {
+        waiting = present;
+        return;
+      }
+      if (interrupt === 'immediate') {
+        cancelPending();
+        waiting = undefined;
+        completion = undefined;
+        ++attempt;
+        lastIntent = present;
+        publish(present ? 'present' : 'absent');
+        return;
+      }
+      start(present, frame);
     });
     signal.addEventListener(
       'abort',
       () => {
         completion = undefined;
+        waiting = undefined;
         ++attempt;
         this.#phase = 'absent';
         cancelPending();
+        this.#control = undefined;
       },
       { once: true }
     );

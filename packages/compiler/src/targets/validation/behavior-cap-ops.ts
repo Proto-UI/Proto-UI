@@ -298,6 +298,48 @@ function checkRovingOptions(
   }
 }
 
+function checkPresenceOptions(
+  state: BehaviorCheckState,
+  value: Expr,
+  type: ValueType,
+  source: SourceSpan
+): void {
+  const fields = state.context.recordFields.get(type);
+  if (!fields) state.fail('type-mismatch', source, 'presence.configure requires a record.');
+  const allowed = new Set([
+    'duration',
+    'enterDuration',
+    'leaveDuration',
+    'interrupt',
+    'easing',
+    'closed',
+    'entered',
+  ]);
+  const choices = CAPABILITY_REGISTRY.presence.policies?.interrupt ?? [
+    'reverse',
+    'wait',
+    'immediate',
+  ];
+  for (const [name, fieldType] of fields) {
+    if (!allowed.has(name))
+      state.fail('type-mismatch', source, `Invalid presence.configure option ${name}.`);
+    if (name === 'interrupt') {
+      const field =
+        value.kind === 'record'
+          ? value.fields.find((item) => item.name === name)?.value
+          : undefined;
+      if (
+        field?.kind === 'lit' &&
+        field.value.kind === 'text' &&
+        !choices.includes(field.value.value)
+      )
+        state.fail('type-mismatch', source, `Invalid presence.configure option ${name}.`);
+      if (fieldType !== 'text')
+        state.fail('type-mismatch', source, `presence.configure.${name} requires text.`);
+    }
+  }
+}
+
 export function checkCapCallStmt(
   state: BehaviorCheckState,
   stmt: Extract<Stmt, { kind: 'call' }>,
@@ -353,6 +395,59 @@ export function checkCapCallStmt(
     }
     if (args.length === 1) checkFocusOptions(state, stmt.args[0]!, args[0]!, stmt.source);
     return;
+  }
+  if (stmt.cap === 'presence') {
+    if (!state.body.capabilities.some((cap) => cap.kind === 'presence'))
+      state.fail(
+        'ir-shape',
+        stmt.source,
+        `presence.${stmt.op} requires a presence provider on this component.`
+      );
+    if (stmt.op === 'enter' || stmt.op === 'leave' || stmt.op === 'complete') {
+      if (args.length !== 0)
+        state.fail('ir-shape', stmt.source, `Invalid presence call ${stmt.op}.`);
+      return;
+    }
+    if (stmt.op === 'setPresent') {
+      if (args.length !== 1)
+        state.fail('ir-shape', stmt.source, 'Invalid presence call setPresent.');
+      requireAssignable(
+        state,
+        stmt.args[0]!,
+        args[0]!,
+        'bool',
+        stmt.source,
+        'presence.setPresent argument'
+      );
+      return;
+    }
+    if (stmt.op === 'interrupt') {
+      if (args.length !== 1)
+        state.fail('ir-shape', stmt.source, 'Invalid presence call interrupt.');
+      requireAssignable(
+        state,
+        stmt.args[0]!,
+        args[0]!,
+        'text',
+        stmt.source,
+        'presence.interrupt argument'
+      );
+      const choices = CAPABILITY_REGISTRY.presence.policies?.interrupt ?? [];
+      if (
+        stmt.args[0]!.kind === 'lit' &&
+        stmt.args[0]!.value.kind === 'text' &&
+        !choices.includes(stmt.args[0]!.value.value)
+      )
+        state.fail('type-mismatch', stmt.source, 'Invalid presence interrupt value.');
+      return;
+    }
+    if (stmt.op === 'configure') {
+      if (args.length !== 1)
+        state.fail('ir-shape', stmt.source, 'Invalid presence call configure.');
+      checkPresenceOptions(state, stmt.args[0]!, args[0]!, stmt.source);
+      return;
+    }
+    state.fail('ir-shape', stmt.source, `Invalid presence call ${stmt.op}.`);
   }
   if (stmt.cap === 'focusRoving') {
     if (

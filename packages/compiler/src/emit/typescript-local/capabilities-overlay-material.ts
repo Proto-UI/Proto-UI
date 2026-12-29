@@ -166,6 +166,7 @@ export function setupOverlayAndComposite(
     const { geometry, surface, owner: overlayOwner } = overlaySurface(portal);
     const presence =
       presenceCap && controller('$presence', 'structural-presence', 'StructuralPresence');
+    if (presence) ctx.presenceProvider = presence;
     body.push(...portal.setup, ...(refresh?.setup ?? []));
     const presentationCaps = ir.capabilities.filter(
       (cap) =>
@@ -281,9 +282,14 @@ export function setupOverlayAndComposite(
                     ...followed.fresh(),
                     f.createReturnStatement(
                       f.createObjectLiteralExpression(
-                        presenceCap.inputs.map((input) =>
-                          property(input.name, readBehavior(ctx, input.fn, snapshot))
-                        ),
+                        [
+                          ...presenceCap.inputs.map((input) =>
+                            property(input.name, readBehavior(ctx, input.fn, snapshot))
+                          ),
+                          ...Object.entries(presenceCap.policies ?? {})
+                            .filter(([name]) => name !== 'until')
+                            .map(([name, value]) => property(name, f.createStringLiteral(value))),
+                        ],
                         true
                       )
                     ),

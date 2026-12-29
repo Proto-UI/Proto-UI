@@ -444,6 +444,19 @@ const fixedEmptyMessage = (name: string) =>
   `Fixed-instance prop ${name} cannot declare empty, because presence selects its owner. ` +
   'Drop empty, or declare a default instead of optional.';
 
+function portableExposeValue(value: unknown, seen = new Set<object>()): boolean {
+  if (value === null || value === undefined) return true;
+  const type = typeof value;
+  if (type === 'string' || type === 'number' || type === 'boolean') return true;
+  if (type !== 'object') return false;
+  if (seen.has(value)) return false;
+  seen.add(value);
+  if (Array.isArray(value)) return value.every((item) => portableExposeValue(item, seen));
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return false;
+  return Object.values(value).every((item) => portableExposeValue(item, seen));
+}
+
 function defExpose(
   host: ProducerHost,
   comp: CompBuilder,
@@ -451,7 +464,7 @@ function defExpose(
   a: unknown[],
   site: ts.CallExpression
 ): unknown {
-  if (!['controlled', 'state', 'event', 'action', 'method'].includes(method))
+  if (!['controlled', 'state', 'event', 'action', 'method', 'value'].includes(method))
     rejectSource(
       DIAGNOSTIC_CODES.exposeMethod,
       'expose',
@@ -509,6 +522,19 @@ function defExpose(
         : 'Exposed name must be a non-empty string.'
     );
   comp.exposed.add(name);
+  if (method === 'value') {
+    // A hook runs inside a component, but its exposed values are not component-target
+    // ports. A component's own opaque value cannot be emitted into target code.
+    if (host.hookDepth > 0) return;
+    if (!portableExposeValue(a[1]))
+      rejectSource(
+        DIAGNOSTIC_CODES.exposeHandle,
+        'expose',
+        site.arguments[1] ?? site,
+        `expose.value ${JSON.stringify(name)} carries an opaque value the compiler cannot lower for a component target.`
+      );
+    return;
+  }
   if (method === 'event') {
     const vt = host.lowerTypeArg(site, 0, () => 'unit'),
       id = comp.nextId(`ev_${name}`);
@@ -807,7 +833,7 @@ function defViewCapability(
   method: string,
   a: unknown[],
   site: ts.CallExpression
-): void {
+): unknown {
   const o = a[0],
     val = (k: string) => host.dataOf(pick(o, k), `The ${k}`, host.at(o, k, site));
   if (method === 'positioning' && pick(o, 'targetAlignment') !== undefined) {
@@ -894,6 +920,35 @@ function defViewCapability(
           }
         : undefined;
     host.lowerCap(comp, 'hitParticipation', site, o, meta);
+  } else if (method === 'presence') {
+    const cap = host.lowerCap(comp, 'presence', site, o);
+    const controls = host.handle(
+      { kind: 'presence-controls', cap },
+      host.run.obj({
+        enter: host.authFn('presence.controls.enter', () => undefined),
+        leave: host.authFn('presence.controls.leave', () => undefined),
+        complete: host.authFn('presence.controls.complete', () => undefined),
+      })
+    );
+    const owner = host.handle(
+      { kind: 'presence-owner', cap },
+      host.run.obj({
+        onCompletionRequest: host.authFn('presence.owner.onCompletionRequest', () => undefined),
+        publish: host.authFn('presence.owner.publish', () => undefined),
+        settle: host.authFn('presence.owner.settle', () => undefined),
+        isCurrent: host.authFn('presence.owner.isCurrent', () => false),
+      })
+    );
+    return host.handle(
+      { kind: 'presence-view', cap },
+      host.run.obj({
+        controls,
+        configure: host.authFn('presence.configure', () => undefined),
+        interrupt: host.authFn('presence.interrupt', () => undefined),
+        setPresent: host.authFn('presence.setPresent', () => undefined),
+        owner: host.authFn('presence.owner', () => owner),
+      })
+    );
   } else if (method === 'motion') {
     for (const name of AUTHORING_MOTION_INPUTS) {
       const why = motionInputError(name, pick(o, name));

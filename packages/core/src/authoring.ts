@@ -37,6 +37,7 @@ import {
   type PrototypeModuleDeclaration,
 } from './prototype.ts';
 import type { ObservedStateHandle } from './state';
+import type { GeometrySample } from './authoring-types.ts';
 import {
   CONTEXT_ENVELOPE,
   CONTEXT_MISSING,

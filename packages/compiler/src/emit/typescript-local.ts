@@ -481,6 +481,7 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     focusTarget: undefined,
     focusRovingProvider: undefined,
     focusRovingMember: undefined,
+    presenceProvider: undefined,
     publicHandle: undefined,
     publicAppearance: undefined,
     presenceGate: undefined,

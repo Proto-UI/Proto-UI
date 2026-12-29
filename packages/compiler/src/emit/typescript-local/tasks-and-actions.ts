@@ -113,6 +113,7 @@ export function emitOwnedTasks(
     signal,
     focusTarget,
     focusRovingProvider,
+    presenceProvider,
   } = ctx;
   const owner = ctx.publicOwner!.expression;
   const snapshot = accepted;
@@ -161,7 +162,7 @@ export function emitOwnedTasks(
           ? { run: id(fnNames.get(target)!), args, observe: taskSupport('observeNativeTask') }
           : undefined
       ),
-    ...(focusRovingProvider || focusTarget || ctx.targetAlignment
+    ...(focusRovingProvider || focusTarget || presenceProvider || ctx.targetAlignment
       ? {
           capability: (cap: string, op: string | undefined, args: readonly ts.Expression[]) => {
             if (cap === 'positioning' && op === 'targetAlignment' && ctx.targetAlignment) {
@@ -192,6 +193,9 @@ export function emitOwnedTasks(
             }
             if (cap === 'focusRoving' && op && focusRovingProvider) {
               return call(member(focusRovingProvider, op), args);
+            }
+            if (cap === 'presence' && op && presenceProvider) {
+              return call(member(presenceProvider, op), args);
             }
             if (cap === 'focus' && op === 'focusSelf' && focusTarget) {
               return call(member(focusTarget, 'focusSelf'), args);

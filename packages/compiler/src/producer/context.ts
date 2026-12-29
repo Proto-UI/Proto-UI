@@ -312,6 +312,9 @@ export type HandleValue =
   | { kind: 'focus-cmd'; cap: IR.CapabilityUse<'focus'> }
   | { kind: 'blur-cmd'; cap: IR.CapabilityUse<'focus'> }
   | { kind: 'focus-roving'; cap: IR.CapabilityUse<'focusRoving'> }
+  | { kind: 'presence-view'; cap: IR.CapabilityUse<'presence'> }
+  | { kind: 'presence-controls'; cap: IR.CapabilityUse<'presence'> }
+  | { kind: 'presence-owner'; cap: IR.CapabilityUse<'presence'> }
   | { kind: 'picker-reset'; cap: IR.CapabilityUse<'file-picker'> }
   | { kind: 'text-reset'; cap: IR.CapabilityUse<'text-control'> }
   | {
@@ -431,6 +434,8 @@ export interface ProducerHost {
   readonly run: SetupRun;
   cur?: CompBuilder;
   setupDepth: number;
+  /** A `defineAsHook` setup runs with the component builder but is not a component target itself. */
+  hookDepth: number;
   globalSeq: number;
 
   ownerName(call: ts.CallExpression): ts.Identifier | undefined;

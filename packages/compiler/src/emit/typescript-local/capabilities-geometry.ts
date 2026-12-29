@@ -323,6 +323,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
     const combinedGeometry = geometryCap !== undefined;
     const geometry = (presenceGeometry = viewGeometry(geometryCap?.mode));
     const presence = controller('$presence', 'structural-presence', 'StructuralPresence');
+    ctx.presenceProvider = presence;
     body.push(...refresh.setup);
     const followed = followGeometry(geometry, presenceCap.inputs);
     if (!combinedGeometry) publishView = followed.publisher('$publishView');
@@ -338,9 +339,15 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
                 ...followed.fresh(),
                 f.createReturnStatement(
                   f.createObjectLiteralExpression(
-                    presenceCap.inputs.map((input) =>
-                      property(input.name, readBehavior(ctx, input.fn, snapshot))
-                    )
+                    [
+                      ...presenceCap.inputs.map((input) =>
+                        property(input.name, readBehavior(ctx, input.fn, snapshot))
+                      ),
+                      ...Object.entries(presenceCap.policies ?? {})
+                        .filter(([name]) => name !== 'until')
+                        .map(([name, value]) => property(name, f.createStringLiteral(value))),
+                    ],
+                    true
                   )
                 ),
               ])

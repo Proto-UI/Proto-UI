@@ -179,10 +179,11 @@ const CAPABILITY_ROWS = {
   },
   presence: {
     category: 'presentation',
-    inputs: { present: 'bool', duration: 'number' },
+    inputs: { present: 'bool', duration: 'number', interrupt: 'text' },
     required: ['present'],
     modes: ['transition', 'immediate'],
-    policies: { until: ['motion'] },
+    policies: { until: ['motion'], interrupt: ['reverse', 'wait', 'immediate'] },
+    sourceOptions: ['easing', 'closed', 'entered'],
     callbackKey: 'onSample',
   },
   material: {
