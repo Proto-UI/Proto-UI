@@ -1,10 +1,11 @@
 {{flutter_js}}
 {{flutter_build_config}}
 
+const component = new URLSearchParams(location.search).get('component') === 'button' ? 'button' : 'toggle';
 function reportPreview(event, pressed, message) {
   const { material } = document.documentElement.dataset;
   parent.postMessage(
-    { type: 'proto-ui:native-preview', target: 'flutter', event, pressed, material, message },
+    { type: 'proto-ui:native-preview', target: 'flutter', component, event, pressed, material, message },
     location.origin
   );
 }

@@ -132,11 +132,53 @@ try {
     console.log(
       JSON.stringify({
         target,
+        component: 'toggle',
         firstFrameMs: Math.round(ready - start),
         bytes: resources.reduce((n, r) => n + r.bytes, 0),
         encoded: resources.reduce((n, r) => n + r.encoded, 0),
         resources,
       })
+    );
+  }
+  // Both routes use the same engine files. Open the second component in
+  // this context to exercise reuse without giving a warm load a cold label.
+  downloads.clear();
+  await page.goto(new URL('/zh-cn/ui-libraries/liquid-glass/button/#wasm-preview', origin).href);
+  await tab('wc').waitFor();
+  const share = panel.getByText('Share', { exact: true }).first();
+  await share.click();
+  await panel.getByText('已触发 1 次', { exact: true }).waitFor();
+  assert.equal(downloads.size, 0, 'Web Button must not request either engine');
+  for (const target of ['flutter', 'gpui']) {
+    downloads.clear();
+    const frame = panel.locator(`iframe[data-native-preview="${target}"][data-ready]`);
+    const start = await page.evaluate(() => performance.now());
+    await tab(target).click();
+    await frame.waitFor({ timeout: 65000 });
+    const elapsed = await page.evaluate(() => performance.now());
+    assert.equal(new URL(await frame.getAttribute('src')).searchParams.get('component'), 'button');
+    const material = frame.contentFrame().locator('html[data-material="glass"]');
+    await material.waitFor({ state: 'attached' });
+    assert([...downloads].every((path) => path.startsWith(`/native-preview/${target}/`)));
+    const count = (n) => panel.getByText(`已触发 ${n} 次`, { exact: true }).waitFor();
+    await count(0);
+    await frame.click();
+    await count(1);
+    await page.keyboard.press('Space');
+    await count(2);
+    await panel.locator('[data-preview-setting="glassLevel"][value="off"]').click();
+    await material.waitFor({ state: 'detached' });
+    await count(2);
+    await panel.locator('[data-preview-setting="glassLevel"][value=""]').click();
+    await material.waitFor({ state: 'attached' });
+    await frame.click();
+    await count(3);
+    assert.equal(await frame.getAttribute('data-pressed'), null);
+    await tab('wc').click();
+    await frame.waitFor({ state: 'detached' });
+    await count(0);
+    console.log(
+      JSON.stringify({ target, component: 'button', repeatEngineMs: Math.round(elapsed - start) })
     );
   }
   assert.deepEqual(errors, []);

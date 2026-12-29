@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
-import { liquidGlassToggle } from '../component.mjs';
+import { liquidGlassComponents } from '../component.mjs';
 import { writeNotices } from './notices.mjs';
 
 const here = import.meta.dirname;
@@ -22,9 +22,7 @@ const target = resolve(
   process.env.CARGO_TARGET_DIR ?? join(www, 'node_modules/.cache/gpui-preview')
 );
 const out = join(www, 'public/native-preview/gpui');
-const generated = emitGpui(liquidGlassToggle(), {
-  onWarning: ({ message }) => console.warn(message),
-});
+const components = liquidGlassComponents();
 const cwd = mkdtempSync(join(tmpdir(), 'proto-ui-gpui-'));
 try {
   // Start from the repo's dependency versions. Cargo updates only this private workspace's lock.
@@ -40,7 +38,12 @@ try {
     join(www, 'src/styles/assets/font/geist/Geist-Variable.ttf'),
     join(cwd, 'src/Geist.ttf')
   );
-  writeFileSync(join(cwd, 'src/toggle.rs'), generated);
+  for (const [name, component] of Object.entries(components)) {
+    const source = emitGpui(component, {
+      onWarning: ({ message }) => console.warn(`${name}: ${message}`),
+    });
+    writeFileSync(join(cwd, 'src', `${name}.rs`), source);
+  }
 
   const triple = 'wasm32-unknown-unknown';
   const release = process.argv.includes('--debug') ? [] : ['--release'];
@@ -72,6 +75,7 @@ try {
     throw new Error('Invalid GPUI WebAssembly');
   copyFileSync(join(here, 'index.html'), join(dist, 'index.html'));
   writeNotices(cwd, triple, root, dist);
+  writeFileSync(join(dist, 'components.json'), JSON.stringify(Object.keys(components)));
   rmSync(out, { recursive: true, force: true });
   cpSync(dist, out, { recursive: true });
 } finally {

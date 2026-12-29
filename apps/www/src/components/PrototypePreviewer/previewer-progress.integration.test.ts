@@ -217,6 +217,7 @@ describe('previewer progress stage alignment integration', () => {
   function mountPreviewer(options: { initialRuntime: 'react' | 'wc'; demoId: string }) {
     const root = document.createElement('div');
     root.dataset.nativeTargets = 'gpui flutter';
+    root.dataset.nativeComponent = 'button';
     root.innerHTML = '<select></select><div class="host"></div>';
     document.body.appendChild(root);
     created.push(root);
@@ -339,6 +340,7 @@ describe('previewer progress stage alignment integration', () => {
     const preview = (root as any).__previewer__;
     const switching = preview.switchRuntime('gpui');
     await vi.waitFor(() => expect(gates.nativeMount).toHaveBeenCalledOnce());
+    expect(gates.nativeMount.mock.calls[0]![3]).toBe('button');
     slow.resolve();
     await sleep(150);
     expect(progressRoot(root)).toBeNull();

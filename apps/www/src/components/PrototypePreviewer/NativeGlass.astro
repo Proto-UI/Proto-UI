@@ -1,8 +1,15 @@
 ---
-import { builtTargets as built } from './built-targets';
+import { builtTargetsFor } from './built-targets';
 import PrototypePreviewer from './PrototypePreviewer.astro';
-import { nativeNames } from './native-targets';
+import { nativeNames, type NativeComponent } from './native-targets';
 
+interface Props {
+  component: NativeComponent;
+}
+
+const { component } = Astro.props;
+const built = builtTargetsFor(component);
+const control = component === 'button' ? 'Button' : 'Toggle';
 const zh = Astro.url.pathname.startsWith('/zh-cn/');
 const names = built.map((target) => nativeNames[target]).join(zh ? ' 和 ' : ' and ');
 ---
@@ -12,13 +19,13 @@ const names = built.map((target) => nativeNames[target]).join(zh ? ' 和 ' : ' a
     <div id="wasm-preview" class="native-comparison">
       <p>
         {zh
-          ? `在同一个 Toggle 上对比 Web 框架与 ${names}。选择原生框架后，浏览器才会下载并启动对应的 WebAssembly 引擎。切换框架会重置按钮。`
-          : `Compare the same Toggle across Web frameworks and ${names}. The browser downloads each WebAssembly engine only when selected. Switching frameworks resets the button.`}
+          ? `在 Web 框架和 ${names} 中试用同一个 ${control}。选中原生框架后才会下载对应的 WebAssembly 引擎。切换框架会重置示例。`
+          : `Compare the same ${control} across Web frameworks and ${names}. The browser downloads each WebAssembly engine only when selected. Switching frameworks resets the example.`}
       </p>
       <PrototypePreviewer
-        demoId="demo-liquid-glass-toggle-targets"
+        demoId={`demo-liquid-glass-${component}-targets`}
         codePanel={false}
-        native={built}
+        native={{ component, targets: built }}
       />
     </div>
   )

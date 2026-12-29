@@ -10,14 +10,14 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { liquidGlassToggle } from '../component.mjs';
+import { liquidGlassComponents } from '../component.mjs';
 import { THEME } from '../../../../../packages/prototypes/liquid-glass/src/theme.ts';
 import { emitFlutter } from '@proto.ui/compiler/targets/flutter';
 
 const here = import.meta.dirname;
 const root = resolve(here, '../../../../..');
 const out = resolve(here, '../../../public/native-preview/flutter');
-const dart = emitFlutter(liquidGlassToggle(), { support: 'proto_support.dart' });
+const components = liquidGlassComponents();
 
 if (!process.env.FLUTTER_ROOT) throw new Error('Set FLUTTER_ROOT to the Flutter SDK directory.');
 const sdk = resolve(process.env.FLUTTER_ROOT);
@@ -51,7 +51,10 @@ try {
   for (const file of ['proto_glass.frag', 'proto_optics.glsl']) {
     copyFileSync(join(root, 'packages/compiler/support/flutter', file), join(cwd, 'shaders', file));
   }
-  writeFileSync(join(cwd, 'lib/liquid_glass_toggle.dart'), dart);
+  for (const [name, component] of Object.entries(components)) {
+    const dart = emitFlutter(component, { support: 'proto_support.dart' });
+    writeFileSync(join(cwd, `lib/liquid_glass_${name}.dart`), dart);
+  }
   flutter('pub', 'get', ...(process.env.PUI_FLUTTER_OFFLINE ? ['--offline'] : []));
   const palette = JSON.stringify(
     [THEME.light, THEME.dark],
@@ -97,6 +100,7 @@ try {
     }
     cpSync(asset, join(selected, file), { recursive: true });
   }
+  writeFileSync(join(selected, 'components.json'), JSON.stringify(Object.keys(components)));
   rmSync(out, { recursive: true, force: true });
   cpSync(selected, out, { recursive: true });
 } finally {

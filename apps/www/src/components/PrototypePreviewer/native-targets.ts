@@ -7,3 +7,8 @@ export const nativeNames = { flutter: 'Flutter', gpui: 'GPUI' };
 export function isNativeTarget(value: string): value is NativeTarget {
   return nativeTargets.some((target) => target === value);
 }
+
+export type NativeComponent = 'button' | 'toggle';
+export function isNativeComponent(value: unknown): value is NativeComponent {
+  return value === 'button' || value === 'toggle';
+}

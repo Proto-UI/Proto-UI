@@ -3,8 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="preload" href="./preview_bg.wasm" as="fetch" crossorigin />
     <link rel="license" href="./licenses.txt" />
-    <title>GPUI · Liquid Glass Toggle</title>
+    <title>GPUI · Liquid Glass</title>
     <style>
       html,
       body {
@@ -17,9 +18,12 @@
   </head>
   <body>
     <script type="module">
+      const params = new URLSearchParams(location.search);
+      const component = params.get('component') === 'button' ? 'button' : 'toggle';
+      document.title += component === 'button' ? ' Button' : ' Toggle';
       const send = (event, data) =>
         parent.postMessage(
-          { type: 'proto-ui:native-preview', target: 'gpui', event, ...data },
+          { type: 'proto-ui:native-preview', target: 'gpui', component, event, ...data },
           location.origin
         );
       // GPUI reports graphics initialization failures in a paragraph instead of rejecting start().
@@ -37,14 +41,14 @@
         if (event === 'error') return fail(material);
         if (event === 'ready') graphics.disconnect();
         if (material) document.documentElement.dataset.material = material;
-        send(event, material ? { pressed, material } : { pressed });
+        send(event, { pressed: component === 'toggle' ? pressed : undefined, material });
       };
       try {
         const { default: init, start } = await import('./preview.js');
         await init();
-        let mode = new URLSearchParams(location.search).get('glass');
+        let mode = params.get('glass');
         graphics.observe(document.body, { childList: true });
-        const preview = start();
+        const preview = start(component === 'button');
         const queries = [
           '(prefers-color-scheme: dark)',
           '(prefers-reduced-transparency: reduce)',

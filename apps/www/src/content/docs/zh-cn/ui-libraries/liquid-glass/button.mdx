@@ -3,6 +3,7 @@ title: 'Liquid Glass Button'
 description: '玻璃胶囊按钮，尺寸、字体和颜色与苹果控件一致。'
 ---
 
+import NativeGlass from '@/components/PrototypePreviewer/NativeGlass.astro';
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
@@ -15,6 +16,8 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 Liquid Glass Button 的尺寸、字体和颜色取自 iOS 26.2 模拟器中玻璃按钮的实测值。日常操作用 `regular`，一组操作中唯一的主操作用 `prominent`，不可撤销的操作用 `destructive`。交互与无障碍行为由 Base Button 提供。
 
 ## 预览
+
+<NativeGlass component="button" />
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-button"

@@ -3,6 +3,7 @@ import 'dart:js_interop';
 import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 
+import 'liquid_glass_button.dart';
 import 'liquid_glass_toggle.dart';
 import 'proto_glass.dart';
 import 'proto_support.dart';
@@ -43,19 +44,20 @@ Future<void> main() async {
   runApp(
     WidgetsApp(
       color: const Color(0xff18181b),
-      builder: (context, _) => const ToggleDemo(),
+      builder: (context, _) => const GlassDemo(),
     ),
   );
 }
 
-class ToggleDemo extends StatefulWidget {
-  const ToggleDemo({super.key});
+class GlassDemo extends StatefulWidget {
+  const GlassDemo({super.key});
 
   @override
-  State<ToggleDemo> createState() => _ToggleDemoState();
+  State<GlassDemo> createState() => _GlassDemoState();
 }
 
-class _ToggleDemoState extends State<ToggleDemo> {
+class _GlassDemoState extends State<GlassDemo> {
+  final _button = Uri.base.queryParameters['component'] == 'button';
   final _toggle = GlobalKey<LiquidGlassToggleState>();
   ui.Image? _image;
   Brightness? _scheme;
@@ -76,6 +78,11 @@ class _ToggleDemoState extends State<ToggleDemo> {
   }
 
   void _report(String event) {
+    if (!mounted) return;
+    if (_button) {
+      reportPreview(event, false);
+      return;
+    }
     final state = _toggle.currentState;
     if (state != null) reportPreview(event, state.handle.active);
   }
@@ -159,15 +166,20 @@ class _ToggleDemoState extends State<ToggleDemo> {
                 ),
               ),
               child: Center(
-                child: LiquidGlassToggle(
-                  key: _toggle,
-                  onActiveChange: (_) {
-                    WidgetsBinding.instance.addPostFrameCallback(
-                      (_) => _report('change'),
-                    );
-                  },
-                  child: const Text('Bold'),
-                ),
+                child: _button
+                    ? LiquidGlassButton(
+                        onClick: () => reportPreview('activate', false),
+                        child: const Text('Share'),
+                      )
+                    : LiquidGlassToggle(
+                        key: _toggle,
+                        onActiveChange: (_) {
+                          WidgetsBinding.instance.addPostFrameCallback(
+                            (_) => _report('change'),
+                          );
+                        },
+                        child: const Text('Bold'),
+                      ),
               ),
             ),
           ),
