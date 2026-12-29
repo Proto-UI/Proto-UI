@@ -1,28 +1,23 @@
-import type { SliderPartExposes } from '@proto.ui/prototypes-base/slider';
-import type { SliderPartProps } from '@proto.ui/prototypes-base/slider';
-import { definePrototype, type TemplateChild, tw } from '@proto.ui/core';
-import { asSliderTrack } from '@proto.ui/prototypes-base/slider';
-import { RAIL, RAIL_VERTICAL, TRACK, TRACK_VERTICAL } from './knob';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSliderTrack } from '@proto.ui/prototypes-base/slider/track/proto';
+import { RAIL, RAIL_VERTICAL, TRACK, TRACK_VERTICAL } from './knob-tokens';
 
-export default definePrototype<SliderPartProps, SliderPartExposes>({
+export default definePrototype({
   name: 'liquid-glass-slider-track',
   setup(def) {
-    const inherited = asSliderTrack();
-    const orientation = inherited.stateHandles!.orientation;
-    def.feedback.style.use(tw(TRACK));
+    const { orientation } = asSliderTrack();
+    def.rule({ when: () => true, style: tw(TRACK) });
     def.rule({
-      when: (w) => w.state(orientation).eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw(TRACK_VERTICAL)),
+      when: (read) => read.get(orientation) === 'vertical',
+      style: tw(TRACK_VERTICAL),
     });
-    const rail = def.feedback.style.declareDecoration();
-    def.feedback.style.to(rail).use(tw(RAIL));
+    const rail = def.declareDecoration();
+    def.rule({ when: () => true, target: rail, style: tw(RAIL) });
     def.rule({
-      when: (w) => w.state(orientation).eq('vertical'),
-      intent: (i) => i.feedback.style.to(rail).use(tw(RAIL_VERTICAL)),
+      when: (read) => read.get(orientation) === 'vertical',
+      target: rail,
+      style: tw(RAIL_VERTICAL),
     });
-    return (r) => [
-      r.decoration(rail),
-      inherited.render ? (inherited.render(r) as TemplateChild) : r.slot(),
-    ];
+    return (r) => r.el('div', {}, [r.decoration(rail), r.slot()]);
   },
 });

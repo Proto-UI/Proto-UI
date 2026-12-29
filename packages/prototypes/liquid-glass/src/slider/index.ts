@@ -10,6 +10,7 @@ import type { LiquidGlassSliderThumbProps } from './thumb.proto';
 import sliderRootProto from './root.proto';
 import sliderLabelProto from './label.proto';
 import sliderIndicatorProto from './indicator.proto';
+import sliderTrackProto from './track.proto';
 import sliderThumbProto from './thumb.proto';
 import sliderValueProto from './value.proto';
 
@@ -17,7 +18,8 @@ export const sliderRoot: Prototype<SliderRootProps, SliderRootExposes> =
   sliderRootProto as Prototype<SliderRootProps, SliderRootExposes>;
 export const sliderLabel: Prototype<SliderPartProps, SliderPartExposes> =
   sliderLabelProto as Prototype<SliderPartProps, SliderPartExposes>;
-export { default as sliderTrack } from './track.proto';
+export const sliderTrack: Prototype<SliderPartProps, SliderPartExposes> =
+  sliderTrackProto as Prototype<SliderPartProps, SliderPartExposes>;
 export const sliderIndicator: Prototype<SliderPartProps, SliderPartExposes> =
   sliderIndicatorProto as Prototype<SliderPartProps, SliderPartExposes>;
 export const sliderThumb: Prototype<LiquidGlassSliderThumbProps, SliderThumbExposes> =

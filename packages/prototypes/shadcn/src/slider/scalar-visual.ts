@@ -1,10 +1,9 @@
-import { tw, type DefHandle, type StyleHandle } from '@proto.ui/core';
-import type { SliderRootProps, SliderPartProps } from '@proto.ui/prototypes-base/slider';
-import {
-  setupShadcnStyleSelection,
-  type ShadcnStyleId,
-  type ShadcnStyleProps,
-} from '../style-scope';
+import { tw, type Definition, type StyleTokens } from '@proto.ui/core/authoring';
+import type { SliderRootProps } from '@proto.ui/prototypes-base/slider/root/proto';
+import type { SliderPartProps } from '@proto.ui/prototypes-base/slider/thumb/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+import type { ShadcnStyleId } from '../style-scope/ids';
+import type { ShadcnStyleProps } from '../style-scope/context';
 
 export type ShadcnSliderRootProps = SliderRootProps & ShadcnStyleProps;
 export type ShadcnSliderPartProps = SliderPartProps & ShadcnStyleProps;
@@ -12,16 +11,13 @@ export type ShadcnSliderPartProps = SliderPartProps & ShadcnStyleProps;
 // Independent scalar projection of shadcn-ui/ui@3d98900e .cn-slider*,
 // base/ui/slider.tsx and new-york-v4/ui/slider.tsx. These are paint recipes,
 // not aliases to the separate indexed Values protocol.
-export function setupScalarSliderStyle<
-  Props extends ShadcnStyleProps,
-  Exposes = Record<string, unknown>,
->(def: DefHandle<Props, Exposes>) {
-  return setupShadcnStyleSelection(def, 'nova');
+export function setupScalarSliderStyle04(def: Definition) {
+  return setupShadcnStyleSelection04(def, 'nova');
 }
 
 export const SCALAR_RAIL: Record<
   ShadcnStyleId,
-  { horizontal: StyleHandle; vertical: StyleHandle }
+  { horizontal: StyleTokens; vertical: StyleTokens }
 > = {
   vega: {
     horizontal: tw(
@@ -101,7 +97,7 @@ export const SCALAR_RAIL: Record<
 // existing real Thumb, separate from paint. It creates no input owner.
 export const SCALAR_THUMB_HIT: Record<
   ShadcnStyleId,
-  { horizontal: StyleHandle; vertical: StyleHandle }
+  { horizontal: StyleTokens; vertical: StyleTokens }
 > = {
   vega: { horizontal: tw('size-4'), vertical: tw('size-4') },
   nova: { horizontal: tw('size-7'), vertical: tw('size-7') },
@@ -117,9 +113,9 @@ export const SCALAR_THUMB_HIT: Record<
 export const SCALAR_THUMB_PAINT: Record<
   ShadcnStyleId,
   {
-    rest: StyleHandle;
-    hover: StyleHandle;
-    focus: StyleHandle;
+    rest: StyleTokens;
+    hover: StyleTokens;
+    focus: StyleTokens;
   }
 > = {
   vega: {

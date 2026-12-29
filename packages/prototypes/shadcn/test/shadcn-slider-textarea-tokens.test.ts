@@ -109,19 +109,36 @@ describe('Shadcn layout, cascade, reduced-motion, and interaction tokens', () =>
     expect(tokens(root)).not.toContain('w-auto');
     expect(root.getAttribute('data-orientation')).toBe('horizontal');
 
-    for (const part of [thumb, fieldThumb]) {
-      expect(tokens(part)).not.toContain('top-1/2');
-      expect(tokens(part)).not.toContain('left-[calc(var(--pui-display-percentage)*1%)]');
-      expect(tokens(part)).toContain('data-[orientation=horizontal]:top-1/2');
-      expect(tokens(part)).toContain(
-        'data-[direction=ltr]:data-[orientation=horizontal]:left-[calc(var(--pui-display-percentage)*1%)]'
-      );
-      expect(tokens(part)).toContain('data-[orientation=vertical]:left-1/2');
-      expect(tokens(part)).toContain('data-[orientation=vertical]:top-auto');
-      expect(tokens(part)).toContain(
-        'data-[direction=rtl]:data-[orientation=horizontal]:left-auto'
-      );
-    }
+    // The 0.4 Thumb emits only its active plain layout tokens.
+    expect(tokens(thumb)).toContain('top-1/2');
+    expect(tokens(thumb)).toContain('left-[calc(var(--pui-display-percentage)*1%)]');
+    expect(tokens(thumb)).toContain('-translate-x-1/2');
+    expect(tokens(thumb)).not.toContain('-translate-x/2');
+    expect(tokens(thumb)).not.toContain('translate-x/2');
+    expect(tokens(thumb)).not.toContain('left-1/2');
+    expect(tokens(thumb)).not.toContain('top-auto');
+    expect(tokens(thumb)).not.toContain('left-auto');
+    expect(tokens(thumb)).not.toContain('data-[orientation=horizontal]:top-1/2');
+    expect(tokens(thumb)).not.toContain(
+      'data-[direction=ltr]:data-[orientation=horizontal]:left-[calc(var(--pui-display-percentage)*1%)]'
+    );
+    expect(tokens(thumb)).not.toContain('data-[orientation=vertical]:left-1/2');
+    expect(tokens(thumb)).not.toContain('data-[orientation=vertical]:top-auto');
+    expect(tokens(thumb)).not.toContain(
+      'data-[direction=rtl]:data-[orientation=horizontal]:left-auto'
+    );
+    // The 0.3 Field Thumb keeps borrowed-state conditional tokens.
+    expect(tokens(fieldThumb)).not.toContain('top-1/2');
+    expect(tokens(fieldThumb)).not.toContain('left-[calc(var(--pui-display-percentage)*1%)]');
+    expect(tokens(fieldThumb)).toContain('data-[orientation=horizontal]:top-1/2');
+    expect(tokens(fieldThumb)).toContain(
+      'data-[direction=ltr]:data-[orientation=horizontal]:left-[calc(var(--pui-display-percentage)*1%)]'
+    );
+    expect(tokens(fieldThumb)).toContain('data-[orientation=vertical]:left-1/2');
+    expect(tokens(fieldThumb)).toContain('data-[orientation=vertical]:top-auto');
+    expect(tokens(fieldThumb)).toContain(
+      'data-[direction=rtl]:data-[orientation=horizontal]:left-auto'
+    );
 
     setElementProps(root, { orientation: 'vertical', direction: 'ltr', defaultValue: 40 });
     await flush();
@@ -133,11 +150,25 @@ describe('Shadcn layout, cascade, reduced-motion, and interaction tokens', () =>
     expect(root.getAttribute('data-orientation')).toBe('vertical');
     expect(thumb.getAttribute('data-orientation')).toBe('vertical');
     expect(fieldThumb.getAttribute('data-orientation')).toBe('vertical');
+    expect(tokens(thumb)).toContain('bottom-[calc(var(--pui-display-percentage)*1%)]');
+    expect(tokens(thumb)).toContain('left-1/2');
+    expect(tokens(thumb)).toContain('top-auto');
+    expect(tokens(thumb)).toContain('translate-y-1/2');
+    expect(tokens(thumb)).not.toContain('top-1/2');
+    expect(tokens(thumb)).not.toContain('left-[calc(var(--pui-display-percentage)*1%)]');
 
     setElementProps(root, { orientation: 'horizontal', direction: 'rtl', defaultValue: 40 });
     await flush();
     expect(thumb.getAttribute('data-direction')).toBe('rtl');
     expect(fieldThumb.getAttribute('data-direction')).toBe('rtl');
+    expect(tokens(thumb)).toContain('top-1/2');
+    expect(tokens(thumb)).toContain('right-[calc(var(--pui-display-percentage)*1%)]');
+    expect(tokens(thumb)).toContain('left-auto');
+    expect(tokens(thumb)).toContain('translate-x-1/2');
+    expect(tokens(thumb)).not.toContain('-translate-x/2');
+    expect(tokens(thumb)).not.toContain('translate-x/2');
+    expect(tokens(thumb)).not.toContain('left-[calc(var(--pui-display-percentage)*1%)]');
+    expect(tokens(thumb)).not.toContain('bottom-[calc(var(--pui-display-percentage)*1%)]');
   });
 
   it('gates horizontal left/top/flex-wrap tokens on orientation/direction for values sliders', async () => {

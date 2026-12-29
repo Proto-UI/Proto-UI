@@ -10,6 +10,7 @@ import { FIELD_CONTEXT } from '../field/authoring';
 import { isFiniteNumber, percentage as ratioOf, quantize } from '../progress/range';
 import { SLIDER_CONTEXT, SLIDER_FAMILY } from './authoring';
 import type { SliderRootHookResult } from './types';
+export type { SliderRootProps } from './types';
 
 function finiteOr(value: number, fallback: number): number {
   return isFiniteNumber(value) ? value : fallback;

@@ -10,7 +10,7 @@ import {
 import { SLIDER_CONTEXT, SLIDER_FAMILY } from './authoring';
 import { setupSliderFacts } from './part';
 import type { SliderThumbHookResult } from './types';
-export type { SliderPartProps } from './types';
+export type { SliderPartProps, SliderThumbHookResult } from './types';
 
 function isSliderKey(key: string): boolean {
   return (
