@@ -49,7 +49,10 @@ function computedBorderBoxExtent(
 }
 
 /** Untransformed border-box layout size; transforms and display:none do not change layout facts. */
-function measureBorderBox(root: HTMLElement): {
+function measureBorderBox(
+  root: HTMLElement,
+  bounds: DOMRect
+): {
   measurable: boolean;
   width: number;
   height: number;
@@ -73,19 +76,10 @@ function measureBorderBox(root: HTMLElement): {
   if (!measurable) return { measurable: false, width: 0, height: 0 };
   const computedWidth = computedBorderBoxExtent(style, true);
   const computedHeight = computedBorderBoxExtent(style, false);
-  let rectWidth = 0;
-  let rectHeight = 0;
-  if (computedWidth <= 0 || computedHeight <= 0) {
-    try {
-      const rect = root.getBoundingClientRect();
-      rectWidth = typeof rect.width === 'number' && Number.isFinite(rect.width) ? rect.width : 0;
-      rectHeight =
-        typeof rect.height === 'number' && Number.isFinite(rect.height) ? rect.height : 0;
-    } catch {
-      rectWidth = 0;
-      rectHeight = 0;
-    }
-  }
+  const rectWidth =
+    typeof bounds.width === 'number' && Number.isFinite(bounds.width) ? bounds.width : 0;
+  const rectHeight =
+    typeof bounds.height === 'number' && Number.isFinite(bounds.height) ? bounds.height : 0;
   return {
     measurable: true,
     width: computedWidth > 0 ? computedWidth : rectWidth,
@@ -306,7 +300,7 @@ export class ViewGeometry {
     const generation = this.#generation;
     const previous = this.#frame;
     const bounds = root.getBoundingClientRect();
-    const measured = measureBorderBox(root);
+    const measured = measureBorderBox(root, bounds);
     const measurable = measured.measurable;
     // Host reads can reenter. Only their original view may claim the waiting requests.
     if (!this.#live(generation) || this.#frame !== previous) return;
