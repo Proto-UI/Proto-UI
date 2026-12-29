@@ -2707,7 +2707,6 @@ function createAuthoringOwner(
               : outcome;
           });
           if (result.status !== 'committed') return result;
-          if (!alive && typeof result.value === 'boolean') return false;
           return result.value !== undefined ? result.value : result;
         });
       },

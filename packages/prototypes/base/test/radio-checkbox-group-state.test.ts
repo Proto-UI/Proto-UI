@@ -691,17 +691,21 @@ describe('Base radio, checkbox, and group state transitions', () => {
     expect(sl.getExposes().requestValue(60)).toBe(true);
     expect(sl.getExposes().value.get()).toBe(60);
 
-    let reentrantResult: boolean | null = null;
-    sl.addEventListener('valueChange', () => {
-      if (reentrantResult === null) {
-        reentrantResult = sl.getExposes().requestValue(80);
-      }
+    let reentrantResult: unknown;
+    const cancellations: { value: number; readOnly: boolean }[] = [];
+    sl.addEventListener('valueChange', (event: CustomEvent) => {
+      const api = sl.getExposes();
+      cancellations.push({ value: event.detail.value, readOnly: api.readOnly.get() });
+      if (cancellations.length === 1) reentrantResult = api.requestValue(80);
     });
 
     setElementProps(field, { readOnly: true });
     await flush();
 
-    expect(reentrantResult).toBe(false);
+    expect(reentrantResult).toMatchObject({ status: 'queued' });
+    const { completion } = reentrantResult as { completion: Promise<unknown> };
+    await expect(completion).resolves.toEqual({ status: 'committed', value: false });
+    expect(cancellations).toEqual([{ value: 20, readOnly: true }]);
     expect(sl.getExposes().dragging.get()).toBe(false);
     expect(sl.getExposes().value.get()).toBe(20);
   });
