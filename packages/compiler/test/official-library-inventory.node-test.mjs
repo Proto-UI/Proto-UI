@@ -7,6 +7,7 @@ import { PROTO_TARGETS } from '../src/ir.ts';
 import {
   discoverFamilies,
   measureEntry,
+  measureEntries,
   planEntries,
 } from './benchmarks/official-library-inventory.mjs';
 
@@ -87,6 +88,60 @@ test('the public aliases select one source binding per object across disjoint sh
       assert.equal(outcome.reason, 'source-production-unavailable');
       assert.equal(outcome.sourceGenerated, false);
     }
+  }
+
+  // Keep the selector order even when another entry separates two exports.
+  const [first, second] = plan.entries.filter(
+    (e) => e.family === 'base' && e.subpath === './accordion'
+  );
+  assert.equal(first.entry, second.entry);
+  const missing = { ...first, exportName: 'missing', id: 'negative:missing' };
+  const batch = await measureEntries([first, icon, missing, second], inventory);
+  assert.deepEqual(batch, [
+    await measureEntry(first, inventory),
+    { resultSha256, ...row },
+    await measureEntry(missing, inventory),
+    await measureEntry(second, inventory),
+  ]);
+  assert.deepEqual(
+    batch.map((v) => v.producer.status),
+    ['produced', 'produced', 'unavailable', 'produced']
+  );
+  assert.equal(batch[0].closureDigest, batch[3].closureDigest);
+  assert.notEqual(batch[0].targets.react.outputSha256, batch[3].targets.react.outputSha256);
+  await assert.rejects(
+    measureEntries([first, { ...second, entrySha256: icon.entrySha256 }], inventory),
+    /Source changed/
+  );
+
+  // The styled packages keep their original group exports. Select their narrow
+  // default bindings even when the group also imports a legacy root.
+  const leaves = plan.entries.filter(({ subpath }) =>
+    /^\.\/(tabs|checkbox-group)\/[^/]+\/proto$/.test(subpath)
+  );
+  for (const { family } of families.filter(({ family }) => family !== 'lucide')) {
+    const parts = ['content', 'list', 'root', 'trigger'];
+    if (family !== 'brutalist') parts.push('indicator');
+    assert.deepEqual(
+      leaves.filter((e) => e.family === family).map((e) => e.subpath),
+      [
+        './checkbox-group/all/proto',
+        './checkbox-group/item/proto',
+        ...parts.map((part) => `./tabs/${part}/proto`),
+      ].sort(),
+      family
+    );
+  }
+  for (const leaf of await measureEntries(leaves, inventory)) {
+    assert.equal(leaf.exportName, 'default', leaf.id);
+    const group = leaf.subpath.split('/').slice(0, 2).join('/');
+    assert.ok(
+      leaf.aliases.some(({ subpath }) => subpath === group),
+      leaf.id
+    );
+    assert.equal(leaf.producer.status, 'produced', leaf.id);
+    for (const target of ['react', 'vue2', 'vue3', 'web-components'])
+      assert.ok(leaf.targets[target].sourceGenerated, `${leaf.id} on ${target}`);
   }
 
   const glass = families.find((family) => family.family === 'liquid-glass');

@@ -130,6 +130,16 @@
       "types": "./src/checkbox-group/index.ts",
       "default": "./src/checkbox-group/index.ts"
     },
+    "./checkbox-group/all/proto": {
+      "proto": "./src/checkbox-group/all.proto.ts",
+      "types": "./src/checkbox-group/all.proto.ts",
+      "default": "./src/checkbox-group/all.proto.ts"
+    },
+    "./checkbox-group/item/proto": {
+      "proto": "./src/checkbox-group/item.proto.ts",
+      "types": "./src/checkbox-group/item.proto.ts",
+      "default": "./src/checkbox-group/item.proto.ts"
+    },
     "./autocomplete": {
       "types": "./src/autocomplete/index.ts",
       "default": "./src/autocomplete/index.ts"
@@ -201,6 +211,31 @@
     "./tabs": {
       "types": "./src/tabs/index.ts",
       "default": "./src/tabs/index.ts"
+    },
+    "./tabs/root/proto": {
+      "proto": "./src/tabs/root.proto.ts",
+      "types": "./src/tabs/root.proto.ts",
+      "default": "./src/tabs/root.proto.ts"
+    },
+    "./tabs/list/proto": {
+      "proto": "./src/tabs/list.proto.ts",
+      "types": "./src/tabs/list.proto.ts",
+      "default": "./src/tabs/list.proto.ts"
+    },
+    "./tabs/trigger/proto": {
+      "proto": "./src/tabs/trigger.proto.ts",
+      "types": "./src/tabs/trigger.proto.ts",
+      "default": "./src/tabs/trigger.proto.ts"
+    },
+    "./tabs/content/proto": {
+      "proto": "./src/tabs/content.proto.ts",
+      "types": "./src/tabs/content.proto.ts",
+      "default": "./src/tabs/content.proto.ts"
+    },
+    "./tabs/indicator/proto": {
+      "proto": "./src/tabs/indicator.proto.ts",
+      "types": "./src/tabs/indicator.proto.ts",
+      "default": "./src/tabs/indicator.proto.ts"
     },
     "./async-region": {
       "types": "./src/async-region/index.ts",

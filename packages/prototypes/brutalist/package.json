@@ -78,6 +78,30 @@
       "import": "./dist/tabs/index.js",
       "default": "./dist/tabs/index.js"
     },
+    "./tabs/root/proto": {
+      "proto": "./src/tabs/root.proto.ts",
+      "types": "./dist/tabs/root.proto.d.ts",
+      "import": "./dist/tabs/root.proto.js",
+      "default": "./dist/tabs/root.proto.js"
+    },
+    "./tabs/list/proto": {
+      "proto": "./src/tabs/list.proto.ts",
+      "types": "./dist/tabs/list.proto.d.ts",
+      "import": "./dist/tabs/list.proto.js",
+      "default": "./dist/tabs/list.proto.js"
+    },
+    "./tabs/trigger/proto": {
+      "proto": "./src/tabs/trigger.proto.ts",
+      "types": "./dist/tabs/trigger.proto.d.ts",
+      "import": "./dist/tabs/trigger.proto.js",
+      "default": "./dist/tabs/trigger.proto.js"
+    },
+    "./tabs/content/proto": {
+      "proto": "./src/tabs/content.proto.ts",
+      "types": "./dist/tabs/content.proto.d.ts",
+      "import": "./dist/tabs/content.proto.js",
+      "default": "./dist/tabs/content.proto.js"
+    },
     "./hover-card": {
       "types": "./dist/hover-card/index.d.ts",
       "import": "./dist/hover-card/index.js",
@@ -233,6 +257,18 @@
       "import": "./dist/checkbox-group/index.js",
       "default": "./dist/checkbox-group/index.js"
     },
+    "./checkbox-group/all/proto": {
+      "proto": "./src/checkbox-group/all.proto.ts",
+      "types": "./dist/checkbox-group/all.proto.d.ts",
+      "import": "./dist/checkbox-group/all.proto.js",
+      "default": "./dist/checkbox-group/all.proto.js"
+    },
+    "./checkbox-group/item/proto": {
+      "proto": "./src/checkbox-group/item.proto.ts",
+      "types": "./dist/checkbox-group/item.proto.d.ts",
+      "import": "./dist/checkbox-group/item.proto.js",
+      "default": "./dist/checkbox-group/item.proto.js"
+    },
     "./autocomplete": {
       "types": "./dist/autocomplete/index.d.ts",
       "import": "./dist/autocomplete/index.js",
@@ -350,7 +386,16 @@
   "files": [
     "dist/",
     "README.md",
-    "THIRD_PARTY_NOTICES.md"
+    "THIRD_PARTY_NOTICES.md",
+    "src/checkbox-group/all.proto.ts",
+    "src/checkbox-group/indicator-paint.ts",
+    "src/checkbox-group/item.proto.ts",
+    "src/style.ts",
+    "src/tabs/content.proto.ts",
+    "src/tabs/list.proto.ts",
+    "src/tabs/root.proto.ts",
+    "src/tabs/trigger.proto.ts",
+    "src/tabs/variant-context.ts"
   ],
   "scripts": {
     "build": "node ../../../scripts/build/public-packages.mjs --package @proto.ui/prototypes-brutalist",

@@ -8,7 +8,7 @@ The [foundation decision](../../spec/decisions/D-COMPILER-FOUNDATION-0001.yaml) 
 
 ## Source and public exports
 
-The original 0.3 inventory counted 3,078 identities, 299 package export keys and 1,033 source files. The following inventory uses [ca389ff8](https://github.com/Proto-UI/Proto-UI/commit/ca389ff8b3b01df14e1c0165073f19cce20c44cc). Each package contributes its own keys, including its root. One entry can expose many Prototypes. Aliases of the same object count once per package.
+The original 0.3 inventory counted 3,078 identities, 299 package export keys and 1,033 source files. The baseline below uses [ca389ff8](https://github.com/Proto-UI/Proto-UI/commit/ca389ff8b3b01df14e1c0165073f19cce20c44cc). Each package contributes its own keys, including its root. One entry can expose many Prototypes. Aliases of the same object count once per package.
 
 | Package | Export keys | Expanded entries | `*.proto.ts` files | Prototype identities |
 | --- | ---: | ---: | ---: | ---: |
@@ -20,13 +20,20 @@ The original 0.3 inventory counted 3,078 identities, 299 package export keys and
 | Lucide | 7 | 1,702 | 1 | 1,696 |
 | **Total** | **429** | **2,124** | **1,146** | **3,082** |
 
+The four styled packages now expose 27 additional aliases for the migrated parts. Shadcn, Liquid Glass and Duostrap add seven each. Brutalist adds six because it has no Tabs Indicator. This gives 456 export keys and 2,151 expanded entries. The same 3,082 distinct objects remain. Liquid Glass and Duostrap stay private.
+
+Select a leaf such as `@proto.ui/prototypes-shadcn/checkbox-group/item/proto` or `@proto.ui/prototypes-brutalist/tabs/trigger/proto` to compile that part. The grouped imports keep their existing types and runtime objects. A group can still depend on legacy code, including Checkbox Group Root. Generating a leaf gives no evidence about the rest of that group.
+
+A default export in `list.proto.ts` infers the class name `List`. Dart reserves it. For a Flutter build, set the component name to `TabsList` in the app or pass `--name TabsList` to the compiler. The inventory keeps the default name and reports the original `host-name` diagnostic.
+
 Lucide's wildcard expands to individual icon modules. Other families also define parts through factories and helpers outside `*.proto.ts`. The former [Bootstrap package](../../spec/prototypes/P-BOOTSTRAP-2-3-2-BUTTON.yaml) has Duostrap replacements and contributes no current exports.
 
-Run the [inventory](../../packages/compiler/test/benchmarks/official-library-inventory.mjs) from the repository root. The first command reports family counts and probes one source per family. The second selects a source binding per public identity, retaining its aliases and source digest.
+Run the [inventory](../../packages/compiler/test/benchmarks/official-library-inventory.mjs) from the repository root. The first command reports family counts and probes one source per family. The second selects a source binding per public identity, retaining its aliases and source digest. The last command measures one shard. It shares analysis only within a single source entry and project. Each export gets its own production result, target diagnostics, output hashes and original position in the report.
 
 ```sh
 node packages/compiler/test/benchmarks/official-library-inventory.mjs
 node packages/compiler/test/benchmarks/official-library-inventory.mjs --plan
+node packages/compiler/test/benchmarks/official-library-inventory.mjs --measure --shard 1/8 --out /tmp/proto-inventory-1.json
 ```
 
 ### Migration by source file
