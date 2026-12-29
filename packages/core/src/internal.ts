@@ -22,7 +22,7 @@ export {
   getAsHookRuntime,
   tryGetActiveAsHookContext,
   type ActiveAsHookContext,
-} from './internal/as-hook-context.ts';
+} from './internal/authoring-hook-context.ts';
 export {
   enterActiveRuntimeDelayContext,
   exitActiveRuntimeDelayContext,

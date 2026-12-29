@@ -159,7 +159,7 @@ import {
   type Effect,
   type Outcome,
 } from './authoring-publication.ts';
-import { tryGetActiveAsHookContext } from './internal/as-hook-context.ts';
+import { tryGetActiveAsHookContext } from './internal/authoring-hook-context.ts';
 import {
   defaultMatchesFieldType,
   isNumberArray,
