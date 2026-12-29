@@ -1,4 +1,12 @@
-import { mkdtempSync, mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  mkdtempSync,
+  mkdirSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import ts from 'typescript';
@@ -153,6 +161,84 @@ describe('synchronous summary query lifetime', () => {
         expect(context.resolveExport(first, 'value')?.declaration).toBe(firstValue?.declaration);
         expect(context.resolveExport(second, 'value')?.declaration).toBe(secondValue?.declaration);
       });
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('synchronous style inventory paths', () => {
+  it('resolves the same import once per walk and observes retargeting after await', async () => {
+    const { directory, fileName, dependency, context } = fixture();
+    const alias = path.join(directory, 'alias.ts');
+    const exists = vi.spyOn(ts.sys, 'fileExists');
+    try {
+      symlinkSync(dependency, alias);
+      await context.withSynchronousStyleWalk(async () => {
+        const read = () =>
+          context.withSynchronousIdentityQuery(
+            () => context.resolveModule(fileName, './alias')?.file
+          );
+        expect(read()).toBe(dependency);
+        const calls = exists.mock.calls.length;
+        expect(calls).toBeGreaterThan(0);
+        expect(read()).toBe(dependency);
+        expect(exists.mock.calls).toHaveLength(calls);
+        await Promise.resolve();
+        unlinkSync(alias);
+        symlinkSync(fileName, alias);
+        expect(read()).toBe(fileName);
+      });
+    } finally {
+      exists.mockRestore();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('isolates an independent query reentered from a filesystem probe', () => {
+    const { directory, fileName, source, context } = fixture();
+    const native = vi.spyOn(realpathSync, 'native');
+    const exists = vi.spyOn(ts.sys, 'fileExists');
+    try {
+      context.withSynchronousStyleWalk(() => {
+        context.moduleForSource(source);
+        exists.mockImplementationOnce(() => {
+          context.moduleForSource(source);
+          return false;
+        });
+        context.resolveModule(fileName, './dependency');
+        context.moduleForSource(source);
+        expect(native.mock.calls.filter(([file]) => file === fileName)).toHaveLength(2);
+      });
+    } finally {
+      exists.mockRestore();
+      native.mockRestore();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps misses live, isolates importers and drops the walk on throw', () => {
+    const { directory, fileName, dependency, context } = fixture();
+    const nested = path.join(directory, 'nested');
+    const nestedFile = path.join(nested, 'source.ts');
+    const nestedDependency = path.join(nested, 'dependency.ts');
+    mkdirSync(nested);
+    writeFileSync(nestedFile, '');
+    const resolve = (file: string) => context.resolveModule(file, './dependency')?.file;
+    try {
+      expect(() =>
+        context.withSynchronousStyleWalk(() => {
+          expect(resolve(fileName)).toBe(dependency);
+          expect(resolve(nestedFile)).toBeUndefined();
+          writeFileSync(nestedDependency, 'export const value = 2;');
+          expect(resolve(nestedFile)).toBe(nestedDependency);
+          expect(resolve(fileName)).toBe(dependency);
+          throw new Error('aborted walk');
+        })
+      ).toThrow('aborted walk');
+      unlinkSync(dependency);
+      expect(context.withSynchronousStyleWalk(() => resolve(fileName))).toBeUndefined();
+      expect(resolve(fileName)).toBeUndefined();
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }

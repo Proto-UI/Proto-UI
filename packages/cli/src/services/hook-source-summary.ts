@@ -98,6 +98,7 @@ export type HookSourceProducerLifetimeProof = Readonly<{
 }>;
 
 export type HookSourceSummaryContext = {
+  withSynchronousStyleWalk<T>(walk: () => T): T;
   /** Register an already-read source, preserving caller-provided text exactly. */
   registerSource(source: ts.SourceFile): void;
   resolveRegisteredSourceImport(source: ts.SourceFile, specifier: string): string | null;
@@ -657,6 +658,40 @@ export function createHookSourceSummaryContext(): HookSourceSummaryContext {
   return createHookSourceSummaryContextInternal()!;
 }
 
+function propsInitializationReceiver(call: ts.CallExpression): ts.Identifier | null {
+  const method = unwrap(call.expression);
+  if (
+    !ts.isPropertyAccessExpression(method) ||
+    method.questionDotToken ||
+    (method.name.text !== 'define' && method.name.text !== 'setDefaults')
+  )
+    return null;
+  const props = unwrap(method.expression);
+  if (
+    !ts.isPropertyAccessExpression(props) ||
+    props.questionDotToken ||
+    props.name.text !== 'props'
+  )
+    return null;
+  const receiver = unwrap(props.expression);
+  return ts.isIdentifier(receiver) ? receiver : null;
+}
+
+// A qualifying setup is local and must start with a Props initialization.
+// Reject impossible entries before creating an independent module graph.
+// A syntax match still needs the complete source and capture proof below.
+function mayInitializeProps(node: ts.Node): true | undefined {
+  if (ts.isTypeNode(node)) return;
+  if (ts.isBlock(node)) {
+    const first = node.statements[0];
+    if (first && ts.isExpressionStatement(first)) {
+      const call = unwrap(first.expression);
+      if (ts.isCallExpression(call) && propsInitializationReceiver(call)) return true;
+    }
+  }
+  return ts.forEachChild(node, mayInitializeProps);
+}
+
 /**
  * CSS resources for one explicit standard Runtime instance of the selected
  * source's default Prototype. This scenario constructs fresh modules before
@@ -677,6 +712,7 @@ export async function projectStandardRuntimeRootStyleTokens(
   source: ts.SourceFile;
   tokens: readonly string[];
 }> | null> {
+  if (!mayInitializeProps(source)) return null;
   const summary = createHookSourceSummaryContextInternal(source);
   if (!summary) return null;
   const tokens = await collect(
@@ -2580,22 +2616,8 @@ function createHookSourceSummaryContextInternal(
         !closedData(invocation.arguments[0])
       )
         return false;
-      const method = unwrap(invocation.expression);
-      if (
-        !ts.isPropertyAccessExpression(method) ||
-        method.questionDotToken ||
-        (method.name.text !== 'define' && method.name.text !== 'setDefaults')
-      )
-        return false;
-      const props = unwrap(method.expression);
-      if (
-        !ts.isPropertyAccessExpression(props) ||
-        props.questionDotToken ||
-        props.name.text !== 'props'
-      )
-        return false;
-      const receiver = unwrap(props.expression);
-      if (!ts.isIdentifier(receiver)) return false;
+      const receiver = propsInitializationReceiver(invocation);
+      if (!receiver) return false;
       const actual = moduleContext.resolveReference(receiver, module);
       if (
         actual?.declaration !== target.declaration ||
@@ -6852,6 +6874,7 @@ function createHookSourceSummaryContextInternal(
   }
 
   return {
+    withSynchronousStyleWalk: moduleContext.withSynchronousStyleWalk,
     registerSource,
     resolveRegisteredSourceImport,
     resolve: (node, source, environment) =>

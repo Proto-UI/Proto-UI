@@ -665,6 +665,30 @@ describe('indexed member-write conflict scans', () => {
     });
   });
 
+  it('keys member writes by both the caller and the factory return object', () => {
+    withModuleFiles({ 'factory.ts': '' }, (makeSource) => {
+      const context = createHookSourceModuleContext();
+      const caller = makeSource(`import { make } from './factory'; const obj = make();
+        read(obj.member); read(obj.other);`);
+      const module = context.moduleForSource(caller);
+      const [member, other] = reads(caller);
+      const replace = (write: string) =>
+        context.registerSource(
+          source(
+            `export function make() { return { member: 1, other: 2, change() { ${write} } }; }`,
+            path.join(path.dirname(caller.fileName), 'factory.ts')
+          )
+        );
+      replace('');
+      expect(context.resolveReference(member, module)).not.toBeNull();
+      replace('this.member = 3;');
+      expect(context.resolveReference(member, module)).toBeNull();
+      expect(context.resolveReference(other, module)).not.toBeNull();
+      replace('');
+      expect(context.resolveReference(member, module)).not.toBeNull();
+    });
+  });
+
   it('keeps conflict facts per immutable source on same-path replacement', () => {
     const context = createHookSourceModuleContext();
     const before = source(`const obj = { member: 1 }; read(obj.member);`);

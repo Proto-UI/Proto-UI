@@ -81,6 +81,7 @@ interface WalkInventory {
   nonTemplateTokens?: Set<string>;
   unclassifiedTokens?: Set<string>;
   styleHandleUsage?: Map<string, StyleHandleUsage>;
+  decorationHelperUses?: DecorationHelperUses;
 }
 
 type SemanticEntry = string | string[];
@@ -243,6 +244,21 @@ export async function collectProtoStyleTokens(root: string): Promise<string[]> {
   return collectProtoStyleTokensFromFiles(await collectSourceFiles(root));
 }
 
+async function collectSourceTokens(
+  source: ts.SourceFile,
+  summary: HookSourceSummaryContext,
+  moduleCache: ModuleBindingCache,
+  tokens: Set<string>,
+  inventory?: WalkInventory
+): Promise<void> {
+  const scope = createScope(null, null, summary);
+  scope.decorationHelperUses = inventory?.decorationHelperUses;
+  await applyImportBindings(source.fileName, source, scope, moduleCache, []);
+  summary.withSynchronousStyleWalk(() =>
+    walk(source, scope, tokens, collectExposures(source), inventory)
+  );
+}
+
 /** Explicit source graph entry for package preset generation; never executes prototype code. */
 export async function collectProtoStyleTokensFromFiles(
   files: readonly string[]
@@ -254,9 +270,7 @@ export async function collectProtoStyleTokensFromFiles(
   for (const file of files) {
     const sourceFile = await parseSourceFile(file);
     sourceSummary.registerSource(sourceFile);
-    const scope = createScope(null, null, sourceSummary);
-    await applyImportBindings(file, sourceFile, scope, moduleCache, []);
-    walk(sourceFile, scope, tokens, collectExposures(sourceFile));
+    await collectSourceTokens(sourceFile, sourceSummary, moduleCache, tokens);
     const projected = await collectStandardRuntimeRootTokens(sourceFile);
     for (const token of projected) tokens.add(token);
   }
@@ -274,15 +288,11 @@ async function collectStandardRuntimeRootTokens(
   const projection = await projectStandardRuntimeRootStyleTokens(
     sourceFile,
     async ({ source, summary }) => {
-      const tokens = new Set<string>();
       const ruleTokens = new Set<string>();
-      const moduleCache: ModuleBindingCache = new Map();
-      const scope = createScope(null, null, summary);
-      await applyImportBindings(source.fileName, source, scope, moduleCache, []);
       // Preserve target identity: the ordinary pass already contains literal
       // tokens, including Template-only uses. This scenario adds only the
       // Rule variants collected through the existing Root inventory channel.
-      walk(source, scope, tokens, collectExposures(source), {
+      await collectSourceTokens(source, summary, new Map(), new Set(), {
         occurrences: [],
         sourceRoot: path.dirname(source.fileName),
         sourcePath: path.basename(source.fileName),
@@ -324,18 +334,15 @@ export async function collectProtoShadowStyleTokenUsage(
     imports: new WeakMap(),
   };
   for (const sourceFile of sourceFiles) {
-    const file = sourceFile.fileName;
-    const scope = createScope(null, null, sourceSummary);
-    scope.decorationHelperUses = decorationHelperUses;
-    await applyImportBindings(file, sourceFile, scope, moduleCache, []);
-    walk(sourceFile, scope, tokens, collectExposures(sourceFile), {
+    await collectSourceTokens(sourceFile, sourceSummary, moduleCache, tokens, {
       occurrences,
       sourceRoot: root,
-      sourcePath: path.relative(root, file).split(path.sep).join('/'),
+      sourcePath: path.relative(root, sourceFile.fileName).split(path.sep).join('/'),
       templateTokens,
       nonTemplateTokens,
       unclassifiedTokens,
       styleHandleUsage,
+      decorationHelperUses,
     });
     const projected = await collectStandardRuntimeRootTokens(sourceFile);
     for (const token of projected) {
@@ -396,9 +403,7 @@ export async function collectProtoRootStyleTokenOccurrences(
   for (const file of files) {
     const sourceFile = await parseSourceFile(file);
     sourceSummary.registerSource(sourceFile);
-    const scope = createScope(null, null, sourceSummary);
-    await applyImportBindings(file, sourceFile, scope, moduleCache, []);
-    walk(sourceFile, scope, new Set<string>(), collectExposures(sourceFile), {
+    await collectSourceTokens(sourceFile, sourceSummary, moduleCache, new Set(), {
       occurrences,
       sourceRoot: root,
       sourcePath: path.relative(root, file).split(path.sep).join('/'),
@@ -1877,9 +1882,7 @@ function walk(
   }
 
   if (ts.isCallExpression(node) && isPropertyNamed(node.expression, 'rule')) {
-    collectRuleVariantTokens(node, scope, tokens, exposures);
-    if (rootInventory?.nonTemplateTokens)
-      collectRuleVariantTokens(node, scope, rootInventory.nonTemplateTokens, exposures);
+    collectRuleVariantTokens(node, scope, tokens, exposures, rootInventory?.nonTemplateTokens);
   }
 
   // The callee and the arguments are evaluated in order, and the call
@@ -5619,7 +5622,8 @@ function collectRuleVariantTokens(
   node: ts.CallExpression,
   scope: CollectorScope,
   tokens: Set<string>,
-  exposures: ExposureMap
+  exposures: ExposureMap,
+  rootTokens?: Set<string>
 ): void {
   const config = node.arguments[0];
   if (!config || !ts.isObjectLiteralExpression(config)) return;
@@ -5635,28 +5639,23 @@ function collectRuleVariantTokens(
   );
   if (!whenProp || !ts.isPropertyAssignment(whenProp)) return;
 
-  if (intentProp && ts.isPropertyAssignment(intentProp)) {
-    const chains = analyzeWhenVariants(whenProp.initializer, scope);
-    if (chains.length === 0) return;
+  const intent = intentProp && ts.isPropertyAssignment(intentProp) ? intentProp.initializer : null;
+  const style = styleProp && ts.isPropertyAssignment(styleProp) ? styleProp.initializer : null;
+  if (!intent && !style) return;
+  const chains = intent
+    ? analyzeWhenVariants(whenProp.initializer, scope)
+    : analyzeAuthoringWhenVariants(whenProp.initializer, scope);
+  if (chains.length === 0) return;
 
-    const intentTokens = collectTwTokens(intentProp.initializer, scope, exposures);
-    for (const chain of chains) {
-      const prefix = chain.join(':');
-      for (const token of intentTokens) tokens.add(`${prefix}:${token}`);
-    }
-    return;
-  }
-
-  if (styleProp && ts.isPropertyAssignment(styleProp)) {
-    const chains = analyzeAuthoringWhenVariants(whenProp.initializer, scope);
-    if (chains.length === 0) return;
-
-    const styleTokens = resolveExpression(styleProp.initializer, scope).strings.flatMap(
-      splitTokens
-    );
-    for (const chain of chains) {
-      const prefix = chain.join(':');
-      for (const token of styleTokens) tokens.add(`${prefix}:${token}`);
+  const values = intent
+    ? collectTwTokens(intent, scope, exposures)
+    : resolveExpression(style!, scope).strings.flatMap(splitTokens);
+  for (const chain of chains) {
+    const prefix = chain.join(':');
+    for (const token of values) {
+      const variant = `${prefix}:${token}`;
+      tokens.add(variant);
+      rootTokens?.add(variant);
     }
   }
 }
