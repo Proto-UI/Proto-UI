@@ -340,6 +340,50 @@ export const Selection = definePrototype({
   }
 });
 
+test('compiled React publishes the final local replacement to an existing child', async () => {
+  const source = `${OPTIONAL_READER_SOURCE}
+const Caption = definePrototype({
+  name: 'caption',
+  setup(def) {
+    const text = def.context.consume(LABEL);
+    return view => view.el('span', {}, [view.get(text)]);
+  },
+});
+export const CaptionOwner = definePrototype({
+  name: 'caption-owner',
+  setup(def) {
+    def.context.provide(LABEL, () => 'initial');
+    def.expose.action('append', def.action('append', run => {
+      run.context.update(LABEL, previous => previous + '-a');
+      run.context.update(LABEL, run.context.read(LABEL) + '-b');
+    }));
+    return view => view.el('div', {}, [view.child(Caption, { key: 'caption', props: {} })]);
+  },
+});`;
+  const { CaptionOwner } = await loadGeneratedModule(
+    emitReact(produce(source, 'CaptionOwner', 'CaptionOwner')),
+    { jsx: true, external: ['react', 'react-dom'] }
+  );
+  await withHappyDom(async (win) => {
+    const container = win.document.body.appendChild(win.document.createElement('div'));
+    const root = createRoot(container);
+    const ref = React.createRef();
+    const actSync = (fn) => React.act(() => flushSync(fn));
+    try {
+      actSync(() => root.render(React.createElement(CaptionOwner, { ref })));
+      const child = container.querySelector('span');
+      assert.equal(child.textContent, 'initial');
+      actSync(() => ref.current.append());
+      assert.equal(child.textContent, 'initial-a-b');
+      actSync(() => ref.current.append());
+      assert.equal(child.textContent, 'initial-a-b-a-b');
+      assert.equal(container.querySelector('span'), child);
+    } finally {
+      actSync(() => root.unmount());
+    }
+  });
+});
+
 test('action Context refuses to freeze reactive seeds or write through an ancestor', () => {
   for (const [name, source, expected] of [
     ['Owner', ACTION_SOURCE.replace('const old =', 'run.set(seed, 2); const old ='), /can change/],
