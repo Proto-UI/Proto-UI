@@ -29,7 +29,8 @@ function readRootPart(run: ActionContext): PartLike | null {
     const parts = run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'root');
     return parts.length > 0 ? (parts.at(0) as unknown as PartLike) : null;
   } catch (error) {
-    if ((error as { code?: string })?.code === 'ANATOMY_CLAIM_INVALID') return null;
+    const code = (error as { code?: unknown })?.code;
+    if (typeof code === 'string' && code === 'ANATOMY_CLAIM_INVALID') return null;
     throw error;
   }
 }
@@ -41,7 +42,8 @@ export function requestRadioGroupValue(run: ActionContext, value: string): boole
       ? (request as (value: string) => unknown)(value) === true
       : false;
   } catch (error) {
-    if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
+    const code = (error as { code?: unknown })?.code;
+    if (typeof code === 'string' && code === 'CONTEXT_DISCONNECTED') return false;
     throw error;
   }
 }
@@ -61,34 +63,36 @@ export function registerRadioGroupCoordinator(
 ): () => void {
   RADIO_GROUP_COORDINATORS.set(key, coordinator);
   return () => {
-    if (RADIO_GROUP_COORDINATORS.get(key) === coordinator) RADIO_GROUP_COORDINATORS.delete(key);
+    if (Object.is(RADIO_GROUP_COORDINATORS.get(key), coordinator)) RADIO_GROUP_COORDINATORS.delete(key);
   };
 }
 
 function findRadioGroupCoordinator(run: ActionContext): RadioGroupCoordinator | null {
   const key = readRootPart(run)?.getExpose('value');
-  return key && typeof key === 'object' ? (RADIO_GROUP_COORDINATORS.get(key) ?? null) : null;
+  return typeof key === 'object' && key !== null ? (RADIO_GROUP_COORDINATORS.get(key) ?? null) : null;
 }
 
 export function registerRadioGroupItem(run: ActionContext, facts: RadioGroupItemSnapshot): void {
   const coordinator = findRadioGroupCoordinator(run);
-  if (!coordinator) return;
+  if (coordinator === null) return;
   try {
     const partId = run.anatomy.order.idOfSelf(RADIO_GROUP_FAMILY);
     if (partId !== '') coordinator.setItem(partId, facts);
   } catch (error) {
-    if ((error as { code?: string })?.code !== 'ANATOMY_CLAIM_INVALID') throw error;
+    const code = (error as { code?: unknown })?.code;
+    if (typeof code !== 'string' || code !== 'ANATOMY_CLAIM_INVALID') throw error;
   }
 }
 
 export function unregisterRadioGroupItem(run: ActionContext): void {
   const coordinator = findRadioGroupCoordinator(run);
-  if (!coordinator) return;
+  if (coordinator === null) return;
   try {
     const partId = run.anatomy.order.idOfSelf(RADIO_GROUP_FAMILY);
     if (partId !== '') coordinator.deleteItem(partId);
   } catch (error) {
-    if ((error as { code?: string })?.code !== 'ANATOMY_CLAIM_INVALID') throw error;
+    const code = (error as { code?: unknown })?.code;
+    if (typeof code !== 'string' || code !== 'ANATOMY_CLAIM_INVALID') throw error;
   }
 }
 
@@ -124,14 +128,15 @@ export function getRadioGroupItems(run: ActionContext): readonly RadioGroupItemS
   const coordinator = findRadioGroupCoordinator(run);
   try {
     const parts = run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'item');
-    const items: RadioGroupItemSnapshot[] = [];
+    let items: RadioGroupItemSnapshot[] = [];
     for (let index = 0; index < parts.length; index += 1) {
       const facts = coordinator?.getItem(parts.at(index).id());
-      if (facts) items.push(facts);
+      if (typeof facts !== 'undefined') items = [...items, facts];
     }
     return items;
   } catch (error) {
-    if ((error as { code?: string })?.code === 'ANATOMY_CLAIM_INVALID') return [];
+    const code = (error as { code?: unknown })?.code;
+    if (typeof code === 'string' && code === 'ANATOMY_CLAIM_INVALID') return [];
     throw error;
   }
 }

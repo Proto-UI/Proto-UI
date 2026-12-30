@@ -1,5 +1,4 @@
-import type { RunHandle } from '@proto.ui/core';
-import type { ActionContext } from '@proto.ui/core/authoring';
+import type { ActionContext, OrderedParts } from '@proto.ui/core/authoring';
 import type { ContextKey } from '@proto.ui/types';
 import {
   FIELD_CONTEXT as AUTHORING_FIELD_CONTEXT,
@@ -9,7 +8,6 @@ import {
 } from './authoring';
 import type {
   FieldControlReport,
-  FieldValidationResult,
   FieldValue,
   FieldValiditySnapshot,
 } from './types';
@@ -115,7 +113,7 @@ export function normalizeFieldControlReport(input: unknown): FieldControlReport 
 /** Invalid arrays are rejected even when invalid=false would not display errors. */
 export function normalizeFieldValidationResult(
   input: unknown
-): Required<FieldValidationResult> | undefined {
+): { invalid: boolean; errors: string[] } | undefined {
   if (
     !input ||
     typeof input !== 'object' ||
@@ -145,53 +143,32 @@ export const copyValidity = (value: FieldValiditySnapshot): FieldValiditySnapsho
   flags: [...value.flags],
   errors: [...value.errors],
 });
-export function fieldRootMethod(
-  run: RunHandle<any>,
-  key: string
-): ((...args: any[]) => any) | null {
-  let parts: ReturnType<typeof run.anatomy.partsOf>;
-  try {
-    parts = run.anatomy.partsOf(FIELD_FAMILY, 'root');
-  } catch (error) {
-    if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') return null;
-    throw error;
-  }
-  const method = parts.length === 1 ? parts[0]!.getExpose(key) : null;
-  return typeof method === 'function' ? (method as (...args: any[]) => any) : null;
-}
-export function rejectFieldDuplicates(run: RunHandle<any>, role: string) {
-  if (run.anatomy.partsOf(FIELD_FAMILY, role).length > 1)
-    throw Object.assign(new Error('Field permits one ' + role + ' in each Root.'), {
-      code: 'FIELD_DUPLICATE_PART',
-    });
-}
-
-/** 0.4 authoring counterpart of fieldRootMethod. */
 export function fieldRootMethodFrom(
   run: ActionContext,
   key: string
 ): ((...args: any[]) => any) | null {
-  let parts: ReturnType<typeof run.anatomy.order.partsOf>;
+  let parts: OrderedParts<{}>;
   try {
     parts = run.anatomy.order.partsOf(FIELD_FAMILY, 'root');
   } catch (error) {
-    if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') return null;
+    const code = (error as { code?: unknown })?.code;
+    if (typeof code === 'string' && code === 'ANATOMY_CLAIM_INVALID') return null;
     throw error;
   }
   const method = parts.length === 1 ? parts.at(0).getExpose(key) : null;
   return typeof method === 'function' ? (method as (...args: any[]) => any) : null;
 }
 
-/** 0.4 authoring counterpart of rejectFieldDuplicates. */
 export function rejectFieldDuplicatesFrom(
   run: ActionContext,
   role: 'root' | 'control' | 'label' | 'description' | 'error' | 'validity'
 ) {
-  let parts: ReturnType<typeof run.anatomy.order.partsOf>;
+  let parts: OrderedParts<{}>;
   try {
     parts = run.anatomy.order.partsOf(FIELD_FAMILY, role);
   } catch (error) {
-    if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') return;
+    const code = (error as { code?: unknown })?.code;
+    if (typeof code === 'string' && code === 'ANATOMY_CLAIM_INVALID') return;
     throw error;
   }
   if (parts.length > 1)

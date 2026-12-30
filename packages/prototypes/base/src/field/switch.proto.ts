@@ -6,6 +6,7 @@ import {
   delay,
   defineAsHook,
   definePrototype,
+  list,
   type ActionContext,
   type AsHook,
   type AxisSample,
@@ -136,8 +137,8 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
   const stageSignal = def.state.define<number>('__authoring_switchStage', {
     initialize: () => 0,
   });
-  const reportSignal = def.state.define<number>('__authoring_switchReportSignal', {
-    initialize: () => 0,
+  const readyReports = def.state.define<string[]>('__authoring_switchReports', {
+    initialize: () => [],
   });
 
   const focusable = asFocusable();
@@ -180,53 +181,37 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
     );
   };
 
-  let reportSeq = 0;
-  let taskEpoch = 0;
-  const pendingReports = new Map<
-    number,
-    { epoch: number; view: number; requireChangeFrom?: boolean }
-  >();
-  const readyReports: Array<{ epoch: number; view: number; requireChangeFrom?: boolean }> = [];
-  const cancelReportTasks = () => {
-    taskEpoch++;
-    pendingReports.clear();
-    readyReports.length = 0;
-  };
-  const processReport = def.action('switchFieldReport', (run) => {
-    const req = readyReports.shift();
-    if (
-      req &&
-      req.epoch === taskEpoch &&
-      live &&
-      active &&
-      viewEpoch === req.view &&
-      !run.get(disabled) &&
-      !readOnlyOf(run)
-    ) {
-      if (req.requireChangeFrom === undefined || run.get(checked) !== req.requireChangeFrom)
-        reportField(run, 'change');
-    }
-    if (readyReports.length > 0) run.set(reportSignal, (run.get(reportSignal) as number) + 1);
-  });
-  def.observe(reportSignal, processReport);
-  const reportTask = def.task<[number], void>(
+  const reportTask = def.task<[string], void>(
     'switchFieldReportTask',
     { policy: 'parallel', lifetime: 'view' },
-    async (task, id) => {
+    async (task, baseline) => {
       const waited = await task.await(delay, 0);
       if (waited.kind !== 'ok') return;
-      const req = pendingReports.get(id);
-      if (!req) return;
-      pendingReports.delete(id);
-      readyReports.push(req);
-      task.set(reportSignal, (task.get(reportSignal) as number) + 1);
+      task.set(readyReports, list.append(task.get(readyReports), baseline));
     }
   );
+  const cancelReportTasks = (run: ActionContext) => {
+    run.cancel(reportTask);
+    run.set(readyReports, []);
+  };
+  const processReport = def.action('switchFieldReport', (run) => {
+    const reports = run.get(readyReports);
+    if (list.length(reports) === 0) return;
+    const view = viewEpoch;
+    run.set(readyReports, []);
+    for (let i = 0; i < list.length(reports); i++) {
+      if (!live || !active || viewEpoch !== view || run.get(disabled) || readOnlyOf(run)) return;
+      const baseline = reports[i]!;
+      if (baseline === 'always' || run.get(checked) !== (baseline === 'checked'))
+        reportField(run, 'change');
+    }
+  });
+  def.observe(readyReports, processReport);
   const notifyFieldChange = (run: ActionContext, requireChangeFrom?: boolean) => {
     if (!live || !active) return;
-    const id = ++reportSeq;
-    pendingReports.set(id, { epoch: taskEpoch, view: viewEpoch, requireChangeFrom });
-    run.start(reportTask, id);
+    const baseline =
+      typeof requireChangeFrom === 'undefined' ? 'always' : requireChangeFrom ? 'checked' : 'unchecked';
+    run.start(reportTask, baseline);
   };
 
   const settleProgress = (run: ActionContext) => {
@@ -252,7 +237,7 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
       intentEpoch++;
     }
     if (nextDisabled) {
-      cancelReportTasks();
+      cancelReportTasks(run);
       invalidatePreviewIn(run, false);
       run.set(hovered, false);
       run.set(pressed, false);
@@ -268,7 +253,7 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
   const readOnlyWatchAction = def.action('switchReadOnlyWatch', (run) => {
     intentEpoch++;
     const ro = readOnlyOf(run);
-    if (ro) cancelReportTasks();
+    if (ro) cancelReportTasks(run);
     if (active) invalidatePreviewIn(run, true);
   });
 
@@ -382,11 +367,12 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
 
   const applyAxisSample = (run: ActionContext, sample: AxisSample, epoch: number) => {
     if (!accepted) return;
-    if (!Number.isFinite(sample.totalX)) {
+    if (!(sample.totalX > -Infinity && sample.totalX < Infinity)) {
       invalidatePreviewIn(run, true);
       return;
     }
-    const progress = Math.min(1, Math.max(0, startProgress + sample.totalX));
+    const position = startProgress + sample.totalX;
+    const progress = position < 0 ? 0 : position > 1 ? 1 : position;
     if (sample.phase === 'end') {
       accepted = false;
       run.set(dragging, false);
@@ -440,7 +426,7 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
     const intent = ++intentEpoch;
     const ownsView = () => live && active && viewEpoch === view;
     const current = () => ownsView() && intentEpoch === intent;
-    cancelReportTasks();
+    cancelReportTasks(run);
     invalidatePreviewIn(run, false);
     stage(run, (r1) => {
       if (!current()) return;
@@ -509,17 +495,17 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
     live = false;
     viewEpoch++;
     mounted = false;
-    cancelReportTasks();
+    cancelReportTasks(run);
     stageQueue.length = 0;
     run.set(hovered, false);
     invalidatePreviewIn(run, false);
   });
-  const disposeAction = def.action('switchDispose', () => {
+  const disposeAction = def.action('switchDispose', (run) => {
     active = false;
     live = false;
     viewEpoch++;
     mounted = false;
-    cancelReportTasks();
+    cancelReportTasks(run);
     stageQueue.length = 0;
     accepted = false;
     interactionEpoch++;
@@ -527,7 +513,7 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
 
   const focusSelfAction = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
     if (run.get(disabled)) return;
-    if (options !== undefined) run.focusSelf(options);
+    if (typeof options !== 'undefined') run.focusSelf(options);
     else run.focusSelf();
   });
   const focusReportAction = def.action('switchFocusReport', (run) => {

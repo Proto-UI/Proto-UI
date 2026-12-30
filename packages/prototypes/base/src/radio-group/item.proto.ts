@@ -67,10 +67,8 @@ function setupRadioGroupItem(def: Definition) {
   const collectionLast = def.state.define<boolean>('collectionLast', { initialize: () => false });
 
   const instanceId = createRadioGroupItemId();
-  let itemValue = '';
-  let itemDisabled = false;
-  let active = false;
-  let viewEpoch = 0;
+  const active = def.state.define<boolean>('__authoring_radioItemActive', { initialize: () => false });
+  const viewEpoch = def.state.define<number>('__authoring_radioItemViewEpoch', { initialize: () => 0 });
 
   const focus = asFocusable();
   focus.configure({ disabled });
@@ -88,12 +86,10 @@ function setupRadioGroupItem(def: Definition) {
   };
 
   const sync = (run: ActionContext, groupValue: RadioGroupContextValue) => {
-    const ownDisabled = run.get(props.disabled) === true;
+    const ownDisabled = run.get(props.disabled);
     const effectiveDisabled = groupValue.disabled || ownDisabled;
     const nextChecked = groupValue.selectedItemId === instanceId;
     const current = !effectiveDisabled && groupValue.currentItemId === instanceId;
-    itemValue = run.get(props.value);
-    itemDisabled = ownDisabled;
     run.set(disabled, effectiveDisabled);
     run.set(checked, nextChecked);
     run.set(rovingActive, current);
@@ -103,8 +99,8 @@ function setupRadioGroupItem(def: Definition) {
     }
     registerRadioGroupItem(run, {
       instanceId,
-      value: itemValue,
-      disabled: itemDisabled,
+      value: run.get(props.value),
+      disabled: ownDisabled,
     });
   };
 
@@ -136,7 +132,8 @@ function setupRadioGroupItem(def: Definition) {
       run.set(collectionFirst, index === 0);
       run.set(collectionLast, index === total - 1);
     } catch (error) {
-      if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') return;
+      const code = (error as { code?: unknown })?.code;
+      if (typeof code === 'string' && code === 'ANATOMY_CLAIM_INVALID') return;
       throw error;
     }
   };
@@ -151,19 +148,20 @@ function setupRadioGroupItem(def: Definition) {
 
   const select = def.expose.event<{ value: string }>('select');
 
-  const requestSelection = (run: ActionContext, epoch = viewEpoch): boolean => {
-    if (!active || viewEpoch !== epoch) return false;
+  const requestSelection = (run: ActionContext, epoch = run.get(viewEpoch)): boolean => {
+    if (!run.get(active) || run.get(viewEpoch) !== epoch) return false;
     const ownValue = run.get(props.value);
     const accepted = requestRadioGroupValue(run, ownValue);
-    if (accepted && active && viewEpoch === epoch) run.emit(select, { value: ownValue });
+    if (accepted && run.get(active) && run.get(viewEpoch) === epoch)
+      run.emit(select, { value: ownValue });
     return accepted;
   };
 
   const focusSelfAction = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
     if (run.get(disabled)) return;
-    const epoch = viewEpoch;
+    const epoch = run.get(viewEpoch);
     setCurrent(run);
-    if (active && viewEpoch === epoch) run.focusSelf(options);
+    if (run.get(active) && run.get(viewEpoch) === epoch) run.focusSelf(options);
   });
 
   const propsChangedAction = def.action('radioItemPropsChanged', (run) => {
@@ -176,19 +174,19 @@ function setupRadioGroupItem(def: Definition) {
   def.observe([props.value, props.disabled], propsChangedAction);
 
   const initAction = def.action('initRadioItem', (run) => {
-    active = true;
+    run.set(active, true);
     sync(run, readGroup(run));
     syncCollection(run);
   });
   const mountedAction = def.action('mountedRadioItem', (run) => {
-    active = true;
+    run.set(active, true);
     const currentGroup = readGroup(run);
     sync(run, currentGroup);
     syncCollection(run);
     notifyRadioGroupItemsChanged(run, currentGroup.value);
   });
   const updatedAction = def.action('updatedRadioItem', (run) => {
-    active = true;
+    run.set(active, true);
     sync(run, readGroup(run));
     syncCollection(run);
   });
@@ -200,9 +198,9 @@ function setupRadioGroupItem(def: Definition) {
     run.set(collectionLast, false);
   };
 
-  const retireLocal = () => {
-    active = false;
-    viewEpoch++;
+  const retireLocal = (run: ActionContext) => {
+    run.set(active, false);
+    run.set(viewEpoch, run.get(viewEpoch) + 1);
   };
 
   const unmountedAction = def.action('unmountedRadioItem', (run) => {
@@ -210,11 +208,11 @@ function setupRadioGroupItem(def: Definition) {
     run.set(pressed, false);
     resetCollection(run);
     unregisterRadioGroupItem(run);
-    retireLocal();
+    retireLocal(run);
   });
   const disposeAction = def.action('disposeRadioItem', (run) => {
     unregisterRadioGroupItem(run);
-    retireLocal();
+    retireLocal(run);
   });
 
   def.lifecycle.onCreated(initAction);
@@ -230,36 +228,36 @@ function setupRadioGroupItem(def: Definition) {
     notifyRadioGroupFocus(run, currentGroup.value);
     if (!run.get(focus.focused) || run.get(disabled)) return;
     setCurrent(run);
-    if (currentGroup.readOnly === true || currentGroup.currentItemId === instanceId) return;
+    if ((typeof currentGroup.readOnly === 'boolean' && currentGroup.readOnly) || currentGroup.currentItemId === instanceId) return;
     requestSelection(run);
   });
   def.observe(focus.focused, onFocus);
 
   const activateAction = def.action<[], void>('activate', (run) => {
-    if (!active || run.get(disabled)) return;
-    const epoch = viewEpoch;
+    if (!run.get(active) || run.get(disabled)) return;
+    const epoch = run.get(viewEpoch);
     setCurrent(run);
-    if (!active || viewEpoch !== epoch || run.get(disabled)) return;
+    if (!run.get(active) || run.get(viewEpoch) !== epoch || run.get(disabled)) return;
     requestSelection(run);
   });
 
   const labelActivateAction = def.action<[], void>('radioItemLabelActivate', (run) => {
-    if (!active || run.get(disabled)) return;
-    const epoch = viewEpoch;
+    if (!run.get(active) || run.get(disabled)) return;
+    const epoch = run.get(viewEpoch);
     run.set(pressed, false);
     setCurrent(run);
-    if (!active || viewEpoch !== epoch || run.get(disabled)) return;
+    if (!run.get(active) || run.get(viewEpoch) !== epoch || run.get(disabled)) return;
     run.focusSelf({ reason: 'pointer' });
     requestSelection(run, epoch);
   });
 
   const pressCommitAction = def.action<[PressCommitFacts], void>('pressCommit', (run, facts) => {
-    if (!active) return;
-    const epoch = viewEpoch;
+    if (!run.get(active)) return;
+    const epoch = run.get(viewEpoch);
     run.set(pressed, false);
     if (run.get(disabled) || facts?.key === 'Enter') return;
     setCurrent(run);
-    if (!active || viewEpoch !== epoch || run.get(disabled)) return;
+    if (!run.get(active) || run.get(viewEpoch) !== epoch || run.get(disabled)) return;
     requestSelection(run);
   });
 
@@ -305,12 +303,12 @@ function setupRadioGroupItem(def: Definition) {
   def.event.on(
     'pointer.down',
     def.action('radioItemPointerDown', (run) => {
-      if (!active || run.get(disabled)) return;
-      const epoch = viewEpoch;
+      if (!run.get(active) || run.get(disabled)) return;
+      const epoch = run.get(viewEpoch);
       run.set(pressed, true);
-      if (!active || viewEpoch !== epoch) return;
+      if (!run.get(active) || run.get(viewEpoch) !== epoch) return;
       setCurrent(run);
-      if (active && viewEpoch === epoch) run.focusSelf({ reason: 'pointer' });
+      if (run.get(active) && run.get(viewEpoch) === epoch) run.focusSelf({ reason: 'pointer' });
     })
   );
   def.event.on(

@@ -278,7 +278,8 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
           break;
         }
       } catch (error) {
-        if ((error as { code?: string }).code !== 'ANATOMY_CLAIM_INVALID') throw error;
+        const code = (error as { code?: unknown })?.code;
+        if (typeof code !== 'string' || code !== 'ANATOMY_CLAIM_INVALID') throw error;
       }
     })
   );

@@ -1,10 +1,8 @@
-import type { ActionContext } from '@proto.ui/core/authoring';
+import { list, type ActionContext } from '@proto.ui/core/authoring';
 import { CHECKBOX_GROUP_FAMILY } from './authoring';
 export { CHECKBOX_GROUP_FAMILY, CHECKBOX_GROUP_CONTEXT } from './authoring';
-export function normalizeSelection(value: unknown): string[] {
-  return Array.isArray(value)
-    ? [...new Set(value.filter((item): item is string => typeof item === 'string'))]
-    : [];
+export function normalizeSelection(value: readonly string[]): string[] {
+  return list.unique(value);
 }
 export function groupRequest(run: ActionContext, method: string, ...args: unknown[]) {
   try {
@@ -13,7 +11,8 @@ export function groupRequest(run: ActionContext, method: string, ...args: unknow
     const fn = roots.at(0).getExpose(method);
     return typeof fn === 'function' ? fn(...args) : false;
   } catch (error) {
-    if ((error as { code?: string })?.code === 'ANATOMY_CLAIM_INVALID') return false;
+    const code = (error as { code?: unknown })?.code;
+    if (typeof code === 'string' && code === 'ANATOMY_CLAIM_INVALID') return false;
     throw error;
   }
 }

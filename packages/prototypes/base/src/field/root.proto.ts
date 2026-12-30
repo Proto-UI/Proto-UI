@@ -231,7 +231,6 @@ function setupFieldRoot(def: Definition) {
   };
   let lastSyncedContext = currentContext;
   let lastImplicitSubmit: boolean | undefined;
-  let syncRevisionValue = 0;
   let propsMirror: PropMirror = { ...DEFAULT_PROPS };
   let formDisabled = false;
   let fieldsetDisabled = false;
@@ -277,7 +276,8 @@ function setupFieldRoot(def: Definition) {
       controlCache = next;
       return next;
     } catch (error) {
-      if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') {
+      const code = (error as { code?: unknown })?.code;
+      if (typeof code === 'string' && code === 'ANATOMY_CLAIM_INVALID') {
         controlCache = null;
         return null;
       }
@@ -323,7 +323,7 @@ function setupFieldRoot(def: Definition) {
     const found = controlCache;
     const snapshot = found?.snapshot;
     const nextSource = found?.source ?? null;
-    const nextValue = snapshot === undefined ? null : snapshot.value;
+    const nextValue = typeof snapshot === 'undefined' ? null : snapshot.value;
     const replaced = source !== nextSource;
     if (replaced || !equals(lastValue, nextValue)) {
       invalidate();
@@ -335,10 +335,10 @@ function setupFieldRoot(def: Definition) {
         flags = [];
         status = 'unvalidated';
       }
-      if (snapshot !== undefined) registeredOnce = true;
+      if (typeof snapshot !== 'undefined') registeredOnce = true;
       if (replaced) touched = false;
     }
-    const required = p.required || (snapshot !== undefined && snapshot.required);
+    const required = p.required || (typeof snapshot !== 'undefined' && snapshot.required);
     if (previousRequired !== null && required !== previousRequired) {
       invalidate();
       localInvalid = false;
@@ -348,10 +348,10 @@ function setupFieldRoot(def: Definition) {
     }
     previousRequired = required;
     const disabled =
-      p.disabled || (snapshot !== undefined && snapshot.disabled) || fieldsetDisabled || formDisabled;
-    const readOnly = p.readOnly || (snapshot !== undefined && snapshot.readOnly);
+      p.disabled || (typeof snapshot !== 'undefined' && snapshot.disabled) || fieldsetDisabled || formDisabled;
+    const readOnly = p.readOnly || (typeof snapshot !== 'undefined' && snapshot.readOnly);
     if (previousDisabled !== disabled || previousReadOnly !== readOnly) invalidate();
-    const composing = snapshot !== undefined && snapshot.composing;
+    const composing = typeof snapshot !== 'undefined' && snapshot.composing;
     if (!previousComposing && composing) invalidate();
     previousComposing = composing;
     previousDisabled = disabled;
@@ -365,11 +365,11 @@ function setupFieldRoot(def: Definition) {
         : []
       : [...flags];
     const resolvedStatus = controlled ? (invalid ? 'invalid' : 'valid') : status;
-    const waiting = snapshot !== undefined && pending !== null;
+    const waiting = typeof snapshot !== 'undefined' && pending !== null;
     const errorMessage = joinMessages(errors);
     const next: FieldContext = {
       status:
-        snapshot === undefined || (waiting && resolvedStatus === 'valid')
+        typeof snapshot === 'undefined' || (waiting && resolvedStatus === 'valid')
           ? 'unvalidated'
           : resolvedStatus,
       invalid,
@@ -379,9 +379,9 @@ function setupFieldRoot(def: Definition) {
         errorMessage !== '' ? errorMessage : joinMessages(activeFlags.map((flag) => messages[flag])),
       pending: waiting,
       touched,
-      dirty: snapshot !== undefined && !equals(snapshot.value, snapshot.initialValue),
-      filled: snapshot !== undefined && isFilled(snapshot.value),
-      focused: snapshot !== undefined && snapshot.focused,
+      dirty: typeof snapshot !== 'undefined' && !equals(snapshot.value, snapshot.initialValue),
+      filled: typeof snapshot !== 'undefined' && isFilled(snapshot.value),
+      focused: typeof snapshot !== 'undefined' && snapshot.focused,
       disabled,
       readOnly,
       required,
@@ -408,11 +408,10 @@ function setupFieldRoot(def: Definition) {
       run.set(states[key], canonical[key]);
     }
     const implicit = controlCache?.implicitSubmit;
-    if (implicit !== lastImplicitSubmit || !equals(currentContext, lastSyncedContext)) {
+    if (!equals(implicit, lastImplicitSubmit) || !equals(currentContext, lastSyncedContext)) {
       lastSyncedContext = currentContext;
       lastImplicitSubmit = implicit;
-      syncRevisionValue++;
-      run.set(syncRevisionState, syncRevisionValue);
+      run.set(syncRevisionState, run.get(syncRevisionState) + 1);
     }
   };
 
@@ -802,14 +801,17 @@ function setupFieldRoot(def: Definition) {
     })
   );
 
-  for (const role of ['control', 'label', 'description', 'error'] as const) {
+  const roles = ['control', 'label', 'description', 'error'] as const;
+  for (let i = 0; i < roles.length; i++) {
+    const role = roles[i]!;
     def.anatomy.subscribeParts(FIELD_FAMILY, role, (run) => {
       if (!runtimeActive) return;
       try {
         rejectFieldDuplicatesFrom(run, role);
         if (role === 'control') refreshControlFrom(run);
       } catch (error) {
-        if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') return;
+        const code = (error as { code?: unknown })?.code;
+        if (typeof code === 'string' && code === 'ANATOMY_CLAIM_INVALID') return;
         throw error;
       }
       publishInAction(run);
@@ -844,6 +846,18 @@ function setupFieldRoot(def: Definition) {
 }
 
 export interface FieldRootHookResult {
+  readonly __syncRevision: StateHandle<number>;
+  readonly __rawMethods: {
+    getFormSnapshot(): {
+      value: FieldValue;
+      active: boolean;
+      implicitSubmit: boolean;
+      validity: FieldValiditySnapshot;
+    };
+    getStateValue(key: 'disabled'): boolean;
+    resetValidation(): void;
+    resetControlValue(): boolean;
+  };
   readonly invalid: StateHandle<boolean>;
   readonly pending: StateHandle<boolean>;
   readonly dirty: StateHandle<boolean>;

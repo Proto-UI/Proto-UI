@@ -3,7 +3,6 @@ import {
   definePrototype,
   type AsHook,
   type Definition,
-  type StateHandle,
 } from '@proto.ui/core/authoring';
 import { asFieldRoot, type FieldRootHookResult } from '../field/root.proto';
 import { FIELD_CONTEXT } from '../field/authoring';
@@ -11,24 +10,9 @@ import { copyFieldValue } from '../field/shared';
 import { FORM_FAMILY } from './shared';
 import { notifyFormFieldChanged } from './method';
 
-type FieldRootRaw = {
-  getFormSnapshot(): {
-    value: unknown;
-    active: boolean;
-    implicitSubmit: boolean;
-    validity: import('../field/types').FieldValiditySnapshot;
-  };
-  getStateValue(key: 'disabled'): boolean;
-  resetValidation(): void;
-  resetControlValue(): boolean;
-};
-
 function setupFormField(def: Definition) {
   const inherited = asFieldRoot();
-  const inheritedRaw = (inherited as unknown as { __rawMethods?: FieldRootRaw }).__rawMethods;
-  if (inheritedRaw === undefined) throw new Error('[form-field] Field Root raw methods required.');
-  const syncRevision = (inherited as unknown as { __syncRevision?: StateHandle<number> })
-    .__syncRevision;
+  const inheritedRaw = inherited.__rawMethods;
   def.anatomy.claim(FORM_FAMILY, { role: 'field' });
   const props = def.props.define({
     name: { type: 'string', default: '', empty: 'fallback' },
@@ -76,7 +60,7 @@ function setupFormField(def: Definition) {
     const snap = inheritedRaw.getFormSnapshot();
     return {
       name: nameValue,
-      value: copyFieldValue(snap.value as import('../field/types').FieldValue),
+      value: copyFieldValue(snap.value),
       disabled: inheritedRaw.getStateValue('disabled'),
       available: mounted && snap.active,
       implicitSubmit: snap.implicitSubmit,
@@ -98,7 +82,7 @@ function setupFormField(def: Definition) {
       inherited.readOnly,
       inherited.required,
       props.name,
-      ...(syncRevision === undefined ? [] : [syncRevision]),
+      inherited.__syncRevision,
     ],
     notifyAction
   );

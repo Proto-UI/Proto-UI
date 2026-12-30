@@ -22,16 +22,21 @@ import {
   type RadioGroupItemSnapshot,
 } from './shared';
 
-function selectedItem(items: readonly RadioGroupItemSnapshot[], value: string) {
-  return value ? (items.find((item) => item.value === value) ?? null) : null;
-}
-function resolveCurrent(items: readonly RadioGroupItemSnapshot[], value: string, current: string) {
-  return (
-    items.find((item) => item.instanceId === current && !item.disabled)?.instanceId ??
-    items.find((item) => item.value === value && !item.disabled)?.instanceId ??
-    items.find((item) => !item.disabled)?.instanceId ??
-    ''
-  );
+function resolveItems(items: readonly RadioGroupItemSnapshot[], value: string, current: string) {
+  let selected = '';
+  let preferred = '';
+  let firstEnabled = '';
+  let selectedEnabled = '';
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i]!;
+    if (value !== '' && item.value === value && selected === '') selected = item.instanceId;
+    if (item.disabled) continue;
+    if (item.instanceId === current) preferred = current;
+    if (firstEnabled === '') firstEnabled = item.instanceId;
+    if (item.value === value && selectedEnabled === '') selectedEnabled = item.instanceId;
+  }
+  const fallback = selectedEnabled !== '' ? selectedEnabled : firstEnabled;
+  return { selected, preferred, current: preferred !== '' ? preferred : fallback };
 }
 
 type BindingHandles = {
@@ -71,7 +76,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
         authoringState?: BindingHandles['state'];
       })
     : null;
-  const bindingState = binding ? (binding.authoringState ?? binding.state) : null;
+  const bindingState = fieldBinding ? (binding!.authoringState ?? binding!.state) : null;
   const accessible = asAccessible();
   def.anatomy.claim(RADIO_GROUP_FAMILY, { role: 'root' });
   const props = def.props.define({
@@ -79,7 +84,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     defaultValue: { type: 'string', default: '', empty: 'fallback' },
     a11yLabel: { type: 'string', default: '', empty: 'fallback' },
   });
-  const localPolicy = binding
+  const localPolicy = fieldBinding
     ? null
     : def.props.define({
         disabled: { type: 'boolean', default: false, empty: 'fallback' },
@@ -113,7 +118,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
 
   accessible.role('radiogroup');
   accessible.name(a11yLabel);
-  if (!binding) {
+  if (!fieldBinding) {
     accessible.state('disabled', disabled);
     accessible.state('readOnly', readOnly);
   }
@@ -142,14 +147,14 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   let currentPreferenceId = '';
   let requestedCurrentItemId: string | undefined;
 
-  const itemFacts = new Map<string, RadioGroupItemSnapshot>();
+  let itemFacts = new Map<string, RadioGroupItemSnapshot | undefined>();
   let unregisterCoordinator: (() => void) | null = null;
   const registerCoordinator = (run: ActionContext) => {
     unregisterCoordinator?.();
     try {
       const roots = run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'root');
       const key = roots.length > 0 ? roots.at(0).getExpose('value') : undefined;
-      if (key && typeof key === 'object') {
+      if (typeof key === 'object' && key !== null) {
         unregisterCoordinator = registerRadioGroupCoordinator(key, {
           setCurrent: (id) => {
             requestedCurrentItemId = id;
@@ -158,13 +163,14 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
             itemFacts.set(partId, facts);
           },
           deleteItem: (partId) => {
-            itemFacts.delete(partId);
+            itemFacts.set(partId, undefined);
           },
           getItem: (partId) => itemFacts.get(partId),
         });
       }
     } catch (error) {
-      if ((error as { code?: string }).code !== 'ANATOMY_CLAIM_INVALID') throw error;
+      const code = (error as { code?: unknown })?.code;
+      if (typeof code !== 'string' || code !== 'ANATOMY_CLAIM_INVALID') throw error;
     }
   };
 
@@ -172,7 +178,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     active && viewEpoch === view && operationEpoch === operation;
 
   const readPolicy = (run: ActionContext) =>
-    binding
+    fieldBinding
       ? {
           disabled: run.get(bindingState!.fieldDisabled),
           readOnly: run.get(bindingState!.fieldReadOnly),
@@ -183,14 +189,14 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
         };
 
   const available = (run: ActionContext) => {
-    if (!binding || !active || !mounted || !binding.fieldContext) return false;
-    const consumed = run.get(binding.fieldContext as never) as { kind?: string };
-    return consumed?.kind === 'some';
+    if (!fieldBinding || !active || !mounted || typeof binding!.fieldContext === 'undefined') return false;
+    const consumed = run.get(binding!.fieldContext as never) as { kind: 'some' | 'none' };
+    return consumed.kind === 'some';
   };
 
   const reportField = (run: ActionContext, reason: 'sync' | 'change' | 'blur' = 'sync') => {
-    if (binding && active)
-      binding.report(
+    if (fieldBinding && active)
+      binding!.report(
         {
           value: run.get(value),
           focused: run.get(focused),
@@ -204,12 +210,13 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   const reportSignal = def.state.define<number>('reportSignal', { initialize: () => 0 });
   const focusSignal = def.state.define<number>('focusSignal', { initialize: () => 0 });
   let pendingReportEpoch = -1;
-  let pendingFocus: { forcedReason: string; view: number; focus: number } | null = null;
+  let pendingFocus: { forcedReason: string; view: number; focus: number } | undefined;
   const processReport = def.action('processRadioGroupReport', (run) => {
     const epoch = pendingReportEpoch;
     pendingReportEpoch = -1;
     if (epoch !== reportEpoch || !available(run)) return;
     const initial = reportBefore;
+    if (typeof initial !== 'string') return;
     reportBefore = undefined;
     if (!available(run)) return;
     reportField(run, run.get(value) !== initial ? 'change' : 'sync');
@@ -217,9 +224,9 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   def.observe(reportSignal, processReport);
   const processFocus = def.action('processRadioGroupFocusSample', (run) => {
     const pending = pendingFocus;
-    pendingFocus = null;
+    pendingFocus = undefined;
     if (
-      !pending ||
+      typeof pending === 'undefined' ||
       !active ||
       !mounted ||
       viewEpoch !== pending.view ||
@@ -227,10 +234,9 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     )
       return;
     const next = readItemFocus(run);
-    const reason = pending.forcedReason || (run.get(focused) && !next ? 'blur' : 'sync');
+    const reason = pending.forcedReason === '' && run.get(focused) && !next ? 'blur' : 'sync';
     run.set(focused, next);
-    if (active && viewEpoch === pending.view)
-      reportField(run, reason as 'sync' | 'change' | 'blur');
+    if (active && viewEpoch === pending.view) reportField(run, reason);
   });
   def.observe(focusSignal, processFocus);
   const reportTask = def.task<[number], void>(
@@ -251,7 +257,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
 
   const scheduleReport = (run: ActionContext, initial: string) => {
     if (!available(run)) return;
-    if (reportBefore === undefined) reportBefore = initial;
+    if (typeof reportBefore === 'undefined') reportBefore = initial;
     const epoch = ++reportEpoch;
     run.start(reportTask, epoch);
   };
@@ -262,11 +268,12 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
       for (let index = 0; index < parts.length; index += 1) {
         const part = parts.at(index);
         const read = part.getExpose('focused') as { get?: () => boolean } | null | undefined;
-        if (read?.get?.() === true) return true;
+        if (read?.get?.() ?? false) return true;
       }
       return false;
     } catch (error) {
-      if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') return false;
+      const code = (error as { code?: unknown })?.code;
+      if (typeof code === 'string' && code === 'ANATOMY_CLAIM_INVALID') return false;
       throw error;
     }
   };
@@ -284,7 +291,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
 
   const sampleFocus = (run: ActionContext, forcedReason?: 'sync') => {
     if (!active || !mounted) return;
-    if (!binding) {
+    if (!fieldBinding) {
       const view = viewEpoch;
       const next = readItemFocus(run);
       if (active && viewEpoch === view) run.set(focused, next);
@@ -301,17 +308,15 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     const operation = operationEpoch;
     const items = getRadioGroupItems(run);
     if (!live(view, operation)) return false;
-    if (preferred !== undefined) currentPreferenceId = preferred;
-    if (!items.some((item) => item.instanceId === currentPreferenceId && !item.disabled))
-      currentPreferenceId = '';
-    const currentValue = run.get(value);
-    const controlled = run.get(props.value).kind === 'present';
-    const disabledVal = run.get(disabled);
-    const selected = selectedItem(items, currentValue);
-    const nextCurrent = disabledVal ? '' : resolveCurrent(items, currentValue, currentPreferenceId);
-    run.set(contextControlled, controlled);
-    run.set(contextSelected, selected?.instanceId ?? '');
-    run.set(contextCurrent, nextCurrent);
+    const resolved = resolveItems(
+      items,
+      run.get(value),
+      typeof preferred === 'string' ? preferred : currentPreferenceId
+    );
+    currentPreferenceId = resolved.preferred;
+    run.set(contextControlled, run.get(props.value).kind === 'present');
+    run.set(contextSelected, resolved.selected);
+    run.set(contextCurrent, run.get(disabled) ? '' : resolved.current);
     run.set(count, items.length);
     return live(view, operation);
   };
@@ -334,19 +339,26 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
       run.get(disabled) ||
       run.get(readOnly) ||
       typeof nextValue !== 'string' ||
-      !nextValue ||
+      nextValue === '' ||
       nextValue === run.get(value)
     )
       return false;
-    const matches = getRadioGroupItems(run).filter((item) => item.value === nextValue);
+    const items = getRadioGroupItems(run);
     if (!live(startView, startOperation) || valueOwnerEpoch !== owner) return false;
-    if (matches.length !== 1 || matches[0]!.disabled) return false;
+    let matchedId = '';
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i]!;
+      if (item.value !== nextValue) continue;
+      if (item.disabled || matchedId !== '') return false;
+      matchedId = item.instanceId;
+    }
+    if (matchedId === '') return false;
     const view = viewEpoch;
     const operation = ++operationEpoch;
     const before = run.get(value);
     const controlled = run.get(props.value).kind === 'present';
     if (!controlled) run.set(value, nextValue);
-    if (!live(view, operation) || !publish(run, matches[0]!.instanceId)) return false;
+    if (!live(view, operation) || !publish(run, matchedId)) return false;
     run.emit(valueChange, { value: nextValue });
     if (!live(view, operation)) return false;
     reportField(run, 'sync');
@@ -441,7 +453,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     requestedCurrentItemId = undefined;
     unregisterCoordinator?.();
     unregisterCoordinator = null;
-    itemFacts.clear();
+    itemFacts = new Map<string, RadioGroupItemSnapshot | undefined>();
   };
 
   const unmountedAction = def.action('unmountedRadioGroupRoot', (run) => {
@@ -456,7 +468,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     if (!run.get(disabled)) roving.focusSelected();
   });
 
-  if (binding)
+  if (fieldBinding)
     asControlLabel().target(
       def.action<[], void>('radioGroupLabelActivate', (run) => {
         if (active && !run.get(disabled)) roving.focusSelected();
@@ -511,8 +523,15 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   def.lifecycle.onUnmounted(unmountedAction);
   def.lifecycle.onBeforeDispose(disposeAction);
 
-  def.anatomy.subscribeParts(RADIO_GROUP_FAMILY, 'item', (run) => {
+  def.anatomy.subscribeParts(RADIO_GROUP_FAMILY, 'item', (run, parts) => {
     if (!active) return;
+    const retained = new Map<string, RadioGroupItemSnapshot | undefined>();
+    for (let i = 0; i < parts.length; i++) {
+      const id = parts.at(i).id();
+      const facts = itemFacts.get(id);
+      if (typeof facts !== 'undefined') retained.set(id, facts);
+    }
+    itemFacts = retained;
     publish(run);
     sampleFocus(run);
   });
@@ -520,9 +539,9 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   const syncPolicyAction = def.action('syncPolicy', (run) => syncPolicyIn(run));
   const syncOwnerAction = def.action('syncOwner', (run) => syncOwnerIn(run));
   def.observe([props.value], syncOwnerAction);
-  if (binding)
+  if (fieldBinding)
     def.observe([bindingState!.fieldDisabled, bindingState!.fieldReadOnly], syncPolicyAction);
-  else if (localPolicy) def.observe([localPolicy.disabled, localPolicy.readOnly], syncPolicyAction);
+  else def.observe([localPolicy!.disabled, localPolicy!.readOnly], syncPolicyAction);
   def.observe([props.a11yLabel], syncPolicyAction);
 
   return {

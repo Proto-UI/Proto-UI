@@ -6,7 +6,8 @@ export function notifyFormFieldChanged(run: ActionContext): void {
   try {
     parts = run.anatomy.order.partsOf(FORM_FAMILY, 'root');
   } catch (error) {
-    if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') return;
+    const code = (error as { code?: unknown })?.code;
+    if (typeof code === 'string' && code === 'ANATOMY_CLAIM_INVALID') return;
     throw error;
   }
   if (parts.length === 0) return;

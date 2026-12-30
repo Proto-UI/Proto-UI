@@ -2,10 +2,13 @@ import { definePrototype } from '@proto.ui/core';
 import {
   asAccessible,
   defineAsHook,
+  equals,
+  list,
   type ActionContext,
   type AsHook,
   type Definition,
   type KeyFacts,
+  type OrderedParts,
   type PartView,
   type Renderer,
   type StateHandle,
@@ -16,6 +19,7 @@ import type { FormValues } from './types';
 
 type FormOp = (run: ActionContext) => unknown;
 type FieldEntry = { part: PartView<{}>; snapshot: FormFieldSnapshot };
+type Submission = { names: string[]; values: FormValues };
 
 function setupFormRoot(def: Definition) {
   def.anatomy.claim(FORM_FAMILY, { role: 'root' });
@@ -52,7 +56,7 @@ function setupFormRoot(def: Definition) {
   let viewEpoch = 0;
   let sequence = 0;
   let cancellation = 0;
-  let waiting: { id: number; key: string } | null = null;
+  let waiting: { id: number; submission: Submission } | undefined;
   let validating = false;
   let disabledVal = false;
   let pendingVal = false;
@@ -112,49 +116,67 @@ function setupFormRoot(def: Definition) {
     return { queued: false, value: result };
   };
 
-  const partsFrom = (run: ActionContext): FieldEntry['part'][] => {
+  const partsFrom = (run: ActionContext): OrderedParts<{}> | undefined => {
     try {
-      const parts = run.anatomy.order.partsOf(FORM_FAMILY, 'field');
-      const result: FieldEntry['part'][] = [];
-      for (let i = 0; i < parts.length; i += 1) result.push(parts.at(i));
-      return result;
+      return run.anatomy.order.partsOf(FORM_FAMILY, 'field');
     } catch (error) {
-      if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') return [];
+      const code = (error as { code?: unknown })?.code;
+      if (typeof code === 'string' && code === 'ANATOMY_CLAIM_INVALID') return undefined;
       throw error;
     }
   };
-  const read = (part: FieldEntry['part']): FormFieldSnapshot | null => {
+  const read = (part: FieldEntry['part']): FormFieldSnapshot | undefined => {
     try {
       const fn = part.getExpose('__formField');
-      return typeof fn === 'function' ? (fn as () => FormFieldSnapshot)() : null;
+      return typeof fn === 'function' ? (fn as () => FormFieldSnapshot)() : undefined;
     } catch (error) {
-      if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') return null;
+      const code = (error as { code?: unknown })?.code;
+      if (typeof code === 'string' && code === 'ANATOMY_CLAIM_INVALID') return undefined;
       throw error;
     }
   };
-  const entriesFrom = (run: ActionContext): FieldEntry[] =>
-    partsFrom(run)
-      .map((part) => ({ part, snapshot: read(part) }))
-      .filter((x): x is FieldEntry => !!x.snapshot && !x.snapshot.disabled);
+  const entriesFrom = (run: ActionContext): FieldEntry[] => {
+    const parts = partsFrom(run);
+    let entries: FieldEntry[] = [];
+    if (typeof parts === 'undefined') return entries;
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts.at(i);
+      const snapshot = read(part);
+      if (typeof snapshot !== 'undefined' && !snapshot.disabled)
+        entries = [...entries, { part, snapshot }];
+    }
+    return entries;
+  };
   // 只保存字段的读取函数。事件回调可以同步读取当前值，部件句柄不跨 action 保留。
   let fieldReaders: Array<() => FormFieldSnapshot> = [];
   const refreshFields = (run: ActionContext) => {
-    fieldReaders = partsFrom(run)
-      .map((part) => part.getExpose('__formField'))
-      .filter((fn): fn is () => FormFieldSnapshot => typeof fn === 'function');
-    run.set(
-      implicitEligible,
-      fieldReaders.some((getField) => {
-        const field = getField();
-        return !field.disabled && field.available && field.implicitSubmit;
-      })
-    );
+    const parts = partsFrom(run);
+    let readers: Array<() => FormFieldSnapshot> = [];
+    if (typeof parts !== 'undefined') {
+      for (let i = 0; i < parts.length; i++) {
+        const readField = parts.at(i).getExpose<() => FormFieldSnapshot>('__formField');
+        if (typeof readField === 'function') readers = [...readers, readField];
+      }
+    }
+    fieldReaders = readers;
+    let eligible = false;
+    for (let i = 0; i < readers.length; i++) {
+      const field = readers[i]!();
+      if (!field.disabled && field.available && field.implicitSubmit) {
+        eligible = true;
+        break;
+      }
+    }
+    run.set(implicitEligible, eligible);
   };
-  const valuesFrom = (snapshot: FormFieldSnapshot[]): FormValues => {
+  const submissionFrom = (snapshot: FormFieldSnapshot[]): Submission => {
+    let names: string[] = [];
     const result: FormValues = Object.create(null);
-    for (const s of snapshot) {
-      if (!s.name || !s.available || s.disabled) continue;
-      if (Object.hasOwn(result, s.name)) throw new Error('FORM_DUPLICATE_NAME: ' + s.name);
+    for (let i = 0; i < snapshot.length; i++) {
+      const s = snapshot[i]!;
+      if (s.name === '' || !s.available || s.disabled) continue;
+      if (list.contains(names, s.name)) throw new Error('FORM_DUPLICATE_NAME: ' + s.name);
+      names = list.append(names, s.name);
       Object.defineProperty(result, s.name, {
         value: s.value,
         enumerable: true,
@@ -162,58 +184,56 @@ function setupFormRoot(def: Definition) {
         configurable: true,
       });
     }
-    return result;
+    return { names, values: result };
   };
-  const valuesFromRun = (run: ActionContext): FormValues =>
-    valuesFrom(entriesFrom(run).map((entry) => entry.snapshot));
 
   const cancelLocal = () => {
     cancellation++;
-    waiting = null;
+    waiting = undefined;
     pendingVal = false;
   };
   const finish = (run: ActionContext, afterCommit = stage) => {
-    if (!runtimeActive || !waiting || validating) return;
+    if (!runtimeActive || typeof waiting === 'undefined' || validating) return;
     const snapshot = entriesFrom(run);
-    let validatedValues: FormValues;
+    let validated: Submission;
     try {
-      validatedValues = valuesFrom(snapshot.map((entry) => entry.snapshot));
+      validated = submissionFrom(snapshot.map((entry) => entry.snapshot));
     } catch (error) {
       cancelLocal();
       syncIntoRun(run);
       throw error;
     }
-    if (JSON.stringify(validatedValues) !== waiting.key) {
+    if (!equals(validated, waiting.submission)) {
       cancelLocal();
       syncIntoRun(run);
       return;
     }
-    if (snapshot.some((x) => x.snapshot.validity.pending)) return;
-    const invalid = snapshot.filter(
-      (x) =>
-        !x.snapshot.available ||
-        x.snapshot.validity.status !== 'valid' ||
-        x.snapshot.validity.invalid
-    );
+    let invalidNames: string[] = [];
+    let firstInvalid = -1;
+    for (let i = 0; i < snapshot.length; i++) {
+      const field = snapshot[i]!.snapshot;
+      if (field.validity.pending) return;
+      if (!field.available || field.validity.status !== 'valid' || field.validity.invalid) {
+        if (firstInvalid < 0) firstInvalid = i;
+        invalidNames = list.append(invalidNames, field.name);
+      }
+    }
     const id = waiting.id;
     const epoch = viewEpoch;
     const generation = cancellation;
     const invalidFocus =
-      invalid.length > 0
-        ? (invalid[0].part.getExpose('focusControl') as (() => void) | undefined)
-        : undefined;
-    const completion = { id, epoch, generation, validatedValues, invalid };
+      firstInvalid < 0
+        ? undefined
+        : snapshot[firstInvalid]!.part.getExpose<() => void>('focusControl');
     const ownsCompletion = () =>
       runtimeActive && viewEpoch === epoch && cancellation === generation && sequence === id;
-    waiting = null;
+    waiting = undefined;
     pendingVal = false;
     syncIntoRun(run);
     afterCommit(run, (r1) => {
       if (!ownsCompletion()) return;
-      if (completion.invalid.length) {
-        r1.emit(invalidEvent, {
-          names: completion.invalid.map((x) => x.snapshot.name),
-        });
+      if (list.length(invalidNames) > 0) {
+        r1.emit(invalidEvent, { names: invalidNames });
         afterCommit(r1, () => {
           if (ownsCompletion() && typeof invalidFocus === 'function') invalidFocus();
         });
@@ -224,8 +244,8 @@ function setupFormRoot(def: Definition) {
       afterCommit(r1, (r2) => {
         if (!ownsCompletion()) return;
         r2.emit(submitEvent, {
-          values: completion.validatedValues,
-          submissionId: completion.id,
+          values: validated.values,
+          submissionId: id,
         });
       });
     });
@@ -245,7 +265,8 @@ function setupFormRoot(def: Definition) {
       if (!isCurrent()) return;
       submittedVal = false;
       id = ++sequence;
-      waiting = { id, key: JSON.stringify(valuesFromRun(next)) };
+      const submission = submissionFrom(entriesFrom(next).map((entry) => entry.snapshot));
+      waiting = { id, submission };
       pendingVal = true;
       syncIntoRun(next);
       afterCommit(next, validateFields);
@@ -254,9 +275,11 @@ function setupFormRoot(def: Definition) {
       if (!isCurrent()) return;
       validating = true;
       try {
-        for (const part of partsFrom(r1)) {
+        const parts = partsFrom(r1);
+        for (let i = 0; typeof parts !== 'undefined' && i < parts.length; i++) {
+          const part = parts.at(i);
           const snapshot = read(part);
-          if (snapshot?.disabled) continue;
+          if (typeof snapshot !== 'undefined' && snapshot.disabled) continue;
           const validate = part.getExpose('validate');
           if (typeof validate === 'function') (validate as (reason: string) => void)('manual');
           if (!isCurrent()) return;
@@ -287,7 +310,7 @@ function setupFormRoot(def: Definition) {
     let next: FormOp | undefined = (run) => {
       accepted = requestSubmitIn(run, afterCommit);
     };
-    while (next && runtimeActive) {
+    while (typeof next === 'function' && runtimeActive) {
       const current: FormOp = next;
       next = undefined;
       runAction(current);
@@ -308,7 +331,9 @@ function setupFormRoot(def: Definition) {
       cancelLocal();
       syncIntoRun(run);
       if (!isCurrent()) return;
-      for (const part of partsFrom(run)) {
+      const parts = partsFrom(run);
+      for (let i = 0; typeof parts !== 'undefined' && i < parts.length; i++) {
+        const part = parts.at(i);
         const reset = part.getExpose('resetValidation');
         if (typeof reset === 'function') (reset as () => void)();
         if (!isCurrent()) return;
@@ -329,7 +354,9 @@ function setupFormRoot(def: Definition) {
       validating = true;
       let complete = true;
       try {
-        for (const part of partsFrom(run)) {
+        const parts = partsFrom(run);
+        for (let i = 0; typeof parts !== 'undefined' && i < parts.length; i++) {
+          const part = parts.at(i);
           const reset = part.getExpose('__formReset');
           if (typeof reset !== 'function' || (reset as () => boolean)() !== true) complete = false;
           if (!isCurrent()) return false;
@@ -343,11 +370,11 @@ function setupFormRoot(def: Definition) {
       run.emit(resetEvent, {});
       return complete;
     });
-    return result.value === true;
+    return typeof result.value === 'boolean' && result.value;
   };
   const getValues = (): FormValues => {
     if (!runtimeActive) return Object.create(null) as FormValues;
-    return valuesFrom(fieldReaders.map((getField) => getField()));
+    return submissionFrom(fieldReaders.map((getField) => getField())).values;
   };
   const fieldChanged = (): void => {
     if (!mounted || !runtimeActive) return;
@@ -408,7 +435,7 @@ function setupFormRoot(def: Definition) {
   });
   const fieldsChanged = def.action('formFieldsChanged', (run) => {
     if (mounted) refreshFields(run);
-    if (waiting) {
+    if (typeof waiting !== 'undefined') {
       cancelLocal();
       syncIntoRun(run);
     }
