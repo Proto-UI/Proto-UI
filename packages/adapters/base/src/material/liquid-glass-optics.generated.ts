@@ -95,6 +95,8 @@ export const LIQUID_GLASS_OPTICS = {
   lensShadowDown: 0.1879,
   /** pt, sigma */
   blurClear: 1.4,
+  /** pt, sigma; frosted is the glass of menus and popovers on macOS */
+  blurFrosted: 10,
   /** pt, sigma up to blur-side-small */
   blurRegularSmall: 2.2,
   /** pt, sigma from blur-side-large */
@@ -229,6 +231,30 @@ export const LIQUID_GLASS_OPTICS = {
   rimOutsideSmall: 0.14,
   /** pt, the same for large regular glass */
   rimOutsideLarge: 18,
+  /** level of the line inside the edge on light frosted glass */
+  frostedRimLightLift: 0.612,
+  /** gain of the luma of the glass */
+  frostedRimLightLuma: 0.39,
+  /** gain of its chroma */
+  frostedRimLightChroma: 1.05,
+  /** level of the same line on dark frosted glass */
+  frostedRimDarkLift: 0.27,
+  /** gain of the luma of the glass */
+  frostedRimDarkLuma: 0.88,
+  /** gain of its chroma */
+  frostedRimDarkChroma: 1.6,
+  /** black of the 1 pt line outside light frosted glass */
+  frostedLineLight: 0.14,
+  /** the same outside dark frosted glass */
+  frostedLineDark: 0.84,
+  /** pt, sigma */
+  frostedShadowBlur: 11,
+  /** pt */
+  frostedShadowDown: 6,
+  /** black over the backdrop under full shadow */
+  frostedShadowLight: 0.22,
+  /** the same for dark frosted glass */
+  frostedShadowDark: 0.28,
   /** pt, added to the shape and its radius on every side; regular glass only */
   shadowGrow: 10,
   /** pt, sigma */

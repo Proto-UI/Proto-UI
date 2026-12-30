@@ -154,7 +154,7 @@ Colours without loss, read from the darkest or brightest pixels of the text:
 
 The system mixes text with what is behind the glass, so one fixed colour cannot match all four pictures. Proto UI uses `#f8343a` and `#ff525a` for red and its secondary label colour for disabled rows.
 
-Beside Apple's picture, Proto UI's menu has the same place and size, 250 × 293. The ink of the labels "One" and "Two" is within 0.3 pt, the top of "Three" 0.7 pt lower, the tick within 1 pt. One row with a place for a tick moves the labels of its whole menu.
+Beside Apple's picture, Proto UI's menu has the same place and size, 250 × 293. The ink of the labels "One" and "Two" is within 0.3 pt, the top of "Three" 0.7 pt lower, the tick within 1 pt. One row with a place for a tick moves the labels of its whole menu. The row with the tick keeps the same inset as the others; `inset` adds the 32 for a section with icons.
 
 ### On macOS
 
@@ -174,6 +174,25 @@ macOS 26.7.3, `popup` set, pages `pointed` and `sections`, one point is one pixe
 | Everything in that row | white, also the tick and the shortcut | shortcut stays grey | white |
 
 White on that blue reaches 3:1 and the faint inks 2:1. They stand only where the page can tell that nobody asked for more contrast. All others keep the strong blue and the secondary label colour.
+
+#### Glass of menus and popovers on macOS
+
+macOS draws these panels with another glass than iOS: the backdrop is blurred twice as much, nothing bends at the edge, and the edge is one even line instead of a light from the top left. The material asks for it as `variant: 'frosted'`; the menus, Select and Popover use it in their pointer form. Measured on macOS 26.7.3 over the coloured wallpaper (`pointed`, `sections`) and over lines, text and colour fields (run 52685532699, pages `pointed-busy`, `short-busy`, `sections-busy`, `popover-busy`), one point is one pixel. Levels of 255:
+
+| Region | Apple | Proto UI before | Proto UI now |
+| --- | --- | --- | --- |
+| Blur, sigma | 10 (8 to 12 fit almost as well) | 2.2 to 4.6 | 10 |
+| Bend at the edge | none | up to 60 pt | none |
+| Body, light: difference (rms) | – | 3.6 to 6.8, two-row menu 12 | 1.4 to 3.4 |
+| Body, dark: difference (rms) | – | 2.6 to 5.7, two-row menu 31 | 1.3 to 4.5 |
+| Line inside the edge, light | 17 brighter than the glass, all round | bright only at two corners, 5 to 9 off | 2 to 4 off |
+| Line inside the edge, dark | 60 to 70 brighter, all round | 14 to 46 off | 3 to 9 off |
+| Line outside the edge | black, 14 % light and 84 % dark | none | the same |
+| Shadow | 6 down, sigma 11, black 22 % light and 28 % dark | 8 down, sigma 12, 12 % and 16 % | as Apple |
+
+The two-row menu is only 58 high. Before, it was small glass and took one tone from the mean of its backdrop. Apple's keeps the look of the large panels, so frosted glass has no small form and never turns.
+
+Known differences: beside the inner line of a popover a second pixel is 5 levels brighter. The outer line of a light popover is black at 28 %, which Proto UI draws like the one of a menu. The row under the pointer has one even colour in a menu, but it differs between menus with the mean of the backdrop, by up to 20 levels in red. Proto UI takes the middle.
 
 On a phone a submenu opens over its parent, at the row that was tapped. Its first row repeats that row in semibold with the arrow turned down; a line and the items follow. The parent stays visible behind it, a little smaller and with faded text. Proto UI does not do this yet.
 
@@ -376,6 +395,18 @@ A touched tab bar lifts its selected part to clear glass, and this lens moves to
 - **Stretch in a drag**: the rule of the dragged knob above also holds here, with the same numbers. In the 10 drags σ reaches 0.196. The typical error is 0.01–0.02, the largest 0.058, and 0.109 after the quickest drag.
 - **The area does not stay the same here**: when the lens is long and flat, it loses area, up to 12 %. At 1.14 of the width it has 0.77 of the height, where the rule expects 0.88. When it is short and tall, the area stays within 3 %.
 - **Stretch on a tap**: no formula. The width goes from 0.85 to 1.21 and the height from 0.71 to 1.11, and two taps in the same direction begin with opposite signs. The simulator lost up to 0.2 s of frames at the start of a tap.
+
+**Ours.** Place, size, delay in a drag and the growth of the labels follow the table.
+
+**Over `refraction.png`** (set `tabs`, light and dark, run 52692843168), at the same time steps as ours:
+
+- Apple's lens is clear. In the middle the bar keeps its brightness, within 3 levels. Ours is 12 to 17 levels darker.
+- Where the lens passes over the edge of the bar, a band of about 8 pt shows the sharp page with strong colour fringes. Ours shows the blurred bar there, because the thin lens shifts by 0.267 of its height, here 20 pt, and never reads outside the bar.
+- The mark at rest changes the bar by about 23 levels in light and 31 in dark, also where the bar is dark. A flat fill cannot do that. Ours is 9 % black and 18 % white, within 8 levels.
+- Our lens begins with an opaque grey for about 0.1 s, Apple's with the translucent mark.
+- The blue of the selected tab is (0, 110, 229) in light and (67, 210, 252) in dark. Over a plain page it was #007ef5 and #1bacff, so it depends on what lies behind.
+- Apple bends the labels at the edge of the lens. Ours lie above it.
+- At both ends our lens is up to 4 pt further in, and it does not take over the speed at the release.
 
 ### Light
 
@@ -613,11 +644,11 @@ The tab bar at rest, from the stills in the iOS 26.2 simulator over plain white 
 | Tab, distance to the next | 96.7 x 54, 86.7 in the stills; 94 x 54, 86 in the recording | 94 x 54, 86 |
 | Middle of icon / label from the middle of the tab | -7 / +14 | -7 / +13 |
 | Glass, light / dark | 253 / 19 | 252 / 19 |
-| Selected fill, light / dark | 235 / 53 | 234 / 52 |
-| Selected ink, light / dark | #007ef5 / #1bacff | the same, as `primary-bar` |
+| Selected fill, light / dark | 235 / 53 | 229 / 59, a middle between this and the picture with hard edges |
+| Selected ink, light / dark | #007ef5 / #1bacff | #007ef5 / #38c4ff, as `primary-bar`; see [the picture with hard edges](#lens-of-a-tab-bar) |
 | Other ink, light / dark | 25 / 243 | 0 / 243 |
 
-The two captures give different widths and the reason is unknown. No still of Apple's bar lies over a picture, so ours over one is not compared.
+The two captures give different widths and the reason is unknown.
 
 An open menu keeps its size while a row is held. The menu of the recording is 250 x 146. All its labels go paler and the held row turns grey. The table compares it with ours:
 

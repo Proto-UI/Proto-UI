@@ -66,6 +66,7 @@ export const asTabsList: AsHook<TabsListHookResult> = defineAsHook<TabsListHookR
     const held = def.state.define<boolean>('held', { initialize: () => false });
     const dragging = def.state.define<boolean>('dragging', { initialize: () => false });
     const place = def.state.define<number>('place', { initialize: () => 0 });
+    const over = def.state.define<string>('over', { initialize: () => '' });
     const epoch = def.state.define<number>('epoch', { initialize: () => 0 });
     const drags = def.derive('drags', (read) => {
       const asked = read.get(props.draggable);
@@ -78,6 +79,7 @@ export const asTabsList: AsHook<TabsListHookResult> = defineAsHook<TabsListHookR
       held: read.get(held),
       dragging: read.get(dragging),
       place: read.get(place),
+      over: read.get(held) ? read.get(over) : '',
       direction: read.get(direction),
     }));
     const take = def.action<[string], void>('take', (run, value) => {
@@ -85,6 +87,7 @@ export const asTabsList: AsHook<TabsListHookResult> = defineAsHook<TabsListHookR
       const index = run.anatomy.order.partsOf(TABS_FAMILY, 'trigger').indexOfState('value', value);
       if (index < 0) return;
       run.set(place, index);
+      run.set(over, value);
       run.set(held, true);
     });
     const letGo = def.action('letGo', (run) => {
@@ -92,7 +95,7 @@ export const asTabsList: AsHook<TabsListHookResult> = defineAsHook<TabsListHookR
     });
     // What the hand began with is no longer there, so the mark goes back.
     const drop = (run: ActionContext) => {
-      if (run.get(dragging)) run.set(epoch, run.get(epoch) + 1);
+      if (run.get(held)) run.set(epoch, run.get(epoch) + 1);
       run.set(dragging, false);
       run.set(held, false);
     };
@@ -110,9 +113,10 @@ export const asTabsList: AsHook<TabsListHookResult> = defineAsHook<TabsListHookR
       const ratio = run.get(orientation) === 'vertical' ? sample.ratioY : sample.ratioX;
       run.set(held, true);
       run.set(place, within(ratio * last, last));
-      if (sample.phase !== 'end') return;
       const at = within(ratio * last, last) + 0.5;
       const target = triggers.at(at - (at % 1));
+      run.set(over, target.get('value'));
+      if (sample.phase !== 'end') return;
       run.set(dragging, false);
       const roots = run.anatomy.order.partsOf(TABS_FAMILY, 'root');
       if (roots.length > 0 && !target.get('disabled')) {

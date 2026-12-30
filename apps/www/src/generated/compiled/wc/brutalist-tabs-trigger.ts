@@ -84,6 +84,7 @@ type Data1 = {
     readonly draggable: boolean;
     readonly dragging: boolean;
     readonly held: boolean;
+    readonly over: string;
     readonly place: number;
 };
 type Data7 = {

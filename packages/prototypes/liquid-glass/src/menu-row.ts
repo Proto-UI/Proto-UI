@@ -156,13 +156,15 @@ function tellShortcut(def: Def, states: RowStates): void {
   def.lifecycle.onMounted(tell);
 }
 
-/** Props and looks of a row, the same in every menu of the family. */
+/**
+ * Props and looks of a row, the same in every menu of the family. `inset` makes room for an icon.
+ * A tick needs none: it has a column of its own, which moves every row of the panel.
+ */
 export function setupMenuRow(
   def: StyledMenuItemDef,
-  states: StyledMenuItemStates,
-  defaultInset: boolean
+  states: StyledMenuItemStates
 ): RenderFn | void {
-  defineStyledMenuItemProps(def, defaultInset);
+  defineStyledMenuItemProps(def, false);
   const active = setupMenuRowPaint(def, states);
   setupMenuInset(def);
   if (states.checked) keepTickColumn(def);

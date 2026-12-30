@@ -95,6 +95,8 @@ pub const GLASS_LENS_SHADOW_BLUR: f32 = 0.1572;
 pub const GLASS_LENS_SHADOW_DOWN: f32 = 0.1879;
 /// pt, sigma
 pub const GLASS_BLUR_CLEAR: f32 = 1.4;
+/// pt, sigma; frosted is the glass of menus and popovers on macOS
+pub const GLASS_BLUR_FROSTED: f32 = 10.0;
 /// pt, sigma up to blur-side-small
 pub const GLASS_BLUR_REGULAR_SMALL: f32 = 2.2;
 /// pt, sigma from blur-side-large
@@ -229,6 +231,30 @@ pub const GLASS_RIM_TINT_DARK_LUMA: f32 = -1.65;
 pub const GLASS_RIM_OUTSIDE_SMALL: f32 = 0.14;
 /// pt, the same for large regular glass
 pub const GLASS_RIM_OUTSIDE_LARGE: f32 = 18.0;
+/// level of the line inside the edge on light frosted glass
+pub const GLASS_FROSTED_RIM_LIGHT_LIFT: f32 = 0.612;
+/// gain of the luma of the glass
+pub const GLASS_FROSTED_RIM_LIGHT_LUMA: f32 = 0.39;
+/// gain of its chroma
+pub const GLASS_FROSTED_RIM_LIGHT_CHROMA: f32 = 1.05;
+/// level of the same line on dark frosted glass
+pub const GLASS_FROSTED_RIM_DARK_LIFT: f32 = 0.27;
+/// gain of the luma of the glass
+pub const GLASS_FROSTED_RIM_DARK_LUMA: f32 = 0.88;
+/// gain of its chroma
+pub const GLASS_FROSTED_RIM_DARK_CHROMA: f32 = 1.6;
+/// black of the 1 pt line outside light frosted glass
+pub const GLASS_FROSTED_LINE_LIGHT: f32 = 0.14;
+/// the same outside dark frosted glass
+pub const GLASS_FROSTED_LINE_DARK: f32 = 0.84;
+/// pt, sigma
+pub const GLASS_FROSTED_SHADOW_BLUR: f32 = 11.0;
+/// pt
+pub const GLASS_FROSTED_SHADOW_DOWN: f32 = 6.0;
+/// black over the backdrop under full shadow
+pub const GLASS_FROSTED_SHADOW_LIGHT: f32 = 0.22;
+/// the same for dark frosted glass
+pub const GLASS_FROSTED_SHADOW_DARK: f32 = 0.28;
 /// pt, added to the shape and its radius on every side; regular glass only
 pub const GLASS_SHADOW_GROW: f32 = 10.0;
 /// pt, sigma

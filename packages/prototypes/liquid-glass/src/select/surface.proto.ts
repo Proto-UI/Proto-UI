@@ -21,9 +21,15 @@ const selectSurface = definePrototype({
     def.view.material({
       source: { kind: 'in-app-backdrop' },
     });
+    const profile = def.meta.preference('preference.controlProfile');
     def.rule({
-      when: (read) => read.get(open),
+      when: (read) => read.get(open) && read.get(profile) !== 'fine',
       material: { intent: 'liquid-glass' },
+    });
+    // Menus of macOS are frosted: more blur, no bend and an even line at the edge.
+    def.rule({
+      when: (read) => read.get(open) && read.get(profile) === 'fine',
+      material: { intent: 'liquid-glass', variant: 'frosted' },
     });
     // Clipping is not another scrollport; Viewport alone owns scrolling.
     def.rule({
@@ -33,7 +39,6 @@ const selectSurface = definePrototype({
         'z-50 relative flex flex-col min-w-0 w-[max(var(--proto-ui-anchor-width),250px)] max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-hidden outline-none'
       ),
     });
-    const profile = def.meta.preference('preference.controlProfile');
     def.rule({
       when: (read) => read.get(profile) === 'fine',
       style: tw(MENU_SURFACE_FINE, 'w-max min-w-[max(var(--proto-ui-anchor-width),84px)]'),
