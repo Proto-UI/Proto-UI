@@ -30,6 +30,7 @@ import {
   GPUI_ROVING_CAP_OPS,
   isGpuiAxisSampleRecord,
   isGpuiGeometrySampleRecord,
+  isGpuiMediaCallback,
   isGpuiTextEditFactsRecord,
 } from './gpui-capabilities.ts';
 import { GPUI_ROLES } from '../ir/gpui-roles.ts';
@@ -476,6 +477,17 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       }
     }
     const textControl = capabilityOf(body.capabilities, 'text-control');
+    const media = capabilityOf(body.capabilities, 'image-view') ?? capabilityOf(body.capabilities, 'file-picker');
+    if (media?.callback) {
+      const cb = body.behaviors.find((fn) => fn.binding.id === media.callback);
+      if (!cb || !isGpuiMediaCallback(unit.ir.types, media.kind, cb, unit.bodies.get(body.id)!.serialized))
+        reject(
+          'host-lowering',
+          media.source,
+          `GPUI: invalid ${media.kind} callback signature.`,
+          [body.id, media.callback]
+        );
+    }
     if (textControl?.callback) {
       const cb = body.behaviors.find((fn) => fn.binding.id === textControl.callback);
       if (cb) {
@@ -536,7 +548,12 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         reject('host-lowering', node.source, 'GPUI: conditional text children are not supported.', [
           body.id,
         ]);
-      if (node.kind === 'element' && node.tag === 'native-control' && !textControl)
+      if (
+        node.kind === 'element' &&
+        node.tag === 'native-control' &&
+        !textControl &&
+        !media
+      )
         reject(
           'host-lowering',
           node.source,
@@ -659,6 +676,8 @@ function admitNames(unit: LoweredUnit): void {
     if (focus?.meta?.blurCommand) publicIdent(focus.meta.blurCommand, body.id, focus.source);
     const textControl = capabilityOf(body.capabilities, 'text-control');
     if (textControl?.meta?.reset) publicIdent(textControl.meta.reset, body.id, textControl.source);
+    const picker = capabilityOf(body.capabilities, 'file-picker');
+    if (picker?.meta?.reset) publicIdent(picker.meta.reset, body.id, picker.source);
     for (const s of body.signals) publicIdent(s.name, s.id, s.source);
   }
   for (const key of ir.keys)

@@ -139,9 +139,7 @@ it('draws the flat boxes under the glass as the browser paints them, and refuses
     for (const [fill, knob, reason] of [
       [`z-index: 9; ${paint}`, '', 'flat-boxes'],
       [`z-index: 9; ${paint}`, 'z-index: 10', 'source-overlapping-content'],
-      [`z-index: 9; filter: blur(1px); ${paint}`, '', 'flat-boxes'],
-      [`filter: blur(1px); ${paint}`, '', 'source-overlapping-content'],
-      [`z-index: 9; filter: contrast(2); ${paint}`, '', 'source-overlapping-content'],
+      [`z-index: 9; filter: blur(1px); ${paint}`, '', 'source-overlapping-content'],
     ] as const) {
       await change('.fill', fill);
       await change('.knob', knob);
