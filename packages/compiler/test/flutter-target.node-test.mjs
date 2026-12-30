@@ -826,7 +826,8 @@ export default definePrototype({
     const deltaY = def.expose.event<number>('deltaY');
     const totalX = def.expose.event<number>('totalX');
     const totalY = def.expose.event<number>('totalY');
-    const contact = def.expose.event<string>('contact');
+    const contact = def.expose.event<number>('contact');
+    const pointer = def.expose.event<string>('pointer');
     def.view.axis({
       mode: 'both',
       direction: props.direction,
@@ -840,10 +841,13 @@ export default definePrototype({
         run.emit(deltaY, sample.deltaY);
         run.emit(totalX, sample.totalX);
         run.emit(totalY, sample.totalY);
-        run.emit(
-          contact,
-          \`\${sample.x},\${sample.y} \${sample.distanceX},\${sample.distanceY} \${sample.pointerType} \${sample.pressCount} \${sample.shiftKey ? 'shift' : ''}\`
-        );
+        run.emit(pointer, sample.pointerType);
+        run.emit(contact, sample.x);
+        run.emit(contact, sample.y);
+        run.emit(contact, sample.distanceX);
+        run.emit(contact, sample.distanceY);
+        run.emit(contact, sample.pressCount);
+        run.emit(contact, sample.shiftKey ? 1 : 0);
       }),
     });
     return (view) => view.el('div', {}, []);
@@ -900,7 +904,8 @@ void main() {
     final deltaY = <double>[];
     final totalX = <double>[];
     final totalY = <double>[];
-    final contact = <String>[];
+    final contact = <double>[];
+    final pointer = <String>[];
     Widget probe({String direction = 'ltr'}) => app(SizedBox(
       width: 200,
       height: 50,
@@ -915,6 +920,7 @@ void main() {
         onTotalX: totalX.add,
         onTotalY: totalY.add,
         onContact: contact.add,
+        onPointer: pointer.add,
       ),
     ));
     await tester.pumpWidget(probe());
@@ -937,7 +943,8 @@ void main() {
     expect(totalX.map((value) => value.toStringAsFixed(2)), ['0.00', '0.30', '0.30']);
     expect(totalY.map((value) => value.toStringAsFixed(2)), ['0.00', '0.40', '0.40']);
 
-    expect(contact, ['20,10 0,0 touch 1 ', '80,30 60,20 touch 1 shift', '80,30 60,20 touch 1 ']);
+    expect(contact, [20, 10, 0, 0, 1, 0, 80, 30, 60, 20, 1, 1, 80, 30, 60, 20, 1, 0]);
+    expect(pointer, ['touch', 'touch', 'touch']);
 
     for (final list in [phases, reasons, ratioX, ratioY, deltaX, deltaY, totalX, totalY, contact]) {
       list.clear();
@@ -956,7 +963,7 @@ void main() {
     expect(ratioY.map((value) => value.toStringAsFixed(2)), ['0.20', '0.20', '0.20']);
     expect(deltaX.map((value) => value.toStringAsFixed(2)), ['0.00', '-0.30', '0.00']);
     expect(totalX.map((value) => value.toStringAsFixed(2)), ['0.00', '-0.30', '-0.30']);
-    expect(contact, ['20,10 0,0 touch 2 ', '80,10 60,0 touch 2 ', '80,10 60,0 touch 2 ']);
+    expect(contact, [20, 10, 0, 0, 2, 0, 80, 10, 60, 0, 2, 0, 80, 10, 60, 0, 2, 0]);
   });
 
   testWidgets('directional axis rejects cross-axis drags, drags along its axis and leaves press alone', (tester) async {

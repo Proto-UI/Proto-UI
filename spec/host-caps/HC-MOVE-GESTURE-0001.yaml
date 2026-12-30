@@ -62,8 +62,8 @@ criteria:
           anchors: [C-MOVE-GESTURE-0001-E]
   - id: HC-MOVE-GESTURE-0001-H
     text:
-      zh-CN: Sample 的 position、delta、totalDelta、contact identity 与坐标单位必须保持宿主所有，并按宿主自己的 target bounds 与窗口坐标计算；宿主不得要求作者提供屏幕坐标，本能力也不定义任何自动延续、重复或边界驱动的移动延续策略，这些策略仍由应用拥有。
-      en: A sample's position, delta, totalDelta, contact identity, and coordinate units must remain host-owned and computed from the host's own target bounds and window coordinates; the host must not require author-supplied screen coordinates, and this capability must define no automatic continuation, repetition, or boundary-driven movement policy — those policies remain application-owned.
+      zh-CN: Sample 的 position、delta、totalDelta、contact identity 与坐标单位必须保持宿主所有（`C-AXIS-INPUT-CONTACT-0001` 所列事实可传给作者），并按宿主自己的 target bounds 与窗口坐标计算；宿主不得要求作者提供屏幕坐标，本能力也不定义任何自动延续、重复或边界驱动的移动延续策略，这些策略仍由应用拥有。
+      en: A sample's position, delta, totalDelta, contact identity, and coordinate units must remain host-owned, except for the facts that `C-AXIS-INPUT-CONTACT-0001` passes to the author, and computed from the host's own target bounds and window coordinates; the host must not require author-supplied screen coordinates, and this capability must define no automatic continuation, repetition, or boundary-driven movement policy — those policies remain application-owned.
     references:
       contracts:
         - id: C-MOVE-GESTURE-0001
