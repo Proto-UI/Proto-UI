@@ -665,14 +665,20 @@ Capture set `sheets`, iPhone 16e with iOS 26.2: `motion-banners.mp4` (60 frames 
 | Text | 15/18, full label colour, no gap to the title | 14/20, secondary colour | 15/18, full label colour |
 | Stem of the title and of the text | 1.67 and 1.29 |  | 1.90 and 1.31 with Inter; the system font on a device of Apple |
 | Length of "the banner to be shown" | 162 |  | 166.7 with Inter |
-| Enters | from beyond the edge, narrow (187 of 374 in the first readable frame), full height, blurred at first | 92 % of its size, fades in | from beyond the edge, 0.3 of its width, full height |
+| Enters | from beyond the edge, narrow, full height, blurred | 92 % of its size, fades in | from beyond the edge, 0.46 of its width, full height, blurred |
 | Spring | 10.7 past its place and 14 past its width once, 0.6 and 0.7 past on the way back: response 0.60, damping 0.68 | CSS curve of 380 ms | 0.60 / 0.68 |
+| Width | the same spring, about 90 ms later: 0.74 of 374 at 228 ms, 0.85 at 278, 0.93 at 325, 0.97 at 351, 1.01 at 403, 1.02 at 621 | with the size | 0.73, 0.84, 0.93, 0.97, 1.00, 1.02 at the same times |
+| Blur | standard deviation about 0.065 of the way that is left: 6 at 87 pt, 1.25 at 21 pt, 0.25 at 5 pt | none | 8.5 beyond the edge, with the spring of the place |
 | Leaves for the next one | up and smaller, blurred, about 100 ms |  | the next one covers it |
 | Pull of 30 away from its edge in 1 s | moves 10 | follows 1 : 1 | gives in less and less |
 
-Beside the film with the same picture behind it, Toast is 6.8 past its place where Apple is 9 to 11, and its width is 1 to 6 pt behind or before Apple's from 450 ms on. Apple's width comes later than its way (359 of 374 when the way is already past its end), here one spring leads both.
+The place and width of the banner were fitted to 17 frames of one entrance (message 7). Its first 228 ms show no banner. With the spring of the place, a wait of 90 ms and a start at 0.46 the width is off by 0.005 on average and 0.010 at most, no worse than with a spring of its own that is fitted freely. Without a wait, a slower spring (0.75 / 0.70) is off by 0.007, so the wait is the likely reading, not a proven one. An earlier table gave 187 of 374 for the first frame. That was the length of the dark part of a blurred text; the outline of the card is 277.
 
-The film shows no pile: the notifications on the lock screen were taken away before the test came there. The step of 12, the 6 % per card and the springs of the pile (0.42 / 0.86) are ours. The blur of the first frames is missing here.
+Beside the film with the same picture behind it, Toast is 6.8 past its place where Apple is 9 to 11. Apple's card is also up to 6 % higher on its way, ours keeps its height. When a banner leaves for the next one, Apple blurs it more than on its way in (5 at 32 pt); ours has the same blur both ways.
+
+The blur costs nothing that can be measured: with two cards in the pile, a frame of the first 250 ms runs 3.5 ms of script with and without it, and the gaps between frames are the same (medians 138 to 176 ms with blur, 139 to 163 ms without, software WebGL).
+
+The film shows no pile: the notifications on the lock screen were taken away before the test came there. The step of 12, the 6 % per card and the springs of the pile (0.42 / 0.86) are ours.
 
 ### Optical centring
 

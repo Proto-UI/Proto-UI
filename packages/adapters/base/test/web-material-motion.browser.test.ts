@@ -121,7 +121,8 @@ it('shows glass in every frame while a part opens, moves, changes its theme and 
       commit([]);
       await new Promise((done) => setTimeout(done, 50));
       host.style.display = '';
-      host.animate({ opacity: [0, 1], scale: [0.9, 1] }, 150);
+      // A part that comes in blurred is blurred with its glass.
+      host.animate({ opacity: [0, 1], scale: [0.9, 1], filter: ['blur(8px)', 'blur(0px)'] }, 150);
       commit([{ intent: 'liquid-glass' }]);
       const frame = () => new Promise((done) => requestAnimationFrame(done));
       const paints = () => material.inspectGlassProgram(document).paints as number;
