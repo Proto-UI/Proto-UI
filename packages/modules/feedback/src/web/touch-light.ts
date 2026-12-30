@@ -204,6 +204,34 @@ const RULE = `[${MARK}]::after{content:"";position:absolute;inset:0;z-index:-1;b
 // Constructed sheets belong to their document. A shadow root can move to another one.
 const sheets = new WeakMap<Document, CSSStyleSheet>();
 
+/** The light that a root shows now, in its own CSS px, for glass that lies over it. */
+export type ShownTouchLight = Readonly<{
+  x: number;
+  y: number;
+  radius: number;
+  stops: ReadonlyArray<Readonly<{ at: number; color: string }>>;
+  /** The brighter fill under the spot. It leaves the outermost 1 px as it is. */
+  fill: string | null;
+}>;
+
+/** Reads back what `paint` wrote on this root. */
+export function shownTouchLight(root: HTMLElement): ShownTouchLight | null {
+  if (!root.hasAttribute(MARK)) return null;
+  const text = root.style.getPropertyValue(PAINT);
+  const [, radius, x, y] = /circle (\S+)px at (\S+)px (\S+)px/.exec(text) ?? [];
+  if (y === undefined) return null;
+  return {
+    x: Number(x),
+    y: Number(y),
+    radius: Number(radius),
+    stops: [...text.matchAll(/(rgb\([^)]*\)) ([\d.]+)%/g)].map(([, color, at]) => ({
+      at: Number(at) / 100,
+      color: color!,
+    })),
+    fill: /linear-gradient\((rgb\([^)]*\))/.exec(text)?.[1] ?? null,
+  };
+}
+
 /** Shows this paint on the root, or takes it away. */
 export function showTouchLight(root: HTMLElement | SVGElement, paint: string | null): void {
   if (paint === null) {

@@ -29,6 +29,7 @@ import {
 import {
   resolveMaterialStyle,
   resolvePaletteColor,
+  resolveRestFill,
   rgbaCss,
   type MaterialPaletteSource,
 } from '@proto.ui/module-feedback/internal/style';
@@ -79,8 +80,12 @@ function lensView(
 ): readonly [number, number] | undefined {
   if (candidate?.intent !== 'liquid-glass' || !candidate.minify) return undefined;
   const { x, y, rest } = candidate.minify;
+  const growth = (size - 1) / (1 / rest - 1);
+  // A thin lens begins with the picture as it is and shrinks it as it grows.
+  if (candidate.thickness)
+    return [1 / (1 - (1 - x) * Math.min(1, growth)), 1 / (1 - (1 - y) * Math.min(1, growth))];
   // Fitted to seven pictures of Apple's switch: the height follows the growth, the width half of it.
-  const tall = Math.min(1, Math.max(0.25, (y * (size - 1)) / (1 / rest - 1)));
+  const tall = Math.min(1, Math.max(0.25, y * growth));
   return [1 / (1 - ((1 - x) / (1 - y)) * (1 - tall)), 1 / tall];
 }
 
@@ -213,7 +218,7 @@ type Admission =
       key: string;
       hairline: boolean;
       /** The style fill, if it fades over the glass. */
-      veil: OpaqueRgba | null;
+      veil: ReturnType<typeof resolveRestFill>;
       notes: readonly string[];
     }>;
 
@@ -250,6 +255,9 @@ function bindDocument(
   let fading: { to: 0 | 1; spring: Spring; since: number; frame: number } | null = null;
   /** The glass that nobody asks for any more, until the fill covers it. */
   let leaving: LiquidGlass | null = null;
+  /** The style with the glass, and the one before or after it. */
+  let glassTokens: readonly string[] = [];
+  let restTokens: readonly string[] = [];
   /** Since when the picture stays although the part could not be drawn now. */
   let held: number | null = null;
   let holding: number | undefined;
@@ -351,7 +359,10 @@ function bindDocument(
     // opaque fallback, at most a little darker, so refusing it would not help the label.
     const inactive = host.matches(':disabled, [aria-disabled="true"]');
     const contrast = inactive ? 1 : tinted ? 3 : 4.5;
-    const resolved = resolveMaterialStyle(tokens, palette.colors, contrast);
+    const read = (of: readonly string[]) => resolveMaterialStyle(of, palette.colors, contrast);
+    // The rest style need not carry a label once the glass is gone, so it may be see-through.
+    const plain = read(tokens);
+    const resolved = leaving && !plain.fill ? read(glassTokens) : plain;
     const { fill, foreground } = resolved;
     if (
       resolved.provenance !== 'post-patch-complete' ||
@@ -525,7 +536,7 @@ function bindDocument(
       // The rim takes the place of the neutral hairline that separates the opaque fallback.
       hairline: tokens.includes('border-border'),
       notes: policy.diagnostics,
-      veil: glass.fade ? fill : null,
+      veil: glass.fade ? (resolveRestFill(restTokens, palette.colors) ?? fill) : null,
     };
   }
 
@@ -586,6 +597,7 @@ function bindDocument(
     const { veil } = admission;
     if (veil) own(COVER, String(cover.position));
     const [r, g, b] = (veil ?? []).map((part) => Math.round(part * 255));
+    const solid = veil?.[3] ?? 1;
     const direct = image && image === layer?.canvas;
     const color = direct ? undefined : paint.color;
     setGlassFill(host, {
@@ -600,17 +612,20 @@ function bindDocument(
       // The fill lies under the canvas, which fades. At the edge it must be gone with the fade.
       own(
         'background-color',
-        veil ? `rgb(${r} ${g} ${b} / calc(1000 * var(${COVER})))` : 'transparent'
+        veil ? `rgb(${r} ${g} ${b} / calc(${solid} * min(1, 1000 * var(${COVER}))))` : 'transparent'
       );
       layer!.show(css, veil ? `calc(1 - var(${COVER}))` : '1');
     } else {
       layer?.remove();
       own(
         'background-image',
-        (veil ? `linear-gradient(rgb(${r} ${g} ${b} / var(${COVER})) 0 0), ` : '') +
-          `url("${paint.image}")`
+        (veil
+          ? `linear-gradient(rgb(${r} ${g} ${b} / calc(${solid} * var(${COVER}))) 0 0), `
+          : '') + `url("${paint.image}")`
       );
-      own('background-color', image ? 'transparent' : paint.color);
+      // A see-through fill hides nothing, so the mean colour would flash under it.
+      const bare = image || (solid < 1 && cover.position === 1);
+      own('background-color', bare ? 'transparent' : paint.color);
       own('background-origin', 'border-box');
       own('background-clip', 'border-box');
       own('background-size', '100% 100%');
@@ -941,7 +956,14 @@ function bindDocument(
     commit(frame) {
       if (!current()) return;
       const [before] = last?.material.candidates ?? [];
-      if (frame.material.candidates.length) leaving = null;
+      const lit = frame.material.candidates.length > 0;
+      if (lit) glassTokens = frame.style.tokens;
+      else
+        // The style can arrive just before the glass that it belongs to. Nobody has seen it then.
+        queueMicrotask(() => {
+          if (last === frame) restTokens = frame.style.tokens;
+        });
+      if (lit) leaving = null;
       else if (painted && before?.intent === 'liquid-glass' && before.fade) leaving = before;
       last = frame;
       fade();
