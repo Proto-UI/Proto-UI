@@ -19,6 +19,7 @@ import { closeFocusedSubmenu } from './submenu-setup';
 import { menuPresence } from './menu-presence';
 import type * as T from './types';
 type Context = { id: string; value: string; current: string; disabled: boolean };
+type Trigger = { id: string; value: string; disabled: boolean };
 let nextId = 0;
 export function createMenuFamily(slug: string, navigation: boolean) {
   const family = createAnatomyFamily('base-' + slug, {
@@ -81,7 +82,6 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     parentHandlesSubmenuArrowRight: !navigation,
     parentHandlesSubmenuArrowLeft: !navigation,
   });
-  type Trigger = { id: string; value: string; disabled: boolean };
   const triggers = (run: ActionContext) =>
     parts(run, family, 'trigger').flatMap((part) => {
       const data = invoke<Trigger>(part, '__collectionItem');
@@ -758,9 +758,30 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     setup: (def) => itemSetup(def, true),
   }) as unknown as AsHookCaller<T.MenuLinkProps, T.MenuLinkExposes, T.MenuLinkAsHookContract>;
   return {
-    ...extensions,
     family,
     context,
+    groupScopeFamily: extensions.groupScopeFamily,
+    radioGroupFamily: extensions.radioGroupFamily,
+    subFamily: extensions.subFamily,
+    subContext: extensions.subContext,
+    group: extensions.group,
+    groupHook: extensions.groupHook,
+    label: extensions.label,
+    labelHook: extensions.labelHook,
+    separator: extensions.separator,
+    separatorHook: extensions.separatorHook,
+    checkboxItem: extensions.checkboxItem,
+    checkboxItemHook: extensions.checkboxItemHook,
+    radioGroup: extensions.radioGroup,
+    radioGroupHook: extensions.radioGroupHook,
+    radioItem: extensions.radioItem,
+    radioItemHook: extensions.radioItemHook,
+    sub: extensions.sub,
+    subHook: extensions.subHook,
+    subTrigger: extensions.subTrigger,
+    subTriggerHook: extensions.subTriggerHook,
+    subContent: extensions.subContent,
+    subContentHook: extensions.subContentHook,
     rootHook,
     triggerHook,
     contentHook,
