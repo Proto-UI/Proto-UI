@@ -235,6 +235,8 @@ export const AUTHORING_MOTION_INPUTS = [
   'slideY',
   'followX',
   'followY',
+  'sizeDelay',
+  'blur',
 ] as const;
 
 export type AuthoringMotionInput = (typeof AUTHORING_MOTION_INPUTS)[number];
@@ -246,7 +248,8 @@ export function motionInputError(name: AuthoringMotionInput, value: unknown): st
   if (!Number.isFinite(value)) return 'must be a finite number';
   if (name === 'grow' || name === 'growAcross' || /^(offset|slide)[XY]$/.test(name))
     return undefined;
-  if (name === 'scale') return value < 0 ? 'must not be negative' : undefined;
+  if (name === 'scale' || name === 'sizeDelay' || name === 'blur')
+    return value < 0 ? 'must not be negative' : undefined;
   if (
     name === 'pull' ||
     name === 'light' ||

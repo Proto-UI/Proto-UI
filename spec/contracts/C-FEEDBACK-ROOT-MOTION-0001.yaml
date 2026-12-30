@@ -22,12 +22,18 @@ criteria:
   - id: C-FEEDBACK-ROOT-MOTION-0001-SPRING
     text:
       en: 'response is the period in seconds of the undamped spring and damping its damping ratio. The size follows the exact solution of the spring from the time that has passed, not from the number of frames, so a late frame shows the size of its own time.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-DELAY
+    text:
+      en: 'sizeDelay is a time in seconds, 0 without it. A new size keeps the old one for that long before its spring starts, counted from the change and not in frames, while place, opacity and blur start at once. The same size again does not start the wait anew, and another size replaces it. With reduced or unknown motion and in a hidden view there is no wait. A host without it starts the size at once and warns.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-BLUR
+    text:
+      en: 'blur blurs the painted root with its glass and content by a Gaussian of that many CSS px and follows the spring of the place. Where that spring passes 0 the root is sharp. While it is above 0 it takes the place of a filter that the author wrote; at 0 the host gives that back. It does not take the glass away. With reduced or unknown motion and in a hidden view it is there or gone at once, so an author sets it only where motion is wanted. A host without it keeps the root sharp and warns.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-INTERRUPT
     text:
       en: 'A new input keeps the size and speed of the last drawn frame and changes the target and the spring only. Press and release can so use different springs.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-INVALID
     text:
-      en: 'A constant response or damping that is not a finite number above 0, a constant scale that is negative or not finite, a constant pull or light outside 0 to 1 and a constant grow that is not finite are authoring errors, reported at compile time. The same value known only at run time has a defined result; an unusable spring goes to the target at once and an unusable size is 1.'
+      en: 'A constant response or damping that is not a finite number above 0, a constant scale, sizeDelay or blur that is negative or not finite, a constant pull or light outside 0 to 1 and a constant grow that is not finite are authoring errors, reported at compile time. The same value known only at run time has a defined result; an unusable spring goes to the target at once and an unusable size is 1.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-SETTLE
     text:
       en: 'The first size of a mounted root is shown without movement. Reduced or unknown motion and a hidden page go to the target at once. A part shows the state in another way when motion is reduced.'
@@ -78,6 +84,9 @@ verifies:
   tests:
     - T-FEEDBACK-ROOT-MOTION-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Add sizeDelay, a wait of the size behind the place, and the blur of the root.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Add fromAnchor, the way of a positioned root out of the box of its anchor.

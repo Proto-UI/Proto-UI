@@ -9,14 +9,16 @@ const WIDTH = 368;
 const BEYOND = 48;
 /**
  * The banner of iOS 26.2 (`experiments/apple-glass-reference/controls.md`, "Notification banner"):
- * it comes from beyond the edge as a narrow card of full height, passes its place and its width
- * once, and comes to rest.
+ * it comes from beyond the edge as a narrow, blurred card of full height. The width follows the same
+ * spring as the place, but later. Both pass their end once and come to rest.
  */
-const ENTER = { response: 0.6, damping: 0.68 };
-const NARROW = 0.3;
+const ENTER = { response: 0.6, damping: 0.68, sizeDelay: 0.09 };
+const NARROW = 0.46;
+/** Blur beyond the edge, in px. Apple's is about 0.065 of the way that is left. */
+const BLUR = 8.5;
 /** Cards that make room, spread or close up. They pass their place only a little. */
-const MOVE = { response: 0.42, damping: 0.86 };
-const LEAVE = { response: 0.36, damping: 1 };
+const MOVE = { response: 0.42, damping: 0.86, sizeDelay: 0 };
+const LEAVE = { response: 0.36, damping: 1, sizeDelay: 0 };
 
 export type ToastFacts = Readonly<{
   open: boolean;
@@ -43,7 +45,16 @@ export type ToastFacts = Readonly<{
 const resist = (way: number, size: number) =>
   size > 0 ? size * (1 - 1 / ((way * 0.55) / size + 1)) : 0;
 
-const PLACE = { grow: 0, offsetX: 0, offsetY: 0, slideX: 0, slideY: 0, followX: 0, followY: 0 };
+const PLACE = {
+  grow: 0,
+  blur: 0,
+  offsetX: 0,
+  offsetY: 0,
+  slideX: 0,
+  slideY: 0,
+  followX: 0,
+  followY: 0,
+};
 
 /** Beyond the edge of the screen that the viewport stands at. */
 export const outside = (facts: ToastFacts) => ({
@@ -53,6 +64,7 @@ export const outside = (facts: ToastFacts) => ({
   grow: facts.moves ? (NARROW - 1) * WIDTH : 0,
   growAcross: (facts.moves ? 0 : undefined) as number | undefined,
   opacity: facts.moves ? 1 : 0,
+  blur: facts.moves ? BLUR : 0,
   offsetY: facts.moves ? -facts.inward * BEYOND : 0,
   slideY: facts.moves ? -facts.inward : 0,
 });

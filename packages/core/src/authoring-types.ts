@@ -869,6 +869,9 @@ export interface ViewDefinition {
    * `slideY` that many of its own sizes; both add up and follow the same spring. `followX` or
    * `followY` is 1 while a hand moves the root along that axis: it goes there at once, and the
    * spring takes over with the speed of the hand.
+   *
+   * A new size waits `sizeDelay` seconds before the spring leads there, while the place goes on.
+   * `blur` blurs the whole root by that many CSS px and follows the spring of the place.
    */
   motion(
     options: {
@@ -888,6 +891,8 @@ export interface ViewDefinition {
       slideY?: NumIn;
       followX?: NumIn;
       followY?: NumIn;
+      sizeDelay?: NumIn;
+      blur?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */

@@ -24,6 +24,7 @@ export function createWebRootMotionSink(surface: () => Element | null | undefine
       stretch,
       hoverLight,
       fromAnchor,
+      sizeDelay,
       ...place
     }) {
       motion ??= new RootMotion();
@@ -48,7 +49,8 @@ export function createWebRootMotionSink(surface: () => Element | null | undefine
         stretch,
         hoverLight,
         fromAnchor,
-        place
+        place,
+        sizeDelay
       );
     },
     settled: (done) => (motion ??= new RootMotion()).settled(done),

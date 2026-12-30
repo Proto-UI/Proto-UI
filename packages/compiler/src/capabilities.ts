@@ -219,6 +219,8 @@ const CAPABILITY_ROWS = {
       slideY: 'number',
       followX: 'number',
       followY: 'number',
+      sizeDelay: 'number',
+      blur: 'number',
     },
     required: ['response', 'damping'],
   },

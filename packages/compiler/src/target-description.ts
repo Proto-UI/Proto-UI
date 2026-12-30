@@ -290,6 +290,8 @@ const flutter = {
       { input: 'slideY', reason: 'Flutter keeps the root at the place of its layout.' },
       { input: 'followX', reason: 'Flutter keeps the root at the place of its layout.' },
       { input: 'followY', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'sizeDelay', reason: 'Flutter starts the spring of the size at once.' },
+      { input: 'blur', reason: 'Flutter keeps the root sharp while it moves.' },
     ],
   },
   hitParticipation: missing('There is no declarative hit participation binding.'),
