@@ -425,6 +425,7 @@ function bindDocument(
       radius,
       ...(continuous ? { continuous } : {}),
       dpr: level === 'light' ? Math.min(dpr, 1) : dpr,
+      ratio: source?.ratio ?? dpr,
       variant,
       zoom: larger,
       ...(view ? { view } : {}),
@@ -606,8 +607,9 @@ function bindDocument(
     if (!place.covered && !place.boxes.length) return frame;
     const { target, limit, area, boxes, covered } = place;
     const scene = covered ? null : frame.source.canvas!;
-    const drawn = composeFlatBackdrop(document, scene, limit, area, boxes, frame.dpr);
-    const [across, down] = [frame.dpr / drawn.width, frame.dpr / drawn.height];
+    const ratio = frame.ratio!;
+    const drawn = composeFlatBackdrop(document, scene, limit, area, boxes, ratio);
+    const [across, down] = [ratio / drawn.width, ratio / drawn.height];
     return {
       ...frame,
       source: { ...drawn, composed: true },

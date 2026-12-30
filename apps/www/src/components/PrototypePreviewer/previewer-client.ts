@@ -183,8 +183,9 @@ export function initPreviewer(options: PreviewerOptions) {
         })
       : null;
   const settings = createPreviewSettings(root, runtimePreviewFamily(root), () => {
-    if (requestedRuntime ?? currentDemo)
-      void switchTo(requestedRuntime ?? currentDemo!.id, { force: true });
+    const target = requestedRuntime ?? currentDemo?.id;
+    // Flutter and GPUI have one engine. The choice counts once a framework is shown again.
+    if (target && !isNativeTarget(target)) void switchTo(target, { force: true });
   });
   const nativeSelectUsesPagePreference = Boolean(nativeSelect?.closest('[data-adapter-select]'));
 

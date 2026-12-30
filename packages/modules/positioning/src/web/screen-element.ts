@@ -11,12 +11,17 @@ export function screenElement(target: Element): HTMLElement | null {
   return null;
 }
 
-/** Where the padding box of the screen starts in the window. */
-export function screenOrigin(target: Element): { x: number; y: number } {
+/** Where the padding box of the screen starts in the window, and how much larger it is shown. */
+export function screenOrigin(target: Element): { x: number; y: number; scale: number } {
   const screen = screenElement(target);
-  if (!screen) return { x: 0, y: 0 };
+  if (!screen) return { x: 0, y: 0, scale: 1 };
   const box = screen.getBoundingClientRect();
-  return { x: box.left + screen.clientLeft, y: box.top + screen.clientTop };
+  const scale = screen.offsetWidth > 0 && box.width > 0 ? box.width / screen.offsetWidth : 1;
+  return {
+    x: box.left + screen.clientLeft * scale,
+    y: box.top + screen.clientTop * scale,
+    scale,
+  };
 }
 
 /** The parent as the reader sees it, through slots and shadow roots. */
