@@ -1,3 +1,4 @@
+import { webFolds } from '@proto.ui/module-base';
 import type { OverlayPlacement } from './anchored-position';
 
 export interface ArrowOptions {
@@ -103,6 +104,12 @@ export function arrowRoom(root: HTMLElement): { width: number; height: number } 
   return edge === 'top' || edge === 'bottom'
     ? { width: 0, height: room }
     : { width: room, height: 0 };
+}
+
+/** What the box is larger than the surface: the room of its arrow, less what a motion hides of it. */
+export function surfaceRest(root: HTMLElement): { width: number; height: number } {
+  const { width, height } = arrowRoom(root);
+  return { width, height: height - (webFolds.get(root) ?? 0) };
 }
 
 /**

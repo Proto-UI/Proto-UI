@@ -1,5 +1,6 @@
 import type { Spring } from '@proto.ui/core';
 import { webAnchors } from '@proto.ui/module-base';
+import { copyLabel } from './label-copy';
 import {
   createAnchorMorph,
   meltField,
@@ -40,6 +41,8 @@ export function offerMorphPaint(root: object, paint: MorphPaint): () => void {
 const ROOM = 80;
 /** The control gives way to the drop within the first share of the way. */
 const HANDOVER = 0.03;
+/** Its label stays in the drop for longer, about 40 ms, and gets blurred, in px for the whole way. */
+const LABEL = { share: 0.18, blur: 18 };
 
 /** The anchor of the positioned element that holds the root, or the root's own. */
 export function anchorOf(root: Element): HTMLElement | null {
@@ -139,6 +142,15 @@ export function openAnchorMorph(
   const painter = paints.get(root)?.({ root, rest, area }) ?? plainPaint(root, css);
   painter.element.style.cssText += ';position:absolute;inset:0;width:100%;height:100%';
   layer.append(painter.element);
+  // The blur is inside the cut, so the edge of the drop stays sharp.
+  const letters = copyLabel(anchor, (box) => {
+    const { x, y, width, height } = place(box, 0);
+    return { x: x - left, y: y - top, width, height };
+  });
+  const label = document.createElement('div');
+  label.append(letters);
+  label.style.cssText = 'position:absolute;inset:0';
+  layer.append(label);
 
   function paint() {
     const shape = morph.shape(rest, from);
@@ -152,8 +164,9 @@ export function openAnchorMorph(
       x: middle.x - (shape.scale * rest.width) / 2,
       y: middle.y - (shape.scale * rest.height) / 2,
     });
+    const outline = meltOutline(field, middle);
     // The outline in px of the root at rest, which the scale then makes smaller.
-    const cut = meltOutline(field, middle)
+    const cut = outline
       .map(
         ({ x, y }) =>
           `${short((x - middle.x) / shape.scale + rest.width / 2)}px ${short((y - middle.y) / shape.scale + rest.height / 2)}px`
@@ -174,7 +187,15 @@ export function openAnchorMorph(
     });
     const drop = Math.min(1, share / HANDOVER);
     layer.style.opacity = String(short(drop));
-    theirs.set({ opacity: String(short(1 - Math.min(1, share / HANDOVER))) });
+    theirs.set({ opacity: String(short(1 - drop)) });
+    const kept = 1 - share / LABEL.share;
+    label.style.display = kept > 0 ? '' : 'none';
+    if (kept <= 0) return;
+    label.style.opacity = String(short(kept));
+    letters.style.filter = `blur(${short(LABEL.blur * share)}px)`;
+    label.style.clipPath = `polygon(${outline
+      .map(({ x, y }) => `${short(x - left)}px ${short(y - top)}px`)
+      .join(',')})`;
   }
   paint();
   let done = false;
