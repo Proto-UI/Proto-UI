@@ -61,6 +61,7 @@ export function reference({
   variant,
   tint,
   view,
+  thin,
 }) {
   const side = Math.min(width, height);
   const sizes = measures(variant, side);
@@ -130,7 +131,10 @@ export function reference({
       depths[row * columns + column] = depth;
       if (variant === 'lens') {
         const at = (image) => (dx, dy) => sample(image, x + width / 2 + dx, y + height / 2 + dy);
-        const seen = lens({ width, height, radius }, place, at(raw), at(local), view);
+        const seen = lens({ width, height, radius }, place, at(raw), at(local), {
+          view,
+          thin,
+        });
         colours.set(seen, 3 * (row * columns + column));
         continue;
       }

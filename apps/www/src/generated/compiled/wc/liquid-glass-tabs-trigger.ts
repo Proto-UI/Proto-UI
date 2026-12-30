@@ -19,7 +19,10 @@ interface Base_tabsParts {
         readonly setActiveValue: (a0: string) => void;
         readonly validateSelection: () => void;
     };
-    readonly list: {};
+    readonly list: {
+        readonly take: (a0: string) => void;
+        readonly letGo: () => void;
+    };
     readonly trigger: {
         readonly value: () => string;
         readonly disabled: () => boolean;
@@ -46,7 +49,8 @@ interface Liquid_glass_barParts {
     readonly part: {};
 }
 const TABS_AUTHORING_CONTEXT = createElementContext<Data0>("base-tabs");
-const LIQUID_GLASS_TABS_LIST_VARIANT = createElementContext<Data9>("liquid-glass-tabs-list-variant");
+const TABS_HOLD_CONTEXT = createElementContext<Data1>("base-tabs-hold");
+const LIQUID_GLASS_TABS_LIST_VARIANT = createElementContext<Data14>("liquid-glass-tabs-list-variant");
 const Base_tabsDomain = createElementContext<PartScope<Base_tabsParts>>("Base_tabsDomain");
 const Liquid_glass_barDomain = createElementContext<PartScope<Liquid_glass_barParts>>("Liquid_glass_barDomain");
 type LiquidGlassTabsTriggerAppearance = ("default" | "underline");
@@ -80,7 +84,14 @@ type Data0 = {
 function sameData0(a: Data0, b: Data0): boolean {
     return a.activationMode === b.activationMode && a.activeValue === b.activeValue && a.controlled === b.controlled && a.orientation === b.orientation && a.value === b.value;
 }
-type Data3 = {
+type Data1 = {
+    readonly direction: string;
+    readonly draggable: boolean;
+    readonly dragging: boolean;
+    readonly held: boolean;
+    readonly place: number;
+};
+type Data7 = {
     readonly altKey: boolean;
     readonly code: string;
     readonly ctrlKey: boolean;
@@ -89,13 +100,13 @@ type Data3 = {
     readonly repeat: boolean;
     readonly shiftKey: boolean;
 };
-type Data8 = {
+type Data13 = {
     readonly kind: "none";
 } | {
     readonly kind: "some";
     readonly value: Data0;
 };
-function sameData8(a: Data8, b: Data8): boolean {
+function sameData13(a: Data13, b: Data13): boolean {
     if (a.kind !== b.kind)
         return false;
     switch (a.kind) {
@@ -103,30 +114,31 @@ function sameData8(a: Data8, b: Data8): boolean {
         case "some": return sameData0(a.value, (b as typeof a).value);
     }
 }
-type Data9 = {
+type Data14 = {
     readonly prominence: string;
     readonly variant: string;
 };
-function sameData9(a: Data9, b: Data9): boolean {
+function sameData14(a: Data14, b: Data14): boolean {
     return a.prominence === b.prominence && a.variant === b.variant;
 }
-type Data11 = {
+type Data16 = {
     readonly kind: "none";
 } | {
     readonly kind: "some";
-    readonly value: Data9;
+    readonly value: Data14;
 };
-function sameData11(a: Data11, b: Data11): boolean {
+function sameData16(a: Data16, b: Data16): boolean {
     if (a.kind !== b.kind)
         return false;
     switch (a.kind) {
         case "none": return true;
-        case "some": return sameData9(a.value, (b as typeof a).value);
+        case "some": return sameData14(a.value, (b as typeof a).value);
     }
 }
-type Data2 = Lease<Base_tabsParts["root"]>;
-type Data5 = Lease<Liquid_glass_barParts["root"]>;
-function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data3): boolean {
+type Data6 = Lease<Base_tabsParts["root"]>;
+type Data9 = Lease<Base_tabsParts["list"]>;
+type Data11 = Lease<Liquid_glass_barParts["root"]>;
+function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data7): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
 }
 function blueSelected(preference_controlProfile_2: string, prominence_2: string): boolean {
@@ -294,6 +306,9 @@ class LiquidGlassTabsTrigger extends HTMLElement {
         const $ctx_2 = () => {
             return this.#ctx2.read();
         };
+        const $ctx_3 = () => {
+            return this.#ctx3.read();
+        };
         const $accepted = retainInputs(($prev?: unknown) => ({
             appearance: readFallbackEnum(this.#has_appearance, this.#in_appearance, prevProp($prev, "appearance"), "default", ["default", "underline"]),
             value: this.#in_value as unknown === undefined ? "" : readText(this.#in_value, "LiquidGlassTabsTrigger.value"),
@@ -302,9 +317,10 @@ class LiquidGlassTabsTrigger extends HTMLElement {
             preferenceSource: this.#in_preferenceSource,
             context_base_tabs: context_base_tabs,
             $ctx: $ctx,
-            $ctx_2: $ctx_2
+            $ctx_2: $ctx_2,
+            $ctx_3: $ctx_3
         }));
-        const $readInputs = () => ({ ...$accepted(), context_base_tabsValue: context_base_tabs(), $ctxValue: $ctx(), $ctx_2Value: $ctx_2() });
+        const $readInputs = () => ({ ...$accepted(), context_base_tabsValue: context_base_tabs(), $ctx_2Value: $ctx_2(), $ctx_3Value: $ctx_3() });
         const $owner = new LiveInputs($accepted);
         let $renderInputs = $owner.read();
         const $initialInputs = $accepted();
@@ -357,15 +373,15 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                     const previous_3 = $before.disabled;
                     const previous_4 = $before.value;
                     const previous_5 = $before.disabled;
-                    const previous_6 = $before.$ctxValue;
-                    const previous_7 = $before.$ctx_2Value;
+                    const previous_6 = $before.$ctx_2Value;
+                    const previous_7 = $before.$ctx_3Value;
                     const changed = !sameData0(previous, $after.context_base_tabsValue);
                     const changed_2 = !(previous_2 === $after.value);
                     const changed_3 = !(previous_3 === $after.disabled);
                     const changed_4 = !(previous_4 === $after.value);
                     const changed_5 = !(previous_5 === $after.disabled);
-                    const changed_6 = !sameData8(previous_6, $after.$ctxValue);
-                    const changed_7 = !sameData11(previous_7, $after.$ctx_2Value);
+                    const changed_6 = !sameData13(previous_6, $after.$ctx_2Value);
+                    const changed_7 = !sameData16(previous_7, $after.$ctx_3Value);
                     if (changed || changed_2 || changed_3)
                         observeCallback(syncContext());
                     if (changed_4 || changed_5)
@@ -420,7 +436,7 @@ class LiquidGlassTabsTrigger extends HTMLElement {
         function notifyValidation(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
                 let pendingEffect: [
-                    Data2
+                    Data6
                 ] | undefined;
                 const roots = $part_fam_0.partsOf("root");
                 if (roots.length > 0) {
@@ -437,7 +453,7 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                 let pendingEffect: [
                 ] | undefined;
                 let pendingEffect_2: [
-                    Data2,
+                    Data6,
                     string
                 ] | undefined;
                 if (disabled) {
@@ -464,11 +480,11 @@ class LiquidGlassTabsTrigger extends HTMLElement {
         function onFocus(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let pendingEffect: [
-                    Data2,
+                    Data6,
                     string
                 ] | undefined;
                 let pendingEffect_2: [
-                    Data2,
+                    Data6,
                     string
                 ] | undefined;
                 if (!focused || disabled) {
@@ -484,6 +500,13 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                 }
                 pendingEffect = [roots[0]!, next];
                 const nextContext = $inputs.context_base_tabs();
+                const hold = $inputs.$ctx();
+                if (pressed && hold.kind === "some" && hold.value.draggable) {
+                    const sourceView = readConnection();
+                    return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                        sourceView === readConnection() && pendingEffect![0]().setActiveValue(pendingEffect![1]);
+                    });
+                }
                 if (nextContext.activationMode === "automatic" && next !== nextContext.value) {
                     pendingEffect_2 = [roots[0]!, next];
                 }
@@ -498,6 +521,21 @@ class LiquidGlassTabsTrigger extends HTMLElement {
         function onKeyDown(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
                 return;
+            });
+        }
+        function letGo(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let pendingEffect: [
+                    Data9
+                ] | undefined;
+                const lists = $part_fam_0.partsOf("list");
+                if (lists.length > 0) {
+                    pendingEffect = [lists[0]!];
+                }
+                const sourceView = readConnection();
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    sourceView === readConnection() && pendingEffect![0]().letGo();
+                });
             });
         }
         function pointerEnter(): ActionDispatch<void> {
@@ -525,14 +563,26 @@ class LiquidGlassTabsTrigger extends HTMLElement {
             });
         }
         function pointerDown(): ActionDispatch<void> {
-            return dispatchAction($owner, () => {
+            return dispatchAction($owner, $inputs => {
                 let pressed_2: boolean = pressed;
-                if (!disabled) {
-                    pressed_2 = true;
+                let pendingEffect: [
+                    Data9,
+                    string
+                ] | undefined;
+                if (disabled) {
+                    return;
                 }
+                pressed_2 = true;
+                const lists = $part_fam_0.partsOf("list");
+                if (lists.length > 0) {
+                    pendingEffect = [lists[0]!, $inputs.value];
+                }
+                const sourceView = readConnection();
                 if (!Object.is(pressed, pressed = pressed_2))
                     $invalidate();
-                return;
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    sourceView === readConnection() && pendingEffect![0]().take(pendingEffect![1]);
+                });
             });
         }
         function pointerUp(): ActionDispatch<void> {
@@ -547,7 +597,7 @@ class LiquidGlassTabsTrigger extends HTMLElement {
         function tellBar(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
                 let pendingEffect: [
-                    Data5
+                    Data11
                 ] | undefined;
                 if (disabled) {
                     return;
@@ -567,8 +617,8 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                 let orientation_2: string = orientation;
                 let variant_2: string = variant;
                 let prominence_2: string = prominence;
-                const tabs = $inputs.$ctx();
-                const list = $inputs.$ctx_2();
+                const tabs = $inputs.$ctx_2();
+                const list = $inputs.$ctx_3();
                 orientation_2 = tabs.kind === "some" ? tabs.value.orientation : "horizontal";
                 variant_2 = list.kind === "some" ? list.value.variant : "default";
                 prominence_2 = list.kind === "some" && list.value.prominence === "prominent" ? "prominent" : "regular";
@@ -684,6 +734,21 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                     return;
                 observeNativeAction(onKeyDown());
             }, { signal: $signal });
+            _root_2.addEventListener("pointercancel", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
+                try {
+                    observeNativeAction(letGo());
+                }
+                catch (error) {
+                    globalThis.reportError(error);
+                }
+                if ($signal.aborted)
+                    return;
+                observeNativeAction(clearTransient());
+            }, { signal: $signal });
             _root_2.addEventListener("pointerenter", sample => {
                 if (!isDomEvent(sample))
                     return;
@@ -692,13 +757,6 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                 observeNativeAction(pointerEnter());
             }, { signal: $signal });
             _root_2.addEventListener("pointerleave", sample => {
-                if (!isDomEvent(sample))
-                    return;
-                if ($signal.aborted)
-                    return;
-                observeNativeAction(clearTransient());
-            }, { signal: $signal });
-            _root_2.addEventListener("pointercancel", sample => {
                 if (!isDomEvent(sample))
                     return;
                 if ($signal.aborted)
@@ -728,8 +786,24 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                 observeNativeAction(pointerUp());
             }, { signal: $signal });
             $triggerRoute.attach(_root_2, $signal, $owner.read().puiTriggerParent, true, { commit: [() => {
-                        observeNativeAction(requestSelection());
+                        try {
+                            observeNativeAction(requestSelection());
+                        }
+                        catch (error) {
+                            globalThis.reportError(error);
+                        }
+                        if ($signal.aborted)
+                            return;
+                        observeNativeAction(letGo());
                     }], cancel: [() => {
+                        try {
+                            observeNativeAction(letGo());
+                        }
+                        catch (error) {
+                            globalThis.reportError(error);
+                        }
+                        if ($signal.aborted)
+                            return;
                         observeNativeAction(clearTransient());
                     }] }, () => {
                 return !disabled;
@@ -976,8 +1050,9 @@ class LiquidGlassTabsTrigger extends HTMLElement {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
     }
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-tabs", "LiquidGlassTabsTrigger.base-tabs"));
-    readonly #ctx1 = new ContextSlot<ContextOption<Data0>>(absentContext);
-    readonly #ctx2 = new ContextSlot<ContextOption<Data9>>(absentContext);
+    readonly #ctx1 = new ContextSlot<ContextOption<Data1>>(absentContext);
+    readonly #ctx2 = new ContextSlot<ContextOption<Data0>>(absentContext);
+    readonly #ctx3 = new ContextSlot<ContextOption<Data14>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
     #anatomyOff1: (() => void) | undefined;
     #anatomyProvide0: (() => PartScope<Base_tabsParts>) | undefined;
@@ -998,7 +1073,7 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                 return;
         }, () => this.#view?.resetObserved()))
             return;
-        if (!this.#ctx1.subscribeWith(this, TABS_AUTHORING_CONTEXT, $live, someContext, () => {
+        if (!this.#ctx1.subscribeWith(this, TABS_HOLD_CONTEXT, $live, someContext, () => {
             const $obs_2 = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -1008,12 +1083,22 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                 return;
         }))
             return;
-        if (!this.#ctx2.subscribeWith(this, LIQUID_GLASS_TABS_LIST_VARIANT, $live, someContext, () => {
+        if (!this.#ctx2.subscribeWith(this, TABS_AUTHORING_CONTEXT, $live, someContext, () => {
             const $obs_3 = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
             this.#invalidate?.();
             $obs_3?.();
+            if ($epoch_2 !== this.#epoch)
+                return;
+        }))
+            return;
+        if (!this.#ctx3.subscribeWith(this, LIQUID_GLASS_TABS_LIST_VARIANT, $live, someContext, () => {
+            const $obs_4 = this.#view?.captureObserved();
+            if ($epoch_2 !== this.#epoch)
+                return;
+            this.#invalidate?.();
+            $obs_4?.();
             if ($epoch_2 !== this.#epoch)
                 return;
         }))
@@ -1046,6 +1131,7 @@ class LiquidGlassTabsTrigger extends HTMLElement {
             this.#ctx0.unsubscribe();
             this.#ctx1.unsubscribe();
             this.#ctx2.unsubscribe();
+            this.#ctx3.unsubscribe();
             this.#anatomyOff0?.();
             this.#anatomyOff1?.();
             return;
@@ -1063,6 +1149,7 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                     this.#ctx0.unsubscribe(true);
                     this.#ctx1.unsubscribe(true);
                     this.#ctx2.unsubscribe(true);
+                    this.#ctx3.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
                     this.#anatomyOff1?.();

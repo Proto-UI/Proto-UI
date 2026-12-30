@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type Lease, PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
-import { missingProvider } from "@proto.ui/compiler/support/context";
+import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
@@ -18,7 +18,10 @@ interface Base_tabsParts {
         readonly setActiveValue: (a0: string) => void;
         readonly validateSelection: () => void;
     };
-    readonly list: {};
+    readonly list: {
+        readonly take: (a0: string) => void;
+        readonly letGo: () => void;
+    };
     readonly trigger: {
         readonly value: () => string;
         readonly disabled: () => boolean;
@@ -39,6 +42,7 @@ interface Base_tabsParts {
     };
 }
 const TABS_AUTHORING_CONTEXT = createElementContext<Data0>("base-tabs");
+const TABS_HOLD_CONTEXT = createElementContext<Data1>("base-tabs-hold");
 const Base_tabsDomain = createElementContext<PartScope<Base_tabsParts>>("Base_tabsDomain");
 interface BaseTabsTriggerEvents {
     readonly click: globalThis.CustomEvent<null>;
@@ -70,7 +74,14 @@ type Data0 = {
 function sameData0(a: Data0, b: Data0): boolean {
     return a.activationMode === b.activationMode && a.activeValue === b.activeValue && a.controlled === b.controlled && a.orientation === b.orientation && a.value === b.value;
 }
-type Data3 = {
+type Data1 = {
+    readonly direction: string;
+    readonly draggable: boolean;
+    readonly dragging: boolean;
+    readonly held: boolean;
+    readonly place: number;
+};
+type Data7 = {
     readonly altKey: boolean;
     readonly code: string;
     readonly ctrlKey: boolean;
@@ -79,8 +90,9 @@ type Data3 = {
     readonly repeat: boolean;
     readonly shiftKey: boolean;
 };
-type Data2 = Lease<Base_tabsParts["root"]>;
-function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data3): boolean {
+type Data6 = Lease<Base_tabsParts["root"]>;
+type Data9 = Lease<Base_tabsParts["list"]>;
+function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data7): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
 }
 export interface BaseTabsTriggerProjection {
@@ -196,11 +208,15 @@ class BaseTabsTrigger extends HTMLElement {
         const context_base_tabs = () => {
             return this.#ctx0.read();
         };
+        const $ctx = () => {
+            return this.#ctx1.read();
+        };
         const $accepted = () => ({
             value: this.#in_value as unknown === undefined ? "" : readText(this.#in_value, "BaseTabsTrigger.value"),
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "BaseTabsTrigger.disabled"),
             puiTriggerParent: this.#in_puiTriggerParent,
-            context_base_tabs: context_base_tabs
+            context_base_tabs: context_base_tabs,
+            $ctx: $ctx
         });
         const $readInputs = () => ({ ...$accepted(), context_base_tabsValue: context_base_tabs() });
         const $owner = new LiveInputs($accepted);
@@ -292,7 +308,7 @@ class BaseTabsTrigger extends HTMLElement {
         function notifyValidation(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
                 let pendingEffect: [
-                    Data2
+                    Data6
                 ] | undefined;
                 const roots = $part_fam_0.partsOf("root");
                 if (roots.length > 0) {
@@ -309,7 +325,7 @@ class BaseTabsTrigger extends HTMLElement {
                 let pendingEffect: [
                 ] | undefined;
                 let pendingEffect_2: [
-                    Data2,
+                    Data6,
                     string
                 ] | undefined;
                 if (disabled) {
@@ -336,11 +352,11 @@ class BaseTabsTrigger extends HTMLElement {
         function onFocus(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let pendingEffect: [
-                    Data2,
+                    Data6,
                     string
                 ] | undefined;
                 let pendingEffect_2: [
-                    Data2,
+                    Data6,
                     string
                 ] | undefined;
                 if (!focused || disabled) {
@@ -356,6 +372,13 @@ class BaseTabsTrigger extends HTMLElement {
                 }
                 pendingEffect = [roots[0]!, next];
                 const nextContext = $inputs.context_base_tabs();
+                const hold = $inputs.$ctx();
+                if (pressed && hold.kind === "some" && hold.value.draggable) {
+                    const sourceView = readConnection();
+                    return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                        sourceView === readConnection() && pendingEffect![0]().setActiveValue(pendingEffect![1]);
+                    });
+                }
                 if (nextContext.activationMode === "automatic" && next !== nextContext.value) {
                     pendingEffect_2 = [roots[0]!, next];
                 }
@@ -370,6 +393,21 @@ class BaseTabsTrigger extends HTMLElement {
         function onKeyDown(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
                 return;
+            });
+        }
+        function letGo(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let pendingEffect: [
+                    Data9
+                ] | undefined;
+                const lists = $part_fam_0.partsOf("list");
+                if (lists.length > 0) {
+                    pendingEffect = [lists[0]!];
+                }
+                const sourceView = readConnection();
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    sourceView === readConnection() && pendingEffect![0]().letGo();
+                });
             });
         }
         function pointerEnter(): ActionDispatch<void> {
@@ -397,14 +435,26 @@ class BaseTabsTrigger extends HTMLElement {
             });
         }
         function pointerDown(): ActionDispatch<void> {
-            return dispatchAction($owner, () => {
+            return dispatchAction($owner, $inputs => {
                 let pressed_2: boolean = pressed;
-                if (!disabled) {
-                    pressed_2 = true;
+                let pendingEffect: [
+                    Data9,
+                    string
+                ] | undefined;
+                if (disabled) {
+                    return;
                 }
+                pressed_2 = true;
+                const lists = $part_fam_0.partsOf("list");
+                if (lists.length > 0) {
+                    pendingEffect = [lists[0]!, $inputs.value];
+                }
+                const sourceView = readConnection();
                 if (!Object.is(pressed, pressed = pressed_2))
                     $invalidate();
-                return;
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    sourceView === readConnection() && pendingEffect![0]().take(pendingEffect![1]);
+                });
             });
         }
         function pointerUp(): ActionDispatch<void> {
@@ -480,6 +530,21 @@ class BaseTabsTrigger extends HTMLElement {
                     return;
                 observeNativeAction(onKeyDown());
             }, { signal: $signal });
+            _root_2.addEventListener("pointercancel", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
+                try {
+                    observeNativeAction(letGo());
+                }
+                catch (error) {
+                    globalThis.reportError(error);
+                }
+                if ($signal.aborted)
+                    return;
+                observeNativeAction(clearTransient());
+            }, { signal: $signal });
             _root_2.addEventListener("pointerenter", sample => {
                 if (!isDomEvent(sample))
                     return;
@@ -488,13 +553,6 @@ class BaseTabsTrigger extends HTMLElement {
                 observeNativeAction(pointerEnter());
             }, { signal: $signal });
             _root_2.addEventListener("pointerleave", sample => {
-                if (!isDomEvent(sample))
-                    return;
-                if ($signal.aborted)
-                    return;
-                observeNativeAction(clearTransient());
-            }, { signal: $signal });
-            _root_2.addEventListener("pointercancel", sample => {
                 if (!isDomEvent(sample))
                     return;
                 if ($signal.aborted)
@@ -516,8 +574,24 @@ class BaseTabsTrigger extends HTMLElement {
                 observeNativeAction(pointerUp());
             }, { signal: $signal });
             $triggerRoute.attach(_root_2, $signal, $owner.read().puiTriggerParent, true, { commit: [() => {
-                        observeNativeAction(requestSelection());
+                        try {
+                            observeNativeAction(requestSelection());
+                        }
+                        catch (error) {
+                            globalThis.reportError(error);
+                        }
+                        if ($signal.aborted)
+                            return;
+                        observeNativeAction(letGo());
                     }], cancel: [() => {
+                        try {
+                            observeNativeAction(letGo());
+                        }
+                        catch (error) {
+                            globalThis.reportError(error);
+                        }
+                        if ($signal.aborted)
+                            return;
                         observeNativeAction(clearTransient());
                     }] }, () => {
                 return !disabled;
@@ -659,6 +733,7 @@ class BaseTabsTrigger extends HTMLElement {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
     }
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-tabs", "BaseTabsTrigger.base-tabs"));
+    readonly #ctx1 = new ContextSlot<ContextOption<Data1>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
     #anatomyProvide0: (() => PartScope<Base_tabsParts>) | undefined;
     connectedCallback(): void {
@@ -666,7 +741,8 @@ class BaseTabsTrigger extends HTMLElement {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        if (!this.#ctx0.subscribe(this, TABS_AUTHORING_CONTEXT, () => $epoch_2 === this.#epoch, () => {
+        const $live = () => $epoch_2 === this.#epoch;
+        if (!this.#ctx0.subscribe(this, TABS_AUTHORING_CONTEXT, $live, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -675,6 +751,16 @@ class BaseTabsTrigger extends HTMLElement {
             if ($epoch_2 !== this.#epoch)
                 return;
         }, () => this.#view?.resetObserved()))
+            return;
+        if (!this.#ctx1.subscribeWith(this, TABS_HOLD_CONTEXT, $live, someContext, () => {
+            const $obs_2 = this.#view?.captureObserved();
+            if ($epoch_2 !== this.#epoch)
+                return;
+            this.#invalidate?.();
+            $obs_2?.();
+            if ($epoch_2 !== this.#epoch)
+                return;
+        }))
             return;
         let view = this.#view;
         if (this.#root) {
@@ -702,6 +788,7 @@ class BaseTabsTrigger extends HTMLElement {
         const _root = this.#root;
         if (!_root) {
             this.#ctx0.unsubscribe();
+            this.#ctx1.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -716,6 +803,7 @@ class BaseTabsTrigger extends HTMLElement {
             finally {
                 if (!this.isConnected) {
                     this.#ctx0.unsubscribe(true);
+                    this.#ctx1.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
                     this.#sync = undefined;

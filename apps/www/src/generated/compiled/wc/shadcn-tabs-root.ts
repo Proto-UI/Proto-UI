@@ -17,7 +17,10 @@ interface Base_tabsParts {
         readonly setActiveValue: (a0: string) => void;
         readonly validateSelection: () => void;
     };
-    readonly list: {};
+    readonly list: {
+        readonly take: (a0: string) => void;
+        readonly letGo: () => void;
+    };
     readonly trigger: {
         readonly value: () => string;
         readonly disabled: () => boolean;

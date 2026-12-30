@@ -17,7 +17,10 @@ interface Base_tabsParts {
         readonly setActiveValue: (a0: string) => void;
         readonly validateSelection: () => void;
     };
-    readonly list: {};
+    readonly list: {
+        readonly take: (a0: string) => void;
+        readonly letGo: () => void;
+    };
     readonly trigger: {
         readonly value: () => string;
         readonly disabled: () => boolean;
@@ -38,6 +41,7 @@ interface Base_tabsParts {
     };
 }
 const TABS_AUTHORING_CONTEXT = createElementContext<Data0>("base-tabs");
+const TABS_HOLD_CONTEXT = createElementContext<Data1>("base-tabs-hold");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const Base_tabsDomain = createElementContext<PartScope<Base_tabsParts>>("Base_tabsDomain");
 type ShadcnTabsIndicatorStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
@@ -51,7 +55,31 @@ type Data0 = {
 function sameData0(a: Data0, b: Data0): boolean {
     return a.activationMode === b.activationMode && a.activeValue === b.activeValue && a.controlled === b.controlled && a.orientation === b.orientation && a.value === b.value;
 }
-type Data1 = readonly Lease<Base_tabsParts["trigger"]>[];
+type Data1 = {
+    readonly direction: string;
+    readonly draggable: boolean;
+    readonly dragging: boolean;
+    readonly held: boolean;
+    readonly place: number;
+};
+function sameData1(a: Data1, b: Data1): boolean {
+    return a.direction === b.direction && a.draggable === b.draggable && a.dragging === b.dragging && a.held === b.held && Object.is(a.place, b.place);
+}
+type Data4 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: Data1;
+};
+function sameData4(a: Data4, b: Data4): boolean {
+    if (a.kind !== b.kind)
+        return false;
+    switch (a.kind) {
+        case "none": return true;
+        case "some": return sameData1(a.value, (b as typeof a).value);
+    }
+}
+type Data5 = readonly Lease<Base_tabsParts["trigger"]>[];
 export interface ShadcnTabsIndicatorProjection {
     readonly value: string;
     readonly activeValue: string;
@@ -59,6 +87,7 @@ export interface ShadcnTabsIndicatorProjection {
     readonly offset: number;
     readonly extent: number;
     readonly placed: boolean;
+    readonly dragging: boolean;
 }
 export interface ShadcnTabsIndicatorHandle extends ShadcnTabsIndicatorProjection {
 }
@@ -137,12 +166,16 @@ class ShadcnTabsIndicator extends HTMLElement {
         const $ctx = () => {
             return this.#ctx1.read();
         };
+        const $ctx_2 = () => {
+            return this.#ctx2.read();
+        };
         const $accepted = () => ({
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnTabsIndicator.styleProfile"),
             context_base_tabs: context_base_tabs,
-            $ctx: $ctx
+            $ctx: $ctx,
+            $ctx_2: $ctx_2
         });
-        const $readInputs = () => ({ ...$accepted(), context_base_tabsValue: context_base_tabs() });
+        const $readInputs = () => ({ ...$accepted(), context_base_tabsValue: context_base_tabs(), $ctxValue: $ctx() });
         const $owner = new LiveInputs($accepted);
         $accepted();
         let value: string = "";
@@ -152,6 +185,12 @@ class ShadcnTabsIndicator extends HTMLElement {
         let extent: number = 0;
         let placed: boolean = false;
         let moved: boolean = false;
+        let held: boolean = false;
+        let dragging: boolean = false;
+        let direction: string = "ltr";
+        let index: number = -1;
+        let count: number = 0;
+        let aim: number = 0;
         let $lastInputs: ReturnType<typeof $readInputs> | undefined;
         const $captureObserved = (): (() => void) | undefined => {
             if (!$owner.active())
@@ -166,9 +205,13 @@ class ShadcnTabsIndicator extends HTMLElement {
             return () => {
                 (($after, $before) => observeCallback(dispatchAction($owner, () => {
                     const previous = $before.context_base_tabsValue;
+                    const previous_2 = $before.$ctxValue;
                     const changed = !sameData0(previous, $after.context_base_tabsValue);
+                    const changed_2 = !sameData4(previous_2, $after.$ctxValue);
                     if (changed)
                         observeCallback(followSelection());
+                    if (changed_2)
+                        observeCallback(followHand());
                 })))($after_2, $before_2);
             };
         };
@@ -180,19 +223,8 @@ class ShadcnTabsIndicator extends HTMLElement {
         };
         function arrive(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
-                let extent_2: number = extent;
                 let offset_2: number = offset;
-                inline_3_exit: {
-                    const triggers = $part_fam_0.partsOf("trigger");
-                    const index = triggers.findIndex($p => $p().value() === value);
-                    if (index < 0) {
-                        break inline_3_exit;
-                    }
-                    extent_2 = 100 / triggers.length;
-                    offset_2 = 100 * index / triggers.length;
-                }
-                if (!Object.is(extent, extent = extent_2))
-                    $invalidate();
+                offset_2 = aim;
                 if (!Object.is(offset, offset = offset_2))
                     $invalidate();
                 return;
@@ -203,47 +235,131 @@ class ShadcnTabsIndicator extends HTMLElement {
                 let value_2: string = value;
                 let activeValue_2: string = activeValue;
                 let orientation_2: string = orientation;
+                let count_2: number = count;
+                let index_2: number = index;
                 let moved_2: boolean = moved;
+                let dragging_2: boolean = dragging;
+                let held_2: boolean = held;
+                let direction_2: string = direction;
                 let placed_2: boolean = placed;
                 let extent_2: number = extent;
+                let aim_2: number = aim;
                 let offset_2: number = offset;
                 const next = $inputs.context_base_tabs();
                 value_2 = next.value;
                 activeValue_2 = next.activeValue;
                 orientation_2 = next.orientation;
-                const found = next.value !== "" && $part_fam_0.partsOf("trigger").findIndex($p => $p().value() === next.value) >= 0;
-                const goes = found && placed_2 && true;
-                const turns = goes !== moved_2;
-                moved_2 = goes;
-                placed_2 = found;
-                if (!turns) {
-                    inline_20_exit: {
-                        const triggers = $part_fam_0.partsOf("trigger");
-                        const index = triggers.findIndex($p => $p().value() === value_2);
-                        if (index < 0) {
-                            break inline_20_exit;
-                        }
-                        extent_2 = 100 / triggers.length;
-                        offset_2 = 100 * index / triggers.length;
+                const triggers = $part_fam_0.partsOf("trigger");
+                count_2 = triggers.length;
+                index_2 = next.value === "" ? -1 : triggers.findIndex($p => $p().value() === next.value);
+                inline_19_exit: {
+                    const hold = $inputs.$ctx();
+                    const drags = hold.kind === "some" && hold.value.dragging;
+                    const found = index_2 >= 0;
+                    const goes = found && placed_2 && true && !drags;
+                    const turns = goes !== moved_2 || drags !== dragging_2;
+                    moved_2 = goes;
+                    dragging_2 = drags;
+                    held_2 = hold.kind === "some" && hold.value.held;
+                    direction_2 = hold.kind === "some" ? hold.value.direction : "ltr";
+                    placed_2 = found;
+                    if (!found) {
+                        break inline_19_exit;
+                    }
+                    const at = hold.kind === "some" && hold.value.held ? hold.value.place : index_2;
+                    extent_2 = 100 / count_2;
+                    aim_2 = 100 * at / count_2;
+                    if (!turns) {
+                        offset_2 = aim_2;
                     }
                 }
                 const previous = moved;
+                const previous_2 = dragging;
                 if (!Object.is(value, value = value_2))
                     $invalidate();
                 if (!Object.is(activeValue, activeValue = activeValue_2))
                     $invalidate();
                 if (!Object.is(orientation, orientation = orientation_2))
                     $invalidate();
+                if (!Object.is(count, count = count_2))
+                    $invalidate();
+                if (!Object.is(index, index = index_2))
+                    $invalidate();
                 if (!Object.is(moved, moved = moved_2))
+                    $invalidate();
+                if (!Object.is(dragging, dragging = dragging_2))
+                    $invalidate();
+                if (!Object.is(held, held = held_2))
+                    $invalidate();
+                if (!Object.is(direction, direction = direction_2))
                     $invalidate();
                 if (!Object.is(placed, placed = placed_2))
                     $invalidate();
                 if (!Object.is(extent, extent = extent_2))
                     $invalidate();
+                if (!Object.is(aim, aim = aim_2))
+                    $invalidate();
                 if (!Object.is(offset, offset = offset_2))
                     $invalidate();
                 const changed = !(previous === moved);
-                if (changed)
+                const changed_2 = !(previous_2 === dragging);
+                if (changed || changed_2)
+                    observeCallback(arrive());
+                return;
+            });
+        }
+        function followHand(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let moved_2: boolean = moved;
+                let dragging_2: boolean = dragging;
+                let held_2: boolean = held;
+                let direction_2: string = direction;
+                let placed_2: boolean = placed;
+                let extent_2: number = extent;
+                let aim_2: number = aim;
+                let offset_2: number = offset;
+                inline_32_exit: {
+                    const hold = $inputs.$ctx();
+                    const drags = hold.kind === "some" && hold.value.dragging;
+                    const found = index >= 0;
+                    const goes = found && placed_2 && true && !drags;
+                    const turns = goes !== moved_2 || drags !== dragging_2;
+                    moved_2 = goes;
+                    dragging_2 = drags;
+                    held_2 = hold.kind === "some" && hold.value.held;
+                    direction_2 = hold.kind === "some" ? hold.value.direction : "ltr";
+                    placed_2 = found;
+                    if (!found) {
+                        break inline_32_exit;
+                    }
+                    const at = hold.kind === "some" && hold.value.held ? hold.value.place : index;
+                    extent_2 = 100 / count;
+                    aim_2 = 100 * at / count;
+                    if (!turns) {
+                        offset_2 = aim_2;
+                    }
+                }
+                const previous = moved;
+                const previous_2 = dragging;
+                if (!Object.is(moved, moved = moved_2))
+                    $invalidate();
+                if (!Object.is(dragging, dragging = dragging_2))
+                    $invalidate();
+                if (!Object.is(held, held = held_2))
+                    $invalidate();
+                if (!Object.is(direction, direction = direction_2))
+                    $invalidate();
+                if (!Object.is(placed, placed = placed_2))
+                    $invalidate();
+                if (!Object.is(extent, extent = extent_2))
+                    $invalidate();
+                if (!Object.is(aim, aim = aim_2))
+                    $invalidate();
+                if (!Object.is(offset, offset = offset_2))
+                    $invalidate();
+                const changed = !(previous === moved);
+                const changed_2 = !(previous_2 === dragging);
+                if (changed || changed_2)
                     observeCallback(arrive());
                 return;
             });
@@ -253,104 +369,141 @@ class ShadcnTabsIndicator extends HTMLElement {
                 let value_2: string = value;
                 let activeValue_2: string = activeValue;
                 let orientation_2: string = orientation;
+                let count_2: number = count;
+                let index_2: number = index;
                 let moved_2: boolean = moved;
+                let dragging_2: boolean = dragging;
+                let held_2: boolean = held;
+                let direction_2: string = direction;
                 let placed_2: boolean = placed;
                 let extent_2: number = extent;
+                let aim_2: number = aim;
                 let offset_2: number = offset;
                 const next = $inputs.context_base_tabs();
                 value_2 = next.value;
                 activeValue_2 = next.activeValue;
                 orientation_2 = next.orientation;
-                const found = next.value !== "" && $part_fam_0.partsOf("trigger").findIndex($p => $p().value() === next.value) >= 0;
-                const goes = found && placed_2 && false;
-                const turns = goes !== moved_2;
-                moved_2 = goes;
-                placed_2 = found;
-                if (!turns) {
-                    inline_37_exit: {
-                        const triggers = $part_fam_0.partsOf("trigger");
-                        const index = triggers.findIndex($p => $p().value() === value_2);
-                        if (index < 0) {
-                            break inline_37_exit;
-                        }
-                        extent_2 = 100 / triggers.length;
-                        offset_2 = 100 * index / triggers.length;
+                const triggers = $part_fam_0.partsOf("trigger");
+                count_2 = triggers.length;
+                index_2 = next.value === "" ? -1 : triggers.findIndex($p => $p().value() === next.value);
+                inline_57_exit: {
+                    const hold = $inputs.$ctx();
+                    const drags = hold.kind === "some" && hold.value.dragging;
+                    const found = index_2 >= 0;
+                    const goes = found && placed_2 && false && !drags;
+                    const turns = goes !== moved_2 || drags !== dragging_2;
+                    moved_2 = goes;
+                    dragging_2 = drags;
+                    held_2 = hold.kind === "some" && hold.value.held;
+                    direction_2 = hold.kind === "some" ? hold.value.direction : "ltr";
+                    placed_2 = found;
+                    if (!found) {
+                        break inline_57_exit;
+                    }
+                    const at = hold.kind === "some" && hold.value.held ? hold.value.place : index_2;
+                    extent_2 = 100 / count_2;
+                    aim_2 = 100 * at / count_2;
+                    if (!turns) {
+                        offset_2 = aim_2;
                     }
                 }
                 const previous = moved;
+                const previous_2 = dragging;
                 if (!Object.is(value, value = value_2))
                     $invalidate();
                 if (!Object.is(activeValue, activeValue = activeValue_2))
                     $invalidate();
                 if (!Object.is(orientation, orientation = orientation_2))
                     $invalidate();
+                if (!Object.is(count, count = count_2))
+                    $invalidate();
+                if (!Object.is(index, index = index_2))
+                    $invalidate();
                 if (!Object.is(moved, moved = moved_2))
+                    $invalidate();
+                if (!Object.is(dragging, dragging = dragging_2))
+                    $invalidate();
+                if (!Object.is(held, held = held_2))
+                    $invalidate();
+                if (!Object.is(direction, direction = direction_2))
                     $invalidate();
                 if (!Object.is(placed, placed = placed_2))
                     $invalidate();
                 if (!Object.is(extent, extent = extent_2))
                     $invalidate();
+                if (!Object.is(aim, aim = aim_2))
+                    $invalidate();
                 if (!Object.is(offset, offset = offset_2))
                     $invalidate();
                 const changed = !(previous === moved);
-                if (changed)
+                const changed_2 = !(previous_2 === dragging);
+                if (changed || changed_2)
                     observeCallback(arrive());
                 return;
             });
         }
-        function sub_trigger(triggers: Data1): ActionDispatch<void> {
+        function sub_trigger(triggers: Data5): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
             return dispatchAction($owner, $inputs => {
-                let placed_2: boolean = placed;
-                let value_2: string = value;
-                let activeValue_2: string = activeValue;
-                let orientation_2: string = orientation;
+                let count_2: number = count;
+                let index_2: number = index;
                 let moved_2: boolean = moved;
+                let dragging_2: boolean = dragging;
+                let held_2: boolean = held;
+                let direction_2: string = direction;
+                let placed_2: boolean = placed;
                 let extent_2: number = extent;
+                let aim_2: number = aim;
                 let offset_2: number = offset;
-                if (triggers.length === 0) {
-                    placed_2 = false;
-                }
-                else {
-                    const next = $inputs.context_base_tabs();
-                    value_2 = next.value;
-                    activeValue_2 = next.activeValue;
-                    orientation_2 = next.orientation;
-                    const found = next.value !== "" && $part_fam_0.partsOf("trigger").findIndex($p => $p().value() === next.value) >= 0;
-                    const goes = found && placed_2 && false;
-                    const turns = goes !== moved_2;
+                count_2 = triggers.length;
+                index_2 = triggers.findIndex($p => $p().value() === value);
+                inline_70_exit: {
+                    const hold = $inputs.$ctx();
+                    const drags = hold.kind === "some" && hold.value.dragging;
+                    const found = index_2 >= 0;
+                    const goes = found && placed_2 && false && !drags;
+                    const turns = goes !== moved_2 || drags !== dragging_2;
                     moved_2 = goes;
+                    dragging_2 = drags;
+                    held_2 = hold.kind === "some" && hold.value.held;
+                    direction_2 = hold.kind === "some" ? hold.value.direction : "ltr";
                     placed_2 = found;
+                    if (!found) {
+                        break inline_70_exit;
+                    }
+                    const at = hold.kind === "some" && hold.value.held ? hold.value.place : index_2;
+                    extent_2 = 100 / count_2;
+                    aim_2 = 100 * at / count_2;
                     if (!turns) {
-                        inline_54_exit: {
-                            const triggers_2 = $part_fam_0.partsOf("trigger");
-                            const index = triggers_2.findIndex($p => $p().value() === value_2);
-                            if (index < 0) {
-                                break inline_54_exit;
-                            }
-                            extent_2 = 100 / triggers_2.length;
-                            offset_2 = 100 * index / triggers_2.length;
-                        }
+                        offset_2 = aim_2;
                     }
                 }
                 const previous = moved;
-                if (!Object.is(placed, placed = placed_2))
+                const previous_2 = dragging;
+                if (!Object.is(count, count = count_2))
                     $invalidate();
-                if (!Object.is(value, value = value_2))
-                    $invalidate();
-                if (!Object.is(activeValue, activeValue = activeValue_2))
-                    $invalidate();
-                if (!Object.is(orientation, orientation = orientation_2))
+                if (!Object.is(index, index = index_2))
                     $invalidate();
                 if (!Object.is(moved, moved = moved_2))
                     $invalidate();
+                if (!Object.is(dragging, dragging = dragging_2))
+                    $invalidate();
+                if (!Object.is(held, held = held_2))
+                    $invalidate();
+                if (!Object.is(direction, direction = direction_2))
+                    $invalidate();
+                if (!Object.is(placed, placed = placed_2))
+                    $invalidate();
                 if (!Object.is(extent, extent = extent_2))
+                    $invalidate();
+                if (!Object.is(aim, aim = aim_2))
                     $invalidate();
                 if (!Object.is(offset, offset = offset_2))
                     $invalidate();
                 const changed = !(previous === moved);
-                if (changed)
+                const changed_2 = !(previous_2 === dragging);
+                if (changed || changed_2)
                     observeCallback(arrive());
                 return;
             });
@@ -383,7 +536,8 @@ class ShadcnTabsIndicator extends HTMLElement {
                 orientation: orientation,
                 offset: offset,
                 extent: extent,
-                placed: placed
+                placed: placed,
+                dragging: dragging
             })));
         };
         return this.#view = {
@@ -445,6 +599,10 @@ class ShadcnTabsIndicator extends HTMLElement {
                 get placed(): boolean {
                     $owner.read();
                     return placed;
+                },
+                get dragging(): boolean {
+                    $owner.read();
+                    return dragging;
                 }
             })
         };
@@ -467,8 +625,12 @@ class ShadcnTabsIndicator extends HTMLElement {
     get placed() {
         return (this.#view ?? this.#open()).handle.placed;
     }
+    get dragging() {
+        return (this.#view ?? this.#open()).handle.dragging;
+    }
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-tabs", "ShadcnTabsIndicator.base-tabs"));
-    readonly #ctx1 = new ContextSlot<ContextOption<string>>(absentContext);
+    readonly #ctx1 = new ContextSlot<ContextOption<Data1>>(absentContext);
+    readonly #ctx2 = new ContextSlot<ContextOption<string>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
     #anatomyProvide0: (() => PartScope<Base_tabsParts>) | undefined;
     connectedCallback(): void {
@@ -487,12 +649,22 @@ class ShadcnTabsIndicator extends HTMLElement {
                 return;
         }, () => this.#view?.resetObserved()))
             return;
-        if (!this.#ctx1.subscribeWith(this, SHADCN_STYLE_SCOPE_04, $live, someContext, () => {
+        if (!this.#ctx1.subscribeWith(this, TABS_HOLD_CONTEXT, $live, someContext, () => {
             const $obs_2 = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
             this.#invalidate?.();
             $obs_2?.();
+            if ($epoch_2 !== this.#epoch)
+                return;
+        }))
+            return;
+        if (!this.#ctx2.subscribeWith(this, SHADCN_STYLE_SCOPE_04, $live, someContext, () => {
+            const $obs_3 = this.#view?.captureObserved();
+            if ($epoch_2 !== this.#epoch)
+                return;
+            this.#invalidate?.();
+            $obs_3?.();
             if ($epoch_2 !== this.#epoch)
                 return;
         }))
@@ -525,6 +697,7 @@ class ShadcnTabsIndicator extends HTMLElement {
         if (!_root) {
             this.#ctx0.unsubscribe();
             this.#ctx1.unsubscribe();
+            this.#ctx2.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -535,6 +708,7 @@ class ShadcnTabsIndicator extends HTMLElement {
             const view = this.#view!;
             this.#ctx0.unsubscribe(true);
             this.#ctx1.unsubscribe(true);
+            this.#ctx2.unsubscribe(true);
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
             this.#root = undefined;

@@ -139,6 +139,7 @@ Positions from Apple's own layout, `stills-menu-*` captures, iOS 26.2. The menu 
 | Tick | own column in front of the label: box 13.3 wide and 12.3 high at 13.3 |
 | Icon | about 17 wide, its middle 24 in front of the label |
 | Submenu arrow | 9.3 × 12.7, ends 26.3 before the right edge |
+| Section header | 13 medium, 2 below the top padding or the line, 28 high; `#3c3c43` at 60 %, in dark `#ebebf5` at 60 % |
 | Line between sections | from 24 to 226, 1 high, with 10 above and below; black at 8 %, white at 8 % in dark |
 
 A chosen row has only the tick: no fill and no colour. A red row is red in label and icon, also without a fill.
@@ -153,7 +154,26 @@ Colours without loss, read from the darkest or brightest pixels of the text:
 
 The system mixes text with what is behind the glass, so one fixed colour cannot match all four pictures. Proto UI uses `#f8343a` and `#ff525a` for red and its secondary label colour for disabled rows.
 
-Beside Apple's picture, Proto UI's menu has the same place and size, 250 × 293. The ink of the labels "One" and "Two" is within 0.3 pt, the top of "Three" 0.7 pt lower, the tick within 1 pt. Not matched yet: only rows that can be chosen keep the tick column, so other rows of such a menu start 12 pt too far left.
+Beside Apple's picture, Proto UI's menu has the same place and size, 250 × 293. The ink of the labels "One" and "Two" is within 0.3 pt, the top of "Three" 0.7 pt lower, the tick within 1 pt. One row with a place for a tick moves the labels of its whole menu.
+
+### On macOS
+
+macOS 26.7.3, `popup` set, pages `pointed` and `sections`, one point is one pixel. The hosted Mac starts with "reduce transparency" on, which draws menus as flat grey. `styles-mac.sh` turns it off first and prints the state. Colours of macOS glass from captures before that change show the flat form.
+
+| Part | Apple | Proto UI before | Proto UI now |
+| --- | --- | --- | --- |
+| Row, padding, line | 24, 5, zone 11 with a line of 1 | the same | the same |
+| Label from the panel's edge | 16.5 without a tick in the menu, 23 with one | 23 in both | 16, 23 |
+| Radius of panel and row | 13 and 8, concentric | 13 and 8 | 13 and 8 |
+| Shortcut | 13, as the label, on the right | 15 in two demos | 13 |
+| Ink of labels | black at 85 %, white at 85 % | 100 % | 85 % |
+| Ink of shortcut, header, disabled row | black at 26 %, white at 25 % | `#626267`, `#aeaeb2` | 26 % |
+| Line | black at 10 %, white at 14 % | 8 % | 12 % |
+| Row under the pointer, light | `#2088f5` to `#48a1ff`, mixed with the glass | `#0064e1` | `#3494fa` |
+| Row under the pointer, dark | `#1355b8` to `#1f67d3` | `#0052d2` | `#195ec5` |
+| Everything in that row | white, also the tick and the shortcut | shortcut stays grey | white |
+
+White on that blue reaches 3:1 and the faint inks 2:1. They stand only where the page can tell that nobody asked for more contrast. All others keep the strong blue and the secondary label colour.
 
 On a phone a submenu opens over its parent, at the row that was tapped. Its first row repeats that row in semibold with the arrow turned down; a line and the items follow. The parent stays visible behind it, a little smaller and with faded text. Proto UI does not do this yet.
 
@@ -302,6 +322,23 @@ The glass itself is `lens` in the [optical model](../../internal/models/liquid-g
 - While the white comes back after a release, the system also blurs what lies under it.
 
 The knob of a **switch** has the same glass, but shows everything behind it smaller about its own middle, the track as well as the page. Full, at 1.58 times its size, that is 0.77 in height and 0.88 in width. While it grows or shrinks, the share of the height is in proportion to the growth: 0.40 at 0.53 of the growth, 0.46 at 0.57, 0.64 at 0.83, 0.87 at 1.10. The width loses about half as much. The slider shows its backdrop at full size. At rest the knob of the switch has no shadow. Over the grid of the set `refraction`, the mean difference is 5.9 levels for a switch that is on and 10 to 11 for one that is off; without this rule it was 11.5 and 24.
+
+### Lens of a held segment
+
+The held segment is a thinner glass than the knobs. Fitted with [`segment.py`](fit/segment.py) to the held stills over `refraction.png`, light and dark, and checked against the film over white:
+
+|  | Knob of slider and switch | Held segment |
+| --- | --- | --- |
+| Band that bends, of the shorter side | 0.195 | 0.163 |
+| Shift at the edge, of the shorter side | 0.486 | 0.267 |
+| Colour inside | lifted by 0.098, gain 0.87 | no lift, gain 0.975 |
+| Light lost inside the edge | 11 % | 6.5 % |
+| Dark side of the rim | yes | none |
+| What it shows | slider full size, switch 0.88 wide and 0.77 high | 0.965 wide and 0.81 high |
+
+Over a white page the upper edge goes from the page's 253 through 248, 239 and 231 to 228, in levels of 255 and steps of a third of a point. The formula of the knob gave 173, 6, 92 and 177 there. Inside, the page shows as a strip above and below the track.
+
+In Chrome over `refraction.png` the mean difference to the held still is 29 levels, light and dark; the lens of the knob gave 64. Still different: the outermost band is crisper and the lines near the ends curve more in the system, and the glass bends the labels, which here lie above it.
 
 After the finger lifts, the slider knob does not stop at once:
 

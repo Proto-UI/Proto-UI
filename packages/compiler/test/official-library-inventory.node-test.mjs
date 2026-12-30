@@ -22,7 +22,7 @@ test('the public aliases select one source binding per object across disjoint sh
     base: 275,
     brutalist: 277,
     duostrap: 274,
-    'liquid-glass': 272,
+    'liquid-glass': 274,
     lucide: 1696,
     shadcn: 288,
   });

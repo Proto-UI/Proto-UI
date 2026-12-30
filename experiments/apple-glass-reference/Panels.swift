@@ -3,7 +3,8 @@ import SwiftUI
 import UIKit
 
 // The system's own panels, for films of how they open and close. PanelsTouch.swift touches them.
-// Launch arguments of Motion.swift: -page panels -panel popover|popover-arrow|menu|alert|sheet -parts PANELS.
+// Launch arguments of Motion.swift: -page panels -panel popover|popover-arrow|menu|picker-form|picker-button|alert|sheet
+// -parts PANELS -backdrop wallpaper (without it the picture "refraction").
 
 /// Writes down every layer of every window when something about it changes, and every animation that runs on it.
 ///
@@ -171,6 +172,8 @@ struct Panels: View {
   @State private var open = false
   @State private var on = true
   @State private var size = 1
+  @State private var fruit = "Banana"
+  private let fruits = ["Apple", "Banana", "Blueberry", "Cherry", "Grape", "Mango", "Orange"]
 
   private func shows(_ name: String) -> Binding<Bool> {
     Binding(get: { open && kind == name }, set: { if !$0 { open = false } })
@@ -187,6 +190,21 @@ struct Panels: View {
     }
   }
 
+  private var choice: some View {
+    Picker("Fruit", selection: $fruit) {
+      ForEach(fruits, id: \.self) { Text($0).tag($0) }
+    }
+    .pickerStyle(.menu)
+  }
+
+  @ViewBuilder private var scenery: some View {
+    if UserDefaults.standard.string(forKey: "backdrop") == "wallpaper" {
+      Wallpaper(dark: UserDefaults.standard.string(forKey: "scheme") == "dark")
+    } else {
+      Color.clear.overlay(alignment: .top) { picture("refraction") }.ignoresSafeArea()
+    }
+  }
+
   private var opener: some View {
     Button("Open") { open = true }.buttonStyle(.glass).controlSize(.large)
   }
@@ -200,6 +218,10 @@ struct Panels: View {
         Button("Three", role: .destructive) {}
       }
       .buttonStyle(.glass).controlSize(.large)
+    case "picker-form":
+      Form { choice }.scrollContentBackground(.hidden)
+    case "picker-button":
+      choice.buttonStyle(.glass).controlSize(.large)
     case "popover-arrow":
       opener.popover(isPresented: shows("popover-arrow")) {
         form.frame(width: 300, height: 190).presentationCompactAdaptation(.popover)
@@ -226,7 +248,7 @@ struct Panels: View {
   var body: some View {
     NavigationStack {
       content.frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { Color.clear.overlay(alignment: .top) { picture("refraction") }.ignoresSafeArea() }
+        .background { scenery }
         .toolbar {
           ToolbarItem(placement: .topBarTrailing) {
             if kind == "popover" {
