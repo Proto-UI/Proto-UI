@@ -148,9 +148,7 @@ function buildAuthoringIndex(checker: ts.TypeChecker, module: ts.Symbol | undefi
     get: (symbol: ts.Symbol) => bySymbol.get(symbol),
     nameOf: (expr: ts.Expression) => authoringName(checker, bySymbol, expr, names),
     nameOfSetup: (expr: ts.Expression) =>
-      authoringName(checker, bySymbol, expr, SETUP_AUTHORING_NAMES, (e) =>
-        setupBinding(checker, e)
-      ),
+      authoringName(checker, bySymbol, expr, names, (e) => setupBinding(checker, e)),
   });
   return {
     module,
