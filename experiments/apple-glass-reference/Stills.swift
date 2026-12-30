@@ -93,7 +93,7 @@ private struct ChoiceButton: UIViewRepresentable {
     button.menu = UIMenu(
       options: .singleSelection,
       children: [
-        section("Fruits", ["Apple", "Banana", "Blueberry"]), section("Vegetables", ["Carrot", "Broccoli"]),
+        section("Fruits", ["Apple", "Banana", "Blueberry"]), section("Vegetables", ["Carrot", "Broccoli", "Spinach"]),
       ])
     button.changesSelectionAsPrimaryAction = true
     button.showsMenuAsPrimaryAction = true
