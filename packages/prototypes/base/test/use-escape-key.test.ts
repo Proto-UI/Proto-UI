@@ -32,7 +32,7 @@ function createHost() {
 }
 
 describe('prototypes/base: useEscapeKey', () => {
-  it('同一 0.4 原型的键盘行为共享 open，实例之间保持独立', () => {
+  it('同一 0.4 原型的键盘行为共享 open，实例之间保持独立', async () => {
     const matches: string[] = [];
     const proto = defineAuthoringPrototype({
       name: 'test-keyboard-owner',
@@ -63,8 +63,8 @@ describe('prototypes/base: useEscapeKey', () => {
     key(a, 'b');
     key(a, 'a');
     expect(matches).toEqual(['beta']);
-    first.session.dispose();
-    second.session.dispose();
+    await first.session.dispose();
+    await second.session.dispose();
   });
 
   it('runs callback on Escape and ignores other keys', () => {

@@ -58,7 +58,7 @@ describe('prototypes/base: useOpenState', () => {
     expect(exposes.open.get()).toBe(false);
   });
 
-  it('保留自定义名称、首次安装的请求回调和同一实例的捕获身份', () => {
+  it('保留自定义名称、首次安装的请求回调和同一实例的捕获身份', async () => {
     const requests: [boolean, string][] = [];
     const proto = definePrototype({
       name: 'test-open-state-names',
@@ -88,7 +88,7 @@ describe('prototypes/base: useOpenState', () => {
     exposes.hide('close');
     expect(requests).toEqual([[false, 'toggle'], [true, 'open'], [false, 'close']]);
     expect(exposes.shown.get()).toBe(true);
-    session.dispose();
+    await session.dispose();
   });
 
   it('supports controlled sync from props updates', () => {

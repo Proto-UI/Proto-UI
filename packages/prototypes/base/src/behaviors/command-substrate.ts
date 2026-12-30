@@ -61,12 +61,23 @@ function declareCommand(def: Definition, focusableWhenDisabled: boolean) {
   def.event.on('pointer.cancel', clear);
   def.event.on('press.cancel', clear);
   def.lifecycle.onUnmounted(clear);
-  return { disabled, hovered, pressed, focused: focus.focused, focusVisible: focus.focusVisible };
+  return {
+    disabledInput: props.disabled,
+    disabled,
+    hovered,
+    pressed,
+    focused: focus.focused,
+    focusVisible: focus.focusVisible,
+  };
 }
 
 /** 由命令所属的原型决定角色、家族禁用条件和激活行为。 */
 export function setupInteractiveCommand(def: Definition, options?: InteractiveCommandOptions) {
   const command = declareCommand(def, options?.focusableWhenDisabled === true);
+  def.observe(
+    command.disabledInput,
+    def.action('syncDisabledInput', (run) => run.set(command.disabled, run.get(command.disabledInput)))
+  );
   def.expose.state('disabled', command.disabled);
   def.expose.state('hovered', command.hovered);
   def.expose.state('pressed', command.pressed);
@@ -85,7 +96,7 @@ const asNavigableCommand = defineAsHook({
   setup: (def) => declareCommand(def, true),
 });
 
-type Captured = NonNullable<ReturnType<typeof asCommand>['stateHandles']>;
+type Captured = Omit<NonNullable<ReturnType<typeof asCommand>['stateHandles']>, 'disabledInput'>;
 type Focus = Pick<Captured, 'focused' | 'focusVisible'> & {
   focusSelf(options?: FocusRequestOptions): void;
   blur(): void;

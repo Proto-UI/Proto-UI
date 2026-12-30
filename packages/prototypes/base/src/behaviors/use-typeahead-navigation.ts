@@ -51,7 +51,8 @@ const asTypeaheadNavigation = defineAsHook({
           if (!prefix && !key.trim()) return;
           const entries = options.getEntries(run);
           if (!entries.length) return;
-          const current = Math.max(-1, options.getCurrentIndex(run, entries));
+          const index = options.getCurrentIndex(run, entries);
+          const current = index < -1 ? -1 : index;
           const letter = key.toLowerCase();
           let query = prefix + letter;
           let match = matchPrefix(entries, current, query, options.getText);
