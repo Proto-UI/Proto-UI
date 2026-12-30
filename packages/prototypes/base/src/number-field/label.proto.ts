@@ -53,7 +53,14 @@ function setup(def: Definition) {
   def.observe(context, sync);
   def.lifecycle.onCreated(sync);
   const onAxis = def.action<[AxisSample], void>('onAxis', (run, sample) => {
-    if (sample.phase === 'cancel') return;
+    if (sample.phase === 'cancel') {
+      // Detaching the Label retires its own axis session; the Root cancels the
+      // active scrub from its part subscription while this instance has no domain.
+      if (sample.reason === 'target-detached' || sample.reason === 'disposed') return;
+      const roots = run.anatomy.order.partsOf(NUMBER_FIELD_FAMILY, 'root');
+      if (roots.length > 0) roots.at(0).call('cancelScrub');
+      return;
+    }
     const roots = run.anatomy.order.partsOf(NUMBER_FIELD_FAMILY, 'root');
     if (sample.phase === 'start') {
       if (roots.length > 0) roots.at(0).call('beginScrub');
