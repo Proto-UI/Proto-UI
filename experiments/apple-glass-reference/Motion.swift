@@ -4,7 +4,7 @@ import UIKit
 
 // The system's own controls on a plain page, for films of their motion. MotionTouch.swift touches them.
 // Launch arguments: -page controls|menu|popover|alert|sheet|glow|magnet|magnet-alert|bars|touch|touch-sheet|panels,
-// -scheme light|dark, -backdrop refraction|grey|NAME of a picture (the page is plain without it), -speed 0.1 (every window ten times slower),
+// -scheme light|dark, -backdrop refraction|grey|wallpaper (page "panels")|NAME of a picture (the page is plain without it), -speed 0.1 (every window ten times slower),
 // -hold SECONDS (how long a popover, alert or sheet stays open and closed), -parts YES (also writes down
 // where the knob is in every frame: middle x, middle y, width, height, opacity; LAYERS does so for every
 // layer that moves, with its own transform; PANELS writes down much more, see Panels.swift).
@@ -398,7 +398,7 @@ func picture(_ name: String) -> Image {
     WindowGroup {
       ZStack(alignment: .top) {
         switch UserDefaults.standard.string(forKey: "backdrop") {
-        case nil, "plain": Color(.systemBackground)
+        case nil, "plain", "wallpaper": Color(.systemBackground)
         case "grey": Color(red: 128 / 255, green: 128 / 255, blue: 128 / 255)
         case let name?: Color.clear.overlay(alignment: .top) { picture(name) }
         }

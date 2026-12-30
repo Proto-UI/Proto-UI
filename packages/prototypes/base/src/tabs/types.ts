@@ -110,15 +110,27 @@ export interface TabsIndicatorHookResult {
   readonly value: StateHandle<string>;
   readonly activeValue: StateHandle<string>;
   readonly orientation: StateHandle<TabsOrientation>;
+  readonly offset: StateHandle<number>;
+  readonly extent: StateHandle<number>;
+  readonly placed: StateHandle<boolean>;
+  /** Whether it goes to its place by a choice, and not because it or the triggers are new. */
+  readonly moved: StateHandle<boolean>;
 }
 export type TabsIndicatorExposes = {
   value: ExposeState<string>;
   activeValue: ExposeState<string>;
   orientation: ExposeState<string>;
+  offset: ExposeState<number>;
+  extent: ExposeState<number>;
+  placed: ExposeState<boolean>;
 };
 export type TabsIndicatorStateHandles = {
   value: State<string>;
   activeValue: State<string>;
   orientation: State<string>;
+  offset: State<number>;
+  extent: State<number>;
+  placed: State<boolean>;
+  moved: State<boolean>;
 };
 export type TabsIndicatorAsHookContract = { state: TabsIndicatorStateHandles };

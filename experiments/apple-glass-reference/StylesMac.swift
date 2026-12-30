@@ -596,6 +596,63 @@ private struct MenuPage: View {
   }
 }
 
+/// A menu with the rows of the website's menu bar demo, over the wallpaper or a plain window, first row pointed at.
+private struct PointedMenu: View {
+  let plain: Bool
+  var body: some View {
+    Backdrop(plain: plain).frame(width: 520, height: 420).onAppear {
+      let menu = NSMenu()
+      menu.autoenablesItems = false
+      menu.addItem(withTitle: "New Tab", action: nil, keyEquivalent: "t")
+      menu.addItem(withTitle: "New Window", action: nil, keyEquivalent: "n")
+      menu.addItem(withTitle: "New Private Window", action: nil, keyEquivalent: "").isEnabled = false
+      menu.addItem(.separator())
+      menu.addItem(withTitle: "Print…", action: nil, keyEquivalent: "p")
+      later(1.5) {
+        guard let window = NSApp.keyWindow, let view = window.contentView else { return }
+        let place = NSPoint(x: 120, y: view.isFlipped ? 100 : 320)
+        let screen = window.convertPoint(toScreen: view.convert(place, to: nil))
+        let top = NSScreen.screens[0].frame.height - screen.y
+        for step in 0..<6 {
+          later(0.4 + Double(step) * 0.05) {
+            let at = CGPoint(x: screen.x + 40 + CGFloat(step) * 2, y: top + 17)
+            CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: at, mouseButton: .left)?
+              .post(tap: .cghidEventTap)
+          }
+        }
+        menu.popUp(positioning: nil, at: place, in: view)
+      }
+    }
+  }
+}
+
+private struct Backdrop: View {
+  let plain: Bool
+  var body: some View {
+    if plain { Color.clear } else { Wallpaper(dark: options.string(forKey: "scheme") == "dark") }
+  }
+}
+
+/// A pop-up button with a tick and two sections with a header, open.
+private struct SectionedPopUp: View {
+  let plain: Bool
+  var body: some View {
+    Native(width: 192, opens: true) {
+      let button = NSPopUpButton()
+      button.removeAllItems()
+      button.menu?.addItem(.sectionHeader(title: "Fruits"))
+      button.addItems(withTitles: ["Apple", "Banana", "Blueberry"])
+      button.menu?.addItem(.separator())
+      button.menu?.addItem(.sectionHeader(title: "Vegetables"))
+      button.addItems(withTitles: ["Carrot", "Broccoli", "Spinach"])
+      button.selectItem(withTitle: "Apple")
+      return button
+    }
+    .frame(width: 520, height: 420)
+    .background { Backdrop(plain: plain) }
+  }
+}
+
 private struct HelpPage: View {
   var body: some View {
     Button("Point Here") {}.help("Shows what this button does")
@@ -634,6 +691,10 @@ private struct Page: View {
     case "search": SidebarPage(search: true)
     case "menu": MenuPage()
     case "help": HelpPage()
+    case "pointed": PointedMenu(plain: false)
+    case "pointed-plain": PointedMenu(plain: true)
+    case "sections": SectionedPopUp(plain: false)
+    case "sections-plain": SectionedPopUp(plain: true)
     case "popup":
       Native(opens: true) {
         let button = NSPopUpButton()

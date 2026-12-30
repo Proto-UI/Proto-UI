@@ -21,6 +21,11 @@
     ],
     "corner-sink-at": [0.885, "of the radius, from the end of the side: where that is deepest"],
     "corner-sink-width": [0.424, "of the radius: how far it reaches to both sides of that place"],
+    "corner-css-box": [
+      1.37,
+      "of the radius: the `border-radius` that draws the outline of the system with corner-shape"
+    ],
+    "corner-css-shape": [1.55, "the number of its `superellipse()`; off by 0.5 % of the radius"],
     "lens-pull": [
       0.9,
       "large regular glass only: weight of the direction to the centre beside the inward direction"
@@ -57,6 +62,10 @@
     "lens-rim-dark-lift": [-0.3497, "level"],
     "lens-rim-dark-gain": [1.5872, "per channel of the blurred backdrop"],
     "lens-rim-dark-luma": [-1.1966, "gain of its luma"],
+    "lens-thin-zone": [0.163, "thin lens, of the shorter side: width of the band that bends"],
+    "lens-thin-reach": [0.267, "thin lens, of the shorter side: shift at the edge"],
+    "lens-thin-gain": [0.975, "thin lens: gain of the backdrop, without a lift"],
+    "lens-thin-inner": [0.065, "thin lens: share of the light lost inside the edge"],
     "lens-shadow": [0.2078, "strength of the grey under the lens"],
     "lens-shadow-grey": [0.4154, "level"],
     "lens-shadow-blur": [0.1572, "sigma, of the shorter side"],

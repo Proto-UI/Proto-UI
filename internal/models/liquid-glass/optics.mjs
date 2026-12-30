@@ -121,11 +121,17 @@ export function lensEdge(size, place) {
  * The lens: glass of a control under a finger. The backdrop stays sharp and is bent only at the edge,
  * where red and blue part. `sharp` and `soft` give the backdrop and its blur at a place, which counts
  * from the centre of the shape. `view` is how many times as far it reads across and down, which makes
- * the backdrop look smaller. The look is the same in both schemes, and the rim is part of it.
+ * the backdrop look smaller. The look is the same in both schemes, and the rim is part of it. A
+ * `thin` lens bends less, adds no haze and has no dark side of the rim.
  */
-export function lens(size, place, sharp, soft, view = [1, 1]) {
+export function lens(size, place, sharp, soft, { view = [1, 1], thin = false } = {}) {
   const side = Math.min(size.width, size.height);
-  const sizes = measures('lens', side);
+  const sizes = thin
+    ? { zone: k['lens-thin-zone'] * side, reach: k['lens-thin-reach'] * side }
+    : measures('lens', side);
+  const [lift, ofLuma, ofChroma] = thin
+    ? [0, k['lens-thin-gain'], k['lens-thin-gain']]
+    : [k['lens-lift'], k['lens-luma'], k['lens-chroma']];
   const { depth, ...inward } = lensEdge(size, place);
   const inside = Math.max(depth, 0);
   const band = clamp(1 - inside / sizes.zone);
@@ -154,16 +160,15 @@ export function lens(size, place, sharp, soft, view = [1, 1]) {
   const near = luma(local);
   const dim =
     1 -
-    k['lens-inner'] *
+    k[thin ? 'lens-thin-inner' : 'lens-inner'] *
       (1 - softBox(size, place, k['lens-inner-blur'] * side, k['lens-inner-down'] * side));
   let glass = local.map(
-    (channel) =>
-      clamp(k['lens-lift'] + k['lens-luma'] * near + k['lens-chroma'] * (channel - near)) * dim
+    (channel) => clamp(lift + ofLuma * near + ofChroma * (channel - near)) * dim
   );
   const turn = (k['rim-angle'] * Math.PI) / 180;
   const facing = -(inward.x * Math.cos(turn) + inward.y * Math.sin(turn));
   for (const [name, faces] of [
-    ['dark', -facing],
+    ['dark', thin ? 0 : -facing],
     ['light', facing + k['lens-rim-shift']],
   ]) {
     const of = (part) => k[`lens-rim-${name}${part}`];
