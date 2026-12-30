@@ -435,7 +435,7 @@ A touched tab bar lifts its selected part to clear glass, and this lens moves to
 - They are blurred by 0.5 pt in ours. That is by eye: less gives stepped edges, and the 0.8 pt of an earlier fit hid the colours. In the letter T at 1830 ms the spread of the colour is 14 to 20 levels in Apple's film, 6 to 18 in ours and was 3 to 13. The mean error fell from 17 and 18 to 15 and 17 at the right end, but rose from 22 and 20 to 26 and 23 at the left, where the bent T has another shape.
 - The labels end with the bar: its own edge mirrors none of them.
 - Ours draws a label that the lens touches 1.16 times as large and shrinks its part outside again, so the letters inside stay sharp.
-- **Still different**: the light on a held bar lifts black icons from 19 to 38 in Apple's film, and black labels from 0 to 62 in ours.
+- The light on a held bar lifts black icons from 18 to 30 levels in Apple's film and from 0 to 27 in ours.
 - At both ends our lens is up to 4 pt further in, and it does not take over the speed at the release.
 
 ### Light
@@ -472,7 +472,8 @@ spot  = 0.37 - 0.15 * (base / 255)^2
 - The light is part of the body: the place under the finger moves outwards as the button grows. Nine places agree within 0.5 pt.
 - The strength follows the longer side: 1 up to 82 pt, 0.30 at 154 pt, 0.295 at 240 pt. Between them we interpolate, which is a guess.
 - Once the finger is about 68 pt from the pressed point, the diameter goes to 4 times and the strength to half. They do not go back when the finger returns. This was measured on bars, a menu and a sheet: about 1.6 times after 0.15 s and 3.8 times after 0.45 s. A spring of 0.5 s that begins 0.08 s late gives both values. The delay rests on these two values alone.
-- In the light look the label drops to 75 % opacity at once and returns after the release. With 17 % white in it, it fits black and white labels within about 7 levels. In the dark look the label does not change.
+- In the light look the label drops to 75 % opacity under a full spot, at once, and returns after the release. With 17 % white in it, it fits black and white labels within about 7 levels. In the dark look the label does not change.
+- Both follow the strength of the spot. A black label over white (set `magnet`, run 52746851778) rises to 97 on a button of 82 pt and to 36 on one of 240 pt. With the finger 100 pt away it falls to about 50 and 19. A row of a menu of 250 pt goes from 8 to 37, then to about 22.
 
 `packages/core/src/touch.ts` holds all of these numbers and marks each as measured, fitted or guessed.
 
