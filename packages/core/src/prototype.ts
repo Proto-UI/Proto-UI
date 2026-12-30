@@ -2,7 +2,11 @@ import type { PropsBaseType } from '@proto.ui/types';
 import type { DefHandle, RendererHandle } from './handles';
 import type { TemplateChildren } from './spec';
 import type { BorrowedStateHandle, ObservedStateHandle, OwnedStateHandle, State } from './state';
-import { asHookTrace, getActiveAsHookContext } from './internal/authoring-hook-context.ts';
+import {
+  activeModuleProbe,
+  asHookTrace,
+  getActiveAsHookContext,
+} from './internal/authoring-hook-context.ts';
 
 const MODULE_DECLARATION_TOKEN_BRAND = Symbol('@proto.ui/module-declaration-token');
 
@@ -368,6 +372,10 @@ function createHookCaller<P extends PropsBaseType, E = Record<string, unknown>, 
   }
 
   const caller = ((options?: O) => {
+    if (activeModuleProbe) {
+      for (const declaration of staticModules) activeModuleProbe.declarations.add(declaration);
+      return activeModuleProbe.stub;
+    }
     const { def: activeDef, rt } = getActiveAsHookContext(proto.name);
     const def = activeDef as DefHandle<P, E>;
 

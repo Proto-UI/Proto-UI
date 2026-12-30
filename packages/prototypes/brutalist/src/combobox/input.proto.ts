@@ -7,7 +7,7 @@ import {
 } from '@proto.ui/prototypes-base/combobox';
 import { useBaseVisual } from '../select/authoring-facts';
 
-const editor = definePrototype({
+export default definePrototype({
   name: 'brutalist-combobox-input',
   setup(def) {
     const behavior = asComboboxInput();
@@ -32,5 +32,3 @@ const editor = definePrototype({
     return () => null;
   },
 }) as Prototype<ComboboxInputProps, ComboboxInputExposes>;
-editor.modules = asComboboxInput.modules;
-export default editor;

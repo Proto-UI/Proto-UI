@@ -1,5 +1,12 @@
-import type { AsHookRuntime, AsHookTraceEntry } from '../prototype';
+import type { AsHookRuntime, AsHookTraceEntry, PrototypeModuleDeclaration } from '../prototype';
 import type { DefHandle } from '../handles';
+
+// 发现模块时只读取 Hook 的静态声明，不运行依赖宿主的 setup。
+type ModuleProbe = { declarations: Set<PrototypeModuleDeclaration>; stub: unknown };
+export let activeModuleProbe: ModuleProbe | undefined;
+export function setModuleProbe(probe: ModuleProbe | undefined) {
+  activeModuleProbe = probe;
+}
 
 export type ActiveAsHookContext = Readonly<{
   def: DefHandle<any, any>;

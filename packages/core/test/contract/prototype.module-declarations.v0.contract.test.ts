@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { definePrototype as defineAuthoringPrototype } from '../../src/authoring';
 import {
   declareModule,
   defineAsHook,
@@ -121,6 +122,28 @@ describe('contract: core / prototype static module declarations (v0)', () => {
     expect(Object.isFrozen(asTextEditing.modules)).toBe(true);
     expect(asTextEditing.definition.modules).toBe(asTextEditing.modules);
     expect(getModuleDeclaration(proto, token)?.config).toEqual({ kind: 'plain-text' });
+  });
+
+  it('Authoring 在适配器选择前收集 Base Hook 的模块且不运行其 setup', () => {
+    const token = moduleDeclaration('M-CORE-DECL-EDITOR');
+    const setup = vi.fn(() => undefined);
+    const asEditor = defineAsHook({
+      name: 'as-editor',
+      modules: [declareModule(token, { lineMode: 'multiline' })],
+      setup,
+    });
+    const editor = defineAuthoringPrototype({
+      name: 'x-editor',
+      setup() {
+        asEditor();
+        asEditor();
+        return () => null;
+      },
+    });
+    expect(setup).not.toHaveBeenCalled();
+    expect(editor.modules).toEqual(asEditor.modules);
+    expect(Object.isFrozen(editor.modules)).toBe(true);
+    expect(() => asEditor()).toThrow(/no active setup context/);
   });
 
   it('rejects duplicate module requirement ids on authored asHooks', () => {

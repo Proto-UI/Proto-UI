@@ -6,7 +6,7 @@ import {
 } from '@proto.ui/prototypes-base/command';
 import { setupBrutalistFlatMotion04, useBaseVisual } from '../select/authoring-facts';
 
-const editor = definePrototype({
+export default definePrototype({
   name: 'brutalist-command-input',
   setup(def) {
     const behavior = asCommandInput();
@@ -32,5 +32,3 @@ const editor = definePrototype({
     return () => null;
   },
 }) as Prototype<CommandInputProps, CommandInputExposes>;
-editor.modules = asCommandInput.modules;
-export default editor;

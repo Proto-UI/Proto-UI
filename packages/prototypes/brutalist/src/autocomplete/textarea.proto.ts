@@ -7,7 +7,7 @@ import {
 import { BRUTALIST_FOCUS_TOKENS } from '../style';
 import { useBaseVisual } from '../select/authoring-facts';
 
-const editor = definePrototype({
+export default definePrototype({
   name: 'brutalist-autocomplete-textarea',
   setup(def) {
     const behavior = asAutocompleteTextarea();
@@ -32,5 +32,3 @@ const editor = definePrototype({
     return () => null;
   },
 }) as Prototype<AutocompleteTextareaProps, AutocompleteTextareaExposes>;
-editor.modules = asAutocompleteTextarea.modules;
-export default editor;
