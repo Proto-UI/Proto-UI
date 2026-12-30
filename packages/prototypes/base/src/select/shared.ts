@@ -74,13 +74,15 @@ export function requestSelectOpen(
   focusReason: string,
   entry: string
 ): void {
-  if (open === false && reason === 'tab') {
-    const contents = run.anatomy.order.partsOf(SELECT_FAMILY, 'content');
-    if (contents.length === 1) contents.at(0).call('__cancelPendingEntry');
-  }
   const roots = run.anatomy.order.partsOf(SELECT_FAMILY, 'root');
   if (roots.length === 0) return;
   roots.at(0).call('__requestOpen', open, reason, focusReason, entry);
+}
+
+export function requestSelectTabClose(run: ActionContext): void {
+  const contents = run.anatomy.order.partsOf(SELECT_FAMILY, 'content');
+  if (contents.length === 1) contents.at(0).call('__cancelPendingEntry');
+  requestSelectOpen(run, false, 'tab', 'keyboard', '');
 }
 
 export function requestSelectValue(

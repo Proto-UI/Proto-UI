@@ -13,7 +13,13 @@ import {
   type PropHandle,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import { createSelectContentId, requestSelectOpen, SELECT_CONTEXT, SELECT_FAMILY } from './shared';
+import {
+  createSelectContentId,
+  requestSelectOpen,
+  requestSelectTabClose,
+  SELECT_CONTEXT,
+  SELECT_FAMILY,
+} from './shared';
 
 type SelectTriggerHookResult = {
   disabled: StateHandle<boolean>;
@@ -260,7 +266,7 @@ function setupSelectTrigger(def: Definition, withStandaloneLabelTarget: boolean)
     if (ctx.kind === 'none') return;
     if (facts.key === 'Tab') {
       if (ctx.value.open && run.get(focused)) {
-        requestSelectOpen(run, false, 'tab', 'keyboard', '');
+        requestSelectTabClose(run);
       }
       return;
     }

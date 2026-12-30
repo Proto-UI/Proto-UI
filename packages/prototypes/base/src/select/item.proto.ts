@@ -14,7 +14,12 @@ import {
   type PressCommitFacts,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import { requestSelectOpen, SELECT_CONTEXT, SELECT_FAMILY, type SelectFocusReason } from './shared';
+import {
+  requestSelectTabClose,
+  SELECT_CONTEXT,
+  SELECT_FAMILY,
+  type SelectFocusReason,
+} from './shared';
 
 type CollectionItemRecord = {
   value: string;
@@ -304,7 +309,7 @@ function setupSelectItem(def: Definition) {
       const consumed = run.get(context);
       if (consumed.kind === 'none') return;
       if (consumed.value.open === false) return;
-      requestSelectOpen(run, false, 'tab', 'keyboard', '');
+      requestSelectTabClose(run);
     })
   );
 
