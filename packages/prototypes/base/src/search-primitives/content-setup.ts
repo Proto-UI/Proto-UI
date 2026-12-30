@@ -1,5 +1,5 @@
 import { asAccessible, tw, type Definition, type DismissReason } from '@proto.ui/core/authoring';
-import { setupOverlayPresence } from '../behaviors/overlay-presence';
+import { setupSearchPresence } from './presence';
 import type { SearchFamilyEnv, SearchItem } from './family';
 import { searchIncludes } from './membership';
 
@@ -58,7 +58,7 @@ export function setupSearchContent(def: Definition, env: SearchFamilyEnv) {
       }),
     });
   }
-  const presence = setupOverlayPresence(def, target, { enterDuration: 0, leaveDuration: 0 });
+  const presence = setupSearchPresence(def, target);
   def.rule({
     when: (read) => !read.get(target) && !read.get(presence.isPresent),
     style: tw('hidden'),

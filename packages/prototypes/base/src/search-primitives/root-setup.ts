@@ -664,8 +664,13 @@ export function setupSearchRoot(def: Definition, env: SearchFamilyEnv) {
       sync(run);
     })
   );
-  const retire = def.action('retireSearch', () => {
+  const retire = def.action('retireSearch', (run) => {
     live = false;
+    // 先收回仍在 Portal 中的列表；再次挂载时从根节点的真实 open 状态恢复。
+    if (!inline && published.open) {
+      published = { ...published, open: false, active: '' };
+      run.set(snapshot, published);
+    }
     generation++;
     interaction++;
     pending = undefined;

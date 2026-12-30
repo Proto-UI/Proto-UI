@@ -52,7 +52,16 @@ it('让旧版根和内容包装器与 0.4 输入、选项共享受控值和状�
   for (const prototype of [root, content, input, item]) AdaptToWebComponent(prototype);
   const host = document.createElement(root.name);
   const editor = document.createElement(input.name);
-  const panel = document.createElement(content.name);
+  const panel = document.createElement(content.name) as HTMLElement & {
+    getExposes(): {
+      transitionState: { get(): string };
+      isPresent: { get(): boolean };
+      getPresentationOwner(): unknown;
+      controls: { leave(): void; capturePreparation(): unknown };
+      complete(): void;
+      enter(): void;
+    };
+  };
   const option = document.createElement(item.name) as HTMLElement & {
     getExposes(): { chosen: { get(): boolean } };
   };
@@ -61,12 +70,24 @@ it('让旧版根和内容包装器与 0.4 输入、选项共享受控值和状�
     requests.push((event as CustomEvent).detail.value)
   );
   setElementProps(host, { value: '', defaultOpen: true });
+  setElementProps(panel, { enterDuration: 200, leaveDuration: 200 });
   setElementProps(option, { value: 'pear', textValue: 'Pear' });
   panel.append(option);
   host.append(editor, panel);
   document.body.append(host);
   try {
     await expect.poll(() => editor.querySelector('input')).toBeInstanceOf(HTMLInputElement);
+    const transition = panel.getExposes();
+    expect(transition.getPresentationOwner()).toBeDefined();
+    expect(transition.controls.capturePreparation()).toBeNull();
+    expect(transition.transitionState.get()).toBe('entered');
+    transition.controls.leave();
+    expect(transition.transitionState.get()).toBe('leaving');
+    transition.complete();
+    expect(transition.isPresent.get()).toBe(false);
+    transition.enter();
+    transition.complete();
+    expect(transition.transitionState.get()).toBe('entered');
     const target = editor.querySelector('input')!;
     target.focus();
     for (const key of ['ArrowDown', 'Enter']) {
