@@ -52,6 +52,8 @@ export function authoringTasks(
     const operator = (name: string, args: readonly TS.Expression[]) =>
       f.createCallExpression(f.createPropertyAccessExpression(operators, name), undefined, args);
 
+    type HelperNode = TS.FunctionDeclaration | TS.ArrowFunction | TS.FunctionExpression;
+
     const isWrapper = (node: TS.Node): boolean =>
       ts.isParenthesizedExpression(node) ||
       ts.isAsExpression(node) ||
@@ -71,8 +73,8 @@ export function authoringTasks(
       return current;
     }
 
-    function isAsyncNonGenerator(node: TS.FunctionLikeDeclaration): boolean {
-      const async = ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword);
+    function isAsyncNonGenerator(node: HelperNode): boolean {
+      const async = node.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword);
       const asterisk = (node as { asteriskToken?: TS.Node }).asteriskToken;
       return async === true && asterisk === undefined;
     }
@@ -100,7 +102,6 @@ export function authoringTasks(
       check(callback);
     }
 
-    type HelperNode = TS.FunctionDeclaration | TS.ArrowFunction | TS.FunctionExpression;
     interface HelperCandidate {
       readonly symbol: TS.Symbol;
       readonly node: HelperNode;
