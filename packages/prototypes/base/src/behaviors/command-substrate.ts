@@ -12,7 +12,7 @@ export type { OverlayCommand as OverlayCommandSubstrate } from './overlay-comman
 export type CommandSubstrateProps = { disabled?: boolean };
 export type InteractiveCommandOptions = { focusableWhenDisabled?: boolean };
 
-function declareCommand(def: Definition, focusableWhenDisabled: boolean) {
+function declareCommand(def: Definition) {
   asTrigger();
   const props = def.props.define({
     disabled: { type: 'boolean', default: false, empty: 'fallback' },
@@ -23,7 +23,6 @@ function declareCommand(def: Definition, focusableWhenDisabled: boolean) {
   const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
   const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
   const focus = asFocusable();
-  focus.configure({ disabled: focusableWhenDisabled ? false : disabled });
   const clear = def.action('clearInteraction', (run) => {
     run.set(hovered, false);
     run.set(pressed, false);
@@ -75,7 +74,10 @@ function declareCommand(def: Definition, focusableWhenDisabled: boolean) {
 
 /** 由命令所属的原型决定角色、家族禁用条件和激活行为。 */
 export function setupInteractiveCommand(def: Definition, options?: InteractiveCommandOptions) {
-  const command = declareCommand(def, options?.focusableWhenDisabled ?? false);
+  const command = declareCommand(def);
+  asFocusable().configure({
+    disabled: (options?.focusableWhenDisabled ?? false) ? false : command.disabled,
+  });
   def.observe(
     command.disabledInput,
     def.action('syncDisabledInput', (run) =>
@@ -91,15 +93,7 @@ export function setupInteractiveCommand(def: Definition, options?: InteractiveCo
   return command;
 }
 
-const asCommand = defineAsHook({
+export const asInteractiveCommand = defineAsHook({
   name: 'as-interactive-command',
-  setup: (def) => declareCommand(def, false),
+  setup: declareCommand,
 });
-const asNavigableCommand = defineAsHook({
-  name: 'as-navigable-command',
-  setup: (def) => declareCommand(def, true),
-});
-
-export function asInteractiveCommand(options?: InteractiveCommandOptions) {
-  return (options?.focusableWhenDisabled ?? false) ? asNavigableCommand() : asCommand();
-}

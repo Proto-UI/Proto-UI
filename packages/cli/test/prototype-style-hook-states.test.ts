@@ -27,6 +27,53 @@ const SELECTABLE_ATTRIBUTE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 describe('hook states in collected style tokens', () => {
   describe('hook source provenance', () => {
+    it('仅追踪父级明确公开且绑定稳定的子 hook 捕获状态', async () => {
+      await withTempDir('lowered-hook-child-exposure-', async (dir) => {
+        await writeFile(
+          path.join(dir, 'child.ts'),
+          [
+            "import { defineAsHook } from '@proto.ui/core/authoring';",
+            "export const asChild = defineAsHook({ name: 'child', setup(d) {",
+            "  const visible = d.state.define('visible', { initialize: () => false });",
+            "  const hidden = d.state.define('hidden', { initialize: () => false });",
+            "  const changed = d.state.define('changed', { initialize: () => false });",
+            '  return { visible, hidden, changed };',
+            '} });',
+          ].join('\n')
+        );
+        await writeFile(
+          path.join(dir, 'parent.ts'),
+          [
+            "import { defineAsHook } from '@proto.ui/core';",
+            "import { asChild } from './child';",
+            'function install(d) {',
+            '  const { visible: ready, hidden } = asChild().stateHandles!;',
+            '  let { changed } = asChild().stateHandles!;',
+            '  changed = replace(changed);',
+            "  d.expose.state('visible', ready);",
+            "  d.expose.state('changed', changed);",
+            '}',
+            "export const asParent = defineAsHook({ name: 'parent', setup(d) { install(d); } });",
+          ].join('\n')
+        );
+        const file = path.join(dir, 'consumer.proto.ts');
+        await writeFile(
+          file,
+          [
+            "import { asParent } from './parent';",
+            'const bag = asParent().stateHandles;',
+            rule('w.state(bag.visible).eq(true)'),
+            rule('w.state(bag.hidden).eq(true)'),
+            rule('w.state(bag.changed).eq(true)'),
+          ].join('\n')
+        );
+        const tokens = await collectProtoStyleTokensFromFiles([file]);
+        expect(tokens).toContain('data-[visible]:bg-primary');
+        expect(tokens).not.toContain('data-[hidden]:bg-primary');
+        expect(tokens).not.toContain('data-[changed]:bg-primary');
+      });
+    });
+
     it('tracks identifier logical writes without executing skipped right sides', async () => {
       await withTempDir('lowered-hook-identifier-logical-', async (dir) => {
         await writeFile(
