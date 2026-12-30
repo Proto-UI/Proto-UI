@@ -1,7 +1,11 @@
 import { projectBase, useBaseVisual } from '../field/base-projection';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asRadioGroupItem } from '@proto.ui/prototypes-base/radio-group';
-import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FLAT_MOTION_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
+import {
+  BRUTALIST_DISABLED_TOKENS,
+  BRUTALIST_FLAT_MOTION_TOKENS,
+  BRUTALIST_FOCUS_TOKENS,
+} from '../style';
 import type { BrutalistRadioGroupItemExposes, BrutalistRadioGroupItemProps } from './types';
 
 // Source: neobrutalism-components radio-group.tsx@3306a802 RadioPrimitive.Root.
@@ -50,18 +54,21 @@ const prototype = definePrototype({
         when: (w) => w.meta('colorScheme').eq('dark'),
         intent: (i) => i.feedback.style.use(tw('border-foreground text-foreground')),
       });
-    base.rule({
-      when: (when) => when.state(focusVisible).eq(true),
-      intent: (intent) => intent.feedback.style.use(tw(BRUTALIST_FOCUS_TOKENS)),
-    });
-    base.rule({
-      when: (when) => when.state(disabled).eq(true),
-      intent: (intent) =>
-        intent.feedback.style.use(tw(`${BRUTALIST_DISABLED_TOKENS} cursor-not-allowed`)),
-    });
+      base.rule({
+        when: (when) => when.state(focusVisible).eq(true),
+        intent: (intent) => intent.feedback.style.use(tw(BRUTALIST_FOCUS_TOKENS)),
+      });
+      base.rule({
+        when: (when) => when.state(disabled).eq(true),
+        intent: (intent) =>
+          intent.feedback.style.use(tw(`${BRUTALIST_DISABLED_TOKENS} cursor-not-allowed`)),
+      });
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
-export default projectBase<BrutalistRadioGroupItemProps, BrutalistRadioGroupItemExposes>(prototype, asRadioGroupItem.modules);
+export default projectBase<BrutalistRadioGroupItemProps, BrutalistRadioGroupItemExposes>(
+  prototype,
+  asRadioGroupItem.modules
+);

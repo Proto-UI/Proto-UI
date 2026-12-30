@@ -16,9 +16,17 @@ const prototype = definePrototype({
   setup(def) {
     const inherited = asFieldRoot();
     const { orientation } = def.props.define({
-      orientation: { type: 'enum', default: 'vertical', empty: 'fallback', options: ['vertical', 'horizontal'] },
+      orientation: {
+        type: 'enum',
+        default: 'vertical',
+        empty: 'fallback',
+        options: ['vertical', 'horizontal'],
+      },
     });
-    def.rule({ when: () => true, style: tw('flex w-full min-w-0 font-sans font-medium text-foreground') });
+    def.rule({
+      when: () => true,
+      style: tw('flex w-full min-w-0 font-sans font-medium text-foreground'),
+    });
     def.rule({
       when: (read) => read.get(orientation) === 'vertical',
       style: tw('flex-col gap-2'),
@@ -29,17 +37,20 @@ const prototype = definePrototype({
     });
     // Existing Base validity remains the sole owner; Labels inherit this ink.
     useBaseVisual((base) => {
-    base.rule({
-      when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
-      intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
-    });
-    base.rule({
-      when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-50')),
-    });
+      base.rule({
+        when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
+        intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
+      });
+      base.rule({
+        when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
+        intent: (i) => i.feedback.style.use(tw('opacity-50')),
+      });
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
-export default projectBase<BrutalistFieldRootProps, FieldRootExposes>(prototype, asFieldRoot.modules);
+export default projectBase<BrutalistFieldRootProps, FieldRootExposes>(
+  prototype,
+  asFieldRoot.modules
+);

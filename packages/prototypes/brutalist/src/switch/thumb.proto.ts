@@ -1,7 +1,16 @@
-import { definePrototype, tw, type ActionContext, type OrderedParts } from '@proto.ui/core/authoring';
+import {
+  definePrototype,
+  tw,
+  type ActionContext,
+  type OrderedParts,
+} from '@proto.ui/core/authoring';
 import { asSwitchThumb, SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
 import { projectBase, useBaseVisual } from '../field/base-projection';
-import type { BrutalistSwitchThumbExposes, BrutalistSwitchThumbProps, BrutalistSwitchSize } from './types';
+import type {
+  BrutalistSwitchThumbExposes,
+  BrutalistSwitchThumbProps,
+  BrutalistSwitchSize,
+} from './types';
 import { BRUTALIST_SWITCH_VISUAL, normalizeBrutalistSwitchSize } from './visual';
 
 // Paper-cut square-ish thumb: rounded-base white paper tab with its own 2px hard
@@ -38,7 +47,9 @@ const switchThumb = definePrototype({
   setup(def) {
     const { checked } = asSwitchThumb();
     const visual = def.context.consumeOptional(BRUTALIST_SWITCH_VISUAL);
-    const size = def.state.define<BrutalistSwitchSize>('switchVisualSize', { initialize: () => 'default' });
+    const size = def.state.define<BrutalistSwitchSize>('switchVisualSize', {
+      initialize: () => 'default',
+    });
     // 嵌套其他库的 Switch 时，尺寸只取实际所属 Root 的公开值。
     const attached = def.state.define<boolean>('visualRootAttached', { initialize: () => false });
     const syncParts = (run: ActionContext, roots: OrderedParts<{}>) => {
@@ -47,19 +58,30 @@ const switchThumb = definePrototype({
       const current = typeof readSize === 'function' ? readSize() : undefined;
       // Root 正在发布 Context 时，重入的 action 会排队，当前尺寸已随 Context 提交。
       const next = run.get(visual);
-      run.set(size, current?.status === 'queued' && next.kind === 'some'
-        ? next.value.size : normalizeBrutalistSwitchSize(current));
+      run.set(
+        size,
+        current?.status === 'queued' && next.kind === 'some'
+          ? next.value.size
+          : normalizeBrutalistSwitchSize(current)
+      );
     };
     const sync = def.action('syncVisualSize', (run) => {
       if (run.get(attached)) syncParts(run, run.anatomy.order.partsOf(SWITCH_FAMILY, 'root'));
     });
     def.anatomy.subscribeParts(SWITCH_FAMILY, 'root', syncParts);
     def.observe(visual, sync);
-    def.lifecycle.onMounted(def.action('attachVisualRoot', (run) => {
-      syncParts(run, run.anatomy.order.partsOf(SWITCH_FAMILY, 'root'));
-    }));
+    def.lifecycle.onMounted(
+      def.action('attachVisualRoot', (run) => {
+        syncParts(run, run.anatomy.order.partsOf(SWITCH_FAMILY, 'root'));
+      })
+    );
     def.lifecycle.onUpdated(sync);
-    def.lifecycle.onUnmounted(def.action('resetVisualSize', (run) => { run.set(attached, false); run.set(size, 'default'); }));
+    def.lifecycle.onUnmounted(
+      def.action('resetVisualSize', (run) => {
+        run.set(attached, false);
+        run.set(size, 'default');
+      })
+    );
     useThumbMotion();
     def.rule({ when: () => true, style: tw(THUMB_TOKENS) });
     // 默认行提供选中位移，小尺寸覆盖它并保留相同的两端间距。
@@ -71,7 +93,10 @@ const switchThumb = definePrototype({
       if (variant === 'default') {
         def.rule({ when: (read) => read.get(checked), style: tw(travel) });
       } else {
-        def.rule({ when: (read) => read.get(checked) && read.get(size) === variant, style: tw(travel) });
+        def.rule({
+          when: (read) => read.get(checked) && read.get(size) === variant,
+          style: tw(travel),
+        });
       }
     }
     return (r) => r.el('div', {}, [r.slot()]);

@@ -9,9 +9,15 @@ const prototype = definePrototype({
   name: 'brutalist-number-field-root',
   setup(def) {
     asNumberFieldRoot();
-    def.rule({ when: () => true, style: tw('flex w-full min-w-0 items-center gap-2 font-sans text-foreground') });
+    def.rule({
+      when: () => true,
+      style: tw('flex w-full min-w-0 items-center gap-2 font-sans text-foreground'),
+    });
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
-export default projectBase<NumberFieldRootProps, NumberFieldRootExposes>(prototype, asNumberFieldRoot.modules);
+export default projectBase<NumberFieldRootProps, NumberFieldRootExposes>(
+  prototype,
+  asNumberFieldRoot.modules
+);

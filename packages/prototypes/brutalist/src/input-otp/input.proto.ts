@@ -12,33 +12,36 @@ const prototype = definePrototype({
     def.rule({ when: () => true, style: OTP_INPUT_STYLE });
     const { brutalistOtpInputInvalid: invalid } = useOtpInputVisual().stateHandles!;
     useBaseVisual((base) => {
-    base.rule({
-      when: (w) =>
-        w.all(w.state(inherited.stateHandles!.focusVisible).eq(true), w.state(invalid).eq(false)),
-      intent: (i) =>
-        i.feedback.style.use(tw(`${BRUTALIST_FOCUS_TOKENS} forced-colors-focus-outline`)),
-    });
-    base.rule({
-      when: (w) => w.state(invalid).eq(true),
-      intent: (i) => i.feedback.style.use(tw('border-destructive text-destructive-ink')),
-    });
-    base.rule({
-      when: (w) =>
-        w.all(w.state(inherited.stateHandles!.focusVisible).eq(true), w.state(invalid).eq(true)),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(
-            'ring-2 ring-destructive ring-offset-2 ring-offset-background forced-colors-focus-outline'
-          )
-        ),
-    });
-    base.rule({
-      when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed shadow-none')),
-    });
+      base.rule({
+        when: (w) =>
+          w.all(w.state(inherited.stateHandles!.focusVisible).eq(true), w.state(invalid).eq(false)),
+        intent: (i) =>
+          i.feedback.style.use(tw(`${BRUTALIST_FOCUS_TOKENS} forced-colors-focus-outline`)),
+      });
+      base.rule({
+        when: (w) => w.state(invalid).eq(true),
+        intent: (i) => i.feedback.style.use(tw('border-destructive text-destructive-ink')),
+      });
+      base.rule({
+        when: (w) =>
+          w.all(w.state(inherited.stateHandles!.focusVisible).eq(true), w.state(invalid).eq(true)),
+        intent: (i) =>
+          i.feedback.style.use(
+            tw(
+              'ring-2 ring-destructive ring-offset-2 ring-offset-background forced-colors-focus-outline'
+            )
+          ),
+      });
+      base.rule({
+        when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
+        intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed shadow-none')),
+      });
     });
     return () => null;
   },
 });
 
-export default projectBase<InputOtpInputProps, InputOtpInputExposes>(prototype, asInputOtpInput.modules);
+export default projectBase<InputOtpInputProps, InputOtpInputExposes>(
+  prototype,
+  asInputOtpInput.modules
+);

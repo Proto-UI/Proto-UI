@@ -7,18 +7,19 @@ import {
 } from '@proto.ui/prototypes-base/field';
 import { setupTextareaVisual } from '../textarea/visual';
 
-
 const prototype = definePrototype({
   name: 'brutalist-field-textarea',
   setup() {
     const textarea = asFieldTextarea();
     const binding = textarea.getAsHookHandle!('as-optional-field-control');
     const state = textarea.stateHandles;
-    if (!state || !binding)
-      throw new Error('[brutalist-field-textarea] Missing Base/Field facts.');
+    if (!state || !binding) throw new Error('[brutalist-field-textarea] Missing Base/Field facts.');
     useBaseVisual((base) => setupTextareaVisual(base, state, binding.state.invalid));
     return () => null;
   },
 });
 
-export default projectBase<FieldTextareaProps, FieldTextareaExposes>(prototype, asFieldTextarea.modules);
+export default projectBase<FieldTextareaProps, FieldTextareaExposes>(
+  prototype,
+  asFieldTextarea.modules
+);

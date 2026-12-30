@@ -1,7 +1,12 @@
 import { createContextKey, defineHook, type State, type RunHandle } from '@proto.ui/core';
 import { tw } from '@proto.ui/core/authoring';
 import { FIELD_CONTEXT } from '@proto.ui/prototypes-base/field';
-import { INPUT_OTP_CONTEXT, type InputOtpInputProps, type InputOtpRootProps, type InputOtpSlotProps } from '@proto.ui/prototypes-base/input-otp';
+import {
+  INPUT_OTP_CONTEXT,
+  type InputOtpInputProps,
+  type InputOtpRootProps,
+  type InputOtpSlotProps,
+} from '@proto.ui/prototypes-base/input-otp';
 
 export const BRUTALIST_INPUT_OTP_VISUAL = createContextKey<{
   disabled: boolean;
@@ -17,12 +22,19 @@ export type BrutalistInputOtpSlotProps = InputOtpSlotProps & {
 };
 
 // Base OTP 和 Field 仍发布 Core Context。合并视觉状态时保留原有订阅和优先级。
-export const useOtpInputVisual = defineHook<InputOtpInputProps, {}, { state: { brutalistOtpInputInvalid: State<boolean> } }>({
+export const useOtpInputVisual = defineHook<
+  InputOtpInputProps,
+  {},
+  { state: { brutalistOtpInputInvalid: State<boolean> } }
+>({
   name: 'brutalist-otp-input-visual',
   setup(def) {
     const invalid = def.state.bool('brutalistOtpInputInvalid', false);
     const sync = (run: RunHandle<InputOtpInputProps>) => {
-      const next = Boolean(run.context.tryRead(BRUTALIST_INPUT_OTP_VISUAL)?.invalid || run.context.tryRead(FIELD_CONTEXT)?.invalid);
+      const next = Boolean(
+        run.context.tryRead(BRUTALIST_INPUT_OTP_VISUAL)?.invalid ||
+        run.context.tryRead(FIELD_CONTEXT)?.invalid
+      );
       if (invalid.get() !== next) invalid.set(next, 'reason: Brutalist OTP input invalid');
     };
     def.context.trySubscribe(BRUTALIST_INPUT_OTP_VISUAL, sync);
@@ -32,7 +44,11 @@ export const useOtpInputVisual = defineHook<InputOtpInputProps, {}, { state: { b
   },
 });
 
-export const useOtpSlotVisual = defineHook<BrutalistInputOtpSlotProps, {}, { state: { brutalistOtpSlotInvalid: State<boolean>; brutalistOtpSlotDisabled: State<boolean> } }>({
+export const useOtpSlotVisual = defineHook<
+  BrutalistInputOtpSlotProps,
+  {},
+  { state: { brutalistOtpSlotInvalid: State<boolean>; brutalistOtpSlotDisabled: State<boolean> } }
+>({
   name: 'brutalist-otp-slot-visual',
   setup(def) {
     const invalid = def.state.bool('brutalistOtpSlotInvalid', false);
@@ -40,8 +56,14 @@ export const useOtpSlotVisual = defineHook<BrutalistInputOtpSlotProps, {}, { sta
     const sync = (run: RunHandle<BrutalistInputOtpSlotProps>) => {
       const visual = run.context.tryRead(BRUTALIST_INPUT_OTP_VISUAL);
       const field = run.context.tryRead(FIELD_CONTEXT);
-      invalid.set(Boolean(run.props.get().invalid || visual?.invalid || field?.invalid), 'reason: Brutalist OTP slot invalid');
-      disabled.set(Boolean(run.context.read(INPUT_OTP_CONTEXT).disabled || visual?.disabled), 'reason: Brutalist OTP slot disabled');
+      invalid.set(
+        Boolean(run.props.get().invalid || visual?.invalid || field?.invalid),
+        'reason: Brutalist OTP slot invalid'
+      );
+      disabled.set(
+        Boolean(run.context.read(INPUT_OTP_CONTEXT).disabled || visual?.disabled),
+        'reason: Brutalist OTP slot disabled'
+      );
     };
     def.context.trySubscribe(BRUTALIST_INPUT_OTP_VISUAL, sync);
     def.context.subscribe(INPUT_OTP_CONTEXT, sync);
@@ -53,7 +75,9 @@ export const useOtpSlotVisual = defineHook<BrutalistInputOtpSlotProps, {}, { sta
   },
 });
 
-export const OTP_INPUT_STYLE = tw('block min-h-10 min-w-0 flex-1 rounded-base border-2 border-border bg-secondary-background shadow-[2px_2px_0_0_var(--pui-border)] px-3 py-2 font-sans text-sm leading-5 font-medium tabular-nums text-foreground placeholder:text-muted-foreground outline-none');
+export const OTP_INPUT_STYLE = tw(
+  'block min-h-10 min-w-0 flex-1 rounded-base border-2 border-border bg-secondary-background shadow-[2px_2px_0_0_var(--pui-border)] px-3 py-2 font-sans text-sm leading-5 font-medium tabular-nums text-foreground placeholder:text-muted-foreground outline-none'
+);
 
 export const useOtpRootVisual = defineHook<BrutalistInputOtpRootProps, {}, {}, State<boolean>>({
   name: 'brutalist-otp-root-visual',
@@ -62,9 +86,7 @@ export const useOtpRootVisual = defineHook<BrutalistInputOtpRootProps, {}, {}, S
     const syncVisual = (run: RunHandle<BrutalistInputOtpRootProps>) => {
       const p = run.props.get();
       const field = run.context.tryRead(FIELD_CONTEXT);
-      const disabled = Boolean(
-        p.disabled || field?.disabled || rootDisabled.get()
-      );
+      const disabled = Boolean(p.disabled || field?.disabled || rootDisabled.get());
       const invalid = Boolean(p.invalid || field?.invalid);
       const prev = run.context.read(BRUTALIST_INPUT_OTP_VISUAL);
       if (prev.disabled !== disabled || prev.invalid !== invalid) {

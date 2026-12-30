@@ -17,4 +17,7 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<BrutalistFieldSwitchProps, BrutalistFieldSwitchExposes>(prototype, asFieldSwitch.modules);
+export default projectBase<BrutalistFieldSwitchProps, BrutalistFieldSwitchExposes>(
+  prototype,
+  asFieldSwitch.modules
+);

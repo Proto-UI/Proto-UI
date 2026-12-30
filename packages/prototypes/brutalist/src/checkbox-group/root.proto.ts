@@ -15,7 +15,12 @@ const prototype = definePrototype({
   setup(def) {
     asCheckboxGroupRoot();
     const { orientation } = def.props.define({
-      orientation: { type: 'enum', default: 'vertical', options: ['vertical', 'horizontal'], empty: 'fallback' },
+      orientation: {
+        type: 'enum',
+        default: 'vertical',
+        options: ['vertical', 'horizontal'],
+        empty: 'fallback',
+      },
     });
     def.rule({ when: () => true, style: tw('flex w-full min-w-0 flex-col gap-3 text-foreground') });
     def.rule({

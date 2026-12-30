@@ -11,13 +11,15 @@ const prototype = definePrototype({
     def.props.define({ invalid: { type: 'boolean', default: false, empty: 'fallback' } });
     def.rule({
       when: () => true,
-      style: tw('flex w-full min-w-0 flex-wrap items-center gap-2 font-sans font-medium text-foreground'),
+      style: tw(
+        'flex w-full min-w-0 flex-wrap items-center gap-2 font-sans font-medium text-foreground'
+      ),
     });
     useBaseVisual((base) => {
-    base.rule({
-      when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(`${BRUTALIST_DISABLED_TOKENS} cursor-not-allowed`)),
-    });
+      base.rule({
+        when: (w) => w.state(disabled).eq(true),
+        intent: (i) => i.feedback.style.use(tw(`${BRUTALIST_DISABLED_TOKENS} cursor-not-allowed`)),
+      });
     });
     useOtpRootVisual(disabled);
     return (r) => r.el('div', {}, [r.slot()]);

@@ -15,4 +15,7 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<BrutalistSwitchRootProps, BrutalistSwitchRootExposes>(prototype, asSwitchRoot.modules);
+export default projectBase<BrutalistSwitchRootProps, BrutalistSwitchRootExposes>(
+  prototype,
+  asSwitchRoot.modules
+);

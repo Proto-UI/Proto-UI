@@ -38,7 +38,12 @@ const ROOT_BASE_TOKENS = [
 ].join(' ');
 
 // 保留公开状态选择器，Field 和独立 Switch 共用同一组视觉规则。
-export const useSwitchFacts = defineHook<BrutalistSwitchRootProps, BrutalistSwitchRootExposes, { state: SwitchRootStateHandles }, Definition>({
+export const useSwitchFacts = defineHook<
+  BrutalistSwitchRootProps,
+  BrutalistSwitchRootExposes,
+  { state: SwitchRootStateHandles },
+  Definition
+>({
   name: 'brutalist-switch-facts',
   setup(_base, def) {
     const { draggable } = asSwitchRoot();
@@ -50,22 +55,32 @@ export const useSwitchFacts = defineHook<BrutalistSwitchRootProps, BrutalistSwit
 });
 
 export function setupFieldSwitchVisual(def: Definition) {
-    const control = asFieldSwitch();
-    const binding = control.getAsHookHandle!('as-optional-field-control');
-    if (!control.stateHandles || !binding)
-      throw new Error('[brutalist-field-switch] Missing Base/Field facts.');
-    setupSwitchRootVisual(def, control.stateHandles, binding.state.invalid);
+  const control = asFieldSwitch();
+  const binding = control.getAsHookHandle!('as-optional-field-control');
+  if (!control.stateHandles || !binding)
+    throw new Error('[brutalist-field-switch] Missing Base/Field facts.');
+  setupSwitchRootVisual(def, control.stateHandles, binding.state.invalid);
 }
 
-export function setupSwitchRootVisual(def: Definition, switchState: SwitchRootStateHandles, invalid?: ObservedStateHandle<boolean, any>) {
+export function setupSwitchRootVisual(
+  def: Definition,
+  switchState: SwitchRootStateHandles,
+  invalid?: ObservedStateHandle<boolean, any>
+) {
   const { size } = def.props.define({
     size: { type: 'enum', options: ['default', 'sm'], default: 'default', empty: 'fallback' },
   });
   def.context.provide(BRUTALIST_SWITCH_VISUAL, (read) => ({ size: read.get(size) }));
-  def.expose.action('getVisualSize', def.action('getVisualSize', (run) => run.get(size)));
+  def.expose.action(
+    'getVisualSize',
+    def.action('getVisualSize', (run) => run.get(size))
+  );
   const motion = def.meta.preference('preference.reducedMotion');
   def.rule({ when: () => true, style: tw(ROOT_BASE_TOKENS) });
-  def.rule({ when: (read) => read.get(motion) === 'no-preference', style: tw(BRUTALIST_ACTION_MOTION_TOKENS) });
+  def.rule({
+    when: (read) => read.get(motion) === 'no-preference',
+    style: tw(BRUTALIST_ACTION_MOTION_TOKENS),
+  });
   def.rule({ when: (read) => read.get(motion) !== 'no-preference', style: tw('transition-none') });
   def.rule({ when: (read) => read.get(size) === 'sm', style: tw('h-5 w-9') });
   useBaseVisual((base) => setupTrack(base, switchState, invalid));
