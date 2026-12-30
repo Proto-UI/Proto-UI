@@ -329,7 +329,7 @@ jobs:
           [ "$status" = 1 ] || exit "$status"
           CHROME_PATH=$(command -v google-chrome)
           export CHROME_PATH
-          corepack pnpm@10.32.1 exec vitest run packages/adapters/base/test/content-lens.browser.test.ts packages/adapters/base/test/glass-layer.browser.test.ts packages/adapters/base/test/glass-program.browser.test.ts packages/adapters/base/test/web-material-flat-boxes.browser.test.ts --maxWorkers=1 --minWorkers=1
+          corepack pnpm@10.32.1 exec vitest run packages/adapters/base/test/content-lens.browser.test.ts packages/adapters/base/test/glass-layer.browser.test.ts packages/adapters/base/test/glass-program.browser.test.ts packages/adapters/base/test/lens-labels.browser.test.ts packages/adapters/base/test/web-material-flat-boxes.browser.test.ts --maxWorkers=1 --minWorkers=1
 
       # Otherwise the first rustc call installs it, while another test already uses it.
       - name: Install the pinned Rust toolchain

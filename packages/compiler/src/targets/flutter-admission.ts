@@ -458,13 +458,15 @@ export function admitFlutter(
               ? 'Flutter: glass and the fill of the style do not fade into each other.'
               : candidate?.minify
                 ? 'Flutter: glass does not shrink what it shows of its backdrop.'
-                : candidate?.variant === 'lens'
-                  ? 'Flutter: the lens of a held control is not drawn by the glass material binding.'
-                  : candidate?.tint === 'style-fill' &&
-                      candidate?.variant !== undefined &&
-                      candidate?.variant !== 'regular'
-                    ? 'Flutter: style-fill tint requires the regular glass variant.'
-                    : undefined;
+                : candidate?.labels
+                  ? 'Flutter: glass does not bend what lies over it.'
+                  : candidate?.variant === 'lens'
+                    ? 'Flutter: the lens of a held control is not drawn by the glass material binding.'
+                    : candidate?.tint === 'style-fill' &&
+                        candidate?.variant !== undefined &&
+                        candidate?.variant !== 'regular'
+                      ? 'Flutter: style-fill tint requires the regular glass variant.'
+                      : undefined;
         if (reason) reject('host-lowering', cap.source, reason, [body.id]);
       }
     }
