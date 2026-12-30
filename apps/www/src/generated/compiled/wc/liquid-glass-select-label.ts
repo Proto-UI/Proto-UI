@@ -5,7 +5,6 @@ import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAct
 import { PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readText } from "@proto.ui/compiler/support/values";
 interface Base_selectParts {
     readonly root: {};
@@ -26,6 +25,8 @@ interface Base_select_group_scopeParts {
 }
 const Base_selectDomain = createElementContext<PartScope<Base_selectParts>>("Base_selectDomain");
 const Base_select_group_scopeDomain = createElementContext<PartScope<Base_select_group_scopeParts>>("Base_select_group_scopeDomain");
+const $tokens = ["pr-[18px]", "pt-0.5", "pb-3", "font-sans", "font-medium", "text-[0.8125rem]", "leading-4", "text-muted-foreground", "pl-[30px]", "text-secondary-label", "pr-2.5", "pt-[5px]", "pb-[5px]", "font-semibold", "text-[0.6875rem]", "leading-[0.875rem]", "pl-[18px]", "text-secondary-foreground/26"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 0, 1, 2, 4, 5, 6, 8, 7];
 type LiquidGlassSelectLabelView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -86,7 +87,8 @@ class LiquidGlassSelectLabel extends HTMLElement {
             preferenceSource: this.#in_preferenceSource
         }));
         let preference_controlProfile: string = "unknown";
-        const $preferences = new PreferenceObserver(["preference.controlProfile"]);
+        let preference_contrast: string = "unknown";
+        const $preferences = new PreferenceObserver(["preference.controlProfile", "preference.contrast"]);
         const $syncDeps = () => [this.#in_preferenceSource];
         const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
         let $prevDeps = $syncDeps();
@@ -98,12 +100,15 @@ class LiquidGlassSelectLabel extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
-        function publishPreferences(value0: string): ActionDispatch<void> {
+        function publishPreferences(value0: string, value1: string): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
             readText(value0, "LiquidGlassSelectLabel.publishPreferences.value0");
+            readText(value1, "LiquidGlassSelectLabel.publishPreferences.value1");
             const $run = (): ActionResult<void> => {
                 if (!Object.is(preference_controlProfile, preference_controlProfile = value0))
+                    $invalidate();
+                if (!Object.is(preference_contrast, preference_contrast = value1))
                     $invalidate();
                 return committed;
             };
@@ -135,7 +140,7 @@ class LiquidGlassSelectLabel extends HTMLElement {
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $preferences.attach(_root_2, $signal, $preferenceValues => {
-                observeNativeAction(publishPreferences($preferenceValues[0]));
+                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1]));
             }, $owner.read().preferenceSource);
             $part_fam_0.attach(_root_2, $signal, {}, $d => [$partRelations.join("fam:0", $d)]);
             $part_fam_1.attach(_root_2, $signal, {}, $d => [$partRelations.join("fam:1", $d)]);
@@ -154,7 +159,19 @@ class LiquidGlassSelectLabel extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0(["pr-[18px]", "py-1.5", "font-sans", "font-normal", "text-muted-foreground", "text-[0.9375rem]", "leading-[1.25rem]", "pl-[30px]", ...(preference_controlProfile === "fine" ? ["pr-2.5", "py-[5px]", "font-semibold", "text-[0.6875rem]", "leading-[0.875rem]", "pl-[18px]"] : [])]).tokens.join(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8);
+            if (preference_contrast === "no-preference")
+                $t.push(9);
+            if (preference_controlProfile === "fine") {
+                $t.push(10, 11, 12, 13, 14, 15, 16);
+                if (preference_contrast === "no-preference")
+                    $t.push(17);
+            }
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
+            this.#hostRoot.classes([...$merged.values()].join(" "));
         };
         return this.#view = {
             root: this,
