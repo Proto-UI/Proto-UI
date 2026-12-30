@@ -94,7 +94,7 @@ class ShadcnSelectLabel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -153,7 +153,8 @@ class ShadcnSelectLabel extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            this.#hostRoot.classes($tw.get(shadcnStyleSelection($renderInputs.styleProfile, $ctx())) ?? "");
+            this.#hostRoot.attribute("data-pui-style", $tw.get(shadcnStyleSelection($renderInputs.styleProfile, $ctx())) ?? "");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

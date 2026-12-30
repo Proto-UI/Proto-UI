@@ -42,7 +42,7 @@ class LiquidGlassScrollAreaRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -58,7 +58,8 @@ class LiquidGlassScrollAreaRoot extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const $render = () => {
-            this.#hostRoot.classes("relative min-h-0 min-w-0 overflow-hidden text-foreground font-sans");
+            this.#hostRoot.attribute("data-pui-style", "relative min-h-0 min-w-0 overflow-hidden text-foreground font-sans");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

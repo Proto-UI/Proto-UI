@@ -183,7 +183,7 @@ class LiquidGlassCollapsibleRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role"];
+    static observedAttributes = ["class", "data-pui-style", "style", "role"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -431,12 +431,13 @@ class LiquidGlassCollapsibleRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0(["flex", "flex-col", "w-full", "min-w-0", "max-w-full", "box-border", "overflow-hidden", "rounded-[26px]", "border", "border-transparent", "bg-secondary", "text-secondary-foreground", ...(preference_contrast === "more" ? ["border-muted-foreground"] : []), ...(preference_controlProfile === "fine" ? ["gap-1", "rounded-none", "border-transparent", "bg-transparent", "text-foreground"] : [])]).tokens.join(" "));
+            this.#hostRoot.attribute("data-pui-style", mergeTwTokensV0(["flex", "flex-col", "w-full", "min-w-0", "max-w-full", "box-border", "overflow-hidden", "rounded-[26px]", "border", "border-transparent", "bg-secondary", "text-secondary-foreground", ...(preference_contrast === "more" ? ["border-muted-foreground"] : []), ...(preference_controlProfile === "fine" ? ["gap-1", "rounded-none", "border-transparent", "bg-transparent", "text-foreground"] : [])]).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassCollapsibleRoot.styleProjection")?.(Object.freeze({
                 open: open,
                 disabled: disabled
             })));
             this.#hostRoot.attribute("role", "group");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

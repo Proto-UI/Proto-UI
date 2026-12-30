@@ -140,7 +140,7 @@ type LiquidGlassTextareaRootView = {
 class LiquidGlassTextareaRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "rows", "required", "name", "autoComplete", "minLength", "maxLength", "wrap", "labelledBy", "describedBy", "preferenceSource", "styleProjection", "instanceAssociations"]);
+        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "rows", "required", "name", "autoComplete", "minLength", "maxLength", "wrap", "labelledBy", "describedBy", "preferenceSource", "styleProjection", "instanceAssociations", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -313,6 +313,14 @@ class LiquidGlassTextareaRoot extends HTMLElement {
         this.#in_instanceAssociations = value;
         this.#invalidate?.();
     }
+    #in_surfaceClass: string | undefined;
+    get surfaceClass(): string | undefined {
+        return this.#in_surfaceClass;
+    }
+    set surfaceClass(value: string | undefined) {
+        this.#in_surfaceClass = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         value: string | undefined;
         defaultValue: string | undefined;
@@ -332,6 +340,7 @@ class LiquidGlassTextareaRoot extends HTMLElement {
         preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: LiquidGlassTextareaRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
+        surfaceClass: string | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "value"))
             this.value = $nextProps["value"] as string | undefined;
@@ -472,6 +481,12 @@ class LiquidGlassTextareaRoot extends HTMLElement {
             this.instanceAssociations = $nextProps["instanceAssociations"] as InstanceAssociations | undefined;
         else if (this.#in_instanceAssociations !== undefined) {
             this.#in_instanceAssociations = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceClass"))
+            this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
+        else if (this.#in_surfaceClass !== undefined) {
+            this.#in_surfaceClass = undefined;
             this.#invalidate?.();
         }
     }
@@ -774,7 +789,8 @@ class LiquidGlassTextareaRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0(["block", "min-h-24", "w-full", "min-w-0", "resize-y", "rounded-[24px]", "border", "border-transparent", "bg-field", "px-[14px]", "py-3", "text-[1.0625rem]", "leading-[1.375rem]", "text-foreground", "placeholder:text-placeholder", "outline-none", ...(preference_contrast === "more" ? ["border", "border-muted-foreground"] : []), ...(focusVisible ? ["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring"] : []), ...(disabled ? ["bg-field-disabled", "cursor-not-allowed"] : [])]).tokens.join(" ");
+            _root.setAttribute("data-pui-style", String(mergeTwTokensV0(["block", "min-h-24", "w-full", "min-w-0", "resize-y", "rounded-[24px]", "border", "border-transparent", "bg-field", "px-[14px]", "py-3", "text-[1.0625rem]", "leading-[1.375rem]", "text-foreground", "placeholder:text-placeholder", "outline-none", ...(preference_contrast === "more" ? ["border", "border-muted-foreground"] : []), ...(focusVisible ? ["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring"] : []), ...(disabled ? ["bg-field-disabled", "cursor-not-allowed"] : [])]).tokens.join(" ")));
+            _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "LiquidGlassTextareaRoot.styleProjection")?.(Object.freeze({
                 value: value,

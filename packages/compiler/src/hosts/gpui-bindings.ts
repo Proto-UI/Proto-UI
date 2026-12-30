@@ -275,6 +275,10 @@ interface GpuiCapabilities {
   /** The public method that blurs the root when it holds the focus. */
   readonly focusBlurCommand: string | undefined;
   readonly controlLabel: ControlLabelFact | undefined;
+  /** The springs that lead the root to its place. */
+  readonly motion: CapabilityUse<'motion'> | undefined;
+  /** Content that is gone stays until those springs rest. */
+  readonly leavesWithMotion: boolean;
   readonly styled: boolean;
   readonly accessible: CapabilityUse<'accessible'> | undefined;
   readonly accessibleName: string | undefined;
@@ -354,6 +358,14 @@ interface GpuiCapabilities {
   readonly rovingMember:
     | { readonly selected: string | undefined; readonly active: string | undefined }
     | undefined;
+  readonly scroll:
+    | {
+        readonly axis: 'vertical' | 'horizontal';
+        readonly preserveAnchor: string | undefined;
+        readonly position: string | undefined;
+        readonly callback: string | undefined;
+      }
+    | undefined;
   readonly media: CapabilityUse<'image-view'> | CapabilityUse<'file-picker'> | undefined;
   readonly textControl:
     | {
@@ -400,12 +412,14 @@ export function resolveGpuiCapabilities(
   const rovingCap = capabilityOf(body.capabilities, 'focusRoving');
   const preferences = capabilityOf(body.capabilities, 'preferences')?.meta;
   const positioning = capabilityOf(body.capabilities, 'positioning');
+  const presence = capabilityOf(body.capabilities, 'presence');
   const overlay = capabilityOf(body.capabilities, 'overlay');
   const boundary = capabilityOf(body.capabilities, 'boundary');
   const geometry = capabilityOf(body.capabilities, 'geometry');
   const geometryRevision = capInput(geometry, 'revision');
   const axis = capabilityOf(body.capabilities, 'axis');
   const textControlCap = capabilityOf(body.capabilities, 'text-control');
+  const scrollCap = capabilityOf(body.capabilities, 'scroll');
   const picker = capabilityOf(body.capabilities, 'file-picker');
   const styleRules = body.capabilities.flatMap((cap) => {
     if (cap.kind !== 'style-rule') return [];
@@ -488,7 +502,7 @@ export function resolveGpuiCapabilities(
     percentageWidthFn: styleVariables.find(admitGpuiStyleVariable)?.fn,
     material: slot && { slot: slot.meta?.material ?? {}, rules: materialRules },
     positioning,
-    present: capInput(capabilityOf(body.capabilities, 'presence'), 'present'),
+    present: capInput(presence, 'present'),
     overlay: overlay
       ? { open: capInput(overlay, 'open'), portal: capInput(overlay, 'portal') }
       : undefined,
@@ -504,6 +518,8 @@ export function resolveGpuiCapabilities(
             callback: geometry.callback,
           }
         : undefined,
+    motion: capabilityOf(body.capabilities, 'motion'),
+    leavesWithMotion: presence?.mode === 'transition' && presence.policies?.until === 'motion',
     axis:
       axis && axis.callback
         ? {
@@ -539,6 +555,14 @@ export function resolveGpuiCapabilities(
       : undefined,
     rovingMember:
       focusSelected || focusActive ? { selected: focusSelected, active: focusActive } : undefined,
+    scroll: scrollCap
+      ? {
+          axis: scrollCap.mode === 'horizontal' ? 'horizontal' : 'vertical',
+          preserveAnchor: capInput(scrollCap, 'preserveAnchor'),
+          position: capInput(scrollCap, 'position'),
+          callback: scrollCap.callback,
+        }
+      : undefined,
     textControl: textControlCap
       ? {
           multiline: textControlCap.mode === 'multiline',
@@ -563,6 +587,44 @@ export function resolveGpuiCapabilities(
         }
       : undefined,
   };
+}
+
+export function gpuiScrollConfigExpr(
+  b: RustBody,
+  caps: GpuiCapabilities,
+  at: 'self' | 'new'
+): Expr {
+  const scroll = caps.scroll!;
+  return {
+    kind: 'struct',
+    path: path('p::scroll::ScrollConfig'),
+    fields: [
+      {
+        name: 'preserve_anchor',
+        value: scroll.preserveAnchor ? b.value(scroll.preserveAnchor, at).e : rBool(false),
+      },
+      {
+        name: 'position',
+        value: scroll.position ? rCall('Some', [b.value(scroll.position, at).e]) : rPath('None'),
+      },
+    ],
+  };
+}
+
+export function gpuiScrollInitStmts(b: RustBody, caps: GpuiCapabilities): Stmt[] {
+  if (!caps.scroll) return [];
+  const axis =
+    caps.scroll.axis === 'horizontal'
+      ? 'p::scroll::ScrollAxis::Horizontal'
+      : 'p::scroll::ScrollAxis::Vertical';
+  return [
+    {
+      kind: 'let',
+      pat: rIdent('scroll'),
+      init: rCall('p::scroll::ProtoScroll::new', [rPath(axis)]),
+    },
+    gpuiStmt(rMethod(rPath('scroll'), 'publish', [gpuiScrollConfigExpr(b, caps, 'new')])),
+  ];
 }
 
 type Media = NonNullable<GpuiCapabilities['media']>;
@@ -934,6 +996,7 @@ export function gpuiEntityStorage(
       ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
       : []),
     ...(caps.axis ? [{ name: 'view_axis', type: rType('p::view_axis::ViewAxis') }] : []),
+    ...(caps.scroll ? [{ name: 'scroll', type: rType('p::scroll::ProtoScroll') }] : []),
     ...(caps.textControl
       ? [{ name: 'text_control', type: rType('p::text_control::ProtoTextControl') }]
       : []),
@@ -976,6 +1039,7 @@ export function gpuiEntityStorage(
     ...(caps.controlLabel ? [controlLabelInit] : []),
     ...(caps.geometry ? [{ name: 'view_geometry' }] : []),
     ...(caps.axis ? [{ name: 'view_axis' }] : []),
+    ...(caps.scroll ? [{ name: 'scroll' }] : []),
     ...(caps.textControl ? [{ name: 'text_control' }] : []),
     ...(caps.styled
       ? [{ name: 'resolve_token', value: rCall('Box::new', [rPath('resolve_token')]) }]
@@ -1003,6 +1067,7 @@ export function gpuiNeedsStatefulId(
         Boolean(caps.media) ||
         Boolean(caps.roving) ||
         Boolean(caps.boundary) ||
+        Boolean(caps.scroll) ||
         Boolean(caps.controlLabel) ||
         Boolean(caps.accessible?.meta?.parts?.length)))
   );
@@ -1674,6 +1739,8 @@ export function applyGpuiPreChildCapabilities(
         ])
       )
     );
+  if (root && capInput(caps.motion, 'opacity'))
+    lines.push(gpuiStmt(rMethod(rPath('__pui_motion'), 'fade', [rMethod(node, 'style')])));
   // The wrapper of the view gives it its place.
   if (root && caps.positioning) lines.push(setNode(rMethod(node, 'absolute')));
   const tabIndex = rPath('tab_index');
@@ -2035,6 +2102,43 @@ export function wrapGpuiElement(
       : announced
   );
   return root && caps.hidden ? rCall('p::hidden', [shown, b.value(caps.hidden, 'self').e]) : shown;
+}
+
+/** The place and the opacity of the root in this frame, from what the component asks for now. */
+export function gpuiMotionStmt(b: RustBody, caps: GpuiCapabilities): Stmt[] {
+  const { motion } = caps;
+  if (!motion) return [];
+  const read = (name: string, otherwise: number): Expr => {
+    const fn = capInput(motion, name);
+    return fn ? b.value(fn, 'self').e : { kind: 'float', value: otherwise };
+  };
+  const pair = (name: string): Expr => ({
+    kind: 'array',
+    items: [read(`${name}X`, 0), read(`${name}Y`, 0)],
+  });
+  return [
+    {
+      kind: 'let',
+      pat: rIdent('__pui_motion'),
+      init: rCall('p::view_motion::view_motion', [
+        rMethod(gpuiCx, 'entity_id'),
+        {
+          kind: 'struct',
+          path: path('p::view_motion::MotionTarget'),
+          fields: [
+            { name: 'response', value: read('response', 1) },
+            { name: 'damping', value: read('damping', 1) },
+            { name: 'offset', value: pair('offset') },
+            { name: 'slide', value: pair('slide') },
+            { name: 'follow', value: pair('follow') },
+            { name: 'opacity', value: read('opacity', 1) },
+          ],
+        },
+        rPath('window'),
+        gpuiCx,
+      ]),
+    },
+  ];
 }
 
 /** Defers a portalled root. It goes last, since a type-erased element has no id. */

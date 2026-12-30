@@ -63,7 +63,7 @@ class ShadcnDrawerFooter extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -98,7 +98,8 @@ class ShadcnDrawerFooter extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
-            this.#hostRoot.classes("mt-[auto] flex flex-col gap-2 p-4");
+            this.#hostRoot.attribute("data-pui-style", "mt-[auto] flex flex-col gap-2 p-4");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

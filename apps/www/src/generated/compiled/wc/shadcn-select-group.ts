@@ -94,7 +94,7 @@ class ShadcnSelectGroup extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "role"];
+    static observedAttributes = ["class", "data-pui-style", "role"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -153,8 +153,9 @@ class ShadcnSelectGroup extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            this.#hostRoot.classes($tw.get(shadcnStyleSelection($renderInputs.styleProfile, $ctx())) ?? "");
+            this.#hostRoot.attribute("data-pui-style", $tw.get(shadcnStyleSelection($renderInputs.styleProfile, $ctx())) ?? "");
             this.#hostRoot.attribute("role", "group");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

@@ -67,6 +67,7 @@ export interface GpuiComponentContext {
   readonly hasGeometry: boolean;
   readonly hasAxis: boolean;
   readonly hasTextControl: boolean;
+  readonly hasScroll: boolean;
   readonly hasEntries: boolean;
   readonly hasFallback: boolean;
   readonly facade: boolean;
@@ -135,6 +136,7 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
   const hasGeometry = Boolean(caps.geometry);
   const hasAxis = Boolean(caps.axis);
   const hasTextControl = Boolean(caps.textControl);
+  const hasScroll = Boolean(caps.scroll);
   const storage = scoped ? undefined : gpuiEntityStorage(b, captures, caps);
   // A serialized body runs every entry and input publication behind one queue.
   const queued = b.info.serialized;
@@ -239,6 +241,7 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
     hasGeometry,
     hasAxis,
     hasTextControl,
+    hasScroll,
     Boolean(caps.media)
   );
 
@@ -361,6 +364,7 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
     hasGeometry,
     hasAxis,
     hasTextControl,
+    hasScroll,
     hasEntries,
     hasFallback,
     facade,
