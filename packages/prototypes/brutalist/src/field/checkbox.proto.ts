@@ -15,9 +15,10 @@ const prototype = definePrototype({
   setup() {
     const control = asFieldCheckbox();
     const binding = control.getAsHookHandle!('as-optional-field-control');
-    if (!control.stateHandles || !binding)
+    const state = control.stateHandles;
+    if (!state || !binding)
       throw new Error('[brutalist-field-checkbox] Missing Base/Field facts.');
-    useBaseVisual((base) => setupCheckboxRootVisual(base, control.stateHandles, binding.state.invalid));
+    useBaseVisual((base) => setupCheckboxRootVisual(base, state, binding.state.invalid));
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });

@@ -7,7 +7,8 @@ import {
   BRUTALIST_MOTION_HIT_TOKENS,
   BRUTALIST_PRESS_TOKENS,
 } from '../style';
-import { defineAsHook } from '@proto.ui/core';
+import { asFieldSwitch } from '@proto.ui/prototypes-base/field';
+import { defineHook } from '@proto.ui/core';
 import { asSwitchRoot } from '@proto.ui/prototypes-base/switch';
 import { type Definition } from '@proto.ui/core/authoring';
 import { useBaseVisual } from '../field/base-projection';
@@ -39,10 +40,24 @@ const ROOT_BASE_TOKENS = [
 ].join(' ');
 
 // 保留公开状态选择器，Field 和独立 Switch 共用同一组视觉规则。
-export const asBrutalistSwitchRoot = defineAsHook<BrutalistSwitchRootProps, BrutalistSwitchRootExposes, { state: SwitchRootStateHandles }>({
+export const useSwitchFacts = defineHook<BrutalistSwitchRootProps, BrutalistSwitchRootExposes, { state: SwitchRootStateHandles }, Definition>({
   name: 'brutalist-switch-facts',
-  setup() { asSwitchRoot(); },
+  setup(_base, def) {
+    const { draggable } = asSwitchRoot();
+    // Authoring 读取原始输入，Core 的 validator 只约束已解析的 props。
+    const disableDrag = def.action('disableDrag', (run) => run.set(draggable, false));
+    def.observe(draggable, disableDrag);
+    def.lifecycle.onCreated(disableDrag);
+  },
 });
+
+export function setupFieldSwitchVisual(def: Definition) {
+    const control = asFieldSwitch();
+    const binding = control.getAsHookHandle!('as-optional-field-control');
+    if (!control.stateHandles || !binding)
+      throw new Error('[brutalist-field-switch] Missing Base/Field facts.');
+    setupSwitchRootVisual(def, control.stateHandles, binding.state.invalid);
+}
 
 export function setupSwitchRootVisual(def: Definition, switchState: SwitchRootStateHandles, invalid?: ObservedStateHandle<boolean, any>) {
   const { size } = def.props.define({
