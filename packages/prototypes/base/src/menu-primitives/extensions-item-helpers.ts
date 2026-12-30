@@ -12,7 +12,7 @@ import type {
 } from '@proto.ui/core/authoring';
 import { asAccessible, asFocusable } from '@proto.ui/core/authoring';
 import { collectionItem } from './parts';
-import { setupInteractiveCommand, type CommandHandles } from '../behaviors/command-substrate';
+import { setupInteractiveCommand, type InteractiveCommand } from '../behaviors/command-substrate';
 import type { MenuExtensionFocusReason, MenuSubContext } from './extensions-types';
 
 export type MenuRadioGroupContext = {
@@ -81,7 +81,7 @@ export function menuLevel<P extends object>(def: Definition, env: MenuExtensions
   return { open, sub, disabled };
 }
 
-export type MenuExtensionItem = CommandHandles & {
+export type MenuExtensionItem = InteractiveCommand & {
   open: DerivedHandle<boolean>;
   value: PropHandle<string>;
   sub: ConsumedContext<Option<MenuSubContext>>;

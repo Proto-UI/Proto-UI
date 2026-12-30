@@ -12,10 +12,10 @@ export type { OverlayCommand as OverlayCommandSubstrate } from './overlay-comman
 
 export type CommandSubstrateProps = { disabled?: boolean };
 export type InteractiveCommandOptions = { focusableWhenDisabled?: boolean };
+/** The states of a command, and the input that disables it. */
+export type InteractiveCommand = OverlayCommand & { disabledInput: PropHandle<boolean> };
 
-export type CommandHandles = OverlayCommand & { disabledInput: PropHandle<boolean> };
-
-export function declareCommand(def: Definition): CommandHandles {
+export function declareCommand(def: Definition): InteractiveCommand {
   asTrigger();
   const props = def.props.define({
     disabled: { type: 'boolean', default: false, empty: 'fallback' },
@@ -76,7 +76,10 @@ export function declareCommand(def: Definition): CommandHandles {
 }
 
 /** 由命令所属的原型决定角色、家族禁用条件和激活行为。 */
-export function setupInteractiveCommand(def: Definition, options?: InteractiveCommandOptions) {
+export function setupInteractiveCommand(
+  def: Definition,
+  options?: InteractiveCommandOptions
+): InteractiveCommand {
   const command = declareCommand(def);
   asFocusable().configure({
     disabled: (options?.focusableWhenDisabled ?? false) ? false : command.disabled,
