@@ -259,12 +259,15 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
       fallback: { fill: 'style', foreground: 'style' },
     });
     // Every visible open notification card (front and stacked behind cards alike,
-    // collapsed or expanded) claims live liquid-glass; overflow cards withdraw it.
+    // collapsed or expanded) claims live liquid-glass; overflow cards withdraw it. A card that
+    // leaves stays glass until it is gone.
     def.rule({
       when: (w) =>
         w.all(
-          w.state(state.open).eq(true),
-          w.state(state.limited).eq(false),
+          w.any(
+            w.all(w.state(state.open).eq(true), w.state(state.limited).eq(false)),
+            w.state(transition.transitionState).eq('leaving')
+          ),
           w.prop('material').eq('auto'),
           w.not(w.meta('preference.reducedTransparency').eq('reduce')),
           w.not(w.meta('preference.forcedColors').eq('active'))

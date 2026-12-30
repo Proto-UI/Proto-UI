@@ -490,7 +490,7 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
   });
 });
 
-it('Toast withdraws its sole surface candidate on timeout and retains Base pause/action ownership', async () => {
+it('Toast keeps its sole surface candidate until it has left and retains Base pause/action ownership', async () => {
   const h = runtimeHarness();
   try {
     const viewport = h.create(toast.toastViewport);
@@ -516,6 +516,8 @@ it('Toast withdraws its sole surface candidate on timeout and retains Base pause
     expect(root.exposes.open.get()).toBe(true);
     await vi.advanceTimersByTimeAsync(1);
     expect(root.exposes.open.get()).toBe(false);
+    expect(root.material().candidates).toEqual([candidate]);
+    await vi.advanceTimersByTimeAsync(420);
     expect(root.material().candidates).toEqual([]);
     root.set({ open: true, duration: 0 });
     action.set({ disabled: true });
@@ -530,6 +532,7 @@ it('Toast withdraws its sole surface candidate on timeout and retains Base pause
     expect(root.exposes.open.get()).toBe(true);
     expect(root.material().candidates).toEqual([candidate]);
     root.set({ open: false, duration: 0 });
+    await vi.advanceTimersByTimeAsync(420);
     expect(root.material().candidates).toEqual([]);
     expectOpaqueFallback(root);
   } finally {

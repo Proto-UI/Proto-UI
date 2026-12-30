@@ -632,6 +632,8 @@ Capture set `sheets`, iPhone 16e with iOS 26.2: `motion-banners.mp4` (60 frames 
 | Icon | 38 x 38, centred on the card, 12 before the text | 16, at the first line | 16, centred, 12 before the text |
 | Title | 15/18 semibold | 14/20 semibold | 15/18 semibold |
 | Text | 15/18, full label colour, no gap to the title | 14/20, secondary colour | 15/18, full label colour |
+| Stem of the title and of the text | 1.67 and 1.29 |  | 1.90 and 1.31 with Inter; the system font on a device of Apple |
+| Length of "the banner to be shown" | 162 |  | 166.7 with Inter |
 | Enters | from beyond the edge, narrow (187 of 374 in the first readable frame), full height, blurred at first | 92 % of its size, fades in | from beyond the edge, 0.3 of its width, full height |
 | Spring | 10.7 past its place and 14 past its width once, 0.6 and 0.7 past on the way back: response 0.60, damping 0.68 | CSS curve of 380 ms | 0.60 / 0.68 |
 | Leaves for the next one | up and smaller, blurred, about 100 ms |  | the next one covers it |

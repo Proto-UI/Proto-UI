@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import { toastRoot, toastViewport, type ToastViewportProps } from '../src/toast';
+import { toastClose, toastRoot, toastViewport, type ToastViewportProps } from '../src/toast';
 import { measureToastElement } from '../src/toast/measure';
 import { styleContains } from '../../test-utils/style';
 
@@ -37,6 +37,7 @@ function registerSet() {
   return {
     Viewport: AdaptToWebComponent(toastViewport, { registerAs: `${prefix}-viewport` }),
     Root: AdaptToWebComponent(toastRoot, { registerAs: `${prefix}-root` }),
+    Close: AdaptToWebComponent(toastClose, { registerAs: `${prefix}-close` }),
   };
 }
 
@@ -392,6 +393,16 @@ describe('Base Toast stacking physics', () => {
     expect(await tap(roots[0]!)).toBe(true);
     expect(await tap(document.body)).toBe(false);
     expect(roots[0]!.getExposes().paused.get()).toBe(false);
+
+    // A tap that closes a card is spent on it.
+    const third = createRoot(set, 200, 80);
+    viewport.append(third);
+    await flush();
+    const close = third.appendChild(new set.Close());
+    await flush();
+    await tap(close);
+    expect(third.getExposes().open.get()).toBe(false);
+    expect(spread).toBe(false);
   });
 
   it('keeps an explicit collapse through hovered refreshes and re-expands on a fresh pointer enter', async () => {
