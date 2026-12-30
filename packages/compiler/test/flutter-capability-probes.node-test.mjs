@@ -292,7 +292,7 @@ test('Flutter lowers polite live, value range, and switch toggled natively and f
   assert.deepEqual(meterWarnings, [
     'flutter compiles this part without its accessible meter role. Flutter Semantics has no meter role.',
   ]);
-  assert.match(meterDart, /minValue:\s*widget\.min\.toString\(\)/);
+  assert.match(meterDart, /minValue:\s*\(?widget\.min\.isFinite\s*\?\s*widget\.min\.toString\(\)\s*:\s*null/);
   assert.doesNotMatch(meterDart, /SemanticsRole/);
 
   // Switch role emits toggled from checked (never checked/mixed) plus enabled and onTap.
