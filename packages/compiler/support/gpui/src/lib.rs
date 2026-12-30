@@ -64,11 +64,6 @@ pub fn replace_opt<T: 'static>(cx: &mut App, s: &mut Option<T>, n: Option<T>) {
         release_after_update(cx, p);
     }
 }
-/// The layout of an inline element whose tokens state no other.
-pub fn row_by_default(style: &mut StyleRefinement) {
-    style.display.get_or_insert(Display::Flex);
-    style.flex_direction.get_or_insert(FlexDirection::Row);
-}
 pub fn style_tokens(
     tokens: &[&str],
     resolve: Option<&dyn Fn(&str, &mut StyleRefinement)>,
