@@ -118,6 +118,23 @@ it('colours a label under the lens and beside it, bends it at the edge, and give
     await page.evaluate(() => (window as any).labels.clear());
     expect(await read(places)).toEqual(before);
     expect(await page.evaluate(() => document.querySelectorAll('svg').length)).toBe(0);
+    // A lens that gets wider keeps the shape of its ends. The gap begins 17 px inside the edge, and 15
+    // px inside it the bend is still too small to fill it.
+    const lens = (left: number, width: number) =>
+      page.evaluate(
+        ({ left, width }) => {
+          const { style } = document.querySelector<HTMLElement>('#lens')!;
+          [style.left, style.width] = [`${left}px`, `${width}px`];
+        },
+        { left, width }
+      );
+    await page.evaluate(() => ((window as any).labels = undefined));
+    await lens(87, 120);
+    await bend(1);
+    expect(await read([[192, 50]])).toEqual(['clear']);
+    await lens(7, 200);
+    await bend(1);
+    expect(await read([[192, 50]])).toEqual(['clear']);
   } finally {
     await browser.close();
   }
