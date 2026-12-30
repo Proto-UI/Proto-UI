@@ -22,7 +22,8 @@ export const PANEL_COMMAND_FINE = `px-3 py-1.5 ${TYPE_FINE_BODY}`;
 /** Fill of a command in a panel, and its label: grey, blue with white, grey with red. */
 export const PANEL_FILL_REGULAR = 'bg-fill text-foreground';
 export const PANEL_FILL_DESTRUCTIVE = 'bg-fill text-destructive-glass';
-export const PANEL_FILL_DESTRUCTIVE_STRONG = 'text-destructive-ink';
+/** With more contrast it is half the fill, on macOS too: on the whole one the strong red reaches only 4.1:1. */
+export const PANEL_FILL_DESTRUCTIVE_STRONG = 'bg-fill/50 text-destructive-ink';
 /** macOS draws the command that deletes in pale red. */
 export const PANEL_FILL_DESTRUCTIVE_FINE = 'bg-destructive/25';
 

@@ -310,6 +310,8 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
       setElementProps(tick!, { value: 'tick' });
       panel!.append(tick!);
       expect(await left(false)).toEqual(['pl-[30px]']);
+      // The row with the tick starts there too, as in Apple's menu.
+      expect(tokens(tick!).filter((token) => /^p[xl]?-/.test(token))).toEqual(['pl-[30px]']);
       expect(await left(true)).toEqual(['pl-[62px]']);
       tick!.remove();
       expect(await left(false)).toEqual(['pl-[18px]']);
@@ -532,7 +534,7 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
     setElementProps(macAction, { variant: 'destructive' });
     await flush();
     expect(tokens(macAction)).toEqual(
-      expect.arrayContaining(['bg-destructive/25', 'text-destructive-ink'])
+      expect.arrayContaining(['bg-fill/50', 'text-destructive-ink'])
     );
     await change({ '(prefers-contrast: more)': false });
     expect(tokens(macAction)).toEqual(

@@ -362,11 +362,9 @@ function bindDocument(
     // The box is measured as it is shown; its corners are read as they were laid out.
     const larger = place.valid ? Math.min(...place.scale) : 1;
     const radius = round
-      ? Math.min(
-          (larger * parseFloat(corners[0]!)) / (continuous ? K.cornerCssBox : 1),
-          rect.width / 2,
-          rect.height / 2
-        )
+      ? // CSS first fits the box of the corner into the part. The outline lies inside that box.
+        Math.min(larger * parseFloat(corners[0]!), rect.width / 2, rect.height / 2) /
+        (continuous ? K.cornerCssBox : 1)
       : NaN;
     const refusal = !program.ready
       ? 'webgl2-unavailable'
