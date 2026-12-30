@@ -39,17 +39,17 @@ const prototype = definePrototype({
     const { disabled, focusVisible } = state;
 
     const motion = def.meta.preference('preference.reducedMotion');
-    const scheme = def.meta.preference('preference.colorScheme');
     def.rule({ when: () => true, style: tw(ITEM_SURFACE_TOKENS) });
     def.rule({
       when: (read) => read.get(motion) === 'no-preference',
       style: tw(BRUTALIST_FLAT_MOTION_TOKENS),
     });
-    def.rule({
-      when: (read) => read.get(scheme) === 'dark',
-      style: tw('border-foreground text-foreground'),
-    });
     useBaseVisual((base) => {
+      // 与 Base 公开状态一样，暗色样式需要保留预设选择器。
+      base.rule({
+        when: (w) => w.meta('colorScheme').eq('dark'),
+        intent: (i) => i.feedback.style.use(tw('border-foreground text-foreground')),
+      });
     base.rule({
       when: (when) => when.state(focusVisible).eq(true),
       intent: (intent) => intent.feedback.style.use(tw(BRUTALIST_FOCUS_TOKENS)),

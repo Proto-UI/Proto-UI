@@ -62,10 +62,18 @@ const switchThumb = definePrototype({
     def.lifecycle.onUnmounted(def.action('resetVisualSize', (run) => { run.set(attached, false); run.set(size, 'default'); }));
     useThumbMotion();
     def.rule({ when: () => true, style: tw(THUMB_TOKENS) });
-    def.rule({ when: (read) => read.get(size) === 'default', style: tw('size-4') });
-    def.rule({ when: (read) => read.get(size) === 'sm', style: tw('size-3') });
-    def.rule({ when: (read) => read.get(checked), style: tw('translate-x-5') });
-    def.rule({ when: (read) => read.get(checked) && read.get(size) === 'sm', style: tw('translate-x-3') });
+    // 默认行提供选中位移，小尺寸覆盖它并保留相同的两端间距。
+    for (const [variant, dimensions, travel] of [
+      ['default', 'size-4', 'translate-x-5'],
+      ['sm', 'size-3', 'translate-x-3'],
+    ] as const) {
+      def.rule({ when: (read) => read.get(size) === variant, style: tw(dimensions) });
+      if (variant === 'default') {
+        def.rule({ when: (read) => read.get(checked), style: tw(travel) });
+      } else {
+        def.rule({ when: (read) => read.get(checked) && read.get(size) === variant, style: tw(travel) });
+      }
+    }
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
