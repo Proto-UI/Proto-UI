@@ -20,6 +20,7 @@ import {
   asDatePickerValue,
 } from '@proto.ui/prototypes-base/date-picker';
 import { COMMAND_FOCUS, COMMAND_DISABLED } from '../interactive-surface';
+import { FINE_SIZES, SIZES } from '../button-sizes';
 import { setupGlassTrigger } from '../popover/command-paint';
 import { baseFact } from '../select/authoring-facts';
 export type * from '@proto.ui/prototypes-base/date-picker';
@@ -71,15 +72,19 @@ export const datePickerTrigger = definePrototype({
     const variant = def.props.define({
       variant: {
         type: 'enum',
-        options: ['regular', 'prominent'],
+        options: ['regular', 'prominent'] as const,
         default: 'regular',
         empty: 'fallback',
       },
     }).variant;
-    const role = def.derive('role', (read) =>
-      read.get(variant) === 'prominent' ? 'prominent' : 'regular'
-    );
-    setupGlassTrigger(def, command, role);
+    setupGlassTrigger(def, command, variant);
+    // As high as a Button beside it.
+    const profile = def.meta.preference('preference.controlProfile');
+    def.rule({ when: () => true, style: tw(SIZES.default) });
+    def.rule({
+      when: (read) => read.get(profile) === 'fine',
+      style: tw(FINE_SIZES.default),
+    });
     def.rule({
       when: () => true,
       style: tw('min-w-0 max-w-full justify-between text-start'),

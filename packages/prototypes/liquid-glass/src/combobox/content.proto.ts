@@ -15,7 +15,12 @@ export default definePrototype({
   setup(def) {
     const behavior = asComboboxContent();
     const props = def.props.define({
-      material: { type: 'enum', options: ['auto', 'opaque'], default: 'auto', empty: 'fallback' },
+      material: {
+        type: 'enum',
+        options: ['auto', 'opaque'] as const,
+        default: 'auto',
+        empty: 'fallback',
+      },
     });
     const motion = def.meta.preference('preference.reducedMotion');
     const open = baseFact(def, 'open', behavior.getState!('open')!);

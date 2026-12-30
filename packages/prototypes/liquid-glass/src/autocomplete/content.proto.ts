@@ -15,7 +15,12 @@ export default definePrototype({
   setup(def) {
     const behavior = asAutocompleteContent();
     const props = def.props.define({
-      material: { type: 'enum', options: ['auto', 'opaque'], default: 'auto', empty: 'fallback' },
+      material: {
+        type: 'enum',
+        options: ['auto', 'opaque'] as const,
+        default: 'auto',
+        empty: 'fallback',
+      },
     });
     const open = baseFact(def, 'open', behavior.getState!('open')!);
     // Concentric corner geometry: rounded-2xl (16px) outer + p-1 (4px) padding -> rounded-xl (12px) items.
