@@ -85,6 +85,9 @@ function evaluate(text: string): Quantity | undefined {
       if ((token !== 'min' && token !== 'max') || items.some((item) => item[1] !== 0))
         return fail();
       const pick = token === 'min' ? Math.min : Math.max;
+      if (items.every(isNumber)) return [0, 0, pick(...items.map((item) => item[2]))];
+      // A number and a length have no order.
+      if (items.some((item) => item[2] !== 0)) return fail();
       return [pick(...items.map((item) => item[0])), 0, 0];
     }
     // CSS makes a corner as round as it can be with this. It is the largest length of a browser.
