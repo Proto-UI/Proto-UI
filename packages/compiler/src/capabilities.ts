@@ -237,6 +237,7 @@ const CAPABILITY_ROWS = {
       followY: 'number',
       sizeDelay: 'number',
       blur: 'number',
+      fold: 'number',
     },
     required: ['response', 'damping'],
   },

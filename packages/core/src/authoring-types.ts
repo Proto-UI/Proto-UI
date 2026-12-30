@@ -886,6 +886,9 @@ export interface ViewDefinition {
    *
    * A new size waits `sizeDelay` seconds before the spring leads there, while the place goes on.
    * `blur` blurs the whole root by that many CSS px and follows the spring of the place.
+   *
+   * `fold` is the share of its height, from 0 to 1, that a positioned panel still hides at the side
+   * away from its anchor. It follows the spring of the size. The content is not squeezed, only cut.
    */
   motion(
     options: {
@@ -907,6 +910,7 @@ export interface ViewDefinition {
       followY?: NumIn;
       sizeDelay?: NumIn;
       blur?: NumIn;
+      fold?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */

@@ -1,4 +1,4 @@
-import { arrowRoom, drawArrow, type ArrowOptions } from './surface-arrow';
+import { arrowRoom, drawArrow, surfaceRest, type ArrowOptions } from './surface-arrow';
 import type { LayoutFrame, ViewStamp } from './view-geometry';
 
 export type OverlayPlacement = 'top' | 'right' | 'bottom' | 'left';
@@ -30,13 +30,13 @@ const OPPOSITE = { top: 'bottom', right: 'left', bottom: 'top', left: 'right' } 
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max));
 
 /**
- * The size without a transform, such as the scale of an entrance, and without the arrow. A close box
- * keeps its fraction.
+ * The size without a transform, such as the scale of an entrance, and without the arrow, but with
+ * what a motion hides of it. A close box keeps its fraction.
  */
 function layoutSize(root: HTMLElement, box: { width: number; height: number }) {
   const size = (drawn: number, laidOut: number) =>
     laidOut && Math.abs(drawn - laidOut) >= 1 ? laidOut : drawn;
-  const room = arrowRoom(root);
+  const room = surfaceRest(root);
   return {
     width: size(box.width, root.offsetWidth) - room.width,
     height: size(box.height, root.offsetHeight) - room.height,

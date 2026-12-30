@@ -1,5 +1,5 @@
 import { webAnchors } from '@proto.ui/module-base';
-import { arrowRoom, drawArrow } from './surface-arrow';
+import { arrowRoom, drawArrow, surfaceRest } from './surface-arrow';
 import { composedParent, observeAnchorMotion } from './anchor-motion';
 import {
   createTargetAlignmentLease,
@@ -127,12 +127,12 @@ function observePositionScroll(reference: HTMLElement, floating: HTMLElement, up
   };
 }
 
-/** Measures a surface without the room that a painter keeps for its arrow. */
+/** Measures a surface without the room of its arrow and with what a motion hides of it. */
 const surfacePlatform: Platform = {
   ...domPlatform,
   async getDimensions(element) {
     const { width, height } = await domPlatform.getDimensions(element);
-    const room = arrowRoom(element as HTMLElement);
+    const room = surfaceRest(element as HTMLElement);
     return { width: width - room.width, height: height - room.height };
   },
 };
@@ -747,7 +747,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         // from being overwritten by this measurement's continuation.
         const scroll = { left: floating.scrollLeft, top: floating.scrollTop };
         const measurement = { changed: false, restored: false };
-        const room = arrowRoom(floating);
+        const room = surfaceRest(floating);
         let naturalDimensions: Dimensions | undefined;
         let failed = false;
         try {

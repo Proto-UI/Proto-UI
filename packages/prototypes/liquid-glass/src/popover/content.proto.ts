@@ -39,7 +39,8 @@ const popoverContent = definePrototype({
       until: 'motion',
       arrow: { arrowWidth, arrowHeight, arrowRadius, arrowPadding: 27 },
     });
-    setupAnchoredPanelMotion(def, panel);
+    // Apple's box grows from 87.5 to 190.5, both without the arrow.
+    setupAnchoredPanelMotion(def, panel, 0.54);
     def.view.material({ source: { kind: 'in-app-backdrop' } });
     def.rule({
       when: () => true,
@@ -87,7 +88,12 @@ const popoverContent = definePrototype({
       r.el('div', {}, [
         r.el(
           'div',
-          { style: tw('min-h-0 overflow-y-auto rounded-[inherit] flex flex-col gap-4 p-4') },
+          {
+            // While the panel grows, its content is cut and has no scroll bar.
+            style: r.get(panel.transitionState) === 'entered'
+              ? tw('min-h-0 overflow-y-auto rounded-[inherit] flex flex-col gap-4 p-4')
+              : tw('min-h-0 overflow-hidden rounded-[inherit] flex flex-col gap-4 p-4'),
+          },
           [r.slot()]
         ),
       ]);

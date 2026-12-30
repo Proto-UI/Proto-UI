@@ -237,6 +237,7 @@ export const AUTHORING_MOTION_INPUTS = [
   'followY',
   'sizeDelay',
   'blur',
+  'fold',
 ] as const;
 
 export type AuthoringMotionInput = (typeof AUTHORING_MOTION_INPUTS)[number];
@@ -254,6 +255,7 @@ export function motionInputError(name: AuthoringMotionInput, value: unknown): st
     name === 'pull' ||
     name === 'light' ||
     name === 'opacity' ||
+    name === 'fold' ||
     name === 'stretch' ||
     name === 'hoverLight' ||
     name === 'fromAnchor' ||
