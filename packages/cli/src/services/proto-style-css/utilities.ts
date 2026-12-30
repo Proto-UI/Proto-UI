@@ -1,4 +1,9 @@
-import { isStaticPlaceholderColorToken, splitVariants, type CssRule } from './selectors.js';
+import {
+  isStaticPlaceholderColorToken,
+  overridePriority,
+  splitVariants,
+  type CssRule,
+} from './selectors.js';
 import { colorVars, createStaticUtilities, spacing } from './tables.js';
 
 export function composedShadow(): string[] {
@@ -28,21 +33,32 @@ const staticUtilities = createStaticUtilities({
 });
 
 export function renderTokenRule(token: string): CssRule | null {
-  const parts = splitVariants(token);
-  const utility = parts[parts.length - 1] ?? token;
+  const variants = splitVariants(token);
+  const utility = variants.pop() ?? token;
   // Internal translation artifacts may carry variants without passing through
   // author validation. Never report inert highlight user-select CSS as support.
-  if (parts.slice(0, -1).includes('selection') && /^select-(auto|text|none)$/.test(utility)) {
+  if (variants.includes('selection') && /^select-(auto|text|none)$/.test(utility)) {
     return null;
   }
   if (
-    parts.slice(0, -1).includes('placeholder') &&
+    variants.includes('placeholder') &&
     !isStaticPlaceholderColorToken(`placeholder:${utility}`)
   )
     return null;
   const css = renderUtility(utility);
   if (!css) return null;
-  return { token, css };
+  const dark = variants.includes('dark');
+  // 暗色上下文的特异性为零，排在默认规则之后、状态规则之前。每组有三级覆盖顺序。
+  const condition = variants.length === 0 ? 0 : variants.length === 1 && dark ? 1 : 2;
+  return {
+    token,
+    css,
+    utility,
+    variants,
+    dark,
+    motionReduce: variants.includes('motion-reduce'),
+    priority: condition * 3 + overridePriority(utility, css),
+  };
 }
 
 export function renderUtility(utility: string): string[] | null {
