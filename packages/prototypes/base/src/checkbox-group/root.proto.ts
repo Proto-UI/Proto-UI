@@ -79,14 +79,7 @@ function setupCheckboxGroupRoot(def: Definition) {
     pendingEmit = null;
     if (!pending || !active || pending.view !== viewEpoch) return;
     run.emit(valueChangeEvent, { value: [...pending.value] });
-    if (pending.baseline !== undefined) {
-      pendingChange = {
-        baseline: pending.baseline,
-        epoch: changeEpoch,
-        expectedView: pending.view,
-      };
-      run.set(changeSignal, run.get(changeSignal) + 1);
-    }
+    if (pending.baseline !== undefined) scheduleChangeReport(run, pending.baseline);
   });
   def.observe(emitSignal, emitChange);
   const stageChangeEmit = (run: ActionContext, next: string[], baseline?: string) => {
@@ -253,9 +246,7 @@ function setupCheckboxGroupRoot(def: Definition) {
     if (!controlled) value = next;
     publish(run);
     if (viewEpoch !== epoch || !active) return true;
-    if (controlled) scheduleChangeReport(run, beforeKey);
-    else cancelChangeReport();
-    stageChangeEmit(run, next, controlled ? undefined : beforeKey);
+    stageChangeEmit(run, next, beforeKey);
     return true;
   };
 

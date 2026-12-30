@@ -1,7 +1,6 @@
 import {
   asAccessible,
   defineAsHook,
-  definePrototype,
   type ActionContext,
   type AsHook,
   type Definition,
@@ -240,16 +239,17 @@ function setupFormRoot(def: Definition) {
       runtimeActive && viewEpoch === epoch && cancellation === generation && sequence === id;
     cancelLocal();
     syncIntoRun(run);
-    if (!isCurrent()) return true;
-    submittedVal = false;
-    syncIntoRun(run);
-    if (!isCurrent()) return true;
-    id = ++sequence;
-    waiting = { id, key: JSON.stringify(valuesFromRun(run)) };
-    pendingVal = true;
-    syncIntoRun(run);
-    if (!isCurrent()) return true;
-    stage(run, (r1) => {
+    // 先发布上次请求的取消，监听器可能在此期间替换本次请求或重新挂载。
+    stage(run, (next) => {
+      if (!isCurrent()) return;
+      submittedVal = false;
+      id = ++sequence;
+      waiting = { id, key: JSON.stringify(valuesFromRun(next)) };
+      pendingVal = true;
+      syncIntoRun(next);
+      stage(next, validateFields);
+    });
+    function validateFields(r1: ActionContext) {
       if (!isCurrent()) return;
       validating = true;
       try {
@@ -270,7 +270,7 @@ function setupFormRoot(def: Definition) {
         validating = false;
       }
       finish(r1);
-    });
+    }
     return true;
   };
 
@@ -298,9 +298,9 @@ function setupFormRoot(def: Definition) {
     });
   };
   const requestReset = (): boolean => {
-    if (!mounted) return false;
+    if (!runtimeActive) return false;
     const result = runAction((run) => {
-      if (!runtimeActive || !mounted) return false;
+      if (!runtimeActive) return false;
       const epoch = viewEpoch;
       const isCurrent = () => runtimeActive && viewEpoch === epoch;
       cancelLocal();
@@ -359,6 +359,7 @@ function setupFormRoot(def: Definition) {
   const mountedAction = def.action('formRootMounted', (run) => {
     viewEpoch++;
     mounted = true;
+    runtimeActive = true;
     refreshFields(run);
     disabledVal = run.get(props.disabled) === true;
     labelVal = run.get(props.ariaLabel);
@@ -368,6 +369,7 @@ function setupFormRoot(def: Definition) {
   const retireUnmounted = def.action('formRootUnmounted', (run) => {
     viewEpoch++;
     mounted = false;
+    runtimeActive = false;
     fieldReaders = [];
     run.set(implicitEligible, false);
     cancelLocal();
@@ -452,10 +454,11 @@ export const asFormRoot: AsHook<FormRootHookResult> = defineAsHook<FormRootHookR
   setup: setupFormRoot,
 });
 
-export default definePrototype({
+// 字段回调内的卸载和嵌套请求必须同步中止当前遍历。
+export default {
   name: 'base-form-root',
-  setup(def) {
-    const result = setupFormRoot(def);
-    return result.render;
+  modules: asFormRoot.modules,
+  setup() {
+    return asFormRoot().render;
   },
-});
+};

@@ -386,6 +386,9 @@ it.each([false, true])('CheckboxGroup 先发出 change，随后按挂载状态�
   });
   f.container.addEventListener('validationRequest', () => events.push('validate'));
   group.getExposes().requestToggle('a');
+  expect(events).toEqual(['change']);
+  await flush();
+  await new Promise((resolve) => setTimeout(resolve, 0));
   await flush();
   expect(events).toEqual(remove ? ['change'] : ['change', 'validate']);
 });

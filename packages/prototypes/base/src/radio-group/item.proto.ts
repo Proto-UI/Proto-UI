@@ -346,16 +346,7 @@ function setupRadioGroupItem(def: Definition) {
 export const asRadioGroupItem: AsHook<RadioGroupItemHookResult> =
   defineAsHook<RadioGroupItemHookResult>({
     name: 'as-radio-group-item',
-    setup: (def) => setupRadioGroupItem(def),
-    projectHandle(captured) {
-      return {
-        stateHandles: captured.stateHandles,
-        getState: captured.getState,
-        getMethod: captured.getMethod,
-        getAsHookHandle: captured.getAsHookHandle,
-        render: (renderer: Renderer) => renderer.slot(),
-      } as unknown as RadioGroupItemHookResult;
-    },
+    setup: setupRadioGroupItem,
   });
 
 const radioGroupItem = definePrototype({
