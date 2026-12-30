@@ -408,6 +408,8 @@ export interface LowerLocalBodyInput {
   trustedHostTypes: boolean;
   /** Pure derived behaviors imported from a shared module instead of emitted locally. */
   readonly sharedFunctions?: SharedFunctions;
+  /** The attribute that holds the style tokens of an element. */
+  readonly styleKey: 'className' | 'data-pui-style';
 }
 
 /** Explicit shared lowering state replacing the former 4,000-line `lowerLocalBody` closure. */

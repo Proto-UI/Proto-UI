@@ -121,17 +121,21 @@ export const gpuiNamedByDescendants = (view: ViewNode, role: string | undefined)
   role !== undefined && NAMED_BY_DESCENDANTS.has(role) && hasSlot(view);
 
 /** The roles that a changing role can take, or `undefined` when GPUI cannot report one of them.
- * The empty text is no role. */
+ * The empty text is no role. A role that AccessKit names from its content needs an authored name,
+ * because the choice between a label and the content is made when the component is compiled. */
 export function gpuiRoleChoices(
   types: ComponentIR['types'],
   body: ComponentBody,
   fn: string
 ): readonly (keyof typeof GPUI_ROLES)[] | undefined {
   const keys = [...(textChoices(types, body)(fn) ?? ['?'])].filter((key) => key !== '');
+  const named = capabilityOf(body.capabilities, 'accessible')?.inputs.some(
+    (input) => input.name === 'name'
+  );
   return keys.every(
     (key): key is keyof typeof GPUI_ROLES =>
       Object.hasOwn(GPUI_ROLES, key) &&
-      !NAMED_BY_DESCENDANTS.has(GPUI_ROLES[key as keyof typeof GPUI_ROLES])
+      (named || !NAMED_BY_DESCENDANTS.has(GPUI_ROLES[key as keyof typeof GPUI_ROLES]))
   )
     ? keys
     : undefined;
@@ -305,6 +309,14 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         'GPUI: a component cannot both own a roving group and publish roving member status.',
         [body.id, memberStatus.fn]
       );
+    const participates = focus?.inputs.find((input) => input.name === 'participates');
+    if (memberStatus && participates)
+      reject(
+        'host-lowering',
+        participates.source,
+        'GPUI: the roving group alone decides which member is in the tab order.',
+        [body.id, participates.fn]
+      );
     for (const cap of body.capabilities) {
       const candidate = cap.kind === 'material-rule' ? cap.meta?.candidate : undefined;
       const source =
@@ -330,7 +342,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       reject(
         'host-lowering',
         role.source,
-        'GPUI: a role that changes must be one of a known set of roles that AccessKit has and that do not take their name from their content.',
+        'GPUI: a role that changes must be one of a known set of roles that AccessKit has, and one that takes its name from its content needs a name of its own.',
         [body.id, role.fn]
       );
     for (const { key, target } of accessible?.meta?.relations ?? []) {

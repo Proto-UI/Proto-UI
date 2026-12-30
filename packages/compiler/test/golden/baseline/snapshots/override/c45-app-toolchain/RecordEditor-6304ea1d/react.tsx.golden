@@ -353,8 +353,6 @@ const RecordEditor = forwardRef<RecordEditorHandle, RecordEditorProps>((props, r
         return dispatchAction($owner, $inputs => {
             let mode_2: string = modeRef.current;
             let feedback_2: Data7 = feedbackRef.current;
-            let pendingEffect: [
-            ] | undefined;
             if ($inputs.recordId === "") {
                 mode_2 = "idle";
                 feedback_2 = Object.freeze({ kind: "none" as const });
@@ -362,8 +360,7 @@ const RecordEditor = forwardRef<RecordEditorHandle, RecordEditorProps>((props, r
                 set_feedback(feedbackRef.current = feedback_2);
                 return;
             }
-            pendingEffect = [];
-            return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+            return sendSignals($owner, () => {
                 $loadTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => load($view_3, $task_3), observeNativeTask);
             });
         });
@@ -394,12 +391,6 @@ const RecordEditor = forwardRef<RecordEditorHandle, RecordEditorProps>((props, r
         return dispatchAction($owner, $inputs => {
             let mode_2: string = modeRef.current;
             let feedback_2: Data7 = feedbackRef.current;
-            let pendingEffect: [
-                string,
-                string,
-                number,
-                string
-            ] | undefined;
             const title = draftTitleRef.current;
             const priority = draftPriorityRef.current;
             const status = draftStatusRef.current;
@@ -416,9 +407,12 @@ const RecordEditor = forwardRef<RecordEditorHandle, RecordEditorProps>((props, r
                     break;
                 }
             }
-            pendingEffect = [$inputs.recordId, title, priority, status];
-            return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                $saveTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => save($view_3, $task_3, pendingEffect![0], pendingEffect![1], pendingEffect![2], pendingEffect![3]), observeNativeTask);
+            const operand = $inputs.recordId;
+            const operand_2 = title;
+            const operand_3 = priority;
+            const operand_4 = status;
+            return sendSignals($owner, () => {
+                $saveTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => save($view_3, $task_3, operand, operand_2, operand_3, operand_4), observeNativeTask);
             });
         });
     }

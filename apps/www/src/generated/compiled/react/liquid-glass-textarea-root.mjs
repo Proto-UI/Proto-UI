@@ -95,10 +95,10 @@ read(),valueRef.current},get disabled(){return $owner.read(),disabledRef.current
 get composing(){return $owner.read(),composingRef.current},get focused(){return $owner.read(),focusedRef.current},get focusVisible(){
 return $owner.read(),focusVisibleRef.current},resetValue(value2){return $owner.active()?$nativeControl.resetValue(value2):!1},focusSelf(options){
 $focusTarget.focusSelf(options)},blurSelf(){$focusTarget.blurSelf()}}),[$owner],createElement("textarea",{...props.previewRoot,ref:$bindView.
-view,defaultValue:$published.defaultValue,className:[mergeTwTokensV0(["block","min-h-24","w-full","min-w-0","resize-y","rounded-[24p\
-x]","border","border-transparent","bg-field","px-[14px]","py-3","text-[1.0625rem]","leading-[1.375rem]","text-foreground","placehold\
-er:text-placeholder","outline-none",...preference_contrast==="more"?["border","border-muted-foreground"]:[],...focusVisible?["outlin\
-e-none","forced-colors-focus-outline","ring-2","ring-ring"]:[],...disabled?["bg-field-disabled","cursor-not-allowed"]:[]]).tokens.join(
-" "),props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,"LiquidGlassTextareaRoot.styleProjection")?.(
-Object.freeze({value,disabled,readOnly,composing,focused,focusVisible})),tabIndex:disabled?-1:0,role:"textbox","aria-label":$published.
-ariaLabel||void 0,"aria-disabled":disabled?"true":"false","aria-readonly":readOnly?"true":"false"}))})}export{bind as default};
+view,defaultValue:$published.defaultValue,"data-pui-style":mergeTwTokensV0(["block","min-h-24","w-full","min-w-0","resize-y","rounde\
+d-[24px]","border","border-transparent","bg-field","px-[14px]","py-3","text-[1.0625rem]","leading-[1.375rem]","text-foreground","pla\
+ceholder:text-placeholder","outline-none",...preference_contrast==="more"?["border","border-muted-foreground"]:[],...focusVisible?["\
+outline-none","forced-colors-focus-outline","ring-2","ring-ring"]:[],...disabled?["bg-field-disabled","cursor-not-allowed"]:[]]).tokens.
+join(" "),className:props.className,style:readCallback(props.styleProjection,"LiquidGlassTextareaRoot.styleProjection")?.(Object.freeze(
+{value,disabled,readOnly,composing,focused,focusVisible})),tabIndex:disabled?-1:0,role:"textbox","aria-label":$published.ariaLabel||
+void 0,"aria-disabled":disabled?"true":"false","aria-readonly":readOnly?"true":"false"}))})}export{bind as default};

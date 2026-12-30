@@ -48,6 +48,6 @@ $owner,()=>{observeNativeAction(syncDisabled())});const $handle=useRef(null);ret
 Object.freeze({get disabled(){return $owner.read(),disabledRef.current},get hovered(){return $owner.read(),hoveredRef.current},get focused(){
 return $owner.read(),focusedRef.current},get focusVisible(){return $owner.read(),focusVisibleRef.current},get pressed(){return $owner.
 read(),pressedRef.current},focusSelf(options){$focusTarget.focusSelf(options)}}),[$owner],createElement("div",{...props.previewRoot,
-ref:$bindView.view,className:["select-none",props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,"Bas\
-eButton.styleProjection")?.(Object.freeze({disabled,hovered,focused,focusVisible,pressed})),tabIndex:disabled_2?-1:0,role:"button","\
-aria-disabled":disabled?"true":"false","data-pui-a11y-actions":"activate"},props.children))})}export{bind as default};
+ref:$bindView.view,"data-pui-style":"select-none",className:props.className,style:readCallback(props.styleProjection,"BaseButton.sty\
+leProjection")?.(Object.freeze({disabled,hovered,focused,focusVisible,pressed})),tabIndex:disabled_2?-1:0,role:"button","aria-disabl\
+ed":disabled?"true":"false","data-pui-a11y-actions":"activate"},props.children))})}export{bind as default};

@@ -139,6 +139,7 @@ Positions from Apple's own layout, `stills-menu-*` captures, iOS 26.2. The menu 
 | Tick | own column in front of the label: box 13.3 wide and 12.3 high at 13.3 |
 | Icon | about 17 wide, its middle 24 in front of the label |
 | Submenu arrow | 9.3 × 12.7, ends 26.3 before the right edge |
+| Section header | 13 medium, 2 below the top padding or the line, 28.5 high; `#3c3c43` at 60 %, in dark `#ebebf5` at 60 % |
 | Line between sections | from 24 to 226, 1 high, with 10 above and below; black at 8 %, white at 8 % in dark |
 
 A chosen row has only the tick: no fill and no colour. A red row is red in label and icon, also without a fill.
@@ -153,7 +154,59 @@ Colours without loss, read from the darkest or brightest pixels of the text:
 
 The system mixes text with what is behind the glass, so one fixed colour cannot match all four pictures. Proto UI uses `#f8343a` and `#ff525a` for red and its secondary label colour for disabled rows.
 
-Beside Apple's picture, Proto UI's menu has the same place and size, 250 × 293. The ink of the labels "One" and "Two" is within 0.3 pt, the top of "Three" 0.7 pt lower, the tick within 1 pt. Not matched yet: only rows that can be chosen keep the tick column, so other rows of such a menu start 12 pt too far left.
+Beside Apple's picture, Proto UI's menu has the same place and size, 250 × 293. The ink of the labels "One" and "Two" is within 0.3 pt, the top of "Three" 0.7 pt lower, the tick within 1 pt. One row with a place for a tick moves the labels of its whole menu. The row with the tick keeps the same inset as the others; `inset` adds the 32 for a section with icons.
+
+### On macOS
+
+macOS 26.7.3, `popup` set, pages `pointed` and `sections`, one point is one pixel. The hosted Mac starts with "reduce transparency" on, which draws menus as flat grey. `styles-mac.sh` turns it off first and prints the state. Colours of macOS glass from captures before that change show the flat form.
+
+| Part | Apple | Proto UI before | Proto UI now |
+| --- | --- | --- | --- |
+| Row, padding, line | 24, 5, zone 11 with a line of 1 | the same | the same |
+| Label from the panel's edge | 16.5 without a tick in the menu, 23 with one | 23 in both | 16, 23 |
+| Radius of panel and row | 13 and 8, concentric | 13 and 8 | 13 and 8 |
+| Shortcut | 13, as the label, on the right | 15 in two demos | 13 |
+| Ink of labels | black at 85 %, white at 85 % | 100 % | 85 % |
+| Ink of shortcut, header, disabled row | black at 26 %, white at 25 % | `#626267`, `#aeaeb2` | 26 % |
+| Line | black at 10 %, white at 14 % | 8 % | 12 % |
+| Row under the pointer, light | `#2088f5` to `#48a1ff`, mixed with the glass | `#0064e1` | `#3494fa` |
+| Row under the pointer, dark | `#1355b8` to `#1f67d3` | `#0052d2` | `#195ec5` |
+| Everything in that row | white, also the tick and the shortcut | shortcut stays grey | white |
+
+White on that blue reaches 3:1 and the faint inks 2:1. They stand only where the page can tell that nobody asked for more contrast. All others keep the strong blue and the secondary label colour.
+
+#### Pop-up button on macOS
+
+A pop-up button 192 wide with six rows in two sections, the first row chosen, page `sections-busy`. Places are x, y from the window, sizes in points.
+
+| Part | Apple | Proto UI before | Proto UI now |
+| --- | --- | --- | --- |
+| Button | 416, 317, 192 × 24 | 28 high | 416, 317, 192 × 24 |
+| Menu | 404, 288, 192 × 213 | below the button, 4 away | 405, 288, 192 × 213 |
+| Rows, from the top | 317, 341, 365, 424, 448, 472 | below the button | the same |
+| Label of the chosen row, x | 427 | 23 from the edge of the panel | 428, as the button's own label |
+| Button while the menu is open | its end sticks out by 12 on the right | visible | not drawn |
+
+The menu lies on the button with the chosen row where the button has its label. Its width is that of the button or of its longest row, not of the button plus the indent. Proto UI takes the button away, because its glass does not draw over text that lies just below it.
+
+#### Glass of menus and popovers on macOS
+
+macOS draws these panels with another glass than iOS: the backdrop is blurred twice as much, nothing bends at the edge, and the edge is one even line instead of a light from the top left. The material asks for it as `variant: 'frosted'`; the menus, Select and Popover use it in their pointer form. Measured on macOS 26.7.3 over the coloured wallpaper (`pointed`, `sections`) and over lines, text and colour fields (run 52685532699, pages `pointed-busy`, `short-busy`, `sections-busy`, `popover-busy`), one point is one pixel. Levels of 255:
+
+| Region | Apple | Proto UI before | Proto UI now |
+| --- | --- | --- | --- |
+| Blur, sigma | 10 (8 to 12 fit almost as well) | 2.2 to 4.6 | 10 |
+| Bend at the edge | none | up to 60 pt | none |
+| Body, light: difference (rms) | – | 3.6 to 6.8, two-row menu 12 | 1.4 to 3.4 |
+| Body, dark: difference (rms) | – | 2.6 to 5.7, two-row menu 31 | 1.3 to 4.5 |
+| Line inside the edge, light | 17 brighter than the glass, all round | bright only at two corners, 5 to 9 off | 2 to 4 off |
+| Line inside the edge, dark | 60 to 70 brighter, all round | 14 to 46 off | 3 to 9 off |
+| Line outside the edge | black, 14 % light and 84 % dark | none | the same |
+| Shadow | 6 down, sigma 11, black 22 % light and 28 % dark | 8 down, sigma 12, 12 % and 16 % | as Apple |
+
+The two-row menu is only 58 high. Before, it was small glass and took one tone from the mean of its backdrop. Apple's keeps the look of the large panels, so frosted glass has no small form and never turns.
+
+Known differences: beside the inner line of a popover a second pixel is 5 levels brighter. The outer line of a light popover is black at 28 %, which Proto UI draws like the one of a menu. The row under the pointer has one even colour in a menu, but it differs between menus with the mean of the backdrop, by up to 20 levels in red. Proto UI takes the middle.
 
 On a phone a submenu opens over its parent, at the row that was tapped. Its first row repeats that row in semibold with the arrow turned down; a line and the items follow. The parent stays visible behind it, a little smaller and with faded text. Proto UI does not do this yet.
 
@@ -172,6 +225,8 @@ Apple's corners are not circles. Each side of a corner sinks below the circular 
 | Sheet, top    | 36.75  | 0.4       | 1.1             |
 | Alert, light  | 33.5   | 0.5       | 0.9             |
 | Alert, dark   | 33.5   | 1.4       | 1.8             |
+
+On the website the panels (menu, popover, dialog, sheet) are cut by the same rule. CSS has it as `corner-shape: superellipse(1.55)` in a box of 1.37 times the radius, which is within 0.5 % of the radius of this rule. Measured on the open iOS menu: at most 0.2 pt beside Apple's edge, 0.5 pt with circular corners. Chrome 139 and later draw it; other browsers, GPUI and Flutter keep circular corners. The macOS menu was captured at 1x, which is too coarse to tell the two apart; it uses the same shape.
 
 The edge of the dark alert is hard to find on the darkened page, so that row is uncertain.
 
@@ -262,7 +317,7 @@ Measured on 40 drags on the iOS 26.2 simulator in two recordings, and fitted on 
 
 The typical error (root mean square) is 0.005, or 0.3 pt. The end of the blue fill stays in the middle of the knob, sharp, and only its edge bends the picture.
 
-In a segmented control the glass passes over the labels. A label under the glass is semibold, the others stay medium. Letters are bent and split into colours only in the outermost part of the glass.
+In a segmented control the glass passes over the labels. The selected label is medium (UIKit states 0.23), the others are regular (0), all at 13 pt. Letters are bent and split into colours only in the outermost part of the glass.
 
 Apple states the same in words: sliders "now preserve momentum and stretch when they are moved" ([Build a UIKit app with the new design](https://developer.apple.com/videos/play/wwdc2025/284/)).
 
@@ -303,6 +358,29 @@ The glass itself is `lens` in the [optical model](../../internal/models/liquid-g
 
 The knob of a **switch** has the same glass, but shows everything behind it smaller about its own middle, the track as well as the page. Full, at 1.58 times its size, that is 0.77 in height and 0.88 in width. While it grows or shrinks, the share of the height is in proportion to the growth: 0.40 at 0.53 of the growth, 0.46 at 0.57, 0.64 at 0.83, 0.87 at 1.10. The width loses about half as much. The slider shows its backdrop at full size. At rest the knob of the switch has no shadow. Over the grid of the set `refraction`, the mean difference is 5.9 levels for a switch that is on and 10 to 11 for one that is off; without this rule it was 11.5 and 24.
 
+### Lens of a held segment
+
+The held segment and the held tab are a thinner glass than the knobs. The numbers come from the slow film of the tab bar (set `tabs`, 465 light and 525 dark frames) and the held stills of the segment over `refraction.png`. [`segment.py`](fit/segment.py) still fits the older form with three rays, so it does not give the last two columns. The program for them is not in the repository yet.
+
+|  | Knob of slider and switch | Held segment, 44 pt | Held tab, 72.5 pt |
+| --- | --- | --- | --- |
+| Band that bends | 0.195 of the shorter side | 5.6 pt | 6.1 pt |
+| Shift at the edge | 0.486 of the shorter side | 8.3 pt | 21 pt |
+| Colour inside | lifted by 0.098, gain 0.87 | lifted by 0.005, gain 0.961 | lifted by 0.04, gain 0.935 |
+| Light lost inside the edge | 11 % | 7.6 % | none |
+| Dark side of the rim | yes | none | none |
+| What it shows | slider full size, switch 0.88 wide and 0.77 high | 0.965 wide and 0.81 high | 0.96 wide and 0.888 high |
+
+**The colours are seven rays**, k = −3 to 3, not three. Ray k reads at `x + k·f·sx·y` and `y + k·f·sy·x` from the middle of the lens. For the tab sx is 0.059 and sy 0.014, for the segment 0.041 and 0.
+
+The factor f is 1 up to half of 13.9 pt (segment: 7.7 pt) from the edge and falls to 0 at its end.
+
+Red takes 0.04, 0.04, 0.03, 0.35, 0.13, 0.20 and 0.22 of the rays, blue the same in reverse, green 0.02, 0.06, 0.15, 0.54, 0.15, 0.06 and 0.02. The light and the dark film, fitted apart, agree. With three rays several depths fitted equally well.
+
+Over a white page the upper edge goes from the page's 253 through 248, 239 and 231 to 228, in levels of 255 and steps of a third of a point. The formula of the knob gave 173, 6, 92 and 177 there. Inside, the page shows as a strip above and below the track.
+
+Still different: the lines near the two round ends, and the glass bends the labels, which here lie above it.
+
 After the finger lifts, the slider knob does not stop at once:
 
 | Speed at the lift | Way after the lift | End against the finger |
@@ -337,6 +415,23 @@ A touched tab bar lifts its selected part to clear glass, and this lens moves to
 - **Stretch in a drag**: the rule of the dragged knob above also holds here, with the same numbers. In the 10 drags σ reaches 0.196. The typical error is 0.01–0.02, the largest 0.058, and 0.109 after the quickest drag.
 - **The area does not stay the same here**: when the lens is long and flat, it loses area, up to 12 %. At 1.14 of the width it has 0.77 of the height, where the rule expects 0.88. When it is short and tall, the area stays within 3 %.
 - **Stretch on a tap**: no formula. The width goes from 0.85 to 1.21 and the height from 0.71 to 1.11, and two taps in the same direction begin with opposite signs. The simulator lost up to 0.2 s of frames at the start of a tap.
+
+**Ours.** Place, size, delay in a drag and the growth of the labels follow the table.
+
+**Over `refraction.png`** (set `tabs`, light and dark, run 52692843168), at the same time steps as ours:
+
+- Apple's lens is clear. In the middle the bar keeps its brightness, within 3 levels.
+- Where the lens passes over the edge of the bar, a band of about 7 pt shows the sharp page with strong colour fringes. It is what lies beyond the edge of the bar in a picture that is 0.888 as high.
+- That picture begins at full size and shrinks as the lens grows, so the band opens from nothing.
+- The held bar is lit by the finger, and the lens shows the lit bar.
+- Inside the lens and without the labels, our film differs from Apple's by 17.6 levels in light and 17.8 in dark, as the mean of 17 time steps. Before the rays it was 29.0 and 33.1. Most of the rest lies in the outer 8 pt and in time steps without a frame of Apple's.
+- The mark at rest changes the bar by about 23 levels in light and 31 in dark, also where the bar is dark. A flat fill cannot do that. Ours is 9 % black and 18 % white, within 8 levels.
+- The lens grows out of the translucent mark and turns back into it.
+- The blue of the selected tab is (0, 110, 229) in light and (67, 210, 252) in dark. Over a plain page it was #007ef5 and #1bacff, so it depends on what lies behind.
+- **Labels under the lens**: blue inside its outline, black or white outside. At its edge they come from further in, over the outer 13.2 pt and by up to 13 pt: `13 · (1 − (1 − t^1.6)^(1/1.6))`, with `t` from 0 to 1 at the edge. This is fitted to the red of the frames at 880 and 1813 ms; the squared error of the coverage falls from 0.206 with the bend of the thick lens to 0.027.
+- Bent labels are blurred by about 0.8 pt. Red and green fit the same bend within 0.5 pt, so the colours at their edges, 10 % apart in ours, are by eye. The labels end with the bar: its own edge mirrors none of them.
+- **Still different**: Apple shows every label under the lens grown by 1.16, ours only the one of the chosen tab, and that one also outside. The light on a held bar lifts the black labels from 19 to 30 in Apple's film and from 0 to 62 in ours.
+- At both ends our lens is up to 4 pt further in, and it does not take over the speed at the release.
 
 ### Light
 
@@ -495,7 +590,25 @@ While the menu opens and closes, the pieces also swing upwards or downwards. Thi
 | 350                | 1.1 (0.9, 1.2)       | -0.3 (-0.3, -0.2)    | 1.4 (0.6, 2.4)    |
 
 - **Button on opening**: it has no swing.
-- **Not measured**: the outline where both pieces melt together, and the blur of the rows. The simulator drew only 3 to 9 different pictures in each change of the menu, the numbers come from the layers.
+
+Later the same change was filmed at a tenth of its speed, with a second pair of sizes: a picker button of 96.6 × 34.3 and a menu of 250 × 314 that lies over it (`motion-popup-slow`, 4 openings and 2 closings). There the pictures show every step, and these values fit:
+
+| Part | Open | Close |
+| --- | --- | --- |
+| Size of the menu | spring 0.34 / 0.75 | spring 0.49 / 0.80 |
+| Middle of the menu | spring of its own, 0.27 / 0.54 | the size plus a push away from the button, up to 24 pt after 33 ms |
+| Size of the rows | ahead of the menu: 0.93 of their size at 100 ms, 1.09 at 167 ms | not measured |
+| Corner radius of the menu | a circle until about 120 ms, 34 pt from about 255 ms | not measured |
+| Blur that melts the outlines | sigma 16 pt at 33 ms, 20 pt from 100 to 200 ms, 11 pt at 300 ms, 4 pt at 400 ms | 16 pt at 33 ms, 20 pt at 67 ms, 13 pt at 150 ms, 3 pt at 300 ms |
+| Band at the edge that bends the rows | 20 pt at 0 ms, 47 pt at 100 ms, 33 pt at 167 ms, 25 pt at 200 ms, 9 pt at 300 ms | under 3 pt |
+| Blur of the rows, on the screen | sigma 2.6 pt at 100 ms, 1.1 pt at 167 ms, 0.6 pt at 200 ms, not seen from 250 ms | not measured |
+| Strength of the ink of the rows | 0.5 at 100 ms, 0.8 at 133 and 167 ms, 0.9 from 200 ms | not measured |
+
+- **Outline**: the edge is the zero line of the distances to both pieces together, blurred with that sigma. This model follows the edge in the film by 0.2 to 0.6 pt, and by up to 2 pt before 70 ms.
+- **Place**: the lower edge of the menu ends at the lower edge of the button. The button was just below the middle of the screen; that the menu takes the side with more room is a guess from that.
+- **Ours**: the size is off by up to 3 pt, the place by up to 5 pt while it opens and 9 pt while it closes (`packages/modules/feedback/test/anchor-morph.test.ts`).
+- **Bent rows**: near the edge a place shows the rows from further in, by `reach * (1 - sqrt(1 - near²))`, where `near` goes from 0 at the inner side of the band to 1 at the edge. Letters are pulled to the edge and appear a second time there, turned over. They have no colour fringes. The width of the band is Apple's own number from the layers. The reach is not: 28 pt was chosen from 20, 28, 36 and 60 by the look of the film, less when the band is narrower than that.
+- **Open differences**: Apple's label stays in the drop for about 50 ms, ours fades with the button. At 33 ms our drop is wider at its foot. At 67 ms our rows are paler.
 
 #### With "reduce motion"
 
@@ -508,6 +621,55 @@ While the menu opens and closes, the pieces also swing upwards or downwards. Thi
 | Menu from a button | the same as without it | the same as without it |
 
 So the sheet still slides, and the menu still grows out of the button. In 16 runs of the menu the scale misses by 0.039 once and by at most 0.025 otherwise. The setting "prefer cross-fade transitions" was not switched on.
+
+### A sheet under a finger, and two sheets
+
+Capture set `sheets`, iPhone 16e with iOS 26.2, `motion-sheets.log`: the layer of the sheet in every frame and each event of the finger. In a screen of 390 x 844 the upper edge lies at 393.6 for the medium height and at 47 for the large one.
+
+| Drag                       | Finger | The sheet at release | Goes to |
+| -------------------------- | ------ | -------------------- | ------- |
+| Up, slow, finger rests     | -60    | 347                  | medium  |
+| Up, slow, finger rests     | -120   | 279                  | medium  |
+| Up, slow, finger rests     | -260   | 137                  | large   |
+| Down, slow, finger rests   | +180   | 546                  | medium  |
+| Down from large, slow      | +260   | 305                  | medium  |
+| Up, 513 pt/s at release    | -90    | 317                  | medium  |
+| Up, 80 in 133 ms           | -80    |                      | medium  |
+| Up, 80 in 100 ms           | -80    |                      | large   |
+| Up, 80 in 67 ms            | -80    |                      | large   |
+| Down, 385 pt/s at release  | +90    | 455                  | medium  |
+| Down, 2180 pt/s at release | +423   | 613                  | closed  |
+
+- The finger moves 12 to 36 before the sheet starts, that way is not made up for. Then the sheet follows 1 : 1. Below medium it moves down as a whole, between medium and large only its upper edge moves.
+- The rest place nearest to the sheet wins. A speed of 513 pt/s did not carry it over the middle, so the speed counts for less than 0.19 s of way. A pull of 80 in 100 ms (800 pt/s) did, from about 350 to beyond 220, which needs more than 0.13 to 0.16 s, depending on the unmeasured place at release. Proto UI uses 0.16 s. The free scroll of iOS would be 0.5 s.
+- It goes to its place with a spring of 0.344 / 1.00 and keeps the speed of the finger.
+- The width grows with the height, from 374 at medium to 390 at large.
+- A second sheet of medium height on a medium one: the first stays where it is, both are the same box. A large one over a medium one: the same.
+- A large sheet over a large one: the first gets 32 narrower (0.918) and keeps its upper edge at 47; the second one stops at 57.5. Both use the same spring. While the second one is pulled down by 81, the first goes from 0.918 to 0.924.
+- The page behind the sheets keeps its size and place in every case. Only the dimming changes.
+
+### Notification banner
+
+Capture set `sheets`, iPhone 16e with iOS 26.2: `motion-banners.mp4` (60 frames per second) and `motion-banners.log`. The system draws the banner in another process, so there are no layer values; the numbers below are the edges of the banner in the film, at 3 px per pt. Times count from the first frame in which the way of the spring starts.
+
+| Part | Apple | Toast before | Toast now |
+| --- | --- | --- | --- |
+| Place at rest | 8 from both sides, 40 from the top, 374 wide | 368 wide | 368 wide |
+| Height with one and two lines of text | 65.7 and 78.3 | 82 and 102 | 60 and 78 without an icon |
+| Insets | 14 to the icon, 12 to the text above and below | 16 and 14 | 14 and 12 |
+| Icon | 38 x 38, centred on the card, 12 before the text | 16, at the first line | 16, centred, 12 before the text |
+| Title | 15/18 semibold | 14/20 semibold | 15/18 semibold |
+| Text | 15/18, full label colour, no gap to the title | 14/20, secondary colour | 15/18, full label colour |
+| Stem of the title and of the text | 1.67 and 1.29 |  | 1.90 and 1.31 with Inter; the system font on a device of Apple |
+| Length of "the banner to be shown" | 162 |  | 166.7 with Inter |
+| Enters | from beyond the edge, narrow (187 of 374 in the first readable frame), full height, blurred at first | 92 % of its size, fades in | from beyond the edge, 0.3 of its width, full height |
+| Spring | 10.7 past its place and 14 past its width once, 0.6 and 0.7 past on the way back: response 0.60, damping 0.68 | CSS curve of 380 ms | 0.60 / 0.68 |
+| Leaves for the next one | up and smaller, blurred, about 100 ms |  | the next one covers it |
+| Pull of 30 away from its edge in 1 s | moves 10 | follows 1 : 1 | gives in less and less |
+
+Beside the film with the same picture behind it, Toast is 6.8 past its place where Apple is 9 to 11, and its width is 1 to 6 pt behind or before Apple's from 450 ms on. Apple's width comes later than its way (359 of 374 when the way is already past its end), here one spring leads both.
+
+The film shows no pile: the notifications on the lock screen were taken away before the test came there. The step of 12, the 6 % per card and the springs of the pile (0.42 / 0.86) are ours. The blur of the first frames is missing here.
 
 ### Optical centring
 
@@ -574,11 +736,11 @@ The tab bar at rest, from the stills in the iOS 26.2 simulator over plain white 
 | Tab, distance to the next | 96.7 x 54, 86.7 in the stills; 94 x 54, 86 in the recording | 94 x 54, 86 |
 | Middle of icon / label from the middle of the tab | -7 / +14 | -7 / +13 |
 | Glass, light / dark | 253 / 19 | 252 / 19 |
-| Selected fill, light / dark | 235 / 53 | 234 / 52 |
-| Selected ink, light / dark | #007ef5 / #1bacff | the same, as `primary-bar` |
+| Selected fill, light / dark | 235 / 53 | 229 / 59, a middle between this and the picture with hard edges |
+| Selected ink, light / dark | #007ef5 / #1bacff | #007ef5 / #38c4ff, as `primary-bar`; see [the picture with hard edges](#lens-of-a-tab-bar) |
 | Other ink, light / dark | 25 / 243 | 0 / 243 |
 
-The two captures give different widths and the reason is unknown. No still of Apple's bar lies over a picture, so ours over one is not compared.
+The two captures give different widths and the reason is unknown.
 
 An open menu keeps its size while a row is held. The menu of the recording is 250 x 146. All its labels go paler and the held row turns grey. The table compares it with ours:
 

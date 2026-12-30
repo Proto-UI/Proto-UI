@@ -76,20 +76,17 @@ const ControlledNumber = Vue.extend({
             readNumber(next, "ControlledNumber.change.next");
             return dispatchAction($owner, $inputs => {
                 let local_2: number = stateCell.value["st_local:1"];
-                let pendingEffect: [
-                    number
-                ] | undefined;
                 if ($inputs.value.kind === "omitted") {
                     local_2 = next;
                 }
-                pendingEffect = [next];
+                const operand = next;
                 const previous = stateCell.value["st_local:1"];
                 stateCell.value = Object.freeze({ $inputs: stateCell.value.$inputs, "st_local:1": local_2 });
                 const changed_2 = !Object.is(previous, stateCell.value["st_local:1"]);
                 if (changed_2)
                     observeCallback(changed());
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $vm.$emit("request", pendingEffect![0]);
+                return sendSignals($owner, () => {
+                    $vm.$emit("request", operand);
                 });
             });
         }

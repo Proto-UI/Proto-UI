@@ -116,12 +116,12 @@ value["st_hovered:6"]&&!stateCell.value["st_focused:10"]?$t.push(43):(stateCell_
 e:1"])&&(stateCell_2.value["st_hovered:6"]||stateCell.value["st_focused:10"])&&$t.push(42)),!stateCell_2.value["st_disabled:4"]&&(stateCell_2.
 value["st_pressed:8"]||stateCell_2.value["st_active:1"])&&$t.push(66),stateCell.value["st_focusVisible:11"]&&$t.push(67,68,69,70,71,
 72),stateCell_2.value["st_disabled:4"]&&$t.push(73,74,75,76);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);
-return h("div",{class:[...$merged.values()].join(" "),style:readCallback($frame.value.styleProjection,"DuostrapToggle.styleProjectio\
-n")?.(Object.freeze({active:stateCell_2.value["st_active:1"],disabled:stateCell_2.value["st_disabled:4"],hovered:stateCell_2.value["\
-st_hovered:6"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["st_focusVisible:11"],pressed:stateCell_2.value["\
-st_pressed:8"]})),attrs:{tabindex:String($renderInputs.disabled?-1:0),role:"button","aria-pressed":stateCell_2.value["st_active:1"]?
-"true":"false","aria-disabled":stateCell_2.value["st_disabled:4"]?"true":"false","data-pui-a11y-actions":"activate"}},[...$vm.$slots.
-default??[]])},handle:Object.freeze({get active(){return $owner.read(),stateCell_2.value["st_active:1"]},get disabled(){return $owner.
+return h("div",{style:readCallback($frame.value.styleProjection,"DuostrapToggle.styleProjection")?.(Object.freeze({active:stateCell_2.
+value["st_active:1"],disabled:stateCell_2.value["st_disabled:4"],hovered:stateCell_2.value["st_hovered:6"],focused:stateCell.value["\
+st_focused:10"],focusVisible:stateCell.value["st_focusVisible:11"],pressed:stateCell_2.value["st_pressed:8"]})),attrs:{"data-pui-sty\
+le":[...$merged.values()].join(" "),tabindex:String($renderInputs.disabled?-1:0),role:"button","aria-pressed":stateCell_2.value["st_\
+active:1"]?"true":"false","aria-disabled":stateCell_2.value["st_disabled:4"]?"true":"false","data-pui-a11y-actions":"activate"}},[...$vm.
+$slots.default??[]])},handle:Object.freeze({get active(){return $owner.read(),stateCell_2.value["st_active:1"]},get disabled(){return $owner.
 read(),stateCell_2.value["st_disabled:4"]},get hovered(){return $owner.read(),stateCell_2.value["st_hovered:6"]},get focused(){return $owner.
 read(),stateCell.value["st_focused:10"]},get focusVisible(){return $owner.read(),stateCell.value["st_focusVisible:11"]},get pressed(){
 return $owner.read(),stateCell_2.value["st_pressed:8"]},focusSelf(options){$focusTarget.focusSelf(options)}}),created(){$vm.$watch($readInputs,

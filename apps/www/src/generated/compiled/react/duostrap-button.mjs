@@ -90,7 +90,7 @@ $merged.set($groups[$i],$tokens[$i]);useCreatedActions($owner,()=>{observeNative
 return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get disabled(){return $owner.read(),disabledRef.current},get hovered(){
 return $owner.read(),hoveredRef.current},get focused(){return $owner.read(),focusedRef.current},get focusVisible(){return $owner.read(),
 focusVisibleRef.current},get pressed(){return $owner.read(),pressedRef.current},focusSelf(options){$focusTarget.focusSelf(options)}}),
-[$owner],createElement("div",{...props.previewRoot,ref:$bindView.view,className:[[...$merged.values()].join(" "),props.className].filter(
-Boolean).join(" "),style:readCallback(props.styleProjection,"DuostrapButton.styleProjection")?.(Object.freeze({disabled,hovered,focused,
-focusVisible,pressed})),tabIndex:$published.disabled?-1:0,role:"button","aria-disabled":disabled?"true":"false","data-pui-a11y-actio\
-ns":"activate"},props.children))})}export{bind as default};
+[$owner],createElement("div",{...props.previewRoot,ref:$bindView.view,"data-pui-style":[...$merged.values()].join(" "),className:props.
+className,style:readCallback(props.styleProjection,"DuostrapButton.styleProjection")?.(Object.freeze({disabled,hovered,focused,focusVisible,
+pressed})),tabIndex:$published.disabled?-1:0,role:"button","aria-disabled":disabled?"true":"false","data-pui-a11y-actions":"activate"},
+props.children))})}export{bind as default};

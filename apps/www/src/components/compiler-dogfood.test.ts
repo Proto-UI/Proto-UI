@@ -54,7 +54,6 @@ import { ShadcnStyleScope } from '../generated/compiled/wc/shadcn-style-scope';
 import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
 import { ShadcnTextRoot } from '../generated/compiled/wc/shadcn-text-root';
 import { ShadcnToggle } from '../generated/compiled/wc/shadcn-toggle';
-import { enhanceCodeExampleTree } from './code-example-tree';
 import { mountDocumentationImagePreview } from './documentation-image-preview';
 import { initLibraryCards } from './library-card-client';
 import { isSiteButtonActivation } from './site-button-activation';
@@ -114,42 +113,6 @@ describe('compiled Web Components on the website', () => {
       expect(text).not.toContain('@proto.ui/adapter-');
     }
   }, 120_000);
-
-  it('renders compiled native Custom Elements for CodeExample file tree icons without runtime adapter', async () => {
-    document.body.innerHTML = `<section data-code-example><nav aria-label="Files">
-      <a id="main-file" aria-controls="main" aria-selected="true" data-code-file-path="src/main.ts">src/main.ts</a>
-      <a id="html-file" aria-controls="html" aria-selected="false" data-code-file-path="index.html">index.html</a>
-    </nav><figure id="main" role="region" aria-labelledby="main-file"><pre>main</pre></figure>
-    <figure id="html" role="region" aria-labelledby="html-file"><pre>html</pre></figure></section>`;
-    const list = document.querySelector<HTMLElement>('nav')!;
-    const tabs = [...list.querySelectorAll<HTMLElement>('a')];
-    const panels = [...document.querySelectorAll<HTMLElement>('figure')];
-
-    const projection = enhanceCodeExampleTree({ list, tabs, panels, onSelect() {} });
-    cleanups.push(() => projection.destroy());
-    await settle();
-
-    const tree = document.querySelector('[data-code-example-tree]')!;
-    const chevronDown = tree.querySelector<HTMLElement>('[data-code-tree-chevron="down"]')!;
-    const folderIcon = tree.querySelector<HTMLElement>('[data-code-tree-icon="folder"]')!;
-    const fileCodeIcon = tree.querySelector<HTMLElement>('[data-code-tree-icon="file-code"]')!;
-
-    expect(chevronDown).toBeInstanceOf(LucideChevronDownIcon);
-    expect(folderIcon).toBeInstanceOf(LucideFolderIcon);
-    expect(fileCodeIcon).toBeInstanceOf(LucideFileCodeIcon);
-
-    // Compiled Custom Elements execute directly without runtime adapter host markers.
-    for (const el of [chevronDown, folderIcon, fileCodeIcon]) {
-      expect(el.hasAttribute('data-pui-root')).toBe(false);
-      expect(el.style.flex).toBe('0 0 auto');
-      expect(el.style.pointerEvents).toBe('none');
-      const svg = el.querySelector('svg');
-      expect(svg).not.toBeNull();
-      expect(svg?.getAttribute('viewBox')).toBe('0 0 24 24');
-      expect(svg?.getAttribute('width')).toBe('14');
-      expect(svg?.getAttribute('height')).toBe('14');
-    }
-  });
 
   it('mounts compiled native Web Components in PrototypePreviewer WC renderer and updates props/styles', async () => {
     expect(isCompiledPreviewWc('lucide-search-icon')).toBe(true);
@@ -806,17 +769,6 @@ describe('compiled Web Components on the website', () => {
     );
     expect(activationSource).not.toContain('@proto.ui/');
     expect(reexportedIsSiteButtonActivation).toBe(isSiteButtonActivation);
-
-    for (const file of [
-      'apps/www/src/components/PrototypePreviewer/code-panel-client.ts',
-      'apps/www/src/components/install-command-card-client.ts',
-    ]) {
-      const source = readFileSync(path.resolve(file), 'utf8');
-      expect(source, file).not.toContain('site-shadcn-controls');
-      expect(source, file).toContain('site-button-activation');
-      if (file.endsWith('install-command-card-client.ts'))
-        expect(source, file).not.toContain('@proto.ui/adapter-');
-    }
 
     // 2. documentation-image-controls: shadcn & brutalist surface/text mount as compiled WCs
     for (const [family, SurfaceCtor, TextCtor] of [

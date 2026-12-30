@@ -15,6 +15,14 @@ criteria:
   - id: P-LIQUID-GLASS-TOGGLE-GROUP-INDICATOR
     text:
       en: "The group is a flat track, as Apple's segmented control is. With the Indicator and one selected item, the Indicator is the mark under the labels: it turns to lens glass and grows while a hand is on the selected item, and on its way to a newly selected one, and lands with the opaque fill of its theme. A press on another item leaves it where it is until the choice is made. Without an Indicator, or with more than one selected item, each selected item paints itself. The prominent variant, and every variant with controls for a pointer, stays flat in the accent colour. material opaque keeps the way and the growth without glass, and reduced motion places the mark at once and does not grow it."
+  - id: P-LIQUID-GLASS-TOGGLE-GROUP-DRAG
+    since: 0.4.0-alpha.0
+    text:
+      en: "The mark follows a held drag as Apple's does: it stays a thin lens, which shows the track smaller, trails the finger by about 0.08 s over the whole way, and goes to the nearest segment on release. Reduced motion removes the trail. One segment of a single group stays selected: an omitted disallowEmptySelection means true. direction lays out the row and the mark from the same side, independently of the direction of the document."
+    dependsOn:
+      prototypes:
+        - id: P-BASE-TOGGLE-GROUP
+          anchors: [P-BASE-TOGGLE-GROUP-DRAG, P-BASE-TOGGLE-GROUP-KEEP-ONE]
 inherits:
   prototypes: [P-BASE-TOGGLE-GROUP]
 dependsOn:

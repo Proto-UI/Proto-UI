@@ -3,31 +3,33 @@
 use crate::{
     glass::*,
     optics::*,
-    source::{rows, Cell},
+    source::{Cell, rows},
 };
 use image::RgbaImage;
 use std::{cell::RefCell, rc::Rc};
 
 /// The shadow of a shape on a coarse grid, from 0 to 1.
 struct Cover {
+    step: f32,
     margin: f32,
     width: usize,
     cells: Vec<f32>,
 }
 impl Cover {
-    const STEP: f32 = GLASS_SHADOW_BLUR / 6.;
-    fn new(shape: &Shape, margin: f32) -> Self {
+    /// `blur` is a sigma, `down` how far the shadow lies below the shape and `grow` how much larger it is.
+    fn new(shape: &Shape, margin: f32, [blur, down, grow]: [f32; 3]) -> Self {
+        let step = blur / 6.;
         let [width, height] =
-            (shape.size).map(|length| ((length + 2. * margin) / Self::STEP).ceil() as usize + 2);
+            (shape.size).map(|length| ((length + 2. * margin) / step).ceil() as usize + 2);
         let kernel: [f32; 43] =
             std::array::from_fn(|n| (-0.5 * ((n as f32 - 21.) / 6.).powi(2)).exp());
         let sum: f32 = kernel.iter().sum();
         let mut cells = vec![0.; width * height];
         for (index, cell) in cells.iter_mut().enumerate() {
-            let [x, y] = [index % width, index / width].map(|n| n as f32 * Self::STEP - margin);
+            let [x, y] = [index % width, index / width].map(|n| n as f32 * step - margin);
             // A box that is larger on every side, with corners rounder by as much, is only deeper.
-            let depth = shape.edge(x, y - GLASS_SHADOW_DOWN).0 + GLASS_SHADOW_GROW;
-            *cell = (depth / Self::STEP + 0.5).clamp(0., 1.);
+            let depth = shape.edge(x, y - down).0 + grow;
+            *cell = (depth / step + 0.5).clamp(0., 1.);
         }
         for (stride, count) in [(1, width), (width, height)] {
             let sharp = cells.clone();
@@ -43,13 +45,14 @@ impl Cover {
             }
         }
         Self {
+            step,
             margin,
             width,
             cells,
         }
     }
     fn at(&self, x: f32, y: f32) -> f32 {
-        let [x, y] = [x, y].map(|v| (v + self.margin) / Self::STEP);
+        let [x, y] = [x, y].map(|v| (v + self.margin) / self.step);
         let index = y as usize * self.width + x as usize;
         let line = |index| mix(self.cells[index], self.cells[index + 1], x.fract());
         mix(line(index), line(index + self.width), y.fract())
@@ -231,6 +234,8 @@ struct Plan {
     pixels: Vec<Pixel>,
     /// The share of the full shadow in every pixel of the picture, or nothing without one.
     cast: Vec<f32>,
+    /// The share of the line of frosted glass outside the edge, in the same pixels.
+    line: Vec<f32>,
 }
 impl Plan {
     fn new(kind: Kind) -> Self {
@@ -243,7 +248,10 @@ impl Plan {
         let shape = Shape { size, radius };
         let side = size[0].min(size[1]);
         let regular = kind.variant == Variant::Regular;
-        let (zone, reach, blur) = if regular {
+        let frosted = kind.variant == Variant::Frosted;
+        let (zone, reach, blur) = if frosted {
+            (0., 0., GLASS_BLUR_FROSTED)
+        } else if regular {
             let share = between(side, GLASS_BLUR_SIDE_SMALL, GLASS_BLUR_SIDE_LARGE);
             (
                 GLASS_LENS_ZONE_REGULAR,
@@ -290,21 +298,38 @@ impl Plan {
                 }
                 if depth < GLASS_RIM_WIDTH {
                     let facing = (inward[0] * right + inward[1] * down).abs();
-                    pixel.rim = (GLASS_RIM_ACROSS + GLASS_RIM_ALONG * facing)
-                        * (1. - GLASS_RIM_SLOPE * depth);
+                    pixel.rim = if frosted {
+                        1.
+                    } else {
+                        (GLASS_RIM_ACROSS + GLASS_RIM_ALONG * facing)
+                            * (1. - GLASS_RIM_SLOPE * depth)
+                    };
                     pixel.outside = inward.map(|v| -v * outside);
                 }
             }
         });
 
-        let (mut outset, mut cast) = (0, Vec::new());
-        if regular {
-            let around = 3. * GLASS_SHADOW_BLUR + GLASS_SHADOW_DOWN + GLASS_SHADOW_GROW;
+        let (mut outset, mut cast, mut line) = (0, Vec::new(), Vec::new());
+        if regular || frosted {
+            let sizes = if frosted {
+                [GLASS_FROSTED_SHADOW_BLUR, GLASS_FROSTED_SHADOW_DOWN, 0.]
+            } else {
+                [GLASS_SHADOW_BLUR, GLASS_SHADOW_DOWN, GLASS_SHADOW_GROW]
+            };
+            let around = 3. * sizes[0] + sizes[1] + sizes[2];
             outset = (around * scale).ceil() as usize;
-            let cover = Cover::new(&shape, outset as f32 / scale);
+            let cover = Cover::new(&shape, outset as f32 / scale, sizes);
             let [width, height] = box_size.map(|length| length + 2 * outset);
+            let place = |pixel: usize| (pixel as f32 + 0.5 - outset as f32) / scale;
+            if frosted {
+                line = rows(width, height, 0., |row, line| {
+                    for (column, line) in line.iter_mut().enumerate() {
+                        let depth = shape.edge(place(column), place(row)).0;
+                        *line = ((depth + GLASS_RIM_WIDTH) * scale + 0.5).clamp(0., 1.);
+                    }
+                });
+            }
             cast = rows(width, height, 0., |row, cast| {
-                let place = |pixel: usize| (pixel as f32 + 0.5 - outset as f32) / scale;
                 let y = place(row);
                 for (column, cast) in cast.iter_mut().enumerate() {
                     let x = place(column);
@@ -324,6 +349,7 @@ impl Plan {
             size: box_size,
             pixels,
             cast,
+            line,
         }
     }
     /// The plan of an earlier part of the same kind, if one of the last eight.
@@ -431,7 +457,8 @@ fn tint_rim_light(dark: bool, fill: Rgb) -> Rgb {
 /// Draws the glass of the provisional constants.
 pub fn lens(input: &Input) -> Picture {
     let regular = input.variant == Variant::Regular;
-    let dark = regular && input.scheme == Scheme::Dark;
+    let frosted = input.variant == Variant::Frosted;
+    let dark = input.variant != Variant::Clear && input.scheme == Scheme::Dark;
     let plan = Plan::of(Kind {
         size: [input.size.width, input.size.height],
         radius: input.radius,
@@ -458,6 +485,13 @@ pub fn lens(input: &Input) -> Picture {
             most,
             wide_share / most,
         )
+    } else if frosted {
+        let most = if dark {
+            GLASS_FROSTED_SHADOW_DARK
+        } else {
+            GLASS_FROSTED_SHADOW_LIGHT
+        };
+        (Colour::large(input.scheme, plan.side), most, 0.)
     } else if !regular {
         (Colour::Clear, 0., 0.)
     } else if plan.side >= GLASS_TURN_SIDE {
@@ -488,12 +522,29 @@ pub fn lens(input: &Input) -> Picture {
     let local = window(plan.blur, plan.outside, f32::INFINITY);
     let outset = plan.outset as f32 * step;
     // A part narrower than 8 pt casts too little shadow for a finer average to show.
-    let wide = regular.then(|| window(GLASS_WIDE_BLUR * plan.side, outset, 1.));
+    let wide = (regular || frosted).then(|| window(GLASS_WIDE_BLUR * plan.side, outset, 1.));
 
     // Glass keeps the appearance of its scheme, so the rim does too.
     let tint_light = input.tint.map(|fill| tint_rim_light(dark, fill));
     let rim = |glass: Rgb, local: Rgb, outside: Rgb, strength: f32| {
         let (near, far) = (luma(glass), luma(outside));
+        if frosted {
+            let [lift, gain, chroma] = if dark {
+                [
+                    GLASS_FROSTED_RIM_DARK_LIFT,
+                    GLASS_FROSTED_RIM_DARK_LUMA,
+                    GLASS_FROSTED_RIM_DARK_CHROMA,
+                ]
+            } else {
+                [
+                    GLASS_FROSTED_RIM_LIGHT_LIFT,
+                    GLASS_FROSTED_RIM_LIGHT_LUMA,
+                    GLASS_FROSTED_RIM_LIGHT_CHROMA,
+                ]
+            };
+            let tone = lift + gain * near;
+            return glass.map(|v| (tone + chroma * (v - near)).clamp(0., 1.));
+        }
         std::array::from_fn(|n| {
             let light = if let Some(light) = &tint_light {
                 light[n]
@@ -516,9 +567,16 @@ pub fn lens(input: &Input) -> Picture {
     };
     // The cast to a byte keeps the value between 0 and 255.
     let byte = |v: f32| (v * 255. + 0.5) as u8;
-    let shade = |cast: f32, wide: &Cell| {
+    let black = if dark {
+        GLASS_FROSTED_LINE_DARK
+    } else {
+        GLASS_FROSTED_LINE_LIGHT
+    };
+    // The line lies over the shadow. Both are black, so together they leave the product.
+    let shadow = |cast: f32, line: f32| 1. - (1. - most * cast) * (1. - black * line);
+    let shade = |cast: f32, line: f32, wide: &Cell| {
         let [r, g, b, _] = wide.map(|v| byte(v * added));
-        [r, g, b, byte(most * cast)]
+        [r, g, b, byte(shadow(cast, line))]
     };
     let [width, height] = plan.size.map(|length| length + 2 * plan.outset);
     let pixels = rows(width, height, [0; 4], |row, to| {
@@ -526,12 +584,16 @@ pub fn lens(input: &Input) -> Picture {
         let left = 0.5 * step - outset + origin[0];
         let mut far = Vec::new();
         let mut cast: &[f32] = &[];
+        let line = |column: usize| match plan.line.get(row * width + column) {
+            Some(line) => *line,
+            None => 0.,
+        };
         if let Some(wide) = &wide {
             far.resize(width, [0.; 4]);
             wide.row(left, step, y, &mut far);
             cast = &plan.cast[row * width..][..width];
-            for ((to, cast), wide) in to.iter_mut().zip(cast).zip(&far) {
-                *to = shade(*cast, wide);
+            for (column, ((to, cast), wide)) in to.iter_mut().zip(cast).zip(&far).enumerate() {
+                *to = shade(*cast, line(column), wide);
             }
         }
         let Some(row) = row
@@ -559,7 +621,11 @@ pub fn lens(input: &Input) -> Picture {
             }
             let mut alpha = pixel.share;
             if alpha < 1. {
-                let cast = most * cast.get(column).copied().unwrap_or_default();
+                // `cast` is already 0 inside the shape; the line needs the same share.
+                let cast = shadow(
+                    cast.get(column).copied().unwrap_or_default(),
+                    line(column) * (1. - pixel.share),
+                );
                 alpha += cast;
                 glass = std::array::from_fn(|n| {
                     (glass[n] * pixel.share + far[n] * added * cast) / alpha

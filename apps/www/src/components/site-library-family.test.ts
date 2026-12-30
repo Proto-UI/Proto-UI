@@ -106,28 +106,12 @@ describe('website library family scope', () => {
       'override/AdapterSelect.astro',
       'override/LanguageSelect.astro',
       'override/ThemeToggle.astro',
-      'PrototypePreviewer/CodePanel.astro',
-      'InstallCommandCard.astro',
     ]) {
       const source = readFileSync(`apps/www/src/components/${path}`, 'utf8');
-      expect(source).toContain(
-        path.endsWith('CodePanel.astro')
-          ? 'resolvePreviewControlFamily(Astro.url.pathname'
-          : 'resolveSiteLibraryFamily(Astro.url.pathname)'
-      );
-      expect(source).toContain(
-        path.endsWith('CodePanel.astro') ? 'siteButtonTag(' : 'siteControlTags('
-      );
+      expect(source).toContain('resolveSiteLibraryFamily(Astro.url.pathname)');
+      expect(source).toContain('siteControlTags(');
       expect(source).not.toContain('<wc-shadcn-');
     }
-  });
-
-  it('leaves Copy paint to the actual family Prototype recipe', () => {
-    const css = readFileSync('apps/www/src/styles/code-surfaces.css', 'utf8');
-    expect(css).not.toContain('.docs-code-copy');
-    expect(css).not.toContain('.expressive-code .copy button');
-    expect(css).toContain('[data-site-button]');
-    expect(css).not.toContain('wc-shadcn-button[hidden]');
   });
 
   it('prefers data-preview-control-family over an enclosing site library family scope', () => {
@@ -155,6 +139,7 @@ it('admits only complete homepage family compositions', () => {
   expect(requireSiteLibraryFamily('shadcn')).toBe('shadcn');
   expect(requireSiteLibraryFamily('brutalist')).toBe('brutalist');
   expect(requireSiteLibraryFamily('duostrap')).toBe('duostrap');
-  for (const family of ['liquid-glass', 'unknown', undefined, null])
+  expect(requireSiteLibraryFamily('liquid-glass')).toBe('liquid-glass');
+  for (const family of ['unknown', undefined, null])
     expect(() => requireSiteLibraryFamily(family)).toThrow(/unsupported whole-site family/);
 });

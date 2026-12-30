@@ -405,7 +405,7 @@ class LiquidGlassSwitchThumb extends HTMLElement {
                 $t.push(19);
             if (preference_reducedMotion === "reduce")
                 $t.push(19);
-            if (checked && !disabled && preference_contrast === "more")
+            if (percentage >= 50 && !disabled && preference_contrast === "more")
                 $t.push(20);
             const $merged = new Map<number, string>();
             for (const $i of $t)

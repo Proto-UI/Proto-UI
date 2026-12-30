@@ -1,4 +1,11 @@
-import { asFocusable, defineAsHook, tw, type AsHook } from '@proto.ui/core/authoring';
+import {
+  asFocusable,
+  defineAsHook,
+  definePrototype,
+  tw,
+  type AsHook,
+} from '@proto.ui/core/authoring';
+import { asButton } from './button.proto';
 
 /** A visibility request, not a replacement for the host-observed focus fact. */
 export interface FocusRetainedVisibilityProps {
@@ -21,5 +28,15 @@ export const asFocusRetainedVisibility: AsHook<void> = defineAsHook<void>({
       when: (read) => !read.get(props.requestedVisible) && !read.get(focus.focused),
       style: tw('hidden'),
     });
+  },
+});
+
+// 只有显式选择此入口的 Button 才接收 requestedVisible。
+export default definePrototype({
+  name: 'base-focus-retained-button',
+  setup() {
+    asButton();
+    asFocusRetainedVisibility();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

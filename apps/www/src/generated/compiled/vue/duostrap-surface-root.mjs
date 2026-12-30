@@ -69,4 +69,5 @@ d"||$renderInputs.variant==="accent"||$renderInputs.variant==="scrim"?($t.push(1
 !$renderInputs.focusVisible?$t.push(19,18):($renderInputs.hovered||$renderInputs.focusVisible)&&$t.push(17,18):!$renderInputs.hovered&&
 !$renderInputs.focusVisible?$t.push(22,21):($renderInputs.hovered||$renderInputs.focusVisible)&&$t.push(20,21)):$renderInputs.variant===
 "transparent"&&$t.push(11,12,13,14),$renderInputs.focusVisible&&$t.push(29,30,31,32,33));const $merged=new Map;for(const $i of $t)$merged.
-set($groups[$i],$tokens[$i]);return h("div",{ref:$bindView,class:[...$merged.values()].join(" ")},[...$slots.default?.()??[]])}}})}export{bind as default};
+set($groups[$i],$tokens[$i]);return h("div",{ref:$bindView,"data-pui-style":[...$merged.values()].join(" ")},[...$slots.default?.()??
+[]])}}})}export{bind as default};

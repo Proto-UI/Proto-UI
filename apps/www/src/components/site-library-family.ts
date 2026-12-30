@@ -1,61 +1,42 @@
-/** Website consumer identity. Runtime/adapter choice is a separate axis. */
-export type SiteLibraryFamily = 'shadcn' | 'brutalist' | 'duostrap';
+import { SITE_FAMILIES, familyOfPath, isSiteFamily } from './code/families.mjs';
 
-/** Preview/code-panel controls adapt across all four documented library families. */
-export type PreviewControlFamily = SiteLibraryFamily | 'liquid-glass';
+/** Library whose controls and colours a page wears. Runtime/adapter choice is a separate axis. */
+export type SiteLibraryFamily = (typeof SITE_FAMILIES)[number];
+
+export function isSiteLibraryFamily(value: unknown): value is SiteLibraryFamily {
+  return isSiteFamily(value);
+}
 
 /** Whole-site compositions need the complete control families. Partial library
  * demos have their own explicit registry and cannot be silently admitted here. */
 export function requireSiteLibraryFamily(value: unknown): SiteLibraryFamily {
-  if (value === 'shadcn' || value === 'brutalist' || value === 'duostrap') return value;
+  if (isSiteLibraryFamily(value)) return value;
   throw new Error(`[SiteLibraryFamily] unsupported whole-site family: ${String(value)}`);
 }
 
 /** Library routes own the document family; Base and editorial routes use the site default. */
-export function resolveSiteLibraryFamily(pathname: string): SiteLibraryFamily {
-  if (/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?ui-libraries\/brutalist(?:\/|$)/i.test(pathname))
-    return 'brutalist';
-  if (/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?ui-libraries\/duostrap(?:\/|$)/i.test(pathname))
-    return 'duostrap';
-  return 'shadcn';
-}
+export const resolveSiteLibraryFamily: (pathname: string) => SiteLibraryFamily = familyOfPath;
 
 export function resolvePreviewControlFamily(
   pathname: string,
   explicitFamily?: string | null
-): PreviewControlFamily {
-  if (
-    explicitFamily === 'shadcn' ||
-    explicitFamily === 'brutalist' ||
-    explicitFamily === 'duostrap' ||
-    explicitFamily === 'liquid-glass'
-  ) {
-    return explicitFamily;
-  }
-  if (/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?ui-libraries\/liquid-glass(?:\/|$)/i.test(pathname))
-    return 'liquid-glass';
-  return resolveSiteLibraryFamily(pathname);
+): SiteLibraryFamily {
+  return isSiteLibraryFamily(explicitFamily) ? explicitFamily : resolveSiteLibraryFamily(pathname);
 }
 
 /** Site-shell Buttons use dedicated compiled-WC tags so they never collide with
  * previewer/copy-command `wc-<family>-button` adapter elements. */
-export function siteButtonTag(family: PreviewControlFamily) {
+export function siteButtonTag(family: SiteLibraryFamily) {
   return `wc-site-${family}-button` as const;
 }
 
-export function runtimePreviewFamily(root: HTMLElement): PreviewControlFamily {
+export function runtimePreviewFamily(root: HTMLElement): SiteLibraryFamily {
   for (let scope: HTMLElement | null = root; scope; scope = scope.parentElement) {
     const family =
       scope.dataset.projectionFamily ??
       scope.dataset.previewControlFamily ??
       scope.dataset.siteLibraryFamily;
-    if (
-      family === 'shadcn' ||
-      family === 'brutalist' ||
-      family === 'duostrap' ||
-      family === 'liquid-glass'
-    )
-      return family;
+    if (isSiteLibraryFamily(family)) return family;
     if (scope.classList.contains('brutalist-demo-frame')) return 'brutalist';
   }
   return resolvePreviewControlFamily(root.ownerDocument.defaultView?.location.pathname ?? '/');

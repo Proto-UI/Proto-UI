@@ -104,6 +104,31 @@ export function propertyAffectsEntryEligibility(property: string): boolean {
   );
 }
 
+/** The declarations of a `style` attribute that can decide who takes focus, in their order. */
+function entryDeclarations(css: string | null): string {
+  // A value holds its own colons and semicolons only in quotes or brackets, such as those of a URL.
+  const found = (css ?? '').match(
+    /[-\w]+\s*:(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^()])*\)|[^;"'])*/g
+  );
+  return (found ?? [])
+    .filter((declaration) => {
+      const name = declaration.slice(0, declaration.indexOf(':')).trim().toLowerCase();
+      return name === 'all' || propertyAffectsEntryEligibility(name);
+    })
+    .join(';');
+}
+
+/** An inline style that only paints or moves, as every frame of a spring writes one. */
+export function isPaintOnlyStyleChange(record: MutationRecord): boolean {
+  return (
+    record.type === 'attributes' &&
+    record.attributeName === 'style' &&
+    record.attributeNamespace === null &&
+    entryDeclarations(record.oldValue) ===
+      entryDeclarations((record.target as Element).getAttribute('style'))
+  );
+}
+
 export function animationAffectsEntryEligibility(animation: Animation): boolean {
   const effect = animation.effect;
   if (!effect || typeof (effect as KeyframeEffect).getKeyframes !== 'function') return true;
@@ -595,6 +620,8 @@ type EntrySelectorSyntax = {
   relational: boolean;
   positional: boolean;
   inputState?: boolean;
+  /** Matches on the text of an inline style. */
+  inlineStyle: boolean;
   documentRoot?: boolean;
   scoped?: ReturnType<typeof scopedEntryRelationalSubject>;
   probe?: string;
@@ -639,6 +666,7 @@ type EntrySheetSummary = {
   epoch: number;
   mediaQueries: string[];
   inputState: boolean;
+  inlineStyle: boolean;
   items: EntrySheetItem[];
 };
 
@@ -674,6 +702,7 @@ function buildEntrySheetSummary(
     };
     collectMedia(sheet.media);
     let inputState = false;
+    let inlineStyle = false;
     const items: EntrySheetItem[] = [];
     const visitRules = (rules: CSSRuleList) => {
       for (const rule of rules) {
@@ -691,6 +720,7 @@ function buildEntrySheetSummary(
           const styleRule = rule as CSSStyleRule;
           const syntax = readEntrySelectorSyntax(styleRule);
           inputState ||= syntax.inputState ??= selectorMayDependOnInputState(syntax.selector);
+          inlineStyle ||= syntax.inlineStyle;
           const canAffectEligibility = syntax.sibling
             ? styleRuleCanAffectEntryEligibility(styleRule)
             : false;
@@ -700,7 +730,7 @@ function buildEntrySheetSummary(
       }
     };
     visitRules(rootRules);
-    return { epoch, mediaQueries, inputState, items };
+    return { epoch, mediaQueries, inputState, inlineStyle, items };
   } catch {
     return null;
   }
@@ -732,6 +762,7 @@ function readEntrySelectorSyntax(rule: CSSStyleRule): EntrySelectorSyntax {
     sibling: /[+~](?!=)/.test(selector),
     relational,
     positional,
+    inlineStyle: /\[\s*(?:[*\w-]*\|)?style\b/i.test(selector),
   };
   entrySelectorSyntax.set(rule, syntax);
   return syntax;
@@ -758,6 +789,7 @@ export function collectEntryStyleDependencies(
   const visitedSheets = new Set<CSSStyleSheet>();
   let relational = 0;
   let inputState = false;
+  let inlineStyle = false;
   let arbitraryEntryAttributes = false;
   const siblingSubjects = new Set<Element>();
   const relationalSubjects = new Set<Element>();
@@ -916,16 +948,18 @@ export function collectEntryStyleDependencies(
       if (query) queries.add(query);
       relational ||= 1;
       inputState = true;
+      inlineStyle = true;
       return;
     }
     for (const query of summary.mediaQueries) queries.add(query);
     inputState ||= summary.inputState;
+    inlineStyle ||= summary.inlineStyle;
     try {
       for (const item of summary.items) {
         if (item.kind === 'import') {
           const imported = item.rule.styleSheet;
           if (imported) visitSheet(imported);
-          else inputState = true;
+          else inputState = inlineStyle = true;
         } else {
           visitStyleRule(item);
         }
@@ -934,6 +968,7 @@ export function collectEntryStyleDependencies(
       // Keep the same sheet-level conservative fallback as uncached CSSOM reads.
       relational ||= 1;
       inputState = true;
+      inlineStyle = true;
     }
   };
   for (const root of roots)
@@ -948,5 +983,6 @@ export function collectEntryStyleDependencies(
     filteredPositionParents,
     inputState,
     arbitraryEntryAttributes,
+    inlineStyle,
   ] as const;
 }

@@ -7,8 +7,8 @@ const $published=useFallbackInputs($prev=>({orientation:readFallbackEnum(Object.
 $prev,"orientation"),"horizontal",["horizontal","vertical"]),decorative:readFallbackBool(Object.hasOwn(props,"decorative"),props.decorative,
 prevProp($prev,"decorative"),!0)})),$owner=useRetainedInputs($published),$handle=useRef(null);return useRetainedHandle($owner,ref,()=>$handle.
 current??=Object.freeze({get orientation(){return $owner.read().orientation},get decorative(){return $owner.read().decorative}}),[$owner],
-createElement("div",{...props.previewRoot,className:[["block shrink-0 bg-foreground",$published.orientation==="horizontal"?"h-[2px] \
-w-full":$published.orientation==="vertical"?"w-[2px] self-stretch":""].filter(Boolean).join(" "),props.className].filter(Boolean).join(
-" "),style:readCallback(props.styleProjection,"BrutalistSeparatorRoot.styleProjection")?.(Object.freeze({orientation:$published.orientation,
-decorative:$published.decorative})),role:($published.decorative?"":"separator")||void 0,"aria-hidden":$published.decorative?"true":"\
-false","aria-orientation":($published.decorative?"":$published.orientation)||void 0}))})}export{bind as default};
+createElement("div",{...props.previewRoot,"data-pui-style":["block shrink-0 bg-foreground",$published.orientation==="horizontal"?"h-\
+[2px] w-full":$published.orientation==="vertical"?"w-[2px] self-stretch":""].filter(Boolean).join(" "),className:props.className,style:readCallback(
+props.styleProjection,"BrutalistSeparatorRoot.styleProjection")?.(Object.freeze({orientation:$published.orientation,decorative:$published.
+decorative})),role:($published.decorative?"":"separator")||void 0,"aria-hidden":$published.decorative?"true":"false","aria-orientati\
+on":($published.decorative?"":$published.orientation)||void 0}))})}export{bind as default};

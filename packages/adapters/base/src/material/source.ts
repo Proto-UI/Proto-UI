@@ -7,6 +7,7 @@ import {
   signFlatBoxes,
   type OverGlassPolicy,
 } from './flat-boxes';
+import { isGlassLayer } from './glass-layer';
 import { readBorderOutline, rectangleInsideBorder } from './border-outline';
 import { TOUCH_LIGHT_MARK } from '@proto.ui/module-feedback/web';
 /** A bounded source is the visible application canvas itself. No DOM capture,
@@ -15,6 +16,8 @@ export type CanvasBackdropFrame = Readonly<{
   revision: number;
   width: number;
   height: number;
+  /** Pixels of the picture per CSS pixel. Below the pixel ratio of the screen for a large canvas. */
+  ratio?: number;
   pixels: Uint8Array;
   canvas: HTMLCanvasElement;
   scope: HTMLElement;
@@ -28,6 +31,13 @@ export type CanvasBackdropLease = {
   revoke(): void;
   dispose(): void;
 };
+/** A larger canvas is painted at a lower resolution, so that its picture stays in this many pixels. */
+const LONGEST = 2048;
+function pictureSize(rect: DOMRect, dpr: number) {
+  const ratio = Math.min(dpr, LONGEST / Math.max(rect.width, rect.height));
+  const size = (length: number) => Math.min(LONGEST, Math.ceil(length * ratio));
+  return { ratio, width: size(rect.width), height: size(rect.height) };
+}
 export function createCanvasBackdropLease(
   scope: HTMLElement,
   canvas: HTMLCanvasElement
@@ -63,16 +73,8 @@ export function createCanvasBackdropLease(
         const rect = canvas.getBoundingClientRect(),
           dpr = canvas.ownerDocument.defaultView?.devicePixelRatio ?? NaN;
         if (disposed || revision !== operation) return;
-        const width = Math.ceil(rect.width * dpr),
-          height = Math.ceil(rect.height * dpr);
-        if (
-          ![width, height, dpr].every(Number.isFinite) ||
-          width < 1 ||
-          height < 1 ||
-          width > 2048 ||
-          height > 2048
-        )
-          return;
+        const { width, height, ratio } = pictureSize(rect, dpr);
+        if (![width, height, dpr].every(Number.isFinite) || width < 1 || height < 1) return;
         const context = canvas.getContext('2d', { willReadFrequently: true });
         if (disposed || revision !== operation) return;
         if (!context) throw new Error('Backdrop 2D context unavailable');
@@ -95,7 +97,15 @@ export function createCanvasBackdropLease(
         if (disposed || revision !== operation) return;
         for (let i = 3; i < pixels.length; i += 4)
           if (pixels[i] !== 255) throw new Error('Backdrop must be opaque');
-        frame = Object.freeze({ revision: operation, width, height, pixels, canvas, scope });
+        frame = Object.freeze({
+          revision: operation,
+          width,
+          height,
+          ratio,
+          pixels,
+          canvas,
+          scope,
+        });
       } catch (error) {
         failed = true;
         throw error;
@@ -211,10 +221,10 @@ function sceneReason(
     )
       return 'source-bounds-unavailable';
   }
-  const dpr = win.devicePixelRatio;
+  const size = pictureSize(source, win.devicePixelRatio);
   if (
-    Math.ceil(source.width * dpr) !== frame.width ||
-    Math.ceil(source.height * dpr) !== frame.height ||
+    size.width !== frame.width ||
+    size.height !== frame.height ||
     frame.canvas.width !== frame.width ||
     frame.canvas.height !== frame.height
   )
@@ -408,7 +418,7 @@ export function inspectCanvasBackdrop(
   const stack: Element[] = Array.from(root.children);
   while (stack.length) {
     const element = stack.pop()!;
-    if (element === frame?.canvas || element === host) continue;
+    if (element === frame?.canvas || element === host || isGlassLayer(element)) continue;
     if (!element.contains(host)) {
       const css = win.getComputedStyle(element);
       if (css.display === 'none' || Number(css.opacity || '1') === 0) continue;

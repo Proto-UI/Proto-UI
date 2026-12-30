@@ -325,6 +325,21 @@ test('Flutter reports just the omitted velocity stretch and keeps the size sprin
   assert.match(warnings[0].message, /without its stretch/);
 });
 
+test('Flutter leaves a root at the place of its layout and says so', () => {
+  const warnings = [];
+  const part = component(
+    '{ scale: 1.5, response: 0.4, damping: 1, offsetY: -12, slideY: 1, followY: 0 }'
+  );
+  const dart = emitFlutter(part, { onWarning: (warning) => warnings.push(warning) });
+  assert.match(dart, /ProtoRootMotion\(/);
+  assert.doesNotMatch(dart, /offsetY:|slideY:|followY:/);
+  for (const name of ['offsetY', 'slideY', 'followY'])
+    assert.ok(
+      warnings.some(({ message }) => message.includes(`without its ${name}`)),
+      name
+    );
+});
+
 test('a leave until the motion settles needs a motion', () => {
   assert.throws(
     () => emitters.react(component(undefined, 'true', UNTIL_MOTION)),
@@ -342,6 +357,11 @@ test('a constant that no spring can use is a compile error', () => {
       '{ scale: 1, hoverLight: 1.1, response: 0.3, damping: 1 }',
       'motion.hoverLight must be from 0 to 1.',
     ],
+    [
+      '{ scale: 1, fromAnchor: 2, response: 0.3, damping: 1 }',
+      'motion.fromAnchor must be from 0 to 1.',
+    ],
+    ['{ scale: 1, followX: 2, response: 0.3, damping: 1 }', 'motion.followX must be from 0 to 1.'],
     ['{ scale: -1, response: 0.3, damping: 1 }', 'motion.scale must not be negative.'],
   ]) {
     const result = produce(motion);

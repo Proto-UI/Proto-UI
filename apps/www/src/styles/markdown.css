@@ -203,7 +203,7 @@
   }
 
   main[data-pagefind-body] table {
-    @apply mt-6 w-full text-sm bg-background;
+    @apply mt-6 w-full text-sm bg-(--color-background);
     display: table;
     border-collapse: separate;
     border-spacing: 0;
@@ -395,7 +395,7 @@
 
   /* 仅对行内 code 应用样式，排除 pre>code 代码块（如 Shiki 高亮），避免暗色模式下黑色矩形 */
   main[data-pagefind-body] :not(pre) > code {
-    @apply bg-muted relative rounded-sm px-[0.25rem] py-[0.1rem] font-mono text-sm font-normal;
+    @apply bg-muted relative rounded-sm px-[0.25rem] py-[0.1rem] font-mono text-[0.875em] font-normal;
   }
 
   main[data-pagefind-body] .sl-heading-wrapper {

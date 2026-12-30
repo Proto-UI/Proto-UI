@@ -1,3 +1,4 @@
+import { isSiteLibraryFamily } from './site-library-family';
 import {
   siteTextRecipe,
   siteTextSurfaceStyle,
@@ -25,12 +26,12 @@ const DOCS_TARGETS = `[data-site-typography], [data-doc-flow] :is(${DOCS_SEMANTI
 const PREVIEWER_OWNED = '[data-previewer-id]';
 const NATIVE_STATUS = 'output[data-home-demo-status]';
 const COMPONENT_OWNED = `${PREVIEWER_OWNED},[data-home-showcase],[data-homepage-actions],[data-library-part],[data-site-native-link],[data-site-primary-nav-link],pre,code,script,style,template`;
-const CODE_OWNED = '[data-code-example], div.site-code-surface-mount, div.site-copy-mount';
+const CODE_OWNED = '[data-code-example], [data-code]';
 const PROTOTYPE_OWNED = '[data-pui-root],[data-pui-style],[data-projection-prototype]';
 const TYPOGRAPHY_SOURCE =
   '[data-typography-owner],[data-site-typography-carrier],[data-site-typography-slot]';
 const PASSIVE_HEADER_FRAME =
-  '.site-header-popup-surface:is([data-projection-prototype="shadcn-surface-root"],[data-projection-prototype="brutalist-surface-root"],[data-projection-prototype="duostrap-surface-root"])';
+  '.site-header-popup-surface:is([data-projection-prototype="shadcn-surface-root"],[data-projection-prototype="brutalist-surface-root"],[data-projection-prototype="duostrap-surface-root"],[data-projection-prototype="liquid-glass-surface-root"])';
 const MARKERS = [
   'data-typography-owner',
   'data-typography-runtime',
@@ -364,10 +365,7 @@ export function siteTypographyParticipant(
     ): Promise<MaterializedProjectionCandidate> {
       const runtime = request.selection.runtimeId;
       const family = request.selection.projectionFamilyId;
-      if (
-        !isRuntimeId(runtime) ||
-        (family !== 'shadcn' && family !== 'brutalist' && family !== 'duostrap')
-      )
+      if (!isRuntimeId(runtime) || !isSiteLibraryFamily(family))
         throw new Error('[SiteTypography] Unsupported projection selection.');
       const prototypeId = `${family}-text-root`;
       let selected = targets();
@@ -523,7 +521,13 @@ export function siteTypographyParticipant(
             });
           },
         };
-        renderer = await renderDemo({ runtime, host, demo, isCurrent: () => alive && !disposed });
+        renderer = await renderDemo({
+          runtime,
+          host,
+          demo,
+          automaticMaterialScene: false,
+          isCurrent: () => alive && !disposed,
+        });
         if (!batch || views.length !== selected.length)
           throw new Error('[SiteTypography] Renderer did not prepare the whole batch.');
         applyTheme();

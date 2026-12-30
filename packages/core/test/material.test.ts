@@ -74,6 +74,13 @@ describe('shared finite material intent vectors', () => {
   });
 });
 
+it('lets only the lens be thin', () => {
+  const thin = { intent: 'liquid-glass', variant: 'lens', thickness: 'thin' };
+  expect(snapshotMaterialCandidate(thin)).toEqual(thin);
+  for (const wrong of [{ variant: 'clear' }, { thickness: 'thick' }, { thickness: undefined }])
+    expect(() => snapshotMaterialCandidate({ ...thin, ...wrong })).toThrow('thickness');
+});
+
 it('lets only the lens show its backdrop smaller, by shares between 0 and 1', () => {
   const minify = { x: 0.88, y: 0.77, rest: 0.63 };
   const lens = { intent: 'liquid-glass', variant: 'lens' };
@@ -86,6 +93,19 @@ it('lets only the lens show its backdrop smaller, by shares between 0 and 1', ()
     { ...lens, minify: { x: 0.88, y: 0.77 } },
   ])
     expect(() => snapshotMaterialCandidate(wrong)).toThrow('Invalid liquid-glass x,y,rest');
+});
+
+it('lets only the lens bend the labels over it', () => {
+  const lens = { intent: 'liquid-glass', variant: 'lens' };
+  expect(snapshotMaterialCandidate({ ...lens, labels: 'bend' })).toEqual({
+    ...lens,
+    labels: 'bend',
+  });
+  for (const wrong of [
+    { intent: 'liquid-glass', labels: 'bend' },
+    { ...lens, labels: 'hide' },
+  ])
+    expect(() => snapshotMaterialCandidate(wrong)).toThrow('Invalid material labels');
 });
 
 it('admits only a finite pointer contact request, never author coordinates or programs', () => {
