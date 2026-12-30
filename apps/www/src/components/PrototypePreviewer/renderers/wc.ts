@@ -16,8 +16,7 @@ import type { HostMountLease } from '../runtimes/host-mount';
 import {
   applyCompiledPreviewWcProps,
   clearCompiledPreviewWcSurface,
-  planPreviewWc,
-  prepareCompiledPreviewWc,
+  planWcDemo,
   ensurePreviewWcRegistered,
   getPreviewAdapterWcName,
   getCompiledPreviewWcExposes,
@@ -78,7 +77,7 @@ function createDemoWcElement(
     node.kind === 'box'
       ? (node.tag ?? 'div')
       : compiled
-        ? ensurePreviewWcRegistered(node.prototypeId)
+        ? ensurePreviewWcRegistered(node.prototypeId, scope.whole)
         : adapter!.ensurePreviewAdapterRegistered(
             getPreviewAdapterWcName(node.prototypeId),
             getPrototype(node.prototypeId)
@@ -258,8 +257,9 @@ export async function renderDemoWc(
 ): Promise<DemoRenderResult> {
   const { host, demo } = opt;
   const material = !!findPreviewMaterialProvider(host);
-  const { ids, deferred } = planPreviewWc(demo.root, material, opt.engine === 'adapter');
-  childCompositions.set(host, { material, adapter: opt.engine === 'adapter' });
+  const { whole, ids, compiled, prepare } = await planWcDemo(demo.root, material, opt.engine);
+  if (!ownsLease(opt, lease)) return abandonLease(lease);
+  childCompositions.set(host, { material, adapter: opt.engine === 'adapter', whole });
   // Compiled WC chunks stay in the load stage; WC adapter preparation is the
   // adapt stage and element creation reports the render stage.
   const hasAdaptStage = ids.size > 0;
@@ -281,7 +281,7 @@ export async function renderDemoWc(
   };
   const trackCompiledWc = (id: string) => {
     pendingCompiledModules++;
-    return prepareCompiledPreviewWc(id).then(
+    return prepare(id).then(
       (value) => {
         pendingCompiledModules--;
         syncStage();
@@ -295,7 +295,7 @@ export async function renderDemoWc(
   };
   const loading = Promise.all([
     ids.size ? import('../wc-adapter') : undefined,
-    ...Array.from(deferred, trackCompiledWc),
+    ...Array.from(compiled, trackCompiledWc),
   ] as const);
   syncStage();
   const [adapter] = await loading;
@@ -307,7 +307,7 @@ export async function renderDemoWc(
     return renderDemoWc(opt, lease);
   }
   const { associations, dynamic, owner } = prepareDemoContext(demo, {
-    isCompiled: isCompiledPreviewWc,
+    isCompiled: (id) => whole || isCompiledPreviewWc(id),
   });
   let publicInstances: ReturnType<typeof createDemoPublicInstances> | undefined;
   let dynamicQueue: ReturnType<typeof createDynamicCommitQueue> | undefined;

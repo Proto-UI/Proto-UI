@@ -106,6 +106,8 @@ export interface LocalHostContext extends DeclarationContext {
   providesInputs?: boolean;
   readonly hasFallback: boolean;
   trustedHostTypes: boolean;
+  /** Style tokens are an attribute, which leaves the class of the drawn root to the caller. */
+  styleAttribute: boolean;
 }
 
 /** Public input declaration already resolved by the language compiler. */

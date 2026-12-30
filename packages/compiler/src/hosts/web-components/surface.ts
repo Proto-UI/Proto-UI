@@ -40,7 +40,11 @@ function checkWebComponentsName(
 }
 
 /** Inputs without a platform collision, projections and actions become element members. */
-export function validateWebComponentsSurface(body: ComponentBody, reserved: readonly string[]) {
+export function validateWebComponentsSurface(
+  body: ComponentBody,
+  reserved: readonly string[],
+  styleAttribute = false
+) {
   checkViewChildParents(
     body.view,
     (_, child) =>
@@ -77,7 +81,11 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
   }
   const sourceOf = (fn: string) =>
     body.behaviors.find((b) => b.binding.id === fn)?.binding.source ?? body.source;
-  const hostReserved = body.projections.length > 0 ? [...reserved, 'styleProjection'] : reserved;
+  const hostReserved = [
+    ...reserved,
+    ...(styleAttribute ? ['surfaceClass'] : []),
+    ...(body.projections.length > 0 ? ['styleProjection'] : []),
+  ];
   const inputs = new Set(body.props.map((p) => p.name)),
     projected = new Set(body.projections.map((p) => p.name));
   // These roots route selected inputs through setProps without declaring IDL accessors.

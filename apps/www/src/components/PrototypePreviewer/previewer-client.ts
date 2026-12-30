@@ -433,11 +433,7 @@ export function initPreviewer(options: PreviewerOptions) {
           runtime
         );
         const { engine } = settings;
-        const { ids, compiledOnly } = await previewSources(
-          surface.demo.root,
-          runtime,
-          engine === 'adapter'
-        );
+        const { ids, compiledOnly } = await previewSources(surface.demo.root, runtime, engine);
         if (destroyed || myVersion !== version) return;
         const stagePlan = compiledOnly
           ? (['load', 'render'] as const)

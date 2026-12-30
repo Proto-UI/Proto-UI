@@ -28,6 +28,7 @@ import {
   bindSlot,
   bindStorage,
   bindStyleProjection,
+  bindSurfaceClass,
   bindSync,
   bindViewChoice,
   bindWindowRenderItem,
@@ -76,6 +77,7 @@ export function webComponentsLocalBinding(context: LocalHostContext): LocalHost 
     contextProvide: (key, _rendered, read, meta) => bindContextProvide(state, key, read, meta),
     styleProjection: (type, origin) => bindStyleProjection(state, type, origin),
     slot: (attributes) => bindSlot(state, attributes),
+    ...(context.styleAttribute ? { rootClassName: () => bindSurfaceClass(state) } : {}),
     viewChoice: (condition, whenTrue, whenFalse) =>
       bindViewChoice(state, condition, whenTrue, whenFalse),
     windowRenderItem: () => bindWindowRenderItem(state),

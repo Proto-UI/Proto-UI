@@ -4,6 +4,7 @@ import {
   type DemoChild,
   type DemoNode,
   type DemoSurfaceStyle,
+  type PreviewEngine,
 } from './demo-types';
 import type { RuntimeId } from './runtimes/ids';
 import { normalizeVueSurfaceStyle } from './renderers/shared';
@@ -185,6 +186,47 @@ export function getCompiledPreviewWcCtor(
   return COMPILED_PREVIEW_WC[prototypeId]?.ctor ?? loadedCtors.get(prototypeId);
 }
 
+type WholeWcRegistration = CompiledWcRegistration & { readonly tagName: string };
+let wholeWc: Readonly<Record<string, WholeWcRegistration>> = {};
+let wholeWcRequest: Promise<void> | undefined;
+
+function loadWholeWc() {
+  return (wholeWcRequest ??= import('../../generated/compiled/wc/compiler-registry.generated').then(
+    ({ compilerPreviewWc }) => {
+      wholeWc = compilerPreviewWc;
+    },
+    (error) => {
+      wholeWcRequest = undefined;
+      throw error;
+    }
+  ));
+}
+
+/**
+ * Whether every part of the demo has compiler output. Such a demo has elements of its own: the
+ * parts of a family find each other, and their style tokens are not classes for Tailwind.
+ */
+async function wholeWcIds(root: DemoChild, material: boolean, engine?: PreviewEngine) {
+  if (engine !== 'compiler') return;
+  const ids = new Set<string>();
+  collectPrototypeIds(root, ids);
+  // The scene serves glass through the Adapter.
+  if (!ids.size || (material && [...ids].some((id) => id.startsWith('liquid-glass-')))) return;
+  await loadWholeWc();
+  return [...ids].every((id) => Object.hasOwn(wholeWc, id)) ? ids : undefined;
+}
+
+async function prepareWholeWc(id: string) {
+  const { tagName, load } = wholeWc[id]!;
+  const ctor = await load!();
+  if (!customElements.get(tagName)) customElements.define(tagName, ctor);
+}
+
+function registrationOf(element: HTMLElement, id: string): CompiledWcRegistration | undefined {
+  const whole = wholeWc[id];
+  return whole?.tagName === element.localName ? whole : COMPILED_PREVIEW_WC[id];
+}
+
 export function isShadcnPreviewProvider(id: string): boolean {
   return id === 'shadcn-style-scope' || id === 'shadcn-card-root' || id === 'shadcn-input-shell';
 }
@@ -193,6 +235,8 @@ export type WcComposition = Readonly<{
   material: boolean;
   /** The reader chose the Adapter, so no part of the demo uses compiler output. */
   adapter?: boolean;
+  /** Every part of the demo uses compiler output, so no owner is on the other side. */
+  whole?: boolean;
   dynamic?: boolean;
   parentTrigger?: boolean;
   readouts?: Readonly<Record<string, boolean>>;
@@ -275,6 +319,7 @@ export function usesCompiledWc(
   scope: WcComposition
 ): boolean {
   const id = node.prototypeId;
+  if (scope.whole) return true;
   if (scope.adapter || !isCompiledPreviewWc(id)) return false;
   const staticMaterial = COMPILED_PREVIEW_WC[id]?.staticMaterial;
   if (staticMaterial) {
@@ -401,13 +446,22 @@ export function planPreviewWc(root: DemoChild, material: boolean, adapter = fals
   return { ids, deferred };
 }
 
-export function previewPrototypeIds(
+/** `ids` need the Adapter. `compiled` are the parts to prepare before their elements exist. */
+export async function planWcDemo(root: DemoChild, material: boolean, engine?: PreviewEngine) {
+  const parts = await wholeWcIds(root, material, engine);
+  if (parts)
+    return { whole: true, ids: new Set<string>(), compiled: parts, prepare: prepareWholeWc };
+  const { ids, deferred } = planPreviewWc(root, material, engine === 'adapter');
+  return { whole: false, ids, compiled: deferred, prepare: prepareCompiledPreviewWc };
+}
+
+export async function previewPrototypeIds(
   root: DemoChild,
   runtime: RuntimeId,
-  adapter = false
-): Set<string> {
+  engine?: PreviewEngine
+): Promise<Set<string>> {
   // The caller can claim or inherit a material scene after module acquisition.
-  if (runtime === 'wc') return planPreviewWc(root, true, adapter).ids;
+  if (runtime === 'wc') return (await planWcDemo(root, true, engine)).ids;
   const ids = new Set<string>();
   collectPrototypeIds(root, ids);
   return ids;
@@ -419,7 +473,8 @@ export function getPreviewAdapterWcName(prototypeId: string) {
   return getPreviewWcName(separate ? `adapter-${prototypeId}` : prototypeId);
 }
 
-export function ensurePreviewWcRegistered(prototypeId: string): string {
+export function ensurePreviewWcRegistered(prototypeId: string, whole = false): string {
+  if (whole) return wholeWc[prototypeId]!.tagName;
   const ctor = getCompiledPreviewWcCtor(prototypeId);
   if (!ctor) throw new Error(`[PrototypePreviewer] missing compiled host for ${prototypeId}`);
   const wcName = COMPILED_PREVIEW_WC[prototypeId]!.tagName ?? getPreviewWcName(prototypeId);
@@ -470,7 +525,7 @@ export function applyCompiledPreviewWcProps(
   },
   instanceAssociations?: unknown
 ): void {
-  const entry = COMPILED_PREVIEW_WC[prototypeId];
+  const entry = registrationOf(element, prototypeId);
   if (!entry) return;
 
   const target = element as unknown as Record<string, unknown>;
@@ -539,7 +594,7 @@ export function getCompiledPreviewWcExposes(
   element: HTMLElement,
   prototypeId: string
 ): Record<string, unknown> | undefined {
-  const entry = COMPILED_PREVIEW_WC[prototypeId];
+  const entry = registrationOf(element, prototypeId);
   if (!entry) return undefined;
   const existing = compiledExposes.get(element);
   if (existing) return existing;

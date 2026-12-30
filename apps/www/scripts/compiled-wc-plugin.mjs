@@ -3,7 +3,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 // Astro closes its config runner before Vite loads the first linked component.
 import { tsImport } from 'tsx/esm/api';
-import { COMPILED_WC_DIR, LINKED_WC_ENTRIES } from './compiled-components-manifest.mjs';
+import {
+  COMPILED_WC_DIR,
+  COMPILER_PREVIEW_ENTRIES,
+  LINKED_WC_ENTRIES,
+} from './compiled-components-manifest.mjs';
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 const generator = new URL('./generate-compiled-components.mjs', import.meta.url);
@@ -27,11 +31,13 @@ const normalize = (file) => file.split(path.sep).join('/');
 export function compiledWcPlugin() {
   const components = new Map();
   const virtualIds = new Map();
-  function registerVirtual(part) {
-    const specifier = virtual + part;
+  const attributes = new Set();
+  function registerVirtual(part, name = part) {
+    const specifier = virtual + name;
     const id = `\0${specifier}.js`;
     virtualIds.set(specifier, id);
     components.set(id, part);
+    return id;
   }
   registerVirtual(librarySurface);
   for (const entry of LINKED_WC_ENTRIES) {
@@ -41,6 +47,8 @@ export function compiledWcPlugin() {
       registerVirtual(entry.id);
     }
   }
+  for (const { id } of COMPILER_PREVIEW_ENTRIES)
+    attributes.add(registerVirtual(id, `preview/${id}`));
 
   let pending;
   let server;
@@ -100,7 +108,9 @@ export function compiledWcPlugin() {
       loaded.add(id);
       try {
         const { parts, declarations } = await graph();
-        const text = part ? await parts.get(part)?.() : declarations.get(id);
+        const text = part
+          ? await parts.get(part)?.(attributes.has(id) ? 'attribute' : 'class')
+          : declarations.get(id);
         if (text === undefined) this.error(`Missing compiled website module ${id}`);
         // Vite's TypeScript transform excludes null-prefixed virtual IDs.
         return id.startsWith('\0') ? stripTypeScriptTypes(text) : text;

@@ -1,18 +1,18 @@
 import { PREFERRED_ADAPTER_KEY } from '../adapter-preference-key';
 import { preloadDemoWc } from './demo-renderer';
-import type { DemoChild, DemoSpec } from './demo-types';
+import type { DemoChild, DemoSpec, PreviewEngine } from './demo-types';
 import { planCompiledHosts } from './renderers/compiled-framework';
 import type { RuntimeId } from './runtimes/ids';
 import { preferredEngine } from './preview-settings';
 import { previewPrototypeIds } from './wc-registry';
 
 /** Keep the recipe intact. Only source acquisition depends on the selected host. */
-export async function previewSources(root: DemoChild, runtime: RuntimeId, adapter = false) {
-  const ids = previewPrototypeIds(root, runtime, adapter);
+export async function previewSources(root: DemoChild, runtime: RuntimeId, engine?: PreviewEngine) {
+  const ids = await previewPrototypeIds(root, runtime, engine);
   if (runtime === 'wc' || !ids.size) return { ids, compiledOnly: !ids.size };
 
   // Grouped triggers share their Adapter owner even when a standalone product exists.
-  const plan = await planCompiledHosts(runtime, [...ids], root, true, adapter);
+  const plan = await planCompiledHosts(runtime, [...ids], root, true, engine === 'adapter');
   if (plan.compiledOnly) ids.clear();
   else for (const id of ids) if (plan.isCompiled(id)) ids.delete(id);
   return { ids, compiledOnly: plan.compiledOnly };

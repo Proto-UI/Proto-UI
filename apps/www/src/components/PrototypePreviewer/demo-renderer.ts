@@ -24,7 +24,7 @@ import { renderDemoWc } from './renderers/wc';
 import { claimHostMount } from './runtimes/host-mount';
 import type { RuntimeId } from './runtimes/ids';
 import { retryableModule } from './runtimes/retryable-module';
-import { planPreviewWc, prepareCompiledPreviewWc, usesCompiledWc } from './wc-registry';
+import { planWcDemo, usesCompiledWc } from './wc-registry';
 
 export { revokeFailedDemoRender };
 
@@ -103,9 +103,10 @@ function hasLiquidSurface(node: DemoChild): boolean {
 /** Warm modules only. Material attachment and host registration require a lease. */
 export async function preloadDemoWc(root: DemoChild, signal: AbortSignal) {
   if (signal.aborted) return;
-  const { ids, deferred } = planPreviewWc(root, true);
+  const { ids, compiled, prepare } = await planWcDemo(root, true, 'compiler');
+  if (signal.aborted) return;
   await Promise.all([
-    ...Array.from(deferred, prepareCompiledPreviewWc),
+    ...Array.from(compiled, prepare),
     hasLiquidSurface(root) ? import('./preview-material-scene') : undefined,
     ids.size ? import('./wc-adapter') : undefined,
     loadPrototypes([...ids], signal),

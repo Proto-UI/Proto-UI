@@ -15,6 +15,7 @@ import {
   COMPILED_WC_ENTRIES,
   IR_ONLY_PROTOTYPE_ENTRIES,
   LINKED_WC_ENTRIES,
+  COMPILER_PREVIEW_ENTRIES,
   PREVIEW_REGISTRY_FILE,
   ISOLATED_PREVIEW_ENTRIES,
   VIRTUAL_PREVIEW_ENTRIES,
@@ -94,7 +95,7 @@ export async function compileExpectedOutputs() {
   const imports = [];
   const registrations = [];
   const deferred = [];
-  const extensions = [];
+  const wholeParts = [];
   const virtualTypes = [];
   const linked = [];
   for (const entry of entries) {
@@ -105,14 +106,15 @@ export async function compileExpectedOutputs() {
     const emitted = emitWebComponents(ir, { componentName: entry.componentName });
     const disk = 'surface' in entry;
     if (disk) outputs.set(`${entry.id}.ts`, printHeader(entry) + emitted);
-    // 已有的 Tabs Content 和光学 Surface 由消费方连同完整的展示策略注册。
-    if (IR_ONLY_PROTOTYPE_ENTRIES.includes(entry) || (!disk && REQUIRED_WC_LINKS.has(entry)))
-      continue;
     const extension = !disk || !isPreviewEntry(entry);
     const specifier = disk ? `./${entry.id}` : `virtual:proto-ui/wc/${entry.id}`;
-    if (!disk)
+    const whole = `virtual:proto-ui/wc/preview/${entry.id}`;
+    // 已有的 Tabs Content 和光学 Surface 由消费方连同完整的展示策略注册。
+    const manual =
+      IR_ONLY_PROTOTYPE_ENTRIES.includes(entry) || (!disk && REQUIRED_WC_LINKS.has(entry));
+    for (const module of disk || manual ? [whole] : [specifier, whole])
       virtualTypes.push(
-        `declare module '${specifier}' { export const ${entry.componentName}: CustomElementConstructor; }`
+        `declare module '${module}' { export const ${entry.componentName}: CustomElementConstructor; }`
       );
     const id = previewId(entry);
     const { componentName } = entry;
@@ -139,7 +141,6 @@ export async function compileExpectedOutputs() {
     const propKeys = ir.props.map((p) => p.name);
     // This host callback is deliberately public only on these existing interactive products.
     if (
-      (extension && emitted.includes('set styleProjection(')) ||
       /-(button|toggle|checkbox-root|checkbox-indicator|input-root|textarea-root|(?:progress|meter)-(?:root|track|label|indicator|value))$/.test(
         id
       )
@@ -150,14 +151,8 @@ export async function compileExpectedOutputs() {
       extension ||
       /-(?:progress|meter)-|-(?:input|textarea)-root$/.test(id) ||
       id.startsWith('liquid-glass-checkbox-');
-    if (!lazy) imports.push(`import { ${componentName} } from './${entry.id}';`);
-    const fields = [
-      `tagName: '${tagName}'`,
-      lazy
-        ? `load: () => import('${specifier}').then(m => m.${componentName})`
-        : `ctor: ${componentName}`,
-      `propKeys: ${JSON.stringify(propKeys)}`,
-    ];
+    if (!lazy && !manual) imports.push(`import { ${componentName} } from './${entry.id}';`);
+    const fields = [];
     if (ir.projections.length)
       fields.push(`exposeReadKeys: ${JSON.stringify(ir.projections.map((p) => p.name))}`);
     const focus = ir.capabilities.find((capability) => capability.kind === 'focus')?.meta;
@@ -173,8 +168,20 @@ export async function compileExpectedOutputs() {
     if (ir.capabilities.some((c) => c.kind === 'control-label'))
       fields.push('supportsAssociations: true');
     if (ir.capabilities.some((c) => c.kind === 'trigger')) fields.push('trigger: true');
-    (extension ? extensions : lazy ? deferred : registrations).push(
-      `  '${id}': { ${fields.join(', ')} },`
+    const register = (tag, source, keys) =>
+      `  '${id}': { ${[`tagName: '${tag}'`, source, `propKeys: ${JSON.stringify(keys)}`, ...fields].join(', ')} },`;
+    const load = (module) => `load: () => import('${module}').then(m => m.${componentName})`;
+    const projected = emitted.includes('set styleProjection(') ? ['styleProjection'] : [];
+    wholeParts.push(
+      register(
+        getPreviewWcName(`whole-${id}`),
+        load(whole),
+        ir.props.map((p) => p.name).concat(projected)
+      )
+    );
+    if (extension || manual) continue;
+    (lazy ? deferred : registrations).push(
+      register(tagName, lazy ? load(specifier) : `ctor: ${componentName}`, propKeys)
     );
   }
   const { planMultiPartSharing } = await import('../../../packages/compiler/src/multi-part.ts');
@@ -209,18 +216,16 @@ export async function compileExpectedOutputs() {
       '',
     ].join('\n')
   );
-  // Keep virtual modules out of the ordinary preview's import graph. Only
-  // consumers of the full compiler registry should request their factories.
+  // Every compiled part, for a demo that is compiled from end to end. Its style tokens are an
+  // attribute with rules of their own, so they need no Tailwind and yield to the caller's classes.
   outputs.set(
     'compiler-registry.generated.ts',
     [
       banner,
-      `import { compiledPreviewWc, deferredPreviewWc } from './${path.parse(PREVIEW_REGISTRY_FILE).name}';`,
+      '/// <reference path="./previewer-virtual.generated.d.ts" />',
       '',
       'export const compilerPreviewWc = {',
-      '  ...compiledPreviewWc,',
-      '  ...deferredPreviewWc,',
-      ...extensions,
+      ...wholeParts,
       '} as const;',
       '',
     ].join('\n')
@@ -236,13 +241,13 @@ export async function planWebsiteComponents(watchFile, standaloneId, publish) {
     throw new Error(`Invalid standalone website component ${standaloneId}`);
   }
   const program = componentProgram(
-    standalone ? [...LINKED_WC_ENTRIES, standalone] : LINKED_WC_ENTRIES,
+    [...COMPILER_PREVIEW_ENTRIES, ...(standalone ? [standalone] : [])],
     watchFile
   );
   const parts = new Map();
   // 首次导入只编译被请求的部件。声明模块以源码位置为身份，跨批次共享。
-  for (const entry of LINKED_WC_ENTRIES) {
-    parts.set(entry.id, async () => {
+  for (const entry of COMPILER_PREVIEW_ENTRIES) {
+    parts.set(entry.id, async (styleTokens) => {
       const { component, declarations } = produceEntry(program, entry);
       const sites = new Map();
       for (const [key, site] of declarations) {
@@ -255,7 +260,11 @@ export async function planWebsiteComponents(watchFile, standaloneId, publish) {
         { pureFunctions: false, minUsers: 1 }
       );
       for (const module of plan.modules) publish(module);
-      return emitWebComponents(component, { componentName: entry.componentName, ...plan.parts[0] });
+      return emitWebComponents(component, {
+        componentName: entry.componentName,
+        styleTokens,
+        ...plan.parts[0],
+      });
     });
   }
   // Share source analysis and watch coverage, but only emit this independent
