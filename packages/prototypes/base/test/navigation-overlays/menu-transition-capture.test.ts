@@ -16,7 +16,9 @@ it.each([
       name: `test-${slug}-transition-capture`,
       setup(def) {
         const content = hook();
-        const child = content.getAsHookHandle?.('asTransition');
+        if (!('getAsHookHandle' in content) || typeof content.getAsHookHandle !== 'function')
+          throw new Error('Expected the child hook accessor');
+        const child = content.getAsHookHandle('asTransition');
         if (child !== content.asTransition)
           throw new Error('Expected the nested transition handle');
         transition = content.asTransition;
