@@ -2,6 +2,7 @@ import { webMotionScales } from '@proto.ui/module-base';
 import { TOUCH, advanceSpring, isAtRest, touchBack, touchGive, touchPull } from '@proto.ui/core';
 import type { Spring, SpringState } from '@proto.ui/core';
 import { anchorOf, openAnchorMorph, overlayStyle, type AnchorMorphView } from './anchor-morph-view';
+import { createPlaceMotion, type PlaceValues } from './place-motion';
 import { createTouchLight, readTouchLook, showTouchLight, watchGlassFill } from './touch-light';
 
 type StyledElement = Element & { style: CSSStyleDeclaration };
@@ -28,6 +29,7 @@ const AT_REST: SpringState = { position: 1e-4, velocity: 2e-3 };
 /** One step of an 8-bit channel: what is left cannot be seen. */
 const FADE_AT_REST: SpringState = { position: 1 / 256, velocity: 0.1 };
 const PULL_AT_REST: SpringState = { position: 0.01, velocity: 0.1 };
+const ORIGIN: Point = { x: 0, y: 0 };
 const stillAt = (position: number): SpringState => ({ position, velocity: 0 });
 const STILL = stillAt(0);
 /** Frames until a panel that nobody places opens without coming out of its anchor. */
@@ -104,7 +106,7 @@ export class RootMotion {
    * `grow` is the growth of the longer side in CSS px, `growAcross` that of the other one, which
    * else grows in proportion. It multiplies with `scale`. `pull` and `light` are shares from 0 to 1
    * and work while a pointer is down on the root. `opacity` moves with the same spring. `fromAnchor` is
-   * 1 while a positioned root stands in the box of its anchor.
+   * 1 while a positioned root stands in the box of its anchor. `place` moves the painted root.
    */
   sync(
     scale = 1,
@@ -117,7 +119,8 @@ export class RootMotion {
     growAcross?: number,
     stretch?: number,
     hoverLight?: number,
-    fromAnchor?: number
+    fromAnchor?: number,
+    place?: PlaceValues
   ): void {
     return this.#motion.sync(
       scale,
@@ -130,7 +133,8 @@ export class RootMotion {
       growAcross,
       stretch,
       hoverLight,
-      fromAnchor
+      fromAnchor,
+      place
     );
   }
 
@@ -181,6 +185,7 @@ function createMotion(owner: RootMotion) {
   let activeContact: Contact | null = null;
   /** What the part asked for after the pointer had left it. */
   let deferredSync: (() => void) | null = null;
+  let place: ReturnType<typeof createPlaceMotion> | null = null;
   let pullX = STILL;
   let pullY = STILL;
   /** Leads the pull back. */
@@ -232,7 +237,8 @@ function createMotion(owner: RootMotion) {
     growAcross?: number,
     stretchInput?: number,
     hoverLight?: number,
-    fromAnchor?: number
+    fromAnchor?: number,
+    placeValues?: PlaceValues
   ): void {
     if ((hoverStrength === undefined) !== (hoverLight === undefined)) {
       // 切换局部光模式时归还旧的文字颜色，并按新模式重新计算光强。
@@ -267,7 +273,8 @@ function createMotion(owner: RootMotion) {
           growAcross,
           stretchInput,
           hoverLight,
-          fromAnchor
+          fromAnchor,
+          placeValues
         );
       return;
     }
@@ -287,8 +294,12 @@ function createMotion(owner: RootMotion) {
       else if (moves()) waits = WAITS;
       run();
     }
+    if (!place && placeValues && Object.values(placeValues).some(Number.isFinite))
+      place = createPlaceMotion();
+    const moved = place?.aim(placeValues ?? {}, view()?.performance.now() ?? 0) ?? false;
     if (
       !first &&
+      !moved &&
       Object.is(scale, scaleFactor) &&
       Object.is(grow, growth) &&
       Object.is(opacity, targetOpacity) &&
@@ -308,9 +319,17 @@ function createMotion(owner: RootMotion) {
     if (applied.has('scale')) readPlace();
     // What the element shows first is no movement.
     if (first || !(moves() || (springs() && fades()))) return settle();
-    if (frame === null && isAtRest(state, targetScale, AT_REST) && !fades()) return;
+    if (frame === null && isAtRest(state, targetScale, AT_REST) && !fades() && placed()) {
+      // Something else moved the root to its new place, so there is no way left.
+      if (moved) paint();
+      return;
+    }
     run();
     time = view()!.performance.now();
+  }
+
+  function placed(): boolean {
+    return place?.rests(dimensions()) ?? true;
   }
 
   function settled(done: () => void): () => void {
@@ -614,6 +633,7 @@ function createMotion(owner: RootMotion) {
       state = advanceSpring(state, targetScale, size, seconds);
       // Speed stays when the spring changes, so a flick carries on for a moment.
       const spring = activeContact && pullStrength > 0 ? TOUCH.pullSpring : back;
+      place?.advance(sizeSpring, seconds);
       pullX = advanceSpring(pullX, lead.x, spring, seconds);
       pullY = advanceSpring(pullY, lead.y, spring, seconds);
     }
@@ -621,6 +641,7 @@ function createMotion(owner: RootMotion) {
       !lead ||
       (stretch === STILL &&
         isAtRest(state, targetScale, AT_REST) &&
+        placed() &&
         isAtRest(pullX, lead.x, PULL_AT_REST) &&
         isAtRest(pullY, lead.y, PULL_AT_REST));
     if (gone() || (still && !fades())) {
@@ -629,6 +650,7 @@ function createMotion(owner: RootMotion) {
       if (!touchLight.moves) return;
     } else if (!lead) {
       state = stillAt(targetScale);
+      place?.settle();
       pullX = pullY = STILL;
       paint();
     } else paint();
@@ -681,6 +703,7 @@ function createMotion(owner: RootMotion) {
     stretch = drag = STILL;
     state = stillAt(targetScale);
     fadeState = stillAt(targetOpacity);
+    place?.settle();
     pullX = stillAt(lead.x);
     pullY = stillAt(lead.y);
     paint();
@@ -703,12 +726,21 @@ function createMotion(owner: RootMotion) {
     const size = Math.max(0, state.position);
     const dx = pullX.position;
     const dy = pullY.position;
+    const away = place?.moved ? place.place(dimensions()) : ORIGIN;
     const lit = touchLight.on;
     // Consume any authored changes before writing the motion's own inline styles.
     const changed = !!colors?.takeRecords().length;
     if (!lit) unlight();
     const fade = Math.min(1, Math.max(0, fadeState.position));
-    if (size === 1 && dx === 0 && dy === 0 && stretch === STILL && !lit && fade === 1)
+    if (
+      size === 1 &&
+      dx === 0 &&
+      dy === 0 &&
+      away === ORIGIN &&
+      stretch === STILL &&
+      !lit &&
+      fade === 1
+    )
       return restore();
     if (fade !== 1 || applied.has('opacity')) write('opacity', String(short(fade)));
     if (!applied.has('scale')) readPlace();
@@ -732,12 +764,12 @@ function createMotion(owner: RootMotion) {
     write('scale', across === down ? String(short(size)) : `${short(across)} ${short(down)}`);
     // CSS applies `scale` outside `transform`, so it would also stretch a translation in there.
     const { translate, x, y } = placement;
-    if (x !== 0 || y !== 0 || dx !== 0 || dy !== 0 || applied.has('translate')) {
+    if (x !== 0 || y !== 0 || dx !== 0 || dy !== 0 || away !== ORIGIN || applied.has('translate')) {
       const [ownX = '0px', ownY = '0px'] = translate === 'none' ? [] : translate.split(' ');
       const shift = (own: string, by: number) => `calc(${own} + ${short(by)}px)`;
       write(
         'translate',
-        `${shift(ownX, (1 - across) * x + dx)} ${shift(ownY, (1 - down) * y + dy)}`
+        `${shift(ownX, (1 - across) * x + dx + away.x)} ${shift(ownY, (1 - down) * y + dy + away.y)}`
       );
     }
     if (

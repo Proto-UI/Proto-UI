@@ -852,6 +852,11 @@ export interface ViewDefinition {
    * `fromAnchor` is 1 while a positioned root stands in the box of its anchor and 0 at its own place.
    * A change leads it from one to the other as one body with the anchor. Without an anchor, with
    * reduced motion and on hosts that cannot draw it, only the other inputs act.
+   *
+   * `offsetX` and `offsetY` paint the root that many CSS px from its own place, `slideX` and
+   * `slideY` that many of its own sizes; both add up and follow the same spring. `followX` or
+   * `followY` is 1 while a hand moves the root along that axis: it goes there at once, and the
+   * spring takes over with the speed of the hand.
    */
   motion(
     options: {
@@ -865,6 +870,12 @@ export interface ViewDefinition {
       /** 主指针悬停时的局部光强，范围为 0 到 1。按下后由 light 接管。 */
       hoverLight?: NumIn;
       fromAnchor?: NumIn;
+      offsetX?: NumIn;
+      offsetY?: NumIn;
+      slideX?: NumIn;
+      slideY?: NumIn;
+      followX?: NumIn;
+      followY?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */
