@@ -61,10 +61,6 @@ const REVIEWED_SITE_RUNTIME_OWNERS = new Map([
     'apps/www/src/components/site-search-commands.ts',
   ],
   [
-    'apps/www/src/components/SiteCopyBootstrap.astro?astro&type=script&index=0&lang.ts',
-    'apps/www/src/components/site-copy-client.ts',
-  ],
-  [
     'apps/www/src/components/SiteTypographyBootstrap.astro?astro&type=script&index=0&lang.ts',
     'apps/www/src/components/site-typography-client.ts',
   ],
@@ -227,7 +223,6 @@ const REVIEWED_WEBSITE_CONTROL_STATIC_ADAPTER_MODULES = new Set([
 // Exact entry/owner pairs whose reviewed runtime owner and renderer are reached
 // through the entry's complete (static plus dynamic) chunk closure.
 const REVIEWED_DYNAMIC_SITE_RUNTIME_OWNERS = new Set([
-  'apps/www/src/components/SiteCopyBootstrap.astro?astro&type=script&index=0&lang.ts',
   'apps/www/src/components/SiteTypographyBootstrap.astro?astro&type=script&index=0&lang.ts',
 ]);
 
