@@ -367,6 +367,13 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
         { stmts: sampleStmts }
       )
     );
+    methods.push(
+      // The host knows what lies under a press, and can leave it to a scroll.
+      pubFn('axis_handle', [selfRef()], rType('p::view_axis::ViewAxisHandle'), {
+        stmts: [],
+        tail: rMethod(rField(selfPath, 'view_axis'), 'handle'),
+      })
+    );
   }
   if (caps.scroll) {
     methods.push(
