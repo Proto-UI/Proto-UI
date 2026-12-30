@@ -1,7 +1,7 @@
-import { projectTextControl } from '../field/text-control';
 import { useBaseVisual } from '../field/base-projection';
 import type { InputOtpInputExposes, InputOtpInputProps } from '@proto.ui/prototypes-base/input-otp';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { tw } from '@proto.ui/core';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import { asInputOtpInput } from '@proto.ui/prototypes-base/input-otp';
 import { BRUTALIST_FOCUS_TOKENS } from '../style';
 import { OTP_INPUT_STYLE, useOtpInputVisual } from './visual';
@@ -42,7 +42,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectTextControl<InputOtpInputProps, InputOtpInputExposes>(
-  prototype,
-  asInputOtpInput.modules
-);
+export default prototype as Prototype<InputOtpInputProps, InputOtpInputExposes>;

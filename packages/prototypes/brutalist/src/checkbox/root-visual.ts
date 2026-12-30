@@ -7,27 +7,13 @@ import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
 // can support the source's 16px visual box without shrinking activation reach.
 // Keep its existing internal 2px frame too: outline-border is not yet supported
 // by the current style closure. Do not disguise that missing capability.
-const ROOT_SURFACE_TOKENS = [
-  'flex',
-  'h-5',
-  'w-5',
-  'shrink-0',
-  'items-center',
-  'justify-center',
-  'rounded-none',
-  'border-2',
-  'border-border',
-  'outline-none',
-  'bg-transparent',
-  'text-foreground',
-  'select-none',
-  'transition-none',
-].join(' ');
+const ROOT_SURFACE_TOKENS =
+  'flex h-5 w-5 shrink-0 items-center justify-center rounded-none border-2 border-border outline-none bg-transparent text-foreground select-none transition-none';
 
 export function setupCheckboxRootVisual(
   def: DefHandle<BrutalistCheckboxRootProps, BrutalistCheckboxRootExposes>,
   state: CheckboxRootStateHandles,
-  invalid?: ObservedStateHandle<boolean, any>
+  invalid: ObservedStateHandle<boolean, any>
 ) {
   const { checked, indeterminate, disabled, focusVisible } = state;
 
@@ -51,7 +37,6 @@ export function setupCheckboxRootVisual(
     intent: (intent) =>
       intent.feedback.style.use(tw(`${BRUTALIST_DISABLED_TOKENS} cursor-not-allowed`)),
   });
-  if (invalid) {
     def.rule({
       when: (w) => w.state(invalid).eq(true),
       intent: (i) => i.feedback.style.use(tw('border-destructive')),
@@ -69,5 +54,4 @@ export function setupCheckboxRootVisual(
       when: (w) => w.all(w.state(invalid).eq(true), w.state(focusVisible).eq(true)),
       intent: (i) => i.feedback.style.use(tw('border-destructive ring-destructive')),
     });
-  }
 }

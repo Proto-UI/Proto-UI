@@ -1,10 +1,10 @@
-import { projectTextControl } from '../field/text-control';
 import { useBaseVisual } from '../field/base-projection';
 import type {
   InputOtpControlExposes,
   InputOtpInputProps,
 } from '@proto.ui/prototypes-base/input-otp';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { tw } from '@proto.ui/core';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import { asInputOtpControl } from '@proto.ui/prototypes-base/input-otp';
 import { BRUTALIST_FOCUS_TOKENS } from '../style';
 import { OTP_INPUT_STYLE } from './visual';
@@ -18,7 +18,7 @@ const prototype = definePrototype({
     useBaseVisual((base) => {
       base.rule({
         when: (w) =>
-          binding
+          binding !== undefined
             ? w.all(
                 w.state(inherited.stateHandles!.focusVisible).eq(true),
                 w.state(binding.state.invalid).eq(false)
@@ -27,7 +27,7 @@ const prototype = definePrototype({
         intent: (i) =>
           i.feedback.style.use(tw(`${BRUTALIST_FOCUS_TOKENS} forced-colors-focus-outline`)),
       });
-      if (binding) {
+      if (binding !== undefined) {
         base.rule({
           when: (w) => w.state(binding.state.invalid).eq(true),
           intent: (i) => i.feedback.style.use(tw('border-destructive text-destructive-ink')),
@@ -55,7 +55,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectTextControl<InputOtpInputProps, InputOtpControlExposes>(
-  prototype,
-  asInputOtpControl.modules
-);
+export default prototype as Prototype<InputOtpInputProps, InputOtpControlExposes>;

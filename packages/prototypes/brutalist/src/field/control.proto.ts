@@ -1,6 +1,6 @@
-import { projectTextControl } from './text-control';
 import { useBaseVisual } from './base-projection';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { tw } from '@proto.ui/core';
+import { definePrototype, tw as authoringTw, type Prototype } from '@proto.ui/core/authoring';
 import {
   asFieldTextControl,
   type FieldControlProps,
@@ -13,13 +13,13 @@ const prototype = definePrototype({
     const inherited = asFieldTextControl();
     def.rule({
       when: () => true,
-      style: tw(
+      style: authoringTw(
         'h-10 w-full min-w-0 rounded-base border-2 border-border bg-secondary-background px-3 py-2 font-sans text-sm font-medium text-foreground placeholder:text-muted-foreground outline-none'
       ),
     });
     const state = inherited.stateHandles!;
     const binding = inherited.getAsHookHandle?.('as-field-control');
-    if (!binding) throw new Error('[field-control] Base Field binding handle required.');
+    if (binding === undefined) throw new Error('[field-control] Base Field binding handle required.');
     useBaseVisual((base) => {
       base.rule({
         when: (w) => w.state(state.focusVisible).eq(true),
@@ -45,7 +45,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectTextControl<FieldControlProps, FieldControlExposes>(
-  prototype,
-  asFieldTextControl.modules
-);
+export default prototype as Prototype<FieldControlProps, FieldControlExposes>;

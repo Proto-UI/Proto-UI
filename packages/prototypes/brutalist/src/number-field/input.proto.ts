@@ -1,10 +1,10 @@
-import { projectTextControl } from '../field/text-control';
 import { useBaseVisual } from '../field/base-projection';
 import type {
   NumberFieldInputExposes,
   NumberFieldPartProps,
 } from '@proto.ui/prototypes-base/number-field';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { tw } from '@proto.ui/core';
+import { definePrototype, tw as authoringTw, type Prototype } from '@proto.ui/core/authoring';
 import { asNumberFieldInput } from '@proto.ui/prototypes-base/number-field';
 import { BRUTALIST_FOCUS_TOKENS } from '../style';
 const prototype = definePrototype({
@@ -14,7 +14,7 @@ const prototype = definePrototype({
     const state = inherited.stateHandles!;
     def.rule({
       when: () => true,
-      style: tw(
+      style: authoringTw(
         'block min-h-10 min-w-0 flex-1 rounded-base border-2 border-border bg-secondary-background px-3 py-2 font-sans text-sm font-medium tabular-nums text-foreground placeholder:text-muted-foreground selection:bg-main selection:text-main-foreground outline-none'
       ),
     });
@@ -37,7 +37,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectTextControl<NumberFieldPartProps, NumberFieldInputExposes>(
-  prototype,
-  asNumberFieldInput.modules
-);
+export default prototype as Prototype<NumberFieldPartProps, NumberFieldInputExposes>;

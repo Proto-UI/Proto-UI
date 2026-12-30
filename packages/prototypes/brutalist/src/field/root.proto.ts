@@ -1,5 +1,6 @@
 import { type Prototype, useBaseVisual } from './base-projection';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { tw } from '@proto.ui/core';
+import { definePrototype, tw as authoringTw } from '@proto.ui/core/authoring';
 import {
   asFieldRoot,
   type FieldRootProps,
@@ -25,15 +26,15 @@ const prototype = definePrototype({
     });
     def.rule({
       when: () => true,
-      style: tw('flex w-full min-w-0 font-sans font-medium text-foreground'),
+      style: authoringTw('flex w-full min-w-0 font-sans font-medium text-foreground'),
     });
     def.rule({
       when: (read) => read.get(orientation) === 'vertical',
-      style: tw('flex-col gap-2'),
+      style: authoringTw('flex-col gap-2'),
     });
     def.rule({
       when: (read) => read.get(orientation) === 'horizontal',
-      style: tw('flex-row items-center justify-between gap-3'),
+      style: authoringTw('flex-row items-center justify-between gap-3'),
     });
     // Existing Base validity remains the sole owner; Labels inherit this ink.
     useBaseVisual((base) => {

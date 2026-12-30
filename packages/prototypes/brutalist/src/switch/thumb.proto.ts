@@ -11,7 +11,7 @@ import type {
   BrutalistSwitchThumbProps,
   BrutalistSwitchSize,
 } from './types';
-import { BRUTALIST_SWITCH_VISUAL, normalizeBrutalistSwitchSize } from './visual';
+import { BRUTALIST_SWITCH_VISUAL } from './visual';
 
 // Paper-cut square-ish thumb: rounded-base white paper tab with its own 2px hard
 // shadow. Physical placement keeps identical 6px end insets even in an RTL
@@ -42,16 +42,15 @@ const switchThumb = definePrototype({
     const attached = def.state.define<boolean>('visualRootAttached', { initialize: () => false });
     const syncParts = (run: ActionContext, roots: OrderedParts<{}>) => {
       run.set(attached, roots.length === 1);
-      const readSize = roots.length === 1 ? roots.at(0).getExpose('getVisualSize') : undefined;
-      const current = typeof readSize === 'function' ? readSize() : undefined;
-      // Root 正在发布 Context 时，重入的 action 会排队，当前尺寸已随 Context 提交。
       const next = run.get(visual);
-      run.set(
-        size,
-        current?.status === 'queued' && next.kind === 'some'
-          ? next.value.size
-          : normalizeBrutalistSwitchSize(current)
-      );
+      if (roots.length === 1 && next.kind === 'some') {
+        const rootId = roots.at(0).id();
+        if (rootId !== '' && next.value.rootId === rootId) {
+          run.set(size, next.value.size);
+          return;
+        }
+      }
+      run.set(size, 'default');
     };
     const sync = def.action('syncVisualSize', (run) => {
       if (run.get(attached)) syncParts(run, run.anatomy.order.partsOf(SWITCH_FAMILY, 'root'));

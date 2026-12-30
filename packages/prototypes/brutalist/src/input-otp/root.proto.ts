@@ -1,4 +1,5 @@
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { tw } from '@proto.ui/core';
+import { definePrototype, tw as authoringTw } from '@proto.ui/core/authoring';
 import { asInputOtpRoot, type InputOtpRootExposes } from '@proto.ui/prototypes-base/input-otp';
 import { type Prototype, useBaseVisual } from '../field/base-projection';
 import { BRUTALIST_DISABLED_TOKENS } from '../style';
@@ -11,7 +12,7 @@ const prototype = definePrototype({
     def.props.define({ invalid: { type: 'boolean', default: false, empty: 'fallback' } });
     def.rule({
       when: () => true,
-      style: tw(
+      style: authoringTw(
         'flex w-full min-w-0 flex-wrap items-center gap-2 font-sans font-medium text-foreground'
       ),
     });

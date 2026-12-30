@@ -16,7 +16,7 @@ const prototype = definePrototype({
     const control = asFieldCheckbox();
     const binding = control.getAsHookHandle!('as-optional-field-control');
     const state = control.stateHandles;
-    if (!state || !binding) throw new Error('[brutalist-field-checkbox] Missing Base/Field facts.');
+    if (state === undefined || binding === undefined) throw new Error('[brutalist-field-checkbox] Missing Base/Field facts.');
     useBaseVisual((base) => setupCheckboxRootVisual(base, state, binding.state.invalid));
     return (r) => r.el('div', {}, [r.slot()]);
   },

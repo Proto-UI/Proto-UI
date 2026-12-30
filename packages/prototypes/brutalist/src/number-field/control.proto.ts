@@ -1,10 +1,10 @@
-import { projectTextControl } from '../field/text-control';
 import { useBaseVisual } from '../field/base-projection';
 import type {
   NumberFieldControlExposes,
   NumberFieldPartProps,
 } from '@proto.ui/prototypes-base/number-field';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { tw } from '@proto.ui/core';
+import { definePrototype, tw as authoringTw, type Prototype } from '@proto.ui/core/authoring';
 import { asNumberFieldControl } from '@proto.ui/prototypes-base/number-field';
 import { BRUTALIST_FOCUS_TOKENS } from '../style';
 const prototype = definePrototype({
@@ -15,7 +15,7 @@ const prototype = definePrototype({
     const binding = inherited.getAsHookHandle?.('as-field-control');
     def.rule({
       when: () => true,
-      style: tw(
+      style: authoringTw(
         'block min-h-10 min-w-0 flex-1 rounded-base border-2 border-border bg-secondary-background px-3 py-2 font-sans text-sm font-medium tabular-nums text-foreground placeholder:text-muted-foreground outline-none'
       ),
     });
@@ -25,7 +25,7 @@ const prototype = definePrototype({
         intent: (i) =>
           i.feedback.style.use(tw(BRUTALIST_FOCUS_TOKENS, 'forced-colors-focus-outline')),
       });
-      if (binding) {
+      if (binding !== undefined) {
         base.rule({
           when: (w) => w.state(binding.state.invalid).eq(true),
           intent: (i) => i.feedback.style.use(tw('border-destructive ring-2 ring-destructive/40')),
@@ -44,7 +44,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectTextControl<NumberFieldPartProps, NumberFieldControlExposes>(
-  prototype,
-  asNumberFieldControl.modules
-);
+export default prototype as Prototype<NumberFieldPartProps, NumberFieldControlExposes>;

@@ -1,5 +1,6 @@
 import { type Prototype, useBaseVisual } from '../field/base-projection';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { tw } from '@proto.ui/core';
+import { definePrototype, tw as authoringTw } from '@proto.ui/core/authoring';
 import { asRadioGroupItem } from '@proto.ui/prototypes-base/radio-group';
 import {
   BRUTALIST_DISABLED_TOKENS,
@@ -20,7 +21,7 @@ const prototype = definePrototype({
   setup(def) {
     const inherited = asRadioGroupItem();
     const state = inherited.stateHandles;
-    if (!state) {
+    if (state === undefined) {
       throw new Error(
         '[brutalist-radio-group-item] asRadioGroupItem must project Item state handles.'
       );
@@ -28,10 +29,10 @@ const prototype = definePrototype({
     const { disabled, focusVisible } = state;
 
     const motion = def.meta.preference('preference.reducedMotion');
-    def.rule({ when: () => true, style: tw(ITEM_SURFACE_TOKENS) });
+    def.rule({ when: () => true, style: authoringTw(ITEM_SURFACE_TOKENS) });
     def.rule({
       when: (read) => read.get(motion) === 'no-preference',
-      style: tw(BRUTALIST_FLAT_MOTION_TOKENS),
+      style: authoringTw(BRUTALIST_FLAT_MOTION_TOKENS),
     });
     useBaseVisual((base) => {
       // 与 Base 公开状态一样，暗色样式需要保留预设选择器。

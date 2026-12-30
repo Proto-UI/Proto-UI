@@ -1,6 +1,7 @@
 import { type Prototype, useBaseVisual } from '../field/base-projection';
 import type { FormFieldProps, FormFieldExposes } from '@proto.ui/prototypes-base/form';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { tw } from '@proto.ui/core';
+import { definePrototype, tw as authoringTw } from '@proto.ui/core/authoring';
 import { asFormField } from '@proto.ui/prototypes-base/form';
 
 const prototype = definePrototype({
@@ -9,10 +10,10 @@ const prototype = definePrototype({
     const inherited = asFormField();
     def.rule({
       when: () => true,
-      style: tw('flex w-full min-w-0 flex-col gap-2 font-sans font-medium'),
+      style: authoringTw('flex w-full min-w-0 flex-col gap-2 font-sans font-medium'),
     });
     const field = inherited.getAsHookHandle?.('as-field-root');
-    if (!field) throw new Error('[form-field] Base FieldRoot handle required.');
+    if (field === undefined) throw new Error('[form-field] Base FieldRoot handle required.');
     // The existing Field owner supplies invalidity; the composed Label inherits its ink.
     useBaseVisual((base) => {
       base.rule({

@@ -1,7 +1,8 @@
 import { defineHook, type DefHandle, type ObservedStateHandle } from '@proto.ui/core';
-import { tw, type Definition } from '@proto.ui/core/authoring';
+import { tw } from '@proto.ui/core';
+import { tw as authoringTw, type Definition } from '@proto.ui/core/authoring';
 import { asFieldSwitch } from '@proto.ui/prototypes-base/field';
-import { asSwitchRoot, type SwitchRootStateHandles } from '@proto.ui/prototypes-base/switch';
+import { asSwitchRoot, SWITCH_FAMILY, type SwitchRootStateHandles } from '@proto.ui/prototypes-base/switch';
 import { useBaseVisual } from '../field/base-projection';
 import {
   BRUTALIST_ACTION_MOTION_TOKENS,
@@ -40,7 +41,7 @@ export const useSwitchFacts = defineHook<
 export function setupFieldSwitchVisual(def: Definition) {
   const control = asFieldSwitch();
   const binding = control.getAsHookHandle!('as-optional-field-control');
-  if (!control.stateHandles || !binding)
+  if (control.stateHandles === undefined || binding === undefined)
     throw new Error('[brutalist-field-switch] Missing Base/Field facts.');
   setupSwitchRootVisual(def, control.stateHandles, binding.state.invalid);
 }
@@ -53,19 +54,28 @@ export function setupSwitchRootVisual(
   const { size } = def.props.define({
     size: { type: 'enum', options: ['default', 'sm'], default: 'default', empty: 'fallback' },
   });
-  def.context.provide(BRUTALIST_SWITCH_VISUAL, (read) => ({ size: read.get(size) }));
+  const rootId = def.state.define<string>('switchVisualRootId', { initialize: () => '' });
+  const syncRootId = def.action('syncVisualRootId', (run) => {
+    run.set(rootId, run.anatomy.order.idOfSelf(SWITCH_FAMILY));
+  });
+  def.lifecycle.onMounted(syncRootId);
+  def.lifecycle.onUpdated(syncRootId);
+  def.context.provide(BRUTALIST_SWITCH_VISUAL, (read) => ({
+    rootId: read.get(rootId),
+    size: read.get(size),
+  }));
   def.expose.action(
     'getVisualSize',
     def.action('getVisualSize', (run) => run.get(size))
   );
   const motion = def.meta.preference('preference.reducedMotion');
-  def.rule({ when: () => true, style: tw(ROOT_BASE_TOKENS) });
+  def.rule({ when: () => true, style: authoringTw(ROOT_BASE_TOKENS) });
   def.rule({
     when: (read) => read.get(motion) === 'no-preference',
-    style: tw(BRUTALIST_ACTION_MOTION_TOKENS),
+    style: authoringTw(BRUTALIST_ACTION_MOTION_TOKENS),
   });
-  def.rule({ when: (read) => read.get(motion) !== 'no-preference', style: tw('transition-none') });
-  def.rule({ when: (read) => read.get(size) === 'sm', style: tw('h-5 w-9') });
+  def.rule({ when: (read) => read.get(motion) !== 'no-preference', style: authoringTw('transition-none') });
+  def.rule({ when: (read) => read.get(size) === 'sm', style: authoringTw('h-5 w-9') });
   useBaseVisual((base) => setupTrack(base, switchState, invalid));
 }
 
@@ -78,7 +88,7 @@ function setupTrack(
   // is not the zero-padding Root content interval. Reject this extension
   // until one declared range can drive both input and direct presentation.
   def.props.define({
-    draggable: { type: 'boolean', empty: 'fallback', validator: (value) => value === false },
+    draggable: { type: 'boolean', empty: 'fallback', validator: (value: boolean) => value === false },
   });
   def.props.setDefaults({ draggable: false });
   const { checked, disabled, focusVisible, hovered, pressed } = switchState;
@@ -110,7 +120,7 @@ function setupTrack(
     when: (w) => w.state(disabled).eq(true),
     intent: (i) => i.feedback.style.use(tw(BRUTALIST_DISABLED_TOKENS)),
   });
-  if (invalid)
+  if (invalid !== undefined)
     def.rule({
       when: (w) => w.state(invalid).eq(true),
       intent: (i) => i.feedback.style.use(tw('border-destructive')),

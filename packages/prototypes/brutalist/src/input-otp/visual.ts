@@ -32,8 +32,8 @@ export const useOtpInputVisual = defineHook<
     const invalid = def.state.bool('brutalistOtpInputInvalid', false);
     const sync = (run: RunHandle<InputOtpInputProps>) => {
       const next = Boolean(
-        run.context.tryRead(BRUTALIST_INPUT_OTP_VISUAL)?.invalid ||
-        run.context.tryRead(FIELD_CONTEXT)?.invalid
+        run.context.tryRead(BRUTALIST_INPUT_OTP_VISUAL)?.invalid === true ||
+        run.context.tryRead(FIELD_CONTEXT)?.invalid === true
       );
       if (invalid.get() !== next) invalid.set(next, 'reason: Brutalist OTP input invalid');
     };
@@ -57,11 +57,11 @@ export const useOtpSlotVisual = defineHook<
       const visual = run.context.tryRead(BRUTALIST_INPUT_OTP_VISUAL);
       const field = run.context.tryRead(FIELD_CONTEXT);
       invalid.set(
-        Boolean(run.props.get().invalid || visual?.invalid || field?.invalid),
+        run.props.get().invalid === true || visual?.invalid === true || field?.invalid === true,
         'reason: Brutalist OTP slot invalid'
       );
       disabled.set(
-        Boolean(run.context.read(INPUT_OTP_CONTEXT).disabled || visual?.disabled),
+        run.context.read(INPUT_OTP_CONTEXT).disabled || visual?.disabled === true,
         'reason: Brutalist OTP slot disabled'
       );
     };
@@ -86,8 +86,8 @@ export const useOtpRootVisual = defineHook<BrutalistInputOtpRootProps, {}, {}, S
     const syncVisual = (run: RunHandle<BrutalistInputOtpRootProps>) => {
       const p = run.props.get();
       const field = run.context.tryRead(FIELD_CONTEXT);
-      const disabled = Boolean(p.disabled || field?.disabled || rootDisabled.get());
-      const invalid = Boolean(p.invalid || field?.invalid);
+      const disabled = p.disabled === true || field?.disabled === true || rootDisabled.get();
+      const invalid = p.invalid === true || field?.invalid === true;
       const prev = run.context.read(BRUTALIST_INPUT_OTP_VISUAL);
       if (prev.disabled !== disabled || prev.invalid !== invalid) {
         run.context.update(BRUTALIST_INPUT_OTP_VISUAL, { disabled, invalid });

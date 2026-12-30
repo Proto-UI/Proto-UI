@@ -5,11 +5,11 @@ import type {
 } from '@proto.ui/prototypes-base/textarea';
 import { BRUTALIST_FOCUS_TOKENS } from '../style';
 
-/** One visual projection for the ordinary editor and its explicit Field composition. */
+/** Field 组合始终由绑定提供 invalid。 */
 export function setupTextareaVisual(
   def: DefHandle<TextareaRootProps>,
   state: TextareaRootStateHandles,
-  invalid?: State<boolean> | ObservedStateHandle<boolean, TextareaRootProps>
+  invalid: State<boolean> | ObservedStateHandle<boolean, TextareaRootProps>
 ) {
   def.feedback.style.use(
     tw(
@@ -18,9 +18,7 @@ export function setupTextareaVisual(
   );
   def.rule({
     when: (w) =>
-      invalid
-        ? w.all(w.meta('colorScheme').eq('dark'), w.state(invalid).eq(false))
-        : w.meta('colorScheme').eq('dark'),
+      w.all(w.meta('colorScheme').eq('dark'), w.state(invalid).eq(false)),
     intent: (i) => i.feedback.style.use(tw('border-foreground')),
   });
   def.rule({
@@ -31,11 +29,9 @@ export function setupTextareaVisual(
     when: (w) => w.state(state.disabled).eq(true),
     intent: (i) => i.feedback.style.use(tw('cursor-not-allowed opacity-50')),
   });
-  if (invalid) {
     def.rule({
       when: (w) => w.state(invalid).eq(true),
       intent: (i) =>
         i.feedback.style.use(tw('border-2 border-destructive ring-2 ring-destructive/20')),
     });
-  }
 }
