@@ -51,6 +51,8 @@ fn image_tracks_source_validity_and_physical_mount(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_eq!(&*statuses.borrow(), &["idle", "loading", "loaded"]);
     let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.simulate_accessibility_activation();
+    ui.update(|window, _| window.activate_window());
     let aria = super::text_control::find_a11y_node(&mut ui, "Image");
     assert_eq!(aria["label"], "Preview");
     props.fit = "cover".into();
@@ -94,6 +96,9 @@ fn picker_reports_metadata_and_retires_pending_dialogs(cx: &mut TestAppContext) 
     });
     let window = cx.add_window(|_, _| Surface(Some(picker.clone().into())));
     let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.simulate_accessibility_activation();
+    ui.update(|window, _| window.activate_window());
+    super::text_control::find_a11y_node(&mut ui, "Button");
     let click = |ui: &mut VisualTestContext| {
         ui.run_until_parked();
         ui.simulate_click(point(px(4.), px(4.)), Modifiers::default());
