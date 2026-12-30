@@ -47,7 +47,19 @@ export function menuPart<P extends object, E extends object, C extends object>(
   surface: 'panel' | 'separator' | 'part' = 'part'
 ) {
   const hook = defineAsHook({ name: `as-${slug}`, setup });
-  const prototype = definePrototype({
+  // 旧包装层从捕获帧读取借用状态。原型与包装层安装同一个声明。
+  return {
+    hook: hook as unknown as AsHookCaller<P, E, C>,
+    prototype: menuPrototype<P, E>(slug, hook, surface),
+  };
+}
+
+export function menuPrototype<P extends object, E extends object>(
+  slug: string,
+  hook: () => unknown,
+  surface: 'panel' | 'separator' | 'part' = 'part'
+) {
+  return definePrototype({
     name: `base-${slug}`,
     setup() {
       hook();
@@ -58,12 +70,7 @@ export function menuPart<P extends object, E extends object, C extends object>(
           surface === 'separator' ? [] : [r.slot()]
         );
     },
-  });
-  // 旧包装层从捕获帧读取借用状态。原型与包装层安装同一个声明。
-  return {
-    hook: hook as unknown as AsHookCaller<P, E, C>,
-    prototype: prototype as Prototype<P, E>,
-  };
+  }) as Prototype<P, E>;
 }
 
 export function collection(def: Definition, family: MenuFamily, role = 'item') {
