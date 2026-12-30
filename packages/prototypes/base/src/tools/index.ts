@@ -1,3 +1,4 @@
+export { coast } from './coast';
 export { useEscapeKey } from './use-escape-key';
 export type { EscapeKeyOptions } from './use-escape-key';
 export { useOpenState } from './use-open-state';
