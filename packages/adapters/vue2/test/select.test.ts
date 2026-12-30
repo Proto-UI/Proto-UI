@@ -53,7 +53,7 @@ for (const [family, projection] of [
             h(Trigger, { ref: 'trigger' }, [
               h(Value, { attrs: { placeholder: 'Pick one' }, ref: 'value' }),
             ]),
-            h(Content, { ref: 'content' }, [
+            h(Content, { attrs: { position: 'popper' }, ref: 'content' }, [
               h(Surface, { ref: 'surface' }, [
                 h(Viewport, { ref: 'viewport' }, [
                   h(Item, { attrs: { value: 'alpha', textValue: 'Alpha' }, ref: 'alpha' }, [
