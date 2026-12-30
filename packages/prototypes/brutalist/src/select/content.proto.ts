@@ -22,7 +22,7 @@ const selectContent = definePrototype({
         `relative z-50 flex flex-col gap-0.5 w-[var(--proto-ui-anchor-width)] min-w-[var(--proto-ui-anchor-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto p-1.5 outline-none transition-none duration-150 ${BRUTALIST_CONTROL_TOKENS}`
       ),
     });
-    useBaseVisual((base) => {
+    useBaseVisual((base, tw) => {
       // P-BRUTALIST-SELECT-CONTENT-TRANSITION (enter/leave fade + zoom + side slide).
       base.rule({
         when: (w) =>
@@ -80,7 +80,7 @@ const selectContent = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<BrutalistSelectContentProps, BrutalistSelectContentExposes>;
+}) as Prototype<BrutalistSelectContentProps, BrutalistSelectContentExposes>;
 
 // P-BRUTALIST-SELECT-CONTENT-ENTRY: `brutalist-select-content` is the only public Select content entry in this slice.
 

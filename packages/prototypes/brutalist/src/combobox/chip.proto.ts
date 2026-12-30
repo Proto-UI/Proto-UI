@@ -17,7 +17,7 @@ export default definePrototype({
         'inline-flex items-center gap-1 rounded-base border-2 border-black bg-main px-2 py-0.5 text-xs font-bold text-main-foreground shadow-[2px_2px_0_0_#000]'
       ),
     });
-    useBaseVisual((base) => {
+    useBaseVisual((base, tw) => {
       base.rule({
         when: (w) => w.state(disabled).eq(true),
         intent: (i) => i.feedback.style.use(tw('pointer-events-none opacity-50')),
@@ -25,4 +25,4 @@ export default definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<ComboboxChipProps, ComboboxChipExposes>;
+}) as Prototype<ComboboxChipProps, ComboboxChipExposes>;

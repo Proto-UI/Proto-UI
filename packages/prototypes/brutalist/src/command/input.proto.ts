@@ -19,7 +19,7 @@ export default definePrototype({
       ),
     });
     setupBrutalistFlatMotion04(def);
-    useBaseVisual((base) => {
+    useBaseVisual((base, tw) => {
       base.rule({
         when: (w) => w.state(focusVisible).eq(true),
         intent: (i) => i.feedback.style.use(tw('bg-background ring-2 ring-ring ring-inset')),

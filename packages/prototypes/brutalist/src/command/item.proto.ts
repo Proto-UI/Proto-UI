@@ -20,7 +20,7 @@ export default definePrototype({
         'relative flex w-full min-w-0 cursor-default select-none items-center gap-2 rounded-sm border-2 border-transparent px-2.5 py-1.5 text-sm font-medium outline-none break-words'
       ),
     });
-    useBaseVisual((base) => {
+    useBaseVisual((base, tw) => {
       base.rule({
         when: (w) => w.state(selected).eq(false),
         intent: (i) => i.feedback.style.use(tw('font-sans')),
@@ -63,4 +63,4 @@ export default definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<CommandItemProps, CommandItemExposes>;
+}) as Prototype<CommandItemProps, CommandItemExposes>;

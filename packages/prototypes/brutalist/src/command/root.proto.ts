@@ -17,4 +17,4 @@ export default definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<CommandRootProps, CommandRootExposes>;
+}) as Prototype<CommandRootProps, CommandRootExposes>;

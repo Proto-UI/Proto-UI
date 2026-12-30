@@ -1,7 +1,7 @@
 import { definePrototype, tw, type Prototype, type Renderer } from '@proto.ui/core/authoring';
 import { asSelectItem } from '@proto.ui/prototypes-base/select';
 import type { BrutalistSelectItemExposes, BrutalistSelectItemProps } from './types';
-import { baseFact, useBaseVisual } from './authoring-facts';
+import { baseFact, missingBaseState, useBaseVisual } from './authoring-facts';
 
 function renderCheck(renderer: Pick<Renderer, 'svg' | 'el'>, selected: boolean) {
   return renderer.el(
@@ -36,8 +36,7 @@ const selectItem = definePrototype({
   name: 'brutalist-select-item',
   setup(def) {
     // P-BRUTALIST-SELECT-ITEM-BASE-INHERITANCE: inherit Base Select Item option states (selected/active/hovered/focused/focusVisible/pressed/disabled) once.
-    const state = asSelectItem().stateHandles;
-    if (!state) throw new Error('[brutalist-select-item] Select Item must project option states.');
+    const state = asSelectItem().stateHandles ?? missingBaseState('select-item');
     const { disabled, hovered, focused, focusVisible, pressed, active, selected } = state;
     const selectedFact = baseFact(def, 'selected', selected, true);
 
@@ -48,7 +47,7 @@ const selectItem = definePrototype({
         'relative flex w-full cursor-default items-center gap-2 rounded-sm border-2 border-transparent pl-2 pr-8 py-1.5 font-sans font-medium text-sm outline-none select-none'
       ),
     });
-    useBaseVisual((base) => {
+    useBaseVisual((base, tw) => {
       // P-BRUTALIST-SELECT-ITEM-INTERACTION (active/hovered/focused/focusVisible/pressed → bg-main text-main-foreground; disabled → opacity-50 pointer-events-none) and SELECTED-PAIR-INVARIANT below.
       base.rule({
         when: (w) =>
@@ -116,7 +115,7 @@ const selectItem = definePrototype({
         renderCheck(renderer, renderer.get(selectedFact)),
       ]);
   },
-}) as unknown as Prototype<BrutalistSelectItemProps, BrutalistSelectItemExposes>;
+}) as Prototype<BrutalistSelectItemProps, BrutalistSelectItemExposes>;
 
 /** P-BRUTALIST-SELECT-ITEM-ENTRY; parity is bounded by P-BRUTALIST-SELECT-ITEM-SELECTED-INDICATOR. */
 

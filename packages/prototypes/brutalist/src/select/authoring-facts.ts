@@ -1,5 +1,5 @@
-import { defineHook, delay, type DefHandle, type DelayTask } from '@proto.ui/core';
-import { tw, type Definition, type ReadHandle } from '@proto.ui/core/authoring';
+import { defineHook, delay, tw as baseTw, type DefHandle, type DelayTask } from '@proto.ui/core';
+import { text, tw, type Definition, type ReadHandle } from '@proto.ui/core/authoring';
 import { BRUTALIST_ACTION_MOTION_TOKENS, BRUTALIST_FLAT_MOTION_TOKENS } from '../style';
 
 // 与 Base 公开状态一样，状态驱动的样式需要保留预设选择器。
@@ -8,11 +8,20 @@ export const useBaseVisual = defineHook<
   Record<string, any>,
   Record<string, any>,
   {},
-  (def: DefHandle<Record<string, any>, Record<string, any>>) => void
+  (def: DefHandle<Record<string, any>, Record<string, any>>, tw: typeof baseTw) => void
 >({
   name: 'brutalist-base-visual',
-  setup: (def, paint) => paint(def),
+  setup: (def, paint) => paint(def, baseTw),
 });
+
+export function missingBaseState(part: string): never {
+  throw new Error(`[brutalist-${part}] Required inherited state is unavailable.`);
+}
+
+// Base 以 YYYY-MM-DD 提供有效日期。保留个位日期不补零的展示规则。
+export function dayLabel(date: string): string {
+  return text.sliceUtf16(date, text.sliceUtf16(date, 8, 9) === '0' ? 9 : 8, 10);
+}
 
 // Base 的 0.3 hook 只把状态作为借用句柄交出，0.4 的渲染器无法从它们读取依赖。
 // 这里保留 Base 为唯一写入方，在视图更新时把当前值采样到 0.4 状态，

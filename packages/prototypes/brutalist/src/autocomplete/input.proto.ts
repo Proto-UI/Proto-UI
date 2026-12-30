@@ -19,7 +19,7 @@ export default definePrototype({
         'h-10 min-w-0 flex-1 rounded-base border-2 border-black bg-secondary-background px-3 py-2 text-sm font-sans font-medium text-foreground outline-none placeholder:text-muted-foreground'
       ),
     });
-    useBaseVisual((base) => {
+    useBaseVisual((base, tw) => {
       base.rule({
         when: (w) => w.state(focusVisible).eq(true),
         intent: (i) => i.feedback.style.use(tw(BRUTALIST_FOCUS_TOKENS)),

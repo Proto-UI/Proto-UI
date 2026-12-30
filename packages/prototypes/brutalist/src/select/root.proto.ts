@@ -10,7 +10,7 @@ const selectRoot = definePrototype({
     asSelectRoot();
     return (r) => r.slot();
   },
-}) as unknown as Prototype<BrutalistSelectRootProps, BrutalistSelectRootExposes>;
+}) as Prototype<BrutalistSelectRootProps, BrutalistSelectRootExposes>;
 
 // P-BRUTALIST-SELECT-ENTRY: `brutalist-select-root` is the only public Select root entry in this slice.
 

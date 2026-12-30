@@ -13,7 +13,7 @@ export default definePrototype({
     const disabled = behavior.getState!('disabled')!;
     const active = behavior.getState!('active')!;
     const selectedState = behavior.getState!('selected')!;
-    const selectedFact = baseFact(def, 'selected', selectedState, true);
+    const selectedFact = baseFact<boolean>(def, 'selected', selectedState, true);
 
     def.rule({
       when: () => true,
@@ -21,7 +21,7 @@ export default definePrototype({
         'relative flex min-w-0 w-full cursor-default select-none items-center justify-between gap-2 rounded-base px-3 py-2 text-sm font-sans font-medium break-words outline-none'
       ),
     });
-    useBaseVisual((base) => {
+    useBaseVisual((base, tw) => {
       base.rule({
         when: (w) => w.state(disabled).eq(true),
         intent: (i) =>
@@ -64,4 +64,4 @@ export default definePrototype({
         ),
       ]);
   },
-}) as unknown as Prototype<AutocompleteItemProps, AutocompleteItemExposes>;
+}) as Prototype<AutocompleteItemProps, AutocompleteItemExposes>;

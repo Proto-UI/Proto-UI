@@ -34,6 +34,8 @@ import calendarWeekdaysProto from './weekdays.proto';
 import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
 import {
   baseFact,
+  dayLabel,
+  missingBaseState,
   setupBrutalistFlatMotion04,
   useBaseVisual,
 } from '../select/authoring-facts';
@@ -49,15 +51,14 @@ export const calendarRoot = definePrototype({
   name: 'brutalist-calendar-root',
   setup(def) {
     const behavior = asCalendarRoot();
-    const state = behavior.stateHandles;
-    if (!state) throw new Error('Calendar root state unavailable');
+    const state = behavior.stateHandles ?? missingBaseState('calendar-root');
     def.rule({
       when: () => true,
       style: tw(
         'inline-grid w-fit min-w-0 max-w-full gap-4 rounded-base border-2 border-border bg-background p-3 font-heading font-bold text-foreground shadow-[4px_4px_0_0_var(--pui-foreground)]'
       ),
     });
-    useBaseVisual((base) => {
+    useBaseVisual((base, tw) => {
       base.rule({
         when: (w) => w.state(state.direction).eq('ltr'),
         intent: (i) => i.feedback.style.use(tw('direction-ltr')),
@@ -69,7 +70,7 @@ export const calendarRoot = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<CalendarRootProps, CalendarRootExposes>;
+}) as Prototype<CalendarRootProps, CalendarRootExposes>;
 export { calendarRoot as brutalistCalendarRoot };
 
 export const calendarCaption: Prototype<CalendarCaptionProps, CalendarCaptionExposes> =
@@ -86,11 +87,11 @@ export const calendarGrid = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<CalendarGridProps, CalendarGridExposes>;
+}) as Prototype<CalendarGridProps, CalendarGridExposes>;
 export { calendarGrid as brutalistCalendarGrid };
 
 export const calendarWeekdays: Prototype<CalendarWeekdaysProps, CalendarWeekdaysExposes> =
-  calendarWeekdaysProto as unknown as Prototype<CalendarWeekdaysProps, CalendarWeekdaysExposes>;
+  calendarWeekdaysProto as Prototype<CalendarWeekdaysProps, CalendarWeekdaysExposes>;
 export { calendarWeekdays as brutalistCalendarWeekdays };
 
 export const calendarWeekday = definePrototype({
@@ -106,7 +107,7 @@ export const calendarWeekday = definePrototype({
     });
     return (r) => r.el('span', {}, [r.get(labelFact)]);
   },
-}) as unknown as Prototype<CalendarWeekdayProps, CalendarWeekdayExposes>;
+}) as Prototype<CalendarWeekdayProps, CalendarWeekdayExposes>;
 export { calendarWeekday as brutalistCalendarWeekday };
 
 export const calendarRow = definePrototype({
@@ -119,16 +120,15 @@ export const calendarRow = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<CalendarRowProps, CalendarRowExposes>;
+}) as Prototype<CalendarRowProps, CalendarRowExposes>;
 export { calendarRow as brutalistCalendarRow };
 
 export const calendarDay = definePrototype({
   name: 'brutalist-calendar-day',
   setup(def) {
     const behavior = asCalendarDay();
-    const state = behavior.stateHandles;
-    if (!state) throw new Error('Calendar day state unavailable');
-    const dateFact = baseFact(def, 'date', state.date);
+    const state = behavior.stateHandles ?? missingBaseState('calendar-day');
+    const dateFact = baseFact<string>(def, 'date', state.date);
     def.rule({
       when: () => true,
       style: tw(
@@ -136,7 +136,7 @@ export const calendarDay = definePrototype({
       ),
     });
     setupBrutalistFlatMotion04(def);
-    useBaseVisual((base) => {
+    useBaseVisual((base, tw) => {
       base.rule({
         when: (w) =>
           w.all(
@@ -225,10 +225,10 @@ export const calendarDay = definePrototype({
     });
     return (r) => {
       const value = r.get(dateFact);
-      return value ? r.el('span', {}, [String(Number(value.slice(-2)))]) : null;
+      return value !== '' ? r.el('span', {}, [dayLabel(value)]) : null;
     };
   },
-}) as unknown as Prototype<CalendarDayProps, CalendarDayExposes>;
+}) as Prototype<CalendarDayProps, CalendarDayExposes>;
 export { calendarDay as brutalistCalendarDay };
 
 export const calendarHeading = definePrototype({
@@ -242,13 +242,13 @@ export const calendarHeading = definePrototype({
     });
     return (r) => r.el('span', {}, [r.get(displayFact)]);
   },
-}) as unknown as Prototype<CalendarHeadingProps, CalendarHeadingExposes>;
+}) as Prototype<CalendarHeadingProps, CalendarHeadingExposes>;
 export { calendarHeading as brutalistCalendarHeading };
 
 export const calendarPrevious: Prototype<CalendarPreviousProps, CalendarPreviousExposes> =
-  calendarPreviousProto as unknown as Prototype<CalendarPreviousProps, CalendarPreviousExposes>;
+  calendarPreviousProto as Prototype<CalendarPreviousProps, CalendarPreviousExposes>;
 export { calendarPrevious as brutalistCalendarPrevious };
 
 export const calendarNext: Prototype<CalendarNextProps, CalendarNextExposes> =
-  calendarNextProto as unknown as Prototype<CalendarNextProps, CalendarNextExposes>;
+  calendarNextProto as Prototype<CalendarNextProps, CalendarNextExposes>;
 export { calendarNext as brutalistCalendarNext };

@@ -28,6 +28,8 @@ import {
 } from '@proto.ui/prototypes-base/date-picker';
 import {
   baseFact,
+  dayLabel,
+  missingBaseState,
   setupBrutalistActionMotion04,
   setupBrutalistFlatMotion04,
   useBaseVisual,
@@ -38,14 +40,14 @@ export const datePickerRoot = definePrototype({
   name: 'brutalist-date-picker-root',
   setup(def) {
     const behavior = asDatePickerRoot();
-    const calendar = behavior.getAsHookHandle?.('as-calendar-root')?.stateHandles;
-    if (!calendar)
-      throw new Error('[brutalist-date-picker] Required inherited state is unavailable.');
+    const calendar =
+      behavior.getAsHookHandle?.('as-calendar-root')?.stateHandles ??
+      missingBaseState('date-picker-root');
     def.rule({
       when: () => true,
       style: tw('inline-grid min-w-0 max-w-full gap-2 font-sans font-medium text-foreground'),
     });
-    useBaseVisual((base) => {
+    useBaseVisual((base, tw) => {
       base.rule({
         when: (w) => w.state(calendar.direction).eq('ltr'),
         intent: (i) => i.feedback.style.use(tw('direction-ltr')),
@@ -57,7 +59,7 @@ export const datePickerRoot = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<DatePickerRootProps, DatePickerRootExposes>;
+}) as Prototype<DatePickerRootProps, DatePickerRootExposes>;
 export { datePickerRoot as brutalistDatePickerRoot };
 
 export const datePickerTrigger = definePrototype({
@@ -70,14 +72,11 @@ export const datePickerTrigger = definePrototype({
     const getState = behavior.getState as unknown as
       | ((name: string) => State<boolean> | undefined)
       | undefined;
-    if (!getState?.('disabled'))
-      throw new Error('[brutalist-date-picker] Required inherited state is unavailable.');
+    const disabled = getState?.('disabled') ?? missingBaseState('date-picker-trigger');
     const states = {
-      disabled: getState('disabled')!,
-      hovered: getState('hovered')!,
-      pressed: getState('pressed')!,
-      focused: getState('focused')!,
-      focusVisible: getState('focusVisible')!,
+      disabled,
+      pressed: getState?.('pressed') ?? missingBaseState('date-picker-trigger'),
+      focusVisible: getState?.('focusVisible') ?? missingBaseState('date-picker-trigger'),
     };
     def.rule({
       when: () => true,
@@ -87,7 +86,7 @@ export const datePickerTrigger = definePrototype({
       ),
     });
     setupBrutalistActionMotion04(def);
-    useBaseVisual((base) => {
+    useBaseVisual((base, tw) => {
       base.rule({
         when: (w) => w.state(states.focusVisible).eq(true),
         intent: (i) =>
@@ -107,7 +106,7 @@ export const datePickerTrigger = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<DatePickerTriggerProps, DatePickerTriggerExposes>;
+}) as Prototype<DatePickerTriggerProps, DatePickerTriggerExposes>;
 export { datePickerTrigger as brutalistDatePickerTrigger };
 
 export const datePickerContent: Prototype<DatePickerContentProps, DatePickerContentExposes> =
@@ -118,10 +117,10 @@ export const datePickerDay = definePrototype({
   name: 'brutalist-date-picker-day',
   setup(def) {
     const behavior = asDatePickerDay();
-    const states = behavior.getAsHookHandle?.('as-calendar-day')?.stateHandles;
-    if (!states)
-      throw new Error('[brutalist-date-picker] Required inherited state is unavailable.');
-    const dateFact = baseFact(def, 'date', states.date);
+    const states =
+      behavior.getAsHookHandle?.('as-calendar-day')?.stateHandles ??
+      missingBaseState('date-picker-day');
+    const dateFact = baseFact<string>(def, 'date', states.date);
     // Flat grid day cell aligned with brutalist-calendar-day; no raised press translation.
     def.rule({
       when: () => true,
@@ -130,7 +129,7 @@ export const datePickerDay = definePrototype({
       ),
     });
     setupBrutalistFlatMotion04(def);
-    useBaseVisual((base) => {
+    useBaseVisual((base, tw) => {
       base.rule({
         when: (w) => w.all(w.state(states.today).eq(true), w.state(states.selected).eq(false)),
         intent: (i) => i.feedback.style.use(tw('font-heading font-bold')),
@@ -201,10 +200,10 @@ export const datePickerDay = definePrototype({
     });
     return (r) => {
       const value = r.get(dateFact);
-      return value ? r.el('span', {}, [String(Number(value.slice(-2)))]) : null;
+      return value !== '' ? r.el('span', {}, [dayLabel(value)]) : null;
     };
   },
-}) as unknown as Prototype<DatePickerDayProps, DatePickerDayExposes>;
+}) as Prototype<DatePickerDayProps, DatePickerDayExposes>;
 export { datePickerDay as brutalistDatePickerDay };
 
 export const datePickerValue = definePrototype({
@@ -218,5 +217,5 @@ export const datePickerValue = definePrototype({
     });
     return (r) => r.el('span', {}, [r.get(displayFact)]);
   },
-}) as unknown as Prototype<DatePickerValueProps, DatePickerValueExposes>;
+}) as Prototype<DatePickerValueProps, DatePickerValueExposes>;
 export { datePickerValue as brutalistDatePickerValue };

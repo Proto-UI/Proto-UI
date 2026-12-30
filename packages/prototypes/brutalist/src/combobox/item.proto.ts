@@ -19,7 +19,7 @@ export default definePrototype({
         'font-sans font-medium flex min-w-0 cursor-default select-none items-center rounded-base border-2 border-transparent px-3 py-2 text-sm break-words'
       ),
     });
-    useBaseVisual((base) => {
+    useBaseVisual((base, tw) => {
       base.rule({
         when: (w) => w.state(disabled).eq(true),
         intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed pointer-events-none')),
@@ -35,4 +35,4 @@ export default definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<ComboboxItemProps, ComboboxItemExposes>;
+}) as Prototype<ComboboxItemProps, ComboboxItemExposes>;

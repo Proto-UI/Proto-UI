@@ -7,7 +7,7 @@ import {
   BRUTALIST_ACTION_MOTION_TOKENS,
 } from '../style';
 import type { BrutalistSelectTriggerExposes, BrutalistSelectTriggerProps } from './types';
-import { useBaseVisual } from './authoring-facts';
+import { missingBaseState, useBaseVisual } from './authoring-facts';
 
 function renderChevron(renderer: Pick<Renderer, 'svg' | 'el'>) {
   return renderer.el('span', { style: tw('pointer-events-none flex shrink-0 items-center') }, [
@@ -44,10 +44,7 @@ const selectTrigger = definePrototype({
 
     // P-BRUTALIST-SELECT-TRIGGER-BASE-INHERITANCE: inherit Base Select Trigger states once.
     // Resting surface (VISUAL-GRAMMAR) + STATE-DRIVEN interaction rules below.
-    const state = asSelectTrigger().stateHandles;
-    if (!state) {
-      throw new Error('[brutalist-select-trigger] Select Trigger must project command states.');
-    }
+    const state = asSelectTrigger().stateHandles ?? missingBaseState('select-trigger');
     const { disabled, hovered, focusVisible, pressed, placeholder } = state;
     const reducedMotion = def.meta.preference('preference.reducedMotion');
 
@@ -86,7 +83,7 @@ const selectTrigger = definePrototype({
       when: (read) => read.get(appearance) === 'elevated',
       style: tw('shadow-[4px_4px_0_0_#000]'),
     });
-    useBaseVisual((base) => {
+    useBaseVisual((base, tw) => {
       base.rule({
         when: (w) => w.all(w.prop('appearance').eq('elevated'), w.state(hovered).eq(true)),
         intent: (i) =>
@@ -130,7 +127,7 @@ const selectTrigger = definePrototype({
         renderChevron(renderer),
       ]);
   },
-}) as unknown as Prototype<BrutalistSelectTriggerProps, BrutalistSelectTriggerExposes>;
+}) as Prototype<BrutalistSelectTriggerProps, BrutalistSelectTriggerExposes>;
 
 // P-BRUTALIST-SELECT-TRIGGER-ENTRY: `brutalist-select-trigger` is the only public Select trigger entry in this slice.
 
