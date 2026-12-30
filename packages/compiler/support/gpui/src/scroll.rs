@@ -392,15 +392,19 @@ impl<T: 'static, E: Element> Element for ScrollElement<T, E> {
                 return;
             };
             let (sample, moved) = scroll.observe(generation);
-            if let Some(on_sample) = on_sample {
-                if let Some(sample) = sample {
-                    owner_entity.update(app, |view, cx| on_sample(view, cx, sample));
-                } else if moved {
-                    owner_entity.update(app, |_, cx| cx.notify());
-                }
-            } else if moved {
-                owner_entity.update(app, |_, cx| cx.notify());
+            if !moved && (sample.is_none() || on_sample.is_none()) {
+                return;
             }
+            owner_entity.update(app, |view, cx| {
+                if let Some(on_sample) = on_sample {
+                    if let Some(sample) = sample {
+                        on_sample(view, cx, sample);
+                    }
+                }
+                if moved {
+                    cx.notify();
+                }
+            });
         };
         window.defer(app, sample);
         self.element.request_layout(id, inspector, window, app)
@@ -450,15 +454,19 @@ impl<T: 'static, E: Element> Element for ScrollElement<T, E> {
                     return;
                 };
                 let (sample, moved) = scroll.observe(generation);
-                if let Some(on_sample) = on_sample {
-                    if let Some(sample) = sample {
-                        owner_entity.update(app, |view, cx| on_sample(view, cx, sample));
-                    } else if moved {
-                        owner_entity.update(app, |_, cx| cx.notify());
-                    }
-                } else if moved {
-                    owner_entity.update(app, |_, cx| cx.notify());
+                if !moved && (sample.is_none() || on_sample.is_none()) {
+                    return;
                 }
+                owner_entity.update(app, |view, cx| {
+                    if let Some(on_sample) = on_sample {
+                        if let Some(sample) = sample {
+                            on_sample(view, cx, sample);
+                        }
+                    }
+                    if moved {
+                        cx.notify();
+                    }
+                });
             });
         });
     }
