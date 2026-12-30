@@ -1,5 +1,6 @@
 import { defineHook, tw, type DefHandle, type ObservedStateHandle } from '@proto.ui/core';
 import type { Definition } from '@proto.ui/core/authoring';
+import { asFieldSwitch } from '@proto.ui/prototypes-base/field';
 import type { SwitchRootStateHandles } from '@proto.ui/prototypes-base/switch';
 import { asSwitchRoot } from '@proto.ui/prototypes-base/switch/root/proto';
 import { useBaseVisual } from '../field/base-projection';
@@ -30,6 +31,14 @@ export const useSwitchFacts = defineHook<
     def.lifecycle.onCreated(disableDrag);
   },
 });
+
+export function setupFieldSwitchVisual(def: Definition) {
+  const control = asFieldSwitch();
+  const binding = control.getAsHookHandle!('as-optional-field-control');
+  if (typeof control.stateHandles === 'undefined' || typeof binding === 'undefined')
+    throw new Error('[brutalist-field-switch] Missing Base/Field facts.');
+  setupSwitchRootVisual(def, control.stateHandles, binding.state.invalid);
+}
 
 export function setupSwitchRootVisual(
   def: Definition,
