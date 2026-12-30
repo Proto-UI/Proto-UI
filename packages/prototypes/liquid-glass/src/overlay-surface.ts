@@ -54,9 +54,9 @@ export const MENU_INSET_ICON = 'pl-[50px]';
 export const MENU_INSET_TICK = 'pl-[30px]';
 export const MENU_INSET_TICK_ICON = 'pl-[62px]';
 export const MENU_ROW_ACTIVE = 'bg-fill';
-/** Header of a group. It takes 28px, 2px above its text, also below a separator. */
+/** Header of a group. It takes 28.5px, 2px above its text, also below a separator. */
 export const MENU_LABEL =
-  'pr-[18px] pt-0.5 pb-2.5 font-sans font-medium text-[0.8125rem] leading-4 text-muted-foreground';
+  'pr-[18px] pt-px pb-[11.5px] font-sans font-medium text-[0.8125rem] leading-4 text-muted-foreground';
 /** Apple's ink for it reaches only 3.4:1, so it needs a host where nobody asked for contrast. */
 export const MENU_LABEL_INK = 'text-secondary-label';
 export const MENU_SEPARATOR = 'mx-[14px] my-2.5 h-px bg-foreground/8';
