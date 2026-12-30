@@ -15,7 +15,6 @@ import type {
 } from './types';
 import { TOGGLE_GROUP_VISUAL_CONTEXT } from './visual';
 
-const VARIANTS = ['default', 'outline'] as const;
 const SIZES = ['default', 'sm', 'lg'] as const;
 
 type Look = 'bar' | 'tray' | 'keys';
@@ -56,7 +55,6 @@ export default definePrototype({
   name: 'brutalist-toggle-group-item',
   setup(def) {
     const props = def.props.define({
-      variant: { type: 'enum', options: VARIANTS, optional: true },
       size: { type: 'enum', options: SIZES, optional: true },
     });
     const { active, disabled, focused, focusVisible } = asToggleGroupItem();
@@ -77,8 +75,8 @@ export default definePrototype({
     const axis = def.state.define<string>('brutalistToggleGroupAxis', {
       initialize: () => 'horizontal',
     });
-    const resolvedVariant = def.state.define<string>('brutalistToggleGroupVariant', {
-      initialize: () => 'default',
+    const outlined = def.state.define<boolean>('brutalistToggleGroupOutlined', {
+      initialize: () => false,
     });
     const resolvedSize = def.state.define<string>('brutalistToggleGroupSize', {
       initialize: () => 'default',
@@ -88,21 +86,13 @@ export default definePrototype({
     });
 
     const look = def.derive<Look>('brutalistToggleGroupLook', (read) =>
-      read.get(joined) ? 'bar' : read.get(resolvedVariant) === 'outline' ? 'keys' : 'tray'
+      read.get(joined) ? 'bar' : read.get(outlined) ? 'keys' : 'tray'
     );
 
     const applyVisual = (run: ActionContext) => {
       const consumed = run.get(visual);
       run.set(axis, consumed.kind === 'some' ? consumed.value.orientation : 'horizontal');
-      const ownVariant = run.get(props.variant);
-      run.set(
-        resolvedVariant,
-        ownVariant.kind === 'present'
-          ? ownVariant.value
-          : consumed.kind === 'some'
-            ? consumed.value.variant
-            : 'default'
-      );
+      run.set(outlined, consumed.kind === 'some' && consumed.value.variant === 'outline');
       const ownSize = run.get(props.size);
       run.set(
         resolvedSize,
@@ -151,7 +141,7 @@ export default definePrototype({
       }
       syncOrder(run, parts.length);
     });
-    def.observe([visual, props.variant, props.size], syncVisual);
+    def.observe([visual, props.size], syncVisual);
     def.lifecycle.onCreated(syncVisual);
     def.lifecycle.onUnmounted(withdrawEdges);
     def.lifecycle.onUnmounted(clearPointer);
