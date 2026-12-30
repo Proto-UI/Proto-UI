@@ -926,6 +926,8 @@ test('external Rust consumer renders and interacts with generated views in headl
   const { scrollBox, horizontalScroll } = authoredScrollSources();
   const scrollRows = authoredSource(presentationFile, 'ScrollRows', 'ScrollRows');
   assert.equal(scrollRows.status, 'produced', JSON.stringify(scrollRows.diagnostics));
+  const dualScroll = authoredSource(presentationFile, 'DualScroll', 'DualScroll');
+  assert.equal(dualScroll.status, 'produced', JSON.stringify(dualScroll.diagnostics));
   writeFileSync(
     join(crate, 'tests', 'equals_parity', 'cases.rs'),
     equalsCases([
@@ -1152,6 +1154,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['scroll_box', scrollBox.component],
     ['scroll_rows', scrollRows.component],
     ['horizontal_scroll', horizontalScroll.component],
+    ['dual_scroll', dualScroll.component],
     ['selection_control', controlledSelection()],
     ['dynamic_selection', dynamicSelection()],
     ['failure_reader', failureReader, keyedFileBinding],
@@ -1262,6 +1265,7 @@ test('external Rust consumer renders and interacts with generated views in headl
       'PlainPress',
       'PressFacts',
       'Region',
+      'Sheet',
     ]
       .map((name) => {
         const produced = authoredHostBinding(name);
@@ -1408,7 +1412,11 @@ test('external Rust consumer renders and interacts with generated views in headl
       .join('\n'),
     { flag: 'wx' }
   );
-  assert.deepEqual(warned, ['glass_button: its motion. The size does not change.']);
+  assert.deepEqual(warned, [
+    'glass_button: its grow. GPUI paints the root at the size of its layout.',
+    'glass_button: its pull. GPUI keeps a held root in place.',
+    'glass_button: its light. GPUI keeps the fill of a held root.',
+  ]);
   // The native printer opens the module with a wrapped attribute; the old emitter cannot.
   assert.ok(emitGpui(pressProbe()).startsWith('#[allow(\n'), 'the press probe prints natively');
   for (const [module, program, bindings] of programs) {
@@ -1566,6 +1574,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test official_button::it_styles_for_reduced_motion_before_it_paints \.\.\. ok\r?$/m,
     /^test official_button::it_moves_to_its_pressed_style_unless_motion_is_reduced \.\.\. ok\r?$/m,
     /^test official_button::it_leaves_the_tab_order_while_disabled_and_the_keyboard_once_unmounted \.\.\. ok\r?$/m,
+    /^test host_bindings::a_sheet_slides_with_its_content_and_follows_a_hand \.\.\. ok\r?$/m,
     /^test host_bindings::a_hidden_button_takes_no_space_input_or_focus \.\.\. ok\r?$/m,
     /^test host_bindings::a_press_that_ends_early_keeps_focus_and_a_disabled_region_its_place \.\.\. ok\r?$/m,
     /^test host_bindings::busy_state_reaches_the_accessibility_node_of_a_named_and_an_unnamed_root \.\.\. ok\r?$/m,
@@ -1646,6 +1655,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test positioning::a_panel_stands_beside_its_anchor_and_flips_or_stays_inside_at_the_edges \.\.\. ok\r?$/m,
     /^test positioning::the_arrow_points_at_the_anchor_or_stays_away_from_the_corners \.\.\. ok\r?$/m,
     /^test view_axis::both_axis_captured_drag_matches_canonical_ratios_deltas_and_outside_bounds_capture \.\.\. ok\r?$/m,
+    /^test view_axis::the_innermost_gesture_takes_the_mouse_and_a_lost_release_ends_it \.\.\. ok\r?$/m,
     /^test view_axis::contact_facts_are_physical_pixels_with_keys_and_press_count_for_mouse_and_touch \.\.\. ok\r?$/m,
     /^test view_axis::disabled_read_only_rtl_and_epoch_cancel_active_drag_and_directional_activation_recognizes_axis \.\.\. ok\r?$/m,
     /^test view_axis::vertical_axis_hidden_geometry_window_blur_and_detach_remount_generation \.\.\. ok\r?$/m,
@@ -1654,6 +1664,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test scroll::appending_below_the_viewport_does_not_trigger_anchor_compensation \.\.\. ok\r?$/m,
     /^test scroll::vertical_position_revision_preserve_anchor_and_detach_remount_generation \.\.\. ok\r?$/m,
     /^test scroll::user_scroll_event_updates_offset_and_emits_a_position_sample \.\.\. ok\r?$/m,
+    /^test scroll::both_axes_report_their_facts_and_take_the_scroll_keys \.\.\. ok\r?$/m,
     /^test scroll::horizontal_position_uses_x_axis_and_samples_viewport_ratio \.\.\. ok\r?$/m,
     /^test list_detail_edit::workspace_list_detail_tabs_and_leave_during_pending_request \.\.\. ok\r?$/m,
     /^test list_detail_edit::record_editor_validation_failure_recovery_retry_and_retire_cancel \.\.\. ok\r?$/m,

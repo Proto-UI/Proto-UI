@@ -38,7 +38,7 @@ class DuostrapSelectSeparator extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "aria-hidden"];
+    static observedAttributes = ["class", "data-pui-style", "aria-hidden"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -53,8 +53,9 @@ class DuostrapSelectSeparator extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const $render = () => {
-            this.#hostRoot.classes("block pointer-events-none my-[9px] mx-px h-0 border-0 border-t border-b border-[#e5e5e5_#e5e5e5_#fff_#e5e5e5]");
+            this.#hostRoot.attribute("data-pui-style", "block pointer-events-none my-[9px] mx-px h-0 border-0 border-t border-b border-[#e5e5e5_#e5e5e5_#fff_#e5e5e5]");
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

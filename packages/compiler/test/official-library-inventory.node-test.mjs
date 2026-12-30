@@ -167,7 +167,7 @@ test('the public aliases select one source binding per object across disjoint sh
         w.category === 'host-limit' &&
         w.code === 'host-unexpressed' &&
         w.source.file.endsWith('held-button.ts') &&
-        w.message.includes('motion')
+        w.message.includes('grow')
     )
   );
   assert.deepEqual(targets.flutter.warnings, []);
