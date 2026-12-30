@@ -139,7 +139,7 @@ Positions from Apple's own layout, `stills-menu-*` captures, iOS 26.2. The menu 
 | Tick | own column in front of the label: box 13.3 wide and 12.3 high at 13.3 |
 | Icon | about 17 wide, its middle 24 in front of the label |
 | Submenu arrow | 9.3 × 12.7, ends 26.3 before the right edge |
-| Section header | 13 medium, 2 below the top padding or the line, 28 high; `#3c3c43` at 60 %, in dark `#ebebf5` at 60 % |
+| Section header | 13 medium, 2 below the top padding or the line, 28.5 high; `#3c3c43` at 60 %, in dark `#ebebf5` at 60 % |
 | Line between sections | from 24 to 226, 1 high, with 10 above and below; black at 8 %, white at 8 % in dark |
 
 A chosen row has only the tick: no fill and no colour. A red row is red in label and icon, also without a fill.
