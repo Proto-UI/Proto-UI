@@ -10,7 +10,7 @@ import type {
   DatePickerValueProps,
   DatePickerValueExposes,
 } from '@proto.ui/prototypes-base/date-picker';
-import type { Prototype } from '@proto.ui/core';
+import type { Prototype, State } from '@proto.ui/core';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import datePickerContentProto from './content.proto';
 import {
@@ -66,15 +66,19 @@ export const datePickerTrigger = definePrototype({
     // Base's trigger hook only forwards to its Popover trigger hook. That hook is
     // a 0.4 hook: under a 0.4 owner it installs into this owner instead of a
     // nested as-hook child, so the trigger hook itself captures its command states.
-    if (!behavior.getState?.('disabled'))
+    // The trigger hook declares no state of its own, so its capture is typed as empty.
+    const getState = behavior.getState as unknown as
+      | ((name: string) => State<boolean> | undefined)
+      | undefined;
+    if (!getState?.('disabled'))
       throw new Error(
         '[duostrap-date-picker] Required inherited Popover command states unavailable.'
       );
-    const disabled = behavior.getState!('disabled')!;
-    const hovered = behavior.getState!('hovered')!;
-    const pressed = behavior.getState!('pressed')!;
-    const focused = behavior.getState!('focused')!;
-    const focusVisible = behavior.getState!('focusVisible')!;
+    const disabled = getState('disabled')!;
+    const hovered = getState('hovered')!;
+    const pressed = getState('pressed')!;
+    const focused = getState('focused')!;
+    const focusVisible = getState('focusVisible')!;
     def.rule({
       when: () => true,
       style: tw(
