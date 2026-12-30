@@ -6,6 +6,7 @@ import type {
   DemoPublicInstance,
   DemoChildrenCommit,
 } from './PrototypePreviewer/demo-types';
+import type { SiteLibraryFamily } from './site-library-family';
 import type { SiteSearchSession } from './site-search-session';
 
 export interface SiteSearchCopy {
@@ -45,7 +46,7 @@ export interface SiteSearchFocusRestore {
 type PrepareOpenerReturn = (panel: HTMLElement | undefined) => (() => void) | undefined;
 
 export function createSiteSearchComposition(options: {
-  family: 'shadcn' | 'brutalist' | 'duostrap';
+  family: SiteLibraryFamily;
   shadcnStyle: 'luma' | 'rhea' | 'new-york-v4';
   session: SiteSearchSession;
   copy: SiteSearchCopy;
@@ -68,6 +69,10 @@ export function createSiteSearchComposition(options: {
 } {
   const { family, shadcnStyle, session, copy } = options;
   const initial = session.read();
+  const dialogContent =
+    family === 'duostrap' || family === 'liquid-glass'
+      ? 'dialog-content'
+      : 'command-dialog-content';
   const style = family === 'shadcn' ? { styleProfile: shadcnStyle, presentation: 'menu' } : {};
   const shellStyle = family === 'shadcn' ? { styleProfile: shadcnStyle } : {};
   const duration = family === 'shadcn' && shadcnStyle === 'rhea' ? 100 : 200;
@@ -174,7 +179,7 @@ export function createSiteSearchComposition(options: {
           ref: 'mask',
           props: { enterDuration: duration, leaveDuration: duration },
         }),
-        proto(family === 'duostrap' ? 'dialog-content' : 'command-dialog-content', {
+        proto(dialogContent, {
           ref: 'panel',
           // One bounded inner Command shell; title/description are out of flow.
           surfaceStyle: { gridTemplateRows: 'minmax(0, 1fr)' },
@@ -805,7 +810,9 @@ export function createSiteSearchComposition(options: {
                         ? 'secondary'
                         : family === 'brutalist'
                           ? 'surface'
-                          : 'default',
+                          : family === 'liquid-glass'
+                            ? 'regular'
+                            : 'default',
                     wrap: true,
                     disabled: snapshot.loadingMore || retrying,
                   },

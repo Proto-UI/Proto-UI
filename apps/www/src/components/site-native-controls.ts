@@ -5,9 +5,11 @@ import {
 import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
 import { BrutalistSurfaceRoot } from '../generated/compiled/wc/brutalist-surface-root';
 import { DuostrapSurfaceRoot } from '../generated/compiled/wc/duostrap-surface-root';
+import { LiquidGlassSurfaceRoot } from '../generated/compiled/wc/liquid-glass-surface-root';
 import { ShadcnTextRoot } from '../generated/compiled/wc/shadcn-text-root';
 import { BrutalistTextRoot } from '../generated/compiled/wc/brutalist-text-root';
 import { DuostrapTextRoot } from '../generated/compiled/wc/duostrap-text-root';
+import { LiquidGlassTextRoot } from '../generated/compiled/wc/liquid-glass-text-root';
 import {
   linkSurfaceProps,
   navbarLinkContext,
@@ -22,7 +24,11 @@ import {
 } from './site-link-recipes';
 import { type SiteLinkIcon } from '../prototypes/site-link-icons';
 import { bindNativeLinkFacts } from './site-native-link-facts';
-import { resolveSiteLibraryFamily, type SiteLibraryFamily } from './site-library-family';
+import {
+  isSiteLibraryFamily,
+  resolveSiteLibraryFamily,
+  type SiteLibraryFamily,
+} from './site-library-family';
 import { resolveProjectionThemeSurfaceStyle } from './PrototypePreviewer/projection-theme';
 
 const bindings = new WeakMap<HTMLElement, () => void>();
@@ -162,6 +168,7 @@ export function initSiteNativeControls(
     ['shadcn', ShadcnSurfaceRoot, ShadcnTextRoot],
     ['brutalist', BrutalistSurfaceRoot, BrutalistTextRoot],
     ['duostrap', DuostrapSurfaceRoot, DuostrapTextRoot],
+    ['liquid-glass', LiquidGlassSurfaceRoot, LiquidGlassTextRoot],
   ];
   for (const [family, SurfaceCtor, TextCtor] of compiledConstructors) {
     for (const [part, BaseCtor] of [
@@ -186,9 +193,7 @@ export function initSiteNativeControls(
   if (!links.length && !ranges.length) return () => {};
   const readFamily = (): SiteLibraryFamily => {
     const explicit = document.documentElement.dataset.siteLibraryFamily;
-    if (explicit === 'shadcn' || explicit === 'brutalist' || explicit === 'duostrap') {
-      return explicit;
-    }
+    if (isSiteLibraryFamily(explicit)) return explicit;
     return resolveSiteLibraryFamily(view.location.pathname);
   };
   // Read one closed root theme before any native owner in this batch writes

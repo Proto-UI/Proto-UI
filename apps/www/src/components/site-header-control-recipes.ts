@@ -4,17 +4,23 @@ import type { SiteLibraryFamily } from './site-library-family';
  * The family owns radius, border, colors and interaction feedback. Layout only
  * owns available width and the common accessible target size. */
 export function headerButtonProps(family: SiteLibraryFamily, size = 'icon') {
-  return family === 'shadcn'
-    ? { styleProfile: 'luma' as const, variant: 'secondary' as const, size }
-    : family === 'brutalist'
-      ? { variant: 'surface' as const, size }
-      : {
-          variant: 'default' as const,
-          size: 'default' as const,
-          // Only the compact commands sit directly on the blue navbar. The
-          // Search command retains a raised field-like ordinary Button.
-          colorContext: size === 'icon' ? ('navbar' as const) : ('default' as const),
-        };
+  switch (family) {
+    case 'shadcn':
+      return { styleProfile: 'luma' as const, variant: 'secondary' as const, size };
+    case 'brutalist':
+      return { variant: 'surface' as const, size };
+    case 'liquid-glass':
+      // The header lies on the text of the page, so its glass has no picture to bend.
+      return { variant: 'regular' as const, size, material: 'opaque' as const };
+    case 'duostrap':
+      return {
+        variant: 'default' as const,
+        size: 'default' as const,
+        // Only the compact commands sit directly on the blue navbar. The
+        // Search command retains a raised field-like ordinary Button.
+        colorContext: size === 'icon' ? ('navbar' as const) : ('default' as const),
+      };
+  }
 }
 
 export function headerSelectControlProps(family: SiteLibraryFamily) {

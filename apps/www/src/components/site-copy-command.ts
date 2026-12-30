@@ -17,7 +17,7 @@ import {
 } from './PrototypePreviewer/projection-materializer';
 import type { ProjectionCompositionControls } from './PrototypePreviewer/projection-composition';
 import type { DemoSpec, DemoNode } from './PrototypePreviewer/demo-types';
-import { resolvePreviewControlFamily, type PreviewControlFamily } from './site-library-family';
+import { resolvePreviewControlFamily, type SiteLibraryFamily } from './site-library-family';
 import {
   deferUntilDocsHeaderPrepared,
   hasPendingDocsHeaderPreparation,
@@ -49,7 +49,7 @@ export function copyLabels(root: HTMLElement) {
 
 function copyButtonRecipe(
   root: HTMLElement,
-  family: PreviewControlFamily
+  family: SiteLibraryFamily
 ): {
   props: Record<string, unknown>;
   className?: string;
@@ -109,7 +109,7 @@ function copyButtonRecipe(
 export function createCopyCommandDemo(
   root: HTMLElement,
   owner: CopyController,
-  family: PreviewControlFamily,
+  family: SiteLibraryFamily,
   isActive: () => boolean
 ): DemoSpec {
   const labels = copyLabels(root);
@@ -272,7 +272,7 @@ export function initCopyCommand(root: HTMLElement, readText: () => string): Site
     const scope: ProjectionScopeController = createProjectionScopeController({
       initialSelection,
       async materialize(request) {
-        const family = request.selection.projectionFamilyId as PreviewControlFamily;
+        const family = request.selection.projectionFamilyId as SiteLibraryFamily;
         let candidate: MaterializedProjectionCandidate | null = null;
         const demo = createCopyCommandDemo(
           root,
