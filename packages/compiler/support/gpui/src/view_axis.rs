@@ -8,8 +8,9 @@ use std::{
     cell::{Cell, RefCell},
     panic::Location,
     rc::{Rc, Weak},
-    time::{Duration, Instant},
+    time::Duration,
 };
+use web_time::Instant;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AxisMode {
