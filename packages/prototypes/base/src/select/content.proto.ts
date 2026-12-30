@@ -174,7 +174,9 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
   type NavigationEntry = ReturnType<typeof getNavigationEntries>[number];
 
   useTypeaheadNavigation({
-    isEnabled: (run) => {
+    isEnabled: () => {
+      const run = activeRun;
+      if (!run) return false;
       const ctx = readContext(run);
       return (
         !!ctx?.open &&
@@ -182,8 +184,10 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
         getNavigationEntries(run).some((entry: any) => entry.focused)
       );
     },
-    getEntries: (run) =>
-      getNavigationEntries(run).filter((entry: any) => !!entry.snapshot && !!entry.focusSelf),
+    getEntries: () =>
+      (activeRun ? getNavigationEntries(activeRun) : []).filter(
+        (entry: any) => !!entry.snapshot && !!entry.focusSelf
+      ),
     getCurrentIndex: (_run, entries: readonly NavigationEntry[]) =>
       entries.findIndex((entry) => entry.focused),
     getText: (entry: NavigationEntry) =>

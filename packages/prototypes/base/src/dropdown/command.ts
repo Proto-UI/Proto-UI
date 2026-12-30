@@ -1,6 +1,7 @@
+import { asFocusable } from '@proto.ui/hooks';
 import type { DefHandle } from '@proto.ui/core';
 import {
-  setupInteractiveCommand,
+  projectInteractiveCommand,
   type CommandSubstrateProps,
   type InteractiveCommandOptions,
   type InteractiveCommandSubstrate,
@@ -16,8 +17,9 @@ export function setupDropdownCommand(
 ): DropdownCommand {
   // P-BASE-DROPDOWN-MENU-PROTOCOL-INDEPENDENCE
   // P-BASE-DROPDOWN-MENU-ITEM-DISABLED
-  const { resetInteraction: _unused, ...command } = setupInteractiveCommand(
+  const { resetInteraction: _unused, ...command } = projectInteractiveCommand(
     def,
+    asFocusable(),
     reasonPrefix,
     options
   );
