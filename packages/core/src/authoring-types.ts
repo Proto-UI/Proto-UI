@@ -848,6 +848,10 @@ export interface ViewDefinition {
    * pressed state decides when they are above 0.
    *
    * `opacity` follows the same spring, also with reduced motion, where the size changes at once.
+   *
+   * `fromAnchor` is 1 while a positioned root stands in the box of its anchor and 0 at its own place.
+   * A change leads it from one to the other as one body with the anchor. Without an anchor, with
+   * reduced motion and on hosts that cannot draw it, only the other inputs act.
    */
   motion(
     options: {
@@ -860,6 +864,7 @@ export interface ViewDefinition {
       stretch?: NumIn;
       /** 主指针悬停时的局部光强，范围为 0 到 1。按下后由 light 接管。 */
       hoverLight?: NumIn;
+      fromAnchor?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */

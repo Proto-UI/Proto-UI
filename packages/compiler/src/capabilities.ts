@@ -212,6 +212,7 @@ const CAPABILITY_ROWS = {
       growAcross: 'number',
       stretch: 'number',
       hoverLight: 'number',
+      fromAnchor: 'number',
     },
     required: ['response', 'damping'],
   },
