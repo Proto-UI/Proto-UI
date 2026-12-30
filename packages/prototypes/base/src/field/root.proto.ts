@@ -1,6 +1,17 @@
 import { FORM_CONTEXT } from '../form/shared';
 import { FIELDSET_CONTEXT } from '../fieldset/shared';
-import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
+import {
+  defineAsHook,
+  definePrototype,
+  type ActionContext,
+  type AsHook,
+  type Definition,
+  type EventHandle,
+  type Option,
+  type ReadHandle,
+  type Renderer,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
 import {
   FIELD_CONTEXT,
   FIELD_FAMILY,
@@ -8,21 +19,20 @@ import {
   copyFieldValue,
   copyValidity,
   isFilled,
-  normalizeFieldStringArray,
   normalizeFieldValidationResult,
-  rejectFieldDuplicates,
-  type FieldControlSnapshot,
+  rejectFieldDuplicatesFrom,
   type FieldContext,
 } from './shared';
 import type {
   FieldRootProps,
-  FieldRootExposes,
-  FieldRootAsHookContract,
+  FieldValidationMode,
   FieldValidationReason,
+  FieldValidationRequest,
   FieldValidationResult,
   FieldValidityFlag,
   FieldValiditySnapshot,
 } from './types';
+
 const messages = {
   valueMissing: 'This field is required.',
   tooShort: 'The value is too short.',
@@ -30,57 +40,138 @@ const messages = {
   customError: 'Please correct this value.',
 };
 let rootSequence = 0;
-const errorsValid = (v: unknown): v is string[] => normalizeFieldStringArray(v) !== undefined;
-function setupFieldRoot(def: DefHandle<FieldRootProps, FieldRootExposes>) {
+
+type StateKey =
+  | 'invalid'
+  | 'pending'
+  | 'dirty'
+  | 'touched'
+  | 'filled'
+  | 'focused'
+  | 'disabled'
+  | 'readOnly'
+  | 'required';
+
+type ControlInfo = {
+  source: unknown;
+  snapshot: {
+    value: import('./types').FieldValue;
+    initialValue: import('./types').FieldValue;
+    focused: boolean;
+    composing: boolean;
+    disabled: boolean;
+    readOnly: boolean;
+    required: boolean;
+    active: boolean;
+  };
+};
+
+type PropMirror = {
+  disabled: boolean;
+  readOnly: boolean;
+  required: boolean;
+  minLength: number;
+  maxLength: number;
+  invalidProvided: boolean;
+  invalidValue: boolean;
+  errorsProvided: boolean;
+  errorsValue: string[];
+  defaultInvalid: boolean;
+  defaultErrors: string[];
+  validationMode: FieldValidationMode;
+  externalValidation: boolean;
+};
+
+const DEFAULT_PROPS: PropMirror = {
+  disabled: false,
+  readOnly: false,
+  required: false,
+  minLength: -1,
+  maxLength: -1,
+  invalidProvided: false,
+  invalidValue: false,
+  errorsProvided: false,
+  errorsValue: [],
+  defaultInvalid: false,
+  defaultErrors: [],
+  validationMode: 'onBlur',
+  externalValidation: false,
+};
+
+function sameStringList(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((item, index) => item === b[index]);
+}
+
+function setupFieldRoot(def: Definition) {
   def.anatomy.claim(FIELD_FAMILY, { role: 'root' });
-  def.props.define({
-    disabled: { type: 'boolean', empty: 'fallback' },
-    readOnly: { type: 'boolean', empty: 'fallback' },
-    required: { type: 'boolean', empty: 'fallback' },
+  const props = def.props.define({
+    disabled: { type: 'boolean', default: false, empty: 'fallback' },
+    readOnly: { type: 'boolean', default: false, empty: 'fallback' },
+    required: { type: 'boolean', default: false, empty: 'fallback' },
     minLength: {
       type: 'number',
+      default: -1,
       empty: 'fallback',
-      validator: (v) => Number.isInteger(v) && v >= -1,
+      constraints: { integer: true, min: -1 },
     },
     maxLength: {
       type: 'number',
+      default: -1,
       empty: 'fallback',
-      validator: (v) => Number.isInteger(v) && v >= -1,
+      constraints: { integer: true, min: -1 },
     },
-    invalid: { type: 'boolean', empty: 'fallback' },
-    errors: { type: 'object', empty: 'fallback', validator: errorsValid },
-    defaultInvalid: { type: 'boolean', empty: 'fallback' },
-    defaultErrors: { type: 'object', empty: 'fallback', validator: errorsValid },
-    validationMode: { type: 'enum', empty: 'fallback', options: ['onBlur', 'onChange', 'manual'] },
-    externalValidation: { type: 'boolean', empty: 'fallback' },
+    invalid: { type: 'boolean', optional: true, controlMode: 'dynamic', empty: 'fallback' },
+    errors: { type: 'string-list', optional: true, controlMode: 'dynamic', empty: 'fallback' },
+    defaultInvalid: { type: 'boolean', default: false, empty: 'fallback' },
+    defaultErrors: { type: 'string-list', default: [], empty: 'fallback' },
+    validationMode: {
+      type: 'enum',
+      options: ['onBlur', 'onChange', 'manual'],
+      default: 'onBlur',
+      empty: 'fallback',
+    },
+    externalValidation: { type: 'boolean', default: false, empty: 'fallback' },
   });
-  def.props.setDefaults({
-    disabled: false,
-    readOnly: false,
-    required: false,
-    minLength: -1,
-    maxLength: -1,
-    defaultInvalid: false,
-    defaultErrors: [],
-    validationMode: 'onBlur',
-    externalValidation: false,
+  const invalidState = def.state.define<boolean>('invalid', { initialize: () => false });
+  const pendingState = def.state.define<boolean>('pending', { initialize: () => false });
+  const dirtyState = def.state.define<boolean>('dirty', { initialize: () => false });
+  const touchedState = def.state.define<boolean>('touched', { initialize: () => false });
+  const filledState = def.state.define<boolean>('filled', { initialize: () => false });
+  const focusedState = def.state.define<boolean>('focused', { initialize: () => false });
+  const disabledState = def.state.define<boolean>('disabled', { initialize: () => false });
+  const readOnlyState = def.state.define<boolean>('readOnly', { initialize: () => false });
+  const requiredState = def.state.define<boolean>('required', { initialize: () => false });
+  const syncRevisionState = def.state.define<number>('__authoring_fieldSyncRevision', {
+    initialize: () => 0,
   });
-  const states = {
-    invalid: def.state.bool('invalid', false),
-    pending: def.state.bool('pending', false),
-    dirty: def.state.bool('dirty', false),
-    touched: def.state.bool('touched', false),
-    filled: def.state.bool('filled', false),
-    focused: def.state.bool('focused', false),
-    disabled: def.state.bool('disabled', false),
-    readOnly: def.state.bool('readOnly', false),
-    required: def.state.bool('required', false),
+  const states: Record<StateKey, StateHandle<boolean>> = {
+    invalid: invalidState,
+    pending: pendingState,
+    dirty: dirtyState,
+    touched: touchedState,
+    filled: filledState,
+    focused: focusedState,
+    disabled: disabledState,
+    readOnly: readOnlyState,
+    required: requiredState,
   };
-  for (const key of Object.keys(states) as (keyof typeof states)[])
-    def.expose.state(key, states[key]);
-  def.expose.event('validationRequest', { payload: 'json' });
-  def.expose.event('validityChange', { payload: 'json' });
-  const initial: FieldContext = {
+  const stateKeys: StateKey[] = [
+    'invalid',
+    'pending',
+    'dirty',
+    'touched',
+    'filled',
+    'focused',
+    'disabled',
+    'readOnly',
+    'required',
+  ];
+  for (const key of stateKeys) def.expose.state(key, states[key]);
+  const validationRequestEvent =
+    def.expose.event<FieldValidationRequest>('validationRequest');
+  const validityChangeEvent = def.expose.event<FieldValiditySnapshot>('validityChange');
+
+  const initialContext: FieldContext = {
     ...EMPTY_VALIDITY,
     errorMessage: '',
     disabled: false,
@@ -89,48 +180,127 @@ function setupFieldRoot(def: DefHandle<FieldRootProps, FieldRootExposes>) {
     minLength: -1,
     maxLength: -1,
   };
-  def.context.provide(FIELD_CONTEXT, initial);
-  def.context.subscribe(FIELD_CONTEXT, () => {});
+
   const rootId = ++rootSequence;
-  let run: RunHandle<FieldRootProps> | null = null;
-  let mounted = false,
-    initialized = false,
-    localInvalid = false,
-    touched = false,
-    registeredOnce = false;
-  let localErrors: string[] = [],
-    flags: FieldValidityFlag[] = [],
-    status: FieldValiditySnapshot['status'] = 'unvalidated';
-  let source: unknown = null,
-    valueKey: string | null = null,
-    revision = 0,
-    sequence = 0;
+  let runtimeActive = false;
+  let runtimeGeneration = 0;
+  let initialized = false;
+  let mounted = false;
+  let localInvalid = false;
+  let touched = false;
+  let registeredOnce = false;
+  let localErrors: string[] = [];
+  let flags: FieldValidityFlag[] = [];
+  let status: FieldValiditySnapshot['status'] = 'unvalidated';
+  let source: unknown = null;
+  let valueKey: string | null = null;
+  let revision = 0;
+  let sequence = 0;
   let pending: { requestId: string; revision: number; source: unknown } | null = null;
-  let previousDisabled = false,
-    previousReadOnly = false,
-    previousComposing = false,
-    previousRequired: boolean | null = null;
+  let previousDisabled = false;
+  let previousReadOnly = false;
+  let previousComposing = false;
+  let previousRequired: boolean | null = null;
+  let publicationDepth = 0;
+  let afterPublication: (() => void) | null = null;
+  let currentContext: FieldContext = { ...initialContext };
+  let canonical: Record<StateKey, boolean> = {
+    invalid: false,
+    pending: false,
+    dirty: false,
+    touched: false,
+    filled: false,
+    focused: false,
+    disabled: false,
+    readOnly: false,
+    required: false,
+  };
+  let lastSyncedContextJson = JSON.stringify(currentContext);
+  let syncRevisionValue = 0;
+  let propsMirror: PropMirror = { ...DEFAULT_PROPS };
+  let formDisabled = false;
+  let fieldsetDisabled = false;
+  let controlCache: ControlInfo | null = null;
+  let invokeRun: (() => unknown) | null = null;
+  const opQueue: Array<(run: ActionContext) => unknown> = [];
+
+  def.context.provide(FIELD_CONTEXT, () => currentContext);
+
+  const formContext = def.context.consumeOptional(FORM_CONTEXT);
+  const fieldsetContext = def.context.consumeOptional(FIELDSET_CONTEXT);
+
   const invalidate = () => {
     revision++;
     pending = null;
   };
-  const control = (): { source: unknown; snapshot: FieldControlSnapshot } | null => {
-    if (!run) return null;
-    const parts = run.anatomy.partsOf(FIELD_FAMILY, 'control');
-    if (parts.length !== 1) return null;
-    const read = parts[0].getExpose('__fieldSnapshot');
-    if (typeof read !== 'function') return null;
-    const snapshot = read() as FieldControlSnapshot;
-    return snapshot?.active ? { source: parts[0].getExpose('__fieldLease'), snapshot } : null;
+
+  const refreshControlFrom = (run: ActionContext): ControlInfo | null => {
+    try {
+      const parts = run.anatomy.order.partsOf(FIELD_FAMILY, 'control');
+      if (parts.length !== 1) {
+        controlCache = null;
+        return null;
+      }
+      const part = parts.at(0);
+      const read = part.getExpose('__fieldSnapshot');
+      if (typeof read !== 'function') {
+        controlCache = null;
+        return null;
+      }
+      const snapshot = (read as () => ControlInfo['snapshot'])();
+      if (!snapshot?.active) {
+        controlCache = null;
+        return null;
+      }
+      const next = {
+        source: part.getExpose('__fieldLease'),
+        snapshot,
+      };
+      controlCache = next;
+      return next;
+    } catch (error) {
+      if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') {
+        controlCache = null;
+        return null;
+      }
+      throw error;
+    }
   };
-  let publicationDepth = 0;
-  let afterPublication: (() => void) | null = null;
-  const publishCurrent = () => {
-    if (!run || !initialized) return;
-    const current = run;
-    const p = run.props.get(),
-      found = control(),
-      snapshot = found?.snapshot;
+
+  const readPropsFrom = (run: ActionContext): PropMirror => {
+    const invalid = run.get(props.invalid) as Option<boolean>;
+    const errors = run.get(props.errors) as Option<readonly string[]>;
+    return {
+      disabled: run.get(props.disabled),
+      readOnly: run.get(props.readOnly),
+      required: run.get(props.required),
+      minLength: run.get(props.minLength),
+      maxLength: run.get(props.maxLength),
+      invalidProvided: invalid.kind === 'some',
+      invalidValue: invalid.kind === 'some' ? invalid.value : false,
+      errorsProvided: errors.kind === 'some',
+      errorsValue: errors.kind === 'some' ? [...errors.value] : [],
+      defaultInvalid: run.get(props.defaultInvalid),
+      defaultErrors: [...run.get(props.defaultErrors)],
+      validationMode: run.get(props.validationMode),
+      externalValidation: run.get(props.externalValidation),
+    };
+  };
+
+  const readContextDisabled = (run: ActionContext): { form: boolean; fieldset: boolean } => {
+    const form = run.get(formContext) as Option<{ disabled: boolean }>;
+    const fieldset = run.get(fieldsetContext) as Option<{ disabled: boolean }>;
+    return {
+      form: form.kind === 'some' && !!form.value?.disabled,
+      fieldset: fieldset.kind === 'some' && !!fieldset.value?.disabled,
+    };
+  };
+
+  const publishCurrent = (): void => {
+    if (!runtimeActive || !initialized) return;
+    const p = propsMirror;
+    const found = controlCache;
+    const snapshot = found?.snapshot;
     const nextSource = found?.source ?? null;
     const nextKey = snapshot ? JSON.stringify(snapshot.value) : null;
     const replaced = source !== nextSource;
@@ -157,19 +327,20 @@ function setupFieldRoot(def: DefHandle<FieldRootProps, FieldRootExposes>) {
     }
     previousRequired = required;
     const disabled =
-      !!p.disabled ||
-      !!snapshot?.disabled ||
-      !!run.context.tryRead(FIELDSET_CONTEXT)?.disabled ||
-      !!run.context.tryRead(FORM_CONTEXT)?.disabled;
+      !!p.disabled || !!snapshot?.disabled || fieldsetDisabled || formDisabled;
     const readOnly = !!p.readOnly || !!snapshot?.readOnly;
     if (previousDisabled !== disabled || previousReadOnly !== readOnly) invalidate();
     if (!previousComposing && snapshot?.composing) invalidate();
     previousComposing = !!snapshot?.composing;
     previousDisabled = disabled;
     previousReadOnly = readOnly;
-    const controlled = run.props.isProvided('invalid');
-    const invalid = controlled ? !!p.invalid : localInvalid;
-    const errors = controlled ? [...(p.errors ?? [])] : [...localErrors];
+    const controlled = p.invalidProvided;
+    const invalid = controlled ? p.invalidValue : localInvalid;
+    const errors = controlled
+      ? p.errorsProvided
+        ? [...p.errorsValue]
+        : []
+      : [...localErrors];
     const activeFlags: FieldValidityFlag[] = controlled
       ? invalid
         ? ['customError']
@@ -183,7 +354,8 @@ function setupFieldRoot(def: DefHandle<FieldRootProps, FieldRootExposes>) {
       errorMessage: errors.join(' ') || activeFlags.map((flag) => messages[flag]).join(' '),
       pending: pending !== null,
       touched,
-      dirty: !!snapshot && JSON.stringify(snapshot.value) !== JSON.stringify(snapshot.initialValue),
+      dirty:
+        !!snapshot && JSON.stringify(snapshot.value) !== JSON.stringify(snapshot.initialValue),
       filled: !!snapshot && isFilled(snapshot.value),
       focused: !!snapshot?.focused,
       disabled,
@@ -198,21 +370,88 @@ function setupFieldRoot(def: DefHandle<FieldRootProps, FieldRootExposes>) {
       next.focused = false;
       next.status = 'unvalidated';
     }
-    const publication = revision;
-    const previous = current.context.read(FIELD_CONTEXT);
-    if (JSON.stringify(previous) !== JSON.stringify(next))
-      current.context.update(FIELD_CONTEXT, next);
-    if (run !== current || revision !== publication) return;
-    const canonical = current.context.read(FIELD_CONTEXT);
-    for (const key of Object.keys(states) as (keyof typeof states)[]) {
-      states[key].set(canonical[key], 'reason: field canonical ' + key);
-      if (run !== current || revision !== publication) return;
+    currentContext = next;
+    canonical = {
+      invalid: next.invalid,
+      pending: next.pending,
+      dirty: next.dirty,
+      touched: next.touched,
+      filled: next.filled,
+      focused: next.focused,
+      disabled: next.disabled,
+      readOnly: next.readOnly,
+      required: next.required,
+    };
+  };
+
+  const syncIntoRun = (run: ActionContext): void => {
+    for (const key of stateKeys) run.set(states[key], canonical[key]);
+    const contextJson = JSON.stringify(currentContext);
+    if (contextJson !== lastSyncedContextJson) {
+      lastSyncedContextJson = contextJson;
+      syncRevisionValue++;
+      run.set(syncRevisionState, syncRevisionValue);
     }
   };
-  const publish = () => {
+
+  const runner = def.action('__fieldRun', (run) => {
+    const op = opQueue.shift();
+    if (!op) return undefined;
+    return op(run);
+  });
+  def.expose.action('__fieldRun', runner);
+
+  const runAction = (
+    op: (run: ActionContext) => unknown
+  ): { queued: boolean; value?: unknown } => {
+    if (!invokeRun) return { queued: true };
+    opQueue.push(op);
+    let result: any;
+    try {
+      result = invokeRun();
+    } catch (error) {
+      throw error;
+    }
+    if (result && result.status === 'queued') return { queued: true };
+    if (result && result.status === 'effect-failed') {
+      const errors = result.errors ?? [];
+      if (errors.length === 1) throw errors[0];
+      throw new AggregateError(errors, 'Field Root action failed.');
+    }
+    if (result && result.status === 'disposed') return { queued: false };
+    if (result && typeof result === 'object' && result.status === 'committed')
+      return { queued: false, value: result.value };
+    return { queued: false, value: result };
+  };
+
+  const refreshControlSync = (): void => {
+    runAction((run) => {
+      refreshControlFrom(run);
+    });
+  };
+
+  const scheduleEmit = (
+    guard: () => boolean,
+    emit: (run: ActionContext) => void
+  ): void => {
+    runAction((run) => {
+      if (!guard()) return;
+      emit(run);
+    });
+  };
+
+  const publishInAction = (run: ActionContext): void => {
+    publishCurrent();
+    syncIntoRun(run);
+  };
+
+  const publishFromRaw = (): void => {
     publicationDepth++;
     try {
       publishCurrent();
+      runAction((run) => {
+        syncIntoRun(run);
+      });
     } finally {
       publicationDepth--;
       if (publicationDepth === 0) {
@@ -222,91 +461,108 @@ function setupFieldRoot(def: DefHandle<FieldRootProps, FieldRootExposes>) {
       }
     }
   };
-  const emitResult = () => {
-    if (run)
-      run.expose.emit('validityChange', {
-        ...copyValidity(run.context.read(FIELD_CONTEXT)),
-        invalid: localInvalid,
-        errors: [...localErrors],
-        flags: [...flags],
-        status,
-        pending: false,
-      });
+
+  const emitResult = (): void => {
+    if (!runtimeActive) return;
+    const payload: FieldValiditySnapshot = {
+      ...copyValidity(currentContext),
+      invalid: localInvalid,
+      errors: [...localErrors],
+      flags: [...flags],
+      status,
+      pending: false,
+    };
+    scheduleEmit(
+      () => runtimeActive,
+      (run) => {
+        run.emit(validityChangeEvent, payload);
+      }
+    );
   };
+
   const validate = (reason: FieldValidationReason = 'manual'): string | null => {
-    publish();
-    if (!run || !mounted) return null;
-    const found = control(),
-      p = run.props.get();
-    if (!found || states.disabled.get() || found.snapshot.composing) return null;
+    refreshControlSync();
+    publishFromRaw();
+    if (!runtimeActive || !mounted) return null;
+    const found = controlCache;
+    const p = propsMirror;
+    if (!found || canonical.disabled || found.snapshot.composing) return null;
     if (reason !== 'blur' && reason !== 'change' && reason !== 'manual') return null;
     invalidate();
     const value = found.snapshot.value;
     flags = [];
-    if (states.required.get() && !isFilled(value)) flags.push('valueMissing');
+    if (canonical.required && !isFilled(value)) flags.push('valueMissing');
     if (typeof value === 'string' && value.length > 0) {
-      if ((p.minLength ?? -1) >= 0 && value.length < p.minLength!) flags.push('tooShort');
-      if ((p.maxLength ?? -1) >= 0 && value.length > p.maxLength!) flags.push('tooLong');
+      if ((p.minLength ?? -1) >= 0 && value.length < p.minLength) flags.push('tooShort');
+      if ((p.maxLength ?? -1) >= 0 && value.length > p.maxLength) flags.push('tooLong');
     }
     localInvalid = flags.length > 0;
     localErrors = [];
     status = localInvalid ? 'invalid' : 'valid';
     if (!localInvalid && p.externalValidation) {
-      const current = run;
+      const generation = runtimeGeneration;
       const requestId = 'field-' + rootId + '-' + revision + '-' + ++sequence;
       const request = { requestId, revision, source: found.source };
       pending = request;
-      // Pending is not a successful validation; retain an explicit unvalidated status.
       status = 'unvalidated';
       const emit = () => {
-        if (run !== current || pending !== request) return;
-        current.expose.emit('validationRequest', {
-          requestId,
-          value: copyFieldValue(value),
-          reason,
-        });
+        scheduleEmit(
+          () => runtimeActive && runtimeGeneration === generation && pending === request,
+          (run) => {
+            run.emit(validationRequestEvent, {
+              requestId,
+              value: copyFieldValue(value),
+              reason,
+            });
+          }
+        );
       };
       afterPublication = emit;
-      publish();
+      publishFromRaw();
       return requestId;
     }
-    const current = run,
-      expectedRevision = revision;
-    publish();
-    if (run === current && mounted && revision === expectedRevision) emitResult();
+    const currentGeneration = runtimeGeneration;
+    const expectedRevision = revision;
+    publishFromRaw();
+    if (
+      runtimeActive &&
+      runtimeGeneration === currentGeneration &&
+      mounted &&
+      revision === expectedRevision
+    )
+      emitResult();
     return null;
   };
-  def.expose.method('validate', validate);
-  def.expose.method('getValidity', () =>
-    copyValidity(run?.context.read(FIELD_CONTEXT) ?? EMPTY_VALIDITY)
-  );
-  def.expose.method('resolveValidation', (requestId: string, result: FieldValidationResult) => {
-    publish();
+
+  const getValidity = (): FieldValiditySnapshot =>
+    runtimeActive ? copyValidity(currentContext) : copyValidity(EMPTY_VALIDITY);
+
+  const resolveValidation = (requestId: string, result: FieldValidationResult): boolean => {
+    refreshControlSync();
+    publishFromRaw();
     if (
-      !run ||
+      !runtimeActive ||
       !mounted ||
       !pending ||
-      states.disabled.get() ||
+      canonical.disabled ||
       pending.requestId !== requestId ||
       pending.revision !== revision ||
-      pending.source !== control()?.source ||
-      control()?.snapshot.composing
+      pending.source !== controlCache?.source ||
+      controlCache?.snapshot.composing
     )
       return false;
     const request = pending;
     const normalized = normalizeFieldValidationResult(result);
     if (!normalized) return false;
-    // Payload reads can throw or reenter the owner. Do not spend a lease until
-    // a complete safe snapshot exists, and let a newer owner action win.
-    publish();
+    publishFromRaw();
     if (
-      !run ||
+      !runtimeActive ||
       !mounted ||
       pending !== request ||
-      states.disabled.get() ||
+      canonical.disabled ||
       request.revision !== revision ||
-      request.source !== control()?.source ||
-      control()?.snapshot.composing
+      request.source !== controlCache?.source ||
+      controlCache?.snapshot.composing
     )
       return false;
     pending = null;
@@ -314,90 +570,108 @@ function setupFieldRoot(def: DefHandle<FieldRootProps, FieldRootExposes>) {
     localErrors = normalized.invalid ? normalized.errors : [];
     flags = normalized.invalid ? ['customError'] : [];
     status = normalized.invalid ? 'invalid' : 'valid';
-    const current = run,
-      expectedRevision = revision;
-    publish();
-    if (run === current && mounted && revision === expectedRevision) emitResult();
+    const generation = runtimeGeneration;
+    const expectedRevision = revision;
+    publishFromRaw();
+    if (
+      runtimeActive &&
+      runtimeGeneration === generation &&
+      mounted &&
+      revision === expectedRevision
+    )
+      emitResult();
     return true;
-  });
-  def.expose.method('cancelValidation', () => {
+  };
+
+  const cancelValidation = (): void => {
     invalidate();
-    publish();
-  });
-  def.expose.method('resetValidation', () => {
+    publishFromRaw();
+  };
+
+  const resetValidation = (): void => {
     invalidate();
     touched = false;
     localInvalid = false;
     localErrors = [];
     flags = [];
     status = 'unvalidated';
-    publish();
-  });
-  def.expose.method('focusControl', (options) => {
-    publish();
-    if (!run || !mounted || states.disabled.get() || !control()) return false;
-    const focus = run.anatomy.partsOf(FIELD_FAMILY, 'control')[0]?.getExpose('focusSelf');
-    if (typeof focus !== 'function') return false;
-    focus(options);
-    return true;
-  });
-  def.expose.method('__fieldNotify', (reason: string) => {
-    publish();
-    if (!run || !control() || states.disabled.get()) return;
+    publishFromRaw();
+  };
+
+  const focusControl = (options?: unknown): boolean => {
+    refreshControlSync();
+    publishFromRaw();
+    if (!runtimeActive || !mounted || canonical.disabled || !controlCache) return false;
+    const result = runAction((run) => {
+      const parts = run.anatomy.order.partsOf(FIELD_FAMILY, 'control');
+      if (parts.length !== 1) return false;
+      const focus = parts.at(0).getExpose('focusSelf');
+      if (typeof focus !== 'function') return false;
+      (focus as (opts?: unknown) => void)(options);
+      return true;
+    });
+    return result.value === true;
+  };
+
+  const fieldNotify = (reason: string): void => {
+    refreshControlSync();
+    publishFromRaw();
+    if (!runtimeActive || !controlCache || canonical.disabled) return;
     if (reason === 'blur') {
       touched = true;
-      publish();
+      publishFromRaw();
     }
-    const mode = run.props.get().validationMode;
+    const mode = propsMirror.validationMode;
     if (
       (reason === 'blur' && mode === 'onBlur') ||
       ((reason === 'input' || reason === 'change' || reason === 'compositionend') &&
         mode === 'onChange')
     )
       validate(reason === 'blur' ? 'blur' : 'change');
+  };
+
+  def.expose.value('validate', validate);
+  def.expose.value('getValidity', getValidity);
+  def.expose.value('resolveValidation', resolveValidation);
+  def.expose.value('cancelValidation', cancelValidation);
+  def.expose.value('resetValidation', resetValidation);
+  def.expose.value('focusControl', focusControl);
+  def.expose.value('__fieldNotify', fieldNotify);
+
+  const syncFromContext = def.action('syncFieldContext', (run) => {
+    const next = readContextDisabled(run);
+    formDisabled = next.form;
+    fieldsetDisabled = next.fieldset;
+    refreshControlFrom(run);
+    publishInAction(run);
   });
-  def.context.trySubscribe(FORM_CONTEXT, (current) => {
-    run = current;
-    publish();
-  });
-  def.context.trySubscribe(FIELDSET_CONTEXT, (current) => {
-    run = current;
-    publish();
-  });
-  def.lifecycle.onCreated((current) => {
-    run = current;
-    initialized = true;
-    localInvalid = current.props.get().defaultInvalid ?? false;
-    localErrors = [...(current.props.get().defaultErrors ?? [])];
-    if (localInvalid) {
-      flags = ['customError'];
-      status = 'invalid';
-    }
-    publish();
-  });
-  def.lifecycle.onMounted((current) => {
-    run = current;
-    mounted = true;
-    publish();
-  });
-  def.lifecycle.onUpdated((current) => {
-    run = current;
-    publish();
-  });
-  def.lifecycle.onUnmounted(() => {
-    mounted = false;
-    invalidate();
-    publish();
-  });
-  def.lifecycle.onBeforeDispose(() => {
-    mounted = false;
-    invalidate();
-    run = null;
-  });
-  def.props.watchAll((current, _next, _previous, info) => {
-    run = current;
+  const syncFromProps = def.action('syncFieldProps', (run) => {
+    const next = readPropsFrom(run);
+    const previous = propsMirror;
+    propsMirror = next;
+    const changed: string[] = [];
+    if (previous.disabled !== next.disabled) changed.push('disabled');
+    if (previous.readOnly !== next.readOnly) changed.push('readOnly');
+    if (previous.required !== next.required) changed.push('required');
+    if (previous.minLength !== next.minLength) changed.push('minLength');
+    if (previous.maxLength !== next.maxLength) changed.push('maxLength');
     if (
-      info.changedKeysAll.some(
+      previous.invalidProvided !== next.invalidProvided ||
+      (next.invalidProvided && previous.invalidValue !== next.invalidValue)
+    )
+      changed.push('invalid');
+    if (
+      previous.errorsProvided !== next.errorsProvided ||
+      (next.errorsProvided && !sameStringList(previous.errorsValue, next.errorsValue))
+    )
+      changed.push('errors');
+    if (previous.defaultInvalid !== next.defaultInvalid) changed.push('defaultInvalid');
+    if (!sameStringList(previous.defaultErrors, next.defaultErrors)) changed.push('defaultErrors');
+    if (previous.validationMode !== next.validationMode) changed.push('validationMode');
+    if (previous.externalValidation !== next.externalValidation)
+      changed.push('externalValidation');
+    if (
+      changed.some(
         (key) => key === 'minLength' || key === 'maxLength' || key === 'externalValidation'
       )
     ) {
@@ -406,26 +680,138 @@ function setupFieldRoot(def: DefHandle<FieldRootProps, FieldRootExposes>) {
       flags = [];
       status = 'unvalidated';
     }
-    // Defaults initialize uncontrolled validity once; later defaults are not
-    // a revision of the current validation policy or its pending request.
-    if (info.changedKeysAll.some((key) => key !== 'defaultInvalid' && key !== 'defaultErrors'))
-      invalidate();
-    publish();
+    if (changed.some((key) => key !== 'defaultInvalid' && key !== 'defaultErrors')) invalidate();
+    refreshControlFrom(run);
+    publishInAction(run);
   });
-  for (const role of ['control', 'label', 'description', 'error'])
-    def.anatomy.subscribeParts(FIELD_FAMILY, role, (current) => {
-      run = current;
-      rejectFieldDuplicates(current, role);
-      publish();
+
+  def.observe([formContext, fieldsetContext], syncFromContext);
+  def.observe(
+    [
+      props.disabled,
+      props.readOnly,
+      props.required,
+      props.minLength,
+      props.maxLength,
+      props.invalid,
+      props.errors,
+      props.defaultInvalid,
+      props.defaultErrors,
+      props.validationMode,
+      props.externalValidation,
+    ],
+    syncFromProps
+  );
+
+  def.lifecycle.onCreated(
+    def.action('fieldRootCreated', (run) => {
+      runtimeActive = true;
+      runtimeGeneration++;
+      initialized = true;
+      const rootParts = run.anatomy.order.partsOf(FIELD_FAMILY, 'root');
+      if (rootParts.length === 1) {
+        const runFn = rootParts.at(0).getExpose('__fieldRun');
+        if (typeof runFn === 'function') invokeRun = runFn as () => unknown;
+      }
+      propsMirror = readPropsFrom(run);
+      const ctx = readContextDisabled(run);
+      formDisabled = ctx.form;
+      fieldsetDisabled = ctx.fieldset;
+      localInvalid = propsMirror.defaultInvalid ?? false;
+      localErrors = [...(propsMirror.defaultErrors ?? [])];
+      if (localInvalid) {
+        flags = ['customError'];
+        status = 'invalid';
+      }
+      refreshControlFrom(run);
+      publishInAction(run);
+    })
+  );
+  def.lifecycle.onMounted(
+    def.action('fieldRootMounted', (run) => {
+      mounted = true;
+      refreshControlFrom(run);
+      publishInAction(run);
+    })
+  );
+  def.lifecycle.onUpdated(
+    def.action('fieldRootUpdated', (run) => {
+      refreshControlFrom(run);
+      publishInAction(run);
+    })
+  );
+  def.lifecycle.onUnmounted(
+    def.action('fieldRootUnmounted', (run) => {
+      mounted = false;
+      invalidate();
+      refreshControlFrom(run);
+      publishInAction(run);
+    })
+  );
+  def.lifecycle.onBeforeDispose(
+    def.action('fieldRootDispose', (run) => {
+      mounted = false;
+      invalidate();
+      runtimeActive = false;
+      runtimeGeneration++;
+      controlCache = null;
+      void run;
+    })
+  );
+
+  for (const role of ['control', 'label', 'description', 'error'] as const) {
+    def.anatomy.subscribeParts(FIELD_FAMILY, role, (run) => {
+      rejectFieldDuplicatesFrom(run, role);
+      if (role === 'control') refreshControlFrom(run);
+      publishInAction(run);
     });
+  }
+
+  return {
+    invalid: invalidState,
+    pending: pendingState,
+    dirty: dirtyState,
+    touched: touchedState,
+    filled: filledState,
+    focused: focusedState,
+    disabled: disabledState,
+    readOnly: readOnlyState,
+    required: requiredState,
+    render: (renderer: { slot(): unknown }) => renderer.slot(),
+  };
 }
-// The Root preserves authored children and delegates physical rendering to its Adapter.
-function setup(def: DefHandle<FieldRootProps, FieldRootExposes>) {
+
+export interface FieldRootHookResult {
+  readonly invalid: StateHandle<boolean>;
+  readonly pending: StateHandle<boolean>;
+  readonly dirty: StateHandle<boolean>;
+  readonly touched: StateHandle<boolean>;
+  readonly filled: StateHandle<boolean>;
+  readonly focused: StateHandle<boolean>;
+  readonly disabled: StateHandle<boolean>;
+  readonly readOnly: StateHandle<boolean>;
+  readonly required: StateHandle<boolean>;
+  readonly render: (renderer: Renderer) => unknown;
+}
+
+function setup(def: Definition) {
   setupFieldRoot(def);
-  return (r: import('@proto.ui/core').RendererHandle<any>) => r.slot();
+  return (r: Renderer) => r.slot();
 }
-export const asFieldRoot = defineAsHook<FieldRootProps, FieldRootExposes, FieldRootAsHookContract>({
+
+export const asFieldRoot: AsHook<FieldRootHookResult> = defineAsHook<FieldRootHookResult>({
   name: 'as-field-root',
   setup,
+  projectHandle(captured, result) {
+    return {
+      ...result,
+      stateHandles: captured.stateHandles,
+      getState: captured.getState,
+      getMethod: captured.getMethod,
+      getAsHookHandle: captured.getAsHookHandle,
+      render: (renderer: Renderer) => renderer.slot(),
+    } as FieldRootHookResult;
+  },
 });
+
 export default definePrototype({ name: 'base-field-root', setup });
