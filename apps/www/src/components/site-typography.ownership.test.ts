@@ -1,10 +1,4 @@
-import { retainHappyDomMutationCallbacks } from '../../../../scripts/test/happy-dom-mutation-keepalive.mjs';
-let observerKeeper: ReturnType<typeof retainHappyDomMutationCallbacks>;
-beforeAll(() => {
-  observerKeeper = retainHappyDomMutationCallbacks(window);
-});
-afterAll(() => observerKeeper.restore());
-import { afterAll, beforeAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { siteTypographyParticipant } from './site-typography';
 import { initDocumentationTypography } from './site-typography-client';
 import { prepareDemoRuntime } from './PrototypePreviewer/demo-renderer';

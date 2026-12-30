@@ -42,10 +42,7 @@ test('组合方重复安装打开状态时只声明一次输入，并自行公�
     'use(); use();'
   );
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
-  assert.deepEqual(
-    result.component.props.map((prop) => prop.name).sort(),
-    ['defaultOpen', 'open']
-  );
+  assert.deepEqual(result.component.props.map((prop) => prop.name).sort(), ['defaultOpen', 'open']);
 });
 
 for (const [name, prelude, calls, files] of [
