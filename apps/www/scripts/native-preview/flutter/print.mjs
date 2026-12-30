@@ -26,12 +26,13 @@ function detail(type, value) {
 }
 
 function node(plan) {
-  if (plan.kind === 'text') return `const Text(${text(plan.text)})`;
+  if (plan.kind === 'text') return `const ProtoText(${text(plan.text)})`;
   const children = `[${plan.children.map(node).join(', ')}]`;
   if (plan.kind === 'box') {
-    const content = plan.ref ? `[Text(h.text(${text(plan.ref)}))]` : children;
+    const content = plan.ref ? `[ProtoText(h.text(${text(plan.ref)}))]` : children;
     const box = `TokenStyle(tokens: const [${plan.tokens.map(text).join(', ')}], child: ProtoFlow(children: ${content}))`;
-    return plan.live ? `Semantics(liveRegion: true, child: ${box})` : box;
+    const live = plan.live ? `Semantics(liveRegion: true, child: ${box})` : box;
+    return plan.hidden ? `ExcludeSemantics(child: ${live})` : live;
   }
   const { id, ref = '', signals } = plan;
   const items = [
@@ -43,7 +44,10 @@ function node(plan) {
     }),
     ...(plan.slot && plan.children.length ? [`child: ProtoFlow(children: ${children})`] : []),
   ];
-  return `${plan.module}.${plan.type}(${items.join(', ')})`;
+  const part = `${plan.module}.${plan.type}(${items.join(', ')})`;
+  return plan.tokens.length
+    ? `ProtoRootStyle(tokens: const [${plan.tokens.map(text).join(', ')}], child: ${part})`
+    : part;
 }
 
 export function printFlutterDemos({ demos, styles, used }, modules) {
@@ -64,9 +68,10 @@ export function printFlutterDemos({ demos, styles, used }, modules) {
     '};',
     '',
     // The records are data. JSON keeps the program small, and the page reads one theme of them.
-    'const styles = <String, String>{',
+    'const styles = <String, (String, String)>{',
     ...Object.entries(styles).map(
-      ([theme, { light, dark }]) => `  ${text(theme)}: ${text(JSON.stringify({ light, dark }))},`
+      ([theme, { font, light, dark }]) =>
+        `  ${text(theme)}: (${text(font)}, ${text(JSON.stringify({ light, dark }))}),`
     ),
     '};',
     '',

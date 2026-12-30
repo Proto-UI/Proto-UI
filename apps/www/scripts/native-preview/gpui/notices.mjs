@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { nativeFonts } from '../styles.mjs';
 
 // Include the build graph as a conservative inventory, even when LTO drops code.
 // Many crates carry the same Apache text, so group identical files.
@@ -14,8 +15,7 @@ export function writeNotices(cwd, triple, root, out) {
   );
   const sections = [
     'Proto UI GPUI preview\n' + readFileSync(join(root, 'LICENSE'), 'utf8'),
-    'Geist Variable\n' +
-      readFileSync(join(root, 'apps/www/src/styles/assets/font/geist/OFL.txt'), 'utf8'),
+    ...nativeFonts.map(({ family, license }) => `${family}\n${license}`),
     'Rust registry packages and declared licenses',
   ];
   const notices = new Map();

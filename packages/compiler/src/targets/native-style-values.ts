@@ -47,8 +47,8 @@ export function substitute(
 const REM = 16;
 type Quantity = readonly [px: number, fraction: number, number: number];
 
-/** Evaluates `calc`, `min` and `max` over px, rem, percent and plain numbers. */
-export function evaluateLength(text: string): readonly [px: number, fraction: number] | undefined {
+/** `calc`, `min` and `max` over px, rem, percent and plain numbers. */
+function evaluate(text: string): Quantity | undefined {
   const tokens = text.match(/-?(?:\d+\.?\d*|\.\d+)(?:px|rem|%)?|[a-z]+(?=\()|[-+*/(),]|\S/gi) ?? [];
   let at = 0;
   let valid = true;
@@ -115,9 +115,19 @@ export function evaluateLength(text: string): readonly [px: number, fraction: nu
     }
   }
 
-  const [px, fraction, number] = sum();
+  const value = sum();
+  return valid && at === tokens.length ? value : undefined;
+}
+
+export function evaluateLength(text: string): readonly [px: number, fraction: number] | undefined {
+  const [px, fraction, number] = evaluate(text) ?? [0, 0, 1];
   // Zero is the only length without a unit.
-  return valid && at === tokens.length && number === 0 ? [px, fraction] : undefined;
+  return number === 0 ? [px, fraction] : undefined;
+}
+
+export function evaluateNumber(text: string): number | undefined {
+  const value = evaluate(text);
+  return value && value[0] === 0 && value[1] === 0 ? value[2] : undefined;
 }
 
 type Linear = readonly [r: number, g: number, b: number, alpha: number];

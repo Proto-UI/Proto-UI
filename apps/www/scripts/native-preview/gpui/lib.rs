@@ -1,8 +1,10 @@
 //! One GPUI Web engine for the demos of the website. The compiled parts own all input and state.
 mod demos;
+mod fonts;
 mod host;
 mod parts;
 
+use fonts::FONTS;
 use gpui::*;
 use gpui_platform_web::WebPlatform;
 use host::{fail, material, ready, Host, Node};
@@ -14,6 +16,7 @@ use wasm_bindgen::prelude::*;
 struct Stage {
     host: Rc<Host>,
     root: Node,
+    font: &'static str,
     /// Glass needs a source before the page has given the picture.
     empty: Arc<Source>,
     /// What the last report was made for.
@@ -46,7 +49,7 @@ impl Render for Stage {
                 .flex()
                 .items_center()
                 .justify_center()
-                .font_family("Geist")
+                .font_family(self.font)
                 .text_size(px(16.))
                 .line_height(relative(1.5))
                 .text_color(rgb(if dark { 0xffffff } else { 0x121216 }))
@@ -76,6 +79,12 @@ impl Engine {
 
 #[wasm_bindgen]
 impl Engine {
+    /// The width of the page around the frame.
+    pub fn viewport(&self, width: f32) {
+        self.host.viewport.set(width);
+        self.redraw();
+    }
+
     pub fn preferences(&self, dark: bool, opaque: bool, contrast: bool, forced_colors: bool) {
         self.host.dark.set(dark);
         let pref = |restricted| {
@@ -128,7 +137,7 @@ impl Engine {
 #[wasm_bindgen]
 pub fn start(demo: &str) -> Result<Engine, JsValue> {
     gpui_platform_web::init_logging();
-    let (styles, build) =
+    let (styles, font, build) =
         demos::find(demo).ok_or_else(|| JsValue::from_str("This engine has no such demo."))?;
     let host = Host::new(styles);
     let stage: Rc<RefCell<Option<Entity<Stage>>>> = Rc::default();
@@ -136,7 +145,7 @@ pub fn start(demo: &str) -> Result<Engine, JsValue> {
     let app =
         Application::with_platform(Rc::new(WebPlatform::new(false))).run_embedded(move |cx| {
             cx.text_system()
-                .add_fonts(vec![Cow::Borrowed(include_bytes!("Geist.ttf"))])
+                .add_fonts(FONTS.iter().map(|font| Cow::Borrowed(*font)).collect())
                 .unwrap();
             let root = match build(&own, cx) {
                 Ok(root) => root,
@@ -146,6 +155,7 @@ pub fn start(demo: &str) -> Result<Engine, JsValue> {
                 let view = cx.new(|_| Stage {
                     host: own,
                     root,
+                    font,
                     empty: Source::image(RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255])))
                         .unwrap(),
                     seen: None,

@@ -12,7 +12,6 @@ const required: Record<NativeTarget, string[]> = {
     'canvaskit/skwasm.wasm',
     'canvaskit/skwasm_heavy.js',
     'canvaskit/skwasm_heavy.wasm',
-    'assets/Geist-Variable.ttf',
     'assets/shaders/proto_glass.frag',
   ],
   gpui: ['preview.js', 'preview_bg.wasm'],

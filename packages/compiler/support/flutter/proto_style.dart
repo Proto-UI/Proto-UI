@@ -1,8 +1,10 @@
 import 'dart:math' as math;
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import 'proto_layout.dart';
 import 'proto_support.dart';
+
+export 'proto_layout.dart' show ProtoFlow;
 
 /// The style records that `lowerNativeStyles` of the compiler wrote, for one colour scheme.
 ///
@@ -10,7 +12,12 @@ import 'proto_support.dart';
 /// throws here and does not paint an unstyled part.
 @immutable
 class ProtoStyles {
-  const ProtoStyles(this.records, this.scheme, {this.families = const {}});
+  const ProtoStyles(
+    this.records,
+    this.scheme, {
+    this.families = const {},
+    this.viewport = double.infinity,
+  });
 
   final Map<String, dynamic> records;
   final Brightness scheme;
@@ -18,13 +25,16 @@ class ProtoStyles {
   /// The font of the names `sans` and `mono`.
   final Map<String, String> families;
 
+  /// The width that a `from` of a record is compared with.
+  final double viewport;
+
   /// The longhands of [tokens]. A higher order wins, and then the later token.
   Map<String, dynamic> resolve(List<String> tokens) {
     final found = [
       for (final token in tokens)
         records[token] as Map<String, dynamic>? ??
             (throw FlutterError('No native style record for "$token".')),
-    ];
+    ].where((record) => viewport >= (record['from'] as num? ?? 0));
     final orders = {for (final record in found) record['order'] as num}.toList()
       ..sort();
     return {
@@ -56,19 +66,21 @@ class ProtoStyles {
   }
 
   Widget style(List<String> tokens, Widget child) =>
-      _StyledBox(styles: this, style: resolve(tokens), child: child);
+      _StyledBox(styles: this, tokens: tokens, child: child);
 
   @override
   bool operator ==(Object other) =>
       other is ProtoStyles &&
       identical(other.records, records) &&
       other.scheme == scheme &&
+      other.viewport == viewport &&
       identical(other.families, families);
 
   @override
   int get hashCode => Object.hash(
     identityHashCode(records),
     scheme,
+    viewport,
     identityHashCode(families),
   );
 }
@@ -84,130 +96,81 @@ class ProtoStyleTheme extends StatelessWidget {
       TokenTheme(style: styles.style, surface: styles.surface, child: child);
 }
 
+/// Adds [tokens] to the root of the part in [child]. They win over the tokens of the part, as the
+/// classes of a consumer do in CSS.
+class ProtoRootStyle extends InheritedWidget {
+  const ProtoRootStyle({super.key, required this.tokens, required super.child});
+  final List<String> tokens;
+
+  @override
+  bool updateShouldNotify(ProtoRootStyle old) => old.tokens != tokens;
+}
+
+/// A text of the application in the style of the boxes around it.
+class ProtoText extends StatelessWidget {
+  const ProtoText(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(switch (context
+      .dependOnInheritedWidgetOfExactType<_TextTransform>()
+      ?.transform) {
+    'uppercase' => text.toUpperCase(),
+    'lowercase' => text.toLowerCase(),
+    'capitalize' => text.replaceAllMapped(
+      RegExp(r'(^|\s)(\S)'),
+      (match) => match[1]! + match[2]!.toUpperCase(),
+    ),
+    _ => text,
+  });
+}
+
+/// Flutter has no text style for the case of letters.
+class _TextTransform extends InheritedWidget {
+  const _TextTransform({required this.transform, required super.child});
+  final String transform;
+
+  @override
+  bool updateShouldNotify(_TextTransform old) => old.transform != transform;
+}
+
 Color? _color(Object? value) => value == null ? null : Color(value as int);
-
-double _px(Object? value) => switch (value) {
-  final num px => px.toDouble(),
-  [final num px, _] => px.toDouble(),
-  _ => 0,
-};
-
-double _fraction(Object? value) => switch (value) {
-  [_, final num fraction] => fraction.toDouble(),
-  _ => 0,
-};
-
-/// The layout that the nearest styled box asks of its children.
-class _Flow extends InheritedWidget {
-  const _Flow({required this.style, required super.child});
-  final Map<String, dynamic> style;
-
-  @override
-  bool updateShouldNotify(_Flow old) => old.style != style;
-}
-
-/// Lays out several children as the styled box around them declares.
-class ProtoFlow extends StatelessWidget {
-  const ProtoFlow({super.key, required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final style =
-        context.dependOnInheritedWidgetOfExactType<_Flow>()?.style ?? const {};
-    final display = style['display'] as String? ?? 'block';
-    if (!display.endsWith('flex')) {
-      return children.length == 1
-          ? children.single
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: children,
-            );
-    }
-    final direction = style['flexDirection'] as String? ?? 'row';
-    final column = direction.startsWith('column');
-    final ordered = direction.endsWith('reverse')
-        ? children.reversed.toList()
-        : children;
-    final gap = _px(style[column ? 'rowGap' : 'columnGap']);
-    final main = style['justifyContent'] as String? ?? 'flex-start';
-    final cross = style['alignItems'] as String? ?? 'stretch';
-    if ((style['flexWrap'] as String? ?? 'nowrap') != 'nowrap') {
-      return Wrap(
-        direction: column ? Axis.vertical : Axis.horizontal,
-        spacing: gap,
-        runSpacing: _px(style[column ? 'columnGap' : 'rowGap']),
-        alignment: switch (main) {
-          'center' => WrapAlignment.center,
-          'flex-end' => WrapAlignment.end,
-          'space-between' => WrapAlignment.spaceBetween,
-          'space-around' => WrapAlignment.spaceAround,
-          _ => WrapAlignment.start,
-        },
-        crossAxisAlignment: switch (cross) {
-          'center' => WrapCrossAlignment.center,
-          'flex-end' => WrapCrossAlignment.end,
-          _ => WrapCrossAlignment.start,
-        },
-        children: ordered,
-      );
-    }
-    return Flex(
-      direction: column ? Axis.vertical : Axis.horizontal,
-      mainAxisSize: display == 'flex' && !column
-          ? MainAxisSize.max
-          : MainAxisSize.min,
-      spacing: gap,
-      mainAxisAlignment: switch (main) {
-        'center' => MainAxisAlignment.center,
-        'flex-end' => MainAxisAlignment.end,
-        'space-between' => MainAxisAlignment.spaceBetween,
-        'space-around' => MainAxisAlignment.spaceAround,
-        _ => MainAxisAlignment.start,
-      },
-      crossAxisAlignment: switch (cross) {
-        'center' => CrossAxisAlignment.center,
-        'flex-end' => CrossAxisAlignment.end,
-        'baseline' => CrossAxisAlignment.baseline,
-        'stretch' when column => CrossAxisAlignment.stretch,
-        _ => CrossAxisAlignment.start,
-      },
-      textBaseline: TextBaseline.alphabetic,
-      children: ordered,
-    );
-  }
-}
 
 class _StyledBox extends StatelessWidget {
   const _StyledBox({
     required this.styles,
-    required this.style,
+    required this.tokens,
     required this.child,
   });
   final ProtoStyles styles;
-  final Map<String, dynamic> style;
+  final List<String> tokens;
   final Widget child;
 
-  EdgeInsets _edges(String name) => EdgeInsets.fromLTRB(
-    _px(style['${name}Left']),
-    _px(style['${name}Top']),
-    _px(style['${name}Right']),
-    _px(style['${name}Bottom']),
-  );
+  @override
+  Widget build(BuildContext context) {
+    final root = context.dependOnInheritedWidgetOfExactType<ProtoRootStyle>();
+    final own = styles.resolve(tokens);
+    if (root == null || root.tokens.isEmpty)
+      return _StyleView(styles, own, child);
+    return _StyleView(styles, {
+      ...own,
+      ...styles.resolve(root.tokens),
+    }, ProtoRootStyle(tokens: const [], child: child));
+  }
+}
 
-  double? _size(String name) => switch (style[name]) {
-    [final num px, 0] => px.toDouble(),
-    [0, 1] when !name.startsWith('min') => double.infinity,
-    _ => null,
-  };
+class _StyleView extends StatelessWidget {
+  const _StyleView(this.styles, this.style, this.child);
+  final ProtoStyles styles;
+  final Map<String, dynamic> style;
+  final Widget child;
 
   TextStyle _text(TextStyle inherited) {
     final size =
         (style['fontSize'] as num?)?.toDouble() ?? inherited.fontSize ?? 16;
     // A length needs the font size, because Flutter counts line height in multiples of it.
     double? relative(String name) => switch (style[name]) {
-      final List<dynamic> value => _px(value) + _fraction(value) * size,
+      final List<dynamic> value => px(value) + fraction(value) * size,
       _ => null,
     };
     final line = relative('lineHeight');
@@ -222,7 +185,29 @@ class _StyledBox extends StatelessWidget {
           ? null
           : FontWeight.values[(weight / 100).round().clamp(1, 9) - 1],
       fontFamily: family == null ? null : styles.families[family],
+      fontStyle: switch (style['fontStyle']) {
+        'italic' => FontStyle.italic,
+        'normal' => FontStyle.normal,
+        _ => null,
+      },
+      fontFeatures: switch (style['fontVariantNumeric']) {
+        'tabular-nums' => const [FontFeature.tabularFigures()],
+        'normal' => const [],
+        _ => null,
+      },
       leadingDistribution: TextLeadingDistribution.even,
+      shadows: switch (style['textShadow']) {
+        final List<dynamic> layers => [
+          for (final layer in layers)
+            Shadow(
+              color: Color(layer['color'] as int),
+              offset: Offset(px(layer['x']), px(layer['y'])),
+              // Flutter turns a radius into a deviation with a factor of its own.
+              blurRadius: math.max(0, (px(layer['blur']) / 2 - 0.5) / 0.57735),
+            ),
+        ],
+        _ => null,
+      },
       decoration: switch (style['textDecoration']) {
         'underline' => TextDecoration.underline,
         'line-through' => TextDecoration.lineThrough,
@@ -239,8 +224,7 @@ class _StyledBox extends StatelessWidget {
     final text = _text(inherited.style);
     final current = text.color ?? const Color(0xff000000);
     final decoration = _StyleDecoration(style, current);
-    Widget box = _Flow(style: style, child: child);
-    box = DefaultTextStyle(
+    Widget box = DefaultTextStyle(
       style: text,
       textAlign: switch (style['textAlign']) {
         'center' => TextAlign.center,
@@ -253,29 +237,30 @@ class _StyledBox extends StatelessWidget {
       softWrap: style.containsKey('whiteSpace')
           ? style['whiteSpace'] != 'nowrap'
           : inherited.softWrap,
-      child: box,
+      overflow: switch (style['textOverflow']) {
+        'ellipsis' => TextOverflow.ellipsis,
+        'clip' => TextOverflow.clip,
+        _ => inherited.overflow,
+      },
+      child: ProtoBox(
+        style: style,
+        decoration: decoration.paints || style['overflowX'] != null
+            ? decoration
+            : null,
+        child: ProtoFlowStyle(
+          style: style,
+          child: ProtoFlow(children: [child]),
+        ),
+      ),
     );
-    final padding = _edges('padding') + decoration.border;
-    if (padding != EdgeInsets.zero) box = Padding(padding: padding, child: box);
-    if (decoration.paints)
-      box = DecoratedBox(decoration: decoration, child: box);
-    final width = _size('width'), height = _size('height');
-    box = ConstrainedBox(
-      constraints: BoxConstraints(
-        minWidth: math.max(width ?? 0, _px(style['minWidth'])),
-        maxWidth: width ?? _size('maxWidth') ?? double.infinity,
-        minHeight: math.max(height ?? 0, _px(style['minHeight'])),
-        maxHeight: height ?? _size('maxHeight') ?? double.infinity,
-      ).normalize(),
-      child: box,
-    );
-    final margin = _edges('margin');
-    if (margin != EdgeInsets.zero) box = Padding(padding: margin, child: box);
+    if (style['textTransform'] case final String transform) {
+      box = _TextTransform(transform: transform, child: box);
+    }
     final x = style['translateX'], y = style['translateY'];
     if (x != null || y != null) {
       box = FractionalTranslation(
-        translation: Offset(_fraction(x), _fraction(y)),
-        child: Transform.translate(offset: Offset(_px(x), _px(y)), child: box),
+        translation: Offset(fraction(x), fraction(y)),
+        child: Transform.translate(offset: Offset(px(x), px(y)), child: box),
       );
     }
     final scaleX = style['scaleX'] as num?, scaleY = style['scaleY'] as num?;
@@ -304,12 +289,7 @@ class _StyleDecoration extends Decoration {
   final Map<String, dynamic> style;
   final Color current;
 
-  EdgeInsets get border => EdgeInsets.fromLTRB(
-    _px(style['borderLeftWidth']),
-    _px(style['borderTopWidth']),
-    _px(style['borderRightWidth']),
-    _px(style['borderBottomWidth']),
-  );
+  EdgeInsets get border => edges(style, 'border', 'Width');
 
   bool get paints =>
       style['background'] != null ||
@@ -322,8 +302,8 @@ class _StyleDecoration extends Decoration {
 
   /// The shadow layers from front to back, as `(inset, offset, blur, spread, colour)`.
   Iterable<(bool, Offset, double, double, Color)> get shadows sync* {
-    final ring = _px(style['ringWidth']);
-    final offset = _px(style['ringOffsetWidth']);
+    final ring = px(style['ringWidth']);
+    final offset = px(style['ringOffsetWidth']);
     final inset = style['ringInset'] == 1;
     if (offset > 0)
       yield (
@@ -344,9 +324,9 @@ class _StyleDecoration extends Decoration {
     for (final layer in style['shadow'] as List<dynamic>? ?? const []) {
       yield (
         layer['inset'] as bool,
-        Offset(_px(layer['x']), _px(layer['y'])),
-        _px(layer['blur']),
-        _px(layer['spread']),
+        Offset(px(layer['x']), px(layer['y'])),
+        px(layer['blur']),
+        px(layer['spread']),
         Color(layer['color'] as int),
       );
     }
@@ -354,10 +334,10 @@ class _StyleDecoration extends Decoration {
 
   RRect shape(Rect rect) => RRect.fromRectAndCorners(
     rect,
-    topLeft: Radius.circular(_px(style['radiusTopLeft'])),
-    topRight: Radius.circular(_px(style['radiusTopRight'])),
-    bottomRight: Radius.circular(_px(style['radiusBottomRight'])),
-    bottomLeft: Radius.circular(_px(style['radiusBottomLeft'])),
+    topLeft: Radius.circular(px(style['radiusTopLeft'])),
+    topRight: Radius.circular(px(style['radiusTopRight'])),
+    bottomRight: Radius.circular(px(style['radiusBottomRight'])),
+    bottomLeft: Radius.circular(px(style['radiusBottomLeft'])),
   ).scaleRadii();
 
   @override
@@ -411,9 +391,6 @@ class _StylePainter extends BoxPainter {
       }
       canvas.restore();
     }
-    if (_color(of.style['background']) case final fill?) {
-      canvas.drawRRect(box, Paint()..color = fill);
-    }
     final border = of.border;
     final padding = RRect.fromRectAndCorners(
       border.deflateRect(rect),
@@ -428,6 +405,10 @@ class _StylePainter extends BoxPainter {
       bottomLeft: (box.blRadius - Radius.elliptical(border.left, border.bottom))
           .clamp(minimum: Radius.zero),
     );
+    if (_color(of.style['background']) case final fill?) {
+      final clipped = of.style['backgroundClip'] == 'padding-box';
+      canvas.drawRRect(clipped ? padding : box, Paint()..color = fill);
+    }
     for (final (_, shift, blur, spread, color) in layers.where((l) => l.$1)) {
       canvas.save();
       canvas.clipRRect(padding);

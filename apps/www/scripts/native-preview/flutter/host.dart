@@ -33,6 +33,9 @@ class DemoHost extends ChangeNotifier {
   final Map<String, Map<String, dynamic>> _props = {};
   final Map<String, String> _texts;
   ui.Image? image;
+
+  /// The width of the page around the frame, which the classes of a page are written for.
+  double width = double.infinity;
   bool dark = false, opaque = false, contrast = false, forcedColors = false;
 
   void setProps(String ref, String json) {
@@ -59,6 +62,11 @@ class DemoHost extends ChangeNotifier {
         WidgetsBinding.instance.addPostFrameCallback((_) => old?.dispose());
       },
     );
+  }
+
+  void viewport(double next) {
+    width = next;
+    notifyListeners();
   }
 
   void preferences(bool dark, bool opaque, bool contrast, bool forcedColors) {

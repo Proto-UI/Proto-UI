@@ -4,8 +4,9 @@ import {
   nativeStyleDiagnostics,
   stylesFor,
 } from '@proto.ui/compiler/native-style';
-import { nativeThemes, tokenRule } from './styles.mjs';
+import { createRules, nativeThemes, siteToken, themeFont } from './styles.mjs';
 import { createBridge } from './bridge.ts';
+import { nodes } from './catalog.mjs';
 import { moduleName, reasonOf, typeName } from './compile.mjs';
 
 /** What a target lacks for one demo. The message is the reason that the previewer shows. */
@@ -14,7 +15,7 @@ const refuse = (reason) => {
   throw new Unavailable(reason);
 };
 
-const tokensOf = (className = '') => className.split(/\s+/).filter(Boolean);
+const classesOf = (className = '') => className.split(/\s+/).filter(Boolean);
 
 function hasSlot(view) {
   if (!view || typeof view !== 'object') return false;
@@ -64,7 +65,14 @@ function planProps(node, component, dynamic) {
   });
 }
 
-const LIVE = { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' };
+/** The attributes of a box that a native box has, or that say nothing outside a document. */
+const ATTRIBUTES = {
+  role: ['status', 'presentation', 'none'],
+  'aria-live': ['polite'],
+  'aria-atomic': ['true'],
+  'aria-hidden': ['true'],
+  dir: ['ltr'],
+};
 
 function planNode(node, context) {
   if (typeof node === 'string') return { kind: 'text', text: node };
@@ -74,22 +82,28 @@ function planNode(node, context) {
   if (node.kind === 'box') {
     for (const feature of ['dynamicChildren', 'materialStage'])
       if (node[feature]) refuse(`A box with ${feature} has no native equivalent yet.`);
-    for (const [name, value] of Object.entries(node.attrs ?? {}))
-      if (LIVE[name] !== value)
+    const attrs = node.attrs ?? {};
+    for (const [name, value] of Object.entries(attrs))
+      if (!name.startsWith('data-') && !ATTRIBUTES[name]?.includes(value))
         refuse(`A box with ${name}="${value}" has no native equivalent yet.`);
+    if (node.tag === 'a') refuse('A link has no native equivalent yet.');
     if (ref) {
       if (children.every(({ kind }) => kind === 'text'))
         context.texts[ref] = children.map(({ text }) => text).join('');
     }
     return {
       kind: 'box',
-      tokens: tokensOf(node.className),
+      // A span is inline until a class says otherwise.
+      tokens: [...(node.tag === 'span' ? ['inline'] : []), ...classesOf(node.className)].map(
+        siteToken
+      ),
       children,
       ref: ref in context.texts ? ref : undefined,
-      live: Object.keys(node.attrs ?? {}).length > 0,
+      live: attrs.role === 'status' || 'aria-live' in attrs,
+      hidden: attrs['aria-hidden'] === 'true',
     };
   }
-  for (const feature of ['associations', 'className', 'rootTag', 'surfaceStyle'])
+  for (const feature of ['associations', 'surfaceStyle'])
     if (node[feature]) refuse(`A part with ${feature} has no native equivalent yet.`);
   const part = context.parts.get(node.prototypeId);
   if (!part) refuse(`${node.prototypeId}: no public part has this name.`);
@@ -107,6 +121,9 @@ function planNode(node, context) {
     module: moduleName(node.prototypeId),
     type: typeName(node.prototypeId),
     slot,
+    tokens: [...(node.rootTag === 'span' ? ['inline'] : []), ...classesOf(node.className)].map(
+      siteToken
+    ),
     ref,
     material: component.capabilities.some(({ kind }) => kind === 'material'),
     props,
@@ -142,6 +159,12 @@ function checkSetup(spec, { texts, props }) {
 
 /** The plans of `demos` for one target, the parts and styles they use, and the reasons of the rest. */
 export function planDemos(target, demos, parts) {
+  const rule = createRules([
+    'inline',
+    ...[...demos.values()].flatMap(({ spec }) =>
+      [...nodes(spec.root)].flatMap(({ className }) => classesOf(className))
+    ),
+  ]);
   const reasons = new Map();
   const planned = [];
   for (const { id, file, spec } of demos.values()) {
@@ -178,7 +201,7 @@ export function planDemos(target, demos, parts) {
   const accepted = [];
   for (const [theme, group] of Map.groupBy(planned, (demo) => demo.theme)) {
     const lower = (all) =>
-      stylesFor(target, lowerNativeStyles(all, { rule: tokenRule, themes: nativeThemes[theme] }));
+      stylesFor(target, lowerNativeStyles(all, { rule, themes: nativeThemes[theme] }));
     const all = lower(group.flatMap((demo) => [...tokens(demo)]));
     const drawn = group.filter((demo) => {
       const token = [...tokens(demo)].find((name) => all.rejected.has(name));
@@ -186,12 +209,22 @@ export function planDemos(target, demos, parts) {
       const [located] = [...demo.used].flatMap(({ component }) =>
         nativeStyleDiagnostics(component, all)
       );
-      reasons.set(demo.id, located ? reasonOf(located) : `${token}: ${all.rejected.get(token)}`);
+      reasons.set(
+        demo.id,
+        located ? reasonOf(located) : `${token.replace('~', '')}: ${all.rejected.get(token)}`
+      );
       return false;
     });
     if (!drawn.length) continue;
     accepted.push(...drawn);
-    styles[theme] = lower(drawn.flatMap((demo) => [...tokens(demo)]));
+    const table = lower(drawn.flatMap((demo) => [...tokens(demo)]));
+    styles[theme] = { ...table, font: themeFont(theme) };
+    // The cascade of the site's classes. A part resolves its own tokens at run time.
+    for (const { root } of drawn)
+      (function sort(node) {
+        node.tokens?.sort((a, b) => table.light[a].order - table.light[b].order);
+        node.children?.forEach(sort);
+      })(root);
   }
   return {
     demos: accepted,

@@ -52,7 +52,7 @@ export function printGpuiDemos({ demos, styles, used }, modules) {
       const tokens = `&[${plan.tokens.map(text).join(', ')}]`;
       return [
         kids.map(([code]) => code).join(''),
-        `boxed(host, ${tokens}, ${content}, ${plan.live})`,
+        `boxed(host, ${tokens}, ${content}, ${plan.live}, ${plan.hidden})`,
       ];
     }
     const module = `crate::parts::${modules.get(plan.id)}`;
@@ -72,7 +72,7 @@ export function printGpuiDemos({ demos, styles, used }, modules) {
     ${arms.length ? `cx.subscribe(&${own}, |_, event, _| match event { ${arms.join(', ')} }).detach();` : ''}
     ${plan.ref ? `{ let view = ${own}.clone(); host.on_props(${text(plan.ref)}, move |values, cx| { view.update(cx, |view, cx| { let _ = view.set_props(${own}_props(values), cx); }) }); }` : ''}
     ${kids.map(([inner]) => inner).join('')}
-    ${plan.children.length ? `fill!(${own}, cx, vec![${kids.map(([, value]) => value).join(', ')}]);` : ''}
+    ${plan.children.length || plan.tokens.length ? `fill!(host, ${own}, cx, &[${plan.tokens.map(text).join(', ')}], vec![${kids.map(([, value]) => value).join(', ')}], ${plan.slot});` : ''}
     ${plan.material ? `{ let view = ${own}.clone(); host.on_paint(move |cx| view.read(cx).glass_report()); }` : ''}`;
     return [code, `view(&${own})`];
   }
@@ -100,13 +100,13 @@ use proto_ui_gpui_support::style::{Record, Shadow, Value};
 use std::rc::Rc;
 use wasm_bindgen::JsValue;
 
-pub fn find(id: &str) -> Option<(Styles, Build)> {
+pub fn find(id: &str) -> Option<(Styles, &'static str, Build)> {
     Some(match id {
-${demos.map(({ id, theme }, index) => `        ${text(id)} => ((${constant(theme, 'light')}, ${constant(theme, 'dark')}), demo_${index}),`).join('\n')}
+${demos.map(({ id, theme }, index) => `        ${text(id)} => ((${constant(theme, 'light')}, ${constant(theme, 'dark')}), ${text(styles[theme].font)}, demo_${index}),`).join('\n')}
         _ => return None,
     })
 }
 
 ${functions.map(({ source }) => source).join('\n')}
-${themes.flatMap((theme) => ['light', 'dark'].map((scheme) => printGpuiStyles(constant(theme, scheme), styles[theme][scheme], { sans: 'Geist' }))).join('\n')}`;
+${themes.flatMap((theme) => ['light', 'dark'].map((scheme) => printGpuiStyles(constant(theme, scheme), styles[theme][scheme], { sans: styles[theme].font, mono: 'Geist Mono' }))).join('\n')}`;
 }

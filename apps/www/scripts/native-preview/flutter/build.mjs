@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import {
+  appendFileSync,
   copyFileSync,
   cpSync,
   mkdirSync,
@@ -9,9 +10,10 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { root } from '../catalog.mjs';
 import { buildPage, planTarget, printSummary, writeFiles } from '../generate.mjs';
+import { nativeFonts } from '../styles.mjs';
 import { printFlutterDemos } from './print.mjs';
 
 const here = import.meta.dirname;
@@ -21,7 +23,6 @@ printSummary('flutter', inventory);
 
 if (!process.env.FLUTTER_ROOT) throw new Error('Set FLUTTER_ROOT to the Flutter SDK directory.');
 const sdk = resolve(process.env.FLUTTER_ROOT);
-const font = resolve(here, '../../../src/styles/assets/font/geist');
 const cwd = mkdtempSync(join(tmpdir(), 'pui-flutter-web-'));
 function flutter(...args) {
   execFileSync(join(sdk, 'bin/flutter'), ['--suppress-analytics', ...args], {
@@ -39,13 +40,21 @@ try {
   copyFileSync(join(here, 'host.dart'), join(cwd, 'lib/host.dart'));
   copyFileSync(join(here, 'index.html'), join(cwd, 'web/index.html'));
   copyFileSync(join(here, 'flutter_bootstrap.js.in'), join(cwd, 'web/flutter_bootstrap.js'));
-  copyFileSync(join(font, 'Geist-Variable.ttf'), join(cwd, 'Geist-Variable.ttf'));
-  copyFileSync(join(font, 'OFL.txt'), join(cwd, 'web/Geist_LICENSE.txt'));
+  const fonts = nativeFonts.map(({ family, file }) => {
+    copyFileSync(file, join(cwd, basename(file)));
+    return `    - family: ${family}\n      fonts:\n        - asset: ${basename(file)}\n`;
+  });
+  appendFileSync(join(cwd, 'pubspec.yaml'), `  fonts:\n${fonts.join('')}`);
+  writeFileSync(
+    join(cwd, 'web/licenses.txt'),
+    nativeFonts.map(({ family, license }) => `${family}\n${license}`).join('\n\n')
+  );
   for (const file of [
     'proto_support.dart',
     'proto_async.dart',
     'proto_glass.dart',
     'proto_optics.dart',
+    'proto_layout.dart',
     'proto_style.dart',
   ]) {
     copyFileSync(join(root, 'packages/compiler/support/flutter', file), join(cwd, 'lib', file));
@@ -67,7 +76,7 @@ try {
     'main.dart.wasm',
     'main.dart.mjs',
     'assets',
-    'Geist_LICENSE.txt',
+    'licenses.txt',
     'canvaskit/skwasm.js',
     'canvaskit/skwasm.wasm',
     'canvaskit/skwasm_heavy.js',

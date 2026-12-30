@@ -8,6 +8,8 @@ import { setups } from 'virtual:setups';
 interface NativeEngine extends Engine {
   /** RGBA rows of the picture at the size of the frame in device pixels. */
   scene(pixels: Uint8Array, width: number, height: number): void;
+  /** The width of the page around the frame. The classes of a page are written for it. */
+  viewport(width: number): void;
   preferences(dark: boolean, opaque: boolean, contrast: boolean, forcedColors: boolean): void;
 }
 
@@ -84,6 +86,10 @@ export const host = {
       );
       scene();
     }
+    const viewport = () => engine.viewport(parent.innerWidth);
+    parent.addEventListener('resize', viewport);
+    addEventListener('pagehide', () => parent.removeEventListener('resize', viewport));
+    viewport();
     addEventListener('resize', scene);
     for (const query of [dark, opaque, contrast, forced]) query.addEventListener('change', update);
     addEventListener('message', ({ origin, source, data }) => {

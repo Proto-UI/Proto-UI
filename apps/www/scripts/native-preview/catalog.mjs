@@ -3,6 +3,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { COMPILER_PREVIEW_ENTRIES } from '../compiled-components-manifest.mjs';
 import { assertDemoSpec } from '../../src/components/PrototypePreviewer/demo-types.ts';
 
 export const root = resolve(import.meta.dirname, '../../../..');
@@ -64,6 +65,9 @@ export async function loadParts(ids) {
   const others = new Set(missing().map((id) => id.split('-')[0]));
   for (const module of rest)
     if ([...others].some((start) => module.library.startsWith(start))) await load(module);
+  // A part can have a source of its own for compilers. The compiled Web previews use it too.
+  for (const { id, source, exportName } of COMPILER_PREVIEW_ENTRIES)
+    if (parts.has(id)) parts.set(id, { ...parts.get(id), file: join(root, source), exportName });
   return parts;
 }
 

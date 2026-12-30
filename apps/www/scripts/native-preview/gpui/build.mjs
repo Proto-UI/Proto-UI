@@ -10,10 +10,11 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { root } from '../catalog.mjs';
 import { buildPage, planTarget, printSummary, writeFiles } from '../generate.mjs';
 import { writeNotices } from './notices.mjs';
+import { nativeFonts } from '../styles.mjs';
 import { printGpuiDemos } from './print.mjs';
 
 const here = import.meta.dirname;
@@ -35,9 +36,11 @@ try {
   copyFileSync(join(support, 'Cargo.toml'), join(cwd, 'support/Cargo.toml'));
   mkdirSync(join(cwd, 'src'));
   for (const file of ['lib.rs', 'host.rs']) copyFileSync(join(here, file), join(cwd, 'src', file));
-  copyFileSync(
-    join(www, 'src/styles/assets/font/geist/Geist-Variable.ttf'),
-    join(cwd, 'src/Geist.ttf')
+  const names = nativeFonts.map(({ file }) => basename(file));
+  for (const { file } of nativeFonts) copyFileSync(file, join(cwd, 'src', basename(file)));
+  writeFileSync(
+    join(cwd, 'src/fonts.rs'),
+    `pub const FONTS: &[&[u8]] = &[${names.map((name) => `include_bytes!("${name}")`).join(', ')}];\n`
   );
   writeFiles(join(cwd, 'src/parts'), {
     ...files,

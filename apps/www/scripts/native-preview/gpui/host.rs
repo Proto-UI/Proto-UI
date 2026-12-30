@@ -36,6 +36,8 @@ type Report = Box<dyn Fn(&App) -> Option<glass::Report>>;
 pub struct Host {
     pub styles: Styles,
     pub dark: Rc<Cell<bool>>,
+    /// The width of the page around the frame, which the classes of a page are written for.
+    pub viewport: Rc<Cell<f32>>,
     /// The picture behind the demo, and how many there were. The page can give the first one before
     /// the window exists.
     pub picture: RefCell<Option<Arc<glass::Source>>>,
@@ -50,6 +52,7 @@ impl Host {
         Rc::new(Self {
             styles,
             dark: Rc::default(),
+            viewport: Rc::default(),
             picture: RefCell::default(),
             pictures: Cell::default(),
             texts: Rc::default(),
@@ -61,7 +64,11 @@ impl Host {
     /// The style resolver of the compiled parts.
     pub fn tokens(&self) -> impl Fn(&str, &mut StyleRefinement) + 'static {
         let ((light, dark), scheme) = (self.styles, self.dark.clone());
-        move |token, style| style::apply(if scheme.get() { dark } else { light }, token, style)
+        let viewport = self.viewport.clone();
+        move |token, style| {
+            let table = if scheme.get() { dark } else { light };
+            style::apply(table, viewport.get(), token, style)
+        }
     }
 
     pub fn set_text(&self, name: &str, text: impl Into<SharedString>) {
@@ -124,6 +131,7 @@ pub fn boxed(
     tokens: &'static [&'static str],
     children: Vec<Node>,
     live: bool,
+    hidden: bool,
 ) -> Node {
     let resolve = host.tokens();
     Rc::new(move |window, cx| {
@@ -133,7 +141,7 @@ pub fn boxed(
         }
         let children: Vec<_> = children.iter().map(|child| child(window, cx)).collect();
         let element = element.children(children);
-        if live {
+        if live && !hidden {
             element
                 .id("status")
                 .role(accesskit::Role::Status)
@@ -144,21 +152,39 @@ pub fn boxed(
     })
 }
 
-/// Gives a part its content. A part has one slot, so several children need a box in it that lays
-/// them out as the part's own style says.
+/// Gives the root of a part the classes of the demo, and gives the part its content. A part has one
+/// slot, so several children need a box in it that lays them out as the part's own style says.
 macro_rules! fill {
-    ($view:expr, $cx:expr, $children:expr) => {{
+    ($host:expr, $view:expr, $cx:expr, $tokens:expr, $children:expr, $slot:tt) => {{
+        let tokens: &'static [&'static str] = $tokens;
+        let resolve = $host.tokens();
         let children: Vec<$crate::host::Node> = $children;
         let layout = std::rc::Rc::new(std::cell::RefCell::new(gpui::StyleRefinement::default()));
         let seen = layout.clone();
         $view.update($cx, |view, cx| {
-            view.set_style_projection(move |_, style| *seen.borrow_mut() = style.clone(), cx);
-            view.set_content(
-                move |window, cx| $crate::host::content(&children, &layout.borrow(), window, cx),
+            view.set_style_projection(
+                move |_, style| {
+                    for token in tokens {
+                        resolve(token, style);
+                    }
+                    *seen.borrow_mut() = style.clone();
+                },
                 cx,
             );
+            $crate::host::fill!(@slot $slot, view, children, layout, cx);
         });
     }};
+    (@slot true, $view:ident, $children:ident, $layout:ident, $cx:ident) => {
+        if !$children.is_empty() {
+            $view.set_content(
+                move |window, cx| $crate::host::content(&$children, &$layout.borrow(), window, cx),
+                $cx,
+            );
+        }
+    };
+    (@slot false, $view:ident, $children:ident, $layout:ident, $cx:ident) => {
+        let _ = (&$children, &$layout);
+    };
 }
 pub(crate) use fill;
 
@@ -179,7 +205,17 @@ pub fn content(
     style.align_items = part.align_items;
     style.justify_content = part.justify_content;
     style.gap = part.gap.clone();
+    style.grid_cols = part.grid_cols;
+    // The wrapper takes the room of the part's content box, whatever container the part is.
     style.flex_grow = Some(1.);
+    style.align_self = Some(AlignItems::Stretch);
+    style.min_size.width = Some(px(0.).into());
+    if part.display == Some(Display::Grid) {
+        style.grid_location = Some(GridLocation {
+            column: GridPlacement::Line(1)..GridPlacement::Line(-1),
+            ..Default::default()
+        });
+    }
     let children: Vec<_> = children.iter().map(|child| child(window, cx)).collect();
     element.children(children).into_any_element()
 }

@@ -28,15 +28,22 @@ pub struct Shadow {
 /// A token and its longhands. A table is sorted by token.
 pub type Record = (&'static str, &'static [(&'static str, Value)]);
 
-/// Adds the longhands of `token`. Tokens of one element come in order, and a later one wins.
+/// Adds the longhands of `token` in a viewport of this width. Tokens of one element come in order,
+/// and a later one wins.
 ///
 /// # Panics
 /// When the table has no such token, because the build did not see it.
-pub fn apply(table: &[Record], token: &str, style: &mut StyleRefinement) {
+pub fn apply(table: &[Record], viewport: f32, token: &str, style: &mut StyleRefinement) {
     let Ok(at) = table.binary_search_by_key(&token, |record| record.0) else {
         panic!("no native style record for {token:?}");
     };
     for &(name, value) in table[at].1 {
+        if name == "from" {
+            if viewport < value.number() {
+                return;
+            }
+            continue;
+        }
         set(name, value, style);
     }
 }
@@ -105,6 +112,7 @@ fn set(name: &str, value: Value, style: &mut StyleRefinement) {
         "display" => {
             style.display = Some(match keyword {
                 "flex" | "inline-flex" => Display::Flex,
+                "grid" | "inline-grid" => Display::Grid,
                 "none" => Display::None,
                 _ => Display::Block,
             })
@@ -142,6 +150,21 @@ fn set(name: &str, value: Value, style: &mut StyleRefinement) {
                 _ => JustifyContent::FlexStart,
             })
         }
+        "gridColumns" => {
+            style.grid_cols = Some(GridTemplate {
+                repeat: value.number() as u16,
+                min_size: GridTemplateMinSize::Zero,
+            })
+        }
+        "gridSpan" => {
+            style.grid_location = Some(GridLocation {
+                column: match value {
+                    Value::Text(_) => GridPlacement::Line(1)..GridPlacement::Line(-1),
+                    _ => GridPlacement::Span(value.number() as u16)..GridPlacement::Auto,
+                },
+                ..Default::default()
+            })
+        }
         "flexGrow" => style.flex_grow = Some(value.number()),
         "flexShrink" => style.flex_shrink = Some(value.number()),
         "flexBasis" => style.flex_basis = Some(value.length()),
@@ -149,6 +172,7 @@ fn set(name: &str, value: Value, style: &mut StyleRefinement) {
         "columnGap" => style.gap.width = Some(value.definite()),
         "width" => style.size.width = Some(value.length()),
         "height" => style.size.height = Some(value.length()),
+        "aspectRatio" => style.aspect_ratio = Some(value.number()),
         "minWidth" => style.min_size.width = Some(value.length()),
         "minHeight" => style.min_size.height = Some(value.length()),
         "maxWidth" => style.max_size.width = Some(value.length()),
@@ -184,6 +208,27 @@ fn set(name: &str, value: Value, style: &mut StyleRefinement) {
         "lineHeight" => style.text.line_height = Some(value.definite()),
         "fontWeight" => style.text.font_weight = Some(FontWeight(value.number())),
         "fontFamily" => style.text.font_family = Some(SharedString::new_static(keyword)),
+        "fontStyle" => {
+            style.text.font_style = Some(if keyword == "italic" {
+                FontStyle::Italic
+            } else {
+                FontStyle::Normal
+            })
+        }
+        "fontVariantNumeric" => {
+            style.text.font_features = Some(FontFeatures(std::sync::Arc::new(
+                if keyword == "tabular-nums" {
+                    vec![("tnum".into(), 1)]
+                } else {
+                    Vec::new()
+                },
+            )))
+        }
+        "textOverflow" => {
+            style.text.text_overflow =
+                (keyword == "ellipsis").then(|| TextOverflow::Truncate("…".into()))
+        }
+        "clip" => style.opacity = Some(0.),
         "textAlign" => {
             style.text.text_align = Some(match keyword {
                 "center" => TextAlign::Center,
@@ -251,8 +296,8 @@ fn set(name: &str, value: Value, style: &mut StyleRefinement) {
                 }));
             }
         }
-        // An element without a listener lets every press through.
-        "pointerEvents" => {}
+        // An element without a listener lets every press through. GPUI paints in tree order.
+        "pointerEvents" | "zIndex" => {}
         _ => panic!("GPUI has no style property for {name}"),
     }
 }

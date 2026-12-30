@@ -82,7 +82,7 @@ function reaches(program, files) {
 function openProgram(parts) {
   const refused = new Map();
   for (const { id, file } of parts)
-    if (!readFileSync(file, 'utf8').includes('@proto.ui/core/authoring'))
+    if (/^import (?!type).* from '@proto\.ui\/core';/m.test(readFileSync(file, 'utf8')))
       refused.set(
         id,
         `${relative(root, file)}: this part does not use the authoring surface of the compiler yet.`

@@ -5,12 +5,26 @@
  * vocabulary belongs to the CLI and the site.
  */
 import { componentBodies, stmtExprs, walkExpr, walkStmts, type ComponentIR } from '../ir.ts';
-import { evaluateLength, parseColor, splitTop, substitute } from './native-style-values.ts';
+import {
+  evaluateLength,
+  evaluateNumber,
+  parseColor,
+  splitTop,
+  substitute,
+} from './native-style-values.ts';
 import { ComponentIRDiagnostic } from './validate.ts';
 
 /** A length is `[pixels, fraction of the containing block]`. A colour is `0xAARRGGBB`. */
 export type NativeLength = readonly [px: number, fraction: number];
-export type NativeStyleValue = number | string | null | NativeLength | readonly NativeShadow[];
+/** One grid column: a length, or `[weight]` of the room that is left. */
+export type NativeTrack = NativeLength | readonly [weight: number];
+export type NativeStyleValue =
+  | number
+  | string
+  | null
+  | NativeLength
+  | readonly NativeShadow[]
+  | readonly NativeTrack[];
 
 export interface NativeShadow {
   readonly inset: boolean;
@@ -24,12 +38,16 @@ export interface NativeShadow {
 export interface NativeStyle {
   /** The cascade position. A greater one wins over a smaller one, whatever the order of tokens. */
   readonly order: number;
+  /** The least width of the viewport, in pixels, at which the record applies. */
+  readonly from?: number;
   readonly set: Readonly<Record<string, NativeStyleValue>>;
 }
 
 export interface TokenRule {
   readonly declarations: readonly (readonly [property: string, value: string])[];
   readonly variants?: readonly string[];
+  /** The least width of the viewport, in pixels. */
+  readonly from?: number;
   readonly order: number;
 }
 
@@ -51,7 +69,8 @@ export interface NativeStyles {
 }
 
 // Each of these changes nothing on a host that has no such browser default. The support code reads
-// transitions from the tokens themselves, and a native text breaks any word that does not fit.
+// transitions from the tokens themselves, a native text breaks any word that does not fit, and the host
+// places the line under a text.
 const WITHOUT_EFFECT = new Set([
   '-webkit-tap-highlight-color',
   '-webkit-user-select',
@@ -61,6 +80,12 @@ const WITHOUT_EFFECT = new Set([
   'outline-offset',
   'outline-style',
   'overflow-wrap',
+  'resize',
+  'text-decoration-color',
+  'text-decoration-thickness',
+  'text-underline-offset',
+  'text-wrap',
+  'isolation',
   'touch-action',
   'transition-delay',
   'transition-duration',
@@ -85,7 +110,17 @@ const EDGES: Readonly<Record<string, readonly (typeof SIDES)[number][]>> = {
 const CORNERS = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'];
 
 const KEYWORDS: Readonly<Record<string, readonly string[]>> = {
-  display: ['flex', 'inline-flex', 'block', 'inline-block', 'inline', 'none', 'contents'],
+  display: [
+    'flex',
+    'inline-flex',
+    'grid',
+    'inline-grid',
+    'block',
+    'inline-block',
+    'inline',
+    'none',
+    'contents',
+  ],
   position: ['static', 'relative', 'absolute'],
   'flex-direction': ['row', 'column', 'row-reverse', 'column-reverse'],
   'flex-wrap': ['nowrap', 'wrap', 'wrap-reverse'],
@@ -93,14 +128,20 @@ const KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   'align-self': ['auto', 'flex-start', 'flex-end', 'center', 'stretch'],
   'justify-content': ['flex-start', 'flex-end', 'center', 'space-between', 'space-around'],
   'text-align': ['left', 'start', 'center', 'right', 'end'],
-  'white-space': ['normal', 'nowrap', 'pre-wrap'],
+  'white-space': ['normal', 'nowrap', 'pre-wrap', 'break-spaces'],
+  'background-clip': ['border-box', 'padding-box'],
+  'text-transform': ['none', 'uppercase', 'lowercase', 'capitalize'],
+  'justify-items': ['stretch', 'flex-start', 'flex-end', 'center'],
+  'font-style': ['normal', 'italic'],
+  'font-variant-numeric': ['normal', 'tabular-nums'],
+  'text-overflow': ['clip', 'ellipsis'],
   cursor: ['pointer', 'default', 'not-allowed', 'text'],
   'pointer-events': ['none', 'auto'],
   'overflow-x': ['visible', 'hidden', 'clip'],
   'overflow-y': ['visible', 'hidden', 'clip'],
 };
 const LENGTHS = new Set(['width', 'height', 'min-width', 'min-height', 'max-width', 'max-height']);
-const NUMBERS = new Set(['opacity', 'font-weight', 'flex-grow', 'flex-shrink']);
+const NUMBERS = new Set(['opacity', 'font-weight', 'flex-grow', 'flex-shrink', 'z-index']);
 const INHERITED_COLOR = null;
 
 const camel = (name: string) => name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
@@ -162,6 +203,18 @@ function shadows(property: string, value: string): readonly NativeShadow[] {
   });
 }
 
+function tracks(property: string, value: string): NativeTrack[] {
+  return splitTop(value, ' ').flatMap((track) => {
+    const repeated = /^repeat\((\d+),\s*(.+)\)$/.exec(track);
+    if (repeated)
+      return Array.from({ length: Number(repeated[1]) }, () =>
+        tracks(property, repeated[2]!)
+      ).flat();
+    const share = /^(?:minmax\(0(?:px)?,\s*)?([\d.]+)fr\)?$/.exec(track);
+    return [share ? [Number(share[1])] : length(property, track)];
+  });
+}
+
 function color(property: string, value: string): number | null {
   const parsed = parseColor(value);
   return parsed === undefined ? unsupported(property, value) : parsed;
@@ -200,6 +253,14 @@ function longhands(property: string, value: string): [string, NativeStyleValue][
   if (border) {
     const [, side = '', kind] = border;
     if (kind === 'style') return value === 'solid' ? [] : unsupported(property, value);
+    const sides = splitTop(value, ' ');
+    if (kind === 'color' && sides.length > 1) {
+      const [top, right = top, bottom = top, left = right] = sides;
+      return [top, right, bottom, left].map((part, at) => [
+        `border${SIDES[at]}Color`,
+        color(property, part!),
+      ]);
+    }
     const parsed = kind === 'width' ? pixels(property, value) : color(property, value);
     if (kind === 'color' && !side) return [['borderColor', parsed]];
     return EDGES[side]!.map((edge) => [
@@ -219,7 +280,13 @@ function longhands(property: string, value: string): [string, NativeStyleValue][
     case 'background-color':
       return [['background', color(property, value)]];
     case 'color':
-      return [['color', color(property, value)]];
+      return [['color', value === 'inherit' ? INHERITED_COLOR : color(property, value)]];
+    case 'text-shadow':
+      return [['textShadow', shadows(property, value)]];
+    case 'aspect-ratio': {
+      const [width, height = 1] = value.split('/').map(Number);
+      return width && height ? [['aspectRatio', width / height]] : unsupported(property, value);
+    }
     case 'gap':
       return [
         ['rowGap', pixels(property, value)],
@@ -231,10 +298,10 @@ function longhands(property: string, value: string): [string, NativeStyleValue][
     case 'font-size':
       return [['fontSize', pixels(property, value)]];
     // A plain number is a multiple of the font size. A length is absolute.
-    case 'line-height':
-      return Number.isFinite(Number(value))
-        ? [['lineHeight', [0, Number(value)]]]
-        : [['lineHeight', length(property, value)]];
+    case 'line-height': {
+      const multiple = evaluateNumber(value);
+      return [['lineHeight', multiple === undefined ? length(property, value) : [0, multiple]]];
+    }
     case 'letter-spacing':
       return value.endsWith('em') && !value.endsWith('rem')
         ? [['letterSpacing', [0, Number.parseFloat(value)]]]
@@ -247,7 +314,25 @@ function longhands(property: string, value: string): [string, NativeStyleValue][
       return /^-?[\d.]+deg$/.test(value)
         ? [['rotate', Number.parseFloat(value)]]
         : unsupported(property, value);
+    case 'grid-template-columns': {
+      const columns = tracks(property, value);
+      // Equal columns are the one kind that every target has.
+      return [
+        columns.every((track) => track.length === 1 && track[0] === 1)
+          ? ['gridColumns', columns.length]
+          : ['gridTracks', columns],
+      ];
+    }
+    case 'grid-column': {
+      const [, span] = /^span (\d+) \/ span \1$/.exec(value) ?? [];
+      if (span) return [['gridSpan', Number(span)]];
+      return value === '1 / -1' ? [['gridSpan', 'all']] : unsupported(property, value);
+    }
+    // Hides the box from the eye only.
+    case 'clip-path':
+      return value === 'inset(50%)' ? [['clip', 'all']] : unsupported(property, value);
     case 'flex': {
+      if (/^\d+$/.test(value)) return longhands(property, `${value} 1 0px`);
       const [grow, shrink, basis] = splitTop(value === 'none' ? '0 0 auto' : value, ' ');
       if (!basis) return unsupported(property, value);
       return [
@@ -278,6 +363,8 @@ function record(rule: TokenRule, theme: Readonly<Record<string, string>>): Nativ
       set[name!] = parseColor(substitute(fallback!, theme) ?? '') ?? INHERITED_COLOR;
       continue;
     }
+    // Read by an animation only, which has a property of its own.
+    if (property.startsWith('--pui-animation-')) continue;
     const value = substitute(authored, theme);
     if (value === undefined)
       throw new Unsupported(`${property}: ${authored} names a variable that the theme has not.`);
@@ -289,7 +376,7 @@ function record(rule: TokenRule, theme: Readonly<Record<string, string>>): Nativ
       set[input[0]] = input[1];
     } else for (const [name, parsed] of longhands(property, value)) set[name] = parsed;
   }
-  return { order: rule.order, set };
+  return { order: rule.order, ...(rule.from && { from: rule.from }), set };
 }
 
 /** Longhands that the support code of a target cannot draw. */
@@ -298,6 +385,11 @@ const UNDRAWN = {
   gpui: {
     name: 'GPUI',
     longhands: [
+      'backgroundClip',
+      'gridTracks',
+      'justifyItems',
+      'textShadow',
+      'textTransform',
       'letterSpacing',
       'rotate',
       'scaleX',
@@ -393,16 +485,21 @@ export function nativeStyleDiagnostics(
 
 const rustNumber = (value: number) => (Number.isInteger(value) ? `${value}.` : `${value}`);
 
+const isLength = (value: readonly unknown[]): value is NativeLength =>
+  value.length === 2 && value.every((part) => typeof part === 'number');
+const isShadow = (value: object): value is NativeShadow => 'blur' in value;
+
 function rustValue(value: NativeStyleValue): string {
   if (value === null) return 'Value::Current';
   if (typeof value === 'number') return `Value::Number(${rustNumber(value)})`;
   if (typeof value === 'string') return `Value::Text(${JSON.stringify(value)})`;
-  if (typeof value[0] === 'number')
-    return `Value::Length(${(value as NativeLength).map(rustNumber).join(', ')})`;
-  const layers = (value as readonly NativeShadow[]).map(
-    ({ inset, x, y, blur, spread, color }) =>
-      `Shadow { inset: ${inset}, x: ${rustNumber(x)}, y: ${rustNumber(y)}, blur: ${rustNumber(blur)}, spread: ${rustNumber(spread)}, color: ${color} }`
-  );
+  if (isLength(value)) return `Value::Length(${value.map(rustNumber).join(', ')})`;
+  const layers = value
+    .filter(isShadow)
+    .map(
+      ({ inset, x, y, blur, spread, color }) =>
+        `Shadow { inset: ${inset}, x: ${rustNumber(x)}, y: ${rustNumber(y)}, blur: ${rustNumber(blur)}, spread: ${rustNumber(spread)}, color: ${color} }`
+    );
   return `Value::Shadows(&[${layers.join(', ')}])`;
 }
 
@@ -416,8 +513,9 @@ export function printGpuiStyles(
   const rows = Object.entries(table)
     // Rust orders strings by their bytes. So does this, for the ASCII names of tokens.
     .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([token, { set }]) => {
-      const pairs = Object.entries(set).map(
+    .map(([token, { from, set }]) => {
+      const start: Record<string, NativeStyleValue> = from ? { from } : {};
+      const pairs = Object.entries({ ...start, ...set }).map(
         ([property, value]) =>
           `(${JSON.stringify(property)}, ${rustValue(property === 'fontFamily' ? (fonts[value as string] ?? value) : value)})`
       );
