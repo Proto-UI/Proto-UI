@@ -409,23 +409,24 @@ function checkBinaryOperatorDomains(node: ts.BinaryExpression, env: AuthoringLin
 
 function checkStringAndUnicodeLint(node: ts.Node, env: AuthoringLintEnv): void {
   const { checker, reportInvalid, typeAt, domsOf, handledAccess } = env;
-  if (
-    (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
-    isStringType(typeAt(node.expression), checker)
-  ) {
-    const member = ts.isPropertyAccessExpression(node)
-      ? node.name.text
-      : ts.isStringLiteralLike(node.argumentExpression)
-        ? node.argumentExpression.text
-        : undefined;
-    const arg = ts.isElementAccessExpression(node) ? node.argumentExpression : undefined;
+  if (ts.isPropertyAccessExpression(node)) {
+    const member = node.name.text;
     if (
-      member === 'length' ||
-      member === 'charAt' ||
-      (arg &&
-        (isOnly(domsOf(arg), 'number') || (ts.isStringLiteralLike(arg) && /^\d+$/.test(arg.text))))
+      (member === 'length' || member === 'charAt') &&
+      isStringType(typeAt(node.expression), checker)
     ) {
       handledAccess.add(node);
+      reportInvalid('text', `String ${member} uses UTF-16 code units.`, node);
+    }
+  } else if (ts.isElementAccessExpression(node)) {
+    const arg = node.argumentExpression;
+    if (
+      (isOnly(domsOf(arg), 'number') ||
+        (ts.isStringLiteralLike(arg) && /^\d+$/.test(arg.text))) &&
+      isStringType(typeAt(node.expression), checker)
+    ) {
+      handledAccess.add(node);
+      const member = ts.isStringLiteralLike(arg) ? arg.text : undefined;
       reportInvalid('text', `String ${member ?? 'index'} uses UTF-16 code units.`, node);
     }
   }
