@@ -2,16 +2,16 @@ import type { DemoNode, DemoSpec } from '../../components/PrototypePreviewer/dem
 
 export type TreeFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
-interface Row {
+export interface TreeRow {
   readonly key: string;
   readonly label: string;
   /** The name of the arrow, for a row with rows below it. */
   readonly toggle?: string;
-  readonly rows?: readonly Row[];
+  readonly rows?: readonly TreeRow[];
   readonly disabled?: boolean;
 }
 
-const PROJECT: readonly Row[] = [
+export const PROJECT: readonly TreeRow[] = [
   {
     key: 'src',
     label: 'src',
@@ -33,6 +33,66 @@ const PROJECT: readonly Row[] = [
   { key: 'readme', label: 'README.md' },
 ];
 
+export const RTL_PROJECT: readonly TreeRow[] = [
+  {
+    key: 'project',
+    label: 'المشروع',
+    toggle: 'تبديل مجلد المشروع',
+    rows: [
+      { key: 'components', label: 'المكونات' },
+      { key: 'styles', label: 'الأنماط' },
+    ],
+  },
+  { key: 'readme', label: 'الدليل' },
+];
+
+export const PACKAGES: readonly TreeRow[] = [
+  {
+    key: 'packages',
+    label: 'packages',
+    toggle: 'Toggle packages',
+    rows: [
+      { key: 'core', label: 'core' },
+      { key: 'legacy', label: 'legacy', disabled: true },
+    ],
+  },
+  { key: 'license', label: 'LICENSE' },
+];
+
+export const DOCS: readonly TreeRow[] = [
+  {
+    key: 'docs',
+    label: 'docs',
+    toggle: 'Toggle docs',
+    rows: [
+      { key: 'overview', label: 'overview.mdx' },
+      { key: 'api', label: 'api.mdx' },
+    ],
+  },
+  { key: 'changelog', label: 'CHANGELOG.md' },
+];
+
+export const WORKSPACE: readonly TreeRow[] = [
+  {
+    key: 'docs',
+    label: 'Documentation',
+    toggle: 'Toggle Documentation',
+    rows: [
+      {
+        key: 'guides',
+        label: 'Guides',
+        toggle: 'Toggle Guides',
+        rows: [
+          { key: 'getting-started', label: 'Getting started' },
+          { key: 'theming', label: 'Theming and tokens' },
+        ],
+      },
+      { key: 'changelog', label: 'Changelog' },
+    ],
+  },
+  { key: 'settings', label: 'Settings' },
+];
+
 const STATUS: Record<TreeFamily, string> = {
   shadcn: 'px-2 text-xs text-muted-foreground',
   brutalist: 'text-xs font-medium text-foreground',
@@ -41,7 +101,7 @@ const STATUS: Record<TreeFamily, string> = {
 };
 
 /** An open or closed row, and the list below it. Item and Toggle share one line. */
-function rows(family: TreeFamily, list: readonly Row[], parentKey?: string): DemoNode[] {
+function rows(family: TreeFamily, list: readonly TreeRow[], parentKey?: string): DemoNode[] {
   return list.flatMap((row): DemoNode[] => {
     const item: DemoNode = {
       kind: 'proto',
@@ -91,7 +151,7 @@ function rows(family: TreeFamily, list: readonly Row[], parentKey?: string): Dem
 
 function tree(
   family: TreeFamily,
-  list: readonly Row[],
+  list: readonly TreeRow[],
   props: Record<string, unknown>,
   className?: string,
   ref = 'tree'
@@ -127,18 +187,7 @@ export function createTreeRtlDemo(family: TreeFamily) {
     type: 'demo',
     root: tree(
       family,
-      [
-        {
-          key: 'project',
-          label: 'المشروع',
-          toggle: 'تبديل مجلد المشروع',
-          rows: [
-            { key: 'components', label: 'المكونات' },
-            { key: 'styles', label: 'الأنماط' },
-          ],
-        },
-        { key: 'readme', label: 'الدليل' },
-      ],
+      RTL_PROJECT,
       {
         direction: 'rtl',
         defaultValue: 'components',
@@ -166,18 +215,7 @@ export function createTreeStatesDemo(family: TreeFamily) {
           'One row is disabled',
           tree(
             family,
-            [
-              {
-                key: 'packages',
-                label: 'packages',
-                toggle: 'Toggle packages',
-                rows: [
-                  { key: 'core', label: 'core' },
-                  { key: 'legacy', label: 'legacy', disabled: true },
-                ],
-              },
-              { key: 'license', label: 'LICENSE' },
-            ],
+            PACKAGES,
             {
               defaultValue: 'core',
               defaultExpandedKeys: ['packages'],
@@ -191,18 +229,7 @@ export function createTreeStatesDemo(family: TreeFamily) {
           'Read only: rows open, the choice stays',
           tree(
             family,
-            [
-              {
-                key: 'docs',
-                label: 'docs',
-                toggle: 'Toggle docs',
-                rows: [
-                  { key: 'overview', label: 'overview.mdx' },
-                  { key: 'api', label: 'api.mdx' },
-                ],
-              },
-              { key: 'changelog', label: 'CHANGELOG.md' },
-            ],
+            DOCS,
             {
               readOnly: true,
               defaultValue: 'overview',
@@ -287,35 +314,12 @@ export function createTreeEmbeddedDemo() {
           className: 'px-3 pb-1 text-xs font-medium text-muted-foreground',
           children: ['Workspace'],
         },
-        tree(
-          'shadcn',
-          [
-            {
-              key: 'docs',
-              label: 'Documentation',
-              toggle: 'Toggle Documentation',
-              rows: [
-                {
-                  key: 'guides',
-                  label: 'Guides',
-                  toggle: 'Toggle Guides',
-                  rows: [
-                    { key: 'getting-started', label: 'Getting started' },
-                    { key: 'theming', label: 'Theming and tokens' },
-                  ],
-                },
-                { key: 'changelog', label: 'Changelog' },
-              ],
-            },
-            { key: 'settings', label: 'Settings' },
-          ],
-          {
-            appearance: 'embedded',
-            defaultValue: 'getting-started',
-            defaultExpandedKeys: ['docs', 'guides'],
-            a11yLabel: 'Workspace',
-          }
-        ),
+        tree('shadcn', WORKSPACE, {
+          appearance: 'embedded',
+          defaultValue: 'getting-started',
+          defaultExpandedKeys: ['docs', 'guides'],
+          a11yLabel: 'Workspace',
+        }),
       ],
     },
   } satisfies DemoSpec;
