@@ -167,9 +167,9 @@ function composedInput(name: string, value: string): [string, NativeStyleValue] 
     case '--pui-ring-offset-width':
       return ['ringOffsetWidth', pixels(name, value)];
     case '--pui-ring-color':
-      return ['ringColor', parseColor(value) ?? INHERITED_COLOR];
+      return ['ringColor', color(name, value)];
     case '--pui-ring-offset-color':
-      return ['ringOffsetColor', parseColor(value) ?? INHERITED_COLOR];
+      return ['ringOffsetColor', color(name, value)];
     case '--pui-ring-inset':
       return ['ringInset', value === 'inset' ? 1 : 0];
     case '--pui-shadow':
@@ -366,6 +366,14 @@ function longhands(property: string, value: string): [string, NativeStyleValue][
   }
 }
 
+/** A value with the variables of the theme in it. */
+function themed(property: string, authored: string, theme: Readonly<Record<string, string>>) {
+  const value = substitute(authored, theme);
+  if (value === undefined)
+    throw new Unsupported(`${property}: ${authored} names a variable that the theme has not.`);
+  return value;
+}
+
 function record(rule: TokenRule, theme: Readonly<Record<string, string>>): NativeStyle {
   const set: Record<string, NativeStyleValue> = {};
   for (const [property, authored] of rule.declarations) {
@@ -378,14 +386,12 @@ function record(rule: TokenRule, theme: Readonly<Record<string, string>>): Nativ
         property === '--pui-ring-shadow'
           ? ['ringFallback', 'var(--pui-ring)']
           : ['ringOffsetFallback', 'var(--pui-background)'];
-      set[name!] = parseColor(substitute(fallback!, theme) ?? '') ?? INHERITED_COLOR;
+      set[name!] = color(property, themed(property, fallback!, theme));
       continue;
     }
     // Read by an animation only, which has a property of its own.
     if (property.startsWith('--pui-animation-')) continue;
-    const value = substitute(authored, theme);
-    if (value === undefined)
-      throw new Unsupported(`${property}: ${authored} names a variable that the theme has not.`);
+    const value = themed(property, authored, theme);
     if (property === 'box-shadow') {
       set.shadow = shadows(property, value);
     } else if (property.startsWith('--')) {

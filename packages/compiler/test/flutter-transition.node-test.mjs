@@ -128,6 +128,7 @@ test('the native style records have the CSS size and move in the declared time',
     path.join(env.dir, 'test/style_transition_test.dart'),
     `import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/proto_layout.dart';
 import 'package:ledger_probe/proto_style.dart';
 import 'package:ledger_probe/proto_support.dart';
 
@@ -148,6 +149,18 @@ const records = <String, dynamic>{
     'order': 0,
     'set': {'flexGrow': 1, 'width': [10, 0], 'maxWidth': [20, 0], 'marginLeft': [5, 0], 'marginRight': [5, 0]},
   },
+  'limits': {'order': 0, 'set': {'display': 'flex', 'width': [100, 0], 'columnGap': [20, 0]}},
+  'half': {'order': 0, 'set': {'flexGrow': 1, 'maxWidth': [0, 0.5]}},
+  'block': {'order': 0, 'set': {'width': [100, 0]}},
+  'up': {'order': 0, 'set': {'marginTop': [-10, 0]}},
+  'middle': {
+    'order': 0,
+    'set': {'display': 'flex', 'alignItems': 'center', 'justifyContent': 'center', 'minHeight': [80, 0]},
+  },
+  'column': {'order': 1, 'set': {'flexDirection': 'column'}},
+  'tall': {'order': 0, 'set': {'display': 'grid', 'width': [100, 0], 'height': [80, 0]}},
+  'offset': {'order': 0, 'set': {'background': 0xffffffff, 'ringOffsetWidth': 2}},
+  'ring': {'order': 0, 'set': {'ringWidth': 2, 'ringFallback': 0xff0000ff}},
   'moved': {'order': 0, 'set': {'translateX': [16, 0], 'scaleX': 0.5, 'scaleY': 0.5}},
   'transition-all': {'order': 0, 'set': <String, dynamic>{}},
   'transition-opacity': {'order': 0, 'set': <String, dynamic>{}},
@@ -264,6 +277,46 @@ void main() {
       ),
     );
     expect(tester.getSize(find.byType(TokenStyle).last).width, 20);
+  });
+
+  testWidgets('a container places its children as CSS does', (tester) async {
+    Future<Rect> last(List<String> tokens, List<Widget> children) async {
+      await tester.pumpWidget(app(tokens, child: ProtoFlow(children: children)));
+      final origin = tester.getTopLeft(find.byType(TokenStyle).first);
+      final box = tester.renderObject<RenderBox>(find.byType(SizedBox).last);
+      return (box.localToGlobal(Offset.zero) - origin) & box.size;
+    }
+
+    const box = SizedBox(width: 10, height: 10);
+    const plain = TokenStyle(tokens: [], child: SizedBox(height: 20));
+    // A limit in percent is a share of the container and not of the room beside the gaps.
+    final half = await last(
+      ['limits'],
+      [const TokenStyle(tokens: ['half'], child: SizedBox(height: 10)), box],
+    );
+    expect(half.left, 70);
+    // A negative margin makes neighbours overlap.
+    final up = await last(
+      ['block'],
+      [plain, const TokenStyle(tokens: ['up'], child: SizedBox(height: 20))],
+    );
+    expect(up.top, 10);
+    // A minimum height is room for the alignment, across a row and along a column.
+    expect((await last(['middle'], [box])).top, 35);
+    expect((await last(['middle', 'column'], [box])).top, 35);
+    // The rows of a grid fill its height.
+    await last(['tall'], [const TokenStyle(tokens: [], child: box)]);
+    expect(tester.getSize(find.byType(TokenStyle).last).height, closeTo(80, 0.01));
+  });
+
+  testWidgets('a ring offset shows only with a ring', (tester) async {
+    Future<void> draws(List<String> tokens, int boxes) async {
+      await tester.pumpWidget(app(tokens));
+      expect(find.byType(ProtoBox), paintsExactlyCountTimes(#drawRRect, boxes));
+    }
+
+    await draws(['offset'], 1);
+    await draws(['offset', 'ring'], 3);
   });
 
   testWidgets('the box in front takes the press', (tester) async {

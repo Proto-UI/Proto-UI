@@ -194,12 +194,15 @@ function checkSetup(spec, { texts, props }) {
   }
 }
 
-/** A class that takes the pointer away from a part with listeners at or inside its element. */
-function excluded(node, table) {
-  const listens = (at) => at.listens || at.children?.some(listens);
+/**
+ * A class that takes the pointer away from a part with listeners. The listeners of a part are around
+ * its style on Flutter, so there only a box around the part can do it. GPUI cannot do it at all.
+ */
+function excluded(node, table, target) {
+  const listens = (at) => at.listens || (target === 'gpui' && at.children?.some(listens));
   const own = node.tokens?.find((token) => table[token].set.pointerEvents === 'none');
   if (own && listens(node)) return own;
-  return node.children?.map((child) => excluded(child, table)).find(Boolean);
+  return node.children?.map((child) => excluded(child, table, target)).find(Boolean);
 }
 
 /**
@@ -284,11 +287,11 @@ export function planDemos(target, demos, parts) {
       const [located] = [...demo.used].flatMap(({ component }) =>
         nativeStyleDiagnostics(component, all, target)
       );
-      const untouched = target === 'gpui' && !token && excluded(demo.root, all.light);
+      const untouched = !token && excluded(demo.root, all.light, target);
       if (untouched) {
         reasons.set(
           demo.id,
-          `${untouched.replace('~', '')}: GPUI cannot take the input of a part away.`
+          `${untouched.replace('~', '')}: a native target cannot take the input of this part away.`
         );
         return false;
       }

@@ -71,6 +71,38 @@ it('puts a part with a span as its root on a line', () => {
   expect(tokensOf(['flex'])).toEqual([]);
 });
 
+it('leaves out a part with listeners whose own class takes the pointer away', () => {
+  const listener = {
+    id: 'part',
+    tokens: [],
+    component: {
+      props: [],
+      signals: [],
+      capabilities: [],
+      behaviors: [],
+      components: [],
+      connections: [{}],
+      view: { kind: 'element', tag: 'div', children: [] },
+    },
+    flutter: { construction: {} },
+    gpui: { construction: {} },
+  };
+  const none = 'pointer-events-none';
+  const part = { kind: 'proto', prototypeId: 'part' };
+  const roots = {
+    own: { kind: 'box', children: [{ ...part, className: none }] },
+    around: { kind: 'box', className: none, children: [part] },
+  };
+  const demos = new Map(
+    Object.entries(roots).map(([id, root]) => [id, { id, file: '', spec: { root } }])
+  );
+  const left = (target: string) => [
+    ...planDemos(target, demos, new Map([['part', listener]])).reasons.keys(),
+  ];
+  expect(left('flutter')).toEqual(['own']);
+  expect(left('gpui')).toEqual(['own', 'around']);
+});
+
 it('takes the first font of a theme that the engines carry, by its whole name', () => {
   expect(themeFonts('brutalist')).toEqual({ sans: 'DM Sans', mono: 'Space Mono' });
   expect(themeFonts('liquid-glass')).toEqual({ sans: 'Inter', mono: 'Geist Mono' });

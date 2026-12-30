@@ -41,6 +41,11 @@ const css = {
     ],
   },
   wrong: { declarations: [['--pui-scale-x', '8px']] },
+  ring: { declarations: [['--pui-ring-color', 'var(--ring)']] },
+  halo: { declarations: [['--pui-ring-shadow', '0 0 0 1px var(--pui-ring)']] },
+  current: { declarations: [['--pui-ring-color', 'currentColor']] },
+  hue: { declarations: [['color', 'oklch(0.7 0.2 180)']] },
+  turned: { declarations: [['color', 'oklch(0.7 0.2 0.5turn)']] },
   through: { declarations: [['pointer-events', 'none']] },
 };
 const rule = (token) => css[token] && { variants: [], order: 0, ...css[token] };
@@ -63,6 +68,20 @@ test('style tokens become typed records for each scheme', () => {
     printGpuiStyles('T', light, {}),
     /"tall", 0, 0\., &\[\("height", Value::Length\(-4\., 1\.\)/
   );
+});
+
+test('a color without a native form is refused, and never becomes the color of the text', () => {
+  const ring = (value) =>
+    lowerNativeStyles(['ring', 'halo', 'current'], {
+      rule,
+      themes: { light: { '--ring': value, '--pui-ring': value }, dark: {} },
+    }).rejected;
+  assert.match(ring('hsl(0 100% 50%)').get('ring'), /^--pui-ring-color: hsl/);
+  assert.match(ring('hsl(0 100% 50%)').get('halo'), /^--pui-ring-shadow: hsl/);
+  const { light } = lower('current', 'hue', 'turned');
+  assert.equal(light.current.set.ringColor, null);
+  assert.equal(light.hue.set.color, 0xff00c4a3);
+  assert.equal(light.turned.set.color, light.hue.set.color);
 });
 
 test('Flutter lets the color of a border compete with the color of a side', () => {
