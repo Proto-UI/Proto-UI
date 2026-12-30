@@ -2423,6 +2423,9 @@
     "px-[19px]": {
       "padding-inline": "19px"
     },
+    "px-[1px]": {
+      "padding-inline": "1px"
+    },
     "px-[20px]": {
       "padding-inline": "20px"
     },
@@ -4988,6 +4991,7 @@
     "px-[14px]",
     "px-[15px]",
     "px-[19px]",
+    "px-[1px]",
     "px-[20px]",
     "px-[5px]",
     "px-[6px]",

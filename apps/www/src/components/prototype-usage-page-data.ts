@@ -57470,7 +57470,6 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'itemIdx': 0,
                 'props': {
                   'defaultChecked': false,
-                  'draggable': true,
                 },
                 'children': [
                   {

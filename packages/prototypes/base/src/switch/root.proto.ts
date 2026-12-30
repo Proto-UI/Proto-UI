@@ -20,7 +20,7 @@ export const asSwitchRoot: AsHook<SwitchRootHookResult> = defineAsHook<SwitchRoo
       checked: { type: 'boolean', optional: true },
       defaultChecked: { type: 'boolean', default: false },
       disabled: { type: 'boolean', default: false },
-      draggable: { type: 'boolean', default: false },
+      draggable: { type: 'boolean', default: true },
       direction: { type: 'enum', options: ['ltr', 'rtl'], default: 'ltr' },
     });
     const checked = def.state.define<boolean>('checked', {
