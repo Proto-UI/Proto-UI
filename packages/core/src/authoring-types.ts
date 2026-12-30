@@ -636,7 +636,10 @@ export interface PresenceViewHandle {
   }>;
   configure(patch: PresenceConfigurePatch): void;
   interrupt(mode: InputVal<PresenceInterrupt>): void;
-  /** Keeps or releases the runtime view without changing the presence phase. */
+  /**
+   * Keeps or releases the runtime view without changing the presence phase. Without a call, the view
+   * of a closed layer goes when its presence is over, and an open layer keeps it.
+   */
   setPresent(shown: boolean): void;
   owner(): PresenceOwnerHandle;
 }

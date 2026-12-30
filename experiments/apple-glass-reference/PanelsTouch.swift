@@ -6,17 +6,17 @@ final class PanelsTouch: XCTestCase {
   @MainActor func testNormal() { run(speed: 1, rest: 1.5) }
   @MainActor func testSlow() { run(speed: 0.1, rest: 9) }
 
-  @MainActor func testPicker() { pick(speed: 1, rest: 1.5) }
-  @MainActor func testPickerSlow() { pick(speed: 0.1, rest: 9) }
+  @MainActor func testPicker() { pick(slow: false, rest: 1.5) }
+  @MainActor func testPickerSlow() { pick(slow: true, rest: 7) }
 
   /// Opens the menu of a Picker and closes it with a tap outside, then opens it again and chooses another row.
-  @MainActor private func pick(speed: Double, rest: Double) {
+  @MainActor private func pick(slow: Bool, rest: Double) {
     for kind in ["picker-button", "picker-form"] {
       for scene in ["wallpaper", "refraction"] {
         for scheme in ["light", "dark"] {
           let app = XCUIApplication()
           app.launchArguments = [
-            "-page", "panels", "-panel", kind, "-scheme", scheme, "-parts", "PANELS", "-speed", "\(speed)",
+            "-page", "panels", "-panel", kind, "-scheme", scheme, "-parts", "PANELS", "-slow", slow ? "YES" : "NO",
             "-backdrop", scene,
           ]
           app.launch()

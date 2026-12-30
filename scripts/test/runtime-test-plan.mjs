@@ -55,6 +55,7 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/preferences.browser.test.ts',
   'apps/www/test/button-view-lifetime.browser.test.ts',
   'apps/www/test/radio-group-entry.browser.test.ts',
+  'apps/www/test/tabs-drag.browser.test.ts',
   'apps/www/test/tree-navigation.browser.test.ts',
   'apps/www/test/virtual-list-resize.browser.test.ts',
   'apps/workspace/test/lifecycle.browser.test.ts',
@@ -245,6 +246,7 @@ export const BROWSER_SUITE_WEIGHT_SECONDS = Object.freeze({
   'apps/www/test/docs/scroll-end-follow.browser.test.ts': 5,
   'apps/www/test/component-consumer-repairs.browser.test.ts': 22,
   'apps/www/test/radio-group-entry.browser.test.ts': 8,
+  'apps/www/test/tabs-drag.browser.test.ts': 37,
   'apps/www/test/virtual-list-resize.browser.test.ts': 1,
   'packages/prototypes/base/test/async-region.browser.test.ts': 3,
 });

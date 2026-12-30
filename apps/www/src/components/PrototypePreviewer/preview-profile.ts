@@ -166,6 +166,13 @@ export function createPreviewProfile(root: HTMLElement) {
             control.value = selected ?? session.value;
             control.disabled = busy;
             mount.prepend(control.element);
+            // On a narrow page the row scrolls. Begin with the chosen one in the middle.
+            const row = control.element;
+            const chosen = row.querySelector(`[data-value="${control.value}"]`);
+            if (chosen) {
+              const [inner, outer] = [chosen.getBoundingClientRect(), row.getBoundingClientRect()];
+              row.scrollLeft += inner.left + inner.width / 2 - outer.left - outer.width / 2;
+            }
           };
           if (!deferUntilFirstPreviewPaint(root.ownerDocument, enhance)) enhance();
         },
