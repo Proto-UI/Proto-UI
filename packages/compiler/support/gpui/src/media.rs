@@ -103,6 +103,12 @@ impl ImageView {
             state.update(cx, |request, cx| {
                 let generation = request.generation;
                 request.task = Some(cx.spawn(async move |weak, cx| {
+                    if !cx.update(|app| {
+                        weak.upgrade()
+                            .is_some_and(|state| state.read(app).generation == generation)
+                    }) {
+                        return;
+                    }
                     let status = if source.is_some() { "loading" } else { "idle" };
                     if let Some(report) = callback {
                         let _ = owner.update(cx, |view, cx| report(view, cx, status.into()));

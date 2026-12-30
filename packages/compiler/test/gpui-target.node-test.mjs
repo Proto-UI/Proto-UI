@@ -1643,6 +1643,8 @@ test('external Rust consumer renders and interacts with generated views in headl
       'unmounted_members_leave_the_navigation_order',
       'entry_policies_can_observe_a_focus_traversal_with_one_stop',
     ].map((name) => new RegExp(`^test roving_focus::${name} \\.\\.\\. ok\\r?$`, 'm')),
+    /^test media::image_tracks_source_validity_and_physical_mount \.\.\. ok\r?$/m,
+    /^test media::picker_reports_metadata_and_retires_pending_dialogs \.\.\. ok\r?$/m,
     ...[
       'uncontrolled_input_edits_blur_change_and_reset_value',
       'controlled_input_restores_rejected_edits_and_accepts_owner_updates',
