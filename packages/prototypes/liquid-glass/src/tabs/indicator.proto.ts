@@ -8,6 +8,10 @@ import { LIQUID_GLASS_TABS_LIST_VARIANT } from './variant-context';
 const GROWTH = { grow: 16.4, growAcross: 15.9 };
 const LIFT = { response: 0.29, damping: 0.85 };
 const LAND = { response: 0.33, damping: 0.81 };
+// Its way to a tab, and behind a finger, which it then follows about 0.1 s later. After a drag it goes
+// on with its speed to the tab.
+const GO = { response: 0.37, damping: 0.9 };
+const DROP = { response: 0.41, damping: 0.88 };
 const FADE = { in: { response: 0.28, damping: 0.96 }, out: { response: 0.26, damping: 0.98 } };
 // A tap is enough to lift it. It is largest after about 0.24 s.
 const LINGER_MS = 170;
@@ -16,7 +20,7 @@ const LINGER_MS = 170;
 export default definePrototype({
   name: 'liquid-glass-tabs-indicator',
   setup(def) {
-    const { offset, placed, moved, held, dragging, direction } = asTabsIndicator();
+    const { offset, extent, placed, moved, held, dragging, direction } = asTabsIndicator();
     const list = def.context.consumeOptional(LIQUID_GLASS_TABS_LIST_VARIANT);
     const colorScheme = def.meta.preference('preference.colorScheme');
     const contrast = def.meta.preference('preference.contrast');
@@ -26,6 +30,7 @@ export default definePrototype({
       return own.kind === 'some' && own.value.variant === 'bar';
     });
     const lifted = def.state.define<boolean>('lifted', { initialize: () => false });
+    const dropped = def.state.define<boolean>('dropped', { initialize: () => false });
     const letGo = def.task('letGo', { policy: 'latest', lifetime: 'view' }, async (task) => {
       await task.await(delay, LINGER_MS);
       task.set(lifted, false);
@@ -37,10 +42,15 @@ export default definePrototype({
         if (run.get(held)) {
           run.cancel(letGo);
           run.set(lifted, true);
+          run.set(dropped, false);
         } else {
           run.start(letGo);
         }
       })
+    );
+    def.observe(
+      dragging,
+      def.action('drop', (run) => run.set(dropped, !run.get(dragging)))
     );
     def.observe(
       offset,
@@ -76,39 +86,29 @@ export default definePrototype({
       style: tw('text-primary-bar'),
     });
 
-    const slides = def.derive(
-      'slides',
-      (read) => read.get(moved) && read.get(reducedMotion) === 'no-preference'
-    );
-    // Both curves stay within 1.5 % of Apple's springs, 0.37 / 0.90 on a tap and 0.41 / 0.88 else.
-    def.rule({
-      when: (read) => read.get(slides) && read.get(direction) === 'ltr',
-      style: tw('transition-[left] duration-400 ease-[cubic-bezier(0.2,0.1,0.25,1.09)]'),
-    });
-    def.rule({
-      when: (read) => read.get(slides) && read.get(direction) === 'rtl',
-      style: tw('transition-[right] duration-400 ease-[cubic-bezier(0.2,0.1,0.25,1.09)]'),
-    });
-    def.rule({ when: (read) => read.get(slides) && read.get(held), style: tw('duration-350') });
-    // Apple's lens is about 0.1 s behind the finger over the whole way.
-    const pulled = def.derive(
-      'pulled',
-      (read) => read.get(dragging) && read.get(reducedMotion) === 'no-preference'
-    );
-    def.rule({
-      when: (read) => read.get(pulled) && read.get(direction) === 'ltr',
-      style: tw('transition-[left] duration-120 ease-linear'),
-    });
-    def.rule({
-      when: (read) => read.get(pulled) && read.get(direction) === 'rtl',
-      style: tw('transition-[right] duration-120 ease-linear'),
-    });
-
     const grows = def.derive(
       'grows',
       (read) => read.get(lifted) && read.get(reducedMotion) === 'no-preference'
     );
+    // The rules above lay the lens out at its tab. The spring draws the way there, in widths of the
+    // lens, which is 8 px wider than the tabs are apart.
+    const at = def.derive('at', (read) => {
+      const share = read.get(extent);
+      const tabs = read.get(bar) && share > 0 ? read.get(offset) / share : 0;
+      return read.get(direction) === 'rtl' ? -tabs : tabs;
+    });
+    const goes = def.derive('goes', (read) => read.get(moved) || read.get(held));
     def.view.motion({
+      laidOut: 1,
+      slideX: at,
+      offsetX: def.derive('overlap', (read) => -8 * read.get(at)),
+      // A first place, and one after tabs came or went, is no way to go.
+      placeResponse: def.derive('placeResponse', (read) =>
+        !read.get(goes) ? 0 : read.get(dropped) ? DROP.response : GO.response
+      ),
+      placeDamping: def.derive('placeDamping', (read) =>
+        read.get(dropped) ? DROP.damping : GO.damping
+      ),
       grow: def.derive('grow', (read) => (read.get(grows) ? GROWTH.grow : 0)),
       growAcross: def.derive('growAcross', (read) => (read.get(grows) ? GROWTH.growAcross : 0)),
       stretch: def.derive('stretch', (read) => (read.get(grows) ? HELD.stretch : 0)),
