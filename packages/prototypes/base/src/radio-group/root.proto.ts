@@ -102,6 +102,7 @@ export function setupRadioGroupRoot(
     currentItemId: '',
   };
   def.context.provide(RADIO_GROUP_CONTEXT, initialContext);
+  if (binding) def.context.trySubscribe(FIELD_CONTEXT, () => {});
   let currentRun: RunHandle<RadioGroupRootProps> | null = null;
   let valueOwnerEpoch = 0;
   let contextSnapshot = initialContext,

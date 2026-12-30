@@ -764,8 +764,14 @@ function setupFieldRoot(def: Definition) {
 
   for (const role of ['control', 'label', 'description', 'error'] as const) {
     def.anatomy.subscribeParts(FIELD_FAMILY, role, (run) => {
-      rejectFieldDuplicatesFrom(run, role);
-      if (role === 'control') refreshControlFrom(run);
+      if (!runtimeActive) return;
+      try {
+        rejectFieldDuplicatesFrom(run, role);
+        if (role === 'control') refreshControlFrom(run);
+      } catch (error) {
+        if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') return;
+        throw error;
+      }
       publishInAction(run);
     });
   }
@@ -781,6 +787,15 @@ function setupFieldRoot(def: Definition) {
     readOnly: readOnlyState,
     required: requiredState,
     render: (renderer: { slot(): unknown }) => renderer.slot(),
+    __rawMethods: {
+      validate,
+      getValidity,
+      resolveValidation,
+      cancelValidation,
+      resetValidation,
+      focusControl,
+      __fieldNotify: fieldNotify,
+    },
   };
 }
 
@@ -798,23 +813,30 @@ export interface FieldRootHookResult {
 }
 
 function setup(def: Definition) {
-  setupFieldRoot(def);
-  return (r: Renderer) => r.slot();
+  return setupFieldRoot(def);
 }
 
 export const asFieldRoot: AsHook<FieldRootHookResult> = defineAsHook<FieldRootHookResult>({
   name: 'as-field-root',
   setup,
   projectHandle(captured, result) {
+    const rawMethods = (result as unknown as { __rawMethods?: Record<string, unknown> })
+      .__rawMethods ?? {};
     return {
       ...result,
       stateHandles: captured.stateHandles,
       getState: captured.getState,
-      getMethod: captured.getMethod,
+      getMethod: (key: string) => captured.getMethod?.(key) ?? rawMethods[key],
       getAsHookHandle: captured.getAsHookHandle,
       render: (renderer: Renderer) => renderer.slot(),
     } as FieldRootHookResult;
   },
 });
 
-export default definePrototype({ name: 'base-field-root', setup });
+export default definePrototype({
+  name: 'base-field-root',
+  setup(def) {
+    const result = setupFieldRoot(def);
+    return result.render;
+  },
+});

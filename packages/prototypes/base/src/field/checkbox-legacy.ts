@@ -76,6 +76,7 @@ export function setupCheckboxRoot(
   accessible.action('activate', { event: 'checkedChange' });
   const initialCheckboxContext = { checked: false, indeterminate: false, disabled: false };
   def.context.provide(CHECKBOX_CONTEXT, initialCheckboxContext as never);
+  if (binding !== null) def.context.trySubscribe(FIELD_CONTEXT, () => {});
 
   let currentRun: RunHandle<CheckboxRootProps> | null = null;
   let mounted = false,
