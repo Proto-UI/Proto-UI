@@ -178,6 +178,14 @@ const records = <String, dynamic>{
   'raised': {'order': 0, 'set': {'zIndex': 10}},
   'relative': {'order': 1, 'set': {'position': 'relative'}},
   'clip-x': {'order': 0, 'set': {'overflowX': 'clip', 'width': [20, 0], 'height': [20, 0]}},
+  'inline-grid': {'order': 0, 'set': {'display': 'inline-grid'}},
+  'fixed-first': {'order': 1, 'set': {'gridTracks': [[50, 0], [2], [1]]}},
+  'on-baseline': {'order': 2, 'set': {'alignItems': 'baseline'}},
+  'two-columns': {'order': 1, 'set': {'gridColumns': 2}},
+  'text-10': {'order': 0, 'set': {'fontSize': 10, 'lineHeight': [10, 0]}},
+  'text-30': {'order': 0, 'set': {'fontSize': 30, 'lineHeight': [30, 0]}},
+  'gone-red': {'order': 0, 'set': {'clip': 'all', 'background': 0xffff0000}},
+  'shrinks': {'order': 1, 'set': {'flexShrink': 1}},
   'one-line': {'order': 0, 'set': {'whiteSpace': 'nowrap'}},
   'as-written': {'order': 0, 'set': {'whiteSpace': 'pre-wrap'}},
   'half-high': {'order': 0, 'set': {'height': [0, 0.5]}},
@@ -340,6 +348,19 @@ void main() {
     expect(await width([['broad']]), 100);
     // A ratio gives a width to an item that states its height.
     expect(await width([['square']]), 40);
+    // And it keeps the item from shrinking below that width.
+    await last(['middle', 'w-15'], [
+      const TokenStyle(tokens: ['square', 'shrinks'], child: SizedBox()),
+    ]);
+    expect(tester.getSize(find.byType(TokenStyle).last).width, 40);
+    // A grid without a width takes its fixed tracks, and shares that hold the widest item.
+    const wide = SizedBox(width: 30, height: 10);
+    const grids = TokenStyle(
+      tokens: ['inline-grid', 'fixed-first'],
+      child: ProtoFlow(children: [box, wide, box]),
+    );
+    await last(['block'], [grids]);
+    expect(tester.getSize(find.byType(TokenStyle).last).width, 95);
     // A negative margin makes neighbours overlap.
     final up = await last(
       ['block'],
@@ -403,6 +424,29 @@ void main() {
     await tester.pumpWidget(app(const ['clip-x']));
     final open = isPathThat(includes: const [Offset(5, 50)], excludes: const [Offset(50, 5)]);
     expect(find.byType(ProtoBox), paints..clipPath(pathMatcher: open));
+  });
+
+  testWidgets('the texts of a grid row stand on one line', (tester) async {
+    const row = ProtoFlow(
+      children: [
+        TokenStyle(tokens: ['text-10'], child: ProtoText('a')),
+        TokenStyle(tokens: ['text-30'], child: ProtoText('b')),
+      ],
+    );
+    await tester.pumpWidget(
+      app(const ['inline-grid', 'two-columns', 'on-baseline'], child: row),
+    );
+    double line(String text) {
+      final box = tester.renderObject<RenderBox>(find.text(text));
+      final base = box.getDryBaseline(box.constraints, TextBaseline.alphabetic)!;
+      return box.localToGlobal(Offset.zero).dy + base;
+    }
+
+    expect(line('a'), closeTo(line('b'), 0.01));
+
+    // A box that is clipped away has no background either.
+    await tester.pumpWidget(app(const ['gone-red']));
+    expect(find.byType(ProtoBox), paintsNothing);
   });
 
   testWidgets('a line height in pixels stays for smaller text', (tester) async {
