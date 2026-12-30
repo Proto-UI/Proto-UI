@@ -7,12 +7,7 @@ export const asDialogMask: AsHook<MaskBehavior> = defineAsHook<MaskBehavior>({
   name: 'as-dialog-mask',
   setup(def) {
     def.anatomy.claim(DIALOG_FAMILY, { role: 'mask' });
-    const context = def.context.consumeOptional(DIALOG_CONTEXT);
-    const target = def.derive<boolean>('maskTarget', (read) => {
-      const owner = read.get(context);
-      return owner.kind === 'some' && owner.value.open;
-    });
-    return setupMask(def, 'dialog-mask', target);
+    return setupMask(def, 'dialog-mask', DIALOG_CONTEXT, (owner) => owner.open);
   },
 });
 

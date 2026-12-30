@@ -54,6 +54,16 @@ export function requestDialogClose(
   focusReason: DialogOpenFocusReason,
   expectedRootId: string
 ): boolean {
+  if (!run.context.tryReadAncestor(DIALOG_CONTEXT)) {
+    if (!run.context.tryReadProvider(DIALOG_CONTEXT)) return false;
+    return requestDialogOpen(
+      { context: { update: (_, change) => run.context.update(DIALOG_CONTEXT, change) } },
+      false,
+      reason,
+      focusReason,
+      expectedRootId
+    );
+  }
   const root = run.anatomy.partsOf(DIALOG_FAMILY, 'root')[0];
   const close = root?.getExpose('close');
   if (typeof close !== 'function') return false;

@@ -17,6 +17,7 @@ type LayerOptions<P extends DialogContentProps, C extends DialogContextValue> = 
   context: ReturnType<typeof createContextKey<C>>;
   layerRole: 'dialog-content' | 'drawer-content';
   layout?: AvailableLayoutBinding;
+  contentEntry?: boolean;
   active: (owner: C) => boolean;
   dismiss: (run: RunHandle<P>, reason: string, source: DialogOpenFocusReason, rootId: string) => boolean;
 };
@@ -47,7 +48,7 @@ export function bindContentLayer<P extends DialogContentProps, E, C extends Dial
   boundary.observe('pointer.press');
   const scope = asFocusScope<P>();
   scope.configure({ trap: true, loop: true });
-  const target = layerRole === 'dialog-content' ? asFocusable<P>() : undefined;
+  const target = options.contentEntry ? asFocusable<P>() : undefined;
   target?.configure({ disabled: true, navParticipation: 'none' });
 
   let live: RunHandle<P> | undefined;
@@ -140,10 +141,10 @@ export function bindContentLayer<P extends DialogContentProps, E, C extends Dial
     const run = live;
     const id = owner?.rootId;
     if (!run || !id || !open.get() || overlay.isOpen()) return;
-    const previous = run.context.tryReadAncestor(context);
+    const previous = run.context.tryReadProvider(context);
     if (!previous?.open || previous.rootId !== id) return;
     if (!dismiss(run, 'escape', 'keyboard', id) || live !== run) return;
-    const latest = run.context.tryReadAncestor(context);
+    const latest = run.context.tryReadProvider(context);
     if (latest?.rootId === id && latest.controlled && active(latest) && open.get())
       overlay.openOverlay('controlled.sync');
   });
@@ -158,7 +159,7 @@ export function bindContentLayer<P extends DialogContentProps, E, C extends Dial
       : w.state(transition.isPresent).eq(false),
     intent: (i) => i.feedback.style.use(tw('hidden')),
   });
-  return () => { if (owner) sync(owner); };
+  return (next = owner) => { if (next) sync(next); };
 }
 
 export const useDialogLayer = defineHook<DialogContentProps, DialogContentExposes, DialogContentAsHookContract>({
@@ -166,10 +167,14 @@ export const useDialogLayer = defineHook<DialogContentProps, DialogContentExpose
   setup(def) {
     const open = def.state.bool('open', false);
     def.expose.state('open', open);
-    def.context.subscribe(DIALOG_CONTEXT);
-    bindContentLayer(def, open, asTransition(), {
+    // 同实例提供 Context 的组合没有祖先 Root，仅在这种情况下处理自身通知。
+    def.context.subscribe(DIALOG_CONTEXT, (run, next) => {
+      if (!run.context.tryReadAncestor(DIALOG_CONTEXT)) sync(next);
+    });
+    const sync = bindContentLayer(def, open, asTransition(), {
       context: DIALOG_CONTEXT,
       layerRole: 'dialog-content',
+      contentEntry: true,
       active: (owner) => owner.open,
       dismiss: requestDialogClose,
     });

@@ -21,8 +21,11 @@ export function setupContentAccessibility<R extends { root: {}; title: {}; descr
   def.anatomy.subscribeParts(family, 'title', (run, parts) => run.set(hasTitle, parts.length > 0));
   def.anatomy.subscribeParts(family, 'description', (run, parts) => run.set(hasDescription, parts.length > 0));
   def.lifecycle.onMounted(def.action('attachContent', (run) => {
-    run.set(hasTitle, run.anatomy.order.partsOf(family, 'title').length > 0);
-    run.set(hasDescription, run.anatomy.order.partsOf(family, 'description').length > 0);
+    // 适配器可在同一实例上提供 Context，此时没有独立的 Anatomy Root。
+    if (run.get(owner).kind === 'some') {
+      run.set(hasTitle, run.anatomy.order.partsOf(family, 'title').length > 0);
+      run.set(hasDescription, run.anatomy.order.partsOf(family, 'description').length > 0);
+    }
     run.set(mounted, true);
   }));
   def.lifecycle.onUnmounted(def.action('detachContent', (run) => run.set(mounted, false)));

@@ -6,12 +6,7 @@ export const asDrawerMask: AsHook<MaskBehavior> = defineAsHook<MaskBehavior>({
   name: 'as-drawer-mask',
   setup(def) {
     def.anatomy.claim(DRAWER_FAMILY, { role: 'mask' });
-    const context = def.context.consumeOptional(DRAWER_CONTEXT);
-    const target = def.derive<boolean>('maskTarget', (read) => {
-      const owner = read.get(context);
-      return owner.kind === 'some' && owner.value.open && owner.value.contentAdmitted;
-    });
-    return setupMask(def, 'drawer-mask', target);
+    return setupMask(def, 'drawer-mask', DRAWER_CONTEXT, (owner) => owner.open && owner.contentAdmitted);
   },
 });
 

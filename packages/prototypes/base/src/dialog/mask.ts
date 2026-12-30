@@ -1,6 +1,6 @@
 import type {
+  ContextKey,
   Definition,
-  DerivedHandle,
   HitParticipationMode,
   StateHandle,
 } from '@proto.ui/core/authoring';
@@ -9,11 +9,13 @@ import { setupMaskPresence } from './mask-presence';
 
 export type MaskBehavior = { open: StateHandle<boolean>; asTransition: TransitionHandles };
 
-export function setupMask(
+export function setupMask<T>(
   def: Definition,
   kind: 'dialog-mask' | 'drawer-mask',
-  target: DerivedHandle<boolean>
+  key: ContextKey<T>,
+  isOpen: (owner: T) => boolean
 ): MaskBehavior {
+  const context = def.context.consumeOptional(key);
   // P-BASE-DIALOG-MASK-PASSTHROUGH
   const props = def.props.define({
     passthrough: { type: 'boolean', default: false, empty: 'fallback' },
@@ -25,13 +27,15 @@ export function setupMask(
 
   // P-BASE-DIALOG-MASK-MODAL, P-BASE-DIALOG-MASK-NO-DISMISS, P-BASE-DIALOG-MASK-PRESENCE
   const presence = setupMaskPresence(kind);
-  const open = def.state.define<boolean>('open', { initialize: (read) => read.get(target) });
+  const open = def.state.define<boolean>('open', { initialize: () => false });
   const sync = def.action('syncMask', (run) => {
-    const next = run.get(target);
+    // 直接组合 Mask 的宿主也可以在当前实例提供 Context。
+    const owner = run.context.tryRead(key);
+    const next = owner !== null && isOpen(owner);
     run.set(open, next);
     presence.sync(next);
   });
-  def.observe(target, sync);
+  def.observe(context, sync);
   def.lifecycle.onCreated(sync);
 
   // 离场时仍保护 Content 刚恢复的焦点，关闭请求始终由 Content 发起。
