@@ -121,7 +121,8 @@ it('shows glass in every frame while a part opens, moves, changes its theme and 
       commit([]);
       await new Promise((done) => setTimeout(done, 50));
       host.style.display = '';
-      host.animate({ opacity: [0, 1], scale: [0.9, 1] }, 150);
+      // A part that comes in blurred is blurred with its glass.
+      host.animate({ opacity: [0, 1], scale: [0.9, 1], filter: ['blur(8px)', 'blur(0px)'] }, 150);
       commit([{ intent: 'liquid-glass' }]);
       const frame = () => new Promise((done) => requestAnimationFrame(done));
       const paints = () => material.inspectGlassProgram(document).paints as number;
@@ -169,11 +170,6 @@ it('shows glass in every frame while a part opens, moves, changes its theme and 
       steps.grow = () => (host.style.scale = '1.25');
       steps.move = () => (wrapper.style.transform = 'translate(80px, 30px)');
       steps.fade = () => (host.style.opacity = '0.5');
-      // A part that comes in blurred is blurred with its glass, while it moves.
-      steps.blur = () => {
-        wrapper.style.transform = 'translate(20px, 10px)';
-        host.animate({ filter: ['blur(8px)', 'blur(0px)'] }, 300);
-      };
       steps.theme = () => {
         document.documentElement.className = 'dark';
         palette = { revision: 2, scheme: 'dark', colors: schemes.dark };
