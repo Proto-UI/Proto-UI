@@ -10,6 +10,7 @@ import {
 } from '../diagnostic-catalog.ts';
 import {
   accessAt,
+  callbackBinding,
   enclosingFunction,
   isAuthHandle,
   locationOf,
@@ -235,8 +236,8 @@ interface AuthoringLintEnv {
 
 function checkAuthoringCallbacks(node: ts.Node, env: AuthoringLintEnv): void {
   const { checker, reportInvalid, typeAt } = env;
-  if (ts.isCallExpression(node)) {
-    const decl = sourceBinding(checker, node.expression);
+  if (ts.isCallExpression(node) && node.arguments.length >= 2) {
+    const decl = callbackBinding(checker, node.expression);
     if (
       decl &&
       isCanonicalTsPath(decl.getSourceFile().fileName, AUTHORING_DECLARATIONS) &&

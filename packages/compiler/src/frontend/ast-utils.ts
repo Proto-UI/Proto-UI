@@ -133,6 +133,7 @@ export function staticPropertyName(name: ts.PropertyName): string | undefined {
 }
 
 const SETUP_AUTHORING_NAMES = new Set(['definePrototype', 'defineAsHook']);
+const CALLBACK_METHOD_NAMES = new Set(['derive', 'provide', 'on', 'onGlobal']);
 
 function buildAuthoringIndex(checker: ts.TypeChecker, module: ts.Symbol | undefined) {
   const bySymbol = new Map<ts.Symbol, string>();
@@ -158,6 +159,7 @@ function buildAuthoringIndex(checker: ts.TypeChecker, module: ts.Symbol | undefi
     bindings: new WeakMap<ts.Expression, ts.Node | null>(),
     keyedBindings: new WeakMap<ts.Expression, Map<string, ts.Node | null>>(),
     setupBindings: new WeakMap<ts.Expression, ts.Node | null>(),
+    callbackBindings: new WeakMap<ts.Expression, ts.Node | null>(),
   };
 }
 
@@ -224,6 +226,25 @@ function setupBinding(checker: ts.TypeChecker, expression: ts.Expression): ts.No
     return base === undefined && ts.isIdentifier(unwrap(_receiver));
   });
   index?.setupBindings.set(expression, result ?? null);
+  return result;
+}
+
+/**
+ * Resolve a call target when the caller only inspects authoring callback methods.
+ * Keeping the receiver type fallback to those method names avoids checking every
+ * ordinary method call in authored sources.
+ */
+export function callbackBinding(
+  checker: ts.TypeChecker,
+  expression: ts.Expression
+): ts.Node | undefined {
+  const index = authoringIndexes.get(checker);
+  const cached = index?.callbackBindings.get(expression);
+  if (cached !== undefined) return cached ?? undefined;
+  const result = resolveSourceBinding(checker, expression, undefined, (name) =>
+    CALLBACK_METHOD_NAMES.has(name)
+  );
+  index?.callbackBindings.set(expression, result ?? null);
   return result;
 }
 
