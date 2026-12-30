@@ -1,6 +1,8 @@
 import { createContextKey } from '@proto.ui/core/authoring';
 
-export type InputOtpContext = {
+export type InputOtpSelectionDirection = 'forward' | 'backward' | 'none';
+
+export type InputOtpContextData = {
   value: string;
   length: number;
   disabled: boolean;
@@ -12,11 +14,20 @@ export type InputOtpContext = {
   name: string;
   label: string;
   focused: boolean;
+  hasSelection: boolean;
+  selectionStart: number;
+  selectionEnd: number;
+  selectionDirection: InputOtpSelectionDirection;
+};
+
+export type InputOtpContext = InputOtpContextData & {
   selection: {
     start: number;
     end: number;
-    direction: 'forward' | 'backward' | 'none';
+    direction: InputOtpSelectionDirection;
   } | null;
 };
 
-export const INPUT_OTP_AUTHORING_CONTEXT = createContextKey<InputOtpContext>('base-input-otp');
+export const INPUT_OTP_AUTHORING_CONTEXT = createContextKey<InputOtpContextData>(
+  'base-input-otp'
+);

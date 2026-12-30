@@ -1,10 +1,7 @@
 import { createContextKey } from '@proto.ui/core/authoring';
 
-export type NumberFieldContext = {
-  value: number | null;
+export type NumberFieldContextData = {
   draft: string;
-  min: number | null;
-  max: number | null;
   step: number;
   disabled: boolean;
   controlDisabled: boolean;
@@ -21,6 +18,12 @@ export type NumberFieldContext = {
   editRevision: number;
 };
 
-export const NUMBER_FIELD_AUTHORING_CONTEXT = createContextKey<NumberFieldContext>(
+export type NumberFieldContext = NumberFieldContextData & {
+  value: number | null;
+  min: number | null;
+  max: number | null;
+};
+
+export const NUMBER_FIELD_AUTHORING_CONTEXT = createContextKey<NumberFieldContextData>(
   'base-number-field'
 );

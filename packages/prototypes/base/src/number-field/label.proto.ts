@@ -12,7 +12,7 @@ import {
 import { NUMBER_FIELD_FAMILY } from './authoring';
 import {
   NUMBER_FIELD_AUTHORING_CONTEXT,
-  type NumberFieldContext,
+  type NumberFieldContextData,
 } from './authoring-context';
 
 export interface NumberFieldLabelHookResult {
@@ -22,7 +22,7 @@ export interface NumberFieldLabelHookResult {
 function setup(def: Definition) {
   def.anatomy.claim(NUMBER_FIELD_FAMILY, { role: 'label' });
   asAccessible().part(NUMBER_FIELD_FAMILY, { key: 'label' });
-  const context = def.context.consumeOptional<NumberFieldContext>(
+  const context = def.context.consumeOptional<NumberFieldContextData>(
     NUMBER_FIELD_AUTHORING_CONTEXT
   );
   const scrub = def.state.define<boolean>('scrub', { initialize: () => false });

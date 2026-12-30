@@ -2,7 +2,6 @@ import {
   asAccessible,
   defineAsHook,
   definePrototype,
-  equals,
   text,
   type AsHook,
   type Definition,
@@ -11,7 +10,7 @@ import {
 import { INPUT_OTP_FAMILY } from './authoring';
 import {
   INPUT_OTP_AUTHORING_CONTEXT,
-  type InputOtpContext,
+  type InputOtpContextData,
 } from './authoring-context';
 
 export interface InputOtpSlotHookResult {
@@ -37,26 +36,25 @@ function setup(def: Definition) {
   def.expose.state('active', active);
   def.expose.state('filled', filled);
   asAccessible().tree({ hidden: true });
-  const context = def.context.consume<InputOtpContext>(INPUT_OTP_AUTHORING_CONTEXT);
+  const context = def.context.consume<InputOtpContextData>(INPUT_OTP_AUTHORING_CONTEXT);
   const sync = def.action('syncSlot', (run) => {
     const c = run.get(context);
     const index = run.get(props.index);
     const nextCharacter = text.sliceUtf16(c.value, index, index + 1);
     run.set(character, nextCharacter);
     run.set(filled, nextCharacter !== '');
-    const selection = c.selection;
-    const hasSelection = !equals(selection, null);
-    const sel = selection as { start: number; end: number };
+    const start = c.selectionStart;
+    const end = c.selectionEnd;
     run.set(
       active,
       c.focused &&
         !c.disabled &&
         !c.readOnly &&
         index < c.length &&
-        hasSelection &&
-        (sel.start === sel.end
-          ? index === (sel.start < c.length ? sel.start : c.length - 1)
-          : index >= sel.start && index < sel.end)
+        c.hasSelection &&
+        (start === end
+          ? index === (start < c.length ? start : c.length - 1)
+          : index >= start && index < end)
     );
   });
   def.observe([context, props.index], sync);
