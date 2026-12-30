@@ -149,6 +149,7 @@ mod __pui_generated {
                 Some(p::positioning::Arrow {
                     width: 20.0,
                     height: 10.0,
+                    radius: 0.0,
                     padding: 6.0,
                     surface: __pui_surface,
                     deferred: self.props.portal,

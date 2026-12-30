@@ -66,6 +66,7 @@ export interface TextOperations {
   utf16Length(value: string): number;
   sliceUtf16(value: string, start: number, end: number): string;
   trim(value: string): string;
+  lowercase(value: string): string;
   fold(value: string): string;
   contains(value: string, query: string): boolean;
   fromNumber(value: number): string;
@@ -762,6 +763,8 @@ export interface ViewDefinition {
     /** An arrow of the surface, on its edge towards the anchor. `sideOffset` leaves its room. */
     arrowWidth?: NumIn;
     arrowHeight?: NumIn;
+    /** The radius of the tip. The way from the edge into the sides has twice of it. */
+    arrowRadius?: NumIn;
     /** The least distance from the arrow to the ends of the edge. Without that room there is no arrow. */
     arrowPadding?: NumIn;
     /** With `y`, a point of the viewport that takes the place of the anchor. */

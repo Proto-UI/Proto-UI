@@ -837,6 +837,7 @@ export function gpuiPositioned(b: RustBody, caps: GpuiCapabilities, view: Expr):
             fields: [
               { name: 'width', value: input('arrowWidth', zero) },
               { name: 'height', value: input('arrowHeight', zero) },
+              { name: 'radius', value: input('arrowRadius', zero) },
               { name: 'padding', value: input('arrowPadding', zero) },
               { name: 'surface', value: rPath('__pui_surface') },
               {

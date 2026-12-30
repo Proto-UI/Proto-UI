@@ -1,40 +1,36 @@
-import { defineHook } from '@proto.ui/core';
-import type { RunHandle } from '@proto.ui/core';
+import type { ActionContext, KeyFacts } from '@proto.ui/core/authoring';
+import { createBehaviorInstaller } from '../behaviors/behavior-installer';
 
 export type EscapeKeyOptions = {
   enabled?: boolean;
-  onEscape?: (run: RunHandle<any>, event?: any) => void;
+  onEscape?: (run: ActionContext, event: KeyFacts) => void;
 };
 
-export const useEscapeKey = defineHook<
-  any,
-  Record<string, never>,
-  {},
-  EscapeKeyOptions | undefined
->({
-  name: 'useEscapeKey',
-  mode: 'configurable',
-  setup(def, options, api) {
-    api.store.enabled = options?.enabled ?? true;
-    api.store.onEscape = options?.onEscape;
+const installEscapeKey = createBehaviorInstaller<{
+  configure(options?: EscapeKeyOptions): void;
+}>('useEscapeKey');
 
-    def.event.onGlobal('key.down', (run, ev) => {
-      if (api.store.enabled === false) return;
-      const key = ev?.key;
-      if (key !== 'Escape') return;
-
-      const onEscape = api.store.onEscape as
-        | ((run: RunHandle<any>, event?: any) => void)
-        | undefined;
-      onEscape?.(run as RunHandle<any>, ev);
-    });
-  },
-  configure(api, options) {
-    if (typeof options?.enabled !== 'undefined') {
-      api.store.enabled = options.enabled;
-    }
-    if (typeof options?.onEscape !== 'undefined') {
-      api.store.onEscape = options.onEscape;
-    }
-  },
-});
+export function useEscapeKey(options?: EscapeKeyOptions) {
+  const handle = installEscapeKey((def) => {
+    const bindings = new Map<string, EscapeKeyOptions>();
+    def.event.onGlobal(
+      'key.down',
+      def.action<[KeyFacts], void>('escape', (run, event) => {
+        if (event.key !== 'Escape') return;
+        const config = bindings.get('Escape');
+        if (config?.enabled ?? true) config?.onEscape?.(run, event);
+      })
+    );
+    return {
+      configure(options?: EscapeKeyOptions) {
+        const previous = bindings.get('Escape');
+        bindings.set('Escape', {
+          enabled: options?.enabled ?? previous?.enabled,
+          onEscape: options?.onEscape ?? previous?.onEscape,
+        });
+      },
+    };
+  });
+  handle.configure(options);
+  return handle;
+}

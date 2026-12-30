@@ -526,9 +526,13 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     const isFocused = (part: { getExpose(key: string): unknown }) =>
       !!(part.getExpose('focused') as { get?(): boolean } | undefined)?.get?.();
     useTypeaheadNavigation({
-      isEnabled: (run) =>
-        !navigation && open.get() && entries(run).some((e) => !e.meta.inSub && isFocused(e.part)),
-      getEntries: (run) => entries(run).filter((e) => !e.meta.inSub && !e.meta.disabled),
+      isEnabled: () =>
+        !navigation &&
+        !!runNow &&
+        open.get() &&
+        entries(runNow).some((e) => !e.meta.inSub && isFocused(e.part)),
+      getEntries: () =>
+        (runNow ? entries(runNow) : []).filter((e) => !e.meta.inSub && !e.meta.disabled),
       getCurrentIndex: (_run, all) => all.findIndex((e) => isFocused(e.part)),
       getText: (e) => e.meta.text,
       onMatch: (_run, e) => {

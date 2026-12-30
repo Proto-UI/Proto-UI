@@ -140,6 +140,8 @@ impl Position {
 pub struct Arrow {
     pub width: f64,
     pub height: f64,
+    /// The radius of the tip. The way from the edge into the sides has twice of it.
+    pub radius: f64,
     /// The least distance from the arrow to the ends of the edge.
     pub padding: f64,
     pub surface: Surface,
@@ -179,6 +181,58 @@ pub struct ArrowShape {
     pub border: Vec<Point<Pixels>>,
 }
 
+/// The outline of an arrow, by the rule of `arrowCurve` of `@proto.ui/module-positioning`. A point is
+/// given by its distance from the middle and from the edge of the surface.
+struct Curve {
+    middle: f64,
+    round: f64,
+    tip: f64,
+    lean: f64,
+    foot: f64,
+}
+
+impl Curve {
+    fn new(middle: f64, height: f64, radius: f64) -> Self {
+        let round = radius.min(height / 2.).min(middle / 2.).max(0.);
+        let tip = height - round;
+        let lean = tip.atan2(middle) + (round / tip.hypot(middle)).asin();
+        Self {
+            middle,
+            round,
+            tip,
+            lean,
+            foot: middle + 2. * round * (lean / 2.).tan(),
+        }
+    }
+
+    /// From the tip to the foot, moved `inset` into the surface.
+    fn half(&self, inset: f64) -> Vec<(f64, f64)> {
+        let &Self {
+            middle,
+            round,
+            tip,
+            lean,
+            foot,
+        } = self;
+        let arc = |x: f64, y: f64, radius: f64, from: f64, to: f64| {
+            let steps = if radius == 0. { 0 } else { 8 };
+            (0..=steps).map(move |i| {
+                let angle = from + (to - from) * i as f64 / steps.max(1) as f64;
+                (x + radius * angle.sin(), y + radius * angle.cos())
+            })
+        };
+        let toe = 2. * round;
+        let foot = arc(foot, toe, -(toe + inset), lean, 0.);
+        if round > inset {
+            arc(0., tip, round - inset, 0., lean).chain(foot).collect()
+        } else {
+            // Too thick a border leaves no round end inside.
+            let inside = (middle * lean.sin() - inset) / lean.cos();
+            std::iter::once((0., inside)).chain(foot).collect()
+        }
+    }
+}
+
 impl Arrow {
     /// The shape for a surface at `bounds`, or nothing where the arrow has no room on the edge.
     pub fn shape(
@@ -197,10 +251,12 @@ impl Arrow {
         };
         let anchor = anchor + length / 2.;
         let at = anchor - start.as_f32() as f64;
-        let (middle, height) = (self.width / 2., self.height);
-        let reach = middle + self.padding.max(0.);
-        let room = at >= reach && at <= edge.as_f32() as f64 - reach;
-        if !(middle > 0. && height > 0. && room) {
+        if !(self.width > 0. && self.height > 0.) {
+            return None;
+        }
+        let curve = Curve::new(self.width / 2., self.height, self.radius);
+        let reach = curve.foot + self.padding.max(0.);
+        if !(at >= reach && at <= edge.as_f32() as f64 - reach) {
             return None;
         }
         let width = self.surface.widths[match side {
@@ -210,35 +266,31 @@ impl Arrow {
             Side::Right => 3,
         }];
         let border = width.map_or(0., |width| width.to_pixels(rem).as_f32() as f64);
-        // A point is given by its distance from the middle and from the content of the surface.
-        let depth = height + border;
-        let tip = depth - border * 1f64.hypot(height / middle);
-        let half = |out: f64| (tip - out) * middle / height;
-        let draw = |points: &[(f64, f64)]| {
-            points
-                .iter()
-                .map(|&(along, out)| {
-                    let along = px((anchor + along) as f32);
-                    let out = px((out - border) as f32);
-                    match side {
-                        Side::Bottom => point(along, bounds.top() - out),
-                        Side::Top => point(along, bounds.bottom() + out),
-                        Side::Right => point(bounds.left() - out, along),
-                        Side::Left => point(bounds.right() + out, along),
-                    }
-                })
-                .collect()
+        let place = |&(along, out): &(f64, f64)| {
+            let along = px((anchor + along) as f32);
+            let out = px(out as f32);
+            match side {
+                Side::Bottom => point(along, bounds.top() - out),
+                Side::Top => point(along, bounds.bottom() + out),
+                Side::Right => point(bounds.left() - out, along),
+                Side::Left => point(bounds.right() + out, along),
+            }
         };
+        let mirror = |&(along, out): &(f64, f64)| place(&(-along, out));
+        let (outer, inner) = (curve.half(0.), curve.half(border));
         Some(ArrowShape {
-            fill: draw(&[(0., tip), (half(0.), 0.), (-half(0.), 0.)]),
-            border: draw(&[
-                (0., depth),
-                (middle, border),
-                (half(border), border),
-                (0., tip),
-                (-half(border), border),
-                (-middle, border),
-            ]),
+            fill: inner
+                .iter()
+                .map(place)
+                .chain(inner.iter().rev().map(mirror))
+                .collect(),
+            border: outer
+                .iter()
+                .map(place)
+                .chain(inner.iter().rev().map(place))
+                .chain(inner.iter().map(mirror))
+                .chain(outer.iter().rev().map(mirror))
+                .collect(),
         })
     }
 
