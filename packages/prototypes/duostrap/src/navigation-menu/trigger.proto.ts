@@ -19,4 +19,4 @@ export default definePrototype({
     useNavigationTriggerPaint(behavior);
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as Prototype<NavigationMenuTriggerProps, NavigationMenuTriggerExposes>;
+}) as unknown as Prototype<NavigationMenuTriggerProps, NavigationMenuTriggerExposes>;

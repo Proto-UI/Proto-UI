@@ -24,4 +24,4 @@ export default definePrototype({
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as Prototype<NavigationMenuContentProps, NavigationMenuContentExposes>;
+}) as unknown as Prototype<NavigationMenuContentProps, NavigationMenuContentExposes>;

@@ -2,7 +2,7 @@ import {
   defineHook,
   type DefHandle,
   type RunHandle,
-  type ObservedStateHandle,
+  type StateSubscribeCallback,
 } from '@proto.ui/core';
 import { tw } from '@proto.ui/core/authoring';
 import type {
@@ -18,12 +18,11 @@ import { DUOSTRAP_NAVIGATION_CONTENT_PAINT } from './content.proto';
 
 type Trigger = ReturnType<typeof asNavigationMenuTrigger>;
 type Entry = ReturnType<typeof asNavigationMenuItem> | ReturnType<typeof asNavigationMenuLink>;
+type Disabled = NonNullable<Trigger['stateHandles'] | Entry['stateHandles']>['disabled'];
+type EntryProps = NavigationMenuItemProps & Pick<NavigationMenuLinkProps, 'current'>;
 
 // Base 暴露的是可观察的 Core State。禁用时立即撤销悬停，避免恢复可用时重放旧高亮。
-function trackHover<P extends NavigationMenuItemProps>(
-  def: DefHandle<P, {}>,
-  disabled: ObservedStateHandle<boolean, P>
-) {
+function trackHover<P extends NavigationMenuItemProps>(def: DefHandle<P, {}>, disabled: Disabled) {
   const hovered = def.state.bool('hovered', false);
   def.event.on('pointer.enter', () => {
     if (!disabled.get()) hovered.set(true, 'reason: pointer entered duostrap navigation');
@@ -31,7 +30,7 @@ function trackHover<P extends NavigationMenuItemProps>(
   const clear = () => hovered.set(false, 'reason: duostrap navigation pointer cleared');
   def.event.on('pointer.leave', clear);
   def.event.on('pointer.cancel', clear);
-  disabled.watch((_, event) => {
+  disabled.watch((_: unknown, event: Parameters<StateSubscribeCallback<boolean>>[0]) => {
     if (event.type === 'next' && event.next) clear();
   });
   def.lifecycle.onUnmounted(clear);
@@ -61,7 +60,7 @@ export const useNavigationTriggerPaint = defineHook<NavigationMenuTriggerProps, 
 });
 
 export const useNavigationEntryPaint = defineHook<
-  NavigationMenuLinkProps,
+  EntryProps,
   {},
   {},
   { behavior: Entry; link: boolean }
@@ -70,7 +69,7 @@ export const useNavigationEntryPaint = defineHook<
   setup(def, { behavior, link }) {
     const { disabled, focused, focusVisible } = behavior.stateHandles!;
     const content = def.state.bool('navigationContentPaint', false);
-    const sync = (run: RunHandle<NavigationMenuLinkProps>) =>
+    const sync = (run: RunHandle<EntryProps>) =>
       content.set(
         run.context.tryRead(DUOSTRAP_NAVIGATION_CONTENT_PAINT)?.content === true,
         'reason: owned Duostrap Navigation Content boundary'

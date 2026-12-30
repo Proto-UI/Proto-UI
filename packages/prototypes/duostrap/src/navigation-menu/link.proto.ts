@@ -23,4 +23,7 @@ const navigationMenuLink = definePrototype({
 
 // Base 的原生链接声明必须附着在已注册的 Authoring 原型上。
 navigationMenuLink.modules = asNavigationMenuLink.modules;
-export default navigationMenuLink as Prototype<NavigationMenuLinkProps, NavigationMenuLinkExposes>;
+export default navigationMenuLink as unknown as Prototype<
+  NavigationMenuLinkProps,
+  NavigationMenuLinkExposes
+>;

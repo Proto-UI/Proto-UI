@@ -19,4 +19,4 @@ export default definePrototype({
     useMenubarTriggerPaint(behavior);
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as Prototype<MenubarTriggerProps, MenubarTriggerExposes>;
+}) as unknown as Prototype<MenubarTriggerProps, MenubarTriggerExposes>;
