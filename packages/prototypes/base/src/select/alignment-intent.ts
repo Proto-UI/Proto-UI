@@ -66,6 +66,18 @@ export function resolveSelectAlignment<Part extends object>(input: SelectAlignme
   if (candidate.disabled) return unresolved('disabled-selected-compatibility');
   if (!candidate.text) return unresolved('missing-text');
   if (!reference.trigger || !reference.value) return unresolved('missing-reference');
+  // The rows take the size of the trigger, or keep their own and put the text on its text.
+  const placement: Readonly<{
+    inlineStart?: 'target';
+    sizeMatch?: Readonly<{ reference: Part; targets: readonly Part[] }>;
+  }> = input.ownSize
+    ? { inlineStart: 'target' }
+    : {
+        sizeMatch: Object.freeze({
+          reference: reference.trigger,
+          targets: Object.freeze(targets),
+        }),
+      };
   return Object.freeze({
     kind: 'target-pair',
     // 首次回退只供 Content 在本轮确认后保留，宿主只接收中立的定位事实。
@@ -78,14 +90,7 @@ export function resolveSelectAlignment<Part extends object>(input: SelectAlignme
       atStart: index === 0,
       atEnd: index === records.length - 1,
       constraints: SELECT_ALIGNMENT_CONSTRAINTS,
-      ...(input.ownSize
-        ? { inlineStart: 'target' as const }
-        : {
-            sizeMatch: Object.freeze({
-              reference: reference.trigger,
-              targets: Object.freeze(targets),
-            }),
-          }),
+      ...placement,
     }),
   });
 }
