@@ -66,6 +66,8 @@ export function createPresence(
   let interrupt: PresenceInterrupt = 'reverse';
   let pendingWait: { next: boolean; milliseconds: number } | undefined;
   let isMounted = false;
+  let coldEntryPreparation = false;
+  let preparation: { ready: boolean } | undefined;
   let unmountQuiet = false;
   let timer: Pick<DelayTask, 'cancel'> | undefined;
   let applying = false;
@@ -95,8 +97,25 @@ export function createPresence(
     if (settled) timer = whenSettled(settled, () => guard(settle), schedule);
     else timer = (schedule ?? delay)(duration, () => guard(settle));
   };
+  const startEntry = () => {
+    if (coldEntryPreparation && !immediate && (phase === undefined || phase === 'absent')) {
+      preparation = { ready: false };
+      enterPhase('preparing');
+      return;
+    }
+    if (isMounted && (!preparation || preparation.ready)) {
+      preparation = undefined;
+      move();
+    }
+  };
   const applySet = (next: boolean, milliseconds: number) => {
     duration = milliseconds;
+    if (!next && preparation) {
+      preparation = undefined;
+      present = false;
+      settle();
+      return;
+    }
     if (phase !== undefined && next === present) {
       pendingWait = undefined;
       // A replacement (or a shortened exit) can settle an exit that is under way.
@@ -126,6 +145,7 @@ export function createPresence(
     if (next && !unmountQuiet) show(true);
     // Nothing can be seen to leave before its first view, and it enters when it has one.
     if (immediate || (first && !next)) settle();
+    else if (next) startEntry();
     else if (isMounted) move();
     else if (!next) settle();
   };
@@ -167,17 +187,29 @@ export function createPresence(
     setTarget(next: boolean) {
       guard(() => applySet(next, next ? enterDuration : leaveDuration));
     },
+    capturePreparation() {
+      const attempt = preparation;
+      if (!attempt) return null;
+      return () => guard(() => {
+        if (preparation !== attempt || attempt.ready) return;
+        attempt.ready = true;
+        startEntry();
+      });
+    },
     complete() {
+      if (preparation) return;
       guard(() => {
         pendingWait = undefined;
         settle();
       });
     },
     configure(patch: {
+      coldEntryPreparation?: boolean;
       enterDuration?: number;
       leaveDuration?: number;
       interrupt?: PresenceInterrupt;
     }) {
+      if (patch.coldEntryPreparation !== undefined) coldEntryPreparation = patch.coldEntryPreparation;
       if (typeof patch.enterDuration === 'number') enterDuration = patch.enterDuration;
       if (typeof patch.leaveDuration === 'number') leaveDuration = patch.leaveDuration;
       if (patch.interrupt !== undefined) interrupt = patch.interrupt;
@@ -188,6 +220,7 @@ export function createPresence(
         if (!next) {
           // A teardown hook may re-sync a target; keep that update quiet because the
           // host must not change view presence after unmount or terminal disposal begins.
+          preparation = undefined;
           unmountQuiet = true;
           queueMicrotask(() => {
             unmountQuiet = false;
@@ -201,12 +234,13 @@ export function createPresence(
           if (!present) show(false);
           else if (phase !== 'present') {
             show(true);
-            move();
+            startEntry();
           }
         }
       });
     },
     dispose() {
+      preparation = undefined;
       cancel();
       pendingWait = undefined;
     },

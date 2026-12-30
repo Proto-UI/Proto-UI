@@ -1429,6 +1429,7 @@
     "src/menu-primitives/extensions.ts",
     "src/menu-primitives/family.ts",
     "src/menu-primitives/menu-content.ts",
+    "src/menu-primitives/menu-presence.ts",
     "src/menu-primitives/parts.ts",
     "src/menu-primitives/selection-items-setup.ts",
     "src/menu-primitives/styled/index.ts",

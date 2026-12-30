@@ -15,7 +15,7 @@ import { collection, collectionItem, parts, focused, invoke, menuPart } from './
 import { useTypeaheadNavigation } from '../behaviors/use-typeahead-navigation';
 import { createMenuExtensions } from './extensions';
 import { closeFocusedSubmenu } from './submenu-setup';
-import { menuPresence } from './menu-content';
+import { menuPresence } from './menu-presence';
 import type * as T from './types';
 type Context = { id: string; value: string; current: string; disabled: boolean };
 let nextId = 0;

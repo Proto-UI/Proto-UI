@@ -509,6 +509,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
     PartView: ['id', 'get', 'getExpose', 'request', 'call', 'focusSelf'] as const,
     HitParticipationViewHandle: ['configure', 'registerSelfRegion'] as const,
     PresenceConfigurePatch: [
+      'coldEntryPreparation',
       'duration',
       'enterDuration',
       'leaveDuration',

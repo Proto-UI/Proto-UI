@@ -570,7 +570,7 @@ export type WindowSample = Stamped<{
   keys: readonly string[];
   available: boolean;
 }>;
-export type PresenceSample = Stamped<{ phase: 'absent' | 'mounting' | 'present' | 'unmounting' }>;
+export type PresenceSample = Stamped<{ phase: 'absent' | 'preparing' | 'mounting' | 'present' | 'unmounting' }>;
 export type PresenceInterrupt = 'reverse' | 'wait' | 'immediate';
 type PresentationEasing = readonly [number, number, number, number];
 type AffineLength = Readonly<{ px: number; rootText: number; ownBox: number }>;
@@ -608,6 +608,7 @@ export interface PresenceOwnerHandle {
   isCurrent(receipt: PresentationReceipt): boolean;
 }
 export type PresenceConfigurePatch = {
+  coldEntryPreparation?: boolean;
   duration?: NumIn;
   enterDuration?: NumIn;
   leaveDuration?: NumIn;
@@ -618,6 +619,7 @@ export type PresenceConfigurePatch = {
 };
 export interface PresenceViewHandle {
   readonly controls: Readonly<{
+    capturePreparation(): (() => void) | null;
     enter(): void;
     leave(): void;
     complete(): void;
