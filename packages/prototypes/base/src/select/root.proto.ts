@@ -718,6 +718,7 @@ function setupSelectRoot(def: Definition) {
     run.set(value, nextValue);
     run.set(textValue, resolveTextValue(run, nextValue));
     if (nextValue !== previousValue) {
+      run.set(focusHandoffBaseline,run.get(focusHandoff));
       const token = nearestPendingFrameToken(run);
       if (token !== 0) {
         setFramePendingToken(run, token, false);
@@ -865,6 +866,7 @@ function setupSelectRoot(def: Definition) {
     if (!run.get(open) && !run.get(pendingOpen)) return;
     run.set(focusHandoff, run.get(focusHandoff) + 1);
   });
+  def.view.boundary({onFocusOutside:__recordFocusHandoff});
   const __retireFocusHandoff = def.action<[number, string, boolean, string], void>(
     '__retireFocusHandoff',
     (run, handoff, expectedRootId, expectedOpen, expectedValue) => {

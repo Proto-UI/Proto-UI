@@ -43,6 +43,7 @@ function setupSelectContent(def: Definition) {
   const isPresent = def.state.define<boolean>('isPresent',{initialize:()=>false});
   const mounted = def.state.define<boolean>('selectMounted',{initialize:()=>false});
   const cancelled = def.state.define<boolean>('entryCancelled',{initialize:()=>false});
+  const automaticTarget=def.state.define<string>("automaticTarget",{initialize:()=>""});
   const entryTick = def.state.define<number>('selectEntryTick',{initialize:()=>0});
   const beforeEnter = def.expose.event<void>('beforeEnter');
   const afterEnter = def.expose.event<void>('afterEnter');
@@ -73,6 +74,7 @@ function setupSelectContent(def: Definition) {
     const selected = ctx.value === '' ? -1 : items.indexOfState('liveValue',ctx.value);
     const index = selected >= 0 ? selected : ctx.requestEntry === 'selected-or-last' ? items.length-1 : 0;
     const reason = ctx.requestFocusReason;
+    run.set(automaticTarget,items.at(index).id());
     items.at(index).focusSelf({reason:reason==='keyboard'?'keyboard':reason==='pointer'?'pointer':'programmatic',preventScroll:run.get(placedBy)==='item-aligned'});
   });
   def.observe(entryTick,focusEntry);
@@ -130,7 +132,7 @@ function setupSelectContent(def: Definition) {
       if(rowId === ""){run.start(entry);return;}
       const rows=run.anatomy.order.partsOf(SELECT_FAMILY,'item');
       const index=rows.indexOfId(rowId);
-      if(index>=0)rows.at(index).focusSelf({reason:'programmatic',preventScroll:true});
+      if(index>=0){run.set(automaticTarget,rowId);rows.at(index).focusSelf({reason:'programmatic',preventScroll:true});}
     },
   }});
   const aligned = def.action<[TargetAlignmentStatus],void>('aligned',(run,status)=>alignment.handleAlignmentStatus(run,status));
@@ -141,11 +143,6 @@ function setupSelectContent(def: Definition) {
     if(!hasContext(ctx)||!ctx.open||(ctx.disabled && reason==='outside.press'))return;
     requestSelectOpen(run,false,reason,reason==='escape'?'keyboard':'pointer','');
   });
-  def.view.boundary({onFocusOutside:def.action("outsideFocus",run=>{
-    if(!run.get(open))return;
-    const roots=run.anatomy.order.partsOf(SELECT_FAMILY,"root");
-    if(roots.length===1)roots.at(0).call("__recordFocusHandoff");
-  })});
   def.view.boundary({closeOnEscape:true,closeOnOutsidePress:true,closeOnFocusOutside:false,onDismiss:dismiss});
   def.view.focusScope({entry:'manual',restore:'none'});
   const roving=def.view.focusRoving({navigation:'arrow',orientation:'vertical',entry:'manual'});
@@ -198,7 +195,17 @@ function setupSelectContent(def: Definition) {
     if(!hasContext(ctx))return;
     run.set(contentId,createSelectContentId(ctx.rootId));
     run.set(open,ctx.open);
-    if(!ctx.open){run.set(cancelled,false);run.set(query,'');}
+    const target=run.get(automaticTarget);
+    if(target!=="" && ctx.focusHandoff>ctx.focusHandoffBaseline){
+      run.set(automaticTarget,"");
+      const items=run.anatomy.order.partsOf(SELECT_FAMILY,"item");
+      const index=items.indexOfId(target);
+      if(index>=0 && items.at(index).get("focused")){
+        const roots=run.anatomy.order.partsOf(SELECT_FAMILY,"root");
+        if(roots.length===1)roots.at(0).call("__retireFocusHandoff",ctx.focusHandoff,ctx.rootId,ctx.open,ctx.value);
+      }
+    }
+    if(!ctx.open){run.set(automaticTarget,"");run.set(cancelled,false);run.set(query,'');}
     alignment.reconcile(run);
     present(run,alignment);
     reportPlacement(run);
