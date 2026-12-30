@@ -113,7 +113,7 @@ const selectItem = definePrototype({
     // the pinned upstream applies the accent pair on highlight/hover/focus, not selection.
     // P-BRUTALIST-SELECT-ITEM-SELECTED-INDICATOR
     return (renderer) =>
-      renderer.el('div', {}, [
+      renderer.el('div', { style: tw('flex w-full items-center gap-2') }, [
         renderer.el(
           'span',
           { style: tw('flex flex-1 items-center gap-2 whitespace-nowrap') },

@@ -128,7 +128,11 @@ const selectTrigger = definePrototype({
     });
 
     // P-BRUTALIST-SELECT-TRIGGER-CHEVRON: render trailing chevron icon (16x16 path m6 9 6 6 6-6) with pointer-events-none.
-    return (renderer) => renderer.el('div', {}, [renderer.slot(), renderChevron(renderer)]);
+    return (renderer) =>
+      renderer.el('div', { style: tw('flex w-full items-center justify-between gap-2') }, [
+        renderer.slot(),
+        renderChevron(renderer),
+      ]);
   },
 }) as unknown as Prototype<BrutalistSelectTriggerProps, BrutalistSelectTriggerExposes>;
 
