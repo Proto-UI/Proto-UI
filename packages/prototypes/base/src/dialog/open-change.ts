@@ -5,20 +5,23 @@ type OpenChange = { open: boolean; reason: string; focusReason: DialogOpenFocusR
 
 export function defineOpenChange(def: Definition) {
   const event = def.expose.event<OpenChange>('openChange');
-  const pending: OpenChange[] = [];
-  // Context 通知可在桥接 action 提交前同步重入。入队时保留请求顺序，
-  // 等最外层更新完成后再把所有事件交给同一个 action 提交。
+  // 桥接 action 的 Context 通知可同步重入。按请求顺序登记事件，
+  // 等最外层更新完成后再交给同一个 action 提交。
+  let pending: ((owner: ActionContext) => void) | undefined;
   return (run: ActionContext, change: OpenChange, publish: () => void) => {
-    const first = pending.length;
-    pending.push(change);
+    const previous = pending;
+    pending = (owner) => {
+      previous?.(owner);
+      owner.emit(event, change);
+    };
     try {
       publish();
-      if (first === 0) {
-        for (const request of pending) run.emit(event, request);
-        pending.length = 0;
+      if (!previous) {
+        pending(run);
+        pending = undefined;
       }
     } catch (error) {
-      pending.length = first;
+      pending = previous;
       throw error;
     }
   };

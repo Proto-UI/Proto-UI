@@ -33,7 +33,8 @@ import type {
 import drawerRootProto, { asDrawerRoot as asDrawerRootProto } from './root.proto';
 import type { DrawerRootProps, DrawerRootExposes, DrawerRootAsHookContract } from './types';
 import { asDrawerAcceptedSide as captureDrawerSide } from './accepted-side.proto';
-import type { DrawerAcceptedSideObservation } from './types';
+import { drawerSideValue, observeDrawerSide } from './side-observation';
+import type { DrawerAcceptedSideObservation, DrawerSide } from './types';
 import drawerTriggerProto, { asDrawerTrigger as asDrawerTriggerProto } from './trigger.proto';
 import drawerCloseProto, { asDrawerClose as asDrawerCloseProto } from './close.proto';
 import drawerFooterProto, { asDrawerFooter as asDrawerFooterProto } from './footer.proto';
@@ -228,6 +229,18 @@ export type { DrawerFooterProps, DrawerFooterExposes, DrawerFooterAsHookContract
 // 公开入口只返回冻结的观察接口，不透传桥接层的可写状态和 getState。
 export const asDrawerAcceptedSide = projectHook(
   captureDrawerSide,
-  (capture): DrawerAcceptedSideObservation => capture.observation
+  (capture): DrawerAcceptedSideObservation => {
+    const side = capture.getState?.('acceptedSide');
+    if (side) return observeDrawerSide(side);
+    let current: DrawerSide | null = null;
+    capture.observeSide((value) => {
+      current = drawerSideValue(value);
+    });
+    return Object.freeze({
+      read: () => current,
+      observe: (listener: (side: DrawerSide | null) => void) =>
+        capture.observeSide((value) => listener(drawerSideValue(value))),
+    });
+  }
 );
 export type { DrawerSide, DrawerAcceptedSideObservation } from './types';

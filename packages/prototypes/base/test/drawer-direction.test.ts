@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { definePrototype } from '@proto.ui/core';
+import { definePrototype as author } from '@proto.ui/core/authoring';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as base from '../src/drawer';
 import * as shadcn from '../../shadcn/src/drawer';
@@ -64,6 +65,34 @@ function probe(target: { handle?: base.DrawerAcceptedSideObservation; values: un
 const tokens = (node: Element) => (node.getAttribute('data-pui-style') ?? '').split(' ');
 
 describe('owner-local read-only Drawer direction', () => {
+  it('原生 Authoring 组合支持同步读取方向并取消观察', async () => {
+    const p = fixture('top');
+    const values: Array<base.DrawerSide | null> = [];
+    let observation!: base.DrawerAcceptedSideObservation;
+    let stop!: () => void;
+    const name = `x-native-drawer-probe-${++id}`;
+    register(author({
+      name,
+      setup() {
+        observation = base.asDrawerAcceptedSide();
+        stop = observation.observe((value) => values.push(value));
+        return (r) => r.slot();
+      },
+    }));
+    p.header.append(document.createElement(name));
+    document.body.append(p.root);
+    await flush();
+    expect(observation.read()).toBe('top');
+    expect(Object.isFrozen(observation)).toBe(true);
+    setElementProps(p.content, { side: 'left' });
+    await flush();
+    expect(values.at(-1)).toBe('left');
+    stop();
+    setElementProps(p.content, { side: 'right' });
+    await flush();
+    expect(values.at(-1)).toBe('left');
+    expect(observation.read()).toBe('right');
+  });
   it.each(['top', 'right', 'bottom', 'left'])(
     'initial %s side reaches Header through accepted Content, without public write authority',
     async (side) => {
