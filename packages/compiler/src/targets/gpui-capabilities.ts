@@ -199,7 +199,6 @@ export function isGpuiTextEditFactsRecord(types: readonly DataType[], type: Valu
   );
 }
 
-/** 媒体事件只有一个参数，文件信息按字段名映射，不依赖记录声明顺序。 */
 export function isGpuiMediaCallback(
   types: readonly DataType[],
   kind: 'image-view' | 'file-picker',
