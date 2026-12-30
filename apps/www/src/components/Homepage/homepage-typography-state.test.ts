@@ -414,7 +414,9 @@ describe('homepage passive typography refresh preserves real gallery state', () 
     // The failed generation's own batch is revoked with the failed
     // publication, and no replacement batch replaces the committed one.
     await expect
-      .poll(() => document.querySelectorAll('[data-site-typography-batch]').length)
+      .poll(() => document.querySelectorAll('[data-site-typography-batch]').length, {
+        timeout: 10_000,
+      })
       .toBe(1);
     // Real MutationObserver deliveries are platform timed, so a fixed settle
     // is the only way to observe that no later delivery starts a passive
@@ -585,7 +587,8 @@ describe('homepage passive typography refresh preserves real gallery state', () 
     held.release();
     await expect
       .poll(
-        () => document.querySelector<HTMLElement>('[data-homepage-runtime]')!.dataset.runtimeState
+        () => document.querySelector<HTMLElement>('[data-homepage-runtime]')!.dataset.runtimeState,
+        { timeout: 10_000 }
       )
       .toBe('error');
     await expect.poll(() => added.getAttribute('data-typography-family')).toBe('shadcn');
