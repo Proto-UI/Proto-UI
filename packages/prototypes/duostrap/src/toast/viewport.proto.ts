@@ -1,8 +1,5 @@
 import { definePrototype } from '@proto.ui/core/authoring';
-import type {
-  ToastViewportProps,
-  ToastViewportExposes,
-} from '@proto.ui/prototypes-base/toast';
+import type { ToastViewportProps, ToastViewportExposes } from '@proto.ui/prototypes-base/toast';
 import { useToastViewportPaint } from './paint';
 
 export default definePrototype({
