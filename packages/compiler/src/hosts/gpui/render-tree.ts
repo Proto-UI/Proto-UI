@@ -268,6 +268,8 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         whenFalse: readonly GpuiChildDraw[];
       };
 
+  const scrollHandle = rMethod(rField(selfPath, 'scroll'), 'handle');
+  let scrollFrame = scrollHandle;
   const element = (view: ViewNode, root: boolean, inButton: boolean): Block => {
     const svgView = view.kind === 'svg' ? view : undefined;
     const geometryChoice = view.kind === 'geometry-choice' ? view : undefined;
@@ -654,6 +656,15 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           : []
       );
     if (association) lines.push(...association.stmts);
+    // 只有首项可选时才需要跟踪。两个分支在编译期各占独立序号，运行时只记录实际绘制的子项。
+    const first = children[0];
+    const trackHead = root && caps.scroll?.preserveAnchor && first &&
+      ('choice' in first || (first.multi && children.length > 1));
+    if (trackHead) {
+      lines.push({ kind: 'let', pat: rIdent('__pui_scroll', true), init: scrollHandle });
+      scrollFrame = rPath('__pui_scroll');
+    }
+    let site = 0;
     const drawChildren = (draws: readonly GpuiChildDraw[]): Stmt[] =>
       draws.flatMap((child) =>
         'choice' in child
@@ -669,7 +680,16 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
               ...(holdsText && child.text
                 ? [stmt(rMethod(partText, 'push_str', [rBorrow(rPath(child.text))]))]
                 : []),
-              setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr])),
+              setNode(
+                rMethod(node, child.multi ? 'children' : 'child', [
+                  trackHead
+                    ? rMethod(scrollFrame, child.multi ? 'optional_child' : 'child', [
+                        { kind: 'int', value: site++ },
+                        child.expr,
+                      ])
+                    : child.expr,
+                ])
+              ),
             ]
       );
     const drawn = drawChildren(children);
@@ -930,7 +950,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           : 'view_scroll';
       wrapped = rCall(`p::scroll::${wrap}`, [
         wrapped,
-        rMethod(rField(selfPath, 'scroll'), 'handle'),
+        scrollFrame,
         rMethod(cx, 'weak_entity'),
         rMethod(cx, 'entity_id'),
         callback ? rCall('Some', [rPath('Self::__pui_scroll_sample')]) : rPath('None'),

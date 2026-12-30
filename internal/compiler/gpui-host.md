@@ -86,7 +86,8 @@ A part names nothing in a frame that reuses its cached view, because GPUI leaves
 
 `def.view.scroll` 在 GPUI 上支持单轴垂直和水平滚动。
 
-- 根元素用原生 `ScrollHandle` 跟踪滚动，`position` 归一化到可滚动范围，`preserveAnchor` 在内容增长时保持非边缘位置。
+- 根元素用原生 `ScrollHandle` 跟踪滚动，首次可测量时应用归一化的 `position` 请求。
+- `preserveAnchor` 根据根节点直接子项的声明位置识别头部插入。视口和偏移不变、读者位于两端之间时，按新增范围补偿。尾部追加、视口缩放和插槽内部变化保持原偏移。
 - 每次提交渲染时发布配置，滚动或布局变化后报告 generation、revision、position、viewport ratio 及首尾标记样本。
 - 视图卸载后保留位置，重新挂载时 generation 递增且 revision 从 0 开始。
 - 双轴 `mode: 'both'` 与 `def.view.window` 仍报告源码绑定的 `host-lowering` 诊断。

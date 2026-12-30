@@ -334,6 +334,48 @@ fn hidden_ancestor_keeps_position_request_pending_until_prepaint(cx: &mut TestAp
 }
 
 #[gpui::test]
+fn equal_height_rows_compensate_only_for_prepend(cx: &mut TestAppContext) {
+    use generated_gpui_consumer::scroll_rows::{ScrollRows, ScrollRowsProps, ScrollRowsSignal};
+
+    let height = Rc::new(Cell::new(60.0));
+    let viewport = height.clone();
+    let props = |prepend, append| ScrollRowsProps { prepend, append };
+    let scroll = cx.new(|_| {
+        ScrollRows::new(props(false, false)).with_style_projection(move |_, style| {
+            style.size.width = Some(px(100.0).into());
+            style.size.height = Some(px(viewport.get()).into());
+        })
+    });
+    let position = Rc::new(Cell::new(f64::NAN));
+    let latest = position.clone();
+    let _sub = cx.update(|app| {
+        app.subscribe(&scroll, move |_, event: &ScrollRowsSignal, _| {
+            let ScrollRowsSignal::sampled(value) = event;
+            latest.set(*value);
+        })
+    });
+    let _window = cx.add_window(|_, _| Surface {
+        views: vec![scroll.clone().into()],
+        hidden: false,
+    });
+    cx.run_until_parked();
+    assert_approx(position.get(), 0.5, "initial offset 60");
+
+    scroll.update(cx, |view, cx| view.set_props(props(false, true), cx));
+    cx.run_until_parked();
+    assert_approx(position.get(), 60.0 / 180.0, "append keeps offset");
+
+    scroll.update(cx, |view, cx| view.set_props(props(true, true), cx));
+    cx.run_until_parked();
+    assert_approx(position.get(), 120.0 / 240.0, "prepend shifts by one row");
+
+    height.set(30.0);
+    scroll.update(cx, |_, cx| cx.notify());
+    cx.run_until_parked();
+    assert_approx(position.get(), 120.0 / 270.0, "resize keeps offset");
+}
+
+#[gpui::test]
 fn appending_below_the_viewport_does_not_trigger_anchor_compensation(cx: &mut TestAppContext) {
     let extent = Rc::new(Cell::new(240.0_f32));
     let content_extent = extent.clone();

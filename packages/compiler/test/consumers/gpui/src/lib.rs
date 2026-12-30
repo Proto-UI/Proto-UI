@@ -72,6 +72,7 @@ pub mod roving_tab_list;
 pub mod scoped_corpus;
 pub mod scoped_effects;
 pub mod scroll_box;
+pub mod scroll_rows;
 pub mod selection_control;
 pub mod structured_task_flow;
 pub mod sync_tree;

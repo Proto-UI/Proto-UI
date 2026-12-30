@@ -78,7 +78,7 @@ struct State {
     last_offset: Option<f64>,
     last_viewport: Option<f64>,
     last_children: Option<usize>,
-    last_head: Option<(f64, f64)>,
+    last_head: Option<usize>,
     last_sample: Option<ScrollSample>,
 }
 
@@ -154,7 +154,11 @@ impl ProtoScroll {
     }
 
     pub fn handle(&self) -> ProtoScrollHandle {
-        ProtoScrollHandle(self.0.clone())
+        ProtoScrollHandle {
+            state: self.0.clone(),
+            head: None,
+            displaced: None,
+        }
     }
 }
 
@@ -181,26 +185,45 @@ fn dispose_state(state: &mut State) {
 }
 
 #[derive(Clone)]
-pub struct ProtoScrollHandle(Rc<RefCell<State>>);
+pub struct ProtoScrollHandle {
+    state: Rc<RefCell<State>>,
+    head: Option<usize>,
+    displaced: Option<usize>,
+}
 
 impl ProtoScrollHandle {
+    // 编译器为每个直接子项分配稳定的声明序号。仅记录本帧实际出现的子项，
+    // 等可见布局完成再提交首项，避免隐藏帧覆盖锚点。
+    pub fn child<E>(&mut self, site: usize, child: E) -> E {
+        if self.head.is_none() {
+            self.head = Some(site);
+        } else if self.state.borrow().last_head == Some(site) {
+            self.displaced = Some(site);
+        }
+        child
+    }
+
+    pub fn optional_child<E>(&mut self, site: usize, child: Option<E>) -> Option<E> {
+        child.map(|child| self.child(site, child))
+    }
+
     fn is_live(&self, generation: u64) -> bool {
-        let state = self.0.borrow();
+        let state = self.state.borrow();
         !state.disposed && !state.detached && state.generation == generation
     }
 
     fn generation(&self) -> u64 {
-        self.0.borrow().generation
+        self.state.borrow().generation
     }
 
     fn dispose(&self) {
-        dispose_state(&mut self.0.borrow_mut());
+        dispose_state(&mut self.state.borrow_mut());
     }
 
     /// Applies the requested position or anchor adjustment and records the resulting sample.
     /// Returns the sample when it changed since the last one, and whether the offset moved.
     fn observe(&self, generation: u64) -> (Option<ScrollSample>, bool) {
-        let mut state = self.0.borrow_mut();
+        let mut state = self.state.borrow_mut();
         if state.disposed || state.detached || state.generation != generation {
             return (None, false);
         }
@@ -235,20 +258,6 @@ impl ProtoScrollHandle {
         };
         let mut moved = false;
 
-        // GPUI exposes the scroll root's direct child bounds, not child identities. Use the
-        // first child's axis bounds and the direct child count as head-growth evidence: a
-        // prepend inserts a direct child at the head, while an append or a viewport resize
-        // leaves the head bounds in place (or changes the viewport).
-        let head_bounds = scroll.bounds_for_item(0).map(|bounds| match axis {
-            ScrollAxis::Vertical => (
-                bounds.origin.y.as_f32() as f64,
-                bounds.size.height.as_f32() as f64,
-            ),
-            ScrollAxis::Horizontal => (
-                bounds.origin.x.as_f32() as f64,
-                bounds.size.width.as_f32() as f64,
-            ),
-        });
         let children = scroll.children_count();
 
         let config = state.config;
@@ -269,14 +278,9 @@ impl ProtoScrollHandle {
                 let grew = range > previous_range + f64::EPSILON;
                 let viewport_unchanged = (viewport - previous_viewport).abs() <= 1e-3;
                 let offset_unchanged = (offset - previous_offset).abs() <= 1e-3;
-                let head_changed = matches!(
-                    (state.last_head, head_bounds),
-                    (Some((previous_start, previous_size)), Some((start, size)))
-                        if (start - previous_start).abs() > 1e-3
-                            || (size - previous_size).abs() > 1e-3
-                );
                 let head_growth = state.last_children.is_some_and(|count| children > count)
-                    && head_changed;
+                    && self.displaced.is_some()
+                    && self.displaced == state.last_head;
                 if grew
                     && viewport_unchanged
                     && offset_unchanged
@@ -301,7 +305,7 @@ impl ProtoScrollHandle {
         state.last_offset = Some(offset);
         state.last_viewport = Some(viewport);
         state.last_children = Some(children);
-        state.last_head = head_bounds;
+        state.last_head = self.head;
 
         let position = if range > 0.0 {
             clamp_ratio(offset / range)
@@ -336,7 +340,7 @@ struct ScrollLease {
 
 impl Drop for ScrollLease {
     fn drop(&mut self) {
-        let mut state = self.scroll.0.borrow_mut();
+        let mut state = self.scroll.state.borrow_mut();
         state.attachments = state.attachments.saturating_sub(1);
         if !state.disposed && state.attachments == 0 {
             state.detached = true;
@@ -431,7 +435,7 @@ impl<T: 'static, E: Element> Element for ScrollElement<T, E> {
             id.expect("view scroll id"),
             |lease: Option<ScrollLease>, _| {
                 let lease = lease.unwrap_or_else(|| {
-                    let mut state = self.scroll.0.borrow_mut();
+                    let mut state = self.scroll.state.borrow_mut();
                     if !state.disposed {
                         if state.attachments == 0 && state.detached {
                             state.generation += 1;
