@@ -49,21 +49,33 @@ corepack pnpm@10.32.1 --filter apps-www build:with-native
 python3 -m http.server 4321 --bind 127.0.0.1 --directory apps/www/dist
 ```
 
-The native build prepares compiler dependencies, builds one engine per target and stages it in the ignored `apps/www/public/native-preview/` directory. An engine holds the demos listed in `scripts/native-preview/generate.mjs`. `?demo=<id>` chooses one. A separate static build job can restore that directory from the same revision before running the regular website build. Publish the complete `dist` directory including the notices. Use the same origin and serve `.wasm` with `application/wasm`. A clean Web-only build omits the native tabs and requires neither SDK.
+The native build prepares compiler dependencies, builds one engine per target and stages it in the ignored `apps/www/public/native-preview/` directory. An engine holds every website demo that its target can draw. `?demo=<id>` chooses one. `PUI_NATIVE_DEMOS` takes a comma-separated list of ids for a smaller build. A separate static build job can restore that directory from the same revision before running the regular website build. Publish the complete `dist` directory including the notices. Use the same origin and serve `.wasm` with `application/wasm`. A clean Web-only build omits the native tabs and requires neither SDK.
 
 ### How a demo becomes native
 
-The build reads the same `*.demo.ts` file as the Web previews. It never knows a component by name.
+The build reads the same `*.demo.ts` file as the Web previews. It never knows a component by name. The demo stands in the same stage as on the Web: centered, with the padding of the preview surface and the font of its library.
 
 1. `catalog.mjs` runs the demo file and finds the source of each part it names.
 2. `compile.mjs` compiles the parts with the Proto UI compiler. Parts that share a Context share a module.
-3. `plan.mjs` checks each node, property and token of the demo against the target. The style tokens go through `@proto.ui/compiler/native-style`, which turns them into typed records for one theme.
+3. `plan.mjs` checks each node, property and token of the demo against the target. The style tokens go through `@proto.ui/compiler/native-style`, which turns them into typed records for one theme. The classes of a demo take the same way: `styles.mjs` reads their rules from Tailwind with the site's own configuration, and gives them names that start with `~`. A `sm:` or `md:` class applies from its width of the page around the frame.
 4. `flutter/print.mjs` and `gpui/print.mjs` print the tree as Dart and Rust.
 5. `host.ts` runs in the page of the frame. It paints the picture behind the demo, sends the preferences to the engine and runs the demo's own `setup()` through `bridge.ts`. The bridge serves `api.setProps`, `refs.<box>.textContent` and the language of the document.
 
 A demo that needs anything else is left out with the reason. Each engine has a `demos.json` with one entry for each demo that it was asked to hold: `true`, or the reason, which is the compiler's own diagnostic where there is one. `nativeTargetsFor(demoId)` in `built-targets.ts` returns this state for both targets, also when the engine or the entry is missing.
 
 The page that holds the frame receives `proto-ui:native-preview` messages with `target`, `demo` and `event`: `ready` after the first frame, `error` with a `message`, `material` with the outcome of the glass, and `signal` with `part`, `name` and `detail` for each signal of each part.
+
+### How the website gets the engines
+
+The website host has neither Flutter nor Rust. `scripts/native-preview/engines.json` names one archive with its SHA-256, and `apps-www build` gets it through `engines.mjs fetch`. An archive with another hash stops the build. While `url` is `null`, or when `public/native-preview` already exists, nothing is downloaded. Without engines the previews list no native target.
+
+To publish engines:
+
+1. Run the workflow **Native previews build** on the revision. It publishes nothing. It keeps `native-previews.tar.gz` for 14 days as an artifact and prints the SHA-256 in its summary.
+2. An owner attaches that file to a release. It is a public download.
+3. Put the address and the SHA-256 in `engines.json` through a pull request.
+
+`node apps/www/scripts/native-preview/engines.mjs pack <file>` makes the same archive from local engines.
 
 With the server running, use Playwright's Chromium or set `PUI_CHROMIUM_EXECUTABLE` to your Chromium executable.
 

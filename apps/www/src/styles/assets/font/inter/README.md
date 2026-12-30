@@ -21,6 +21,14 @@ python3 spacing.py latin-ext.woff2 Inter-latin-ext.woff2
 
 A browser downloads the second file only for text that uses its letters.
 
+The native previews need TrueType. `desktop.py` writes `Inter-latin.ttf` from the first file, with fontTools 4.69.1 or later. It changes the units per em from 2048 to 2090, which is the `size-adjust: 98%` of the website:
+
+```sh
+python3 desktop.py Inter-latin.woff2 Inter-latin.ttf
+```
+
+The file has 151040 bytes and the SHA-256 `13fc14977b06e98c7b1286bd70682da63e24209afd6bf56bde141460be504bdc`. Browsers never request it.
+
 ## How it was chosen
 
 Nine words were cut from screenshots of Apple's own controls in the iOS 26.2 simulator (13, 15 and 17 pt; regular, medium and semibold). Chrome drew the same words, and the two pictures were laid over each other. The error is the summed difference divided by the ink of Apple's word; 0 means identical.

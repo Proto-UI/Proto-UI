@@ -29,4 +29,4 @@ For deployment, run the native build before Astro in a trusted build job. The co
 
 ## Attribution
 
-The module embeds the [unmodified Geist variable font](../../../src/styles/assets/font/geist/README.md) under SIL OFL 1.1. The generated `licenses.txt` includes the font license, Proto UI's MIT license, the Cargo package inventory and license files supplied by registry crates, including the GPUI Apache 2.0 text. The inventory also covers build dependencies.
+The module embeds the fonts of the libraries, all under SIL OFL 1.1: [Geist](../../../src/styles/assets/font/geist/README.md), [Geist Mono](../../../src/styles/assets/font/geist-mono/README.md), [DM Sans](../../../src/styles/assets/font/dm-sans/README.md) and [Inter](../../../src/styles/assets/font/inter/README.md). The generated `licenses.txt` includes the font license, Proto UI's MIT license, the Cargo package inventory and license files supplied by registry crates, including the GPUI Apache 2.0 text. The inventory also covers build dependencies.
