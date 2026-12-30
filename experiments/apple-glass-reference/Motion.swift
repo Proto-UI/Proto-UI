@@ -5,6 +5,7 @@ import UIKit
 // The system's own controls on a plain page, for films of their motion. MotionTouch.swift touches them.
 // Launch arguments: -page controls|menu|popover|alert|sheet|glow|magnet|magnet-alert|bars|touch|touch-sheet|panels,
 // -scheme light|dark, -backdrop refraction|grey|wallpaper (page "panels")|NAME of a picture (the page is plain without it), -speed 0.1 (every window ten times slower),
+// -slow YES (the animations of UIKit ten times slower, also those that no window speed reaches),
 // -hold SECONDS (how long a popover, alert or sheet stays open and closed), -parts YES (also writes down
 // where the knob is in every frame: middle x, middle y, width, height, opacity; LAYERS does so for every
 // layer that moves, with its own transform; PANELS writes down much more, see Panels.swift).
@@ -58,6 +59,7 @@ extension UIApplication {
     clock.backgroundColor = .clear
     clock.isHidden = false
     window = clock
+    if UserDefaults.standard.bool(forKey: "slow") { slowSystem() }
     squares = (0..<20).map { index in
       let square = CALayer()
       square.frame = CGRect(x: 75 + index * 12, y: 16, width: 12, height: 12)
@@ -73,6 +75,30 @@ extension UIApplication {
 
   @objc private func appeared(_ note: Notification) {
     if let window = note.object as? UIWindow { slow(window) }
+  }
+
+  /// Turns on "Slow Animations" of the simulator, ten times slower. A menu runs its own springs from the clock
+  /// of the screen, so the speed of its window does not reach them. The state lives while this app holds the name.
+  private func slowSystem() {
+    typealias Register = @convention(c) (UnsafePointer<CChar>, UnsafeMutablePointer<Int32>) -> UInt32
+    typealias Set = @convention(c) (Int32, UInt64) -> UInt32
+    typealias Post = @convention(c) (UnsafePointer<CChar>) -> UInt32
+    typealias Drag = @convention(c) () -> Float
+    let all = UnsafeMutableRawPointer(bitPattern: -2)
+    guard let register = dlsym(all, "notify_register_check"), let set = dlsym(all, "notify_set_state"),
+      let post = dlsym(all, "notify_post")
+    else { return Log.add("slow", "no notify") }
+    let name = "com.apple.UIKit.SimulatorSlowMotionAnimationState"
+    var token: Int32 = 0
+    let results = [
+      unsafeBitCast(register, to: Register.self)(name, &token),
+      unsafeBitCast(set, to: Set.self)(token, 1),
+      unsafeBitCast(post, to: Post.self)(name),
+    ]
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+      let drag = dlsym(all, "UIAnimationDragCoefficient").map { unsafeBitCast($0, to: Drag.self)() }
+      Log.add("slow", "notify \(results) drag \(drag.map { "\($0)" } ?? "unknown")")
+    }
   }
 
   private func slowAll() {
