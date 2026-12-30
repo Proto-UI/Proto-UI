@@ -87,6 +87,8 @@ mod __pui_generated {
                     align: p::positioning::Align::Center,
                     x: 1.0,
                     y: 2.0,
+                    anchor_width: 0.0,
+                    anchor_height: 0.0,
                     side_offset: 0.0,
                     align_offset: 0.0,
                     avoid_collisions: true,
