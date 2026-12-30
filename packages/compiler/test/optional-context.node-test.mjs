@@ -305,7 +305,28 @@ test('action Context reads follow provider replacement and local updates keep th
   assert.deepEqual(first.handle.pair, { left: 1, right: 19 });
   second.handle.advance();
   assert.equal(second.handle.seen, 9);
-  for (const ir of [reader, owner]) {
+  const option = produce(`${OPTIONAL_READER_SOURCE}
+export const Selection = definePrototype({
+  name: 'selection',
+  setup(def) {
+    const result = def.state.define<Option<string>>('result', { initialize: () => ({ kind: 'none' }) });
+    def.context.provide(NESTED, (): Option<string> => ({ kind: 'none' }));
+    def.expose.state('result', result);
+    def.expose.action('toggle', def.action('toggle', run => {
+      run.context.update(NESTED, (previous): Option<string> =>
+        previous.kind === 'none' ? { kind: 'some', value: '' } : { kind: 'none' });
+      run.set(result, run.context.read(NESTED));
+    }));
+    return r => r.el('div', {}, [r.slot()]);
+  },
+});`, 'Selection', 'Selection');
+  const selected = runReference(option);
+  selected.handle.toggle();
+  assert.deepEqual(selected.handle.result, { kind: 'some', value: '' });
+  selected.handle.toggle();
+  assert.deepEqual(selected.handle.result, { kind: 'none' });
+
+  for (const ir of [reader, owner, option]) {
     typecheckNativeModule(emitReact(ir), 'react');
     typecheckNativeModule(emitVue3(ir), 'vue3');
     typecheckNativeModule(emitVue2(ir), 'vue2');

@@ -1217,13 +1217,12 @@ function createAuthoringOwner(
       if (!changedProjection && !contextWrites?.has(provider.key)) continue;
       provider.projection = projection;
       const next = changedProjection ? projection : contextWrites!.get(provider.key);
-      if (changedProjection || !unchanged(provider.current, next)) {
-        provider.current = next;
-        notifyModules(() => {
-          if (!unchanged(provider.current, next)) return;
-          runtime.context.update(provider.key, wrapProvidedContext(next));
-        });
-      }
+      // A descendant may have replaced the host value since our last publication.
+      provider.current = next;
+      notifyModules(() => {
+        if (!unchanged(provider.current, next)) return;
+        runtime.context.update(provider.key, wrapProvidedContext(next));
+      });
     }
     for (const [index, entry] of syncs.entries()) {
       const next = synced[index];

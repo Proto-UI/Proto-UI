@@ -774,6 +774,13 @@ describe('0.4 Authoring context-envelope interop', () => {
         });
         def.expose.action('probe', probe);
         def.expose.action(
+          'replace',
+          def.action('replace', (run) => {
+            run.context.update(KEY, { tone: 'first' });
+            run.context.tryUpdate(KEY, (prev) => ({ tone: `${prev.tone}-second` }));
+          })
+        );
+        def.expose.action(
           'rollback',
           def.action('rollback', (run) => {
             run.context.update(KEY, { tone: 'first' });
@@ -811,6 +818,9 @@ describe('0.4 Authoring context-envelope interop', () => {
     expect(child.exposedValues.consumed!.get()).toEqual({ tone: 'neutral' });
     providerNode.exposedMethods.probe();
     expect(providerNode.exposedValues.tone!.get()).toBe('neutral|neutral|neutral-updated|true');
+    expect(child.exposedValues.consumed!.get()).toEqual({ tone: 'neutral|neutral|neutral-updated|true' });
+    providerNode.exposedMethods.replace();
+    expect(child.exposedValues.consumed!.get()).toEqual({ tone: 'first-second' });
 
     const missingNode = tree.mount('typed-runtime-missing', missing);
     missingNode.exposedMethods.probe();
