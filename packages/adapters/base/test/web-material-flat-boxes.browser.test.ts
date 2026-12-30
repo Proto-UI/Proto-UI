@@ -270,14 +270,16 @@ it('draws the flat boxes under the glass as the browser paints them, and refuses
       const wait = () => new Promise((done) => setTimeout(done, 400));
       (window as any).ask('lens');
       await wait();
-      const first = knob!.style.backgroundImage;
+      const picture = () =>
+        knob!.querySelector<HTMLCanvasElement>('[data-pui-glass-layer]')?.toDataURL();
+      const first = picture();
       // The card is drawn again over another scene. The lens follows and stays glass all the while.
       const states = new Set<string>();
       const watch = setInterval(() => states.add(knob!.dataset.materialQuality!), 4);
       (window as any).draw(120);
       await wait();
       clearInterval(watch);
-      const followed = knob!.style.backgroundImage !== first;
+      const followed = !!first && picture() !== first;
       // A card that is opaque again is a flat box.
       card!.dataset.materialQuality = 'opaque-fallback';
       fill!.dataset.materialIntent = 'liquid-glass';

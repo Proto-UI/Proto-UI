@@ -37,17 +37,25 @@ export function createGlassLayer(host: HTMLElement) {
   const keeper = new window.MutationObserver(() => {
     if (canvas.parentNode !== host) host.append(canvas);
   });
+  // The canvas is placed in its part and stays above what is behind it. Whoever places the part, such
+  // as a positioned panel, may write its own value over this at any time.
+  const lent = { position: 'relative', isolation: 'isolate' };
   return {
     canvas,
-    /** `opacity` is a CSS value. */
+    /**
+     * `opacity` is a CSS value. The picture has the edge of the shape already. The lowest level keeps
+     * content with a negative level visible.
+     */
     show(css: CSSStyleDeclaration, opacity: string) {
       const outside = (side: string) =>
         `${-(parseFloat(css.getPropertyValue(`border-${side}-width`)) || 0)}px`;
       const [top, left] = [outside('top'), outside('left')];
       canvas.style.cssText =
-        `position:absolute;z-index:-1;pointer-events:none;margin:0;padding:0;border:0;max-width:none;` +
+        `position:absolute;z-index:-2147483648;pointer-events:none;margin:0;padding:0;border:0;max-width:none;` +
         `top:${top};left:${left};width:calc(100% - 2 * ${left});height:calc(100% - 2 * ${top});` +
-        `border-radius:inherit;opacity:${opacity}`;
+        `opacity:${opacity}`;
+      if (css.position === 'static') host.style.position = lent.position;
+      if (css.isolation !== lent.isolation) host.style.isolation = lent.isolation;
       if (canvas.parentNode === host) return;
       host.append(canvas);
       keeper.observe(host, { childList: true });
@@ -60,7 +68,10 @@ export function createGlassLayer(host: HTMLElement) {
     },
     remove() {
       keeper.disconnect();
+      if (canvas.parentNode !== host) return;
       canvas.remove();
+      for (const name of ['position', 'isolation'] as const)
+        if (host.style[name] === lent[name]) host.style.removeProperty(name);
     },
   };
 }

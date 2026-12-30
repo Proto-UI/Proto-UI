@@ -540,8 +540,6 @@ function bindDocument(
     });
     if (direct) {
       const css = window!.getComputedStyle(host);
-      own('isolation', 'isolate');
-      if (css.position === 'static') own('position', 'relative');
       own('background-image', 'none');
       // The fill lies under the canvas, which fades. At the edge it must be gone with the fade.
       own(
