@@ -12,6 +12,7 @@ import {
 export const NUMBER_FIELD_FAMILY = createAnatomyFamily('base-number-field', {
   roles: {
     root: {
+      states: { dragging: 'boolean' },
       actions: {
         stepBy: ['number'],
         beginScrub: [],

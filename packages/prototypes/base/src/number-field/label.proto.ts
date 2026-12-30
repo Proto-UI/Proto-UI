@@ -25,6 +25,9 @@ function setup(def: Definition) {
     NUMBER_FIELD_AUTHORING_CONTEXT
   );
   const scrub = def.state.define<boolean>('scrub', { initialize: () => false });
+  const sessionActive = def.state.define<boolean>('scrubSessionActive', {
+    initialize: () => false,
+  });
   def.rule({
     when: (read) => read.get(scrub),
     style: tw('cursor-ew-resize select-none'),
@@ -54,6 +57,7 @@ function setup(def: Definition) {
   def.lifecycle.onCreated(sync);
   const onAxis = def.action<[AxisSample], void>('onAxis', (run, sample) => {
     if (sample.phase === 'cancel') {
+      run.set(sessionActive, false);
       // Detaching the Label retires its own axis session; the Root cancels the
       // active scrub from its part subscription while this instance has no domain.
       if (sample.reason === 'target-detached' || sample.reason === 'disposed') return;
@@ -62,13 +66,26 @@ function setup(def: Definition) {
       return;
     }
     const roots = run.anatomy.order.partsOf(NUMBER_FIELD_FAMILY, 'root');
-    if (sample.phase === 'start') {
-      if (roots.length > 0) roots.at(0).call('beginScrub');
+    if (roots.length === 0) {
+      run.set(sessionActive, false);
       return;
     }
-    if (roots.length === 0) return;
+    if (sample.phase === 'start') {
+      const root = roots.at(0);
+      if (root.get('dragging')) {
+        run.set(sessionActive, false);
+        return;
+      }
+      run.set(sessionActive, true);
+      root.call('beginScrub');
+      return;
+    }
+    if (!run.get(sessionActive)) return;
     roots.at(0).call('scrubBy', sample.totalX);
-    if (sample.phase === 'end') roots.at(0).call('endScrub');
+    if (sample.phase === 'end') {
+      run.set(sessionActive, false);
+      roots.at(0).call('endScrub');
+    }
   });
   def.view.axis({
     mode: 'horizontal',
