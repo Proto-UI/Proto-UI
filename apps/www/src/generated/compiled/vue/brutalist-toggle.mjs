@@ -89,9 +89,9 @@ value["st_active:1"]&&($t.push(31,32),stateCell_2.value["st_pressed:8"]||$t.push
 :1"]?stateCell_2.value["st_pressed:8"]&&$t.push(31,32,3,41,42,43,36,37,38,39):stateCell_2.value["st_hovered:6"]&&!stateCell_2.value["\
 st_pressed:8"]?$t.push(44,5,3,33,34,35,36,37,38,39):stateCell_2.value["st_pressed:8"]&&$t.push(31,32,3,41,42,43,36,37,38,39),stateCell.
 value["st_focusVisible:11"]&&$t.push(45,46,47,48,49),stateCell_2.value["st_disabled:4"]&&$t.push(50,51);const $merged=new Map;for(const $i of $t)
-$merged.set($groups[$i],$tokens[$i]);return h("div",{ref:$bindView,class:[...$merged.values()].join(" "),style:readCallback(props.styleProjection,
-"BrutalistToggle.styleProjection")?.(Object.freeze({active:stateCell_2.value["st_active:1"],disabled:stateCell_2.value["st_disabled:\
-4"],hovered:stateCell_2.value["st_hovered:6"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["st_focusVisible\
-:11"],pressed:stateCell_2.value["st_pressed:8"]})),tabindex:String($renderInputs.disabled?-1:0),role:"button","aria-pressed":stateCell_2.
-value["st_active:1"]?"true":"false","aria-disabled":stateCell_2.value["st_disabled:4"]?"true":"false","data-pui-a11y-actions":"activ\
-ate"},[...$slots.default?.()??[]])}}})}export{bind as default};
+$merged.set($groups[$i],$tokens[$i]);return h("div",{ref:$bindView,"data-pui-style":[...$merged.values()].join(" "),style:readCallback(
+props.styleProjection,"BrutalistToggle.styleProjection")?.(Object.freeze({active:stateCell_2.value["st_active:1"],disabled:stateCell_2.
+value["st_disabled:4"],hovered:stateCell_2.value["st_hovered:6"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["\
+st_focusVisible:11"],pressed:stateCell_2.value["st_pressed:8"]})),tabindex:String($renderInputs.disabled?-1:0),role:"button","aria-p\
+ressed":stateCell_2.value["st_active:1"]?"true":"false","aria-disabled":stateCell_2.value["st_disabled:4"]?"true":"false","data-pui-\
+a11y-actions":"activate"},[...$slots.default?.()??[]])}}})}export{bind as default};

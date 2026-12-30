@@ -473,12 +473,12 @@ test('GPUI structurally lowers nested geometry-choice and preserves SVG root wir
 
   const root = addPress(checked('Fixed'));
   const rust = emitGpui(root);
-  assert.match(rust, /on_click/);
+  assert.match(rust, /on_press/);
   assert.match(rust, /\.child\(/);
   assert.doesNotMatch(rust, /text_color\(g::black\)/);
 
   const choiceRoot = addPress(checked('Dynamic'));
-  assert.match(emitGpui(choiceRoot), /on_click/);
+  assert.match(emitGpui(choiceRoot), /on_press/);
 });
 
 test('GPUI rejects unsupported SVG clipRule before Rust lowering', () => {

@@ -16,6 +16,6 @@ activation],()=>$labelParticipant.sync({naming:$owner.read().naming,activation:$
 null);return onMounted(()=>{$viewEpoch($bindView.value)}),onBeforeUpdate(()=>{const $nextVnodeProps=$vueInst?.vnode.props;$nextVnodeProps!==
 $lastVnodeProps&&($lastVnodeProps=$nextVnodeProps,$propTick.value++)}),onActivated(()=>{$viewEpoch($bindView.value)}),onDeactivated(
 ()=>{$viewEpoch(null)}),onBeforeUnmount(()=>{$viewEpoch(null),$owner.release()}),()=>{const $renderInputs=$owner.read();return h("sp\
-an",{ref:$bindView,class:$renderInputs.selection==="policy"&&$renderInputs.activation?"select-none":$renderInputs.selection==="auto"?
-"select-auto":$renderInputs.selection==="text"?"select-text":$renderInputs.selection==="none"?"select-none":""},[...$slots.default?.()??
+an",{ref:$bindView,"data-pui-style":$renderInputs.selection==="policy"&&$renderInputs.activation?"select-none":$renderInputs.selection===
+"auto"?"select-auto":$renderInputs.selection==="text"?"select-text":$renderInputs.selection==="none"?"select-none":""},[...$slots.default?.()??
 []])}}})}export{bind as default};

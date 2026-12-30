@@ -442,6 +442,20 @@ describe('visible in-app canvas backdrop lease', () => {
   });
 });
 
+it('paints a large canvas at a lower resolution instead of not at all', () => {
+  const { canvas, host, lease } = fixture();
+  Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 3 });
+  vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(rect(0, 0, 1024, 240));
+  const data = new Uint8ClampedArray(2048 * 480 * 4).fill(255);
+  Object.assign(canvas.getContext('2d')!, { getImageData: () => ({ data }) });
+  const paint = vi.fn();
+  lease.draw(paint);
+  expect(paint).toHaveBeenCalledWith(expect.anything(), 2048, 480);
+  expect(lease.current()).toMatchObject({ width: 2048, height: 480, ratio: 2 });
+  expect(inspectCanvasBackdrop(host, lease.current()).valid).toBe(true);
+  Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 1 });
+});
+
 describe('ancestor paint and geometry source admission', () => {
   it('rejects ancestor pseudo paint separately from ordinary border clearance', () => {
     const { host, lease, scope } = fixture();

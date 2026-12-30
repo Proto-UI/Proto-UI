@@ -35,6 +35,16 @@ const BY_TOUCH = `{
   light: ${touched('light')},
 }`;
 
+/** The size waits for the whole test, so only the place and the blur change. */
+const BY_WAY = `{
+  scale: def.derive('size', (read) => (read.get(held) ? 0.5 : 1)),
+  offsetY: def.derive('way', (read) => (read.get(held) ? 40 : 0)),
+  blur: def.derive('blur', (read) => (read.get(held) ? 8 : 0)),
+  sizeDelay: 60,
+  response: 0.2,
+  damping: 1,
+}`;
+
 /** `held` says whether the content is there. It leaves when the motion has settled. */
 const LEAVES = `{
   scale: def.derive('size', (read) => (read.get(gone) ? 0.5 : 1)),
@@ -99,6 +109,11 @@ async function trace({ target, name }) {
   const root = [...document.querySelectorAll('div')]
     .filter((node) => node.textContent === 'content')
     .at(-1);
+  if (name === 'way') {
+    await panel.press();
+    await wait(900);
+    return ['scale', 'translate', 'filter'].map((key) => root.style.getPropertyValue(key));
+  }
   if (name === 'hover') {
     root.style.cssText = 'width: 80px; height: 50px';
     const box = root.getBoundingClientRect();
@@ -259,6 +274,7 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
         touch: emitters[target](component(BY_TOUCH)),
         finger: emitters[target](component(BY_TOUCH)),
         glow: emitters[target](component(BY_TOUCH.replace(/pull: .*\n/, ''))),
+        way: emitters[target](component(BY_WAY)),
         leaves: emitters[target](component(LEAVES, 'true', UNTIL_MOTION)),
       };
       const seen = await inputTraces(touchable, target, 'Panel', modules, trace);
@@ -294,6 +310,7 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
           room: { scrolled: true, pulled: false, lit: false },
           none: { scrolled: false, pulled: false, lit: true },
         },
+        way: ['1', 'calc(0px) calc(40px)', 'blur(8px)'],
         leaves: { leaving: [true, true], back: [true, 1, ''], over: true },
       });
     });
@@ -325,6 +342,21 @@ test('Flutter reports just the omitted velocity stretch and keeps the size sprin
   assert.match(warnings[0].message, /without its stretch/);
 });
 
+test('Flutter leaves a root at the place of its layout and says so', () => {
+  const warnings = [];
+  const part = component(
+    '{ scale: 1.5, response: 0.4, damping: 1, offsetY: -12, slideY: 1, followY: 0 }'
+  );
+  const dart = emitFlutter(part, { onWarning: (warning) => warnings.push(warning) });
+  assert.match(dart, /ProtoRootMotion\(/);
+  assert.doesNotMatch(dart, /offsetY:|slideY:|followY:/);
+  for (const name of ['offsetY', 'slideY', 'followY'])
+    assert.ok(
+      warnings.some(({ message }) => message.includes(`without its ${name}`)),
+      name
+    );
+});
+
 test('a leave until the motion settles needs a motion', () => {
   assert.throws(
     () => emitters.react(component(undefined, 'true', UNTIL_MOTION)),
@@ -341,6 +373,16 @@ test('a constant that no spring can use is a compile error', () => {
     [
       '{ scale: 1, hoverLight: 1.1, response: 0.3, damping: 1 }',
       'motion.hoverLight must be from 0 to 1.',
+    ],
+    [
+      '{ scale: 1, fromAnchor: 2, response: 0.3, damping: 1 }',
+      'motion.fromAnchor must be from 0 to 1.',
+    ],
+    ['{ scale: 1, followX: 2, response: 0.3, damping: 1 }', 'motion.followX must be from 0 to 1.'],
+    ['{ scale: 1, blur: -1, response: 0.3, damping: 1 }', 'motion.blur must not be negative.'],
+    [
+      '{ scale: 1, sizeDelay: -1, response: 0.3, damping: 1 }',
+      'motion.sizeDelay must not be negative.',
     ],
     ['{ scale: -1, response: 0.3, damping: 1 }', 'motion.scale must not be negative.'],
   ]) {

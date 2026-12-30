@@ -121,21 +121,18 @@ const ObserverProbe = forwardRef<ObserverProbeHandle, ObserverProbeProps>((props
     function activate(): ActionDispatch<void> {
         return dispatchAction($owner, $inputs => {
             let active_3: boolean = activeCell.current;
-            let pendingEffect: [
-                boolean
-            ] | undefined;
             const next = !active_3;
             if ($inputs.active.kind === "omitted") {
                 active_3 = next;
             }
-            pendingEffect = [next];
+            const operand = next;
             const previous = activeCell.current;
             activeCell.current = active_3;
             const changed = !(previous === activeCell.current);
             if (changed)
                 observeCallback(observeActive());
-            return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                $inputs.$signal_request?.(pendingEffect![0]);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_request?.(operand);
             });
         });
     }
@@ -209,14 +206,11 @@ const ObserverProbe = forwardRef<ObserverProbeHandle, ObserverProbeProps>((props
     function disabledChanged(): ActionDispatch<void> {
         return dispatchAction($owner, $inputs => {
             let pressed_2: boolean = pressedRef.current;
-            let pendingEffect: [
-            ] | undefined;
             if ($inputs.disabled) {
                 pressed_2 = false;
             }
-            pendingEffect = [];
             set_pressed(pressedRef.current = pressed_2);
-            return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
+            return sendSignals($owner, $inputs => {
                 $inputs.$signal_entry?.("disabled");
             });
         });

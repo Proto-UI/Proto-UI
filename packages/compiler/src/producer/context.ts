@@ -298,6 +298,8 @@ export interface BehaviorOptions {
   bound?: Map<ts.Symbol, HandleValue>;
   env?: StaticEnv;
   argTypes?: IR.ValueType[];
+  /** The host calls this body, so it owns its defaults. A helper's caller supplies them. */
+  entry?: boolean;
 }
 
 export const unionOf = (t: ts.Type): ts.Type[] => (t.isUnion() ? t.types : [t]);

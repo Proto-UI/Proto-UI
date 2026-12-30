@@ -2,6 +2,7 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asSwitchRoot } from '@proto.ui/prototypes-base/switch/root/proto';
 import { COMMAND_FOCUS } from '../interactive-surface';
 import {
+  SHOWN_ON,
   TRACK,
   TRACK_OFF,
   TRACK_OFF_STRONG,
@@ -14,7 +15,7 @@ import {
 const switchRoot = definePrototype({
   name: 'liquid-glass-switch-root',
   setup(def) {
-    const { checked, disabled, focusVisible } = asSwitchRoot();
+    const { disabled, focusVisible, percentage } = asSwitchRoot();
     const reducedMotion = def.meta.preference('preference.reducedMotion');
     const contrast = def.meta.preference('preference.contrast');
 
@@ -23,19 +24,19 @@ const switchRoot = definePrototype({
       when: (read) => read.get(reducedMotion) === 'reduce',
       style: tw('transition-none'),
     });
-    def.rule({ when: (read) => read.get(checked), style: tw(TRACK_ON) });
+    def.rule({ when: (read) => read.get(percentage) >= SHOWN_ON, style: tw(TRACK_ON) });
     def.rule({
-      when: (read) => !read.get(checked) && read.get(contrast) === 'more',
+      when: (read) => read.get(percentage) < SHOWN_ON && read.get(contrast) === 'more',
       style: tw(TRACK_OFF_STRONG),
     });
     def.rule({
-      when: (read) => read.get(checked) && read.get(contrast) === 'more',
+      when: (read) => read.get(percentage) >= SHOWN_ON && read.get(contrast) === 'more',
       style: tw(TRACK_ON_STRONG),
     });
     def.rule({ when: (read) => read.get(focusVisible), style: tw(COMMAND_FOCUS) });
     def.rule({ when: (read) => read.get(disabled), style: tw('cursor-not-allowed') });
     def.rule({
-      when: (read) => read.get(disabled) && read.get(checked),
+      when: (read) => read.get(disabled) && read.get(percentage) >= SHOWN_ON,
       style: tw(TRACK_ON_DISABLED),
     });
 

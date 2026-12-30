@@ -7,8 +7,8 @@ type:null,default:void 0}},data(){const $vm=this,$frame=vue2Inputs(Vue,$vm,"busy
 busy:readFallbackBool($frame.has("busy"),$frame.value.busy,prevProp($prev,"busy"),!1)})),$owner=new LiveInputs($readInputs),$initialInputs=$readInputs(),
 busy=Vue.observable({value:$initialInputs.busy});function syncBusy(){return dispatchAction($owner,$inputs=>{let busy_3=busy.value;busy_3=
 $inputs.busy,busy.value=busy_3})}return Object.defineProperty($vm,ShadcnAsyncRegionRootKey,{value:{render:h=>($owner.read(),h("div",
-{class:"block min-w-0 max-w-full text-foreground",style:readCallback($frame.value.styleProjection,"ShadcnAsyncRegionRoot.styleProjec\
-tion")?.(Object.freeze({busy:busy.value})),attrs:{"aria-busy":busy.value?"true":"false"}},[...$vm.$slots.default??[]])),handle:Object.
+{style:readCallback($frame.value.styleProjection,"ShadcnAsyncRegionRoot.styleProjection")?.(Object.freeze({busy:busy.value})),attrs:{
+"data-pui-style":"block min-w-0 max-w-full text-foreground","aria-busy":busy.value?"true":"false"}},[...$vm.$slots.default??[]])),handle:Object.
 freeze({get busy(){return $owner.read(),busy.value}}),created(){$vm.$watch($readInputs,($after,$before)=>observeCallback(dispatchAction(
 $owner,()=>{$before.busy!==$after.busy&&observeCallback(syncBusy())})))},beforeDestroy(){$owner.release()}}}),{}},render(h){return readShadcnAsyncRegionRootOwner(
 this).render(h)},computed:{handle(){return readShadcnAsyncRegionRootOwner(this).handle}},created(){readShadcnAsyncRegionRootOwner(this).

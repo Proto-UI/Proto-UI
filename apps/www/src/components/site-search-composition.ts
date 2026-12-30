@@ -6,6 +6,7 @@ import type {
   DemoPublicInstance,
   DemoChildrenCommit,
 } from './PrototypePreviewer/demo-types';
+import type { SiteLibraryFamily } from './site-library-family';
 import type { SiteSearchSession } from './site-search-session';
 
 export interface SiteSearchCopy {
@@ -45,7 +46,7 @@ export interface SiteSearchFocusRestore {
 type PrepareOpenerReturn = (panel: HTMLElement | undefined) => (() => void) | undefined;
 
 export function createSiteSearchComposition(options: {
-  family: 'shadcn' | 'brutalist' | 'duostrap';
+  family: SiteLibraryFamily;
   shadcnStyle: 'luma' | 'rhea' | 'new-york-v4';
   session: SiteSearchSession;
   copy: SiteSearchCopy;
@@ -174,76 +175,81 @@ export function createSiteSearchComposition(options: {
           ref: 'mask',
           props: { enterDuration: duration, leaveDuration: duration },
         }),
-        proto(family === 'duostrap' ? 'dialog-content' : 'command-dialog-content', {
-          ref: 'panel',
-          // One bounded inner Command shell; title/description are out of flow.
-          surfaceStyle: { gridTemplateRows: 'minmax(0, 1fr)' },
-          props: { ...style, enterDuration: duration, leaveDuration: duration },
-          children: [
-            proto('dialog-title', { className: 'sr-only', children: [copy.title] }),
-            proto('dialog-description', { className: 'sr-only', children: [copy.description] }),
-            proto('command-root', {
-              ref: 'command',
-              props: {
-                ...style,
-                filter: false,
-                defaultInputValue: initial.snapshot.query,
-                a11yLabel: copy.title,
-              },
-              children: [
-                {
-                  kind: 'box',
-                  tag: 'div',
-                  className: family === 'shadcn' ? 'shrink-0 p-2' : '',
-                  children: [editor],
+        proto(
+          family === 'duostrap' || family === 'liquid-glass'
+            ? 'dialog-content'
+            : 'command-dialog-content',
+          {
+            ref: 'panel',
+            // One bounded inner Command shell; title/description are out of flow.
+            surfaceStyle: { gridTemplateRows: 'minmax(0, 1fr)' },
+            props: { ...style, enterDuration: duration, leaveDuration: duration },
+            children: [
+              proto('dialog-title', { className: 'sr-only', children: [copy.title] }),
+              proto('dialog-description', { className: 'sr-only', children: [copy.description] }),
+              proto('command-root', {
+                ref: 'command',
+                props: {
+                  ...style,
+                  filter: false,
+                  defaultInputValue: initial.snapshot.query,
+                  a11yLabel: copy.title,
                 },
-                {
-                  kind: 'box',
-                  tag: 'div',
-                  ref: 'scroll-body',
-                  // Error/loading text and actions may wrap at enlarged text sizes.
-                  // This middle region contains status/actions overflow. Cap the
-                  // list at its viewport instead of shrinking it behind a wrapped
-                  // status block; dismissal stays outside this outer scrollport.
-                  className:
-                    family === 'shadcn'
-                      ? 'flex flex-col min-h-0 min-w-0 flex-1 basis-80 overflow-y-auto px-2 pb-2'
-                      : 'flex flex-col min-h-0 min-w-0 flex-1 overflow-y-auto px-2 pb-2',
-                  // Side and bottom gutters expose the outer scrollport to both
-                  // wheel input and touch gestures while the inner list scrolls.
-                  // Preferred menu list height yields to the bounded Dialog on
-                  // short/enlarged viewports; it is not a mandatory clipping min.
-                  children: [
-                    proto('command-content', {
-                      props: style,
-                      ref: 'list',
-                      surfaceStyle: { flex: '0 0 auto', minHeight: '0', maxHeight: '100%' },
-                      children: [
-                        {
-                          kind: 'box',
-                          tag: 'div',
-                          ref: 'results',
-                          attrs: { role: 'group', 'aria-label': copy.pages ?? copy.title },
-                          dynamicChildren: {
-                            prototypeIds: [
-                              `${family}-command-item`,
-                              `${family}-command-empty`,
-                              'lucide-arrow-right-icon',
-                            ],
+                children: [
+                  {
+                    kind: 'box',
+                    tag: 'div',
+                    className: family === 'shadcn' ? 'shrink-0 p-2' : '',
+                    children: [editor],
+                  },
+                  {
+                    kind: 'box',
+                    tag: 'div',
+                    ref: 'scroll-body',
+                    // Error/loading text and actions may wrap at enlarged text sizes.
+                    // This middle region contains status/actions overflow. Cap the
+                    // list at its viewport instead of shrinking it behind a wrapped
+                    // status block; dismissal stays outside this outer scrollport.
+                    className:
+                      family === 'shadcn'
+                        ? 'flex flex-col min-h-0 min-w-0 flex-1 basis-80 overflow-y-auto px-2 pb-2'
+                        : 'flex flex-col min-h-0 min-w-0 flex-1 overflow-y-auto px-2 pb-2',
+                    // Side and bottom gutters expose the outer scrollport to both
+                    // wheel input and touch gestures while the inner list scrolls.
+                    // Preferred menu list height yields to the bounded Dialog on
+                    // short/enlarged viewports; it is not a mandatory clipping min.
+                    children: [
+                      proto('command-content', {
+                        props: style,
+                        ref: 'list',
+                        surfaceStyle: { flex: '0 0 auto', minHeight: '0', maxHeight: '100%' },
+                        children: [
+                          {
+                            kind: 'box',
+                            tag: 'div',
+                            ref: 'results',
+                            attrs: { role: 'group', 'aria-label': copy.pages ?? copy.title },
+                            dynamicChildren: {
+                              prototypeIds: [
+                                `${family}-command-item`,
+                                `${family}-command-empty`,
+                                'lucide-arrow-right-icon',
+                              ],
+                            },
+                            children: [],
                           },
-                          children: [],
-                        },
-                      ],
-                    }),
-                    statusAndActions,
-                    keyboardHint,
-                  ],
-                },
-                footer,
-              ],
-            }),
-          ],
-        }),
+                        ],
+                      }),
+                      statusAndActions,
+                      keyboardHint,
+                    ],
+                  },
+                  footer,
+                ],
+              }),
+            ],
+          }
+        ),
       ],
     }),
     setup({ api, refs }) {
@@ -805,7 +811,9 @@ export function createSiteSearchComposition(options: {
                         ? 'secondary'
                         : family === 'brutalist'
                           ? 'surface'
-                          : 'default',
+                          : family === 'liquid-glass'
+                            ? 'regular'
+                            : 'default',
                     wrap: true,
                     disabled: snapshot.loadingMore || retrying,
                   },

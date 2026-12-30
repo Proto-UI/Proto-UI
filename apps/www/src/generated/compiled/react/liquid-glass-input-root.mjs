@@ -114,6 +114,6 @@ valueRef.current},get disabled(){return $owner.read(),disabledRef.current},get r
 get composing(){return $owner.read(),composingRef.current},get focused(){return $owner.read(),focusedRef.current},get focusVisible(){
 return $owner.read(),focusVisibleRef.current},resetValue(value2){return $owner.active()?$nativeControl.resetValue(value2):!1},focusSelf(options){
 $focusTarget.focusSelf(options)},blurSelf(){$focusTarget.blurSelf()}}),[$owner],createElement("input",{...props.previewRoot,ref:$bindView.
-view,className:[$rendered[0],props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,"LiquidGlassInputRo\
-ot.styleProjection")?.(Object.freeze({value,disabled,readOnly,composing,focused,focusVisible})),tabIndex:disabled?-1:0,role:"textbox",
-"aria-label":$published.ariaLabel||void 0,"aria-disabled":disabled?"true":"false","aria-readonly":readOnly?"true":"false"}))})}export{bind as default};
+view,"data-pui-style":$rendered[0],className:props.className,style:readCallback(props.styleProjection,"LiquidGlassInputRoot.stylePro\
+jection")?.(Object.freeze({value,disabled,readOnly,composing,focused,focusVisible})),tabIndex:disabled?-1:0,role:"textbox","aria-lab\
+el":$published.ariaLabel||void 0,"aria-disabled":disabled?"true":"false","aria-readonly":readOnly?"true":"false"}))})}export{bind as default};

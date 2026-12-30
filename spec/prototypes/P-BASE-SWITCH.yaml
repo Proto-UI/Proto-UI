@@ -37,7 +37,7 @@ anatomy:
 criteria:
   - id: P-BASE-SWITCH-DIRECTIONAL-PREVIEW
     text:
-      en: The draft draggable enhancement is opt-in and defaults to false. Root owns one horizontal directional Axis Input using root input/geometry and the unique same-domain thumb as a read-only travel target. Multiple or missing thumbs retain tap/keyboard behavior but refuse drag. Root exposes percentage in [0,100] and dragging; JSON context additionally carries draggable and direction for family-owned presentation; percentage follows checked at rest. During drag q = clamp(startCheckedProgress + totalDelta, 0, 1), where startCheckedProgress is 0 or 1; exposed percentage is 100*q, without changing checked or aria-checked. The trial direction prop defaults to ltr and supports rtl exactly once. Normal release requests the endpoint false when q is below 0.5 and true when q is at or above 0.5, at most once and only if changed. This threshold is a Proto UI choice. Preview is cleared to current persistent truth before requesting checkedChange, including controlled refusal. Cancel, disable, changed controlled checked, direction change and invalidated ownership clear preview with no drag request. Keyboard, label and ordinary tap retain their existing toggle semantics. The presentation contains no pixels, native contact IDs, geometry reads or event ownership in Thumb.
+      en: A held drag along the track moves the thumb. It is on by default, in Switch and in Field Switch, and draggable=false turns it off. Root owns one horizontal directional Axis Input using root input/geometry and the unique same-domain thumb as a read-only travel target. Multiple or missing thumbs retain tap/keyboard behavior but refuse drag. Root exposes percentage in [0,100] and dragging; JSON context additionally carries draggable and direction for family-owned presentation; percentage follows checked at rest. During drag q = clamp(startCheckedProgress + totalDelta, 0, 1), where startCheckedProgress is 0 or 1; exposed percentage is 100*q, without changing checked or aria-checked. Presentation shows on when percentage is at or above 50 and off below it, at rest and in a drag, so that the shown value turns when the thumb crosses the middle and agrees with the value that a release would request. No second value is stored for this. The trial direction prop defaults to ltr and supports rtl exactly once. Normal release requests the endpoint false when q is below 0.5 and true when q is at or above 0.5, at most once and only if changed. This threshold is a Proto UI choice. Preview is cleared to current persistent truth before requesting checkedChange, including controlled refusal. Cancel, disable, changed controlled checked, direction change and invalidated ownership clear preview with no drag request. Keyboard, label and ordinary tap retain their existing toggle semantics. The presentation contains no pixels, native contact IDs, geometry reads or event ownership in Thumb.
     dependsOn:
       contracts:
         - id: C-AXIS-INPUT-DIRECTIONAL-0001
@@ -64,8 +64,8 @@ criteria:
           note: Switch contrasts with Button command semantics.
   - id: P-BASE-SWITCH-DISPLAY-AND-INPUT
     text:
-      zh-CN: Switch 同时承担状态展示与状态输入责任；其持久可访问值保持二值；显式启用的方向拖动可按 P-BASE-SWITCH-DIRECTIONAL-PREVIEW 展示临时移动进度。
-      en: Switch is both a state display and a state input; its persistent accessible value remains binary; an opt-in directional session may additionally display provisional movement as defined by P-BASE-SWITCH-DIRECTIONAL-PREVIEW.
+      zh-CN: Switch 同时承担状态展示与状态输入责任；其持久可访问值保持二值；方向拖动可按 P-BASE-SWITCH-DIRECTIONAL-PREVIEW 展示临时移动进度。
+      en: Switch is both a state display and a state input; its persistent accessible value remains binary; a directional session may additionally display provisional movement as defined by P-BASE-SWITCH-DIRECTIONAL-PREVIEW.
     dependsOn:
       knowledge:
         - K-COMPONENT-INTERACTION-0001

@@ -39,6 +39,8 @@ export function setupSelectTrigger(
   const controls = def.state.string('selectContentId', '');
   const placeholder = def.state.bool('placeholder', true);
   def.expose.state('placeholder', placeholder);
+  const covered = def.state.bool('covered', false);
+  def.expose.state('covered', covered);
 
   accessible.role('combobox');
   // Combobox names come from the author, not from its current selected content.
@@ -113,6 +115,8 @@ export function setupSelectTrigger(
     );
     if (!current()) return;
     expanded.set(ctx.open, 'reason: select trigger expanded sync');
+    if (!current()) return;
+    covered.set(ctx.open && !!ctx.overTrigger, 'reason: select trigger covered sync');
     if (!current()) return;
     placeholder.set(!ctx.value, 'reason: select trigger placeholder sync');
     if (!current()) return;

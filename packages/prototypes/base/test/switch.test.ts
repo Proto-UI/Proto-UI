@@ -344,7 +344,7 @@ describe('prototypes/base: switch', () => {
 
 // T-AXIS-INPUT-DIRECTIONAL-0001-CASE-PREVIEW / CLICK / LIFETIME
 // Actual WC runtime + synthetic host geometry/input; not native layout evidence.
-describe('base Switch draft directional preview', () => {
+describe('base Switch directional preview, on by default', () => {
   afterEach(async () => {
     document.body.replaceChildren();
     await Promise.resolve();
@@ -362,7 +362,7 @@ describe('base Switch draft directional preview', () => {
       root.append(thumb);
       return thumb;
     });
-    setElementProps(root, { draggable: true, ...props });
+    setElementProps(root, props);
     const changes: boolean[] = [];
     const progressAtRequest: number[] = [];
     root.addEventListener('checkedChange', (event) => {

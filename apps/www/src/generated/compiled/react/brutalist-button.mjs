@@ -85,7 +85,7 @@ $t.push(80,81);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],
 syncDisabled())});const $handle=useRef(null);return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get disabled(){
 return $owner.read(),disabledRef.current},get hovered(){return $owner.read(),hoveredRef.current},get focused(){return $owner.read(),
 focusedRef.current},get focusVisible(){return $owner.read(),focusVisibleRef.current},get pressed(){return $owner.read(),pressedRef.current},
-focusSelf(options){$focusTarget.focusSelf(options)}}),[$owner],createElement("div",{...props.previewRoot,ref:$bindView.view,className:[
-[...$merged.values()].join(" "),props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,"BrutalistButton\
-.styleProjection")?.(Object.freeze({disabled,hovered,focused,focusVisible,pressed})),tabIndex:$published.disabled?-1:0,role:"button",
-"aria-disabled":disabled?"true":"false","data-pui-a11y-actions":"activate"},props.children))})}export{bind as default};
+focusSelf(options){$focusTarget.focusSelf(options)}}),[$owner],createElement("div",{...props.previewRoot,ref:$bindView.view,"data-pu\
+i-style":[...$merged.values()].join(" "),className:props.className,style:readCallback(props.styleProjection,"BrutalistButton.stylePr\
+ojection")?.(Object.freeze({disabled,hovered,focused,focusVisible,pressed})),tabIndex:$published.disabled?-1:0,role:"button","aria-d\
+isabled":disabled?"true":"false","data-pui-a11y-actions":"activate"},props.children))})}export{bind as default};

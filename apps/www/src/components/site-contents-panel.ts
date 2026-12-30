@@ -1,3 +1,4 @@
+import { isSiteLibraryFamily } from './site-library-family';
 import {
   materializeProjectionCandidate,
   type MaterializedProjectionCandidate,
@@ -100,8 +101,7 @@ export function contentsPanelParticipant(header: HTMLElement) {
     },
     async materialize(request: ProjectionScopeMaterializeRequest, namespace = 'docs') {
       const family = request.selection.projectionFamilyId;
-      if (family !== 'shadcn' && family !== 'brutalist' && family !== 'duostrap')
-        throw new Error('Contents Popover family is unavailable');
+      if (!isSiteLibraryFamily(family)) throw new Error('Contents Popover family is unavailable');
       const lease: NativeTreeLease = { close: () => closePublicView() };
       const slotId = `${owner}-${namespace}-${request.generation}`;
       const style = family === 'shadcn' ? { styleProfile: 'luma' } : {};

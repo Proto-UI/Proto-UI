@@ -26,6 +26,16 @@ export interface PositionOptions {
 const OPPOSITE = { top: 'bottom', right: 'left', bottom: 'top', left: 'right' } as const;
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max));
 
+/** The size without a transform, such as the scale of an entrance. A close box keeps its fraction. */
+function layoutSize(root: HTMLElement, box: { width: number; height: number }) {
+  const size = (drawn: number, laidOut: number) =>
+    laidOut && Math.abs(drawn - laidOut) >= 1 ? laidOut : drawn;
+  return {
+    width: size(box.width, root.offsetWidth),
+    height: size(box.height, root.offsetHeight),
+  };
+}
+
 export function measurePosition(
   frame: LayoutFrame,
   anchor: HTMLElement | undefined,
@@ -77,29 +87,58 @@ export function measurePosition(
     left: a.left - padding - sideOffset,
     right: width - a.right - padding - sideOffset,
   };
+  let own = layoutSize(root, bounds);
   const vertical = placement === 'top' || placement === 'bottom';
   const other = OPPOSITE[placement];
   if (
     avoidCollisions &&
-    space[placement] < (vertical ? bounds.height : bounds.width) &&
+    space[placement] < (vertical ? own.height : own.width) &&
     space[other] > space[placement]
   )
     placement = other;
+  const availableWidth = Math.max(0, vertical ? width - 2 * padding : space[placement]);
+  const availableHeight = Math.max(0, vertical ? space[placement] : height - 2 * padding);
+  // The part's own styles may limit or match its size by these, so its box is read again.
+  const project = (values: Record<string, string>) => {
+    let changed = false;
+    for (const [name, value] of Object.entries(values)) {
+      if (root.style.getPropertyValue(`--proto-ui-${name}`) === value) continue;
+      root.style.setProperty(`--proto-ui-${name}`, value);
+      changed = true;
+    }
+    return changed;
+  };
+  if (
+    project({
+      'anchor-width': `${a.width}px`,
+      'anchor-height': `${a.height}px`,
+      'available-width': `${availableWidth}px`,
+      'available-height': `${availableHeight}px`,
+    })
+  )
+    own = layoutSize(root, root.getBoundingClientRect());
   const frac = align === 'start' ? 0 : align === 'end' ? 1 : 0.5;
   let x = vertical
-    ? a.left + (a.width - bounds.width) * frac + alignOffset
+    ? a.left + (a.width - own.width) * frac + alignOffset
     : placement === 'left'
-      ? a.left - bounds.width - sideOffset
+      ? a.left - own.width - sideOffset
       : a.right + sideOffset;
   let y = vertical
     ? placement === 'top'
-      ? a.top - bounds.height - sideOffset
+      ? a.top - own.height - sideOffset
       : a.bottom + sideOffset
-    : a.top + (a.height - bounds.height) * frac + alignOffset;
+    : a.top + (a.height - own.height) * frac + alignOffset;
   if (avoidCollisions) {
-    if (vertical) x = clamp(x, padding, width - bounds.width - padding);
-    else y = clamp(y, padding, height - bounds.height - padding);
+    if (vertical) x = clamp(x, padding, width - own.width - padding);
+    else y = clamp(y, padding, height - own.height - padding);
   }
+  const origin = (start: number, size: number, at: number, room: number) =>
+    `${clamp(start + size / 2 - at, 0, room)}px`;
+  project({
+    'transform-origin': vertical
+      ? `${origin(a.left, a.width, x, own.width)} ${placement === 'top' ? '100%' : '0%'}`
+      : `${placement === 'left' ? '100%' : '0%'} ${origin(a.top, a.height, y, own.height)}`,
+  });
   root.style.position = strategy;
   if (strategy === 'absolute') {
     const parent = root.offsetParent;
@@ -127,8 +166,8 @@ export function measurePosition(
     y,
     placement,
     align,
-    availableWidth: Math.max(0, vertical ? width - 2 * padding : space[placement]),
-    availableHeight: Math.max(0, vertical ? space[placement] : height - 2 * padding),
+    availableWidth,
+    availableHeight,
     anchored: true,
   };
 }

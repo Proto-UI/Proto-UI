@@ -40,7 +40,7 @@ function setupFieldSwitch(def: DefHandle<FieldSwitchProps, FieldSwitchExposes>):
   def.props.setDefaults({
     defaultChecked: false,
     disabled: false,
-    draggable: false,
+    draggable: true,
     direction: 'ltr',
   });
 

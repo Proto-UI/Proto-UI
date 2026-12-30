@@ -509,9 +509,6 @@ class ShadcnCheckboxRoot extends HTMLElement {
                 let pendingEffect: [
                     Data2
                 ] | undefined;
-                let pendingEffect_2: [
-                    Data1
-                ] | undefined;
                 pressed_2 = false;
                 if (disabled || readOnly) {
                     if (!Object.is(pressed, pressed = pressed_2))
@@ -529,7 +526,7 @@ class ShadcnCheckboxRoot extends HTMLElement {
                 if ($inputs.checked.kind === "omitted") {
                     checked_3 = next;
                 }
-                pendingEffect_2 = [Object.freeze({ checked: next, indeterminate: mixed ? false : indeterminate_3 })];
+                const operand = Object.freeze({ checked: next, indeterminate: mixed ? false : indeterminate_3 });
                 const provided = indeterminate;
                 const provided_2 = checked;
                 if (!Object.is(pressed, pressed = pressed_2))
@@ -544,8 +541,8 @@ class ShadcnCheckboxRoot extends HTMLElement {
                     $host.#provider0.publish();
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
                     $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("indeterminateChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
-                }, pendingEffect_2 === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("checkedChange", { detail: pendingEffect_2![0], bubbles: true, cancelable: true }));
+                }, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("checkedChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }
@@ -618,9 +615,6 @@ class ShadcnCheckboxRoot extends HTMLElement {
                 let pendingEffect: [
                     Data2
                 ] | undefined;
-                let pendingEffect_2: [
-                    Data1
-                ] | undefined;
                 pressed_2 = false;
                 if (disabled || readOnly || facts.key === "Enter") {
                     if (!Object.is(pressed, pressed = pressed_2))
@@ -638,7 +632,7 @@ class ShadcnCheckboxRoot extends HTMLElement {
                 if ($inputs.checked.kind === "omitted") {
                     checked_3 = next;
                 }
-                pendingEffect_2 = [Object.freeze({ checked: next, indeterminate: mixed ? false : indeterminate_3 })];
+                const operand = Object.freeze({ checked: next, indeterminate: mixed ? false : indeterminate_3 });
                 const provided = indeterminate;
                 const provided_2 = checked;
                 if (!Object.is(pressed, pressed = pressed_2))
@@ -653,8 +647,8 @@ class ShadcnCheckboxRoot extends HTMLElement {
                     $host.#provider0.publish();
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
                     $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("indeterminateChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
-                }, pendingEffect_2 === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("checkedChange", { detail: pendingEffect_2![0], bubbles: true, cancelable: true }));
+                }, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("checkedChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }

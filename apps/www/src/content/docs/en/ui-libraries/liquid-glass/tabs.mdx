@@ -39,7 +39,6 @@ Use the workspace package for Web frameworks, or compile directly to native GPUI
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/tabs')}
-  layout="browser"
   initialHost="wc"
   label="Tabs usage example"
 />
@@ -49,13 +48,14 @@ Use the workspace package for Web frameworks, or compile directly to native GPUI
 ```text
 TabsRoot
 ├── TabsList (borderless Liquid Glass track)
+│   ├── TabsIndicator (lens of a tab bar)
 │   ├── TabsTrigger (flat selected segment, no glass)
 │   └── TabsTrigger
 ├── TabsContent (plain content, no glass)
 └── TabsContent
 ```
 
-- **Glass & fallbacks**: Only `TabsList` asks for `liquid-glass` when `appearance="default"` and `material="auto"`. Setting `material="opaque"`, turning on reduced transparency, or asking for more contrast falls back to solid colors and adds an outline only where contrast needs one.
+- **Glass & fallbacks**: Only `TabsList`, and the held lens of a tab bar, ask for `liquid-glass` when `appearance="default"` and `material="auto"`. Setting `material="opaque"`, turning on reduced transparency, or asking for more contrast falls back to solid colors and adds an outline only where contrast needs one.
 - **Selected tab**: At rest there are no outlines on the track or tabs. Touch (`coarse`) highlights the selected tab with Apple's flat segmented grey; pointer (`fine`, macOS) and `prominence="prominent"` use the blue accent fill (and stronger blue under increased contrast).
 - **Held state**: Holding a tab lifts and widens the whole bar slightly, follows the finger, and lights up under it. With reduced motion only the light remains; `line` and `underline` lists stay still.
 - **Keyboard & disabled**: Focus rings stay inset inside each tab, selection transitions stop under `prefers-reduced-motion: reduce`, and disabled tabs drop pointer handling without washing out contrast.
@@ -65,6 +65,8 @@ TabsRoot
 ### Tab bar
 
 `variant="bar"` on `TabsList` draws Apple's bottom tab bar: 62 px high, with an icon above the label of each tab. Give every tab both an icon and a label; the label is its accessible name. The bar is horizontal only and ignores `prominence`.
+
+Put a `TabsIndicator` before the triggers. It marks the selected tab and becomes a glass lens while the bar is held. Drag it along the bar and let go: the tab under it is chosen. Set `draggable={false}` on `TabsList` to turn dragging off. Without the indicator the selected tab draws its own mark and nothing can be dragged visibly.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-tabs-bar"
@@ -139,6 +141,8 @@ Exposes focus methods `focusFirst`, `focusLast`, `focusNext`, `focusPrev`, and `
     { name: 'variant', type: "'default' | 'line' | 'bar'", default: "'default'" },
     { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
     { name: 'prominence', type: "'regular' | 'prominent'", default: "'regular'" },
+    { name: 'draggable', type: 'boolean', default: "true for variant='bar'" },
+    { name: 'direction', type: "'ltr' | 'rtl'", default: "'ltr'" },
     { name: 'loop', type: 'boolean', default: 'false' },
     { name: 'a11yLabel', type: 'string', default: "''" },
   ]}
@@ -171,7 +175,7 @@ Exposes states `current` and `hidden`.
 
 ### Indicator
 
-Semantic-only part exposing derived `value`, `activeValue`, and `orientation` with no material or extra default paint.
+The mark and lens of a tab bar. In the other lists it draws nothing and only exposes `value`, `activeValue` and `orientation`.
 
 <ApiPropsTable headers={{ name: 'Prop', type: 'Type', default: 'Default' }} rows={[]} />
 

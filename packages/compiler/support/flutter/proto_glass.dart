@@ -9,7 +9,7 @@ import 'package:flutter/widgets.dart';
 
 import 'proto_optics.dart';
 
-enum ProtoGlassVariant { regular, clear }
+enum ProtoGlassVariant { regular, clear, frosted }
 
 /// Why a part shows its opaque fallback instead of glass.
 enum ProtoGlassRefusal {
@@ -333,7 +333,8 @@ class _RenderGlass extends RenderProxyBox {
       );
     } else {
       final clear = _surface.variant == ProtoGlassVariant.clear;
-      final tint = clear ? null : _surface.tint;
+      final frosted = _surface.variant == ProtoGlassVariant.frosted;
+      final tint = clear || frosted ? null : _surface.tint;
       final spot = _surface.spot ?? Offset(size.width / 2, size.height / 2);
       final side = size.shortestSide;
       final layer = _glass.layer ??= _GlassLayer();
@@ -349,13 +350,16 @@ class _RenderGlass extends RenderProxyBox {
         ..setFloat(16, tint?.b ?? 0)
         ..setFloat(17, _surface.pressed ? 1 : 0)
         ..setFloat(18, spot.dx)
-        ..setFloat(19, spot.dy);
+        ..setFloat(19, spot.dy)
+        ..setFloat(20, frosted ? 1 : 0);
       layer
         ..backdropKey = _surface.backdropKey
         ..show(
           shader,
           clear
               ? glassBlurClear
+              : frosted
+              ? glassBlurFrosted
               : ui.lerpDouble(
                   glassBlurRegularSmall,
                   glassBlurRegularLarge,

@@ -33,7 +33,19 @@ it.each(cases)(
     }
   }
 );
+it('draws a continuous corner in a larger box only where the browser has the shape', () => {
+  const css = renderProtoStyleTokenCss(['rounded-continuous-[34px]']);
+  const plain = css.indexOf('border-radius: 34px;');
+  expect(plain).toBeGreaterThan(-1);
+  expect(
+    css.indexOf(
+      'border-radius: if(supports(corner-shape: superellipse(1.55)): 46.58px; else: 34px);'
+    )
+  ).toBeGreaterThan(plain);
+  expect(css).toContain('corner-shape: superellipse(1.55);');
+});
 it.each([
+  'rounded-continuous-[34em]',
   'rounded-[min(var(--pui-radius-4xl),25px)]',
   'rounded-l-[min(var(--pui-radius-4xl),24px)]',
   'rounded-t-[min(var(--pui-radius-3xl),24px)]',

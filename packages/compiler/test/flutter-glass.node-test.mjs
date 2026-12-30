@@ -6,6 +6,7 @@ import test from 'node:test';
 import {
   colour,
   direction,
+  frostedShadow,
   measures,
   optics,
   outsideShift,
@@ -14,6 +15,7 @@ import {
   shift,
   sink,
   tintFill,
+  withLine,
   withRim,
 } from '../../../internal/models/liquid-glass/optics.mjs';
 import { flutter, sdk } from './fixtures/flutter-sdk.mjs';
@@ -27,6 +29,14 @@ const scenes = [
   { name: 'dark', variant: 'regular', scheme: 'dark', box: [80, 90, 240, 120], radius: 34 },
   { name: 'light-small', variant: 'regular', scheme: 'light', box: [160, 120, 56, 56], radius: 28 },
   { name: 'dark-small', variant: 'regular', scheme: 'dark', box: [120, 120, 160, 50], radius: 25 },
+  {
+    name: 'light-frosted',
+    variant: 'frosted',
+    scheme: 'light',
+    box: [80, 90, 240, 58],
+    radius: 13,
+  },
+  { name: 'dark-frosted', variant: 'frosted', scheme: 'dark', box: [80, 90, 240, 120], radius: 13 },
   {
     name: 'light-tinted',
     variant: 'regular',
@@ -424,15 +434,16 @@ function difference(out, ratio, { name, variant, scheme, box, radius, tint }) {
       }
     average /= count;
   }
+  const frosted = variant === 'frosted';
+  const [blurred, lower, grown] = frosted
+    ? [constant('frosted-shadow-blur'), constant('frosted-shadow-down'), 0]
+    : [constant('shadow-blur'), constant('shadow-down'), constant('shadow-grow')];
   const mask = new Float32Array(w * h);
   for (let i = 0; i < w * h; i++) {
-    const { depth } = edge(
-      ((i % w) + 0.5) / ratio,
-      (Math.floor(i / w) + 0.5) / ratio - constant('shadow-down')
-    );
-    mask[i] = Math.min(1, Math.max(0, (depth + constant('shadow-grow')) * ratio + 0.5));
+    const { depth } = edge(((i % w) + 0.5) / ratio, (Math.floor(i / w) + 0.5) / ratio - lower);
+    mask[i] = Math.min(1, Math.max(0, (depth + grown) * ratio + 0.5));
   }
-  const cover = wide && gaussian(mask, w, h, constant('shadow-blur') * ratio, 1);
+  const cover = wide && gaussian(mask, w, h, blurred * ratio, 1);
   const sums = {};
   for (let i = 0; i < w * h; i++) {
     const [x, y] = [((i % w) + 0.5) / ratio, (Math.floor(i / w) + 0.5) / ratio];
@@ -455,12 +466,17 @@ function difference(out, ratio, { name, variant, scheme, box, radius, tint }) {
           { local, outside: local },
           rim(depth, out)
         );
+      } else if (frosted) {
+        want = withLine(scheme, colour({ variant, scheme, side }, local, far), depth);
       } else {
         want = colour({ variant, scheme, side, average }, local, far);
         const beyond = outsideShift(side);
         const outside = read(near, x + out.x * beyond, y + out.y * beyond);
         want = withRim({ variant, look: scheme }, want, { local, outside }, rim(depth, out));
       }
+    } else if (frosted) {
+      const line = Math.min(1, Math.max(0, (depth + constant('rim-width')) * ratio + 0.5));
+      want = frostedShadow(scheme, want, cover[i], line);
     } else if (wide) want = shadow({ look: scheme, side, average }, want, far, cover[i]);
     const zone = depth < 0 ? 'outside' : depth < lens.zone ? 'edge' : 'middle';
     const sum = (sums[zone] ??= { total: 0, count: 0 });
