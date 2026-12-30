@@ -258,7 +258,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         'GPUI: positioning needs x and y, the anchor in the window.',
         [body.id]
       );
-    if (capInput(place, 'arrowWidth') && body.view.kind === 'slot')
+    if (place && capInput(place, 'arrowWidth') && body.view.kind === 'slot')
       reject('host-lowering', place.source, 'GPUI: the arrow needs a surface of its own.', [
         body.id,
       ]);
