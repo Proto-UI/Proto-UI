@@ -15,7 +15,6 @@ import { createControlledEditReport } from '../field/controlled-edit-report';
 import { asOptionalFieldControl } from '../field/control-binding.proto';
 import { FIELD_LABEL_PAIR } from '../field/shared';
 import type { FieldControlReport } from '../field/types';
-import type { TextareaRootExposes, TextareaRootProps } from '../textarea/types';
 
 export type {
   TextareaChangeDetail,
@@ -51,7 +50,7 @@ type Binding = {
   };
 };
 
-type TextareaHookResult = {
+export type TextareaHookResult = {
   readonly value: StateHandle<string>;
   readonly disabled: StateHandle<boolean>;
   readonly readOnly: StateHandle<boolean>;

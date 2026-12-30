@@ -4,7 +4,7 @@ import {
   type AsHook,
   type Renderer,
 } from '@proto.ui/core/authoring';
-import { setupTextareaRoot, type TextareaRootSetupOptions } from './textarea-setup';
+import { setupTextareaRoot, type TextareaHookResult } from './textarea-setup';
 import type {
   TextareaRootProps,
   TextareaRootExposes,
@@ -24,8 +24,6 @@ export type FieldTextareaAsHookContract = TextareaRootAsHookContract & {
   asHooks: { 'as-optional-field-control': FieldControlBindingHandles };
 };
 
-type TextareaHookResult = ReturnType<typeof setupTextareaRoot>;
-
 export const asFieldTextarea: AsHook<TextareaHookResult> = defineAsHook<TextareaHookResult>({
   name: 'as-field-textarea',
   setup: (def) => setupTextareaRoot(def, { fieldBinding: true }),
@@ -43,7 +41,6 @@ export const asFieldTextarea: AsHook<TextareaHookResult> = defineAsHook<Textarea
 export default definePrototype({
   name: 'base-field-textarea',
   setup(def) {
-    const options: TextareaRootSetupOptions = { fieldBinding: true };
-    return setupTextareaRoot(def, options).render;
+    return setupTextareaRoot(def, { fieldBinding: true }).render;
   },
 });

@@ -44,8 +44,6 @@ type Binding = {
   };
 };
 
-export type CheckboxRootSetupOptions = Readonly<{ fieldBinding?: boolean }>;
-
 export type CheckboxHookResult = {
   readonly checked: ReadHandle<boolean>;
   readonly indeterminate: ReadHandle<boolean>;
@@ -57,33 +55,19 @@ export type CheckboxHookResult = {
   readonly render: (renderer: Renderer) => TemplateNode | null;
 };
 
-/** One semantic owner. Field registration is an explicit definition-time composition. */
-export function setupCheckboxRoot(
-  def: Definition,
-  options: CheckboxRootSetupOptions = {}
-): CheckboxHookResult {
-  const fieldBinding = options.fieldBinding === true;
-  const binding = fieldBinding ? (asOptionalFieldControl() as unknown as Binding) : null;
-  const bindingState = binding ? (binding.authoringState ?? binding.state) : null;
+export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
+  const binding = asOptionalFieldControl() as unknown as Binding;
+  const bindingState = binding.authoringState ?? binding.state;
   const accessible = asAccessible();
   def.anatomy.claim(CHECKBOX_FAMILY, { role: 'root' });
   asTrigger();
 
-  const propsSpec: Record<string, unknown> = {
+  const props = def.props.define({
     checked: { type: 'boolean', optional: true },
     defaultChecked: { type: 'boolean', default: false, empty: 'fallback' },
     indeterminate: { type: 'boolean', optional: true },
     defaultIndeterminate: { type: 'boolean', default: false, empty: 'fallback' },
-  };
-  if (!binding) {
-    propsSpec.disabled = { type: 'boolean', default: false, empty: 'fallback' };
-    propsSpec.readOnly = { type: 'boolean', default: false, empty: 'fallback' };
-    propsSpec.required = { type: 'boolean', default: false, empty: 'fallback' };
-  }
-  const props = def.props.define(propsSpec as never) as unknown as Record<
-    string,
-    StateHandle<unknown>
-  >;
+  });
 
   const checkedLocal = def.state.define<boolean>('__authoring_checkboxChecked', {
     initialize: (read) => {
@@ -111,15 +95,9 @@ export function setupCheckboxRoot(
     const i = read.get(props.indeterminate) as Presence<boolean>;
     return i.kind === 'present' ? i.value : read.get(indeterminateLocal);
   });
-  const disabled = def.derive<boolean>('disabled', (read) =>
-    binding ? Boolean(read.get(bindingState!.fieldDisabled)) : Boolean(read.get(props.disabled))
-  );
-  const readOnly = def.derive<boolean>('readOnly', (read) =>
-    binding ? Boolean(read.get(bindingState!.fieldReadOnly)) : Boolean(read.get(props.readOnly))
-  );
-  const required = def.derive<boolean>('required', (read) =>
-    binding ? Boolean(read.get(bindingState!.fieldRequired)) : Boolean(read.get(props.required))
-  );
+  const disabled = bindingState.fieldDisabled;
+  const readOnly = bindingState.fieldReadOnly;
+  const required = bindingState.fieldRequired;
   const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
   const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
   const checkedA11y = def.derive<'true' | 'false' | 'mixed'>('checkedA11y', (read) =>
@@ -138,11 +116,6 @@ export function setupCheckboxRoot(
   accessible.role('checkbox');
   accessible.nameFromContent();
   accessible.state('checked', checkedA11y);
-  if (!binding) {
-    accessible.state('disabled', disabled);
-    accessible.state('readOnly', readOnly);
-    accessible.state('required', required);
-  }
 
   const checkedChange = def.expose.event<{ checked: boolean; indeterminate: boolean }>(
     'checkedChange'
@@ -181,11 +154,10 @@ export function setupCheckboxRoot(
   const isCurrent = (view: number, operation: number) =>
     active && viewEpoch === view && operationEpoch === operation;
 
-  const readOnlyOf = (run: ActionContext) =>
-    binding ? Boolean(run.get(bindingState!.fieldReadOnly)) : Boolean(run.get(props.readOnly));
+  const readOnlyOf = (run: ActionContext) => run.get(readOnly);
 
   const reportField = (run: ActionContext, reason: 'sync' | 'change' | 'blur' = 'sync') => {
-    if (binding && active)
+    if (active)
       binding.report(
         {
           value: Boolean(run.get(checked)),
@@ -198,7 +170,7 @@ export function setupCheckboxRoot(
   };
 
   const available = (run: ActionContext) => {
-    if (!binding || !active || !mounted || !binding.fieldContext) return false;
+    if (!active || !mounted || !binding.fieldContext) return false;
     const consumed = run.get(binding.fieldContext as never) as { kind?: string } | null | undefined;
     return consumed?.kind === 'some';
   };
@@ -444,20 +416,9 @@ export function setupCheckboxRoot(
     reportField(run, Boolean(run.get(focusable.focused)) ? 'sync' : 'blur');
   });
 
-  if (binding) {
-    def.observe(
-      [
-        bindingState!.fieldDisabled,
-        bindingState!.fieldReadOnly,
-        bindingState!.fieldRequired,
-      ] as never,
-      syncPolicyAction
-    );
-    def.observe(focusable.focused, focusReportAction);
-  } else {
-    def.observe([props.disabled, props.readOnly, props.required] as never, syncPolicyAction);
-  }
-  def.observe([props.checked, props.indeterminate] as never, syncOwnerAction);
+  def.observe([disabled, readOnly, required], syncPolicyAction);
+  def.observe(focusable.focused, focusReportAction);
+  def.observe([props.checked, props.indeterminate], syncOwnerAction);
 
   def.lifecycle.onCreated(initAction);
   def.lifecycle.onMounted(mountedAction);
@@ -465,15 +426,13 @@ export function setupCheckboxRoot(
   def.lifecycle.onBeforeDispose(disposeAction);
 
   def.event.on('press.commit', pressCommitAction);
-  asControlLabel().target(activateAction, fieldBinding ? FIELD_LABEL_PAIR : undefined);
+  asControlLabel().target(activateAction, FIELD_LABEL_PAIR);
   def.event.onGlobal(
     'key.down',
     def.action('checkboxKeyDown', () => {}),
     {
       preventDefault: (read, event) =>
-        !read.get(disabled as unknown as StateHandle<boolean>) &&
-        Boolean(read.get(focusable.focused)) &&
-        event.key === ' ',
+        !read.get(disabled) && read.get(focusable.focused) && event.key === ' ',
     }
   );
   def.event.on(

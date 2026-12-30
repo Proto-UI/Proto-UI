@@ -85,8 +85,8 @@ function setupRadioGroupItem(def: Definition) {
   }));
 
   const readGroup = (run: ActionContext): RadioGroupContextValue => {
-    const consumed = run.get(group) as { kind: 'some' | 'none'; value?: RadioGroupContextValue };
-    return consumed.kind === 'some' && consumed.value ? consumed.value : EMPTY_GROUP;
+    const consumed = run.get(group);
+    return consumed.kind === 'some' ? consumed.value : EMPTY_GROUP;
   };
 
   const sync = (run: ActionContext, groupValue: RadioGroupContextValue) => {
@@ -153,13 +153,11 @@ function setupRadioGroupItem(def: Definition) {
 
   const select = def.expose.event<{ value: string }>('select');
 
-  const requestSelection = (run: ActionContext, isCurrent?: () => boolean): boolean => {
-    if (!active) return false;
-    const epoch = viewEpoch;
+  const requestSelection = (run: ActionContext, epoch = viewEpoch): boolean => {
+    if (!active || viewEpoch !== epoch) return false;
     const ownValue = (run.get(props.value) as string | undefined) ?? '';
     const accepted = requestRadioGroupValue(run, ownValue);
-    if (accepted && active && viewEpoch === epoch && (!isCurrent || isCurrent()))
-      run.emit(select, { value: ownValue });
+    if (accepted && active && viewEpoch === epoch) run.emit(select, { value: ownValue });
     return accepted;
   };
 
@@ -234,7 +232,7 @@ function setupRadioGroupItem(def: Definition) {
     notifyRadioGroupFocus(run, currentGroup.value);
     if (!run.get(focus.focused) || run.get(disabled)) return;
     setCurrent(run);
-    if (currentGroup.readOnly || currentGroup.currentItemId === instanceId) return;
+    if (currentGroup.readOnly === true || currentGroup.currentItemId === instanceId) return;
     requestSelection(run);
   });
   def.observe(focus.focused, onFocus);
@@ -244,7 +242,7 @@ function setupRadioGroupItem(def: Definition) {
     const epoch = viewEpoch;
     setCurrent(run);
     if (!active || viewEpoch !== epoch || run.get(disabled)) return;
-    requestSelection(run, () => active && viewEpoch === epoch);
+    requestSelection(run);
   });
 
   const labelActivateAction = def.action<[], void>('radioItemLabelActivate', (run) => {
@@ -254,7 +252,7 @@ function setupRadioGroupItem(def: Definition) {
     setCurrent(run);
     if (!active || viewEpoch !== epoch || run.get(disabled)) return;
     run.focusSelf({ reason: 'pointer' });
-    requestSelection(run, () => active && viewEpoch === epoch);
+    requestSelection(run, epoch);
   });
 
   const pressCommitAction = def.action<[PressCommitFacts], void>('pressCommit', (run, facts) => {
@@ -264,7 +262,7 @@ function setupRadioGroupItem(def: Definition) {
     if (run.get(disabled) || facts?.key === 'Enter') return;
     setCurrent(run);
     if (!active || viewEpoch !== epoch || run.get(disabled)) return;
-    requestSelection(run, () => active && viewEpoch === epoch);
+    requestSelection(run);
   });
 
   const accessible = asAccessible();

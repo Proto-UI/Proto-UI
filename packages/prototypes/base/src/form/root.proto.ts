@@ -5,14 +5,14 @@ import {
   type ActionContext,
   type AsHook,
   type Definition,
-  type EventHandle,
   type KeyFacts,
   type PartView,
   type Renderer,
   type StateHandle,
+  type TemplateNode,
 } from '@proto.ui/core/authoring';
 import { FORM_CONTEXT, FORM_FAMILY, type FormFieldSnapshot } from './shared';
-import type { FormRootProps, FormRootExposes, FormRootAsHookContract, FormValues } from './types';
+import type { FormValues } from './types';
 
 type FormOp = (run: ActionContext) => unknown;
 type FieldEntry = { part: PartView<{}>; snapshot: FormFieldSnapshot };
@@ -414,9 +414,14 @@ function setupFormRoot(def: Definition) {
   };
 }
 
-export const asFormRoot: AsHook<ReturnType<typeof setupFormRoot>> = defineAsHook<
-  ReturnType<typeof setupFormRoot>
->({
+type FormRootHookResult = {
+  disabled: StateHandle<boolean>;
+  pending: StateHandle<boolean>;
+  submitted: StateHandle<boolean>;
+  render: (renderer: Renderer) => TemplateNode | null;
+};
+
+export const asFormRoot: AsHook<FormRootHookResult> = defineAsHook<FormRootHookResult>({
   name: 'as-form-root',
   setup: setupFormRoot,
 });

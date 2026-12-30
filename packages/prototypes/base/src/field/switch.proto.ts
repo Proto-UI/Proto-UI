@@ -5,6 +5,7 @@ import {
   asTrigger,
   delay,
   defineAsHook,
+  definePrototype,
   type ActionContext,
   type AsHook,
   type AxisSample,
@@ -12,7 +13,6 @@ import {
   type TemplateNode,
   type FocusRequestOptions,
   type Presence,
-  type Prototype,
   type ReadHandle,
   type Renderer,
   type StateHandle,
@@ -586,9 +586,7 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
     def.action('switchKeyDown', () => {}),
     {
       preventDefault: (read, event) =>
-        !read.get(disabled as unknown as StateHandle<boolean>) &&
-        Boolean(read.get(focusable.focused)) &&
-        event.key === ' ',
+        !read.get(bindingState.fieldDisabled) && read.get(focusable.focused) && event.key === ' ',
     }
   );
   def.event.on('press.commit', activateAction);
@@ -676,13 +674,9 @@ export const asFieldSwitch: AsHook<SwitchHookResult> = defineAsHook<SwitchHookRe
   },
 });
 
-const fieldSwitch = {
+export default definePrototype({
   name: 'base-field-switch',
-  modules: (asFieldSwitch as unknown as { modules?: readonly unknown[] }).modules,
-  setup() {
-    const result = asFieldSwitch() as unknown as SwitchHookResult;
-    return result.render;
+  setup(def) {
+    return setupFieldSwitch(def).render;
   },
-} as unknown as Prototype<FieldSwitchProps, FieldSwitchExposes>;
-
-export default fieldSwitch;
+});

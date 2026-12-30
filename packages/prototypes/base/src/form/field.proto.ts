@@ -2,16 +2,14 @@ import {
   defineAsHook,
   definePrototype,
   type AsHook,
-  type ContextKey,
   type Definition,
   type StateHandle,
 } from '@proto.ui/core/authoring';
 import { asFieldRoot, type FieldRootHookResult } from '../field/root.proto';
-import { FIELD_CONTEXT, copyFieldValue } from '../field/shared';
-import type { FieldControlSnapshot } from '../field/shared';
-import { FORM_FAMILY, FORM_CONTEXT } from './shared';
-import { formMethod } from './method';
-import type { FormFieldProps, FormFieldExposes, FormFieldAsHookContract } from './types';
+import { FIELD_CONTEXT } from '../field/authoring';
+import { copyFieldValue } from '../field/shared';
+import { FORM_FAMILY } from './shared';
+import { notifyFormFieldChanged } from './method';
 
 type FieldRootRaw = {
   getFormSnapshot(): {
@@ -28,23 +26,21 @@ type FieldRootRaw = {
 function setupFormField(def: Definition) {
   const inherited = asFieldRoot();
   const inheritedRaw = (inherited as unknown as { __rawMethods?: FieldRootRaw }).__rawMethods;
-  if (!inheritedRaw) throw new Error('[form-field] Field Root raw methods required.');
+  if (inheritedRaw === undefined) throw new Error('[form-field] Field Root raw methods required.');
   const syncRevision = (inherited as unknown as { __syncRevision?: StateHandle<number> })
     .__syncRevision;
   def.anatomy.claim(FORM_FAMILY, { role: 'field' });
   const props = def.props.define({
     name: { type: 'string', default: '', empty: 'fallback' },
   });
-  const fieldContext = def.context.consumeOptional(
-    FIELD_CONTEXT as unknown as ContextKey<import('../field/shared').FieldContext>
-  );
+  const fieldContext = def.context.consumeOptional(FIELD_CONTEXT);
   let runtimeActive = false;
   let mounted = false;
   let nameValue = '';
 
   const notifyAction = def.action('formFieldNotify', (run) => {
     if (!runtimeActive) return;
-    formMethod(run, '__fieldChanged');
+    notifyFormFieldChanged(run);
   });
   const nameSync = def.action('formFieldNameSync', (run) => {
     nameValue = run.get(props.name) ?? '';
@@ -58,11 +54,11 @@ function setupFormField(def: Definition) {
     runtimeActive = true;
     mounted = true;
     nameValue = run.get(props.name) ?? '';
-    formMethod(run, '__fieldChanged');
+    notifyFormFieldChanged(run);
   });
   const updatedAction = def.action('formFieldUpdated', (run) => {
     nameValue = run.get(props.name) ?? '';
-    formMethod(run, '__fieldChanged');
+    notifyFormFieldChanged(run);
   });
   const retired = def.action('formFieldRetired', () => {
     mounted = false;
@@ -105,7 +101,7 @@ function setupFormField(def: Definition) {
       inherited.readOnly,
       inherited.required,
       props.name,
-      ...(syncRevision ? [syncRevision] : []),
+      ...(syncRevision === undefined ? [] : [syncRevision]),
     ],
     notifyAction
   );
@@ -123,13 +119,11 @@ function setupFormField(def: Definition) {
   };
 }
 
-export const asFormField: AsHook<ReturnType<typeof setupFormField>> = defineAsHook<
-  ReturnType<typeof setupFormField>
->({
+export const asFormField: AsHook<FieldRootHookResult> = defineAsHook<FieldRootHookResult>({
   name: 'as-form-field',
   setup: setupFormField,
   projectHandle(captured) {
-    return captured as unknown as ReturnType<typeof setupFormField>;
+    return captured as unknown as FieldRootHookResult;
   },
 });
 

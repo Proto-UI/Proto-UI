@@ -5,17 +5,14 @@ import {
   definePrototype,
   type ActionContext,
   type AsHook,
-  type ContextKey,
   type Definition,
-  type EventHandle,
   type Option,
-  type ReadHandle,
   type Renderer,
   type StateHandle,
   type TemplateNode,
 } from '@proto.ui/core/authoring';
+import { FIELD_CONTEXT } from './authoring';
 import {
-  FIELD_CONTEXT,
   FIELD_FAMILY,
   EMPTY_VALIDITY,
   copyFieldValue,
@@ -26,7 +23,6 @@ import {
   type FieldContext,
 } from './shared';
 import type {
-  FieldRootProps,
   FieldValidationMode,
   FieldValidationReason,
   FieldValidationRequest,
@@ -234,7 +230,7 @@ function setupFieldRoot(def: Definition) {
   let invokeRun: (() => unknown) | null = null;
   const opQueue: Array<(run: ActionContext) => unknown> = [];
 
-  def.context.provide(FIELD_CONTEXT as unknown as ContextKey<FieldContext>, () => currentContext);
+  def.context.provide(FIELD_CONTEXT, () => currentContext);
 
   const formContext = def.context.consumeOptional(FORM_CONTEXT);
   const fieldsetContext = def.context.consumeOptional(FIELDSET_CONTEXT);
