@@ -82,8 +82,9 @@ describe.each([
   it('opens from the trigger on Enter', async () => {
     const { trigger, onOpenChange, rootRef } = await mountDrawer(drawer);
     trigger.focus();
+    expect(document.activeElement).toBe(trigger);
     await act(async () => {
-      trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       await flush();
     });
     expect(onOpenChange).toHaveBeenCalledWith(
