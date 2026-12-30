@@ -7,7 +7,7 @@ import {
   nativeStyleDiagnostics,
   printGpuiStyles,
   stylesFor,
-} from '../src/native-style.ts';
+} from '../src/targets/native-style.ts';
 import { produceComponentIR } from '../src/producer.ts';
 
 const css = {

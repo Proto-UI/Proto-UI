@@ -4,9 +4,9 @@
  * and knows no token name. The caller supplies the declarations of a token, because the style
  * vocabulary belongs to the CLI and the site.
  */
-import { componentBodies, stmtExprs, walkExpr, walkStmts, type ComponentIR } from './ir.ts';
+import { componentBodies, stmtExprs, walkExpr, walkStmts, type ComponentIR } from '../ir.ts';
 import { evaluateLength, parseColor, splitTop, substitute } from './native-style-values.ts';
-import { ComponentIRDiagnostic } from './targets/validate.ts';
+import { ComponentIRDiagnostic } from './validate.ts';
 
 /** A length is `[pixels, fraction of the containing block]`. A colour is `0xAARRGGBB`. */
 export type NativeLength = readonly [px: number, fraction: number];
