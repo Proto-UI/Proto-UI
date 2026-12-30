@@ -35,6 +35,10 @@ export const COMPILE_CACHE_SCHEMA = 1;
 
 const COMPILER_ROOT = path.resolve(fileURLToPath(new URL('../../', import.meta.url)));
 const fingerprintCache = new Map<string, string>();
+// Packages whose runtime code executes inside the compiler and can therefore change
+// compiled output without an edit under this package. TypeScript is identified separately
+// so the fast path never loads it.
+const EXECUTABLE_DEPENDENCIES = ['@proto.ui/core'] as const;
 
 export interface CompileCacheRequestInput {
   cwd?: string;
@@ -184,11 +188,50 @@ function collectFingerprintFiles(directory: string, relative: string, files: str
   }
 }
 
+function packageRootOf(entry: string, name: string): string | null {
+  let directory = path.dirname(entry);
+  while (true) {
+    const packageFile = path.join(directory, 'package.json');
+    try {
+      const manifest = JSON.parse(readFileSync(packageFile, 'utf8'));
+      if (manifest && manifest.name === name) return directory;
+    } catch {
+      // Missing or malformed manifests are not the owning package.
+    }
+    const parent = path.dirname(directory);
+    if (parent === directory) return null;
+    directory = parent;
+  }
+}
+
+function resolveExecutableDependency(
+  specifier: string,
+  compilerRoot: string
+): { root: string; runtimeDir: string } | null {
+  try {
+    const require = createRequire(path.join(compilerRoot, 'package.json'));
+    const entry = require.resolve(specifier);
+    const root = packageRootOf(entry, specifier);
+    if (!root) return null;
+    const dist = path.join(root, 'dist');
+    let runtimeDir = path.dirname(entry);
+    try {
+      if (statSync(dist).isDirectory()) runtimeDir = dist;
+    } catch {
+      // Fall back to the resolved entry directory when the package has no dist.
+    }
+    return { root, runtimeDir };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Identify the compiler build that produced an artifact. Source edits, declaration
- * edits, a TypeScript upgrade or a different Node runtime all invalidate the cache,
- * without loading TypeScript on the fast path. `PROTO_COMPILER_CACHE_FINGERPRINT`
- * overrides the computed value (useful for tests and cache-busting).
+ * edits, executable dependency rebuilds, a TypeScript upgrade or a different Node
+ * runtime all invalidate the cache, without loading TypeScript on the fast path.
+ * `PROTO_COMPILER_CACHE_FINGERPRINT` overrides the computed value (useful for tests
+ * and cache-busting).
  */
 export function computeCompilerFingerprint(compilerRoot = COMPILER_ROOT): string {
   const override = process.env.PROTO_COMPILER_CACHE_FINGERPRINT;
@@ -222,6 +265,32 @@ export function computeCompilerFingerprint(compilerRoot = COMPILER_ROOT): string
     hash.update(`package.json\0${stat.size}\0${stat.mtimeNs}\0${stat.ctimeNs}\0`);
   } catch {
     hash.update('package.json\0missing\0');
+  }
+  for (const specifier of EXECUTABLE_DEPENDENCIES) {
+    const dependency = resolveExecutableDependency(specifier, key);
+    if (!dependency) {
+      hash.update(`dependency:${specifier}:unresolved\0`);
+      continue;
+    }
+    hash.update(`dependency:${specifier}\0`);
+    const dependencyFiles: string[] = [];
+    collectFingerprintFiles(dependency.runtimeDir, '', dependencyFiles);
+    dependencyFiles.sort();
+    for (const relative of dependencyFiles) {
+      const absolute = path.join(dependency.runtimeDir, relative);
+      try {
+        const stat = statSync(absolute, { bigint: true });
+        hash.update(`${relative}\0${stat.size}\0${stat.mtimeNs}\0${stat.ctimeNs}\0`);
+      } catch {
+        hash.update(`${relative}\0missing\0`);
+      }
+    }
+    try {
+      const stat = statSync(path.join(dependency.root, 'package.json'), { bigint: true });
+      hash.update(`package.json\0${stat.size}\0${stat.mtimeNs}\0${stat.ctimeNs}\0`);
+    } catch {
+      hash.update('package.json\0missing\0');
+    }
   }
   const fingerprint = hash.digest('hex');
   fingerprintCache.set(key, fingerprint);
@@ -364,13 +433,51 @@ function validateStoredFile(
   return true;
 }
 
-function validateProbe(probe: ObservedProbe): boolean {
+function virtualDirectoriesOf(overrides: ReadonlyMap<string, string>): Set<string> {
+  const directories = new Set<string>();
+  for (const file of overrides.keys()) {
+    for (
+      let directory = path.dirname(file);
+      !directories.has(directory);
+      directory = path.dirname(directory)
+    ) {
+      directories.add(directory);
+    }
+  }
+  return directories;
+}
+
+function probeExists(
+  probe: ObservedProbe,
+  overrides: ReadonlyMap<string, string>,
+  virtualDirectories: ReadonlySet<string>
+): boolean {
+  if (probe.kind === 'file') {
+    return overrides.has(probe.path) || statExists(probe.path, 'file');
+  }
+  return virtualDirectories.has(probe.path) || statExists(probe.path, 'directory');
+}
+
+/** Match the frontend host: `ts.sys.realpath` falls back to the lexical path when missing. */
+function probeRealPath(file: string): string {
+  try {
+    return realpathSync(file);
+  } catch {
+    return file;
+  }
+}
+
+function validateProbe(
+  probe: ObservedProbe,
+  overrides: ReadonlyMap<string, string>,
+  virtualDirectories: ReadonlySet<string>
+): boolean {
   if (probe.kind !== 'file' && probe.kind !== 'directory') return false;
   if (typeof probe.exists !== 'boolean') return false;
-  if (statExists(probe.path, probe.kind) !== probe.exists) return false;
+  if (probeExists(probe, overrides, virtualDirectories) !== probe.exists) return false;
   if (probe.resolvedPath !== undefined) {
     if (!probe.exists) return false;
-    if (tryRealpath(probe.path) !== probe.resolvedPath) return false;
+    if (probeRealPath(probe.path) !== probe.resolvedPath) return false;
   }
   return true;
 }
@@ -388,7 +495,9 @@ function validateManifest(
     if (!validateStoredFile(file, request.sourceOverrides)) return false;
   for (const file of manifest.resolutionFiles)
     if (!validateStoredFile(file, request.sourceOverrides)) return false;
-  for (const probe of manifest.probes) if (!validateProbe(probe)) return false;
+  const virtualDirectories = virtualDirectoriesOf(request.sourceOverrides);
+  for (const probe of manifest.probes)
+    if (!validateProbe(probe, request.sourceOverrides, virtualDirectories)) return false;
   return true;
 }
 

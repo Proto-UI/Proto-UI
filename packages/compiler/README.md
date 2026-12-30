@@ -57,9 +57,9 @@ if (result.status === 'produced') {
 `entry/compile-cache.ts` stores two content-addressed records:
 
 - A manifest per compilation request records every loaded source and declaration file with its SHA-256 digest and real path, configuration and extends files, resolution probes (including missing files and directories) and resolved symlink targets. A lookup re-reads and re-hashes these observations; any content, config, path or probe change invalidates the entry.
-- An artifact keyed by the complete request identity (cwd, entry, project, target, export/public name, host options, bindings path and digest, sourcemap, JSON mode, output basename, compiler options, source overrides) plus the source-closure digest stores the emitted code, warnings, source map and origins, or complete unavailable diagnostics. Incomplete closures are never cached.
+- An artifact keyed by the complete request identity (cwd, entry, project, target, export/public name, host options, bindings path and digest, sourcemap, JSON mode, output basename, compiler options, source overrides) plus the source-closure digest stores the emitted code, warnings, source map and origins, or complete unavailable diagnostics. Incomplete closures and transient resource-limit failures such as setup timeouts are never cached.
 
-The compiler fingerprint covers `src/`, `prelude/`, `package.json`, the Node version and the TypeScript package identity; `PROTO_COMPILER_CACHE_FINGERPRINT` overrides it for tests or cache-busting. Cache I/O or validation failures degrade to a normal rebuild. `CompileCache` and `normalizeCompileRequest` are also exported from the entry module for programmatic callers.
+The compiler fingerprint covers `src/`, `prelude/`, `package.json`, the Node version, the TypeScript package identity and resolved executable dependencies such as `@proto.ui/core`; `PROTO_COMPILER_CACHE_FINGERPRINT` overrides it for tests or cache-busting. Cache I/O or validation failures degrade to a normal rebuild. `CompileCache` and `normalizeCompileRequest` are also exported from the entry module for programmatic callers.
 
 ```sh
 node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/readonly-badge.proto.ts.txt --target react --cache-dir .proto-cache

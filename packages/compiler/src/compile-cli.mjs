@@ -562,7 +562,9 @@ export async function runCompileCli(args, io = process) {
         diagnostics,
         exitCode: exitCodeForCategories(diagnostics.map((diag) => diag.category)),
       };
-      if (cache && cacheRequest) {
+      // Resource-limit failures such as a setup timeout are not deterministic source
+      // diagnostics; leave them uncached so a later invocation can retry under normal load.
+      if (cache && cacheRequest && !result.transient) {
         cache.store(
           cacheRequest,
           observationOf(result.sourceClosure, cacheInputs(result.sourceClosure, options, cwd)),

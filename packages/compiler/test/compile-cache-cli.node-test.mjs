@@ -14,6 +14,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { runCompileCli } from '../src/compile-cli.mjs';
+import { SetupRun } from '../src/setup-run.ts';
 
 const cli = fileURLToPath(new URL('../src/cli-entry.mjs', import.meta.url));
 const authoring = fileURLToPath(new URL('../prelude/authoring.d.ts', import.meta.url));
@@ -510,6 +512,59 @@ export default definePrototype({ name: 'cache-invalid', setup(def) {
   expectCachedResult(warmJson);
   assert.equal(warmJson.status, 1, warmJson.stderr);
   assert.equal(warmJson.stderr, firstJson.stderr);
+});
+
+test('setup timeouts are not persisted in the cache', async (t) => {
+  const root = tempRoot(t);
+  const cwd = path.join(root, 'project');
+  mkdirSync(cwd);
+  const cacheDir = path.join(root, 'cache');
+  writeFile(
+    cwd,
+    'tsconfig.json',
+    JSON.stringify({ compilerOptions: { paths: { '@proto.ui/core/authoring': [authoring] } } })
+  );
+  writeFile(
+    cwd,
+    'entry.proto.ts',
+    `import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({ name: 'slow-cache', setup() {
+  let total = 0;
+  for (let i = 0; i < 4000000; i++) total += i;
+  return view => view.el('div', {}, [String(total)]);
+}});
+`
+  );
+  const run = async () => {
+    let stdout = '';
+    let stderr = '';
+    const exitCode = await runCompileCli(
+      ['compile', 'entry.proto.ts', '--target', 'react', '--cache-dir', cacheDir],
+      {
+        stdout: { write: (text) => (stdout += text) },
+        stderr: { write: (text) => (stderr += text) },
+      }
+    );
+    return { exitCode, stdout, stderr };
+  };
+  const previousCwd = process.cwd();
+  const previousLimit = SetupRun.limitMs;
+  try {
+    process.chdir(cwd);
+    SetupRun.limitMs = 1;
+    const timedOut = await run();
+    assert.equal(timedOut.exitCode, 2, timedOut.stderr);
+    assert.match(timedOut.stderr, /did not finish within the time limit/);
+    assert.equal(existsSync(path.join(cacheDir, 'v1', 'manifests')), false);
+    SetupRun.limitMs = previousLimit;
+    const recovered = await run();
+    assert.equal(recovered.exitCode, 0, recovered.stderr);
+    assert.match(recovered.stdout, /export /);
+    assert.ok(readdirSync(path.join(cacheDir, 'v1', 'manifests')).length > 0);
+  } finally {
+    SetupRun.limitMs = previousLimit;
+    process.chdir(previousCwd);
+  }
 });
 
 test('compile CLI validates --cache-dir arguments and documents the flag', (t) => {

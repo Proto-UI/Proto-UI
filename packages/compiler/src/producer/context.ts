@@ -42,7 +42,13 @@ export type ComponentProduction = { sourceClosure: ProtoSourceClosure } & (
       declarations: ReadonlyMap<string, DeclarationSite>;
       diagnostics: ProtoDiagnostic[];
     }
-  | { status: 'unavailable'; component?: undefined; diagnostics: ProtoDiagnostic[] }
+  | {
+      status: 'unavailable';
+      component?: undefined;
+      diagnostics: ProtoDiagnostic[];
+      /** Host resource-limit failure such as a setup timeout; callers must not cache it. */
+      transient?: true;
+    }
 );
 
 export const SK = ts.SyntaxKind;
@@ -55,18 +61,22 @@ export class ProducerIssue extends Error {
   readonly category: ProtoDiagnosticCategory;
   readonly capabilityKey: string;
   readonly node: ts.Node;
+  /** True for host resource limits (such as a setup timeout), not deterministic source evidence. */
+  readonly transient: boolean;
   constructor(
     code: ProtoDiagnosticCode,
     category: ProtoDiagnosticCategory,
     capabilityKey: string,
     node: ts.Node,
-    message: string
+    message: string,
+    transient = false
   ) {
     super(message);
     this.code = code;
     this.category = category;
     this.capabilityKey = capabilityKey;
     this.node = node;
+    this.transient = transient;
   }
 }
 
@@ -77,6 +87,17 @@ export function fail(capabilityKey: string, node: ts.Node, message: string): nev
     capabilityKey,
     node,
     message
+  );
+}
+
+export function failResourceLimit(capabilityKey: string, node: ts.Node, message: string): never {
+  throw new ProducerIssue(
+    DIAGNOSTIC_CODES.compilerMissing,
+    'compiler-missing',
+    capabilityKey,
+    node,
+    message,
+    true
   );
 }
 

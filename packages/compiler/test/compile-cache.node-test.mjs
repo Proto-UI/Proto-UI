@@ -131,6 +131,34 @@ test('compiler fingerprint is stable, reacts to compiler files and honors its ov
   }
 });
 
+test('compiler fingerprint includes resolved executable dependency builds', (t) => {
+  const root = tempDir(t, 'proto-compiler-root-');
+  write(root, 'package.json', '{"name":"compiler","type":"module"}');
+  write(root, 'src/a.ts', 'export const a = 1;\n');
+  write(root, 'prelude/a.d.ts', 'export declare const a: 1;\n');
+  write(
+    root,
+    'node_modules/@proto.ui/core/package.json',
+    JSON.stringify({
+      name: '@proto.ui/core',
+      type: 'module',
+      exports: { '.': './dist/index.js' },
+    })
+  );
+  write(root, 'node_modules/@proto.ui/core/dist/index.js', 'export const value = 1;\n');
+  const first = computeCompilerFingerprint(root);
+
+  // An alias spelling bypasses the per-root fingerprint cache without changing compiler file metadata.
+  const alias = path.join(tempDir(t, 'proto-compiler-alias-'), 'root');
+  symlinkSync(root, alias);
+  assert.equal(computeCompilerFingerprint(alias), first);
+
+  write(root, 'node_modules/@proto.ui/core/dist/index.js', 'export const value = 2;\n');
+  const changedAlias = path.join(tempDir(t, 'proto-compiler-alias-'), 'root');
+  symlinkSync(root, changedAlias);
+  assert.notEqual(computeCompilerFingerprint(changedAlias), first);
+});
+
 test('cache hits on identical observations and invalidates on source, config and probes', (t) => {
   const cwd = tempDir(t);
   const entry = write(cwd, 'entry.proto.ts', 'export default 1;\n');
@@ -330,7 +358,8 @@ test('every request identity field and source override separates cache entries',
 test('source overrides are validated by content and separated from disk snapshots', (t) => {
   const cwd = tempDir(t);
   const entry = write(cwd, 'entry.proto.ts', 'export default 1;\n');
-  const virtual = path.join(cwd, 'virtual.ts');
+  const virtual = path.join(cwd, 'unsaved', 'virtual.ts');
+  const virtualDirectory = path.dirname(virtual);
   const request = requestFor(cwd, { sourceOverrides: { [virtual]: 'export const v = 1;\n' } });
   const cache = new CompileCache({
     cacheDir: path.join(cwd, '.cache'),
@@ -345,6 +374,10 @@ test('source overrides are validated by content and separated from disk snapshot
         sourceKind: 'override',
       },
     ],
+    probes: [
+      { path: virtual, kind: 'file', exists: true, resolvedPath: virtual },
+      { path: virtualDirectory, kind: 'directory', exists: true },
+    ],
   });
   assert.equal(cache.store(request, observation, { kind: 'produced', code: 'override' }), true);
   assert.equal(cache.lookup(request).hit, true);
@@ -353,7 +386,7 @@ test('source overrides are validated by content and separated from disk snapshot
   assert.deepEqual(cache.lookup(changed), { hit: false, reason: 'manifest-missing' });
 
   // A manifest that stored a disk snapshot for an overridden path is not reusable.
-  writeFileSync(virtual, 'export const v = 1;\n');
+  write(cwd, 'unsaved/virtual.ts', 'export const v = 1;\n');
   const diskSnapshot = fixtureObservation([entry, virtual], {
     files: [
       { path: entry, sha256: sha256(readFileSync(entry)), sourceKind: 'disk' },
