@@ -187,6 +187,11 @@ test('partial measurements keep unrun pairs, blocked production and independent 
   assert.equal(totals.measuredPairs, rows.length * PROTO_TARGETS.length);
   assert.equal(totals.unmeasuredPairs, totals.totalPairs - totals.measuredPairs);
   assert.equal(totals.productionUnavailable, PROTO_TARGETS.length);
+  assert.equal(
+    Object.values(totals.sourceLegality).reduce((sum, n) => sum + n, 0),
+    totals.measuredPairs
+  );
+  assert.equal(rows[1].sourceLegality, rows[2].sourceLegality);
   assert.equal(byFamily.base.measuredPairs, totals.measuredPairs);
   assert.equal(byFamily.lucide.unmeasuredPairs, byFamily.lucide.totalPairs);
   assert.equal(byTarget.gpui.targetRejections['host-lowering'], 1);
@@ -205,4 +210,28 @@ test('partial measurements keep unrun pairs, blocked production and independent 
   assert.equal(totals.independentTracesVerified, 4);
   for (const { resultSha256, ...row } of rows)
     assert.equal(resultSha256, createHash('sha256').update(JSON.stringify(row)).digest('hex'));
+});
+
+test('a broken Web module only blocks its own build and trace', async () => {
+  const { verifyWebOutputs } = await import('./benchmarks/official-library-web.mjs');
+  const rows = ['good', 'bad'].map((id) => ({
+    id,
+    targets: Object.fromEntries(
+      PROTO_TARGETS.map((target) => [
+        target,
+        { sourceGenerated: target === 'react', nativeBuildVerified: false },
+      ])
+    ),
+  }));
+  await verifyWebOutputs(rows, [
+    { react: 'export const answer: number = 42;' },
+    { react: 'export const answer: number = "wrong";' },
+  ]);
+  const [good, bad] = rows.map((row) => row.targets.react);
+  assert.equal(good.nativeBuildVerified, true);
+  assert.equal(good.independentTraceReason, 'no-scenario');
+  assert.equal(bad.nativeBuildVerified, false);
+  assert.equal(bad.nativeBuildReason, 'build-failed');
+  assert.match(bad.nativeBuildError, /not assignable/);
+  assert.equal(bad.independentTraceReason, 'build-failed');
 });

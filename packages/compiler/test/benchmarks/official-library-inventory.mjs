@@ -306,7 +306,7 @@ export async function measureEntry(entry, inventory) {
 
 // Each public barrel gets its own source closure. Combining unrelated roots would
 // let a source error in one barrel disable production for every sibling root.
-export async function measureEntries(entries, inventory, { verifyWeb = false } = {}) {
+export async function measureEntries(entries, inventory, { verifyWeb = false, onProgress } = {}) {
   const groups = new Map();
   for (const [index, entry] of entries.entries()) {
     const fileName = checkedFile(entry, inventory);
@@ -316,6 +316,7 @@ export async function measureEntries(entries, inventory, { verifyWeb = false } =
   }
   const rows = new Array(entries.length);
   const outputs = verifyWeb ? entries.map(() => ({})) : undefined;
+  let measured = 0;
   for (const { fileName, project, indices } of groups.values()) {
     const program = openEntry(fileName, project);
     for (const index of indices)
@@ -326,8 +327,12 @@ export async function measureEntries(entries, inventory, { verifyWeb = false } =
         inventory?.sources,
         outputs?.[index]
       );
+    measured += indices.length;
+    if (measured === entries.length || measured % 250 < indices.length)
+      onProgress?.(`Measured ${measured}/${entries.length} public bindings`);
   }
   if (verifyWeb) {
+    onProgress?.('Checking Web builds and independent traces');
     const { verifyWebOutputs } = await import('./official-library-web.mjs');
     await verifyWebOutputs(rows, outputs);
   }
@@ -350,8 +355,11 @@ async function measureBinding(program, fileName, entry, sources, outputs) {
     analysis.sourceClosure.digest !== closure.digest
   )
     throw new Error(`Source changed since planning or during analysis: ${entry.id}`);
+  const invalid =
+    analysis.sourceValid === false || result.diagnostics.some((d) => d.category === 'source-invalid');
   return {
     ...entry,
+    sourceLegality: invalid ? 'invalid' : analysis.sourceValid === true ? 'valid' : 'unknown',
     closureComplete: closure.complete,
     closureDigest: closure.digest,
     configurationHash: closure.configurationHash,
@@ -382,11 +390,7 @@ function summarize(rows, totalEntries, targets) {
     totalPairs: totalEntries * targets.length,
     measuredPairs: outcomes.length,
     unmeasuredPairs: (totalEntries - rows.length) * targets.length,
-    sourceLegality: count(
-      rows.flatMap(({ frontend: { sourceValid } }) =>
-        targets.map(() => (sourceValid === null ? 'unknown' : sourceValid ? 'valid' : 'invalid'))
-      )
-    ),
+    sourceLegality: count(rows.flatMap((row) => targets.map(() => row.sourceLegality))),
     productionUnavailable: unavailable.length * targets.length,
     producerReasons: count(
       unavailable.flatMap(({ producer }) => {
@@ -443,9 +447,11 @@ const representativeReport = (families, probes, revision) => ({
         return outcome?.sourceGenerated && outcome.warnings.length === 0;
       })
     ).length,
-    nativeBuildsVerified: probes.flatMap((probe) => Object.values(probe.targets ?? {}))
+    nativeBuildsVerified: probes
+      .flatMap((probe) => Object.values(probe.targets ?? {}))
       .filter((outcome) => outcome.nativeBuildVerified).length,
-    independentTracesVerified: probes.flatMap((probe) => Object.values(probe.targets ?? {}))
+    independentTracesVerified: probes
+      .flatMap((probe) => Object.values(probe.targets ?? {}))
       .filter((outcome) => outcome.independentTraceVerified).length,
   },
   families: families.map(({ prototypes, ...family }) => ({
@@ -494,6 +500,7 @@ async function main() {
     if (values.measure)
       plan.entries = await measureEntries(plan.entries, inventory, {
         verifyWeb: values['verify-web'],
+        onProgress: values.out ? console.error : undefined,
       });
     report = values.measure
       ? {

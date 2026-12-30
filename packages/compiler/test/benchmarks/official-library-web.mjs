@@ -11,7 +11,10 @@ const require = createRequire(import.meta.url);
 // 每个入口都从 bundle 导出，避免 tree shaking 丢掉未被其他部件引用的模块。
 async function buildBatch(target, batch) {
   try {
-    typecheckNativeModule(batch.map(({ source }) => source), target);
+    typecheckNativeModule(
+      batch.map(({ source }) => source),
+      target
+    );
     await build({
       stdin: {
         contents: batch.map((_, i) => `export * as part${i} from 'generated:${i}';`).join('\n'),
@@ -61,19 +64,26 @@ async function buildBatch(target, batch) {
 // 两条执行路径分别核对预先指定的状态与事件，禁止从 Adapter 快照推导期望。
 async function checkToggle(target, use) {
   const events = [];
-  const view = await mount(target, {
-    name: 'toggle',
-    use,
-    props: { defaultActive: true },
-    events: ['activeChange'],
-    children: ['Toggle'],
-  }, events);
+  const view = await mount(
+    target,
+    {
+      name: 'toggle',
+      use,
+      props: { defaultActive: true },
+      events: ['activeChange'],
+      children: ['Toggle'],
+    },
+    events
+  );
   try {
     const root = view.host.firstElementChild;
     const press = () => view.run(() => dispatchPressCommit(root));
     const check = (active, changes) => {
       assert.equal(root.getAttribute('aria-pressed'), String(active));
-      assert.deepEqual(events.splice(0), changes.map((active) => ['toggle', 'activeChange', { active }]));
+      assert.deepEqual(
+        events.splice(0),
+        changes.map((active) => ['toggle', 'activeChange', { active }])
+      );
     };
     assert.equal(root.getAttribute('role'), 'button');
     check(true, []);
