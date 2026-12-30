@@ -646,7 +646,8 @@ function createRenderer(canvas: HTMLCanvasElement) {
     const index = blurs.findIndex((entry) => entry.layer === layer && entry.key === key);
     // Extensions must use the same kernel as the first region of this rounded key.
     if (index >= 0) sigma = blurs[index]!.sigma;
-    const level = Math.max(0, Math.floor(Math.log2(sigma / 4)));
+    // Half the pixels show no difference from 4 px on, and a quarter of them none from 16 px on.
+    const level = Math.max(sigma < 4 ? 0 : 1, Math.floor(Math.log2(sigma / 4)));
     const width = Math.max(1, source.width >> level);
     const height = Math.max(1, source.height >> level);
     let entry: Blur;
