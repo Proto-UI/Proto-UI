@@ -60,6 +60,16 @@ implementations:
     consumesCases: [T-BASE-TABS-LIST-0001-CASE-DRAG]
     exercises:
       - P-BASE-TABS-LIST
+  - id: website-tabs-drag-browser
+    kind: workspace-check
+    status: passing
+    path: apps/www/test/tabs-drag.browser.test.ts
+    required: true
+    consumesCases: [T-BASE-TABS-LIST-0001-CASE-DRAG]
+    exercises:
+      - P-BASE-TABS-LIST
+    notes:
+      - Exact list of requested values for real mouse and touch gestures in Web Components and React.
   - id: website-s3-tabs-list-native-journey
     kind: workspace-check
     status: passing
