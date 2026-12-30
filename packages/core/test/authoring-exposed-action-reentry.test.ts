@@ -94,6 +94,35 @@ function mountCounter() {
   return mount(Counter);
 }
 
+it('同步方法在订阅回调内返回嵌套调用的实际结果，并在销毁后失效', () => {
+  const node = mount(definePrototype({
+    name: 'synchronous-method-reentry',
+    setup(def) {
+      const value = def.state.define<number>('value', { initialize: () => 0 });
+      def.expose.state('value', value);
+      def.expose.method('replace', def.action<[number], number>('replace', (run, next) => {
+        const previous = run.get(value);
+        run.set(value, next);
+        return previous;
+      }));
+      return (r) => r.el('div');
+    },
+  }));
+  const replace = node.exposedMethods.replace;
+  let nested: unknown;
+  try {
+    node.exposedValues.value.subscribe((event) => {
+      if (event.type === 'next' && event.next === 1) nested = replace(2);
+    });
+    expect(replace(1)).toBe(0);
+    expect(nested).toBe(1);
+    expect(node.exposedValues.value.get()).toBe(2);
+  } finally {
+    node.dispose();
+  }
+  expect(replace(3)).toBeUndefined();
+});
+
 it('runs an exposed action reentered by a value subscriber after the current publication', () => {
   const node = mountCounter();
   try {

@@ -2749,7 +2749,7 @@ function createAuthoringOwner(
       return task.handle;
     },
     expose: {
-      method(name, command) {
+      method(name: string, command: Handle<string>) {
         claimExposeName(name);
         const invoke = commands.get(command);
         if (!invoke) {

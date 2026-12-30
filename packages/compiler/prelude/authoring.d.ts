@@ -1112,7 +1112,7 @@ export interface Accessible {
   nameFromContent(): void;
   name(name: StrIn): void;
   part<R extends PartRoles>(family: AnatomyFamily<R>, declaration: { key: StrIn }): void;
-  state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>): void;
+  state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>, options?: {when: ReadHandle<boolean>}): void;
   relation<R extends PartRoles>(
     key: string,
     spec: {
@@ -1168,6 +1168,7 @@ export declare function defineAsHook<R>(decl: {
 }): AsHook<R>;
 
 export interface ExposeDefinition {
+  method<A extends readonly unknown[], R>(name: string, command: ActionHandle<A, R>): void;
   method(
     name: string,
     command: Identity<

@@ -279,7 +279,7 @@ export function setupSearchRoot(def: Definition, env: SearchFamilyEnv) {
       });
     };
     if (multi && valuesChange) {
-      run.emit(valuesChange, { values, value: selected, action: removing ? 'remove' : 'add', reason });
+      run.emit<ComboboxValuesChangeDetail>(valuesChange, { values, value: selected, action: removing ? 'remove' : 'add', reason });
       after(run, notify);
     } else notify(run);
     return true;
@@ -293,7 +293,7 @@ export function setupSearchRoot(def: Definition, env: SearchFamilyEnv) {
     if ((multi || clear) && !ownsValues(run)) selectedValues = next;
     if (run.get(props.value).kind === 'omitted' && !(multi && ownsValues(run))) run.set(value, next[0] ?? '');
     publish(run);
-    run.emit(valuesChange, { values: next, value: item, action: clear ? 'clear' : 'remove', reason });
+    run.emit<ComboboxValuesChangeDetail>(valuesChange, { values: next, value: item, action: clear ? 'clear' : 'remove', reason });
     after(run, (current) => current.emit(valueChange, { value: next[0] ?? '', textValue: '', reason }));
     return true;
   };
@@ -410,7 +410,7 @@ export function setupSearchRoot(def: Definition, env: SearchFamilyEnv) {
   const retire = def.action('retireSearch', () => { live = false; generation++; interaction++; pending = undefined; });
   def.lifecycle.onUnmounted(retire);
   def.lifecycle.onBeforeDispose(retire);
-  def.observe([props.value, ...Object.values(props), ...Object.values(autocomplete ?? {}), ...Object.values(combobox ?? {}), ...Object.values(command ?? {})], def.action('syncSearch', (run) => sync(run)));
+  def.observe([props.value, props.defaultValue, props.inputValue, props.defaultInputValue, props.open, props.defaultOpen, props.disabled, props.readOnly, props.filter, props.loop, props.a11yLabel, ...Object.values(autocomplete ?? {}), ...Object.values(combobox ?? {}), ...Object.values(command ?? {})], def.action('syncSearch', (run) => sync(run)));
   def.anatomy.subscribeParts(family, 'item', refresh);
   def.anatomy.subscribeParts(family, 'group', refresh);
   return { value, inputValue: query, open, visibleCount: count, ...completion, ...(selectedCount ? { selectedCount } : {}), ...(activeValue ? { activeValue } : {}) };
