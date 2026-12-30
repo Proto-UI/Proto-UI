@@ -89,7 +89,7 @@ describe('generated Previewer WC registry', () => {
       .filter((id) => id.startsWith('liquid-glass-'));
     expect(ids.length).toBeGreaterThan(0);
     const source = readFileSync(
-      new URL('../../generated/compiled/wc/previewer-registry.generated.ts', import.meta.url),
+      'apps/www/src/generated/compiled/wc/previewer-registry.generated.ts',
       'utf8'
     );
     for (const id of ids) {
