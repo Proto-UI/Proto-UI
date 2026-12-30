@@ -73,6 +73,7 @@ function setupSelectItem(def: Definition) {
   const effectiveDisabled = def.state.define<boolean>('effectiveDisabled', {
     initialize: (read) => read.get(props.disabled),
   });
+  const textCount=def.state.define<number>("textCount",{initialize:()=>0});
   const snapshotEntry = def.state.define<string>('snapshotEntry', { initialize: () => '' });
   const alignmentEntry = def.state.define<string>('alignmentEntry', { initialize: () => '' });
   const collectionIndex = def.state.define<number>('collectionIndex', { initialize: () => -1 });
@@ -383,7 +384,14 @@ function setupSelectItem(def: Definition) {
 
   def.anatomy.subscribeParts(SELECT_FAMILY, "item", (run,parts) => { if(parts.length>0)updateCollectionPosition(run); });
 
-  def.expose.state('disabled', disabled);
+  def.expose.state("textCount",textCount);
+  def.anatomy.subscribeParts(SELECT_FAMILY,"item-text",(run,parts)=>{
+    if(parts.length===0||run.get(context).kind==="none"){run.set(textCount,0);return;}
+    const items=run.anatomy.order.partsOf(SELECT_FAMILY,"item");
+    const i=items.indexOfId(run.anatomy.order.idOfSelf(SELECT_FAMILY));
+    if(i>=0)run.set(textCount,run.anatomy.order.descendantsOf(SELECT_FAMILY,items.at(i),"item-text").length);
+  });
+  def.expose.state("disabled",disabled);
   def.expose.state('hovered', hovered);
   def.expose.state('focused', focused);
   def.expose.state('focusVisible', focusVisible);

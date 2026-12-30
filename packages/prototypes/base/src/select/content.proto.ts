@@ -3,7 +3,7 @@ import {
   type ActionContext, type Definition, type DismissReason, type KeyFacts,
   type PresenceSample, type TargetAlignmentStatus,
 } from '@proto.ui/core/authoring';
-import { createSelectAlignmentController, type SelectAlignmentController } from './alignment-controller';
+import { createSelectAlignmentController } from './alignment-controller';
 import { createSelectContentId, requestSelectOpen, SELECT_CONTEXT, SELECT_FAMILY } from './shared';
 import type { TransitionState } from '../transition/types';
 
@@ -22,10 +22,6 @@ function setupSelectContent(def: Definition) {
   });
   const profile = def.meta.preference('preference.controlProfile');
   const context = def.context.consumeOptional(SELECT_CONTEXT);
-  const readContext = (run:ActionContext) => {
-    const ctx = run.get(context);
-    return ctx.kind === 'some' ? ctx.value : null;
-  };
   function hasContext<T>(value: T | null): value is T {return !Object.is(value,null);}
   const contentId = def.state.define<string>('selectContentId',{initialize:()=>''});
   const orientation = def.state.define<'vertical'>('selectOrientation',{initialize:()=> 'vertical'});
@@ -120,11 +116,21 @@ function setupSelectContent(def: Definition) {
     const roots=run.anatomy.order.partsOf(SELECT_FAMILY,'root');
     if(roots.length===1)roots.at(0).call('__reportPlacement',over);
   };
-  const present = (run:ActionContext, controller:SelectAlignmentController<ActionContext>)=>{
+  const precise=def.derive<boolean>("precise",read=>read.get(profile)==="fine");
+  const alignment=createSelectAlignmentController(def,{context,precise,position:props.position,mounted,layerReady,alignmentFull,placedBy,diagnostic,
+    applied:(run,rowId)=>{
+      if(run.get(cancelled))return;
+      if(rowId === ""){run.start(entry);return;}
+      const rows=run.anatomy.order.partsOf(SELECT_FAMILY,'item');
+      const index=rows.indexOfId(rowId);
+      if(index>=0){run.set(automaticTarget,rowId);rows.at(index).focusSelf({reason:'programmatic',preventScroll:true});}
+    },
+  });
+  const present = (run:ActionContext)=>{
     const consumed=run.get(context);
     if(consumed.kind==="none")return;
     const ctx=consumed.value;
-    const phase=controller.getPhase();
+    const phase=run.get(alignment.phase);
     const blocked=phase==='structure-invalid'||phase==='unsupported-selection'||phase==='geometry-unavailable';
     const show=ctx.open && !blocked;
     const admitted=show && (phase==='valid'||phase==='legacy'||phase==='popper');
@@ -134,7 +140,7 @@ function setupSelectContent(def: Definition) {
     run.set(ready,admitted);
     if(show){
       run.set(isPresent,true);
-      if(!admitted && !controller.retainsPendingFocusScope())run.set(transitionState,'preparing');
+      if(!admitted && !run.get(alignment.preserve))run.set(transitionState,'preparing');
       if(admitted && !wasReady && phase!=='valid' && run.get(mounted) && !run.get(cancelled))run.start(entry);
     }else{
       run.cancel(entry);run.cancel(retry);
@@ -146,28 +152,7 @@ function setupSelectContent(def: Definition) {
       if((!wasReady && run.get(transitionState)==="preparing") || blocked){run.set(transitionState,'closed');run.set(isPresent,false);}
     }
   };
-  const alignment = createSelectAlignmentController<ActionContext>({host:{
-    readContext, position:run=>run.get(props.position),precise:run=>run.get(profile)==='fine',
-    partsOf:(run,role)=>run.anatomy.order.partsOf(SELECT_FAMILY,role),
-    descendantsOf:(run,row,role)=>run.anatomy.order.descendantsOf(SELECT_FAMILY,row,role),
-    readItem:(_run,row)=>({row,rowId:row.id(),text:null,value:row.get('liveValue'),textValue:row.get('liveTextValue'),disabled:row.get('liveDisabled'),hasSnapshot:row.get("snapshotEntry") !== ""}),
-    canRegister:run=>run.get(mounted)&&run.get(layerReady),registerAlignment:(run,request)=>run.targetAlignment(request),
-    changed(run,controller){
-      run.set(alignmentFull,controller.getSurfacePaint());
-      run.set(placedBy,controller.getMode(run));
-      run.set(diagnostic,controller.getDiagnostic());
-      present(run,controller);
-      reportPlacement(run);
-    },
-    applied(run,rowId,current,admission){
-      if(!current()||!admission.accept()||admission.preserveFocus||run.get(cancelled))return;
-      if(rowId === ""){run.start(entry);return;}
-      const rows=run.anatomy.order.partsOf(SELECT_FAMILY,'item');
-      const index=rows.indexOfId(rowId);
-      if(index>=0){run.set(automaticTarget,rowId);rows.at(index).focusSelf({reason:'programmatic',preventScroll:true});}
-    },
-  }});
-  const aligned = def.action<[TargetAlignmentStatus],void>('aligned',(run,status)=>{if(hasContext(run.context.tryRead(SELECT_CONTEXT)))alignment.handleAlignmentStatus(run,status);});
+  const aligned = def.action<[TargetAlignmentStatus],void>('aligned',(run,status)=>{if(hasContext(run.context.tryRead(SELECT_CONTEXT))){alignment.handleAlignmentStatus(run,status);present(run);reportPlacement(run);}});
   def.view.overlay({open:visible,family:SELECT_FAMILY,trigger:'trigger',portal:true});
   def.view.positioning({placement:props.side,align:props.align,sideOffset:props.sideOffset,alignOffset:props.alignOffset,avoidCollisions:props.avoidCollisions,collisionPadding:props.collisionPadding,overAnchor:props.overAnchor,strategy:'fixed',targetAlignment:aligned});
   const dismiss = def.action<[DismissReason],void>('dismiss',(run,reason)=>{
@@ -243,18 +228,21 @@ function setupSelectContent(def: Definition) {
       }
     }
     if(!ctx.open){run.set(automaticTarget,"");run.set(cancelled,false);run.set(query,'');}
-    alignment.reconcile(run);
-    present(run,alignment);
+    alignment.reconcile(run,false);
+    present(run);
     reportPlacement(run);
   });
   def.observe(visible,def.action("syncLayer",run=>{
     run.set(layerReady,run.get(visible));
-    if(run.get(visible))alignment.reconcile(run);
+    if(run.get(visible)){alignment.reconcile(run,false);present(run);return;}
+    const ctx=run.get(context);
+    if(ctx.kind==="none"||ctx.value.open)return;
+    if(ctx.value.requestReason==="escape"||ctx.value.requestReason==="item.select")returnFocus(run);
   }));
   def.observe([context,props.position,props.overAnchor,profile],sync);
   def.lifecycle.onCreated(sync);
   const changed=def.action("selectPartsChanged",run=>{
-    if(hasContext(run.context.tryRead(SELECT_CONTEXT)))alignment.structureChanged(run);
+    if(hasContext(run.context.tryRead(SELECT_CONTEXT))){alignment.reconcile(run,true);present(run);reportPlacement(run);}
   });
   def.anatomy.subscribeParts(SELECT_FAMILY,'surface',changed);
   def.anatomy.subscribeParts(SELECT_FAMILY,'viewport',changed);
@@ -263,12 +251,11 @@ function setupSelectContent(def: Definition) {
   def.anatomy.subscribeParts(SELECT_FAMILY,'trigger',changed);
   def.anatomy.subscribeParts(SELECT_FAMILY,'value',changed);
   def.lifecycle.onMounted(def.action('mountSelectContent',run=>{
-    run.set(mounted,true);alignment.mounted(run);alignment.updated(run);
-    if(run.get(ready)&&alignment.getPhase()!=='valid')run.start(entry);
+    run.set(mounted,true);alignment.updated(run);present(run);reportPlacement(run);
+    if(run.get(ready)&&run.get(alignment.phase)!=='valid')run.start(entry);
   }));
-  def.lifecycle.onUpdated(def.action('updateSelectContent',run=>alignment.updated(run)));
-  def.lifecycle.onUnmounted(def.action('unmountSelectContent',run=>{run.set(mounted,false);alignment.unmounted();}));
-  def.lifecycle.onBeforeDispose(def.action("disposeSelectContent",run=>alignment.dispose(run)));
+  def.lifecycle.onUpdated(def.action('updateSelectContent',run=>{alignment.updated(run);present(run);reportPlacement(run);}));
+  def.lifecycle.onUnmounted(def.action('unmountSelectContent',run=>{run.set(mounted,false);alignment.unmounted(run);}));
   def.rule({when:read=>read.get(visible)&&!read.get(ready),style:tw('invisible pointer-events-none')});
   def.rule({when:read=>!read.get(visible)&&!read.get(isPresent),style:tw('hidden')});
   return { open,alignmentFull,placedBy,transitionState,isPresent,asTransition:{configure,controls:presence.controls} };

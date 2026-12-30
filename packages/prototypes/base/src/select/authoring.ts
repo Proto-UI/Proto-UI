@@ -89,6 +89,7 @@ const SELECT_FAMILY_SPEC = {
         effectiveTextValue: 'string',
         effectiveDisabled: 'boolean',
         snapshotEntry: 'string',
+        textCount: "number",
         alignmentEntry: 'string',
         collectionIndex: 'number',
         collectionTotal: 'number',
