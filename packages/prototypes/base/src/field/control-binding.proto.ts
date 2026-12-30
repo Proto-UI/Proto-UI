@@ -317,11 +317,11 @@ function project(captured: any, result: any = null): FieldControlBindingHandles 
   };
   return {
     state: {
-      fieldDisabled: captured.stateHandles?.fieldDisabled,
-      fieldReadOnly: captured.stateHandles?.fieldReadOnly,
-      fieldRequired: captured.stateHandles?.fieldRequired,
-      invalid: captured.stateHandles?.invalid,
-      pending: captured.stateHandles?.pending,
+      fieldDisabled: captured.getState('fieldDisabled'),
+      fieldReadOnly: captured.getState('fieldReadOnly'),
+      fieldRequired: captured.getState('fieldRequired'),
+      invalid: captured.getState('invalid'),
+      pending: captured.getState('pending'),
     },
     getState: captured.getState,
     getMethod: captured.getMethod,

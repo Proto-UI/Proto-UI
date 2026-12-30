@@ -293,15 +293,12 @@ export function setupTextareaRoot(
       r1.set(composing, facts.composing);
       stage(r1, (r2) => {
         if (!isCurrent(epoch, edit)) return;
-        r2.emit(
-          valueChange,
-          Object.freeze({
-            value: facts.value,
-            composing: facts.composing,
-            data: optionText(facts.data),
-            inputType: optionText(facts.inputType),
-          })
-        );
+        r2.emit(valueChange, {
+          value: facts.value,
+          composing: facts.composing,
+          data: optionText(facts.data),
+          inputType: optionText(facts.inputType),
+        });
         stage(r2, (r3) => {
           if (!isCurrent(epoch, edit)) return;
           notifyEdit(r3, 'input', epoch, edit);
@@ -320,7 +317,7 @@ export function setupTextareaRoot(
     run.set(value, nextValue);
     stage(run, (r1) => {
       if (!isCurrent(epoch, edit)) return;
-      r1.emit(change, Object.freeze({ value: facts.value }));
+      r1.emit(change, { value: facts.value });
       stage(r1, (r2) => {
         if (!isCurrent(epoch, edit)) return;
         notifyEdit(r2, 'change', epoch, edit);
@@ -339,10 +336,7 @@ export function setupTextareaRoot(
       reportField(r1, 'sync');
       stage(r1, (r2) => {
         if (!isCurrent(epoch, edit)) return;
-        r2.emit(
-          compositionStart,
-          Object.freeze({ value: facts.value, data: optionText(facts.data) })
-        );
+        r2.emit(compositionStart, { value: facts.value, data: optionText(facts.data) });
       });
     });
   };
@@ -361,10 +355,7 @@ export function setupTextareaRoot(
       r1.set(value, nextValue);
       stage(r1, (r2) => {
         if (!isCurrent(epoch, edit)) return;
-        r2.emit(
-          compositionEnd,
-          Object.freeze({ value: facts.value, data: optionText(facts.data) })
-        );
+        r2.emit(compositionEnd, { value: facts.value, data: optionText(facts.data) });
         stage(r2, (r3) => {
           if (!isCurrent(epoch, edit)) return;
           notifyEdit(r3, 'compositionend', epoch, edit);
@@ -390,15 +381,12 @@ export function setupTextareaRoot(
       stage(r1, (r2) => {
         if (!isCurrent(epoch, edit)) return;
         if (!changed && controlled) {
-          r2.emit(
-            valueChange,
-            Object.freeze({
-              value: r2.get(initialValue) as string,
-              composing: false,
-              data: null,
-              inputType: null,
-            })
-          );
+          r2.emit(valueChange, {
+            value: r2.get(initialValue) as string,
+            composing: false,
+            data: null,
+            inputType: null,
+          });
         }
         stage(r2, (r3) => {
           if (!isCurrent(epoch, edit)) return;
@@ -413,10 +401,7 @@ export function setupTextareaRoot(
     if (facts.type === 'selectionChange') return;
     if (facts.type === 'compositionUpdate') {
       editingEpoch++;
-      run.emit(
-        compositionUpdate,
-        Object.freeze({ value: facts.value, data: optionText(facts.data) })
-      );
+      run.emit(compositionUpdate, { value: facts.value, data: optionText(facts.data) });
       return;
     }
     if (facts.type === 'reset') {

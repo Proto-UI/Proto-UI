@@ -255,15 +255,12 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
       r1.set(composing, facts.composing);
       stage(r1, (r2) => {
         if (!isCurrent(epoch, edit)) return;
-        r2.emit(
-          valueChange,
-          Object.freeze({
-            value: facts.value,
-            composing: facts.composing,
-            data: optionText(facts.data),
-            inputType: optionText(facts.inputType),
-          })
-        );
+        r2.emit(valueChange, {
+          value: facts.value,
+          composing: facts.composing,
+          data: optionText(facts.data),
+          inputType: optionText(facts.inputType),
+        });
         stage(r2, (r3) => {
           if (!isCurrent(epoch, edit)) return;
           if (!(r3.get(creationControlled) as boolean)) {
@@ -288,7 +285,7 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
     run.set(value, nextValue);
     stage(run, (r1) => {
       if (!isCurrent(epoch, edit)) return;
-      r1.emit(change, Object.freeze({ value: facts.value }));
+      r1.emit(change, { value: facts.value });
       stage(r1, (r2) => {
         if (!isCurrent(epoch, edit)) return;
         if (!(r2.get(creationControlled) as boolean)) {
@@ -320,10 +317,7 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
       );
       stage(r1, (r2) => {
         if (!isCurrent(epoch, edit)) return;
-        r2.emit(
-          compositionStart,
-          Object.freeze({ value: facts.value, data: optionText(facts.data) })
-        );
+        r2.emit(compositionStart, { value: facts.value, data: optionText(facts.data) });
       });
     });
   };
@@ -342,10 +336,7 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
       r1.set(value, nextValue);
       stage(r1, (r2) => {
         if (!isCurrent(epoch, edit)) return;
-        r2.emit(
-          compositionEnd,
-          Object.freeze({ value: facts.value, data: optionText(facts.data) })
-        );
+        r2.emit(compositionEnd, { value: facts.value, data: optionText(facts.data) });
         stage(r2, (r3) => notifyEdit(r3, 'compositionend', epoch, edit));
       });
     });
@@ -361,15 +352,12 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
     const changed = !controlled;
     const currentValueProp = run.get(props.value);
     if (!changed && currentValueProp.kind === 'present') {
-      run.emit(
-        valueChange,
-        Object.freeze({
-          value: run.get(initialValue) as string,
-          composing: false,
-          data: null,
-          inputType: null,
-        })
-      );
+      run.emit(valueChange, {
+        value: run.get(initialValue) as string,
+        composing: false,
+        data: null,
+        inputType: null,
+      });
     }
     stage(run, (r1) => {
       if (!isCurrent(epoch, edit)) return;
@@ -397,10 +385,7 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
     if (facts.type === 'selectionChange') return;
     if (facts.type === 'compositionUpdate') {
       editingEpoch++;
-      run.emit(
-        compositionUpdate,
-        Object.freeze({ value: facts.value, data: optionText(facts.data) })
-      );
+      run.emit(compositionUpdate, { value: facts.value, data: optionText(facts.data) });
       return;
     }
     if (facts.type === 'reset') {
@@ -591,16 +576,7 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
 export const asFieldTextControl: AsHook<FieldControlHookResult> =
   defineAsHook<FieldControlHookResult>({
     name: 'as-field-text-control',
-    setup: (def) => setupFieldControl(def),
-    projectHandle(captured) {
-      return {
-        stateHandles: captured.stateHandles,
-        getState: captured.getState,
-        getMethod: captured.getMethod,
-        getAsHookHandle: captured.getAsHookHandle,
-        render: (renderer: Renderer) => renderer.nativeControl(),
-      } as unknown as FieldControlHookResult;
-    },
+    setup: setupFieldControl,
   });
 
 const fieldControl = definePrototype({

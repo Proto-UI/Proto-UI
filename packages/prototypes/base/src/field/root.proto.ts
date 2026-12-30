@@ -3,6 +3,8 @@ import { FIELDSET_CONTEXT } from '../fieldset/shared';
 import {
   defineAsHook,
   definePrototype,
+  equals,
+  text,
   type ActionContext,
   type AsHook,
   type Definition,
@@ -23,6 +25,7 @@ import {
   type FieldContext,
 } from './shared';
 import type {
+  FieldValue,
   FieldValidationMode,
   FieldValidationReason,
   FieldValidationRequest,
@@ -53,8 +56,8 @@ type StateKey =
 type ControlInfo = {
   source: unknown;
   snapshot: {
-    value: import('./types').FieldValue;
-    initialValue: import('./types').FieldValue;
+    value: FieldValue;
+    initialValue: FieldValue;
     focused: boolean;
     composing: boolean;
     disabled: boolean;
@@ -97,8 +100,13 @@ const DEFAULT_PROPS: PropMirror = {
   externalValidation: false,
 };
 
-function sameStringList(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((item, index) => item === b[index]);
+function joinMessages(values: readonly string[]): string {
+  let result = '';
+  for (let i = 0; i < values.length; i++) {
+    if (i > 0) result += ' ';
+    result += values[i]!;
+  }
+  return result;
 }
 
 function setupFieldRoot(def: Definition) {
@@ -199,7 +207,7 @@ function setupFieldRoot(def: Definition) {
   let flags: FieldValidityFlag[] = [];
   let status: FieldValiditySnapshot['status'] = 'unvalidated';
   let source: unknown = null;
-  let valueKey: string | null = null;
+  let lastValue: FieldValue = null;
   let revision = 0;
   let sequence = 0;
   let pending: { requestId: string; revision: number; source: unknown } | null = null;
@@ -221,7 +229,8 @@ function setupFieldRoot(def: Definition) {
     readOnly: false,
     required: false,
   };
-  let lastSyncedContextJson = JSON.stringify(currentContext);
+  let lastSyncedContext = currentContext;
+  let lastImplicitSubmit: boolean | undefined;
   let syncRevisionValue = 0;
   let propsMirror: PropMirror = { ...DEFAULT_PROPS };
   let formDisabled = false;
@@ -314,22 +323,22 @@ function setupFieldRoot(def: Definition) {
     const found = controlCache;
     const snapshot = found?.snapshot;
     const nextSource = found?.source ?? null;
-    const nextKey = snapshot ? JSON.stringify(snapshot.value) : null;
+    const nextValue = snapshot === undefined ? null : snapshot.value;
     const replaced = source !== nextSource;
-    if (replaced || valueKey !== nextKey) {
+    if (replaced || !equals(lastValue, nextValue)) {
       invalidate();
       source = nextSource;
-      valueKey = nextKey;
+      lastValue = copyFieldValue(nextValue);
       if (registeredOnce) {
         localInvalid = false;
         localErrors = [];
         flags = [];
         status = 'unvalidated';
       }
-      if (snapshot) registeredOnce = true;
+      if (snapshot !== undefined) registeredOnce = true;
       if (replaced) touched = false;
     }
-    const required = !!p.required || !!snapshot?.required;
+    const required = p.required || (snapshot !== undefined && snapshot.required);
     if (previousRequired !== null && required !== previousRequired) {
       invalidate();
       localInvalid = false;
@@ -338,11 +347,13 @@ function setupFieldRoot(def: Definition) {
       status = 'unvalidated';
     }
     previousRequired = required;
-    const disabled = !!p.disabled || !!snapshot?.disabled || fieldsetDisabled || formDisabled;
-    const readOnly = !!p.readOnly || !!snapshot?.readOnly;
+    const disabled =
+      p.disabled || (snapshot !== undefined && snapshot.disabled) || fieldsetDisabled || formDisabled;
+    const readOnly = p.readOnly || (snapshot !== undefined && snapshot.readOnly);
     if (previousDisabled !== disabled || previousReadOnly !== readOnly) invalidate();
-    if (!previousComposing && snapshot?.composing) invalidate();
-    previousComposing = !!snapshot?.composing;
+    const composing = snapshot !== undefined && snapshot.composing;
+    if (!previousComposing && composing) invalidate();
+    previousComposing = composing;
     previousDisabled = disabled;
     previousReadOnly = readOnly;
     const controlled = p.invalidProvided;
@@ -353,29 +364,30 @@ function setupFieldRoot(def: Definition) {
         ? ['customError']
         : []
       : [...flags];
+    const resolvedStatus = controlled ? (invalid ? 'invalid' : 'valid') : status;
+    const waiting = snapshot !== undefined && pending !== null;
+    const errorMessage = joinMessages(errors);
     const next: FieldContext = {
-      status: controlled ? (invalid ? 'invalid' : 'valid') : status,
+      status:
+        snapshot === undefined || (waiting && resolvedStatus === 'valid')
+          ? 'unvalidated'
+          : resolvedStatus,
       invalid,
       errors,
       flags: activeFlags,
-      errorMessage: errors.join(' ') || activeFlags.map((flag) => messages[flag]).join(' '),
-      pending: pending !== null,
+      errorMessage:
+        errorMessage !== '' ? errorMessage : joinMessages(activeFlags.map((flag) => messages[flag])),
+      pending: waiting,
       touched,
-      dirty: !!snapshot && JSON.stringify(snapshot.value) !== JSON.stringify(snapshot.initialValue),
-      filled: !!snapshot && isFilled(snapshot.value),
-      focused: !!snapshot?.focused,
+      dirty: snapshot !== undefined && !equals(snapshot.value, snapshot.initialValue),
+      filled: snapshot !== undefined && isFilled(snapshot.value),
+      focused: snapshot !== undefined && snapshot.focused,
       disabled,
       readOnly,
       required,
-      minLength: p.minLength ?? -1,
-      maxLength: p.maxLength ?? -1,
+      minLength: p.minLength,
+      maxLength: p.maxLength,
     };
-    if (next.pending && next.status === 'valid') next.status = 'unvalidated';
-    if (!snapshot) {
-      next.pending = false;
-      next.focused = false;
-      next.status = 'unvalidated';
-    }
     currentContext = next;
     canonical = {
       invalid: next.invalid,
@@ -391,10 +403,14 @@ function setupFieldRoot(def: Definition) {
   };
 
   const syncIntoRun = (run: ActionContext): void => {
-    for (const key of stateKeys) run.set(states[key], canonical[key]);
-    const contextJson = JSON.stringify([currentContext, controlCache?.implicitSubmit]);
-    if (contextJson !== lastSyncedContextJson) {
-      lastSyncedContextJson = contextJson;
+    for (let i = 0; i < stateKeys.length; i++) {
+      const key = stateKeys[i]!;
+      run.set(states[key], canonical[key]);
+    }
+    const implicit = controlCache?.implicitSubmit;
+    if (implicit !== lastImplicitSubmit || !equals(currentContext, lastSyncedContext)) {
+      lastSyncedContext = currentContext;
+      lastImplicitSubmit = implicit;
       syncRevisionValue++;
       run.set(syncRevisionState, syncRevisionValue);
     }
@@ -493,18 +509,25 @@ function setupFieldRoot(def: Definition) {
     if (reason !== 'blur' && reason !== 'change' && reason !== 'manual') return null;
     invalidate();
     const value = found.snapshot.value;
-    flags = [];
-    if (canonical.required && !isFilled(value)) flags.push('valueMissing');
-    if (typeof value === 'string' && value.length > 0) {
-      if ((p.minLength ?? -1) >= 0 && value.length < p.minLength) flags.push('tooShort');
-      if ((p.maxLength ?? -1) >= 0 && value.length > p.maxLength) flags.push('tooLong');
+    flags = canonical.required && !isFilled(value) ? ['valueMissing'] : [];
+    if (typeof value === 'string' && value !== '') {
+      const length = text.utf16Length(value);
+      if (p.minLength >= 0 && length < p.minLength) flags = [...flags, 'tooShort'];
+      if (p.maxLength >= 0 && length > p.maxLength) flags = [...flags, 'tooLong'];
     }
     localInvalid = flags.length > 0;
     localErrors = [];
     status = localInvalid ? 'invalid' : 'valid';
     if (!localInvalid && p.externalValidation) {
       const generation = runtimeGeneration;
-      const requestId = 'field-' + rootId + '-' + revision + '-' + ++sequence;
+      sequence++;
+      const requestId =
+        'field-' +
+        text.fromNumber(rootId) +
+        '-' +
+        text.fromNumber(revision) +
+        '-' +
+        text.fromNumber(sequence);
       const request = { requestId, revision, source: found.source };
       pending = request;
       status = 'unvalidated';
@@ -679,37 +702,28 @@ function setupFieldRoot(def: Definition) {
     const next = readPropsFrom(run);
     const previous = propsMirror;
     propsMirror = next;
-    const changed: string[] = [];
-    if (previous.disabled !== next.disabled) changed.push('disabled');
-    if (previous.readOnly !== next.readOnly) changed.push('readOnly');
-    if (previous.required !== next.required) changed.push('required');
-    if (previous.minLength !== next.minLength) changed.push('minLength');
-    if (previous.maxLength !== next.maxLength) changed.push('maxLength');
-    if (
-      previous.invalidProvided !== next.invalidProvided ||
-      (next.invalidProvided && previous.invalidValue !== next.invalidValue)
-    )
-      changed.push('invalid');
-    if (
-      previous.errorsProvided !== next.errorsProvided ||
-      (next.errorsProvided && !sameStringList(previous.errorsValue, next.errorsValue))
-    )
-      changed.push('errors');
-    if (previous.defaultInvalid !== next.defaultInvalid) changed.push('defaultInvalid');
-    if (!sameStringList(previous.defaultErrors, next.defaultErrors)) changed.push('defaultErrors');
-    if (previous.validationMode !== next.validationMode) changed.push('validationMode');
-    if (previous.externalValidation !== next.externalValidation) changed.push('externalValidation');
-    if (
-      changed.some(
-        (key) => key === 'minLength' || key === 'maxLength' || key === 'externalValidation'
-      )
-    ) {
+    const constraintsChanged =
+      previous.minLength !== next.minLength ||
+      previous.maxLength !== next.maxLength ||
+      previous.externalValidation !== next.externalValidation;
+    if (constraintsChanged) {
       localInvalid = false;
       localErrors = [];
       flags = [];
       status = 'unvalidated';
     }
-    if (changed.some((key) => key !== 'defaultInvalid' && key !== 'defaultErrors')) invalidate();
+    if (
+      constraintsChanged ||
+      previous.disabled !== next.disabled ||
+      previous.readOnly !== next.readOnly ||
+      previous.required !== next.required ||
+      previous.validationMode !== next.validationMode ||
+      previous.invalidProvided !== next.invalidProvided ||
+      (next.invalidProvided && previous.invalidValue !== next.invalidValue) ||
+      previous.errorsProvided !== next.errorsProvided ||
+      (next.errorsProvided && !equals(previous.errorsValue, next.errorsValue))
+    )
+      invalidate();
     refreshControlFrom(run);
     publishInAction(run);
   });
