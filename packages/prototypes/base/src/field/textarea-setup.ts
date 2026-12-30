@@ -214,12 +214,6 @@ export function setupTextareaRoot(
   def.observe(focusSignal, processFocus);
 
   const focusSelfAction = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
-    const policy = readPolicy(run);
-    run.set(focusDisabled, policy.disabled);
-    if (policy.disabled) {
-      pendingFocus = null;
-      return;
-    }
     pendingFocus = options !== undefined ? { options, view: viewEpoch } : { view: viewEpoch };
     run.set(focusSignal, (run.get(focusSignal) as number) + 1);
   });
@@ -271,7 +265,8 @@ export function setupTextareaRoot(
     const epoch = viewEpoch;
     const edit = ++editingEpoch;
     const controlled = run.get(creationControlled) as boolean;
-    const nextValue = controlled ? (run.get(value) as string) : facts.value;
+    const locked = Boolean(run.get(readOnly)) || Boolean(run.get(disabled));
+    const nextValue = controlled || locked ? (run.get(value) as string) : facts.value;
     jsValue = nextValue;
     run.set(value, nextValue);
     stage(run, (r1) => {
@@ -301,7 +296,8 @@ export function setupTextareaRoot(
     const epoch = viewEpoch;
     const edit = ++editingEpoch;
     const controlled = run.get(creationControlled) as boolean;
-    const nextValue = controlled ? (run.get(value) as string) : facts.value;
+    const locked = Boolean(run.get(readOnly)) || Boolean(run.get(disabled));
+    const nextValue = controlled || locked ? (run.get(value) as string) : facts.value;
     jsValue = nextValue;
     run.set(value, nextValue);
     stage(run, (r1) => {
@@ -341,7 +337,8 @@ export function setupTextareaRoot(
     stage(run, (r1) => {
       if (!isCurrent(epoch, edit)) return;
       const controlled = r1.get(creationControlled) as boolean;
-      const nextValue = controlled ? (r1.get(value) as string) : facts.value;
+      const locked = Boolean(r1.get(readOnly)) || Boolean(r1.get(disabled));
+      const nextValue = controlled || locked ? (r1.get(value) as string) : facts.value;
       jsValue = nextValue;
       r1.set(value, nextValue);
       stage(r1, (r2) => {
