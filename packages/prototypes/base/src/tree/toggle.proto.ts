@@ -16,25 +16,29 @@ export const asTreeToggle: AsHook<TreeToggleHookResult> = defineAsHook<TreeToggl
       const root = read.get(tree);
       return root.kind === 'some' && root.value.direction === 'rtl';
     });
-    const command = setupOverlayCommand(
-      def,
-      def.derive<boolean>('treeDisabled', (read) => {
-        const root = read.get(tree);
-        return (
-          (root.kind === 'some' && root.value.disabled) ||
-          entryOf(root, read.get(props.nodeKey))?.disabled === true
-        );
+    const unavailable = def.derive<boolean>('unavailable', (read) => {
+      const root = read.get(tree);
+      return (
+        (root.kind === 'some' && root.value.disabled) ||
+        entryOf(root, read.get(props.nodeKey))?.disabled === true
+      );
+    });
+    const command = setupOverlayCommand(def, unavailable);
+    const click = def.expose.event<void>('click');
+    def.event.on(
+      'press.commit',
+      def.action('activate', (run) => {
+        run.set(command.pressed, false);
+        if (!run.get(command.disabled)) run.emit(click, undefined);
       })
     );
-    const click = def.expose.event<void>('click');
-    const activate = def.action('activate', (run) => {
-      run.set(command.pressed, false);
-      if (run.get(command.disabled)) return;
-      run.emit(click, undefined);
+    // A listener of `click` may disable the Toggle, so the request asks again after it.
+    const request = def.action('requestToggle', (run) => {
+      if (run.get(command.disabledInput) || run.get(unavailable)) return;
       if (run.get(tree).kind === 'none') return;
       rootOf(run).call('requestExpanded', run.get(props.nodeKey), !run.get(expanded));
     });
-    def.event.on('press.commit', activate);
+    def.event.on('press.commit', request);
     def.expose.state('expanded', expanded);
     return { ...command, expanded, rtl };
   },

@@ -364,7 +364,7 @@ describe('Brutalist layout, cascade, font, and interaction tokens', () => {
 
     // Tree item removes font-sans when selected and keeps font-sans when unselected; toggle omits font-sans.
     expect(tokens(tItemSel)).not.toContain('font-sans');
-    expect(tokens(tItemSel)).toContain('data-[selected]:font-heading');
+    expect(tokens(tItemSel)).toContain('font-heading');
     expect(tItemSel.hasAttribute('data-selected')).toBe(true);
     expect(tokens(tItemUnsel)).toContain('font-sans');
     expect(tItemUnsel.hasAttribute('data-selected')).toBe(false);

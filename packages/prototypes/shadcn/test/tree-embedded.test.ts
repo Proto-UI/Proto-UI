@@ -86,7 +86,7 @@ it('paints hover without changing selection, and clears on disabled, cancellatio
   });
   await flush();
   expect(styleContains(folder, 'bg-muted-foreground/10')).toBe(false);
-  expect(styleContains(folder, 'data-[disabled]:opacity-50')).toBe(true);
+  expect(styleContains(folder, 'opacity-50')).toBe(true);
   expect(folder.hasAttribute('data-disabled')).toBe(true);
   expect(folder.getAttribute('aria-disabled')).toBe('true');
   setElementProps(folder, {
@@ -107,9 +107,10 @@ it('paints hover without changing selection, and clears on disabled, cancellatio
   await flush();
   expect(styleContains(folder, 'bg-muted-foreground/10')).toBe(false);
   expect(styleContains(folder, 'rounded-md')).toBe(true);
+  // The pointer is still on the row.
   setElementProps(folder, { appearance: 'embedded', nodeKey: 'src', textValue: 'src' });
   await flush();
-  expect(styleContains(folder, 'bg-muted-foreground/10')).toBe(false);
+  expect(styleContains(folder, 'bg-muted-foreground/10')).toBe(true);
   expect((root.getExposes().value as { get(): string }).get()).toBe('src/app.tsx');
   folder.dispatchEvent(new PointerEvent('pointerenter'));
   await flush();

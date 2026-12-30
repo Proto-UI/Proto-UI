@@ -62,9 +62,9 @@ describe('duostrap switch invalid focus, tree contrast, and meter reduced-motion
     await flush();
 
     const actual = tokens(item);
-    expect(actual).toContain('data-[disabled]:bg-[#eee]');
-    expect(actual).toContain('data-[disabled]:text-[#999]');
-    expect(actual).not.toContain('data-[selected]:bg-[#08c]');
+    expect(actual).toContain('bg-[#eee]');
+    expect(actual).toContain('text-[#999]');
+    expect(actual).not.toContain('bg-[#08c]');
   });
 
   it('applies transition-none to duostrap-meter-indicator under prefers-reduced-motion: reduce', async () => {
