@@ -67,6 +67,7 @@ const useTrack = defineBaseVisual('brutalist-switch-track', function (
   def.props.define({
     draggable: { type: 'boolean', empty: 'fallback', validator: (value) => value === false },
   });
+  def.props.setDefaults({ draggable: false });
   const size = def.state.enum('switchVisualSize', 'default', { options: ['default', 'sm'] });
   def.expose.method('getVisualSize', () => size.get());
   def.context.provide(BRUTALIST_SWITCH_VISUAL, { size: 'default' });
@@ -92,9 +93,7 @@ const useTrack = defineBaseVisual('brutalist-switch-track', function (
   def.rule({
     when: (w) => w.all(w.state(hovered).eq(true), w.state(pressed).eq(false)),
     intent: (i) =>
-      i.feedback.style.use(
-        tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)
-      ),
+      i.feedback.style.use(tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
   });
   // P-BRUTALIST-SWITCH-INTERACTION — press bottoms out and clears the track shadow
   def.rule({

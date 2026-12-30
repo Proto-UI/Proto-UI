@@ -15,14 +15,14 @@ export function setupSwitchRootVisual(
   def.rule({
     when: (w) =>
       w.all(
-        w.state(state.checked).eq(false),
+        w.not(w.state(state.percentage).gte(50)),
         w.state(state.hovered).eq(true),
         w.state(state.disabled).eq(false)
       ),
     intent: (i) => i.feedback.style.use(tw('bg-[#e6e6e6_none_0_0_repeat-x]')),
   });
   def.rule({
-    when: (w) => w.state(state.checked).eq(true),
+    when: (w) => w.state(state.percentage).gte(50),
     intent: (i) =>
       i.feedback.style.use(
         tw('border-primary bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]')
@@ -31,7 +31,7 @@ export function setupSwitchRootVisual(
   def.rule({
     when: (w) =>
       w.all(
-        w.state(state.checked).eq(true),
+        w.state(state.percentage).gte(50),
         w.state(state.hovered).eq(true),
         w.state(state.disabled).eq(false)
       ),

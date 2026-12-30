@@ -164,7 +164,7 @@ it('retains duplicate Field control rejection', async () => {
   );
 });
 it('cancels existing directional preview on Field readOnly and restores the same drag owner', async () => {
-  const m = mount({ draggable: true });
+  const m = mount();
   m.root.style.cssText = 'box-sizing:border-box;width:32px;height:20px;border:1px solid;padding:0';
   m.root.getBoundingClientRect = () => ({ left: 0, top: 0, width: 32, height: 20 }) as DOMRect;
   m.thumb.style.cssText = 'width:16px;height:16px';
@@ -193,6 +193,13 @@ it('cancels existing directional preview on Field readOnly and restores the same
   expect(api.percentage.get()).toBe(50);
   setElementProps(m.field, { readOnly: true });
   await flush();
+  expect(api.dragging.get()).toBe(false);
+  expect(api.percentage.get()).toBe(0);
+  send('pointerup', 23);
+  send('click', 23);
+  // Read-only from the start, a new drag neither previews nor asks for a value.
+  send('pointerdown');
+  send('pointermove', 23);
   expect(api.dragging.get()).toBe(false);
   expect(api.percentage.get()).toBe(0);
   send('pointerup', 23);
@@ -230,7 +237,7 @@ it('cancels an already queued change notification when its control is removed', 
 });
 
 it('FieldSwitch reset cancels its own active axis preview and permits a fresh contact', async () => {
-  const m = mount({ draggable: true });
+  const m = mount();
   m.root.style.cssText = 'box-sizing:border-box;width:32px;height:20px;border:1px solid;padding:0';
   m.root.getBoundingClientRect = () => ({ left: 0, top: 0, width: 32, height: 20 }) as DOMRect;
   m.thumb.style.cssText = 'width:16px;height:16px';

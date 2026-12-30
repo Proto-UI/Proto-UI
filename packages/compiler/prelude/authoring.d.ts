@@ -1243,7 +1243,11 @@ export interface Definition {
   ): TaskHandle<Args, Out>;
 }
 
-export interface Prototype extends Identity<'prototype'> {}
+export interface Prototype extends Identity<'prototype'> {
+  readonly name: string;
+  // 公开入口可投影为 Core 的原型类型，作者代码不能直接调用宿主 setup。
+  readonly setup: unknown;
+}
 export interface TemplateNode extends Identity<'template-node'> {}
 export interface SvgNode extends TemplateNode {
   readonly svgNode: unique symbol;
