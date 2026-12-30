@@ -68,6 +68,8 @@ export type TargetAlignmentConnection = Readonly<{
   atStart: boolean;
   atEnd: boolean;
   constraints: TargetAlignmentConstraints;
+  /** Puts the start of `inlineTarget` on that of `inlineReference`. Ignored with `sizeMatch`. */
+  inlineStart?: 'target';
   /** Optional neutral used-border-box matching, owned by this geometry lease. */
   sizeMatch?: Readonly<{ reference: unknown; targets: readonly unknown[] }>;
 }>;

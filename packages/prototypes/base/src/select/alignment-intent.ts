@@ -11,6 +11,8 @@ export type SelectAlignmentInput<Part extends object> = Readonly<{
     text: Part | null;
   }>[];
   reference: Readonly<{ trigger: Part | null; value: Part | null }>;
+  /** Rows keep their own size, and the text of the chosen one lies on the text of the trigger. */
+  ownSize?: boolean;
 }> &
   (Readonly<{ mode: 'popper'; edge: AnchoredPositionConfig }> | Readonly<{ mode: 'item-aligned' }>);
 
@@ -76,7 +78,14 @@ export function resolveSelectAlignment<Part extends object>(input: SelectAlignme
       atStart: index === 0,
       atEnd: index === records.length - 1,
       constraints: SELECT_ALIGNMENT_CONSTRAINTS,
-      sizeMatch: Object.freeze({ reference: reference.trigger, targets: Object.freeze(targets) }),
+      ...(input.ownSize
+        ? { inlineStart: 'target' as const }
+        : {
+            sizeMatch: Object.freeze({
+              reference: reference.trigger,
+              targets: Object.freeze(targets),
+            }),
+          }),
     }),
   });
 }
