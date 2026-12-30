@@ -326,6 +326,8 @@ function longhands(property: string, value: string): [string, NativeStyleValue][
     // A plain number is a multiple of the font size. A length is absolute.
     case 'line-height': {
       const multiple = evaluateNumber(value);
+      // The elements inside inherit a percentage as a length, unlike a multiple.
+      if (multiple === undefined && value.includes('%')) return unsupported(property, value);
       return [['lineHeight', multiple === undefined ? length(property, value) : [0, multiple]]];
     }
     case 'letter-spacing':

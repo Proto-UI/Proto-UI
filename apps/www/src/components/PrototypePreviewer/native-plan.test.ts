@@ -97,6 +97,7 @@ it('leaves out a part with listeners whose own class takes its input or itself a
     own: { kind: 'box', children: [{ ...part, className: none }] },
     around: { kind: 'box', className: none, children: [part] },
     gone: { kind: 'box', children: [{ ...part, className: 'hidden' }] },
+    dark: { kind: 'box', children: [{ ...part, className: 'dark:hidden' }] },
   };
   const demos = new Map(
     Object.entries(roots).map(([id, root]) => [id, { id, file: '', spec: { root } }])
@@ -104,7 +105,7 @@ it('leaves out a part with listeners whose own class takes its input or itself a
   const left = (target: string) => [
     ...planDemos(target, demos, new Map([['part', listener]])).reasons.keys(),
   ];
-  expect(left('flutter')).toEqual(['own', 'gone']);
+  expect(left('flutter')).toEqual(['own', 'gone', 'dark']);
   expect(left('gpui')).toEqual(['own', 'around']);
 });
 

@@ -335,52 +335,29 @@ export function planDemos(target, demos, parts) {
       const [located] = [...demo.used].flatMap(({ component }) =>
         nativeStyleDiagnostics(component, all, target)
       );
-      const untouched = !token && excluded(demo.root, all.light, target);
-      if (untouched) {
-        reasons.set(
-          demo.id,
-          `${untouched.replace('~', '')}: a native target cannot take the input of this part away.`
-        );
-        return false;
-      }
-      const plain = !token && !located;
-      const kept = target === 'flutter' && plain && hiddenInput(demo.root, all.light);
-      if (kept) {
-        reasons.set(
-          demo.id,
-          `${kept.replace('~', '')}: Flutter cannot take the input of a hidden part away.`
-        );
-        return false;
-      }
-      const ring = target === 'gpui' && plain && uncoloured(demo.root, all.light);
-      if (ring) {
-        reasons.set(demo.id, `${ring.replace('~', '')}: GPUI needs a colour for a ring.`);
-        return false;
-      }
-      const recased = target === 'flutter' && !token && !located && rewritten(demo.root, all.light);
-      if (recased) {
-        reasons.set(
-          demo.id,
-          `${recased.replace('~', '')}: Flutter does not change the letters of a part's own text.`
-        );
-        return false;
-      }
-      const twice = !token && !located && transformedTwice(demo.root, all.light);
-      if (twice) {
-        reasons.set(
-          demo.id,
-          `${twice.replace('~', '')}: a native box has one transform, and another token states it too.`
-        );
-        return false;
-      }
-      const astray = !token && !located && misplaced(demo.root, all.light, false);
-      if (astray) {
-        reasons.set(
-          demo.id,
-          `${astray.replace('~', '')}: a native box is placed in its parent, which has no position here.`
-        );
-        return false;
-      }
+      const name = target === 'gpui' ? 'GPUI' : 'Flutter';
+      const checks = [
+        [excluded, 'a native target cannot take the input of this part away.'],
+        [transformedTwice, 'a native box has one transform, and another token states it too.'],
+        [
+          (root, table) => misplaced(root, table, false),
+          'a native box is placed in its parent, which has no position here.',
+        ],
+        ...(target === 'gpui'
+          ? [[uncoloured, `${name} needs a colour for a ring.`]]
+          : [
+              [hiddenInput, `${name} cannot take the input of a hidden part away.`],
+              [rewritten, `${name} does not change the letters of a part's own text.`],
+            ]),
+      ];
+      // A class can hold in one colour scheme only.
+      for (const [check, reason] of token || located ? [] : checks)
+        for (const table of [all.light, all.dark]) {
+          const found = check(demo.root, table, target);
+          if (!found) continue;
+          reasons.set(demo.id, `${found.replace('~', '')}: ${reason}`);
+          return false;
+        }
       if (!token && !located) return true;
       reasons.set(
         demo.id,
