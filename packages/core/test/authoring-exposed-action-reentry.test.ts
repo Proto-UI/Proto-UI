@@ -137,13 +137,24 @@ it('嵌套读取不会提前交付外层观察者，调用中销毁会取消尚�
       setup(def) {
         const value = def.state.define<number>('value', { initialize: () => 0 });
         def.expose.state('value', value);
-        def.observe(value, def.action('watch', (run) => { trace.push(run.get(value)); }));
-        def.expose.method('read', def.action('read', (run) => run.get(value)));
-        def.expose.method('write', def.action('write', (run, next: number = 1) => {
-          run.set(value, next);
-          retire();
-          trace.push(run.isCurrentView());
-        }));
+        def.observe(
+          value,
+          def.action('watch', (run) => {
+            trace.push(run.get(value));
+          })
+        );
+        def.expose.method(
+          'read',
+          def.action('read', (run) => run.get(value))
+        );
+        def.expose.method(
+          'write',
+          def.action('write', (run, next: number = 1) => {
+            run.set(value, next);
+            retire();
+            trace.push(run.isCurrentView());
+          })
+        );
         return (r) => r.el('div');
       },
     })

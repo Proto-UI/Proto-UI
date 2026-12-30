@@ -68,18 +68,28 @@ export function setupSearchPresence(def: Definition, open: DerivedHandle<boolean
     initialize: (read) => {
       const controlled = read.get(props.open);
       const fallback = read.get(props.defaultOpen);
-      const shown = bound.read(read) ?? (controlled.kind === 'present' ? controlled.value
-        : fallback.kind === 'present' ? fallback.value : initial.read(read) ?? read.get(open));
+      const shown =
+        bound.read(read) ??
+        (controlled.kind === 'present'
+          ? controlled.value
+          : fallback.kind === 'present'
+            ? fallback.value
+            : (initial.read(read) ?? read.get(open)));
       return !!shown && !read.get(props.appear);
     },
   });
-  def.lifecycle.onCreated(def.action('initialPhase', (run) => {
-    created = true;
-    if (run.get(still) && run.get(target)) run.set(transitionState, 'entered');
-  }));
-  const duration = def.derive('phaseDuration', (read) => {
-    if (read.get(still)) return -1;
-    const ms = read.get(target) ? read.get(props.enterDuration) : read.get(props.leaveDuration);
+  def.lifecycle.onCreated(
+    def.action('initialPhase', (run) => {
+      created = true;
+      if (run.get(still) && run.get(target)) run.set(transitionState, 'entered');
+    })
+  );
+  const enterDuration = def.derive('enterTime', (read) => {
+    const ms = read.get(props.enterDuration);
+    return !read.get(still) && ms > 0 ? ms : -1;
+  });
+  const leaveDuration = def.derive('leaveTime', (read) => {
+    const ms = read.get(props.leaveDuration);
     return ms > 0 ? ms : -1;
   });
   const sample = def.action<[PresenceSample], void>('samplePresence', (run, { phase }) => {
@@ -87,8 +97,14 @@ export function setupSearchPresence(def: Definition, open: DerivedHandle<boolean
       run.set(still, false);
       if (phase === 'present') return;
     }
-    const next = phase === 'mounting' ? 'entering' : phase === 'present' ? 'entered'
-      : phase === 'unmounting' ? 'leaving' : 'closed';
+    const next =
+      phase === 'mounting'
+        ? 'entering'
+        : phase === 'present'
+          ? 'entered'
+          : phase === 'unmounting'
+            ? 'leaving'
+            : 'closed';
     if (run.get(transitionState) === next) return;
     run.set(transitionState, next);
     if (phase === 'mounting') run.emit(beforeEnter, undefined);
@@ -96,11 +112,19 @@ export function setupSearchPresence(def: Definition, open: DerivedHandle<boolean
     if (phase === 'unmounting') run.emit(beforeLeave, undefined);
     if (phase === 'absent') run.emit(afterLeave, undefined);
   });
-  const view = def.view.presence({ present: target, mode: 'transition', duration, interrupt: props.interrupt, onSample: sample });
-  def.lifecycle.onUnmounted(def.action('resetPresence', (run) => {
-    run.set(still, false);
-    run.set(transitionState, 'closed');
-  }));
+  const view = def.view.presence({
+    present: target,
+    mode: 'transition',
+    interrupt: props.interrupt,
+    onSample: sample,
+  });
+  view.configure({ enterDuration, leaveDuration });
+  def.lifecycle.onUnmounted(
+    def.action('resetPresence', (run) => {
+      run.set(still, false);
+      run.set(transitionState, 'closed');
+    })
+  );
   def.expose.value('configurePresentation', (config: TransitionConfig) => {
     requireSetup();
     const leave = config.leaveDuration;
@@ -110,29 +134,42 @@ export function setupSearchPresence(def: Definition, open: DerivedHandle<boolean
       interrupt: config.interrupt,
     });
   });
-  def.expose.method('getPresentationOwner', def.action('presentationOwner', () => view.owner().ref));
+  def.expose.method(
+    'getPresentationOwner',
+    def.action('presentationOwner', () => view.owner().ref)
+  );
   // 搜索列表没有冷启动准备阶段，只有进入、离开和两个稳定阶段。
   const controls = { ...view.controls, capturePreparation: (): (() => void) | null => null };
   def.expose.value('controls', controls);
   def.expose.method('enter', def.action('enter', controls.enter));
   def.expose.method('leave', def.action('leave', controls.leave));
   def.expose.method('complete', def.action('complete', controls.complete));
-  def.expose.method('capturePreparation', def.action('capturePreparation', controls.capturePreparation));
+  def.expose.method(
+    'capturePreparation',
+    def.action('capturePreparation', controls.capturePreparation)
+  );
   let retained: boolean | undefined;
   const keep = (read: ReadContext) => {
-    if (retained !== undefined) view.setPresent(retained || read.get(target) || read.get(isPresent));
+    if (retained !== undefined)
+      view.setPresent(retained || read.get(target) || read.get(isPresent));
   };
   def.observe([target, isPresent], def.action('keepView', keep));
-  def.expose.method('retainClosedView', def.action('retainClosedView', (run, value: boolean) => {
-    retained = value;
-    keep(run);
-  }));
-  def.observe(props.open, def.action('controlPresence', (run) => {
-    const input = run.get(props.open);
-    if (input.kind === 'present' && bound.read(run) === undefined) {
-      if (input.value) controls.enter();
-      else controls.leave();
-    }
-  }));
+  def.expose.method(
+    'retainClosedView',
+    def.action('retainClosedView', (run, value: boolean) => {
+      retained = value;
+      keep(run);
+    })
+  );
+  def.observe(
+    props.open,
+    def.action('controlPresence', (run) => {
+      const input = run.get(props.open);
+      if (input.kind === 'present' && bound.read(run) === undefined) {
+        if (input.value) controls.enter();
+        else controls.leave();
+      }
+    })
+  );
   return { transitionState, isPresent };
 }

@@ -70,7 +70,7 @@ it('让旧版根和内容包装器与 0.4 输入、选项共享受控值和状�
     requests.push((event as CustomEvent).detail.value)
   );
   setElementProps(host, { value: '', defaultOpen: true });
-  setElementProps(panel, { enterDuration: 200, leaveDuration: 200 });
+  setElementProps(panel, { enterDuration: 0, leaveDuration: 200 });
   setElementProps(option, { value: 'pear', textValue: 'Pear' });
   panel.append(option);
   host.append(editor, panel);

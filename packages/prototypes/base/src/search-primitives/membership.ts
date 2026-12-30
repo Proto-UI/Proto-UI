@@ -15,7 +15,10 @@ export function searchSnapshot(values: string[], previous?: readonly string[]): 
   return values;
 }
 
-export function indexedSearchList(values: string[], previous?: readonly string[]): readonly string[] {
+export function indexedSearchList(
+  values: string[],
+  previous?: readonly string[]
+): readonly string[] {
   const snapshot = searchSnapshot(values, previous);
   if (snapshot === values && values.length > 1) memberships.set(values, new Set(values));
   return snapshot;
