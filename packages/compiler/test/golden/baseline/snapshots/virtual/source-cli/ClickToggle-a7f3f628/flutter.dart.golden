@@ -76,7 +76,6 @@ class ClickToggleState extends State<ClickToggle> {
         return input != null ? input : localActive;
       }
 
-      (ClickToggleData1,)? pendingEffect;
       if (_inputs.disabled) {
         return;
       }
@@ -84,14 +83,12 @@ class ClickToggleState extends State<ClickToggle> {
       if (_inputs.active == null) {
         localActive = next;
       }
-      pendingEffect = (ClickToggleData1(active: next),);
+      final operand = ClickToggleData1(active: next);
       _localActive = localActive;
       setState(() {});
-      if (pendingEffect case (final prepared,)) {
-        _actions.effect(() {
-          widget.onClick?.call(prepared);
-        });
-      }
+      _actions.effect(() {
+        widget.onClick?.call(operand);
+      });
       return;
     });
   }

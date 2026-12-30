@@ -229,6 +229,12 @@ export const AUTHORING_MOTION_INPUTS = [
   'stretch',
   'hoverLight',
   'fromAnchor',
+  'offsetX',
+  'offsetY',
+  'slideX',
+  'slideY',
+  'followX',
+  'followY',
 ] as const;
 
 export type AuthoringMotionInput = (typeof AUTHORING_MOTION_INPUTS)[number];
@@ -238,7 +244,8 @@ export function motionInputError(name: AuthoringMotionInput, value: unknown): st
   if (value === undefined && (name === 'response' || name === 'damping')) return 'is required';
   if (typeof value !== 'number') return undefined;
   if (!Number.isFinite(value)) return 'must be a finite number';
-  if (name === 'grow' || name === 'growAcross') return undefined;
+  if (name === 'grow' || name === 'growAcross' || /^(offset|slide)[XY]$/.test(name))
+    return undefined;
   if (name === 'scale') return value < 0 ? 'must not be negative' : undefined;
   if (
     name === 'pull' ||
@@ -246,7 +253,9 @@ export function motionInputError(name: AuthoringMotionInput, value: unknown): st
     name === 'opacity' ||
     name === 'stretch' ||
     name === 'hoverLight' ||
-    name === 'fromAnchor'
+    name === 'fromAnchor' ||
+    name === 'followX' ||
+    name === 'followY'
   )
     return value < 0 || value > 1 ? 'must be from 0 to 1' : undefined;
   return value <= 0 ? 'must be greater than 0' : undefined;

@@ -430,6 +430,9 @@ export function resolveSegments(
       const walk = (list: readonly Stmt[], initial: State): Block => {
         const out: Stmt[] = [];
         let state = clone(initial);
+        // An action commits once per path, so an effect of its outermost block has happened at
+        // every later commit. A task can commit in one branch only and still owe the other one.
+        const always = list === fn.body && fn.phase === 'action';
         const capture = (value: Expr, source: SourceSpan): Expr => {
           if (value.kind === 'lit') return value;
           const type = expressionTypes.get(value);
@@ -445,9 +448,10 @@ export function resolveSegments(
         };
         const prepare = (effect: CommitEffect) => {
           const site = ++sequence;
-          const slot = structured
-            ? { id: `segment:${site}:effect`, values: [] as Expr[], operands: [] as ValueType[] }
-            : undefined;
+          const slot =
+            structured && !always
+              ? { id: `segment:${site}:effect`, values: [] as Expr[], operands: [] as ValueType[] }
+              : undefined;
           const operand = (value: Expr): Expr => {
             if (!slot) return capture(value, effect.source);
             if (value.kind === 'lit') return value;

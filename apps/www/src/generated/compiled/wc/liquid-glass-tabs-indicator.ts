@@ -710,17 +710,14 @@ class LiquidGlassTabsIndicator extends HTMLElement {
         function rise(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let lifted_2: boolean = lifted;
-                let pendingEffect: [
-                ] | undefined;
                 if (!bar($inputs.$ctx_2()) || !moved || held) {
                     return;
                 }
                 lifted_2 = true;
-                pendingEffect = [];
                 if (!Object.is(lifted, lifted = lifted_2))
                     $invalidate();
                 $publishMotion();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                return sendSignals($owner, () => {
                     $letGoTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => letGo($view_2, $task_2), observeNativeTask);
                 });
             });

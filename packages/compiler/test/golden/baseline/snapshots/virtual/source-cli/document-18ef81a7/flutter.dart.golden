@@ -76,7 +76,6 @@ class documentState extends State<document> {
         return input != null ? input : localActive;
       }
 
-      (documentData1,)? pendingEffect;
       if (_inputs.disabled) {
         return;
       }
@@ -84,14 +83,12 @@ class documentState extends State<document> {
       if (_inputs.active == null) {
         localActive = next;
       }
-      pendingEffect = (documentData1(active: next),);
+      final operand = documentData1(active: next);
       _localActive = localActive;
       setState(() {});
-      if (pendingEffect case (final prepared,)) {
-        _actions.effect(() {
-          widget.onActiveChange?.call(prepared);
-        });
-      }
+      _actions.effect(() {
+        widget.onActiveChange?.call(operand);
+      });
       return;
     });
   }
