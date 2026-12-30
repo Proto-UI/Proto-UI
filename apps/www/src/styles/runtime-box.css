@@ -7,6 +7,17 @@
   font-family: var(--font-sans);
 }
 
+/* The page knows the height of a stage before its demo loads. See preview-stage.ts. */
+.pui-runtime-box[data-preview-control-family='liquid-glass'] {
+  --runtime-box-content-min: 15rem;
+}
+.pui-runtime-box[data-preview-stage='panel'] {
+  --runtime-box-content-min: 28rem;
+}
+.pui-runtime-box[data-preview-stage='screen'] {
+  --runtime-box-content-min: 36rem;
+}
+
 .pui-runtime-box .pui-projection-control-label {
   color: var(--color-muted-foreground);
   font-size: 0.75rem;

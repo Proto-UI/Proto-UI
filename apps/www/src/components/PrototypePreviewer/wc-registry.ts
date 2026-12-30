@@ -236,8 +236,6 @@ function needsTabsAdapter(node: DemoChild, prefix: string, material: boolean): b
   } else {
     // An open slot can change which parts share the current owner after mount.
     if (node.dynamicChildren?.prototypeIds.some((id) => tabsPart.test(id))) return true;
-    // A stage may wrap just the List, with the owning Root outside its scope.
-    material ||= !!node.materialStage;
   }
   return node.children?.some((child) => needsTabsAdapter(child, prefix, material)) ?? false;
 }
@@ -322,16 +320,15 @@ export function wcChildComposition(
   compiled: boolean
 ): WcComposition {
   if (node.kind === 'box') {
-    const next = node.materialStage ? { ...scope, material: true } : scope;
     return node.dynamicChildren
       ? {
-          ...next,
+          ...scope,
           dynamic: true,
           shellControlSlot: node.dynamicChildren.prototypeIds.includes(
             'shadcn-input-shell-control'
           ),
         }
-      : next;
+      : scope;
   }
   return partChildComposition(node.prototypeId, scope, compiled);
 }
