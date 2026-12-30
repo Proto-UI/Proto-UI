@@ -30,6 +30,7 @@ import {
   GPUI_ROVING_CAP_OPS,
   isGpuiAxisSampleRecord,
   isGpuiGeometrySampleRecord,
+  isGpuiMediaCallback,
   isGpuiTextEditFactsRecord,
 } from './gpui-capabilities.ts';
 import { GPUI_ROLES } from '../ir/gpui-roles.ts';
@@ -464,6 +465,17 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       }
     }
     const textControl = capabilityOf(body.capabilities, 'text-control');
+    const media = capabilityOf(body.capabilities, 'image-view') ?? capabilityOf(body.capabilities, 'file-picker');
+    if (media?.callback) {
+      const cb = body.behaviors.find((fn) => fn.binding.id === media.callback);
+      if (!cb || !isGpuiMediaCallback(unit.ir.types, media.kind, cb, unit.bodies.get(body.id)!.serialized))
+        reject(
+          'host-lowering',
+          media.source,
+          `GPUI: invalid ${media.kind} callback signature.`,
+          [body.id, media.callback]
+        );
+    }
     if (textControl?.callback) {
       const cb = body.behaviors.find((fn) => fn.binding.id === textControl.callback);
       if (cb) {
@@ -528,8 +540,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         node.kind === 'element' &&
         node.tag === 'native-control' &&
         !textControl &&
-        !capabilityOf(body.capabilities, 'image-view') &&
-        !capabilityOf(body.capabilities, 'file-picker')
+        !media
       )
         reject(
           'host-lowering',

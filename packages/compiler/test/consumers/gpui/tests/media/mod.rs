@@ -22,6 +22,9 @@ impl Render for Surface {
 fn image_tracks_source_validity_and_physical_mount(cx: &mut TestAppContext) {
     cx.update(|app| {
         app.set_http_client(FakeHttpClient::create(|request| async move {
+            if request.uri().path() == "/pending" {
+                std::future::pending::<()>().await;
+            }
             let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2"/></svg>"#;
             let status = if request.uri().path() == "/ok" { 200 } else { 404 };
             Ok(Response::builder().status(status).body(AsyncBody::from(svg.to_vec()))?)
@@ -54,10 +57,14 @@ fn image_tracks_source_validity_and_physical_mount(cx: &mut TestAppContext) {
     picture.update(cx, |view, cx| view.set_props(props.clone(), cx));
     cx.run_until_parked();
     assert_eq!(statuses.borrow().len(), 3);
+    props.uri = "https://example.com/pending".into();
+    picture.update(cx, |view, cx| view.set_props(props.clone(), cx));
+    cx.run_until_parked();
+    assert_eq!(&statuses.borrow()[3..], &["loading"]);
     props.uri = "https://example.com/missing".into();
     picture.update(cx, |view, cx| view.set_props(props.clone(), cx));
     cx.run_until_parked();
-    assert_eq!(&statuses.borrow()[3..], &["loading", "error"]);
+    assert_eq!(&statuses.borrow()[3..], &["loading", "loading", "error"]);
     statuses.borrow_mut().clear();
     for child in [None, Some(picture.clone().into())] {
         window.update(cx, |surface, _, cx| {

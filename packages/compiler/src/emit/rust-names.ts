@@ -199,7 +199,7 @@ export function isValidRustPath(path: string): boolean {
   return start < segs.length && segs.slice(start).every(isRustPathIdent);
 }
 
-/** Whether a component has an actions facade: public actions, a public focus command, or text reset. */
+/** Whether a component has an actions facade: public actions, a public focus command, or native control reset. */
 export const hasGpuiActions = (body: ComponentBody): boolean => {
   const focus = capabilityOf(body.capabilities, 'focus');
   const textControl = capabilityOf(body.capabilities, 'text-control');

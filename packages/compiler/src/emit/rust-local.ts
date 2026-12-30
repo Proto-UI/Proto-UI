@@ -41,6 +41,7 @@ import {
   GPUI_ROVING_CAP_OPS,
   isGpuiAxisSampleRecord,
   isGpuiGeometrySampleRecord,
+  isGpuiMediaCallback,
   isGpuiTextEditFactsRecord,
 } from '../targets/gpui-capabilities.ts';
 import type { Receiver, RustAction, RustEntry, RustTaskInfo } from './rust-local/types.ts';
@@ -105,18 +106,8 @@ function supportsRustCapability(
       supportsRustAxisCallback(ir, fn) &&
       !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
     );
-  if (c.kind === 'image-view' || c.kind === 'file-picker') {
-    if (!fn || fn.params.length !== 1 || (info.serialized && fn.binding.type !== 'unit'))
-      return false;
-    const type = fn.params[0]!.type;
-    if (c.kind === 'image-view') return type === 'text';
-    const record = lookupDataType(ir.types, type);
-    if (record?.kind !== 'record' || record.fields.length !== 3) return false;
-    const field = (name: string) => record.fields.find((f) => f.name === name)?.type;
-    const names = field('names');
-    return field('count') === 'number' && field('totalBytes') === 'number' &&
-      names !== undefined && lookupDataType(ir.types, names)?.kind === 'text-list';
-  }
+  if (c.kind === 'image-view' || c.kind === 'file-picker')
+    return Boolean(fn && isGpuiMediaCallback(ir.types, c.kind, fn, info.serialized));
   if (c.kind === 'text-control')
     return (
       supportsRustTextControlCallback(ir, fn) &&

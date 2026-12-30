@@ -429,8 +429,8 @@ export function resolveGpuiCapabilities(
   const rootDisabled =
     (body.view.kind === 'element' ? body.view.disabled : undefined) ??
     capInput(accessible, 'disabled');
-  const textDisabled = capInput(textControlCap ?? picker, 'disabled');
-  const focusDisabled = focusHeld ? rootDisabled : (capInput(focus, 'disabled') ?? textDisabled);
+  const controlDisabled = capInput(textControlCap ?? picker, 'disabled');
+  const focusDisabled = focusHeld ? rootDisabled : (capInput(focus, 'disabled') ?? controlDisabled);
   const hidden = capInput(accessible, 'hidden');
   return {
     media: picker ?? capabilityOf(body.capabilities, 'image-view'),
@@ -476,7 +476,7 @@ export function resolveGpuiCapabilities(
     treeHidden: capInput(accessible, 'treeHidden'),
     hidden,
     focusBlocks: [
-      ...new Set([focusDisabled, textDisabled, hidden].filter((fn) => fn !== undefined)),
+      ...new Set([focusDisabled, controlDisabled, hidden].filter((fn) => fn !== undefined)),
     ],
     styleRules,
     percentageWidthFn: styleVariables.find(admitGpuiStyleVariable)?.fn,
@@ -540,7 +540,7 @@ export function resolveGpuiCapabilities(
           multiline: textControlCap.mode === 'multiline',
           value: capInput(textControlCap, 'value'),
           defaultValue: capInput(textControlCap, 'defaultValue'),
-          disabled: textDisabled,
+          disabled: controlDisabled,
           readOnly: capInput(textControlCap, 'readOnly'),
           placeholder: capInput(textControlCap, 'placeholder'),
           required: capInput(textControlCap, 'required'),
