@@ -1,17 +1,14 @@
 import { definePrototype } from '@proto.ui/core/authoring';
-import {
-  asToastViewport,
-  type ToastViewportProps,
-  type ToastViewportExposes,
+import type {
+  ToastViewportProps,
+  ToastViewportExposes,
 } from '@proto.ui/prototypes-base/toast';
 import { useToastViewportPaint } from './paint';
 
 export default definePrototype({
   name: 'duostrap-toast-viewport',
   setup() {
-    const behavior = asToastViewport();
-    const state = behavior.stateHandles!;
-    useToastViewportPaint(state);
+    useToastViewportPaint();
     return (r) => r.slot();
   },
 });

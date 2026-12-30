@@ -1,10 +1,10 @@
 import { defineHook, tw, type RunHandle, type State } from '@proto.ui/core';
 import {
   asToastRoot,
+  asToastViewport,
   TOAST_VIEWPORT_CONTEXT,
   type ToastRootExposes,
   type ToastRootProps as BaseToastRootProps,
-  type ToastViewportAsHookContract,
   type ToastViewportExposes,
   type ToastViewportProps,
 } from '@proto.ui/prototypes-base/toast';
@@ -351,14 +351,11 @@ const VIEWPORT_BOTTOM_LEFT = tw('bottom-6 left-6');
 const VIEWPORT_BOTTOM_CENTER = tw('bottom-6 left-1/2 -translate-x-1/2');
 const VIEWPORT_BOTTOM_RIGHT = tw('bottom-6 right-6');
 
-export const useToastViewportPaint = defineHook<
-  ToastViewportProps,
-  ToastViewportExposes,
-  {},
-  ToastViewportAsHookContract['state']
->({
+export const useToastViewportPaint = defineHook<ToastViewportProps, ToastViewportExposes, {}>({
   name: 'duostrap-toast-viewport-paint',
-  setup(def, state) {
+  setup(def) {
+    const behavior = asToastViewport();
+    const state = behavior.stateHandles!;
     def.props.setDefaults({ gap: 10 });
     // Existing viewport geometry is a Proto extension. Bootstrap alerts do
     // not define a fixed toast stack, keyboard hotkey or focus-first owner.

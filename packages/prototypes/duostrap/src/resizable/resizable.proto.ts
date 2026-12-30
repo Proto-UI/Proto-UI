@@ -10,7 +10,6 @@ import { definePrototype, tw, type ContextKey } from '@proto.ui/core/authoring';
 import {
   asResizableRoot,
   asResizablePanel,
-  asResizableHandle,
   RESIZABLE_CONTEXT,
 } from '@proto.ui/prototypes-base/resizable';
 import { useResizableHandlePaint } from './paint';
@@ -54,9 +53,7 @@ export { resizablePanel as duostrapResizablePanel };
 export const resizableHandle = definePrototype({
   name: 'duostrap-resizable-handle',
   setup(def) {
-    const inherited = asResizableHandle();
-    const state = inherited.stateHandles!;
-    useResizableHandlePaint(state);
+    useResizableHandlePaint();
     const group = def.context.consume(
       RESIZABLE_CONTEXT as never as ContextKey<{ orientation: 'horizontal' | 'vertical' }>
     );

@@ -1,11 +1,11 @@
 import { defineHook, tw, type DefHandle, type State } from '@proto.ui/core';
-import type {
-  TreeItemProps,
-  TreeItemExposes,
-  TreeItemContract,
-  TreeGroupProps,
-  TreeGroupExposes,
-  TreeGroupAsHookContract,
+import {
+  asTreeGroup,
+  type TreeItemProps,
+  type TreeItemExposes,
+  type TreeItemContract,
+  type TreeGroupProps,
+  type TreeGroupExposes,
 } from '@proto.ui/prototypes-base/tree';
 import {
   duostrapButtonRestFill,
@@ -84,14 +84,11 @@ export const useTreeItemPaint = defineHook<
   },
 });
 
-export const useTreeGroupPaint = defineHook<
-  TreeGroupProps,
-  TreeGroupExposes,
-  {},
-  TreeGroupAsHookContract['state']
->({
+export const useTreeGroupPaint = defineHook<TreeGroupProps, TreeGroupExposes, {}>({
   name: 'duostrap-tree-group-paint',
-  setup(def, state) {
+  setup(def) {
+    const behavior = asTreeGroup();
+    const state = behavior.stateHandles!;
     def.feedback.style.use(tw('block min-w-0 m-0'));
     def.rule({
       when: (w) => w.state(state.direction).eq('ltr'),

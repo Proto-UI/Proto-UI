@@ -9,7 +9,7 @@ import type {
   TreeToggleExposes,
 } from '@proto.ui/prototypes-base/tree';
 import { definePrototype, tw, type Renderer } from '@proto.ui/core/authoring';
-import { asTreeRoot, asTreeItem, asTreeGroup, asTreeToggle } from '@proto.ui/prototypes-base/tree';
+import { asTreeRoot, asTreeItem, asTreeToggle } from '@proto.ui/prototypes-base/tree';
 import { useTreeItemPaint, useTreeGroupPaint, useTreeTogglePaint } from './paint';
 export type * from '@proto.ui/prototypes-base/tree';
 
@@ -46,9 +46,7 @@ export { treeItem as duostrapTreeItem };
 export const treeGroup = definePrototype({
   name: 'duostrap-tree-group',
   setup() {
-    const behavior = asTreeGroup();
-    const state = behavior.stateHandles!;
-    useTreeGroupPaint(state);
+    useTreeGroupPaint();
     return (r) => r.slot();
   },
 });
