@@ -73,7 +73,10 @@ export interface NormalizedCompileRequest {
   sourcemap: boolean;
   outBase: string | null;
   json: boolean;
+  /** Override text keyed by the frontend's file identity (the physical target when it exists). */
   sourceOverrides: Map<string, string>;
+  /** Lexical ancestor directories of override keys, matching the frontend's virtual directories. */
+  sourceOverrideDirectories: Set<string>;
   sourceOverridesDigest: string | null;
   compilerOptionsDigest: string | null;
 }
@@ -302,8 +305,22 @@ export function normalizeCompileRequest(
 ): NormalizedCompileRequest {
   const cwd = path.resolve(input.cwd ?? process.cwd());
   const overrides = new Map<string, string>();
+  const sourceOverrideDirectories = new Set<string>();
   for (const [file, text] of Object.entries(input.sourceOverrides ?? {})) {
-    overrides.set(path.resolve(cwd, file), text);
+    const resolved = path.resolve(cwd, file);
+    const identity = overrideFileIdentity(resolved);
+    const previous = overrides.get(identity);
+    if (previous !== undefined && previous !== text) {
+      throw new TypeError(`Conflicting sourceOverrides for ${identity}.`);
+    }
+    overrides.set(identity, text);
+    for (
+      let directory = path.dirname(resolved);
+      !sourceOverrideDirectories.has(directory);
+      directory = path.dirname(directory)
+    ) {
+      sourceOverrideDirectories.add(directory);
+    }
   }
   const overrideDigest = overrides.size
     ? sha256(
@@ -331,6 +348,7 @@ export function normalizeCompileRequest(
     outBase: input.outBase ?? null,
     json: Boolean(input.json),
     sourceOverrides: overrides,
+    sourceOverrideDirectories,
     sourceOverridesDigest: overrideDigest,
     compilerOptionsDigest: input.compilerOptions
       ? sha256(canonicalJson(input.compilerOptions))
@@ -415,36 +433,31 @@ function hashFile(file: string): string | undefined {
   }
 }
 
+function overrideTextFor(
+  file: string,
+  overrides: ReadonlyMap<string, string>
+): string | undefined {
+  const direct = overrides.get(file);
+  if (direct !== undefined || overrides.size === 0) return direct;
+  return overrides.get(overrideFileIdentity(file));
+}
+
 function validateStoredFile(
   file: StoredFile,
   overrides: ReadonlyMap<string, string>
 ): boolean {
   if (file.sourceKind === 'override') {
-    const text = overrides.get(file.path);
+    const text = overrideTextFor(file.path, overrides);
     if (text === undefined) return false;
     return sha256(Buffer.from(text, 'utf8')) === file.sha256;
   }
   // A request that supplies an override for a path cached from disk is a different compile.
-  if (overrides.has(file.path)) return false;
+  if (overrideTextFor(file.path, overrides) !== undefined) return false;
   if (hashFile(file.path) !== file.sha256) return false;
   if (file.realPath !== undefined && file.realPath !== null) {
     if (tryRealpath(file.path) !== file.realPath) return false;
   }
   return true;
-}
-
-function virtualDirectoriesOf(overrides: ReadonlyMap<string, string>): Set<string> {
-  const directories = new Set<string>();
-  for (const file of overrides.keys()) {
-    for (
-      let directory = path.dirname(file);
-      !directories.has(directory);
-      directory = path.dirname(directory)
-    ) {
-      directories.add(directory);
-    }
-  }
-  return directories;
 }
 
 function probeExists(
@@ -465,6 +478,11 @@ function probeRealPath(file: string): string {
   } catch {
     return file;
   }
+}
+
+/** Match frontend `fileIdentity`: existing files are keyed by their physical real path. */
+function overrideFileIdentity(file: string): string {
+  return statExists(file, 'file') ? path.resolve(probeRealPath(file)) : file;
 }
 
 function validateProbe(
@@ -495,7 +513,7 @@ function validateManifest(
     if (!validateStoredFile(file, request.sourceOverrides)) return false;
   for (const file of manifest.resolutionFiles)
     if (!validateStoredFile(file, request.sourceOverrides)) return false;
-  const virtualDirectories = virtualDirectoriesOf(request.sourceOverrides);
+  const virtualDirectories = request.sourceOverrideDirectories;
   for (const probe of manifest.probes)
     if (!validateProbe(probe, request.sourceOverrides, virtualDirectories)) return false;
   return true;

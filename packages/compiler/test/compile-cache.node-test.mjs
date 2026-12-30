@@ -402,6 +402,50 @@ test('source overrides are validated by content and separated from disk snapshot
   assert.deepEqual(cache.lookup(diskRequest).artifact, { kind: 'produced', code: 'disk' });
 });
 
+test('source override identities follow symlinks while directory probes stay lexical', (t) => {
+  const cwd = tempDir(t);
+  const entry = write(cwd, 'entry.proto.ts', 'export default 1;\n');
+  const targetDir = path.join(cwd, 'vendor', 'choice');
+  mkdirSync(targetDir, { recursive: true });
+  const target = path.join(targetDir, 'index.d.ts');
+  writeFileSync(target, 'export declare const flag: boolean;\n');
+  mkdirSync(path.join(cwd, 'node_modules'), { recursive: true });
+  symlinkSync(targetDir, path.join(cwd, 'node_modules', 'choice'));
+  const link = path.join(cwd, 'node_modules', 'choice', 'index.d.ts');
+  const edited = 'export declare const flag: number;\n';
+  const linked = requestFor(cwd, { sourceOverrides: { [link]: edited } });
+  const direct = requestFor(cwd, { sourceOverrides: { [target]: edited } });
+
+  assert.equal(linked.sourceOverrides.get(target), edited);
+  assert.equal(linked.sourceOverrides.has(link), false);
+  assert.equal(linked.sourceOverridesDigest, direct.sourceOverridesDigest);
+  assert.ok(linked.sourceOverrideDirectories.has(path.join(cwd, 'node_modules', 'choice')));
+  assert.ok(linked.sourceOverrideDirectories.has(path.join(cwd, 'node_modules')));
+  assert.ok(direct.sourceOverrideDirectories.has(targetDir));
+  assert.throws(
+    () => requestFor(cwd, { sourceOverrides: { [link]: 'A', [target]: 'B' } }),
+    /Conflicting sourceOverrides/
+  );
+
+  const cache = new CompileCache({
+    cacheDir: path.join(cwd, '.cache'),
+    compilerFingerprint: 'fingerprint-a',
+  });
+  const observation = fixtureObservation([entry, target], {
+    files: [
+      { path: entry, sha256: sha256(readFileSync(entry)), sourceKind: 'disk' },
+      { path: target, sha256: sha256(edited), sourceKind: 'override' },
+    ],
+    probes: [
+      { path: link, kind: 'file', exists: true, resolvedPath: target },
+      { path: path.dirname(link), kind: 'directory', exists: true },
+    ],
+  });
+  assert.equal(cache.store(linked, observation, { kind: 'produced', code: 'linked' }), true);
+  assert.equal(cache.lookup(linked).hit, true);
+  assert.deepEqual(cache.lookup(direct).artifact, { kind: 'produced', code: 'linked' });
+});
+
 test('cache errors degrade to misses and store failures are silent', (t) => {
   const cwd = tempDir(t);
   const entry = write(cwd, 'entry.proto.ts', 'export default 1;\n');
