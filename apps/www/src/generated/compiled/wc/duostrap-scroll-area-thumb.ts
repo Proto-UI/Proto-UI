@@ -59,7 +59,7 @@ class DuostrapScrollAreaThumb extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -118,7 +118,8 @@ class DuostrapScrollAreaThumb extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0(["relative", "h-full", "w-full", "rounded-[4px]", "border", "border-[#b3b3b3]", "bg-[linear-gradient(#fff,#e6e6e6)]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]", ...(preference_forcedColors === "active" ? ["box-border", "border", "border-current"] : [])]).tokens.join(" "));
+            this.#hostRoot.attribute("data-pui-style", mergeTwTokensV0(["relative", "h-full", "w-full", "rounded-[4px]", "border", "border-[#b3b3b3]", "bg-[linear-gradient(#fff,#e6e6e6)]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]", ...(preference_forcedColors === "active" ? ["box-border", "border", "border-current"] : [])]).tokens.join(" "));
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

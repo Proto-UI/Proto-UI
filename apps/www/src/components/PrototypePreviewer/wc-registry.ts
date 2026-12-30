@@ -481,6 +481,11 @@ export function applyCompiledPreviewWcProps(
   if (entry.supportsAssociations && instanceAssociations !== undefined) {
     nextProps.instanceAssociations = instanceAssociations;
   }
+  const className =
+    typeof surfaceProps.surfaceClassName === 'string' ? surfaceProps.surfaceClassName.trim() : '';
+  // An element that draws its root as a child takes the classes of that root as an input.
+  const surfaceClass = 'surfaceClass' in element;
+  if (surfaceClass && className) nextProps.surfaceClass = className;
   if (typeof target.setProps === 'function') {
     (target.setProps as (props: Record<string, unknown>) => void)(nextProps);
   } else {
@@ -490,15 +495,11 @@ export function applyCompiledPreviewWcProps(
     if (entry.supportsAssociations) {
       target.instanceAssociations = instanceAssociations;
     }
+    if (surfaceClass) target.surfaceClass = nextProps.surfaceClass;
   }
 
   const prevClasses = appliedSurfaceClasses.get(element) ?? [];
-  const nextClasses = (
-    typeof surfaceProps.surfaceClassName === 'string' ? surfaceProps.surfaceClassName : ''
-  )
-    .split(/\s+/)
-    .map((token) => token.trim())
-    .filter(Boolean);
+  const nextClasses = surfaceClass ? [] : className.split(/\s+/).filter(Boolean);
   for (const token of prevClasses) {
     if (!nextClasses.includes(token)) element.classList.remove(token);
   }

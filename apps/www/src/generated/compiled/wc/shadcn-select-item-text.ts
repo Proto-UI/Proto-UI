@@ -82,7 +82,7 @@ class ShadcnSelectItemText extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -117,7 +117,8 @@ class ShadcnSelectItemText extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(shadcnStyleSelection($renderInputs.styleProfile, $ctx()) !== "new-york-v4" ? "flex flex-1 items-center gap-2 shrink-0 whitespace-nowrap" : "");
+            this.#hostRoot.attribute("data-pui-style", shadcnStyleSelection($renderInputs.styleProfile, $ctx()) !== "new-york-v4" ? "flex flex-1 items-center gap-2 shrink-0 whitespace-nowrap" : "");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

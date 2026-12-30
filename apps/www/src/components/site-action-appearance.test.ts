@@ -11,6 +11,7 @@ import { renderProtoStyleTokenCss } from '../../../../packages/cli/src/services/
 import { linkSurfaceLayout, linkSurfaceProps, linkTextProps } from './site-link-recipes';
 import { initSiteNativeControls } from './site-native-controls';
 import { registerSiteControls } from './site-shadcn-controls';
+import { styleTokens } from '../../test/helpers/style-tokens';
 
 const owned: HTMLElement[] = [];
 beforeAll(() => {
@@ -42,7 +43,7 @@ for (const [family, Button, appearance, sizeToken, height] of [
       const button = mount(`wc-site-${family}-button`, Button);
       button.setProps({ size: 'default', wrap: true });
       await flush();
-      expect(button.classList.contains(sizeToken)).toBe(true);
+      expect(styleTokens(button).includes(sizeToken)).toBe(true);
       const css = renderProtoStyleTokenCss([sizeToken]);
       expect(css).toContain(`min-height: ${height}`);
       const recipe = appearance();
@@ -130,7 +131,7 @@ it('projects opt-in family action paint without changing default Surface/Text re
   const surface = mount('wc-site-shadcn-surface', ShadcnSurfaceRoot);
   const text = mount('wc-site-shadcn-text', ShadcnTextRoot);
   await flush();
-  const tokens = (node: HTMLElement) => [...node.classList];
+  const tokens = (node: HTMLElement) => styleTokens(node);
   expect(tokens(surface)).toContain('rounded-xl');
   expect(tokens(text)).toContain('leading-normal');
   for (const profile of ['rhea', 'luma'] as const) {
@@ -167,7 +168,7 @@ it('projects opt-in family action paint without changing default Surface/Text re
 
 it('keeps ordinary pressed navigation stationary while preserving explicit action feedback', async () => {
   const surface = mount('wc-site-shadcn-surface', ShadcnSurfaceRoot);
-  const tokens = () => [...surface.classList];
+  const tokens = () => styleTokens(surface);
   for (const kind of ['sidebar', 'toc', 'nav', 'text'] as const) {
     surface.setProps(
       linkSurfaceProps('shadcn', kind, 'minimal', {
@@ -205,7 +206,7 @@ for (const styleProfile of ['rhea', 'luma'] as const) {
       for (const wrap of [false, true]) {
         button.setProps({ styleProfile, size, wrap });
         await flush();
-        const active = [...button.classList];
+        const active = styleTokens(button);
         expect(active.length).toBeGreaterThan(0);
         expect(
           active.filter((token) => !SHADCN_STYLE_TOKENS.includes(token)),
