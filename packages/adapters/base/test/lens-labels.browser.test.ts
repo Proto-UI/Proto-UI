@@ -48,7 +48,7 @@ it('colours a label under the lens and beside it, bends it at the edge, and give
           };
           return places.map(([x, y]) => {
             const colour = [...context.getImageData(x, y, 1, 1).data.slice(0, 3)];
-            return names[String(colour)] ?? (colour[2]! > colour[0]! + 60 ? 'bent' : colour);
+            return names[String(colour)] ?? colour;
           });
         },
         { shot, places }
@@ -69,10 +69,17 @@ it('colours a label under the lens and beside it, bends it at the edge, and give
         const host = document.querySelector<HTMLElement>('#lens')!;
         const labels = ((window as any).labels ??= (window as any).lens.createLensLabels(
           host,
-          () => [0, 0, 1]
+          (color: string) => (color === 'white' ? [1, 1, 1] : [0, 0, 1])
         ));
         const lens = host.getBoundingClientRect();
-        labels.update({ lens, radius: 50, share, ink: 'rgb(0 0 255)', plain: 'rgb(0 0 0)' });
+        labels.update({
+          lens,
+          radius: 50,
+          share,
+          ink: 'rgb(0 0 255)',
+          plain: 'rgb(0 0 0)',
+          ground: () => 'white',
+        });
         await new Promise((done) => setTimeout(done, 300));
         return [...document.querySelectorAll('.label')].map(
           (label) => getComputedStyle(label).filter !== 'none'
@@ -81,7 +88,7 @@ it('colours a label under the lens and beside it, bends it at the edge, and give
     expect(await bend(0)).toEqual([false, true, false]);
     expect(await read(places)).toEqual(['lens', 'clear', 'clear', 'parent', 'own']);
     await bend(1);
-    expect(await read(places)).toEqual(['lens', 'bent', 'clear', 'parent', 'own']);
+    expect(await read(places)).toEqual(['lens', 'lens', 'clear', 'parent', 'own']);
     expect(await page.evaluate(() => document.elementFromPoint(150, 50)?.localName)).toBe('i');
     await page.evaluate(() => (window as any).labels.clear());
     expect(await read(places)).toEqual(before);

@@ -294,13 +294,14 @@ function bindDocument(
   }
   /** Shows what lies over the lens as the lens bends it. It grows with the glass that comes out. */
   function bendLabels() {
-    if (!bend || !labels) return;
+    if (!bend || !labels || !painted) return;
     const { radius, ink, veil } = bend;
     labels.update({
       lens: host.getBoundingClientRect(),
       radius,
       share: veil ? 1 - cover.position : 1,
       ink,
+      ground: () => meanColor(painted!.image as HTMLCanvasElement),
       plain: window!.getComputedStyle(host.parentElement ?? host).color,
     });
   }

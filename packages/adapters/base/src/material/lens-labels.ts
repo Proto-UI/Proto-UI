@@ -23,6 +23,8 @@ export type LabelBend = Readonly<{
   /** CSS colours, under the lens and beside it. */
   ink: string;
   plain: string;
+  /** What a missing ray lets through: about the colour of the glass. Asked for once. */
+  ground: () => string;
 }>;
 
 const bent = new WeakSet<Element>();
@@ -116,17 +118,11 @@ function createLabelFilter(document: Document, holder: Element, url: string) {
     return { far, level, shift, paint };
   });
   const sum = { operator: 'arithmetic', k1: 0, k2: 1, k3: 1, k4: 0 };
-  // The three share one opacity, their mean. A third of each keeps the sum in range.
-  add(filter, 'feComposite', {
-    ...sum,
-    k2: 1 / 3,
-    k3: 1 / 3,
-    in: 'paint0',
-    in2: 'paint1',
-    result: 'two',
-  });
-  add(filter, 'feComposite', { ...sum, k3: 1 / 3, in: 'two', in2: 'paint2' });
-  add(filter, 'feColorMatrix', { values: '3 0 0 0 0  0 3 0 0 0  0 0 3 0 0  0 0 0 1 0' });
+  add(filter, 'feComposite', { ...sum, in: 'paint0', in2: 'paint1', result: 'two' });
+  add(filter, 'feComposite', { ...sum, in: 'two', in2: 'paint2', result: 'colours' });
+  const any = add(filter, 'feMerge', { result: 'any' });
+  for (const channel of [0, 1, 2]) add(any, 'feMergeNode', { in: `ray${channel}` });
+  add(filter, 'feComposite', { operator: 'in', in: 'colours', in2: 'any' });
   add(filter, 'feComposite', { operator: 'in', in2: 'inside' });
   add(filter, 'feComposite', { operator: 'out', in2: 'even part', result: 'bent' });
   // The labels end with the parent, so its edge is mirrored without them.
@@ -145,7 +141,7 @@ function createLabelFilter(document: Document, holder: Element, url: string) {
   let colours = '';
   return {
     value: `url(#${id})`,
-    update(label: Element, bend: LabelBend, ink: readonly number[]) {
+    update(label: Element, bend: LabelBend, ink: readonly number[], ground: readonly number[]) {
       const box = label.getBoundingClientRect();
       const wide = (label as HTMLElement).offsetWidth || box.width;
       const scale = box.width / wide || 1;
@@ -177,14 +173,15 @@ function createLabelFilter(document: Document, holder: Element, url: string) {
         set(level, { dx: off, dy: off });
         set(shift, { scale: reach });
       }
-      const now = JSON.stringify([bend.ink, bend.plain]);
+      const now = JSON.stringify([bend.ink, bend.plain, ground]);
       if (now === colours) return;
       colours = now;
       set(plain, { 'flood-color': bend.plain });
       set(inner, { 'flood-color': bend.ink });
       rays.forEach(({ paint }, channel) => {
-        const row = (at: number) => `0 0 0 0 ${at === channel ? ink[at]! : 0}`;
-        set(paint, { values: `${row(0)} ${row(1)} ${row(2)} 0 0 0 1 0` });
+        const row = (at: number) =>
+          at === channel ? `0 0 0 ${ink[at]! - ground[at]!} ${ground[at]!}` : '0 0 0 0 0';
+        set(paint, { values: `${row(0)} ${row(1)} ${row(2)} 0 0 0 0 1` });
       });
     },
     remove: () => filter.remove(),
@@ -227,6 +224,7 @@ export function createLensLabels(
   const labels = new Map<Element, Label>();
   let map: string | null = null;
   let last: LabelBend | null = null;
+  let ground: readonly number[] | null = null;
   let frame = 0;
   let places = '';
 
@@ -257,7 +255,8 @@ export function createLensLabels(
     }
     if (!map) return;
     const ink = resolve(bend.ink);
-    if (!ink) return;
+    ground ??= resolve(bend.ground());
+    if (!ink || !ground) return;
     const over = labelsOver(host, lens);
     for (const [element, label] of labels)
       if (!over.includes(element as HTMLElement)) drop(element, label);
@@ -273,7 +272,7 @@ export function createLensLabels(
         labels.set(element, (label = { filter, shown }));
         bent.add(element);
       }
-      label.filter.update(element, bend, ink);
+      label.filter.update(element, bend, ink, ground);
       moving ||= element.getAnimations().some((one) => one.playState === 'running');
       const { x, y, width } = element.getBoundingClientRect();
       now += `${x} ${y} ${width} `;
@@ -291,6 +290,7 @@ export function createLensLabels(
     update,
     clear() {
       last = null;
+      ground = null;
       map = null;
       window.cancelAnimationFrame(frame);
       frame = 0;
