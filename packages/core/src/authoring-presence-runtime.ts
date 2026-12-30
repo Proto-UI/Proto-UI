@@ -93,7 +93,10 @@ export function createPresence(
   const move = () => {
     cancel();
     if (immediate || !Number.isFinite(duration) || duration < 0) return settle();
-    enterPhase(present ? 'mounting' : 'unmounting');
+    const moving = present ? "mounting" : "unmounting";
+    enterPhase(moving);
+    // 同步回执可能已经完成或反转当前阶段。
+    if (phase !== moving) return;
     if (settled) timer = whenSettled(settled, () => guard(settle), schedule);
     else timer = (schedule ?? delay)(duration, () => guard(settle));
   };

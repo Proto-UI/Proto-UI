@@ -188,24 +188,18 @@ export function menuPresence(def: Definition, open: ReadHandle<boolean>) {
   });
   const configure = (config: TransitionConfig) => {
     ensureSetup();
-    const policy = config.completion;
-    if (
-      policy !== undefined &&
-      policy !== 'timer' &&
-      !(policy.timeoutMs > 0 && policy.timeoutMs < Infinity)
-    )
-      throw new Error('[asTransition] invalid completion timeout');
-    if (
-      config.enterDuration !== undefined &&
-      !(config.enterDuration >= 0 && config.enterDuration < Infinity)
-    )
-      throw new Error('[asTransition] invalid enter duration');
-    if (
-      typeof config.leaveDuration === 'number' &&
-      !(config.leaveDuration >= 0 && config.leaveDuration < Infinity)
-    )
-      throw new Error('[asTransition] invalid leave duration');
-    defaults = { ...defaults, ...config };
+    const next = { ...defaults, ...config };
+    const policy = next.completion ?? "timer";
+    const enter = next.enterDuration ?? 0;
+    const leave = typeof next.leaveDuration === "number" ? next.leaveDuration : (next.leaveDuration?.get() ?? 0);
+    if (!(enter >= 0 && enter < Infinity && leave >= 0 && leave < Infinity))
+      throw new Error("[asTransition] durations must be finite non-negative numbers.");
+    if (policy !== "timer") {
+      if (!(policy.timeoutMs > 0 && policy.timeoutMs < Infinity)) throw new Error("[asTransition] invalid completion timeout");
+      if (enter >= policy.timeoutMs || leave >= policy.timeoutMs)
+        throw new Error("[asTransition] presentation duration must be shorter than timeoutMs.");
+    }
+    defaults = next;
     if (config.coldEntryPreparation !== undefined)
       view.configure({ coldEntryPreparation: config.coldEntryPreparation });
   };

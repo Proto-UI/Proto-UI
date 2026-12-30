@@ -8,6 +8,48 @@ import {
 import { createTestHarness, overlayFacade } from './helpers/authoring-harness';
 
 describe('0.4 view.presence handle', () => {
+  it('requires both mount and release, and rejects releases from retired views', () => {
+    const phases: string[] = [];
+    const harness = createTestHarness();
+    const proto = definePrototype({
+      name: 'prepared-presence',
+      setup(def) {
+        const presence = def.view.presence({
+          present: true,
+          mode: 'transition',
+          duration: -1,
+          onSample: def.action('sample', (_run, sample: PresenceSample) => {
+            phases.push(sample.phase);
+          }),
+        });
+        presence.configure({ coldEntryPreparation: true });
+        def.expose.value('presence', presence);
+        return (r) => r.slot();
+      },
+    });
+    const mounted = harness.mount(proto, false);
+    const { controls } = harness.exposes.get('presence') as PresenceViewHandle;
+    const release = controls.capturePreparation();
+    expect(release).toBeTypeOf('function');
+    release?.();
+    expect(phases).toEqual(['preparing']);
+    mounted.remount();
+    expect(phases).toEqual(['preparing', 'present']);
+    expect(controls.capturePreparation()).toBeNull();
+    mounted.unmount();
+    mounted.remount();
+    const retired = controls.capturePreparation();
+    expect(retired).toBeTypeOf('function');
+    mounted.unmount();
+    mounted.remount();
+    retired?.();
+    expect(phases.at(-1)).toBe('preparing');
+    controls.capturePreparation()?.();
+    expect(phases.at(-1)).toBe('present');
+    mounted.dispose();
+    expect(controls.capturePreparation()).toBeNull();
+  });
+
   it('drives phase samples, controls, configure and setPresent without changing phase', () => {
     const samples: PresenceSample[] = [];
     const harness = createTestHarness();
