@@ -128,6 +128,37 @@ it('同步方法在订阅回调内返回嵌套调用的实际结果，并在销�
   expect(replace(3)).toBeUndefined();
 });
 
+it('嵌套读取不会提前交付外层观察者，调用中销毁会取消尚未提交的写入', () => {
+  const trace: unknown[] = [];
+  let retire = () => {};
+  const node = mount(
+    definePrototype({
+      name: 'synchronous-method-lifetime',
+      setup(def) {
+        const value = def.state.define<number>('value', { initialize: () => 0 });
+        def.expose.state('value', value);
+        def.observe(value, def.action('watch', (run) => { trace.push(run.get(value)); }));
+        def.expose.method('read', def.action('read', (run) => run.get(value)));
+        def.expose.method('write', def.action('write', (run, next: number = 1) => {
+          run.set(value, next);
+          retire();
+          trace.push(run.isCurrentView());
+        }));
+        return (r) => r.el('div');
+      },
+    })
+  );
+  node.exposedValues.value.subscribe((event) => {
+    if (event.type !== 'next') return;
+    trace.push('start', node.exposedMethods.read(), 'end');
+  });
+  node.exposedMethods.write(undefined);
+  expect(trace).toEqual([true, 'start', 1, 'end', 1]);
+  retire = node.dispose;
+  node.exposedMethods.write(2);
+  expect(trace).toEqual([true, 'start', 1, 'end', 1, false]);
+});
+
 it('runs an exposed action reentered by a value subscriber after the current publication', () => {
   const node = mountCounter();
   try {

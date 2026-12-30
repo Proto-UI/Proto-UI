@@ -98,7 +98,13 @@ export function setupTextTarget(
     name: props.name,
     autoComplete: 'off',
     inputMode: multiline ? 'text' : 'search',
-    ...(textarea ?? {}),
+    ...(textarea && {
+      wrap: textarea.wrap,
+      rows: def.derive('rows', (read) => {
+        const rows = read.get(textarea.rows);
+        return rows > 0 ? rows : 2;
+      }),
+    }),
     onEdit,
   });
   const direction = (key: string, open: boolean, active: boolean) => {
