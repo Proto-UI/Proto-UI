@@ -1033,7 +1033,7 @@ void main() {
             mode: 'horizontal',
             activation: ProtoAxisActivation.directional,
             contactBasis: ProtoAxisContactBasis.cancelOnExtentChange,
-            travel: () => thumbKey.currentContext,
+            travel: () => [thumbKey.currentContext!],
             onSample: (sample) => samples.add(
               '\${sample.phase}:\${sample.totalX.toStringAsFixed(2)}:\${sample.reason}',
             ),
@@ -1061,6 +1061,38 @@ void main() {
     await gesture.up();
     await tester.pump();
     expect(samples, hasLength(3));
+  });
+
+  testWidgets('ProtoAxis travel goes between the middles of the outer parts', (tester) async {
+    final samples = <String>[];
+    final parts = [GlobalKey(), GlobalKey(), GlobalKey()];
+    await tester.pumpWidget(Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(
+        child: ProtoAxis(
+          controller: ProtoAxisController(),
+          mode: 'horizontal',
+          activation: ProtoAxisActivation.directional,
+          travel: () => [for (final part in parts.reversed) part.currentContext!],
+          onSample: (sample) => samples.add(
+            '\${sample.phase}:\${sample.totalX.toStringAsFixed(2)}',
+          ),
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              for (final part in parts) SizedBox(key: part, width: 40, height: 20),
+            ]),
+          ),
+        ),
+      ),
+    ));
+    // The middles are at 30 and 110.
+    final rect = tester.getRect(find.byType(ProtoAxis));
+    final gesture = await tester.startGesture(rect.topLeft + const Offset(30, 10));
+    await gesture.moveBy(const Offset(60, 0));
+    await tester.pump();
+    expect(samples, ['start:0.00', 'move:0.75']);
+    await gesture.up();
   });
 }
 `

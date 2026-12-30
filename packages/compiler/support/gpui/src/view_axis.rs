@@ -208,11 +208,7 @@ impl<P: Clone + PartialEq + 'static> AxisTravelSource for Entity<Parts<P>> {
     }
 }
 
-fn travel_measure<D: AxisTravelSource>(
-    travel: &D,
-    app: &App,
-    window: &Window,
-) -> Option<Travel> {
+fn travel_measure<D: AxisTravelSource>(travel: &D, app: &App, window: &Window) -> Option<Travel> {
     travel
         .measure(app, window.window_handle().window_id())
         .map(|ends| Travel {
@@ -1197,5 +1193,37 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
             window.refresh();
         }
         self.deliver(app, last);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use core::prelude::v1::test;
+
+    #[test]
+    fn several_parts_give_the_way_between_the_middles_of_the_outer_two() {
+        let part = |left: f64| AxisRect {
+            left,
+            top: 0.,
+            width: 40.,
+            height: 20.,
+        };
+        let root = AxisRect {
+            left: 0.,
+            top: 0.,
+            width: 130.,
+            height: 20.,
+        };
+        let way = |ids: [u64; 2], ends| {
+            let owners = ids.map(EntityId::from);
+            let travel = Some(Travel { owners, ends });
+            let bounds = measured_geometry(AxisMode::Horizontal, root, true, travel)?.bounds;
+            Some((bounds.left, bounds.width))
+        };
+        assert_eq!(way([1, 2], [part(10.), part(90.)]), Some((30., 80.)));
+        assert_eq!(way([1, 2], [part(90.), part(10.)]), Some((30., 80.)));
+        assert_eq!(way([1, 1], [part(10.); 2]), Some((20., 90.)));
+        assert_eq!(way([1, 2], [part(10.); 2]), None);
     }
 }

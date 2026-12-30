@@ -112,7 +112,7 @@ GPUI supports [text controls](gpui-host.md#text-controls), [images and file pick
 
 An implicit revision follows the declaration's inputs. After a write, the view waits until the host commits a render with those inputs. A write that is undone leaves nothing to wait for. Scroll and material do not hear about writes.
 
-`def.view.axis` uses pointer capture and the starting dimensions to report movement. With `activation: 'directional'` it waits until the contact has moved along the axis, and that contact does not commit a press. `travelRole` measures the distance the named part can travel; the axis starts only when the root contains exactly one. [Chromium tests](../../packages/compiler/test/axis-travel-hosts.node-test.mjs)
+`def.view.axis` uses pointer capture and the starting dimensions to report movement. With `activation: 'directional'` it waits until the contact has moved along the axis, and that contact does not commit a press. `travelRole` measures the distance the named part can travel. When the root contains several, the way goes from the middle of the first to that of the last; without one the axis does not start. [Chromium tests](../../packages/compiler/test/axis-travel-hosts.node-test.mjs)
 
 ### Parts in separate files
 

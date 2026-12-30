@@ -3134,7 +3134,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
         if (box == null) return null;
         handle = horizontal ? box.width : box.height;
         if (!handle.isFinite || handle <= 0) return null;
-        final middle = horizontal ? box.center.dx : box.center.dy;
+        final middle = (horizontal ? box.left : box.top) + handle / 2;
         first = math.min(first, middle);
         last = math.max(last, middle);
         basisLess += horizontal ? object.size.width : object.size.height;
