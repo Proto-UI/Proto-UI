@@ -5128,6 +5128,8 @@ function createHookSourceSummaryContextInternal(
       }
       const localStates = new Map<string, HookSourceState>();
       const localStateBindings = new Map<string, HookSourceState>();
+      // 派生值只在 expose.state 时进入捕获帧，公开名可以与派生名不同。
+      const derivedBindings = new Map<string, HookSourceRef>();
       const privilegedHandles = new Map<string, ReadonlyMap<string, ProviderStateProof>>();
       const invalidatedProviderMembers = new Map<
         ReadonlyMap<string, ProviderStateProof>,
@@ -5858,6 +5860,15 @@ function createHookSourceSummaryContextInternal(
           if (known !== null && binding && stableVariable(node, module))
             constants = new Map(constants).set(symbolKey(binding), known);
           const initializer = unwrap(node.initializer);
+          if (ts.isCallExpression(initializer) && binding && stableVariable(node, module)) {
+            const callee = unwrap(initializer.expression);
+            const owner = memberOwner(callee);
+            if (owner && memberName(callee) === 'derive' && ts.isIdentifier(unwrap(owner))) {
+              const receiver = moduleContext.resolveReference(unwrap(owner), module);
+              if (receiver && activeBindings.has(symbolKey(receiver)))
+                derivedBindings.set(symbolKey(binding), sourceRef(initializer));
+            }
+          }
           if (
             (ts.isPropertyAccessExpression(initializer) ||
               ts.isElementAccessExpression(initializer)) &&
@@ -6003,8 +6014,18 @@ function createHookSourceSummaryContextInternal(
           ) {
             const handle = unwrap(node.arguments[1]);
             const state = stateFromHandle(handle);
+            const binding = ts.isIdentifier(handle) && moduleContext.resolveReference(handle, module);
+            const derived = binding && derivedBindings.get(symbolKey(binding));
+            const exposed = literalValue(node.arguments[0]);
             if (state) recordStateHandle(state);
-            else markSetupUncertain();
+            else if (derived && typeof exposed === 'string' && !stateFacadeProofInvalidated) {
+              recordStateHandle({
+                owner: producer.ref,
+                declaration: derived,
+                declaredName: exposed,
+                variant: 'derive',
+              });
+            } else markSetupUncertain();
           } else if (stateOwner && stateContainer && activeContainer && stateMethod === 'state') {
             markSetupUncertain();
           }
