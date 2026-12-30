@@ -68,7 +68,9 @@ function setupDrawerRoot(def: DefHandle<DrawerRootProps, DrawerRootExposes & Roo
 
   const openState = useOpenState({
     exposeOpenMethodKey: 'openDrawer',
-    requestOpen(run, nextOpen, reason) {
+    requestOpen(_action, nextOpen, reason) {
+      const run = currentRun;
+      if (!run) return;
       const ctx = run.context.read(DRAWER_CONTEXT);
       if (ctx.disabled) return;
       requestDrawerOpen(run, nextOpen, reason, 'programmatic');
