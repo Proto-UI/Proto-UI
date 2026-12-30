@@ -174,7 +174,22 @@ function wrapAccessibleCapability(
   }
   if (readOnly) args.push(named('readOnly', readOnly));
   if (required) args.push(named('isRequired', required));
-  if (expanded) args.push(named('expanded', expanded));
+  if (expanded) {
+    const fn = cap.inputs.find((input) => input.name === 'expanded')!.fn;
+    const text = body.behaviors.find(({ binding }) => binding.id === fn)?.binding.type !== 'bool';
+    const is = (value: string): Expr => ({
+      kind: 'binary',
+      op: '==',
+      left: expanded,
+      right: { kind: 'string', value },
+    });
+    args.push(
+      named(
+        'expanded',
+        text ? { kind: 'cond', test: is(''), then: { kind: 'null' }, else: is('true') } : expanded
+      )
+    );
+  }
   if (selected) args.push(named('selected', selected));
   if (live) {
     const liveRole =

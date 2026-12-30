@@ -1,16 +1,13 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core';
 import { asDrawerRoot, type DrawerRootExposes } from '@proto.ui/prototypes-base/drawer';
 import type { DrawerRootProps } from './types';
-import { setupShadcnStyleScope04 } from '../style-scope/authoring';
+import { setupShadcnStyleScope } from '../style-scope';
 
-const drawerRoot = definePrototype({
+export default definePrototype<DrawerRootProps, DrawerRootExposes>({
   name: 'shadcn-drawer-root',
   setup(def) {
-    asDrawerRoot();
-    setupShadcnStyleScope04(def);
-    def.rule({ when: () => true, style: tw('relative inline-flex min-w-0') });
-    return (r) => r.el('div', {}, [r.slot()]);
+    const behavior = asDrawerRoot();
+    setupShadcnStyleScope(def);
+    def.feedback.style.use(tw('relative inline-flex min-w-0'));
   },
-}) as Prototype<DrawerRootProps, DrawerRootExposes>;
-
-export default drawerRoot;
+});

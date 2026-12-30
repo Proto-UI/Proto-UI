@@ -108,7 +108,7 @@ The last column is the goal. Not every part was checked against it.
 | Field, Fieldset, Form | yes | switches, choices and codes as rows |
 | Autocomplete, Combobox, Command, filter of Data Table | no | become a search capsule; Trigger and Content own the glass while inline editors, Command content and filtered table stay ordinary nonmaterial paint |
 | Accordion, Collapsible | yes | the time the arrow takes to turn (0.2 s) is not measured |
-| Tree | no | nested boxes become rows with a chevron |
+| Tree | yes | iOS: a card of rows with the arrow at the end; macOS: 24 high rows on the page with the arrow before the name; the turning time of the arrow is not measured |
 | Checkbox and Radio Group | the macOS form: 16, grey fill, no border, no glass | on iOS rows with a tick at the end |
 | Calendar, Date Picker | partly | outline of the arrows and of the panel; Calendar is ordinary nonmaterial content and only a Date Picker popup owns glass |
 | Toggle | yes | a Button that stays on: only its fill changes, no check |

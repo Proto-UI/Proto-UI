@@ -1,16 +1,14 @@
-import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype } from '@proto.ui/core';
 import { asContextMenuRoot } from '@proto.ui/prototypes-base/context-menu';
 import type { ContextMenuRootProps, ContextMenuRootExposes } from './types';
-import { setupShadcnStyleScope04 } from '../style-scope/authoring';
+import { setupShadcnStyleScope } from '../style-scope';
 
-const contextMenuRoot = definePrototype({
+export default definePrototype<ContextMenuRootProps, ContextMenuRootExposes>({
   name: 'shadcn-context-menu-root',
+  modules: asContextMenuRoot.modules,
   setup(def) {
-    asContextMenuRoot();
-    setupShadcnStyleScope04(def);
-    return (r) => r.el('div', {}, [r.slot()]);
+    const behavior = asContextMenuRoot();
+    setupShadcnStyleScope(def);
+    return behavior.render;
   },
-}) as Prototype<ContextMenuRootProps, ContextMenuRootExposes>;
-contextMenuRoot.modules = asContextMenuRoot.modules;
-
-export default contextMenuRoot;
+});

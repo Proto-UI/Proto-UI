@@ -5,6 +5,7 @@
  * connections, pressed role and view nodes, then capability operations, then the Rust
  * spelling of every authored name the printers expose.
  */
+import { isAxisSampleRecord } from './axis-sample.ts';
 import {
   capabilityOf,
   componentBodies,
@@ -28,7 +29,6 @@ import {
   GPUI_GLOBAL_POINTER_EVENTS,
   GPUI_LOCAL_EVENTS,
   GPUI_ROVING_CAP_OPS,
-  isGpuiAxisSampleRecord,
   isGpuiGeometrySampleRecord,
   isGpuiMediaCallback,
   isGpuiTextEditFactsRecord,
@@ -459,7 +459,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
               'GPUI: axis callback accepts at most one AxisSample parameter.',
               [body.id, axis.callback]
             );
-          if (cb.params.length === 1 && !isGpuiAxisSampleRecord(unit.ir.types, cb.params[0]!.type))
+          if (cb.params.length === 1 && !isAxisSampleRecord(unit.ir.types, cb.params[0]!.type))
             reject(
               'host-lowering',
               axis.source,

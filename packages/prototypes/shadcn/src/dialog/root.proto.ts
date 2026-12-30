@@ -1,19 +1,18 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core';
 import { asDialogRoot } from '@proto.ui/prototypes-base/dialog';
 import type { ShadcnDialogRootExposes, ShadcnDialogRootProps } from './types';
-import { setupShadcnStyleScope04 } from '../style-scope/authoring';
+import { setupShadcnStyleScope } from '../style-scope';
 
-const dialogRoot = definePrototype({
+const dialogRoot = definePrototype<ShadcnDialogRootProps, ShadcnDialogRootExposes>({
   name: 'shadcn-dialog-root',
   setup(def) {
     // P-SHADCN-DIALOG-BASE-INHERITANCE, P-SHADCN-DIALOG-CURRENT-BASE-DEVIATIONS
     asDialogRoot();
-    setupShadcnStyleScope04(def);
+    setupShadcnStyleScope(def);
     // P-SHADCN-DIALOG-CURRENT-VISUAL-SURFACE
-    def.rule({ when: () => true, style: tw('relative inline-flex items-start') });
-    return (r) => r.el('div', {}, [r.slot()]);
+    def.feedback.style.use(tw('relative inline-flex items-start'));
   },
-}) as Prototype<ShadcnDialogRootProps, ShadcnDialogRootExposes>;
+});
 
 /** P-SHADCN-DIALOG-DIRECT-ENTRY; parity is bounded by P-SHADCN-DIALOG-COMPATIBILITY-SUBSET. */
 

@@ -45,6 +45,18 @@ export interface ListOperations {
   concat(left: readonly string[], right: readonly string[]): string[];
   retain(values: readonly string[], allowed: readonly string[]): string[];
   withoutAll(values: readonly string[], blocked: readonly string[]): string[];
+  /** -1 when the list does not hold the item. */
+  indexOf(values: readonly string[], item: string): number;
+  /** The hierarchy operations take `parents[i]` as the parent of `keys[i]`, '' at the top level. */
+  children(keys: readonly string[], parents: readonly string[], parent: string): string[];
+  /** Nearest first. */
+  ancestors(keys: readonly string[], parents: readonly string[], key: string): string[];
+  /** What a tree shows, in order. Empty for blank or repeated keys, missing parents and cycles. */
+  preorder(
+    keys: readonly string[],
+    parents: readonly string[],
+    expanded: readonly string[]
+  ): string[];
 }
 export declare const list: ListOperations;
 
@@ -509,6 +521,16 @@ export type AxisSample = Stamped<{
   deltaY: number;
   totalX: number;
   totalY: number;
+  x: number;
+  y: number;
+  distanceX: number;
+  distanceY: number;
+  pointerType: 'mouse' | 'touch' | 'pen' | 'unknown';
+  pressCount: number;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
 }>;
 export interface ScrollAxisFacts {
   readonly position: ReadHandle<number>;
@@ -1062,6 +1084,8 @@ export type AccessibleStateValues = Ro<{
   rowSpan: number;
   columnSpan: number;
   level: number;
+  posInSet: number;
+  setSize: number;
 }>;
 export type AccessibleStateKey = keyof AccessibleStateValues;
 type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
@@ -1070,7 +1094,9 @@ type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
     ? ReadHandle<boolean> | ReadHandle<AccessibleHasPopupValue>
     : K extends 'orientation'
       ? ReadHandle<AccessibleOrientationValue | ''>
-      : ReadHandle<AccessibleStateValues[K]>;
+      : K extends 'expanded'
+        ? ReadHandle<boolean> | ReadHandle<'true' | 'false' | ''>
+        : ReadHandle<AccessibleStateValues[K]>;
 export interface Accessible {
   id(value: StrIn): void;
   role(role: AccessibleRole | ReadHandle<AccessibleRoleValue>): void;

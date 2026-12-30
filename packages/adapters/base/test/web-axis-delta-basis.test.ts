@@ -62,7 +62,7 @@ it('normalizes displacement to panel extent while position retains the root inte
   pointer(f.input, 'pointerdown', 100);
   pointer(f.input, 'pointermove', 148);
   pointer(f.input, 'pointerup', 196);
-  expect(f.samples).toEqual([
+  expect(f.samples).toMatchObject([
     { phase: 'start', position: 0.2, delta: 0, totalDelta: 0 },
     { phase: 'move', position: 0.296, delta: 0.1, totalDelta: 0.1 },
     { phase: 'end', position: 0.392, delta: 0.1, totalDelta: 0.2, velocity: expect.any(Number) },

@@ -1,34 +1,25 @@
-import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype } from '@proto.ui/core';
 import { asDrawerMask, type DrawerMaskExposes } from '@proto.ui/prototypes-base/drawer';
 import { setupDrawerLeaveDuration } from './motion';
 import type { DrawerMaskProps } from './types';
 import { setupOverlayMask } from '../dialog/style';
-import { useAuthoringCompat } from '../dialog/authoring-compat';
 
-const drawerMask = definePrototype({
+export default definePrototype<DrawerMaskProps, DrawerMaskExposes>({
   name: 'shadcn-drawer-mask',
   setup(def) {
-    let leaveDuration!: ReturnType<typeof setupDrawerLeaveDuration>;
-    useAuthoringCompat((raw) => {
-      leaveDuration = setupDrawerLeaveDuration(raw);
-    });
+    const leaveDuration = setupDrawerLeaveDuration(def);
     const behavior = asDrawerMask();
-    useAuthoringCompat((raw) => {
-      setupOverlayMask(raw);
-      behavior.asTransition.configure({
-        enterDuration: 500,
-        leaveDuration,
-        completion: { kind: 'presentation', timeoutMs: 1000 },
-      });
-      raw.feedback.style.presence({
-        owner: behavior.asTransition.presentationOwner,
-        closed: { opacity: 0 },
-        entered: { opacity: 1 },
-        easing: [0.32, 0.72, 0, 1],
-      });
+    setupOverlayMask(def);
+    behavior.asTransition.configure({
+      enterDuration: 500,
+      leaveDuration,
+      completion: { kind: 'presentation', timeoutMs: 1000 },
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    def.feedback.style.presence({
+      owner: behavior.asTransition.presentationOwner,
+      closed: { opacity: 0 },
+      entered: { opacity: 1 },
+      easing: [0.32, 0.72, 0, 1],
+    });
   },
-}) as Prototype<DrawerMaskProps, DrawerMaskExposes>;
-
-export default drawerMask;
+});

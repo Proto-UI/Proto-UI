@@ -6,8 +6,9 @@ use generated_gpui_consumer::{
     view_axis_vertical::{VerticalAxis, VerticalAxisData0, VerticalAxisProps, VerticalAxisSignal},
 };
 use gpui::{
-    div, point, prelude::*, px, AnyView, InputEvent, Modifiers, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, Point, StyleRefinement, TestAppContext, Window,
+    AnyView, InputEvent, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
+    Pixels, Point, StyleRefinement, TestAppContext, TouchEvent, TouchId, TouchPhase, Window, div,
+    point, prelude::*, px,
 };
 use proto_ui_gpui_support::ActionOutcome;
 use std::{
@@ -283,6 +284,158 @@ fn both_axis_captured_drag_matches_canonical_ratios_deltas_and_outside_bounds_ca
             -1.0 / 12.0,
         );
     }
+}
+
+fn send_touch(
+    cx: &mut TestAppContext,
+    window: gpui::WindowHandle<Surface>,
+    id: u64,
+    phase: TouchPhase,
+    pos: Point<Pixels>,
+) {
+    window
+        .update(cx, |_, window, app| {
+            window.dispatch_event(
+                TouchEvent {
+                    id: TouchId(id),
+                    phase,
+                    position: pos,
+                    predicted_position: None,
+                    force: None,
+                }
+                .to_platform_input(),
+                app,
+            );
+        })
+        .unwrap();
+    cx.run_until_parked();
+}
+
+#[gpui::test]
+fn contact_facts_are_physical_pixels_with_keys_and_press_count_for_mouse_and_touch(
+    cx: &mut TestAppContext,
+) {
+    let axis = cx.new(|_| {
+        Axis::new(AxisProps {
+            reverse: true,
+            disabled: false,
+        })
+        .with_style_projection(|_, style: &mut StyleRefinement| {
+            style.size.width = Some(px(160.0).into());
+            style.size.height = Some(px(60.0).into());
+        })
+    });
+    let samples = Rc::new(RefCell::new(Vec::<AxisData0>::new()));
+    let log = samples.clone();
+    let _sub = cx.update(|app| {
+        app.subscribe(&axis, move |_, event: &AxisSignal, _| {
+            let AxisSignal::dragged(sample) = event;
+            log.borrow_mut().push(sample.clone());
+        })
+    });
+    let window = cx.add_window(|_, _| Surface {
+        views: vec![axis.clone().into()],
+        hidden: false,
+    });
+    cx.run_until_parked();
+
+    let shift = Modifiers {
+        shift: true,
+        ..Default::default()
+    };
+    window
+        .update(cx, |_, window, app| {
+            let position = point(px(20.0), px(10.0));
+            window.dispatch_event(
+                MouseDownEvent {
+                    position,
+                    button: MouseButton::Left,
+                    modifiers: Modifiers::default(),
+                    click_count: 2,
+                    first_mouse: false,
+                }
+                .to_platform_input(),
+                app,
+            );
+            window.dispatch_event(
+                MouseMoveEvent {
+                    position: point(px(60.0), px(-15.0)),
+                    pressed_button: Some(MouseButton::Left),
+                    modifiers: shift,
+                }
+                .to_platform_input(),
+                app,
+            );
+        })
+        .unwrap();
+    send_up(cx, window, point(px(60.0), px(-15.0)), MouseButton::Left);
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 3);
+        assert_eq!((trace[0].x, trace[0].y), (20.0, 10.0));
+        assert_eq!((trace[1].x, trace[1].y), (60.0, -15.0));
+        assert_eq!((trace[1].distanceX, trace[1].distanceY), (40.0, -25.0));
+        assert_eq!(trace[1].pointerType.as_str(), "mouse");
+        assert_eq!(trace[2].pressCount, 2.0);
+        assert_eq!(
+            [&trace[0], &trace[1], &trace[2]].map(|sample| sample.shiftKey),
+            [false, true, false]
+        );
+    }
+
+    // A finger: the mouse that a platform may move along with it does not disturb the contact.
+    samples.borrow_mut().clear();
+    for (id, count) in [(1, 1.0), (2, 2.0)] {
+        send_touch(
+            cx,
+            window,
+            id,
+            TouchPhase::Started,
+            point(px(80.0), px(30.0)),
+        );
+        send_touch(
+            cx,
+            window,
+            id,
+            TouchPhase::Moved,
+            point(px(100.0), px(200.0)),
+        );
+        send_move(cx, window, point(px(5.0), px(5.0)), None);
+        send_touch(
+            cx,
+            window,
+            id,
+            TouchPhase::Ended,
+            point(px(100.0), px(200.0)),
+        );
+        let trace = samples.replace(Vec::new());
+        assert_eq!(
+            trace.iter().map(|s| s.phase.as_str()).collect::<Vec<_>>(),
+            ["start", "move", "end"]
+        );
+        assert_eq!((trace[1].distanceX, trace[1].distanceY), (20.0, 170.0));
+        assert_eq!(trace[2].pointerType.as_str(), "touch");
+        assert_eq!(trace[2].pressCount, count);
+    }
+
+    send_touch(
+        cx,
+        window,
+        3,
+        TouchPhase::Started,
+        point(px(80.0), px(30.0)),
+    );
+    send_touch(
+        cx,
+        window,
+        3,
+        TouchPhase::Cancelled,
+        point(px(80.0), px(30.0)),
+    );
+    let trace = samples.replace(Vec::new());
+    assert_eq!(trace[1].phase.as_str(), "cancel");
+    assert_eq!(trace[1].reason.as_str(), "pointercancel");
+    assert_eq!((trace[1].x, trace[1].y), (80.0, 30.0));
 }
 
 #[gpui::test]

@@ -45,8 +45,7 @@ const PROFILES = {
 } as const;
 
 export function setupMenubarRootPaint(def: DefHandle<MenubarRootProps>) {
-  // The 0.4 prototype root provides the shared style scope before this helper.
-  const style = setupMenuStyle(def, 'new-york-v4');
+  const style = setupMenuStyle(def, 'new-york-v4', true);
   def.feedback.style.use(tw('flex min-w-0 items-center'));
   for (const id of SHADCN_STYLE_IDS) {
     def.rule({

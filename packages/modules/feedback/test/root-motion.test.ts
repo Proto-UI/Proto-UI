@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { advanceSpring } from '@proto.ui/core';
+import { AUTHORING_MOTION_INPUTS } from '@proto.ui/core/internal';
 import { MaterialSurface, type MaterialSample } from '../src/web';
 import { setGlassFill, showTouchLight } from '../src/web/touch-light';
 import { RootMotion } from '../src/web/root-motion';
@@ -17,6 +18,12 @@ const frame = (ms: number) => {
   frames.clear();
   for (const callback of due) callback();
 };
+type MotionInputs = Partial<Record<(typeof AUTHORING_MOTION_INPUTS)[number], number>>;
+/** As a compiled part does: every input at its place in the shared list. */
+const send = (motion: RootMotion, values: MotionInputs) =>
+  motion.sync(
+    ...(AUTHORING_MOTION_INPUTS.map((name) => values[name]) as Parameters<RootMotion['sync']>)
+  );
 const mount = () => {
   const root = document.body.appendChild(document.createElement('div'));
   const lifetime = new AbortController();
@@ -191,21 +198,7 @@ describe('root motion', () => {
     Object.defineProperty(root, 'offsetWidth', { value: 300 });
     Object.defineProperty(root, 'offsetHeight', { value: 60 });
     const spring = { response: 0.4, damping: 1 };
-    const move = (place: Record<string, number>) =>
-      motion.sync(
-        1,
-        0.4,
-        1,
-        0,
-        undefined,
-        undefined,
-        1,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        place
-      );
+    const move = (place: MotionInputs) => send(motion, { scale: 1, ...spring, ...place });
     const translate = () => root.style.getPropertyValue('translate');
     const at = (index: number) =>
       Number([...translate().matchAll(/([+-]?[\d.]+)px\)/g)][index]?.[1] ?? 0);
@@ -259,12 +252,8 @@ describe('root motion', () => {
     const { root, motion } = mount();
     const spring = { response: 0.6, damping: 0.68 };
     root.style.filter = 'saturate(1.2)';
-    const move = (scale: number, offsetY: number, blur: number, delay: number) => {
-      const none = undefined;
-      const { response, damping } = spring;
-      const place = { offsetY, blur };
-      motion.sync(scale, response, damping, 0, none, none, 1, none, none, none, none, place, delay);
-    };
+    const move = (scale: number, offsetY: number, blur: number, sizeDelay: number) =>
+      send(motion, { scale, ...spring, offsetY, blur, sizeDelay });
     const css = (name: string) => root.style.getPropertyValue(name);
     const blur = () => Number(/^blur\(([\d.]+)px\)$/.exec(css('filter'))?.[1] ?? 0);
     const share = (seconds: number) =>
