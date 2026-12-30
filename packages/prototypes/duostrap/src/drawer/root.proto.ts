@@ -1,14 +1,15 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import {
   asDrawerRoot,
   type DrawerRootProps,
   type DrawerRootExposes,
 } from '@proto.ui/prototypes-base/drawer';
 
-export default definePrototype<DrawerRootProps, DrawerRootExposes>({
+export default definePrototype({
   name: 'duostrap-drawer-root',
   setup(def) {
-    const behavior = asDrawerRoot();
-    def.feedback.style.use(tw('relative inline-flex min-w-0'));
+    asDrawerRoot();
+    def.rule({ when: () => true, style: tw('relative inline-flex min-w-0') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<DrawerRootProps, DrawerRootExposes>;

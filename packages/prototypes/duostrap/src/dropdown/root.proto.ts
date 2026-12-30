@@ -1,15 +1,15 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import {
   asDropdownRoot,
   type DropdownRootProps,
   type DropdownRootExposes,
 } from '@proto.ui/prototypes-base/dropdown';
-export default definePrototype<DropdownRootProps, DropdownRootExposes>({
+
+export default definePrototype({
   name: 'duostrap-dropdown-root',
-  modules: asDropdownRoot.modules,
   setup(def) {
-    const behavior = asDropdownRoot();
-    def.feedback.style.use(tw('relative inline-block'));
-    return behavior.render;
+    asDropdownRoot();
+    def.rule({ when: () => true, style: tw('relative inline-block') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<DropdownRootProps, DropdownRootExposes>;

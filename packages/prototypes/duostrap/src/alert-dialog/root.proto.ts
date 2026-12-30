@@ -1,15 +1,15 @@
-import { definePrototype } from '@proto.ui/core';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import {
   asAlertDialogRoot,
   type AlertDialogRootProps,
   type AlertDialogRootExposes,
 } from '@proto.ui/prototypes-base/alert-dialog';
 
-export default definePrototype<AlertDialogRootProps, AlertDialogRootExposes>({
+export default definePrototype({
   name: 'duostrap-alert-dialog-root',
-  modules: asAlertDialogRoot.modules,
   setup() {
     // Semantic open owner only; the modal surface belongs to Content.
-    return asAlertDialogRoot().render;
+    asAlertDialogRoot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<AlertDialogRootProps, AlertDialogRootExposes>;
