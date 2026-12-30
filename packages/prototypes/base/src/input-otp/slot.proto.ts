@@ -60,6 +60,11 @@ function setup(def: Definition) {
   def.observe([context, props.index], sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
+  def.lifecycle.onUnmounted(
+    def.action('clearSlot', (run) => {
+      run.set(active, false);
+    })
+  );
   return { character, active, filled };
 }
 

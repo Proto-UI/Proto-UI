@@ -80,6 +80,11 @@ function setup(def: Definition) {
     geometryRole: 'label',
     onSample: onAxis,
   });
+  def.lifecycle.onUnmounted(
+    def.action('clearLabelScrub', (run) => {
+      run.set(scrub, false);
+    })
+  );
   return { scrub };
 }
 
