@@ -256,13 +256,17 @@ export function createSelectAlignmentController(
       current.value.collectionRevision !== run.get(revision)
     )
       return;
-    if (status.status === 'unavailable') {
-      run.targetAlignment(null);
-      if (status.reason === 'invalid-association')
-        reject(run, 'structure-invalid', 'select.structure.invalid-association');
-      else reject(run, 'geometry-unavailable', 'select.geometry.' + status.reason);
-    } else if (status.status === 'applied' && run.get(phase) === 'full-pending')
-      accept(run, run.get(rowId));
+    switch (status.status) {
+      case 'unavailable':
+        run.targetAlignment(null);
+        if (status.reason === 'invalid-association')
+          reject(run, 'structure-invalid', 'select.structure.invalid-association');
+        else reject(run, 'geometry-unavailable', 'select.geometry.' + status.reason);
+        break;
+      case 'applied':
+        if (run.get(phase) === 'full-pending') accept(run, run.get(rowId));
+        break;
+    }
   };
   const updated = (run: ActionContext) => {
     const first = !run.get(settled);

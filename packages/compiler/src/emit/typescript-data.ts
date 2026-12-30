@@ -103,6 +103,15 @@ export function lowerCheckedEquality(
   left: ts.Expression,
   right: ts.Expression
 ): ts.Expression {
+  // Inlining can specialize a scalar parameter to a literal or a choice of literals.
+  // Compare in its IR domain without widening discriminants or bound variables.
+  const scalar = expr.operandType ?? checked.expressionTypes.get(expr.left);
+  if (scalar === 'text' || scalar === 'number' || scalar === 'bool') {
+    if (expr.left.kind === 'lit' && (expr.right.kind === 'lit' || expr.right.kind === 'cond'))
+      left = f.createAsExpression(left, scalarType(scalar));
+    else if (expr.right.kind === 'lit' && expr.left.kind === 'cond')
+      right = f.createAsExpression(right, scalarType(scalar));
+  }
   const tag =
     expr.left.kind === 'tag' ? expr.left : expr.right.kind === 'tag' ? expr.right : undefined;
   const literal = tag === expr.left ? expr.right : expr.left;
@@ -118,12 +127,7 @@ export function lowerCheckedEquality(
       else right = f.createAsExpression(right, scalarType('text'));
     }
   }
-  return lowerEquality(
-    ctx,
-    expr.operandType ?? checked.expressionTypes.get(expr.left),
-    left,
-    right
-  );
+  return lowerEquality(ctx, scalar, left, right);
 }
 
 export function lowerEquality(

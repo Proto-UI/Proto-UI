@@ -48,7 +48,7 @@ function setupSelectContent(def: Definition) {
     interrupt: {
       type: 'enum',
       options: ['reverse', 'wait', 'immediate'],
-      optional: true,
+      default: 'reverse',
       empty: 'fallback',
     },
   });
@@ -370,15 +370,11 @@ function setupSelectContent(def: Definition) {
     if (next === 'leaving') run.emit(beforeLeave, undefined);
     if (next === 'closed') run.emit(afterLeave, undefined);
   });
-  const interrupt = def.derive<'reverse' | 'wait' | 'immediate'>('selectInterrupt', (read) => {
-    const choice = read.get(props.interrupt);
-    return choice.kind === 'present' ? choice.value : 'reverse';
-  });
   const presence = def.view.presence({
     present: ready,
     mode: 'transition',
     duration,
-    interrupt,
+    interrupt: props.interrupt,
     onSample: sample,
   });
   def.expose.action(

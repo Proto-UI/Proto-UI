@@ -311,7 +311,7 @@ function setupSelectItem(def: Definition) {
   const onCommitResult = def.action<[PartRequestResult<boolean>], void>(
     'itemCommitResult',
     (run, result) => {
-      if (run.get(viewActive) === false) return;
+      if (!run.get(viewActive)) return;
       if (result.kind !== 'ok') return;
       if (result.value !== true) return;
       const ownValue = run.get(props.value);
@@ -327,7 +327,7 @@ function setupSelectItem(def: Definition) {
         if (latest.value.open) updateActiveValue(run);
       }
       run.emit(selectEvent, { value: ownValue, reason });
-      if (run.get(viewActive) === false) return;
+      if (!run.get(viewActive)) return;
       const closeOn = run.get(props.closeOnSelect);
       const ctxClose = latest.kind === 'some' ? latest.value.closeOnSelect : true;
       const closeOnSelect = closeOn.kind === 'present' ? closeOn.value : ctxClose;
