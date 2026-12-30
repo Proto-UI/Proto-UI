@@ -23,7 +23,7 @@ const PROJECT: readonly Row[] = [
         toggle: 'Toggle components',
         rows: [
           { key: 'button', label: 'button.tsx' },
-          { key: 'tree', label: 'tree.tsx' },
+          { key: 'dialog', label: 'dialog.tsx' },
         ],
       },
       { key: 'index', label: 'index.ts' },

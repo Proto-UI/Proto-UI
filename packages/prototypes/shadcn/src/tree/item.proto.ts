@@ -108,7 +108,7 @@ export default definePrototype({
     });
     def.rule({
       when: (read) => read.get(embedded),
-      style: tw('min-h-8 rounded-none pe-2'),
+      style: tw('min-h-8 rounded-md pe-2'),
     });
     def.rule({ when: (read) => read.get(embedded) && read.get(small), style: tw('text-xs') });
     def.rule({ when: (read) => read.get(embedded) && !read.get(small), style: tw('text-sm') });

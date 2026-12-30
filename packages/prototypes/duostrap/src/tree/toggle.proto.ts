@@ -20,7 +20,7 @@ export default definePrototype({
       when: (read) => read.get(hovered) && !read.get(disabled),
       style: tw('text-[#333]'),
     });
-    def.rule({ when: (read) => read.get(selected), style: tw('text-[#fff]') });
+    def.rule({ when: (read) => read.get(selected), style: tw('text-white') });
     def.rule({
       when: (read) => read.get(focusVisible),
       style: tw('outline-none ring-2 ring-ring forced-colors-focus-outline'),
