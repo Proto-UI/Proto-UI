@@ -83,7 +83,7 @@ test('normalizeCompileRequest canonicalizes paths, overrides and compiler option
   assert.equal(first.cwd, cwd);
   assert.equal(first.sourceOverridesDigest, second.sourceOverridesDigest);
   assert.equal(first.compilerOptionsDigest, second.compilerOptionsDigest);
-  assert.deepEqual([...first.sourceOverrides.entries()], [
+  assert.deepEqual([...first.sourceOverrides.entries()].sort(), [
     [path.join(cwd, 'a.ts'), 'A'],
     [path.join(cwd, 'b.ts'), 'B'],
   ]);
@@ -352,21 +352,20 @@ test('source overrides are validated by content and separated from disk snapshot
   const changed = requestFor(cwd, { sourceOverrides: { [virtual]: 'export const v = 2;\n' } });
   assert.deepEqual(cache.lookup(changed), { hit: false, reason: 'manifest-missing' });
 
-  // The same request with a disk snapshot for an overridden path is not reusable.
+  // A manifest that stored a disk snapshot for an overridden path is not reusable.
+  writeFileSync(virtual, 'export const v = 1;\n');
+  const diskSnapshot = fixtureObservation([entry, virtual], {
+    files: [
+      { path: entry, sha256: sha256(readFileSync(entry)), sourceKind: 'disk' },
+      { path: virtual, sha256: sha256('export const v = 1;\n'), sourceKind: 'disk' },
+    ],
+  });
+  assert.equal(cache.store(request, diskSnapshot, { kind: 'produced', code: 'disk' }), true);
+  assert.deepEqual(cache.lookup(request), { hit: false, reason: 'invalidated' });
+
+  // A request without overrides uses its own disk manifest.
   const diskRequest = requestFor(cwd);
-  assert.equal(
-    cache.store(
-      diskRequest,
-      fixtureObservation([entry, virtual], {
-        files: [
-          { path: entry, sha256: sha256(readFileSync(entry)), sourceKind: 'disk' },
-          { path: virtual, sha256: sha256('export const v = 1;\n'), sourceKind: 'disk' },
-        ],
-      }),
-      { kind: 'produced', code: 'disk' }
-    ),
-    true
-  );
+  assert.equal(cache.store(diskRequest, diskSnapshot, { kind: 'produced', code: 'disk' }), true);
   assert.deepEqual(cache.lookup(diskRequest).artifact, { kind: 'produced', code: 'disk' });
 });
 

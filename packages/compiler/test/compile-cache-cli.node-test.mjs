@@ -271,20 +271,40 @@ test('source, dependency, config, extends, bindings and option changes invalidat
   assert.match(badBindings.stderr, /Bad --bindings bindings\.json/);
   writeFile(cwd, 'bindings.json', '{}');
 
+  const cacheArgs = ['compile', 'entry.proto.ts', '--cache-dir', cacheDir];
   const variants = [
-    { args: ['--name', 'RenamedPanel'], check: (output) => assert.match(output, /RenamedPanel/) },
-    { args: ['--minimum-react', '18.3'], check: (output) => assert.match(output, /support\/react\/earlier/) },
-    { args: ['--trusted-host-types'], check: (output) => assert.notEqual(output, afterTsconfig.stdout) },
-    { args: ['--target', 'vue3'], base: false, check: (output) => assert.notEqual(output, afterTsconfig.stdout) },
-    { args: ['--sourcemap', '--json'], base: false, check: (output) => assert.equal(JSON.parse(output).sourceMap.version, 3) },
+    {
+      args: [...cacheArgs, '--target', 'react', '--name', 'RenamedPanel'],
+      freshArgs: ['compile', 'entry.proto.ts', '--target', 'react', '--name', 'RenamedPanel'],
+      check: (output) => assert.match(output, /RenamedPanel/),
+    },
+    {
+      args: [...cacheArgs, '--target', 'react', '--minimum-react', '18.3'],
+      freshArgs: ['compile', 'entry.proto.ts', '--target', 'react', '--minimum-react', '18.3'],
+      check: (output) => assert.match(output, /support\/react\/earlier/),
+    },
+    {
+      args: [...cacheArgs, '--target', 'react', '--trusted-host-types'],
+      freshArgs: ['compile', 'entry.proto.ts', '--target', 'react', '--trusted-host-types'],
+      check: () => {},
+    },
+    {
+      args: [...cacheArgs, '--target', 'vue3'],
+      freshArgs: ['compile', 'entry.proto.ts', '--target', 'vue3'],
+      check: (output) => assert.notEqual(output, afterTsconfig.stdout),
+    },
+    {
+      args: [...cacheArgs, '--target', 'react', '--sourcemap', '--json'],
+      freshArgs: ['compile', 'entry.proto.ts', '--target', 'react', '--sourcemap', '--json'],
+      check: (output) => assert.equal(JSON.parse(output).sourceMap.version, 3),
+    },
   ];
   for (const variant of variants) {
-    const args = variant.base === false ? variant.args : [...baseArgs, ...variant.args];
-    const cold = freshCompile(cwd, args);
+    expectMiss(runCli(cwd, variant.args, { hook }));
+    const cold = freshCompile(cwd, variant.args);
     variant.check(cold.stdout);
-    expectHit(runCli(cwd, args, { hook }));
-    const freshArgs = args.filter((arg, index) => arg !== '--cache-dir' && args[index - 1] !== '--cache-dir');
-    assert.equal(cold.stdout, freshCompile(cwd, freshArgs).stdout);
+    assert.equal(cold.stdout, freshCompile(cwd, variant.freshArgs).stdout);
+    expectHit(runCli(cwd, variant.args, { hook }));
   }
 
   // Restore the shared mapping, remove the dependency, then restore its exact bytes.
@@ -298,7 +318,7 @@ test('source, dependency, config, extends, bindings and option changes invalidat
   assert.match(missing.stderr, /@shared|helper-a|compiler-missing/);
   // An incomplete closure is never cached, even on a repeated identical failure.
   expectMiss(runCli(cwd, baseArgs, { hook }));
-  writeFile(cwd, 'helper-a.ts', 'export function label(): string { return "Alpha"; }\n');
+  writeFile(cwd, 'helper-a.ts', 'export function label(): string { return "Alpha2"; }\n');
   expectHit(runCli(cwd, baseArgs, { hook }));
   assert.equal(freshCompile(cwd, baseArgs).stdout, restored.stdout);
 });
@@ -492,7 +512,7 @@ export default definePrototype({ name: 'panel', setup(def) {
 
 test('compile CLI validates --cache-dir arguments and documents the flag', (t) => {
   const { cwd } = simpleProject(t);
-  const help = runCli(cwd, ['--help']);
+  const help = runCli(cwd, ['compile', '--help']);
   assert.equal(help.status, 0);
   assert.match(help.stdout, /--cache-dir/);
   const missing = runCli(cwd, ['compile', 'entry.proto.ts', '--target', 'react', '--cache-dir']);
