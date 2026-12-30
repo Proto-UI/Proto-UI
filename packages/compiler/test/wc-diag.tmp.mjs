@@ -15,6 +15,7 @@ const files = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMa
 );
 const program = createProtoProgram({ rootNames: files, project: path.join(root, 'tsconfig.json') });
 const rejected = [];
+const notProduced = [];
 let produced = 0;
 let compiled = 0;
 for (const fileName of files) {
@@ -24,7 +25,10 @@ for (const fileName of files) {
     .replace('/src/', '/')
     .replace('.proto.ts', '');
   const result = produceComponentIR(program, { fileName, publicName: 'Part' });
-  if (result.status !== 'produced') continue;
+  if (result.status !== 'produced') {
+    notProduced.push(`${id}\t${JSON.stringify(result.diagnostics ?? []).slice(0, 300)}`);
+    continue;
+  }
   produced++;
   try {
     emitWebComponents(result.component);
@@ -34,4 +38,5 @@ for (const fileName of files) {
   }
 }
 console.log(`produced=${produced} compiled=${compiled} rejected=${rejected.length}`);
+for (const item of notProduced) console.log(`NOT-PRODUCED\t${item}`);
 for (const item of rejected) console.log(`${item.code}\t${item.id}\t${item.message}`);
