@@ -465,7 +465,7 @@ test('cache hit enforces output overwrite protection and caches complete diagnos
   );
   assert.equal(cold.stderr, '');
 
-  // A complete closure with an unavailable target diagnostic is cached and replays identically.
+  // A complete closure with unavailable source diagnostics is cached and replays identically.
   const diagnosticCwd = path.join(root, 'diagnostic');
   mkdirSync(diagnosticCwd);
   writeFile(
@@ -477,11 +477,10 @@ test('cache hit enforces output overwrite protection and caches complete diagnos
     diagnosticCwd,
     'entry.proto.ts',
     `import { definePrototype } from '@proto.ui/core/authoring';
-function activate() {}
-export default definePrototype({ name: 'panel', setup(def) {
-  const act = def.action('constructor', activate);
-  def.expose.action('constructor', act);
-  return view => view.el('div', {}, []);
+export default definePrototype({ name: 'cache-invalid', setup(def) {
+  const count = def.state.define<number>('count', { initialize: () => 0 });
+  const label = def.derive('label', read => read.get(count) ? 'on' : 'off');
+  return view => view.el('span', {}, [view.get(label)]);
 }});
 `
   );
@@ -489,24 +488,24 @@ export default definePrototype({ name: 'panel', setup(def) {
     'compile',
     'entry.proto.ts',
     '--target',
-    'web-components',
+    'react',
     '--cache-dir',
     path.join(root, 'diagnostic-cache'),
   ];
   const firstDiagnostic = runCli(diagnosticCwd, diagnosticArgs);
-  assert.equal(firstDiagnostic.status, 2, firstDiagnostic.stderr);
-  assert.match(firstDiagnostic.stderr, /\[host-name\]/);
+  assert.equal(firstDiagnostic.status, 1, firstDiagnostic.stderr);
+  assert.match(firstDiagnostic.stderr, /\[PUI_BOOL_CONDITION\] \(source-invalid\)/);
   const warmDiagnostic = runCli(diagnosticCwd, diagnosticArgs, { hook });
   expectHit(warmDiagnostic);
-  assert.equal(warmDiagnostic.status, 2, warmDiagnostic.stderr);
+  assert.equal(warmDiagnostic.status, 1, warmDiagnostic.stderr);
   assert.equal(warmDiagnostic.stderr, firstDiagnostic.stderr);
 
   const jsonArgs = [...diagnosticArgs, '--json'];
   const firstJson = runCli(diagnosticCwd, jsonArgs);
-  assert.equal(firstJson.status, 2, firstJson.stderr);
+  assert.equal(firstJson.status, 1, firstJson.stderr);
   const warmJson = runCli(diagnosticCwd, jsonArgs, { hook });
   expectHit(warmJson);
-  assert.equal(warmJson.status, 2, warmJson.stderr);
+  assert.equal(warmJson.status, 1, warmJson.stderr);
   assert.equal(warmJson.stderr, firstJson.stderr);
 });
 
