@@ -873,8 +873,8 @@ function bindDocument(
     if (!current() || last !== frame) return;
     if (admission.kind === 'live') {
       // A part on its way in passes the edge of its scene. The two pictures differ a little, so the
-      // change waits until it rests.
-      if (painted?.image && hold(admission.reason)) return;
+      // change waits until it rests. A new theme does not wait: its ink is not for the old picture.
+      if (painted?.image && painted.colors === admission.colors && hold(admission.reason)) return;
       return live(admission);
     }
     if (admission.kind !== 'glass') {

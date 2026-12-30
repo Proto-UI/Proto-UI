@@ -138,7 +138,8 @@ it('keeps glass in every frame while a part leaves its scene, where the browser 
         context.fillStyle = '#0af';
         context.fillRect(0, 0, width, height);
       });
-      const colors = { background: '#ffffff', foreground: '#000000' };
+      let colors = { background: '#ffffff', foreground: '#000000' };
+      let [revision, scheme] = [1, 'light'];
       const still = { subscribe: () => () => {} };
       const free = 'no-preference';
       const preferences = {
@@ -156,7 +157,7 @@ it('keeps glass in every frame while a part leaves its scene, where the browser 
         },
         {
           source,
-          palette: { ...still, current: () => ({ revision: 1, scheme: 'light', colors }) },
+          palette: { ...still, current: () => ({ revision, scheme, colors }) },
           preferences: { ...still, current: () => preferences },
         }
       );
@@ -180,12 +181,14 @@ it('keeps glass in every frame while a part leaves its scene, where the browser 
         if (watching) requestAnimationFrame(watch);
       };
       const wait = (time: number) => new Promise((done) => setTimeout(done, time));
-      sink.commit({
-        view: 1,
-        revision: 1,
-        style: { kind: 'tw', tokens },
-        material: { slot, candidates },
-      });
+      const commit = () =>
+        sink.commit({
+          view: 1,
+          revision,
+          style: { kind: 'tw', tokens },
+          material: { slot, candidates },
+        });
+      commit();
       await wait(400);
       watch();
       const go = async (from: number, to: number) => {
@@ -196,7 +199,15 @@ it('keeps glass in every frame while a part leaves its scene, where the browser 
       await go(60, 260);
       await go(260, 60);
       watching = false;
-      return states;
+      // The ink changes with the theme at once, so the glass must not wait for the end of the way.
+      host.animate({ top: ['60px', '260px'] }, 2000);
+      await wait(600);
+      const before = host.dataset.materialBackend;
+      host.style.color = '#fff';
+      [revision, scheme, colors] = [2, 'dark', { background: '#1c1c1e', foreground: '#ffffff' }];
+      commit();
+      await wait(100);
+      return { states, theme: [before, host.dataset.materialBackend] };
     }, variant);
     await context.close();
     return seen;
@@ -204,9 +215,12 @@ it('keeps glass in every frame while a part leaves its scene, where the browser 
   try {
     const canvas = 'self-optical self-optical layer';
     const live = 'self-optical live-filter live';
-    expect(await run('chromium')).toEqual([canvas, live, canvas]);
-    expect(await run('chromium', 'frosted')).toEqual([canvas, live, canvas]);
-    expect(await run('other')).toEqual([canvas, 'opaque-fallback', canvas]);
+    for (const variant of [undefined, 'frosted'] as const)
+      expect(await run('chromium', variant)).toEqual({
+        states: [canvas, live, canvas],
+        theme: ['self-optical', 'live-filter'],
+      });
+    expect((await run('other')).states).toEqual([canvas, 'opaque-fallback', canvas]);
   } finally {
     await browser.close();
   }
