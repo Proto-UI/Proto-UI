@@ -77,11 +77,11 @@ function expectNoTypeScriptLoad(result) {
 
 function expectHit(result) {
   expectNoTypeScriptLoad(result);
-  assert.notEqual(
-    result.status,
-    1,
-    `expected cache hit without TypeScript, got: ${result.stderr}`
-  );
+  assert.equal(result.status, 0, `expected a successful cache hit, got: ${result.stderr}`);
+}
+
+function expectCachedResult(result) {
+  expectNoTypeScriptLoad(result);
 }
 
 function expectMiss(result) {
@@ -89,11 +89,12 @@ function expectMiss(result) {
   assert.match(result.stderr, /TypeScript must not load on a cache hit/);
 }
 
-function entrySource(name, helperSpecifier = './helper') {
+function entrySource(name, helperSpecifier = './helper', suffix = null) {
+  const children = suffix === null ? '[label()]' : `[label(), ${JSON.stringify(suffix)}]`;
   return `import { definePrototype } from '@proto.ui/core/authoring';
 import { label } from ${JSON.stringify(helperSpecifier)};
 export default definePrototype({ name: ${JSON.stringify(name)}, setup() {
-  return view => view.el('div', {}, [label()]);
+  return view => view.el('div', {}, ${children});
 }});
 `;
 }
@@ -140,7 +141,7 @@ test('cache hit reproduces text, JSON and sourcemap output byte-for-byte without
   assert.equal(parsed.target, 'react');
   assert.equal(typeof parsed.code, 'string');
   const warmJson = runCli(cwd, [...common, '--json', '--cache-dir', cacheDir], { hook });
-  expectHit(warmJson);
+  expectCachedResult(warmJson);
   assert.equal(warmJson.status, 0, warmJson.stderr);
   assert.equal(warmJson.stdout, coldJson.stdout);
 
@@ -230,7 +231,7 @@ test('source, dependency, config, extends, bindings and option changes invalidat
   assert.equal(afterHelper.stdout, freshCompile(cwd, ['compile', 'entry.proto.ts', '--target', 'react']).stdout);
   expectHit(runCli(cwd, baseArgs, { hook }));
 
-  writeFile(cwd, 'entry.proto.ts', entrySource('cache-panel-v2', '@shared'));
+  writeFile(cwd, 'entry.proto.ts', entrySource('cache-panel-v2', '@shared', 'entry-v2'));
   expectMiss(runCli(cwd, baseArgs, { hook }));
   const afterEntry = freshCompile(cwd, baseArgs);
   assert.notEqual(afterEntry.stdout, afterHelper.stdout);
@@ -357,7 +358,7 @@ test('editing one library component only misses that component while shared edit
   );
   for (const name of entries) expectHit(compile(name, { hook }));
 
-  writeFile(cwd, 'a.proto.ts', entrySource('cache-a-edited', '@shared'));
+  writeFile(cwd, 'a.proto.ts', entrySource('cache-a-edited', '@shared', 'a-v2'));
   expectMiss(compile('a', { hook }));
   for (const name of ['b', 'c', 'd']) expectHit(compile(name, { hook }));
   const editedA = compile('a');
@@ -496,7 +497,7 @@ export default definePrototype({ name: 'cache-invalid', setup(def) {
   assert.equal(firstDiagnostic.status, 1, firstDiagnostic.stderr);
   assert.match(firstDiagnostic.stderr, /\[PUI_BOOL_CONDITION\] \(source-invalid\)/);
   const warmDiagnostic = runCli(diagnosticCwd, diagnosticArgs, { hook });
-  expectHit(warmDiagnostic);
+  expectCachedResult(warmDiagnostic);
   assert.equal(warmDiagnostic.status, 1, warmDiagnostic.stderr);
   assert.equal(warmDiagnostic.stderr, firstDiagnostic.stderr);
 
@@ -504,7 +505,7 @@ export default definePrototype({ name: 'cache-invalid', setup(def) {
   const firstJson = runCli(diagnosticCwd, jsonArgs);
   assert.equal(firstJson.status, 1, firstJson.stderr);
   const warmJson = runCli(diagnosticCwd, jsonArgs, { hook });
-  expectHit(warmJson);
+  expectCachedResult(warmJson);
   assert.equal(warmJson.status, 1, warmJson.stderr);
   assert.equal(warmJson.stderr, firstJson.stderr);
 });
