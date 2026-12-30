@@ -13,14 +13,16 @@ const LAND = { response: 0.33, damping: 0.81 };
 const GO = { response: 0.37, damping: 0.9 };
 const DROP = { response: 0.41, damping: 0.88 };
 const FADE = { in: { response: 0.28, damping: 0.96 }, out: { response: 0.26, damping: 0.98 } };
-// A tap is enough to lift it. It is largest after about 0.24 s.
-const LINGER_MS = 170;
+// A tap is enough to lift it. It is largest after about 0.24 s. A longer hold lets it down at once.
+const RISE_MS = 240;
+// By then it lies at its tab again.
+const LAND_MS = 600;
 
 /** The lens of a tab bar. It lies under the labels. The other lists mark the selected tab on the Trigger and draw nothing here. */
 export default definePrototype({
   name: 'liquid-glass-tabs-indicator',
   setup(def) {
-    const { offset, extent, placed, moved, held, dragging, direction } = asTabsIndicator();
+    const { offset, extent, placed, moved, held, direction } = asTabsIndicator();
     const list = def.context.consumeOptional(LIQUID_GLASS_TABS_LIST_VARIANT);
     const colorScheme = def.meta.preference('preference.colorScheme');
     const contrast = def.meta.preference('preference.contrast');
@@ -31,33 +33,40 @@ export default definePrototype({
     });
     const lifted = def.state.define<boolean>('lifted', { initialize: () => false });
     const dropped = def.state.define<boolean>('dropped', { initialize: () => false });
-    const letGo = def.task('letGo', { policy: 'latest', lifetime: 'view' }, async (task) => {
-      await task.await(delay, LINGER_MS);
-      task.set(lifted, false);
+    const rising = def.state.define<boolean>('rising', { initialize: () => false });
+    const rise = def.task('rise', { policy: 'latest', lifetime: 'view' }, async (task) => {
+      await task.await(delay, RISE_MS);
+      task.set(rising, false);
+      if (!task.get(held)) task.set(lifted, false);
+    });
+    const land = def.task('land', { policy: 'latest', lifetime: 'view' }, async (task) => {
+      await task.await(delay, LAND_MS);
+      task.set(dropped, false);
     });
     def.observe(
       held,
       def.action('followHand', (run) => {
         if (!run.get(bar)) return;
         if (run.get(held)) {
-          run.cancel(letGo);
           run.set(lifted, true);
+          run.set(rising, true);
           run.set(dropped, false);
-        } else {
-          run.start(letGo);
+          run.start(rise);
+        } else if (!run.get(rising)) {
+          run.set(lifted, false);
+          run.set(dropped, true);
+          run.start(land);
         }
       })
     );
     def.observe(
-      dragging,
-      def.action('drop', (run) => run.set(dropped, !run.get(dragging)))
-    );
-    def.observe(
       offset,
-      def.action('rise', (run) => {
-        if (!run.get(bar) || !run.get(moved) || run.get(held)) return;
+      def.action('riseToChoice', (run) => {
+        // A hand that has just let go chose this place.
+        if (!run.get(bar) || !run.get(moved) || run.get(held) || run.get(dropped)) return;
         run.set(lifted, true);
-        run.start(letGo);
+        run.set(rising, true);
+        run.start(rise);
       })
     );
 
