@@ -71,14 +71,16 @@ describe('owner-local read-only Drawer direction', () => {
     let observation!: base.DrawerAcceptedSideObservation;
     let stop!: () => void;
     const name = `x-native-drawer-probe-${++id}`;
-    register(author({
-      name,
-      setup() {
-        observation = base.asDrawerAcceptedSide();
-        stop = observation.observe((value) => values.push(value));
-        return (r) => r.slot();
-      },
-    }));
+    register(
+      author({
+        name,
+        setup() {
+          observation = base.asDrawerAcceptedSide();
+          stop = observation.observe((value) => values.push(value));
+          return (r) => r.slot();
+        },
+      })
+    );
     p.header.append(document.createElement(name));
     document.body.append(p.root);
     await flush();

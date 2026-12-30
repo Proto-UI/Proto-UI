@@ -2885,8 +2885,10 @@ function createAuthoringOwner(
       },
     },
   };
-  providerConsumers.set(definition.context, <T>(key: ContextKey<T>) =>
-    consumeContext(key, true, 'context.consumeProvider', true) as ConsumedContext<Option<T>>
+  providerConsumers.set(
+    definition.context,
+    <T>(key: ContextKey<T>) =>
+      consumeContext(key, true, 'context.consumeProvider', true) as ConsumedContext<Option<T>>
   );
   const owner: Installation = {
     def: definition,

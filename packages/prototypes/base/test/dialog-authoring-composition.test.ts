@@ -38,23 +38,25 @@ afterEach(async () => {
 for (const part of ['content', 'mask'] as const) {
   it(`Dialog ${part} 跟踪同实例上的 Context 变更`, async () => {
     const name = `test-local-dialog-${part}`;
-    AdaptToWebComponent(definePrototype<{ expanded?: boolean }>({
-      name,
-      setup(def) {
-        def.context.provide(DIALOG_CONTEXT, initial);
-        def.props.define({ expanded: { type: 'boolean', empty: 'fallback' } });
-        def.props.watch(['expanded'], (run, props) => {
-          run.context.update(DIALOG_CONTEXT, {
-            ...initial,
-            open: !!props.expanded,
-            alert: !!props.expanded,
-            a11yLabel: props.expanded ? 'Confirm' : 'Settings',
+    AdaptToWebComponent(
+      definePrototype<{ expanded?: boolean }>({
+        name,
+        setup(def) {
+          def.context.provide(DIALOG_CONTEXT, { ...initial, open: part === 'content' });
+          def.props.define({ expanded: { type: 'boolean', empty: 'fallback' } });
+          def.props.watch(['expanded'], (run, props) => {
+            run.context.update(DIALOG_CONTEXT, {
+              ...initial,
+              open: part === 'content' || !!props.expanded,
+              alert: !!props.expanded,
+              a11yLabel: props.expanded ? 'Confirm' : 'Settings',
+            });
           });
-        });
-        if (part === 'content') asDialogContent();
-        else asDialogMask();
-      },
-    }));
+          if (part === 'content') asDialogContent();
+          else asDialogMask();
+        },
+      })
+    );
     const element = document.createElement(name) as HTMLElement & {
       getExposes(): { isPresent: { get(): boolean } };
     };
@@ -77,55 +79,74 @@ for (const part of ['content', 'mask'] as const) {
 }
 
 for (const family of ['dialog', 'drawer'] as const) {
-  it.each(['close', 'toggle'] as const)(`${family} 在 Context 订阅者同步调用 %s 时按请求顺序发布 openChange`, async (method) => {
-    const name = `test-reentrant-${family}-${method}`;
-    const root = () => element.getExposes();
-    let lastOpen: boolean | undefined;
-    AdaptToWebComponent(definePrototype({
-      name,
-      setup(def) {
-        const onOpen = (_run: unknown, owner: DialogContextValue) => {
-          lastOpen = owner.open;
-          if (owner.open && owner.requestVersion === 1) root()[method]('nested');
+  it.each(['close', 'toggle'] as const)(
+    `${family} 在 Context 订阅者同步调用 %s 时按请求顺序发布 openChange`,
+    async (method) => {
+      const name = `test-reentrant-${family}-${method}`;
+      const root = () => element.getExposes();
+      let lastOpen: boolean | undefined;
+      AdaptToWebComponent(
+        definePrototype({
+          name,
+          setup(def) {
+            const onOpen = (_run: unknown, owner: DialogContextValue) => {
+              lastOpen = owner.open;
+              if (owner.open && owner.requestVersion === 1) root()[method]('nested');
+            };
+            if (family === 'dialog') {
+              asDialogRoot();
+              def.context.subscribe(DIALOG_CONTEXT, onOpen);
+            } else {
+              asDrawerRoot();
+              def.context.subscribe(DRAWER_CONTEXT, onOpen);
+            }
+          },
+        })
+      );
+      const element = document.createElement(name) as HTMLElement & {
+        getExposes(): {
+          open: { get(): boolean };
+          toggle(reason: string): void;
+          close(reason: string): void;
         };
-        if (family === 'dialog') {
-          asDialogRoot();
-          def.context.subscribe(DIALOG_CONTEXT, onOpen);
-        } else {
-          asDrawerRoot();
-          def.context.subscribe(DRAWER_CONTEXT, onOpen);
-        }
-      },
-    }));
-    const element = document.createElement(name) as HTMLElement & {
-      getExposes(): { open: { get(): boolean }; toggle(reason: string): void; close(reason: string): void };
-    };
-    const events: boolean[] = [];
-    element.addEventListener('openChange', (event) => events.push((event as CustomEvent).detail.open));
-    document.body.append(element);
-    await flush();
-    root().toggle('outer');
-    expect(events).toEqual([true, false]);
-    expect(root().open.get()).toBe(false);
-    expect(lastOpen).toBe(false);
-  });
+      };
+      const events: boolean[] = [];
+      element.addEventListener('openChange', (event) =>
+        events.push((event as CustomEvent).detail.open)
+      );
+      document.body.append(element);
+      await flush();
+      root().toggle('outer');
+      expect(events).toEqual([true, false]);
+      expect(root().open.get()).toBe(false);
+      expect(lastOpen).toBe(false);
+    }
+  );
 
   it(`${family} Mask 原生组合交付可读取的 open 句柄`, async () => {
     const name = `test-authored-${family}-mask`;
-    AdaptToWebComponent(author({
-      name,
-      setup(def) {
-        const { expanded } = def.props.define({ expanded: { type: 'boolean', default: false, empty: 'fallback' } });
-        if (family === 'dialog') {
-          def.context.provide(dialogOwner, (read) => ({ ...initial, open: read.get(expanded) }));
-        } else {
-          def.context.provide(drawerOwner, (read) => ({ ...initial, open: read.get(expanded), contentAdmitted: true }));
-        }
-        const mask = family === 'dialog' ? asDialogMask() : asDrawerMask();
-        def.expose.state('maskOpen', mask.stateHandles.open as unknown as StateHandle<boolean>);
-        return (r) => r.slot();
-      },
-    }));
+    AdaptToWebComponent(
+      author({
+        name,
+        setup(def) {
+          const { expanded } = def.props.define({
+            expanded: { type: 'boolean', default: false, empty: 'fallback' },
+          });
+          if (family === 'dialog') {
+            def.context.provide(dialogOwner, (read) => ({ ...initial, open: read.get(expanded) }));
+          } else {
+            def.context.provide(drawerOwner, (read) => ({
+              ...initial,
+              open: read.get(expanded),
+              contentAdmitted: true,
+            }));
+          }
+          const mask = family === 'dialog' ? asDialogMask() : asDrawerMask();
+          def.expose.state('maskOpen', mask.stateHandles.open as unknown as StateHandle<boolean>);
+          return (r) => r.slot();
+        },
+      })
+    );
     const mask = document.createElement(name) as HTMLElement & {
       getExposes(): { maskOpen: { get(): boolean } };
     };

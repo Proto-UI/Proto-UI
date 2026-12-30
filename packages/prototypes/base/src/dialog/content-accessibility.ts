@@ -26,10 +26,18 @@ export function setupContentAccessibility<
   );
   def.lifecycle.onMounted(
     def.action('attachContent', (run) => {
-      // 适配器可在同一实例上提供 Context，此时没有独立的 Anatomy Root。
+      // 组合宿主可以只提供 Context，没有对应的 Anatomy Root。
+      const hasPart = (role: 'title' | 'description') => {
+        try {
+          return run.anatomy.order.partsOf(family, role).length > 0;
+        } catch (error) {
+          if ((error as { code?: string })?.code === 'ANATOMY_CLAIM_INVALID') return false;
+          throw error;
+        }
+      };
       if (run.get(owner).kind === 'some') {
-        run.set(hasTitle, run.anatomy.order.partsOf(family, 'title').length > 0);
-        run.set(hasDescription, run.anatomy.order.partsOf(family, 'description').length > 0);
+        run.set(hasTitle, hasPart('title'));
+        run.set(hasDescription, hasPart('description'));
       }
       run.set(mounted, true);
     })
