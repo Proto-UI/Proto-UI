@@ -11,7 +11,7 @@
 # and films the controls in motion.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|controls|stills|refraction|motion|flick|magnet|pointer|parts|trial|behaviour|matrix|styles|panels|droplets|probe-ios|probe-ipados|probe-macos]}
+out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|controls|stills|popup|refraction|motion|flick|magnet|pointer|parts|trial|behaviour|matrix|styles|panels|droplets|probe-ios|probe-ipados|probe-macos]}
 set=${2:-rest}
 # The set "matrix" is large: this run takes the frames of one part.
 part=${3:-0}
@@ -59,10 +59,10 @@ build() {
   local app
   app=$(mktemp -d)/$1.app
   mkdir -p "$app"
-  local common="$here/Common.swift"
+  local common="$here/Common.swift" motionExtra=""
+  if [ "$1" = Stills ]; then motionExtra="$here/Wallpaper.swift"; fi
   if [ "$1" = Motion ]; then common=; fi
-  local motionExtra=""
-  if [ "$1" = Motion ]; then motionExtra="$here/Panels.swift $here/ProbeAll.swift"; fi
+  if [ "$1" = Motion ]; then motionExtra="$here/Panels.swift $here/ProbeAll.swift $here/Wallpaper.swift"; fi
   xcrun --sdk iphonesimulator swiftc -parse-as-library -O -target "$(uname -m)-apple-ios26.0-simulator" \
     "$here/$1.swift" $motionExtra ${common:+"$common"} -o "$app/$1"
   plutil -create xml1 "$app/Info.plist"
@@ -123,6 +123,7 @@ page() {
 source "$here/touch.sh"
 case $set in
   controls) source "$here/controls.sh"; exit ;;
+  popup) source "$here/popup.sh"; exit ;;
   stills) source "$here/stills.sh"; exit ;;
   styles) source "$here/styles.sh"; exit ;;
   motion | flick | magnet | pointer | panels | probe-ios | probe-ipados) source "$here/motion.sh"; exit ;;
