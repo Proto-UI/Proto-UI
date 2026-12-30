@@ -69,7 +69,11 @@ import {
   disposeShadcnStyleScopeBridge,
   updateShadcnStyleScopeBridge,
 } from './PrototypePreviewer/shadcn-style-scope-bridge';
-import { getCompiledPreviewWcCtor, isCompiledPreviewWc } from './PrototypePreviewer/wc-registry';
+import {
+  getCompiledPreviewWcCtor,
+  isCompiledPreviewWc,
+  prepareCompiledPreviewWc,
+} from './PrototypePreviewer/wc-registry';
 
 const cleanups: Array<() => void> = [];
 
@@ -458,6 +462,8 @@ describe('compiled Web Components on the website', () => {
     expect(isCompiledPreviewWc('liquid-glass-live-region-root')).toBe(true);
     expect(isCompiledPreviewWc('duostrap-label-root')).toBe(true);
     expect(isCompiledPreviewWc('liquid-glass-label-root')).toBe(true);
+    await prepareCompiledPreviewWc('liquid-glass-live-region-root');
+    await prepareCompiledPreviewWc('liquid-glass-label-root');
     expect(getCompiledPreviewWcCtor('brutalist-live-region-root')).toBe(BrutalistLiveRegionRoot);
     expect(getCompiledPreviewWcCtor('liquid-glass-live-region-root')).toBe(
       LiquidGlassLiveRegionRoot
