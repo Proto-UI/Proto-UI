@@ -170,6 +170,8 @@ describe('Field Switch shared paint', () => {
 });
 
 it('rejects an unknown Switch style before claiming a profile', () => {
+  // The 0.4 shared style selection declares `styleProfile` as an enum, so the
+  // input layer rejects an unknown ID before any profile is claimed.
   expect(() =>
     createRuntimeSession(switchRoot, {
       prototypeName: switchRoot.name,
@@ -199,5 +201,5 @@ it('rejects an unknown Switch style before claiming a profile', () => {
         ]);
       },
     })
-  ).toThrow(/Unsupported|Unknown/);
+  ).toThrow('styleProfile: expected enum');
 });

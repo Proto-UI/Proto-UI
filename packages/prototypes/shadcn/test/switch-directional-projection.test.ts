@@ -80,7 +80,10 @@ describe('Shadcn Switch existing Base preview projection', () => {
       expect(f.root.getExposes().dragging.get()).toBe(true);
       expect(f.thumb.getExposes().percentage.get()).toBe(50);
       expect(f.thumb.style.getPropertyValue('--pui-percentage')).toBe('50');
-      expect(styleContains(f.thumb, 'data-[dragging]:transition-none')).toBe(true);
+      // 0.4 Authoring publishes the matched rule's own token; variant prefixes
+      // come from 0.3 rule lowering, which `tw` tokens cannot carry.
+      expect(styleContains(f.thumb, 'transition-none')).toBe(true);
+      expect(styleContains(f.thumb, 'data-[dragging]:transition-none')).toBe(false);
       expect(f.thumb.hasAttribute('data-dragging')).toBe(true);
       expect(f.root.getAttribute('aria-checked')).toBe('false');
       expect(f.changes).toEqual([]);
@@ -89,6 +92,7 @@ describe('Shadcn Switch existing Base preview projection', () => {
       expect(f.thumb.getExposes().percentage.get()).toBe(0);
       expect(f.thumb.hasAttribute('data-dragging')).toBe(false);
       expect(styleContains(f.thumb, 'transition-transform')).toBe(true);
+      expect(styleContains(f.thumb, 'transition-none')).toBe(false);
       expect(f.changes).toEqual([]);
     }
   );
