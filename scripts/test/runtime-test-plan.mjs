@@ -30,6 +30,7 @@ export const BROWSER_SUITES = Object.freeze([
   'packages/adapters/web-component/test/native-text-width.browser.test.ts',
   'packages/prototypes/liquid-glass/test/button-drag.browser.test.ts',
   'packages/prototypes/liquid-glass/test/popover-material.browser.test.ts',
+  'packages/prototypes/liquid-glass/test/select-over-control.browser.test.ts',
   'packages/prototypes/liquid-glass/test/slider-motion.browser.test.ts',
   'packages/prototypes/liquid-glass/test/toggle.browser.test.ts',
   'packages/prototypes/shadcn/test/drawer-presence.browser.test.ts',

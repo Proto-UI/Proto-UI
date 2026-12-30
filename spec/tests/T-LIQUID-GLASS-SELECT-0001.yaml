@@ -26,12 +26,15 @@ cases:
     expectation: chosen-row-on-control-or-popper-without-diagnostic
 implementations:
   - id: liquid-select-over-control
-    kind: browser-test
+    kind: adapter-test
     status: planned
     path: packages/prototypes/liquid-glass/test/select-over-control.browser.test.ts
     required: true
     consumesCases:
       - T-LIQUID-GLASS-SELECT-0001-CASE-CHOSEN-ROW-ON-CONTROL
+    exercises:
+      - P-BASE-SELECT-CONTENT
+      - P-BASE-SELECT-TRIGGER
   - id: liquid-select-complete-projection
     kind: module-test
     status: planned
@@ -50,6 +53,8 @@ implementations:
 
 exercises:
   prototypes:
+    - P-BASE-SELECT-CONTENT
+    - P-BASE-SELECT-TRIGGER
     - P-LIQUID-GLASS-FIELD
     - P-LIQUID-GLASS-SELECT
     - P-LIQUID-GLASS-SELECT-ALIGNMENT-PARTS
