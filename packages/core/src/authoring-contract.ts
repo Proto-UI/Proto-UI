@@ -29,7 +29,12 @@ export const AUTHORING_ACCESSIBLE_STATE_SPECS = /* @__PURE__ */ Object.freeze({
   },
   readOnly: { kind: 'boolean', aria: 'aria-readonly' },
   required: { kind: 'boolean', aria: 'aria-required' },
-  expanded: { kind: 'boolean', aria: 'aria-expanded' },
+  // '' says nothing: a row without children is neither open nor closed.
+  expanded: {
+    kind: 'bool-or-enum',
+    aria: 'aria-expanded',
+    values: ['true', 'false', ''] as const,
+  },
   hasPopup: {
     kind: 'bool-or-enum',
     aria: 'aria-haspopup',
@@ -63,6 +68,8 @@ export const AUTHORING_ACCESSIBLE_STATE_SPECS = /* @__PURE__ */ Object.freeze({
   rowSpan: { kind: 'positive-int', aria: 'aria-rowspan' },
   columnSpan: { kind: 'positive-int', aria: 'aria-colspan' },
   level: { kind: 'positive-int', aria: 'aria-level' },
+  posInSet: { kind: 'positive-int', aria: 'aria-posinset' },
+  setSize: { kind: 'table-count', aria: 'aria-setsize' },
 } as const);
 
 export type AuthoringAccessibleStateKey = keyof typeof AUTHORING_ACCESSIBLE_STATE_SPECS;

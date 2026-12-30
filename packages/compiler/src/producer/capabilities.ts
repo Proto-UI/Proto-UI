@@ -384,7 +384,8 @@ function traitAccessible(ctx: TraitHelpers, cap: IR.CapabilityUse<'accessible'>)
       const at = s.arguments[1] ?? s;
       const h = host.asHandle(x);
       if (!reads(h)) badTrait(at, `accessible.state(${stateKey}) requires a read handle.`);
-      const values: readonly string[] = 'values' in spec ? spec.values : [];
+      // An absent `expanded` has no printed form yet, so '' is refused here.
+      const values = ('values' in spec ? spec.values : []).filter((value) => value !== '');
       const list = values.join(' | ');
       const { types, label } = ACCESSIBLE_STATE_READS[spec.kind];
       const type = types.find((type) =>

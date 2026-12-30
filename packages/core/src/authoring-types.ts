@@ -757,6 +757,8 @@ export type AccessibleStateValues = Readonly<{
   rowSpan: number;
   columnSpan: number;
   level: number;
+  posInSet: number;
+  setSize: number;
 }>;
 export type AccessibleStateKey = keyof AccessibleStateValues;
 
@@ -766,7 +768,9 @@ type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
     ? ReadHandle<boolean> | ReadHandle<AccessibleHasPopupValue>
     : K extends 'orientation'
       ? ReadHandle<AccessibleOrientationValue | ''>
-      : ReadHandle<AccessibleStateValues[K]>;
+      : K extends 'expanded'
+        ? ReadHandle<boolean> | ReadHandle<'true' | 'false' | ''>
+        : ReadHandle<AccessibleStateValues[K]>;
 
 export interface Accessible {
   role(role: AccessibleRole | ReadHandle<AccessibleRoleValue>): void;
