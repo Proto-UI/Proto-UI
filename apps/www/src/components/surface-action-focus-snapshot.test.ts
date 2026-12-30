@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { surfaceRoot } from '@proto.ui/prototypes-shadcn/surface';
+import { createStyleSnapshotter } from './snapshot-prototype-style';
+
+const snapshotStyle = createStyleSnapshotter({ 'shadcn-surface': surfaceRoot });
+
+// Real Surface setup and Rule compilation, not a mocked tw/feedback collector.
+// These snapshots are style-only evidence, not native focus or browser acceptance.
+describe('Surface action focus map consumer sync', () => {
+  it('mounts the default passive Surface even when action rules are inactive', async () => {
+    const tokens = await snapshotStyle('shadcn-surface', {});
+    expect(tokens.length).toBeGreaterThan(0);
+    expect(tokens).not.toContain('[object');
+    expect(tokens).not.toContain('Object]');
+    expect(tokens).not.toContain('ring-3');
+  });
+
+  for (const actionProfile of ['rhea', 'luma'] as const) {
+    it(`${actionProfile} uses the named focus recipe only for observed focus`, async () => {
+      const rest = await snapshotStyle('shadcn-surface', {
+        actionProfile,
+        focusVisible: false,
+      });
+      const focused = await snapshotStyle('shadcn-surface', {
+        actionProfile,
+        focusVisible: true,
+      });
+      for (const token of [
+        'forced-colors-focus-outline',
+        'border-ring',
+        'ring-3',
+        'ring-ring/30',
+      ]) {
+        expect(focused).toContain(token);
+        expect(rest).not.toContain(token);
+      }
+      expect(focused).not.toContain('ring-ring/50');
+      expect(focused).not.toContain('[object');
+      expect(focused).not.toContain('Object]');
+    });
+  }
+
+  it('preserves the ordinary non-action focus recipe', async () => {
+    const focused = await snapshotStyle('shadcn-surface', {
+      actionProfile: 'none',
+      focusVisible: true,
+    });
+    for (const token of ['forced-colors-focus-outline', 'ring-2', 'ring-ring', 'ring-offset-2']) {
+      expect(focused).toContain(token);
+    }
+    expect(focused).not.toContain('ring-3');
+    expect(focused).not.toContain('ring-ring/50');
+  });
+});
