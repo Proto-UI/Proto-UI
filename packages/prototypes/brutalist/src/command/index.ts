@@ -4,11 +4,15 @@ import commandEmptyProto from './empty.proto';
 import commandGroupProto from './group.proto';
 import commandLabelProto from './label.proto';
 import commandSeparatorProto from './separator.proto';
+import commandItemProto from './item.proto';
 
 export { default as commandRoot } from './root.proto';
 export { default as commandInput } from './input.proto';
 export { default as commandContent } from './content.proto';
-export { default as commandItem } from './item.proto';
+export const commandItem = commandItemProto as unknown as Prototype<
+  Contracts.CommandItemProps,
+  Contracts.CommandItemExposes
+>;
 export const commandEmpty = commandEmptyProto as Prototype<
   Contracts.CommandEmptyProps,
   Contracts.CommandEmptyExposes

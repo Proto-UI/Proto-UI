@@ -1,9 +1,5 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asAutocompleteItem,
-  type AutocompleteItemProps,
-  type AutocompleteItemExposes,
-} from '@proto.ui/prototypes-base/autocomplete';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAutocompleteItem } from '@proto.ui/prototypes-base/autocomplete';
 import { baseFact, useBaseVisual } from '../select/authoring-facts';
 
 export default definePrototype({
@@ -64,4 +60,4 @@ export default definePrototype({
         ),
       ]);
   },
-}) as Prototype<AutocompleteItemProps, AutocompleteItemExposes>;
+});

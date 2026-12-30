@@ -1,9 +1,5 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asCommandItem,
-  type CommandItemProps,
-  type CommandItemExposes,
-} from '@proto.ui/prototypes-base/command';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asCommandItem } from '@proto.ui/prototypes-base/command';
 import { BRUTALIST_FLAT_MOTION_TOKENS } from '../style';
 import { useBaseVisual } from '../select/authoring-facts';
 
@@ -63,4 +59,4 @@ export default definePrototype({
     });
     return (r) => r.slot();
   },
-}) as Prototype<CommandItemProps, CommandItemExposes>;
+});

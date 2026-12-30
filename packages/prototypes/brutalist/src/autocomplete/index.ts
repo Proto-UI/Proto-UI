@@ -5,12 +5,16 @@ import autocompleteTriggerProto from './trigger.proto';
 import autocompleteGroupProto from './group.proto';
 import autocompleteLabelProto from './label.proto';
 import autocompleteSeparatorProto from './separator.proto';
+import autocompleteItemProto from './item.proto';
 
 export { default as autocompleteRoot } from './root.proto';
 export { default as autocompleteInput } from './input.proto';
 export { default as autocompleteTextarea } from './textarea.proto';
 export { default as autocompleteContent } from './content.proto';
-export { default as autocompleteItem } from './item.proto';
+export const autocompleteItem = autocompleteItemProto as unknown as Prototype<
+  Contracts.AutocompleteItemProps,
+  Contracts.AutocompleteItemExposes
+>;
 export const autocompleteEmpty = autocompleteEmptyProto as Prototype<
   Contracts.AutocompleteEmptyProps,
   Contracts.AutocompleteEmptyExposes

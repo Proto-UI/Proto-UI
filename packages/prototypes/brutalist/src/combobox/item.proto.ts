@@ -1,9 +1,5 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asComboboxItem,
-  type ComboboxItemProps,
-  type ComboboxItemExposes,
-} from '@proto.ui/prototypes-base/combobox';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asComboboxItem } from '@proto.ui/prototypes-base/combobox';
 import { useBaseVisual } from '../select/authoring-facts';
 
 export default definePrototype({
@@ -35,4 +31,4 @@ export default definePrototype({
     });
     return (r) => r.slot();
   },
-}) as Prototype<ComboboxItemProps, ComboboxItemExposes>;
+});

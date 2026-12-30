@@ -7,11 +7,16 @@ import comboboxLabelProto from './label.proto';
 import comboboxSeparatorProto from './separator.proto';
 import comboboxChipsProto from './chips.proto';
 import comboboxChipRemoveProto from './chip-remove.proto';
+import comboboxItemProto from './item.proto';
+import comboboxChipProto from './chip.proto';
 
 export { default as comboboxRoot } from './root.proto';
 export { default as comboboxInput } from './input.proto';
 export { default as comboboxContent } from './content.proto';
-export { default as comboboxItem } from './item.proto';
+export const comboboxItem = comboboxItemProto as unknown as Prototype<
+  Contracts.ComboboxItemProps,
+  Contracts.ComboboxItemExposes
+>;
 export const comboboxEmpty = comboboxEmptyProto as Prototype<
   Contracts.ComboboxEmptyProps,
   Contracts.ComboboxEmptyExposes
@@ -24,7 +29,10 @@ export const comboboxChips = comboboxChipsProto as Prototype<
   Contracts.ComboboxChipsProps,
   Contracts.ComboboxChipsExposes
 >;
-export { default as comboboxChip } from './chip.proto';
+export const comboboxChip = comboboxChipProto as unknown as Prototype<
+  Contracts.ComboboxChipProps,
+  Contracts.ComboboxChipExposes
+>;
 export const comboboxChipRemove = comboboxChipRemoveProto as Prototype<
   Contracts.ComboboxChipRemoveProps,
   Contracts.ComboboxChipRemoveExposes

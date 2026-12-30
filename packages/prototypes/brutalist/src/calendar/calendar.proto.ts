@@ -3,18 +3,12 @@ import type {
   CalendarRootExposes,
   CalendarCaptionProps,
   CalendarCaptionExposes,
-  CalendarGridProps,
-  CalendarGridExposes,
-  CalendarWeekdaysProps,
-  CalendarWeekdaysExposes,
   CalendarWeekdayProps,
   CalendarWeekdayExposes,
   CalendarRowProps,
   CalendarRowExposes,
   CalendarDayProps,
   CalendarDayExposes,
-  CalendarHeadingProps,
-  CalendarHeadingExposes,
   CalendarPreviousProps,
   CalendarPreviousExposes,
   CalendarNextProps,
@@ -87,11 +81,10 @@ export const calendarGrid = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as Prototype<CalendarGridProps, CalendarGridExposes>;
+});
 export { calendarGrid as brutalistCalendarGrid };
 
-export const calendarWeekdays: Prototype<CalendarWeekdaysProps, CalendarWeekdaysExposes> =
-  calendarWeekdaysProto as Prototype<CalendarWeekdaysProps, CalendarWeekdaysExposes>;
+export const calendarWeekdays = calendarWeekdaysProto;
 export { calendarWeekdays as brutalistCalendarWeekdays };
 
 export const calendarWeekday = definePrototype({
@@ -242,7 +235,7 @@ export const calendarHeading = definePrototype({
     });
     return (r) => r.el('span', {}, [r.get(displayFact)]);
   },
-}) as Prototype<CalendarHeadingProps, CalendarHeadingExposes>;
+});
 export { calendarHeading as brutalistCalendarHeading };
 
 export const calendarPrevious: Prototype<CalendarPreviousProps, CalendarPreviousExposes> =
