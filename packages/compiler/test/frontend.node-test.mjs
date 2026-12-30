@@ -755,7 +755,9 @@ test('an authored generator still reports a missing global alongside runtime imp
   const f = fixture(t, {
     'entry.ts': `import '@proto.ui/module-anatomy'; export function* values() { yield 1; }`,
   });
-  const result = f.analyze({ project: path.resolve(import.meta.dirname, '../../../tsconfig.json') });
+  const result = f.analyze({
+    project: path.resolve(import.meta.dirname, '../../../tsconfig.json'),
+  });
   assert.equal(result.sourceClosure.complete, true);
   assert.equal(result.analysisComplete, false);
   assert.ok(
