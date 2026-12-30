@@ -839,6 +839,67 @@ const switches = (library) => ({
 });
 /** Parts that share a Context or an anatomy family. The key is the directory of their module. */
 const compositions = {
+  'duostrap/progress': {
+    uses: {
+      Root: 'duostrap/progress/root',
+      Label: 'duostrap/progress/label',
+      Track: 'duostrap/progress/track',
+      Indicator: 'duostrap/progress/indicator',
+      Value: 'duostrap/progress/value',
+    },
+    tree: node('Root', { value: 20, variant: 'success' }, [
+      node('Label', {}, ['Upload']),
+      node('Track', {}, [node('Indicator', {}, ['Fill'])]),
+      node('Value', {}),
+    ]),
+    find: {
+      Track: '[role="progressbar"] > :nth-child(2)',
+      Value: '[role="progressbar"] > :last-child',
+    },
+    steps: [
+      { is: { role: 'progressbar', 'aria-labelledby': 'Label', 'aria-valuenow': '20' } },
+      {
+        at: 'Indicator',
+        ...preferring(noPreference),
+        has: [
+          'bg-[#5eb95e_linear-gradient(#62c462,#57a957)_0_0_repeat-x]',
+          'transition-[width]',
+          'duration-600',
+          'w-[calc(var(--pui-percentage)*1%)]',
+        ],
+        state: { percentage: 20 },
+      },
+      { props: { value: 80, variant: 'inherit' }, is: { 'aria-valuenow': '80' } },
+      {
+        at: 'Indicator',
+        has: ['bg-[#5eb95e_linear-gradient(#62c462,#57a957)_0_0_repeat-x]'],
+        state: { percentage: 80 },
+      },
+      { at: 'Indicator', props: { variant: 'danger' } },
+      { at: 'Indicator', props: { variant: 'unknown' } },
+      { props: { value: 80, max: 200, variant: 'warning' }, is: { 'aria-valuemax': '200' } },
+      {
+        at: 'Indicator',
+        has: ['bg-[#dd514c_linear-gradient(#ee5f5b,#c43c35)_0_0_repeat-x]'],
+        state: { value: 80, percentage: 40, status: 'loading' },
+      },
+      { props: { variant: 'warning' }, is: { 'aria-valuenow': null } },
+      {
+        at: 'Indicator',
+        props: {},
+        has: ['bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]', 'w-1/3'],
+        state: { indeterminate: true, percentage: 0 },
+      },
+      { props: { value: 120 }, is: { 'aria-valuenow': '100' } },
+      {
+        at: 'Indicator',
+        ...preferring({ 'prefers-reduced-motion': 'reduce' }),
+        has: ['bg-[#0e90d2_linear-gradient(#149bdf,#0480be)_0_0_repeat-x]', 'transition-none'],
+        lacks: ['w-1/3', 'transition-[width]'],
+        state: { indeterminate: false, percentage: 100, status: 'complete' },
+      },
+    ],
+  },
   'base/checkbox': {
     uses: { Root: 'base/checkbox/root', Indicator: 'base/checkbox/indicator' },
     tree: node('Root', { defaultIndeterminate: true }, [node('Indicator', {}, ['Mark'])]),
