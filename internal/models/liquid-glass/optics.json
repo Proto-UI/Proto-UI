@@ -71,6 +71,7 @@
     "lens-shadow-blur": [0.1572, "sigma, of the shorter side"],
     "lens-shadow-down": [0.1879, "of the shorter side"],
     "blur-clear": [1.4, "pt, sigma"],
+    "blur-frosted": [10, "pt, sigma; frosted is the glass of menus and popovers on macOS"],
     "blur-regular-small": [2.2, "pt, sigma up to blur-side-small"],
     "blur-regular-large": [4.6, "pt, sigma from blur-side-large"],
     "blur-side-small": [56, "pt, shorter side"],
@@ -158,6 +159,19 @@
       "of the shorter side: how far outside small regular glass reflects the backdrop"
     ],
     "rim-outside-large": [18, "pt, the same for large regular glass"],
+
+    "frosted-rim-light-lift": [0.612, "level of the line inside the edge on light frosted glass"],
+    "frosted-rim-light-luma": [0.39, "gain of the luma of the glass"],
+    "frosted-rim-light-chroma": [1.05, "gain of its chroma"],
+    "frosted-rim-dark-lift": [0.27, "level of the same line on dark frosted glass"],
+    "frosted-rim-dark-luma": [0.88, "gain of the luma of the glass"],
+    "frosted-rim-dark-chroma": [1.6, "gain of its chroma"],
+    "frosted-line-light": [0.14, "black of the 1 pt line outside light frosted glass"],
+    "frosted-line-dark": [0.84, "the same outside dark frosted glass"],
+    "frosted-shadow-blur": [11, "pt, sigma"],
+    "frosted-shadow-down": [6, "pt"],
+    "frosted-shadow-light": [0.22, "black over the backdrop under full shadow"],
+    "frosted-shadow-dark": [0.28, "the same for dark frosted glass"],
 
     "shadow-grow": [10, "pt, added to the shape and its radius on every side; regular glass only"],
     "shadow-blur": [12, "pt, sigma"],

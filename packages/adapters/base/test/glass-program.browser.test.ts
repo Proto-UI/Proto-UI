@@ -34,6 +34,8 @@ const shapes = [
     variant: 'regular',
     continuous: true,
   },
+  { x: 40, y: 40, width: 240, height: 120, radius: 13, variant: 'frosted', continuous: true },
+  { x: 40, y: 60, width: 156, height: 58, radius: 13, variant: 'frosted' },
   { x: 60, y: 60, width: 58, height: 37, radius: 18.5, variant: 'lens' },
   { x: 60, y: 60, width: 37, height: 58, radius: 18.5, variant: 'lens', view: [1.1, 1.4] },
   {
@@ -131,8 +133,9 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
         scale,
       }
     );
-    // Small, large and clear glass and the lens need a blur each, and large regular glass a wide one.
-    expect(drawn.counts).toMatchObject({ blurs: 5, paints: 2 * frames.length });
+    // Small, large, clear and frosted glass and the lens need a blur each. Large regular glass needs a
+    // wide one, which frosted glass of that size shares; frosted glass of another size has its own.
+    expect(drawn.counts).toMatchObject({ blurs: 7, paints: 2 * frames.length });
     expect(drawn.reads).toBeLessThanOrEqual(2 * drawn.counts.paints);
     frames.forEach((frame, index) => {
       const image = Buffer.from(drawn.images[index]!, 'base64');
@@ -165,6 +168,11 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
     expect(difference(Buffer.from(drawn.images[4]!, 'base64'), wrong).inside.rms).toBeGreaterThan(
       5
     );
+    // Frosted glass that is as small as a button would then have the tone and the edge of one.
+    const low = frames.findIndex((frame) => frame.variant === 'frosted' && frame.height === 58);
+    const button = reference({ ...frames[low]!, scene, scale, variant: 'regular' });
+    const other = difference(Buffer.from(drawn.images[low]!, 'base64'), button);
+    expect(Math.min(other.inside.rms, other.rim.rms)).toBeGreaterThan(5);
     // And a panel whose corners are circles.
     const continuous = frames.findIndex((frame) => 'continuous' in frame);
     const circular = reference({ ...frames[continuous]!, scene, scale, continuous: false });

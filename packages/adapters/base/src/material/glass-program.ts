@@ -3,7 +3,7 @@ import { LIQUID_GLASS_SHADER } from './liquid-glass-shader.generated';
 import type { CanvasBackdropFrame } from './source';
 
 /** One shape over one revision of the source. Lengths are CSS pixels. */
-type GlassVariant = 'regular' | 'clear' | 'lens';
+type GlassVariant = 'regular' | 'clear' | 'frosted' | 'lens';
 export type GlassFrame = Readonly<{
   source: Pick<CanvasBackdropFrame, 'width' | 'height' | 'pixels'> & {
     canvas?: HTMLCanvasElement;
@@ -46,6 +46,7 @@ export function glassReach(
     return Math.ceil(Math.max(0, reach(width, view[0]), reach(height, view[1]))) + 1;
   }
   const side = Math.min(width, height);
+  if (variant === 'frosted') return Math.ceil(3 * Math.max(K.blurFrosted, K.wideBlur * side));
   const small = side < K.turnSide;
   const rim = small ? K.rimOutsideSmall * side : K.rimOutsideLarge;
   const blur = variant === 'clear' ? K.blurClear : K.blurRegularLarge;
@@ -58,6 +59,8 @@ export type GlassPaint = Readonly<{
     color: readonly [number, number, number];
     alpha: number;
   }> | null;
+  /** How black the line of 1 px around the shape is. Only frosted glass has one. */
+  line: number;
   /** The mean colour of the picture, for a browser that shows the box before the picture. */
   color: string;
 }>;
@@ -107,6 +110,7 @@ uniform float dpr;
 uniform float average;
 uniform bool dark;
 uniform bool clear;
+uniform bool frosted;
 uniform bool lens;
 uniform bool thin;
 uniform bool continuous;
@@ -210,6 +214,7 @@ void main() {
     return;
   }
 
+  bool small = !frosted && side < GLASS_TURN_SIDE;
   float zone = min(GLASS_LENS_ZONE_MAX, (clear ? GLASS_LENS_ZONE_CLEAR : GLASS_LENS_ZONE_REGULAR) * side);
   float reach = min(GLASS_LENS_REACH_MAX, (clear ? GLASS_LENS_REACH_CLEAR : GLASS_LENS_REACH_REGULAR) * side);
   float near = clamp(1.0 - max(depth, 0.0) / zone, 0.0, 1.0);
@@ -218,7 +223,8 @@ void main() {
     direction -= GLASS_LENS_PULL * place / (size * 0.5);
     direction /= max(length(direction), 1e-6);
   }
-  vec2 from = origin + point + direction * reach * (1.0 - sqrt(1.0 - near * near));
+  vec2 from = origin + point;
+  if (!frosted) from += direction * reach * (1.0 - sqrt(1.0 - near * near));
   vec3 local = texture(blurred, from / scene).rgb;
   float luma = dot(local, LUMA);
 
@@ -227,7 +233,7 @@ void main() {
     glass = tint;
   } else if (clear) {
     glass = GLASS_CLEAR_LIFT + GLASS_CLEAR_GAIN * local;
-  } else if (side < GLASS_TURN_SIDE) {
+  } else if (small) {
     float tone = dark
       ? glassSmallToneDark(average) + GLASS_SMALL_LUMA_DARK_BLACK * (1.0 - average) * (luma - average)
       : glassSmallToneLight(average) + GLASS_SMALL_LUMA_LIGHT * (luma - average);
@@ -254,6 +260,16 @@ void main() {
   }
   glass = clamp(glass, 0.0, 1.0);
 
+  if (frosted) {
+    if (depth < GLASS_RIM_WIDTH) {
+      float level = dot(glass, LUMA);
+      glass = dark
+        ? GLASS_FROSTED_RIM_DARK_LIFT + GLASS_FROSTED_RIM_DARK_LUMA * level + GLASS_FROSTED_RIM_DARK_CHROMA * (glass - level)
+        : GLASS_FROSTED_RIM_LIGHT_LIFT + GLASS_FROSTED_RIM_LIGHT_LUMA * level + GLASS_FROSTED_RIM_LIGHT_CHROMA * (glass - level);
+    }
+    color = vec4(clamp(glass, 0.0, 1.0) * covered, covered);
+    return;
+  }
   float strength = glassRim(max(depth, 0.0), inward, GLASS_RIM_ANGLE);
   if (strength > 0.0) {
     vec3 light;
@@ -262,7 +278,7 @@ void main() {
     } else if (clear) {
       light = glassRimClear(local);
     } else {
-      float away = side < GLASS_TURN_SIDE ? GLASS_RIM_OUTSIDE_SMALL * side : GLASS_RIM_OUTSIDE_LARGE;
+      float away = small ? GLASS_RIM_OUTSIDE_SMALL * side : GLASS_RIM_OUTSIDE_LARGE;
       vec3 outside = texture(blurred, (origin + point - inward * away) / scene).rgb;
       light = dark ? glassRimDark(glass, outside) : glassRimLight(glass, outside);
     }
@@ -357,6 +373,7 @@ function sameCrop(a: GlassFrame['source'], b: GlassFrame['source']) {
 function region(frame: GlassFrame, { width, height }: Picture): Region {
   const { variant, bounds, view } = frame;
   const side = Math.min(frame.width, frame.height);
+  const bends = variant !== 'frosted';
   // Refraction points inward on each axis. Only travel beyond half the side can
   // cross the opposite edge. The rim also reads a little way outside the box.
   const reach = Math.min(
@@ -364,7 +381,7 @@ function region(frame: GlassFrame, { width, height }: Picture): Region {
     side * (variant === 'clear' ? K.lensReachClear : K.lensReachRegular)
   );
   const rim = side < K.turnSide ? K.rimOutsideSmall * side : K.rimOutsideLarge;
-  const pad = Math.max(rim, reach - side / 2);
+  const pad = bends ? Math.max(rim, reach - side / 2) : 0;
   const extra = (extent: number, scale = 1) => {
     if (variant !== 'lens') return pad / extent;
     // Only blurred rays read this region, at most split * extent / 2 off-axis.
@@ -583,6 +600,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
       const layer = upload(frame.source);
       const side = Math.min(width, height);
       const [clearGlass, lens] = [variant === 'clear', variant === 'lens'];
+      const frosted = variant === 'frosted';
       const plain = clearGlass || lens;
       // 着色时填充和边缘都只用 tint，保留完整纹理绑定即可。大尺寸阴影仍需宽模糊。
       const tinted = Boolean(frame.tint) && !plain;
@@ -590,13 +608,15 @@ function createRenderer(canvas: HTMLCanvasElement) {
         ? K.blurClear
         : lens
           ? K.blurLens
-          : mix(
-              K.blurRegularSmall,
-              K.blurRegularLarge,
-              between(side, K.blurSideSmall, K.blurSideLarge)
-            );
+          : frosted
+            ? K.blurFrosted
+            : mix(
+                K.blurRegularSmall,
+                K.blurRegularLarge,
+                between(side, K.blurSideSmall, K.blurSideLarge)
+              );
       const local = tinted ? layer.picture! : blur(layer, frame, dpr * sigma);
-      const small = side < K.turnSide;
+      const small = !frosted && side < K.turnSide;
       const wide = plain || small ? local : blur(layer, frame, dpr * K.wideBlur * side);
       const shades = tinted && scheme === 'light';
       const average = shades || (small && !plain && !tinted) ? meanLuma(frame) : 0;
@@ -614,6 +634,12 @@ function createRenderer(canvas: HTMLCanvasElement) {
           shape: `0 ${down.toFixed(2)}px ${blurred.toFixed(2)}px`,
           color: [grey, grey, grey],
           alpha: K.lensShadow,
+        };
+      } else if (frosted) {
+        shadow = {
+          shape: `0 ${K.frostedShadowDown}px ${2 * K.frostedShadowBlur}px`,
+          color: [0, 0, 0],
+          alpha: scheme === 'dark' ? K.frostedShadowDark : K.frostedShadowLight,
         };
       } else if (!clearGlass) {
         // The blur of a box shadow is twice a sigma, and its spread grows the radius as well.
@@ -659,6 +685,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
       gl.uniform3f(glassing.at('tint'), ...(fill ?? ([0, 0, 0] as const)));
       gl.uniform1i(glassing.at('dark'), scheme === 'dark' ? 1 : 0);
       gl.uniform1i(glassing.at('clear'), clearGlass ? 1 : 0);
+      gl.uniform1i(glassing.at('frosted'), frosted ? 1 : 0);
       gl.uniform1i(glassing.at('lens'), lens ? 1 : 0);
       gl.uniform1i(glassing.at('thin'), frame.thin ? 1 : 0);
       gl.uniform1i(glassing.at('continuous'), frame.continuous ? 1 : 0);
@@ -666,7 +693,8 @@ function createRenderer(canvas: HTMLCanvasElement) {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       counts.paints++;
       // In the same task as the draw, while the drawing buffer still holds it.
-      return { image: canvas.toDataURL('image/png'), shadow, color: meanColor() };
+      const line = frosted ? (scheme === 'dark' ? K.frostedLineDark : K.frostedLineLight) : 0;
+      return { image: canvas.toDataURL('image/png'), shadow, line, color: meanColor() };
     },
   };
 

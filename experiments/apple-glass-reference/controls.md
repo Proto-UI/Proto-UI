@@ -175,6 +175,25 @@ macOS 26.7.3, `popup` set, pages `pointed` and `sections`, one point is one pixe
 
 White on that blue reaches 3:1 and the faint inks 2:1. They stand only where the page can tell that nobody asked for more contrast. All others keep the strong blue and the secondary label colour.
 
+#### Glass of menus and popovers on macOS
+
+macOS draws these panels with another glass than iOS: the backdrop is blurred twice as much, nothing bends at the edge, and the edge is one even line instead of a light from the top left. The material asks for it as `variant: 'frosted'`; the menus, Select and Popover use it in their pointer form. Measured on macOS 26.7.3 over the coloured wallpaper (`pointed`, `sections`) and over lines, text and colour fields (run 52685532699, pages `pointed-busy`, `short-busy`, `sections-busy`, `popover-busy`), one point is one pixel. Levels of 255:
+
+| Region | Apple | Proto UI before | Proto UI now |
+| --- | --- | --- | --- |
+| Blur, sigma | 10 (8 to 12 fit almost as well) | 2.2 to 4.6 | 10 |
+| Bend at the edge | none | up to 60 pt | none |
+| Body, light: difference (rms) | – | 3.6 to 6.8, two-row menu 12 | 1.4 to 3.4 |
+| Body, dark: difference (rms) | – | 2.6 to 5.7, two-row menu 31 | 1.3 to 4.5 |
+| Line inside the edge, light | 17 brighter than the glass, all round | bright only at two corners, 5 to 9 off | 2 to 4 off |
+| Line inside the edge, dark | 60 to 70 brighter, all round | 14 to 46 off | 3 to 9 off |
+| Line outside the edge | black, 14 % light and 84 % dark | none | the same |
+| Shadow | 6 down, sigma 11, black 22 % light and 28 % dark | 8 down, sigma 12, 12 % and 16 % | as Apple |
+
+The two-row menu is only 58 high. Before, it was small glass and took one tone from the mean of its backdrop. Apple's keeps the look of the large panels, so frosted glass has no small form and never turns.
+
+Known differences: beside the inner line of a popover a second pixel is 5 levels brighter. The outer line of a light popover is black at 28 %, which Proto UI draws like the one of a menu. The row under the pointer has one even colour in a menu, but it differs between menus with the mean of the backdrop, by up to 20 levels in red. Proto UI takes the middle.
+
 On a phone a submenu opens over its parent, at the row that was tapped. Its first row repeats that row in semibold with the arrow turned down; a line and the items follow. The parent stays visible behind it, a little smaller and with faded text. Proto UI does not do this yet.
 
 ## Text

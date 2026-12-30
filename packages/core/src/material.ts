@@ -4,8 +4,11 @@ import type { Spring } from './spring';
 export type MaterialCandidate =
   | Readonly<{
       intent: 'liquid-glass';
-      /** `lens` is the glass of a control under a finger: sharp inside, bent at its edge. */
-      variant?: 'regular' | 'clear' | 'lens';
+      /**
+       * `lens` is the glass of a control under a finger: sharp inside, bent at its edge. `frosted` is
+       * strongly blurred, bends nothing and has an even line at its edge, like panels on macOS.
+       */
+      variant?: 'regular' | 'clear' | 'frosted' | 'lens';
       /** A `thin` lens bends less, adds no haze and has no dark side of its rim. */
       thickness?: 'thin';
       tint?: 'style-fill';
@@ -82,7 +85,7 @@ export function snapshotMaterialCandidate(value: unknown): MaterialCandidate {
   );
   if (result?.intent === 'liquid-glass') {
     choice(result, 'tone', []);
-    choice(result, 'variant', ['regular', 'clear', 'lens']);
+    choice(result, 'variant', ['regular', 'clear', 'frosted', 'lens']);
     choice(result, 'thickness', result.variant === 'lens' ? ['thin'] : []);
     choice(result, 'tint', ['style-fill']);
     if (Object.hasOwn(result, 'deformation')) {

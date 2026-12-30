@@ -15,6 +15,7 @@ uniform float u_tinted; // 1 for style-fill tinted regular glass
 uniform vec3 u_tint; // resolved style fill, sRGB 0 to 1
 uniform float u_pressed; // 1 while the press candidate holds
 uniform vec2 u_spot; // finger contact in local pixels
+uniform float u_frosted; // 1 for frosted glass, with u_clear 0
 uniform sampler2D u_backdrop;
 
 out vec4 color;
@@ -112,11 +113,10 @@ float rise(float x) { // of a Gaussian, from 0 to 1
 }
 
 /// The part, grown on every side, moved down and blurred: exact across, summed over 6 strips down.
-float cover(vec2 from) {
-  float sigma = GLASS_SHADOW_BLUR;
-  vec2 half_ = 0.5 * u_size + GLASS_SHADOW_GROW;
-  float radius = u_radius + GLASS_SHADOW_GROW;
-  from.y -= GLASS_SHADOW_DOWN;
+float cover(vec2 from, float sigma, float down, float grow) {
+  vec2 half_ = 0.5 * u_size + grow;
+  float radius = u_radius + grow;
+  from.y -= down;
   float top = max(-half_.y, from.y - 3.0 * sigma), bottom = min(half_.y, from.y + 3.0 * sigma);
   if (bottom <= top) return 0.0;
   float height = (bottom - top) / 6.0, sum = 0.0;
@@ -158,13 +158,21 @@ void main() {
   float inside = unit(depth * sqrt(abs(turn)) + 0.5);
 
   bool tinted = u_clear < 0.5 && u_tinted > 0.5;
-  bool small = u_clear < 0.5 && side < GLASS_TURN_SIDE;
+  bool frosted = u_frosted > 0.5;
+  bool small = u_clear < 0.5 && !frosted && side < GLASS_TURN_SIDE;
   float mean = small || (tinted && u_dark < 0.5) ? average(side) : 0.0;
   vec4 outside = vec4(0.0);
   if (inside < 1.0 && u_clear < 0.5) {
     // Colour is multiplied by alpha: what is left of the sharp backdrop shows through.
-    float amount = cover(from);
-    if (small) {
+    float amount = frosted
+        ? cover(from, GLASS_FROSTED_SHADOW_BLUR, GLASS_FROSTED_SHADOW_DOWN, 0.0)
+        : cover(from, GLASS_SHADOW_BLUR, GLASS_SHADOW_DOWN, GLASS_SHADOW_GROW);
+    if (frosted) {
+      // The line lies over the shadow. Both are black, so together they leave the product.
+      float line = unit((depth + GLASS_RIM_WIDTH) * sqrt(abs(turn)) + 0.5);
+      outside.a = 1.0 - (1.0 - mix(GLASS_FROSTED_SHADOW_LIGHT, GLASS_FROSTED_SHADOW_DARK, u_dark) * amount) *
+          (1.0 - mix(GLASS_FROSTED_LINE_LIGHT, GLASS_FROSTED_LINE_DARK, u_dark) * line);
+    } else if (small) {
       outside.a = smallShadow(mean) * amount;
     } else {
       vec2 kind = mix(vec2(GLASS_SHADOW_COVER_LIGHT, GLASS_SHADOW_WIDE_LIGHT),
@@ -186,6 +194,7 @@ void main() {
     inward -= GLASS_LENS_PULL * from / half_;
     inward /= max(length(inward), 0.0001);
   }
+  if (frosted) reach = 0.0;
   vec3 near = behind(place + inward * reach * (1.0 - sqrt(1.0 - edge * edge)));
 
   vec3 glass;
@@ -201,7 +210,13 @@ void main() {
   }
   glass = clamp(glass, 0.0, 1.0);
 
-  float strength = glassRim(max(depth, 0.0), away, GLASS_RIM_ANGLE);
+  if (frosted && depth < GLASS_RIM_WIDTH) {
+    vec3 of = mix(vec3(GLASS_FROSTED_RIM_LIGHT_LIFT, GLASS_FROSTED_RIM_LIGHT_LUMA, GLASS_FROSTED_RIM_LIGHT_CHROMA),
+        vec3(GLASS_FROSTED_RIM_DARK_LIFT, GLASS_FROSTED_RIM_DARK_LUMA, GLASS_FROSTED_RIM_DARK_CHROMA), u_dark);
+    float level = luma(glass);
+    glass = clamp(of.x + of.y * level + of.z * (glass - level), 0.0, 1.0);
+  }
+  float strength = frosted ? 0.0 : glassRim(max(depth, 0.0), away, GLASS_RIM_ANGLE);
   if (strength > 0.0) {
     vec3 light;
     if (tinted) {
