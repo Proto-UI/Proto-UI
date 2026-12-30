@@ -348,7 +348,7 @@ export function emitNativeControlResetCommands(
   handleMembers: ts.TypeElement[],
   properties: ts.ObjectLiteralElementLike[]
 ): void {
-  const { resetCmd, textResetCmd } = ctx;
+  const { resetCmd, textResetCmd, textSelectCmd } = ctx;
   const { nativeControlVar } = options;
   const owner = ctx.publicOwner!.expression;
   if (resetCmd && nativeControlVar) {
@@ -381,33 +381,33 @@ export function emitNativeControlResetCommands(
     );
   }
 
-  if (textResetCmd && nativeControlVar) {
-    const valueParam = f.createParameterDeclaration(
-      undefined,
-      undefined,
-      'value',
-      f.createToken(ts.SyntaxKind.QuestionToken),
-      f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword)
-    );
+  /** A public method that asks the native text control and answers whether it did. */
+  const textCommand = (
+    command: string,
+    method: 'resetValue' | 'setSelection',
+    params: readonly ts.ParameterDeclaration[],
+    args: readonly ts.Expression[]
+  ) => {
+    const result = f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword);
     handleMembers.push(
       f.createMethodSignature(
         undefined,
-        propertyName(textResetCmd),
+        propertyName(command),
         undefined,
         undefined,
-        [valueParam],
-        f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword)
+        params,
+        result
       )
     );
     properties.push(
       f.createMethodDeclaration(
         undefined,
         undefined,
-        propertyName(textResetCmd),
+        propertyName(command),
         undefined,
         undefined,
-        [valueParam],
-        f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword),
+        params,
+        result,
         block([
           f.createIfStatement(
             f.createPrefixUnaryExpression(
@@ -416,11 +416,33 @@ export function emitNativeControlResetCommands(
             ),
             f.createReturnStatement(f.createFalse())
           ),
-          f.createReturnStatement(call(member(nativeControlVar, 'resetValue'), [id('value')])),
+          f.createReturnStatement(call(member(nativeControlVar!, method), args)),
         ])
       )
     );
-  }
+  };
+  const commandParam = (name: string, type: ts.KeywordTypeSyntaxKind, optional = false) =>
+    f.createParameterDeclaration(
+      undefined,
+      undefined,
+      name,
+      optional ? f.createToken(ts.SyntaxKind.QuestionToken) : undefined,
+      f.createKeywordTypeNode(type)
+    );
+  if (textResetCmd && nativeControlVar)
+    textCommand(
+      textResetCmd,
+      'resetValue',
+      [commandParam('value', ts.SyntaxKind.StringKeyword, true)],
+      [id('value')]
+    );
+  if (textSelectCmd && nativeControlVar)
+    textCommand(
+      textSelectCmd,
+      'setSelection',
+      ['anchor', 'focus'].map((name) => commandParam(name, ts.SyntaxKind.NumberKeyword)),
+      [id('anchor'), id('focus')]
+    );
 }
 
 export function emitFocusCommands(

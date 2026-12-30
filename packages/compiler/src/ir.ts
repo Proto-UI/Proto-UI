@@ -376,7 +376,7 @@ export interface CapabilityMetaByKind {
   };
   focus: { publish?: string; command?: string; blurCommand?: string };
   preferences: { publish?: string; items?: { key: string }[] };
-  'text-control': { reset?: string };
+  'text-control': { reset?: string; select?: string };
   'file-picker': { reset?: string };
   positioning: { targetAlignment?: string };
   boundary: { observation?: 'focus.move' };

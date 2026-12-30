@@ -2290,7 +2290,11 @@ function createAuthoringOwner(
           }
           return accepted;
         });
-        if (!handle) return Object.freeze({ resetValue });
+        const setSelection = make<Handle<'text-select'>>();
+        commands.set(setSelection, (anchor?: unknown, focus?: unknown) =>
+          handle ? handle.setSelection(anchor as number, focus as number) : false
+        );
+        if (!handle) return Object.freeze({ resetValue, setSelection });
         nativeControlHosted = true;
         if (options.onEdit) {
           const onEdit = options.onEdit;
@@ -2343,7 +2347,7 @@ function createAuthoringOwner(
           },
           (patch) => handle.sync(patch as Parameters<TextControlHandle['sync']>[0])
         );
-        return Object.freeze({ resetValue });
+        return Object.freeze({ resetValue, setSelection });
       },
       imageView(options) {
         claimNativeControl('image-view');

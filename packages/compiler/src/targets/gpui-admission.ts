@@ -477,16 +477,19 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       }
     }
     const textControl = capabilityOf(body.capabilities, 'text-control');
-    const media = capabilityOf(body.capabilities, 'image-view') ?? capabilityOf(body.capabilities, 'file-picker');
+    const media =
+      capabilityOf(body.capabilities, 'image-view') ??
+      capabilityOf(body.capabilities, 'file-picker');
     if (media?.callback) {
       const cb = body.behaviors.find((fn) => fn.binding.id === media.callback);
-      if (!cb || !isGpuiMediaCallback(unit.ir.types, media.kind, cb, unit.bodies.get(body.id)!.serialized))
-        reject(
-          'host-lowering',
-          media.source,
-          `GPUI: invalid ${media.kind} callback signature.`,
-          [body.id, media.callback]
-        );
+      if (
+        !cb ||
+        !isGpuiMediaCallback(unit.ir.types, media.kind, cb, unit.bodies.get(body.id)!.serialized)
+      )
+        reject('host-lowering', media.source, `GPUI: invalid ${media.kind} callback signature.`, [
+          body.id,
+          media.callback,
+        ]);
     }
     if (textControl?.callback) {
       const cb = body.behaviors.find((fn) => fn.binding.id === textControl.callback);
@@ -548,12 +551,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         reject('host-lowering', node.source, 'GPUI: conditional text children are not supported.', [
           body.id,
         ]);
-      if (
-        node.kind === 'element' &&
-        node.tag === 'native-control' &&
-        !textControl &&
-        !media
-      )
+      if (node.kind === 'element' && node.tag === 'native-control' && !textControl && !media)
         reject(
           'host-lowering',
           node.source,
@@ -675,7 +673,8 @@ function admitNames(unit: LoweredUnit): void {
     if (focus?.meta?.command) publicIdent(focus.meta.command, body.id, focus.source);
     if (focus?.meta?.blurCommand) publicIdent(focus.meta.blurCommand, body.id, focus.source);
     const textControl = capabilityOf(body.capabilities, 'text-control');
-    if (textControl?.meta?.reset) publicIdent(textControl.meta.reset, body.id, textControl.source);
+    for (const command of [textControl?.meta?.reset, textControl?.meta?.select])
+      if (command) publicIdent(command, body.id, textControl!.source);
     const picker = capabilityOf(body.capabilities, 'file-picker');
     if (picker?.meta?.reset) publicIdent(picker.meta.reset, body.id, picker.source);
     for (const s of body.signals) publicIdent(s.name, s.id, s.source);

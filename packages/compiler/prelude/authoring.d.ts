@@ -929,7 +929,7 @@ export interface NativeDefinition {
     cols?: NumIn;
     wrap?: InputVal<'soft' | 'hard'>;
     onEdit?: Handler<TextEditFacts>;
-  }): Ro<{ resetValue: Identity<'text-reset'> }>;
+  }): Ro<{ resetValue: Identity<'text-reset'>; setSelection: Identity<'text-select'> }>;
   imageView(options: {
     src: StrIn;
     alt?: StrIn;
@@ -1161,7 +1161,9 @@ export declare function defineAsHook<R>(decl: {
 export interface ExposeDefinition {
   method(
     name: string,
-    command: Identity<'focus-command' | 'blur-command' | 'file-reset' | 'text-reset'>
+    command: Identity<
+      'focus-command' | 'blur-command' | 'file-reset' | 'text-reset' | 'text-select'
+    >
   ): void;
   state<V>(name: string, handle: ReadHandle<V>): void;
   action<Args extends readonly unknown[], Out>(name: string, action: ActionHandle<Args, Out>): void;

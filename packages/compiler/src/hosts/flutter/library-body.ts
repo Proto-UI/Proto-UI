@@ -118,8 +118,7 @@ function collectBodyFeatures(
     typeof focusCap?.meta?.blurCommand === 'string' ? focusCap.meta.blurCommand : undefined;
   const focusPublish =
     typeof focusCap?.meta?.publish === 'string' ? focusCap.meta.publish : undefined;
-  const textResetCommand =
-    typeof textCap?.meta?.reset === 'string' ? textCap.meta.reset : undefined;
+  const textCommand = textCap?.meta?.reset ?? textCap?.meta?.select;
   const prefPublish =
     prefCap && typeof prefCap.meta?.publish === 'string' && Array.isArray(prefCap.meta.items)
       ? {
@@ -133,7 +132,7 @@ function collectBodyFeatures(
     body.projections.length + body.actions.length > 0 ||
     Boolean(focusCommand) ||
     Boolean(blurCommand) ||
-    Boolean(textResetCommand);
+    Boolean(textCommand);
   /** What other parts see. A handle refuses every call after disposal. */
   const partSelf = (): Expr => name(hasHandle ? 'handle' : 'this');
   const allConnections = body.connections ?? [];

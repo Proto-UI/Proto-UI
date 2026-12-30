@@ -538,6 +538,7 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   nativeCap: CapabilityUse | undefined;
   resetCmd: string | undefined;
   textResetCmd: string | undefined;
+  textSelectCmd: string | undefined;
   nativeControlTag: string | undefined;
   nativeInputType: string | undefined;
   nativeRealization:
