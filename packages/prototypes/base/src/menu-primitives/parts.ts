@@ -5,12 +5,23 @@ export type MenuFamily = AnatomyFamily<any>;
 export type MenuPart = PartView<{}>;
 
 export function parts(run: ActionContext, family: MenuFamily, role: string): MenuPart[] {
-  const ordered = run.anatomy.order.partsOf(family, role);
-  return Array.from({ length: ordered.length }, (_, index) => ordered.at(index));
+  try {
+    const ordered = run.anatomy.order.partsOf(family, role);
+    return Array.from({ length: ordered.length }, (_, index) => ordered.at(index));
+  } catch (error) {
+    if ((error as {code?:string}).code === "ANATOMY_CLAIM_INVALID") return [];
+    throw error;
+  }
 }
 
 export function invoke<T>(part: MenuPart | undefined, name: string, ...args: unknown[]) {
   return part?.getExpose<(...args: unknown[]) => T>(name)?.(...args);
+}
+
+// 焦点请求在关闭状态提交后送达，避免被离场中的内容覆盖。
+export function restoreTrigger(run:ActionContext,family:MenuFamily,reason:"keyboard"|"pointer"|"programmatic"){
+  const trigger:PartView<{focusSelf:true}>|undefined=parts(run,family,"trigger")[0];
+  trigger?.focusSelf({reason});
 }
 
 export function focused(part: MenuPart) {

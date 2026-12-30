@@ -3,10 +3,11 @@ import type {AsHookCaller, Prototype} from '@proto.ui/core';
 import {useTypeaheadNavigation} from '../behaviors/use-typeahead-navigation';
 import type {TransitionConfig, TransitionState} from '../transition/types';
 import {requestMenu, type ActionMenu, type MenuFacts} from './action-menu';
-import {focused, invoke, parts, type MenuFamily} from './parts';
+import {focused, invoke, parts, restoreTrigger, type MenuFamily} from './parts';
 
 export function menuPresence(def:Definition, open:ReadHandle<boolean>) {
   const props=def.props.define({
+    defaultOpen:{type:'boolean',default:false,empty:'fallback'},
     appear:{type:'boolean',default:false,empty:'fallback'},
     enterDuration:{type:'number',optional:true,empty:'fallback'},
     leaveDuration:{type:'number',optional:true,empty:'fallback'},
@@ -16,7 +17,7 @@ export function menuPresence(def:Definition, open:ReadHandle<boolean>) {
   const configure=(config:TransitionConfig)=>{Object.assign(defaults,config);};
   const transitionState=def.state.define<TransitionState>('transitionState',{initialize:()=> 'closed'});
   const isPresent=def.state.define<boolean>('isPresent',{initialize:()=>false});
-  const initial=def.state.define<boolean>('openFromStart',{initialize:read=>read.get(open)&&!read.get(props.appear)});
+  const initial=def.state.define<boolean>('openFromStart',{initialize:read=>read.get(open)&&!read.get(props.appear)&&(read.get(props.defaultOpen)||!defaults.enterDuration)});
   const beforeEnter=def.expose.event<void>('beforeEnter');
   const afterEnter=def.expose.event<void>('afterEnter');
   const beforeLeave=def.expose.event<void>('beforeLeave');
@@ -27,7 +28,7 @@ export function menuPresence(def:Definition, open:ReadHandle<boolean>) {
     const input=read.get(entering?props.enterDuration:props.leaveDuration);
     const fallback=entering?defaults.enterDuration:defaults.leaveDuration;
     const ms=input.kind==='present'?input.value:typeof fallback==='number'?fallback:fallback?.get()??0;
-    return ms>0?ms:-1;
+    return Math.max(ms,0);
   });
   const interrupt=def.derive('interruptMode',read=>{
     const input=read.get(props.interrupt);
@@ -72,7 +73,7 @@ export function menuPanel(def:Definition, family:MenuFamily, open:ReadHandle<boo
   });
   const a11y=asAccessible();a11y.role('menu');
   a11y.state('orientation',def.derive<'vertical'>('orientation',()=> 'vertical'));
-  const roving=def.view.focusRoving({navigation:'arrow',orientation:'vertical',entry:'manual'});
+  const roving=def.view.focusRoving({navigation:'arrow',orientation:'vertical',entry:'first',loop:true});
   def.expose.action('focusFirst',def.action('focusFirst',()=>roving.focusFirst({defer:true,preventScroll:true})));
   def.expose.action('focusLast',def.action('focusLast',()=>roving.focusLast({defer:true,preventScroll:true})));
   def.expose.action('focusNext',def.action('focusNext',()=>roving.focusNext()));
@@ -125,7 +126,7 @@ function setupMenuContent(def: Definition, menu:ActionMenu) {
       if(!menu.trigger)overlay.registerInputAnchor(ctx.disabled?null:invoke<object>(parts(run,menu.family,'root')[0],'__getInputAnchor')??null);
       if(!ctx.disabled&&(mount||!wasOpen||changed))enter(run,ctx);
     }else if(wasOpen&&(ctx.requestReason==='escape'||(ctx.requestReason==='item.select'&&parts(run,menu.family,'item').some(focused)))){
-      const triggers=run.anatomy.order.partsOf(menu.family,"trigger");if(triggers.length)triggers.at(0).call("focusSelf",{reason:ctx.requestFocusReason??"programmatic"} as never);
+      restoreTrigger(run,menu.family,ctx.requestFocusReason??"programmatic");
     }
   };
   def.observe(parent,def.action('syncContent',run=>sync(run)));

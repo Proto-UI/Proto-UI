@@ -3,7 +3,7 @@ import {useTypeaheadNavigation} from '../behaviors/use-typeahead-navigation';
 import {extensionItem,menuLevel,type MenuExtensionsEnv} from './extensions-item-helpers';
 import type {MenuSubOpenRequest,MenuExtensionFocusReason} from './extensions-types';
 import {menuPanel} from './menu-content';
-import {focused,invoke,parts} from './parts';
+import {focused,invoke,parts,restoreTrigger} from './parts';
 
 export function setupMenuSub<P extends object>(def:Definition,env:MenuExtensionsEnv<P>){
   const subId=`pui-${env.slug}-sub-${env.nextSubSequence()}`;
@@ -85,7 +85,7 @@ export function closeFocusedSubmenu(run:ActionContext,family:MenuExtensionsEnv<o
 export function setupMenuSubContent<P extends object>(def:Definition,env:MenuExtensionsEnv<P>){
   def.anatomy.claim(env.family,{role:'subContent'});def.anatomy.claim(env.subFamily,{role:'content'});
   const sub=def.context.consumeOptional(env.subContext);
-  const open=def.state.define<boolean>('open',{initialize:()=>false});
+  const open=def.state.define<boolean>('open',{initialize:read=>{const ctx=read.get(sub);return ctx.kind==='some'&&ctx.value.open&&ctx.value.parentOpen&&!ctx.value.disabled;}});
   def.expose.state('open',open);
   const id=def.derive('subId',read=>{const ctx=read.get(sub);return ctx.kind==='some'?ctx.value.subId:'';});
   asAccessible().id(def.derive('subContentId',read=>read.get(id)?`${read.get(id)}-content`:''));
@@ -105,7 +105,7 @@ export function setupMenuSubContent<P extends object>(def:Definition,env:MenuExt
       handled=ctx.entrySeq;
       const options={defer:true,preventScroll:true,reason:ctx.requestFocusReason??'keyboard'} as const;
       if(ctx.requestEntry==='last')roving.focusLast(options);else roving.focusFirst(options);
-    }else if(!next&&wasOpen&&(ctx?.requestReason==='escape'||ctx?.requestReason==='arrow-left'))invoke(parts(run,env.subFamily,'trigger')[0],'focusSelf',{reason:'keyboard'});
+    }else if(!next&&wasOpen&&(ctx?.requestReason==='escape'||ctx?.requestReason==='arrow-left'))restoreTrigger(run,env.subFamily,'keyboard');
   });
   def.observe(sub,sync);def.lifecycle.onCreated(sync);def.lifecycle.onMounted(sync);
   const rows=(run:ActionContext)=>parts(run,env.family,'item').filter(part=>invoke(part,'__subOwnerId')===run.get(id));

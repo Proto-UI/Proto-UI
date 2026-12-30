@@ -59,6 +59,7 @@ export const AUTHORING_ACCESSIBLE_STATE_SPECS = /* @__PURE__ */ Object.freeze({
   valueMin: { kind: 'finite-number' },
   valueMax: { kind: 'finite-number' },
   valueNow: { kind: 'finite-number' },
+  current: { kind: 'text' },
   valueText: { kind: 'text' },
   rowCount: { kind: 'table-count' },
   columnCount: { kind: 'table-count' },
@@ -93,6 +94,7 @@ export const AUTHORING_ACCESSIBLE_ARIA = /* @__PURE__ */ Object.freeze({
   valueMin: 'aria-valuemin',
   valueMax: 'aria-valuemax',
   valueNow: 'aria-valuenow',
+  current: 'aria-current',
   valueText: 'aria-valuetext',
   rowCount: 'aria-rowcount',
   columnCount: 'aria-colcount',
@@ -534,6 +536,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
     ReadContext: ['get'] as const,
     ActionContextContext: ['read', 'tryRead', 'update', 'tryUpdate'] as const,
     ActionContext: [
+      'captureViewOperation',
       'get',
       'now',
       'anatomy',

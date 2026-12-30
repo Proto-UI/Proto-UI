@@ -50,7 +50,7 @@ export function menuLevel<P extends object>(def:Definition,env:MenuExtensionsEnv
   const sub=def.context.consumeOptional(env.subContext);
   const baseOpen=def.derive("parentMenuOpen",read=>{
     const ctx=read.get(parent),surface=panel&&read.get(panel);
-    return ctx.kind==="some"&&env.isParentOpen(ctx.value,surface?.kind==="some"?surface.value:null);
+    return ctx.kind==="some"&&env.isParentOpen(ctx.value as P,surface?.kind==="some"?surface.value:null);
   });
   const open=def.derive("levelOpen",read=>{
     const level=read.get(sub);
@@ -58,7 +58,7 @@ export function menuLevel<P extends object>(def:Definition,env:MenuExtensionsEnv
   });
   const disabled=def.derive("levelDisabled",read=>{
     const ctx=read.get(parent),level=read.get(sub);
-    return (ctx.kind==="some"&&env.isParentDisabled(ctx.value))||(level.kind==="some"&&level.value.disabled);
+    return (ctx.kind==="some"&&env.isParentDisabled(ctx.value as P))||(level.kind==="some"&&level.value.disabled);
   });
   return {open,sub,disabled};
 }

@@ -515,6 +515,7 @@ export interface ActionContextContext {
 }
 
 export interface ActionContext extends ReadContext {
+  captureViewOperation(): { isCurrent(): boolean };
   targetAlignment(request: TargetAlignmentRequest | null): void;
   now(): number;
   readonly anatomy: { readonly order: AnatomyOrder };
@@ -1026,6 +1027,7 @@ export type AccessibleStateValues = Readonly<{
   valueMin: number;
   valueMax: number;
   valueNow: number;
+  current: string;
   valueText: string;
   rowCount: number;
   columnCount: number;
@@ -1129,7 +1131,7 @@ export interface ExposeDefinition {
     command: Handle<'focus-command' | 'blur-command' | 'file-reset' | 'text-reset' | 'text-select'>
   ): void;
   state<T>(name: string, handle: ReadHandle<T>): void;
-  action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>): void;
+  action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>, options?: {disposed: R}): void;
   value<T>(name: string, value: T): void;
   event<T>(name: string): EventHandle<T>;
   controlled<T>(

@@ -1,7 +1,7 @@
 import {
   createAnatomyFamily,
   createContextKey,
-  asAccessible,asFocusable,asTrigger,type Definition,type ActionContext,type PointerFacts,type KeyFacts,
+  asAccessible,asFocusable,asTrigger,type Definition,type DismissReason,type ActionContext,type PointerFacts,type KeyFacts,
 } from "@proto.ui/core/authoring";
 import type {NativeLinkNavigate} from "@proto.ui/core";
 import {collection,collectionItem,parts,focused,invoke,menuPart} from "./parts";
@@ -137,7 +137,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     const disabled=def.state.define<boolean>("disabled",{initialize:()=>false});
     const expanded=def.state.define<boolean>("expanded",{initialize:()=>false});
     const current=def.derive("current",read=>{const ctx=read.get(parent);return ctx.kind==="some"&&ctx.value.current===id;});
-    focus.configure({disabled});focus.roving({active:current});
+    focus.configure({disabled,participates:true});focus.roving({active:current});
     const a11y=asAccessible();a11y.role(navigation?"button":"menuitem");a11y.nameFromContent();a11y.state("expanded",expanded);a11y.state("disabled",disabled);
     a11y.state("hasPopup",def.derive<"true"|"menu">("hasPopup",()=>navigation?"true":"menu"));
     a11y.relation("controls",{target:def.derive("controls",read=>{const ctx=read.get(parent);return ctx.kind==="some"?contentId(ctx.value.id,read.get(props.value)):"";})});
@@ -159,11 +159,20 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     def.expose.query("__entryEpoch",read=>mounted&&!read.get(disabled)?epoch:-1);
     const enter=(run:ActionContext,last:boolean,keyboard:boolean)=>{
       const value=run.get(props.value),ticket=++epoch;
-      const panel=parts(run,family,"content").find(part=>invoke(part,"__value")===value);
-      const token=invoke<number>(panel,"__prepareEntry");
+      const operation=run.captureViewOperation();
+      for(const panel of parts(run,family,"content")){
+        const token=invoke<number|null>(panel,"__prepareEntry",value);
+        if(typeof token!=="number")continue;
+        const enterView=panel.getExpose<(last:boolean,id:string,ticket:number,token:number,keyboard:boolean,operation:{isCurrent():boolean})=>void>("__requestViewEntry");
+        const request=panel.getExpose<(last:boolean,current:()=>boolean,token:number)=>void>("__requestEntry");
+        root(run,"requestValue",value,keyboard?"keyboard":"trigger");
+        const current=()=>operation.isCurrent()&&mounted&&ticket===epoch;
+        if(!current())return;
+        if(enterView)enterView(last,id,ticket,token,keyboard,operation);
+        else request?.(last,current,token);
+        return;
+      }
       root(run,"requestValue",value,keyboard?"keyboard":"trigger");
-      if(!mounted||ticket!==epoch||typeof token!=="number")return;
-      invoke(panel,"__requestEntry",last,id,ticket,token,keyboard);
     };
     def.event.on("press.commit",def.action("press",run=>{
       if(run.get(disabled))return;
@@ -181,7 +190,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     def.anatomy.claim(family,{role:"content"});
     const props=def.props.define({value:{type:"string",default:"",empty:"fallback"},sideOffset:{type:"number",default:4,empty:"fallback"},a11yLabel:{type:"string",default:"",empty:"fallback"}});
     const parent=def.context.consumeOptional(context);
-    const open=def.state.define<boolean>("open",{initialize:()=>false});
+    const open=def.state.define<boolean>("open",{initialize:read=>{const ctx=read.get(parent);return ctx.kind==="some"&&!!ctx.value.value&&ctx.value.value===read.get(props.value);}});
     def.expose.state("open",open);
     const a11y=asAccessible();a11y.role(navigation?"region":"menu");
     a11y.id(def.derive("contentId",read=>{const ctx=read.get(parent);return ctx.kind==="some"?contentId(ctx.value.id,read.get(props.value)):"";}));
@@ -190,7 +199,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     const roving=def.view.focusRoving({navigation:navigation?"none":"arrow",orientation:"vertical",entry:"first",loop:true});
     const overlay=def.view.overlay({open,family,trigger:"trigger",portal:true});
     def.view.positioning({placement:"bottom",align:"start",strategy:"fixed",sideOffset:props.sideOffset,collisionPadding:8,avoidCollisions:true});
-    def.view.boundary({closeOnEscape:true,closeOnOutsidePress:true,onDismiss:def.action("dismiss",(run,reason:string)=>{
+    def.view.boundary({closeOnEscape:true,closeOnOutsidePress:true,onDismiss:def.action("dismiss",(run,reason:DismissReason)=>{
       if(!run.get(open))return;
       root(run,"close");
       if(reason==="escape"&&run.context.tryRead(context)?.value!==run.get(props.value))invoke(triggers(run).find(t=>t.data.value===run.get(props.value))?.part,"focusSelf",{reason:"keyboard"});
@@ -206,18 +215,17 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     const sync=def.action("syncContent",run=>{
       const ctx=run.context.tryRead(context);
       const next=!!ctx?.value&&ctx.value===run.get(props.value);
-      if(!next)retire();
+      if(!next&&run.get(open))retire();
       run.set(open,next);
     });
     def.observe([parent,props.value],sync);def.lifecycle.onCreated(sync);def.lifecycle.onMounted(sync);def.lifecycle.onUnmounted(def.action("retire",retire));
-    def.expose.query("__value",read=>read.get(props.value));
-    def.expose.action("__prepareEntry",def.action("prepareEntry",()=>{retire();return epoch;}));
-    def.expose.action("__requestEntry",def.action("requestEntry",(run,last:boolean,id:string,ticket:number,token:number,keyboard:boolean)=>{
+    def.expose.action("__prepareEntry",def.action("prepareEntry",(run,value:string)=>{if(value!==run.get(props.value))return null;retire();return epoch;}));
+    def.expose.action("__requestViewEntry",def.action("requestEntry",(run,last:boolean,id:string,ticket:number,token:number,keyboard:boolean,operation:{isCurrent():boolean})=>{
       if(token!==epoch||!run.get(open))return;
       const source=triggers(run).find(t=>t.data.id===id)?.part;
       const current=source?.getExpose<()=>number>("__entryEpoch");
       const hasFocus=source?.getExpose<{get():boolean}>("focused");
-      const valid=()=>token===epoch&&current?.()===ticket&&(!keyboard||hasFocus?.get());
+      const valid=()=>operation.isCurrent()&&token===epoch&&current?.()===ticket&&(!keyboard||hasFocus?.get());
       if(!valid())return;
       cancel=overlay.afterViewReconciled(()=>{cancel=undefined;if(!valid())return;if(last)roving.focusLast(options);else roving.focusFirst(options);});
     }));
@@ -261,13 +269,13 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     const navigate=link?def.expose.event<NativeLinkNavigate>("navigate"):null;
     function commit(run:ActionContext,native?:NativeLinkNavigate){
       if(run.get(disabled)||!run.get(open))return;
-      run.emit(select,{value:run.get(props.value),menuValue:run.context.read(contentContext).value});
+      run.emit(select,{value:run.get(props.value),menuValue:run.context.tryRead(contentContext)?.value??""});
       if(native&&navigate)run.emit(navigate,native);
       if(run.get(props.closeOnSelect)&&(!native||(!native.modified&&native.target!=="_blank"))){const roots=run.anatomy.order.partsOf(family,"root");if(roots.length)roots.at(0).call("close");}
     }
     if(link){
       const target=def.props.define({href:{type:"string",default:"",empty:"fallback"},rel:{type:"string",default:"",empty:"fallback"},current:{type:"boolean",default:false,empty:"fallback"},target:{type:"enum",options:["_self","_blank"],default:"_self",empty:"fallback"}});
-      a11y.state("current",def.derive<"page"|"">("current",read=>read.get(target.current)?"page":""));
+      a11y.state("current",def.derive<string>("current",read=>read.get(target.current)?"page":""));
       def.native.link({href:target.href,target:target.target,rel:target.rel,disabled,onNavigate:def.action("navigate",(run,event:NativeLinkNavigate)=>commit(run,event))});
     }else{
       def.event.on("press.commit",def.action("select",run=>commit(run)));

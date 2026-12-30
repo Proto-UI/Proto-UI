@@ -94,7 +94,7 @@ export function createMenuExtensions<ParentCtx extends Record<string, any>>(
   const subFamily = createAnatomyFamily(`base-${slug}-sub`, {
     roles: {
       root: {},
-      trigger: {},
+      trigger: {focusSelf:true},
       content: {},
     },
     cardinality: {

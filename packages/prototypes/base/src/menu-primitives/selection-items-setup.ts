@@ -86,7 +86,7 @@ export function setupMenuRadioGroup<P extends object>(def:Definition,env:MenuExt
     if(!live||run.get(disabled)||!next)return false;
     if(run.get(props.value).kind==='omitted')run.set(value,next);
     run.emit(change,{value:next,reason});return true;
-  }));
+  }),{disposed:false});
   return {value,disabled};
 }
 

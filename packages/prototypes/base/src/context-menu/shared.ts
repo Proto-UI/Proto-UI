@@ -44,7 +44,7 @@ export function createContextMenuContentId(rootId: string): string {
 export const CONTEXT_MENU_FAMILY = createAnatomyFamily('base-context-menu', {
   roles: {
       root: {actions:{requestFromTrigger:["boolean","string","string","string"],clearActive:[]}},
-      trigger: {},
+      trigger: {focusSelf:true},
       content: {},
       item: {},
       group: {},

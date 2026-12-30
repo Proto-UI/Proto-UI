@@ -1283,6 +1283,11 @@ function createAuthoringOwner(
       check,
     });
     const run: ActionContext = {
+      captureViewOperation() {
+        check();
+        const operation = runtime.lifecycle.captureViewOperation();
+        return createHandle({isCurrent: () => isCurrentView() && operation?.isCurrent() === true});
+      },
       get: read.get,
       now() {
         check();
@@ -2772,10 +2777,11 @@ function createAuthoringOwner(
         exposedCommands.add(command);
         def.expose.method(name, (...args: unknown[]) => (alive ? invoke(...args) : undefined));
       },
-      action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>) {
+      action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>, options?: {disposed: R}) {
         claimExposeName(name);
         actions.get(action);
         def.expose.method(name, (...args: A) => {
+          if (!alive && options) return options.disposed;
           const captured = snapshot(args) as A;
           const generation = viewGeneration;
           const result = dispatch(() => {
