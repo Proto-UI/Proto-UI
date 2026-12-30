@@ -11,6 +11,7 @@ on:
             rest,
             controls,
             stills,
+            popup,
             refraction,
             motion,
             flick,

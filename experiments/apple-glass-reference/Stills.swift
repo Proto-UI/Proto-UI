@@ -81,6 +81,30 @@ private struct MenuButton: UIViewRepresentable {
   func updateUIView(_ view: UIButton, context: Context) {}
 }
 
+/// A pop-up button: its title is the choice, and its menu has a tick and two sections with a header.
+private struct ChoiceButton: UIViewRepresentable {
+  func makeUIView(context: Context) -> UIButton {
+    let button = UIButton(configuration: .glass())
+    func section(_ title: String, _ names: [String]) -> UIMenu {
+      UIMenu(
+        title: title, options: .displayInline,
+        children: names.map { name in UIAction(title: name, state: name == "Apple" ? .on : .off) { _ in } })
+    }
+    button.menu = UIMenu(
+      options: .singleSelection,
+      children: [
+        section("Fruits", ["Apple", "Banana", "Blueberry"]), section("Vegetables", ["Carrot", "Broccoli"]),
+      ])
+    button.changesSelectionAsPrimaryAction = true
+    button.showsMenuAsPrimaryAction = true
+    if UserDefaults.standard.bool(forKey: "open") {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { button.performPrimaryAction() }
+    }
+    return button
+  }
+  func updateUIView(_ view: UIButton, context: Context) {}
+}
+
 private struct Dots: UIViewRepresentable {
   func makeUIView(context: Context) -> UIPageControl {
     let dots = UIPageControl()
@@ -193,6 +217,7 @@ private struct Page: View {
         Tab("Three", systemImage: "gearshape.fill", value: 3) { Color.clear }
         Tab(value: 4, role: .search) { Color.clear }
       }
+    case "popup": ChoiceButton().fixedSize().padding(.top, 20)
     default:
       MenuButton().fixedSize().padding(.top, 20)
     }
