@@ -1,7 +1,17 @@
-import { asAccessible, asFocusable, type Definition, type KeyFacts, type TextEditFacts } from '@proto.ui/core/authoring';
+import {
+  asAccessible,
+  asFocusable,
+  type Definition,
+  type KeyFacts,
+  type TextEditFacts,
+} from '@proto.ui/core/authoring';
 import type { SearchFamilyEnv } from './family';
 
-export function setupTextTarget(def: Definition, env: SearchFamilyEnv, lineMode: 'single' | 'multiline') {
+export function setupTextTarget(
+  def: Definition,
+  env: SearchFamilyEnv,
+  lineMode: 'single' | 'multiline'
+) {
   const { inline, isAutocomplete, isCombobox, family, context, invoke } = env;
   const multiline = lineMode === 'multiline';
   def.anatomy.claim(family, { role: 'input' });
@@ -10,11 +20,14 @@ export function setupTextTarget(def: Definition, env: SearchFamilyEnv, lineMode:
     a11yLabel: { type: 'string', default: '', empty: 'fallback' },
     name: { type: 'string', default: '', empty: 'fallback' },
   });
-  const textarea = multiline ? def.props.define({
-    rows: { type: 'number', default: 0, empty: 'fallback' },
-    wrap: { type: 'enum', options: ['soft', 'hard'], default: 'soft', empty: 'fallback' },
-  }) : null;
-  const owner = def.context.consume(context);
+  const textarea = multiline
+    ? def.props.define({
+        rows: { type: 'number', default: 0, empty: 'fallback' },
+        wrap: { type: 'enum', options: ['soft', 'hard'], default: 'soft', empty: 'fallback' },
+      })
+    : null;
+  // 键盘回调里再次导航时，调用方会在当前事件返回前读取活动项。
+  const owner = def.context.consume(context, { synchronous: true });
   const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
   const readOnly = def.state.define<boolean>('readOnly', { initialize: () => false });
   const composing = def.state.define<boolean>('composing', { initialize: () => false });
@@ -41,9 +54,18 @@ export function setupTextTarget(def: Definition, env: SearchFamilyEnv, lineMode:
   a11y.state('disabled', disabled);
   a11y.state('readOnly', readOnly);
   a11y.state('expanded', expanded);
-  a11y.state('autocomplete', def.derive('autocomplete', (read) => read.get(owner).completionMode));
-  a11y.relation('controls', { target: def.derive('controls', (read) => read.get(owner).id + '-content') });
-  a11y.relation('activeDescendant', { target: def.derive('activeDescendant', (read) => read.get(owner).open ? read.get(owner).active : '') });
+  a11y.state(
+    'autocomplete',
+    def.derive('autocomplete', (read) => read.get(owner).completionMode)
+  );
+  a11y.relation('controls', {
+    target: def.derive('controls', (read) => read.get(owner).id + '-content'),
+  });
+  a11y.relation('activeDescendant', {
+    target: def.derive('activeDescendant', (read) =>
+      read.get(owner).open ? read.get(owner).active : ''
+    ),
+  });
   def.expose.state('disabled', disabled);
   def.expose.state('focused', focus.focused);
   def.expose.state('focusVisible', focus.focusVisible);
@@ -57,7 +79,13 @@ export function setupTextTarget(def: Definition, env: SearchFamilyEnv, lineMode:
       run.set(composing, editing);
       invoke(run, 'setInputValue', event.value, editing, selection);
     }
-    if (event.type === 'selectionChange' && isAutocomplete && !run.get(composing) && !run.get(disabled) && !run.get(readOnly)) {
+    if (
+      event.type === 'selectionChange' &&
+      isAutocomplete &&
+      !run.get(composing) &&
+      !run.get(disabled) &&
+      !run.get(readOnly)
+    ) {
       invoke(run, '__syncSelection', event.value, selection);
     }
   });
@@ -83,22 +111,32 @@ export function setupTextTarget(def: Definition, env: SearchFamilyEnv, lineMode:
     if (key === 'Escape' && open) return 'escape';
     return '';
   };
-  def.event.on('key.down', def.action<[KeyFacts], void>('keyDown', (run, event) => {
-    if (!run.get(focus.focused) || run.get(disabled) || run.get(readOnly) || run.get(composing)) return;
-    if (event.key === 'Tab') {
-      if (!inline) invoke(run, 'close');
-      return;
+  def.event.on(
+    'key.down',
+    def.action<[KeyFacts], void>('keyDown', (run, event) => {
+      if (!run.get(focus.focused) || run.get(disabled) || run.get(readOnly) || run.get(composing))
+        return;
+      if (event.key === 'Tab') {
+        if (!inline) invoke(run, 'close');
+        return;
+      }
+      if (event.key === 'Backspace' && run.get(canRemove)) {
+        const values = run.get(owner).values;
+        invoke(run, 'removeValue', values[values.length - 1], 'backspace');
+        return;
+      }
+      const move = direction(event.key, run.get(expanded), run.get(hasActive));
+      if (move) invoke(run, '__navigate', move);
+    }),
+    {
+      preventDefault: (read, event) =>
+        read.get(focus.focused) &&
+        !read.get(disabled) &&
+        !read.get(readOnly) &&
+        !read.get(composing) &&
+        ((event.key === 'Backspace' && read.get(canRemove)) ||
+          direction(event.key, read.get(expanded), read.get(hasActive)) !== ''),
     }
-    if (event.key === 'Backspace' && run.get(canRemove)) {
-      const values = run.get(owner).values;
-      invoke(run, 'removeValue', values[values.length - 1], 'backspace');
-      return;
-    }
-    const move = direction(event.key, run.get(expanded), run.get(hasActive));
-    if (move) invoke(run, '__navigate', move);
-  }), {
-    preventDefault: (read, event) => read.get(focus.focused) && !read.get(disabled) && !read.get(readOnly) && !read.get(composing) &&
-      ((event.key === 'Backspace' && read.get(canRemove)) || direction(event.key, read.get(expanded), read.get(hasActive)) !== ''),
-  });
+  );
   return { disabled, composing, focused: focus.focused, focusVisible: focus.focusVisible };
 }

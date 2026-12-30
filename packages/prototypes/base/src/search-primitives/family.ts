@@ -59,8 +59,8 @@ export type SearchFamilyEnv = Readonly<{
   isCommand: boolean;
   family: SearchFamily;
   groupScopeFamily: SearchGroupScopeFamily;
-  context: createContextKey<SearchContext>;
-  chipContext: createContextKey<SearchChipContext>;
+  context: ReturnType<typeof createContextKey<SearchContext>>;
+  chipContext: ReturnType<typeof createContextKey<SearchChipContext>>;
   nextSequence: () => number;
   invoke: (run: ActionContext, method: string, ...args: unknown[]) => unknown;
   itemsOf: (run: ActionContext) => SearchItem[];
@@ -82,7 +82,15 @@ type RootStates<M extends SearchFamilyMode> = {
   inputValue: StateHandle<string>;
   open: StateHandle<boolean>;
   visibleCount: StateHandle<number>;
-} & (M extends "autocomplete" ? {completionQuery: StateHandle<string>; activeCompletion: StateHandle<string>; completionPreview: StateHandle<string>} : M extends "combobox" ? {selectedCount: StateHandle<number>} : {activeValue: StateHandle<string>});
+} & (M extends 'autocomplete'
+  ? {
+      completionQuery: StateHandle<string>;
+      activeCompletion: StateHandle<string>;
+      completionPreview: StateHandle<string>;
+    }
+  : M extends 'combobox'
+    ? { selectedCount: StateHandle<number> }
+    : { activeValue: StateHandle<string> });
 type ModeItemProps<M extends SearchFamilyMode> = M extends 'autocomplete'
   ? T.AutocompleteItemProps
   : T.SearchItemProps;
@@ -90,7 +98,7 @@ type ModeItemProps<M extends SearchFamilyMode> = M extends 'autocomplete'
 export type SearchFamilyProtocol<M extends SearchFamilyMode> = {
   family: SearchFamily;
   groupScopeFamily: SearchGroupScopeFamily;
-  context: createContextKey<SearchContext>;
+  context: ReturnType<typeof createContextKey<SearchContext>>;
   rootHook: AsHook<RootStates<M>>;
   inputHook: AsHook<ReturnType<typeof setupTextTarget>>;
   textareaHook: AsHook<ReturnType<typeof setupTextTarget>>;
@@ -235,7 +243,6 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     },
   });
 
-
   function leaf<K extends keyof SearchFamilyProtocol<M> & string>(
     name: K,
     setup: (def: Definition) => object | void,
@@ -246,7 +253,8 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       name: `as-${slug}-${suffix}`,
       setup: (def) => setup(def) ?? {},
       projectHandle(_captured, result) {
-        const render = editor || name === 'separator' ? () => null : (r: { slot(): unknown }) => [r.slot()];
+        const render =
+          editor || name === 'separator' ? () => null : (r: { slot(): unknown }) => [r.slot()];
         return { ...result, render };
       },
     });

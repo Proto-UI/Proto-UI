@@ -1461,7 +1461,8 @@ function createAuthoringOwner(
   function consumeContext<T>(
     key: ContextKey<T>,
     optional: boolean,
-    op: string
+    op: string,
+    synchronous = false
   ): ConsumedContext<T> {
     ensureSetup(op);
     assertContextKey(key, op);
@@ -1471,7 +1472,9 @@ function createAuthoringOwner(
     const off = def.context.trySubscribeAncestor(key, (run) => {
       if (!alive) return;
       const next = readConsumed(key, optional, run);
-      observeDelivery(dispatch(() => publish(new Map([[field, next]]), [])));
+      const project = () => publish(new Map([[field, next]]), []);
+      // 同步部件方法允许调用方在返回前读取新的投射，观察者仍走原有队列。
+      observeDelivery(synchronous && isActive() ? project() : dispatch(project));
     });
     if (typeof off === 'function') disposers.push(off);
     return field;
@@ -1772,7 +1775,11 @@ function createAuthoringOwner(
           mode: spec.mode,
         });
       },
-      state(key: AccessibleStateKey, value: ReadHandle<unknown>, options?: {when: ReadHandle<boolean>}) {
+      state(
+        key: AccessibleStateKey,
+        value: ReadHandle<unknown>,
+        options?: { when: ReadHandle<boolean> }
+      ) {
         ensureSetup('asAccessible.state');
         if (typeof key !== 'string' || !Object.hasOwn(AUTHORING_ACCESSIBLE_STATE_SPECS, key)) {
           throw new TypeError(`[Authoring] unsupported asAccessible().state key: ${String(key)}`);
@@ -1805,9 +1812,16 @@ function createAuthoringOwner(
           return def.state?.numberDiscrete?.(name(), 0);
         };
         const bridge = createBridge();
-        const when = options ? def.state?.bool?.(`__authoring_a11y_when_${bridgeSeq++}`, false) : undefined;
-        if (when && options) addSync((read) => read.get(options.when), (next) => setCoreState(when, next));
-        if (bridge) a11y?.state<boolean | string | number>(stateKey, bridge, when ? {when} : undefined);
+        const when = options
+          ? def.state?.bool?.(`__authoring_a11y_when_${bridgeSeq++}`, false)
+          : undefined;
+        if (when && options)
+          addSync(
+            (read) => read.get(options.when),
+            (next) => setCoreState(when, next)
+          );
+        if (bridge)
+          a11y?.state<boolean | string | number>(stateKey, bridge, when ? { when } : undefined);
         addSync(compute, (next) => {
           if (bridge) setCoreState(bridge, next);
         });
@@ -2727,8 +2741,8 @@ function createAuthoringOwner(
         contextTracker.track(key);
         providers.push({ key, compute });
       },
-      consume<T>(key: ContextKey<T>) {
-        return consumeContext(key, false, 'context.consume');
+      consume<T>(key: ContextKey<T>, options?: { synchronous: boolean }) {
+        return consumeContext(key, false, 'context.consume', options?.synchronous);
       },
       consumeOptional<T>(key: ContextKey<T>) {
         return consumeContext(key, true, 'context.consumeOptional') as ConsumedContext<Option<T>>;
@@ -2758,8 +2772,8 @@ function createAuthoringOwner(
           def.expose.method(name, (...args: unknown[]) => {
             if (!alive) return;
             const result = runSegment(undefined, action, snapshot(args) as unknown[]);
-            if (result.status === "effect-failed") throw result.errors[0];
-            if (result.status === "committed") {
+            if (result.status === 'effect-failed') throw result.errors[0];
+            if (result.status === 'committed') {
               drainObservers();
               return result.value;
             }

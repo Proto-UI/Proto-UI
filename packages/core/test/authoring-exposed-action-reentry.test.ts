@@ -95,19 +95,24 @@ function mountCounter() {
 }
 
 it('同步方法在订阅回调内返回嵌套调用的实际结果，并在销毁后失效', () => {
-  const node = mount(definePrototype({
-    name: 'synchronous-method-reentry',
-    setup(def) {
-      const value = def.state.define<number>('value', { initialize: () => 0 });
-      def.expose.state('value', value);
-      def.expose.method('replace', def.action<[number], number>('replace', (run, next) => {
-        const previous = run.get(value);
-        run.set(value, next);
-        return previous;
-      }));
-      return (r) => r.el('div');
-    },
-  }));
+  const node = mount(
+    definePrototype({
+      name: 'synchronous-method-reentry',
+      setup(def) {
+        const value = def.state.define<number>('value', { initialize: () => 0 });
+        def.expose.state('value', value);
+        def.expose.method(
+          'replace',
+          def.action<[number], number>('replace', (run, next) => {
+            const previous = run.get(value);
+            run.set(value, next);
+            return previous;
+          })
+        );
+        return (r) => r.el('div');
+      },
+    })
+  );
   const replace = node.exposedMethods.replace;
   let nested: unknown;
   try {

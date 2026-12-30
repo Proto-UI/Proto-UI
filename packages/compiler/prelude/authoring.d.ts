@@ -1112,7 +1112,11 @@ export interface Accessible {
   nameFromContent(): void;
   name(name: StrIn): void;
   part<R extends PartRoles>(family: AnatomyFamily<R>, declaration: { key: StrIn }): void;
-  state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>, options?: {when: ReadHandle<boolean>}): void;
+  state<K extends AccessibleStateKey>(
+    key: K,
+    value: AccessibleStateHandle<K>,
+    options?: { when: ReadHandle<boolean> }
+  ): void;
   relation<R extends PartRoles>(
     key: string,
     spec: {
@@ -1251,7 +1255,7 @@ export interface LifecycleDefinition {
 }
 export interface ContextDefinition {
   provide<V>(key: ContextKey<V>, provider: (read: ReadContext) => V): void;
-  consume<V>(key: ContextKey<V>): ConsumedContext<V>;
+  consume<V>(key: ContextKey<V>, options?: { synchronous: boolean }): ConsumedContext<V>;
   consumeOptional<V>(key: ContextKey<V>): ConsumedContext<Option<V>>;
 }
 export interface MetaDefinition {

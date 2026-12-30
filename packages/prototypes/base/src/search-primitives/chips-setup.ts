@@ -22,19 +22,25 @@ export function setupSearchChip(def: Definition, env: SearchFamilyEnv) {
   def.observe([owner, props.value, props.disabled], sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
-  def.context.provide(chipContext, (read) => ({ value: read.get(props.value), disabled: read.get(disabled) }));
+  def.context.provide(chipContext, (read) => ({
+    value: read.get(props.value),
+    disabled: read.get(disabled),
+  }));
   const a11y = asAccessible();
   a11y.role('listitem');
   a11y.state('disabled', disabled);
   def.expose.state('selected', selected);
   def.expose.state('disabled', disabled);
   const pending = setupInputReturn(def, family);
-  def.expose.method('remove', def.action('remove', (run) => {
-    const value = run.get(props.value);
-    if (run.get(disabled) || !value) return false;
-    const removed = invoke(run, 'removeValue', value, 'chip') === true;
-    if (removed) run.set(pending, true);
-    return removed;
-  }));
+  def.expose.method(
+    'remove',
+    def.action('remove', (run) => {
+      const value = run.get(props.value);
+      if (run.get(disabled) || !value) return false;
+      const removed = invoke(run, 'removeValue', value, 'chip') === true;
+      if (removed) run.set(pending, true);
+      return removed;
+    })
+  );
   return { selected, disabled };
 }

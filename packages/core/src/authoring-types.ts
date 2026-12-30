@@ -660,7 +660,11 @@ export interface PresenceViewHandle {
 }
 
 export interface ScrollViewHandle {
-  request(request: ScrollSurfaceRequest | {kind: "reveal"; axis: "vertical"; family: CoreAnatomyFamily; part: PartView<{}>}): ScrollSurfaceRequestOutcome;
+  request(
+    request:
+      | ScrollSurfaceRequest
+      | { kind: 'reveal'; axis: 'vertical'; family: CoreAnatomyFamily; part: PartView<{}> }
+  ): ScrollSurfaceRequestOutcome;
 }
 export type { MaterialCandidate, MaterialIntent, MaterialSourceRequest };
 export type MaterialBackend = 'self-optical' | 'system-native' | 'browser-compositor';
@@ -1051,7 +1055,11 @@ export interface Accessible {
     family: AnatomyFamily<R>,
     declaration: { key: string | ReadHandle<string> }
   ): void;
-  state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>, options?: {when: ReadHandle<boolean>}): void;
+  state<K extends AccessibleStateKey>(
+    key: K,
+    value: AccessibleStateHandle<K>,
+    options?: { when: ReadHandle<boolean> }
+  ): void;
   relation<R extends PartRoles>(
     key: A11yRelationKey,
     spec: {
@@ -1203,7 +1211,7 @@ export interface LifecycleDefinition {
 
 export interface ContextDefinition {
   provide<T>(key: ContextKey<T>, compute: (read: ReadContext) => T): void;
-  consume<T>(key: ContextKey<T>): ConsumedContext<T>;
+  consume<T>(key: ContextKey<T>, options?: { synchronous: boolean }): ConsumedContext<T>;
   consumeOptional<T>(key: ContextKey<T>): ConsumedContext<Option<T>>;
 }
 
