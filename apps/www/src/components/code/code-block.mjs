@@ -95,8 +95,9 @@ export function codeBlock({
   tabsLabel,
   visible = Infinity,
   sourceLabel,
-  id = `code-${++ids}`,
+  id,
 }) {
+  const panel = id ?? `code-${++ids}`;
   const text = TEXT[locale === 'zh-cn' ? 'zh-cn' : 'en'];
   const look = isSiteFamily(family) ? family : 'shadcn';
   const button = (kind, properties, ...children) =>
@@ -145,7 +146,7 @@ export function codeBlock({
           h(
             'a',
             {
-              href: `#${id}-${index}`,
+              href: `#${panel}-${index}`,
               title: file.name && short[index] !== file.name ? file.name : undefined,
               'data-value': String(index),
               ariaCurrent: index ? undefined : 'true',
@@ -162,7 +163,7 @@ export function codeBlock({
       {
         className: ['code__body'],
         ...(several
-          ? { id: `${id}-${index}`, 'data-code-panel': String(index), hidden: index > 0 }
+          ? { id: `${panel}-${index}`, 'data-code-panel': String(index), hidden: index > 0 }
           : {}),
         'data-lines': file.lines,
         'data-visible': Number.isFinite(visible) ? visible : undefined,
@@ -190,6 +191,7 @@ export function codeBlock({
   return h(
     'figure',
     {
+      id,
       className: ['code'],
       'data-code': '',
       'data-bare': head && !command ? undefined : '',

@@ -78,29 +78,16 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as cons
       expect(tablist.style.overflowX).toBe('auto');
       expect(tablist.style.overflowY).toBe('hidden');
       expect(styleContains(tablist, 'bg-transparent')).toBe(true);
-      if (family === 'shadcn') {
-        expect(tablist.style.gap).toBe('0.5rem');
-        expect(tablist.style.height).toBe('auto');
-        expect(tablist.style.paddingBottom).toBe('0.5rem');
-        expect(styleContains(triggers[1]!, 'bg-transparent')).toBe(true);
-        expect(styleContains(triggers[1]!, 'text-foreground')).toBe(true);
-        const decoration = triggers[1]!.querySelector<HTMLElement>('[data-pui-owned-decoration]');
-        expect(decoration).not.toBeNull();
-        expect(styleContains(decoration!, 'opacity-100')).toBe(true);
-        expect(styleContains(decoration!, 'bg-foreground')).toBe(true);
-      } else if (family === 'brutalist') {
-        expect(styleContains(tablist, 'border-b-2')).toBe(true);
-        expect(styleContains(tablist, 'border-black')).toBe(true);
-        expect(styleContains(triggers[1]!, 'border-b-2')).toBe(true);
-        expect(styleContains(triggers[1]!, 'border-foreground')).toBe(true);
-      } else if (family === 'duostrap') {
-        expect(styleContains(tablist, 'border-b')).toBe(true);
-        expect(styleContains(triggers[1]!, 'border-b-2')).toBe(true);
-        expect(styleContains(triggers[1]!, 'border-primary')).toBe(true);
-      } else {
-        expect(styleContains(triggers[1]!, 'border-b-2')).toBe(true);
-        expect(styleContains(triggers[1]!, 'border-primary')).toBe(true);
-      }
+      // One look in every library: the line of the open tab, and no rule below the row.
+      expect(styleContains(tablist, 'border-b-2')).toBe(false);
+      expect(styleContains(triggers[1]!, 'border-b-2')).toBe(true);
+      expect(styleContains(triggers[1]!, 'text-foreground')).toBe(true);
+      expect(
+        styleContains(
+          triggers[1]!,
+          family === 'shadcn' || family === 'brutalist' ? 'border-foreground' : 'border-primary'
+        )
+      ).toBe(true);
       p.tabs.dispose();
       triggers[2]!.click();
       expect(p.onValueChange).toHaveBeenCalledTimes(1);

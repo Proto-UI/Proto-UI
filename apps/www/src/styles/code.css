@@ -413,9 +413,6 @@
   }
 
   @media (scripting: none) {
-    [data-code-panel][hidden] {
-      display: block !important;
-    }
     .code__text,
     .code__body[data-folded] > .code__text {
       max-height: none;
@@ -432,6 +429,16 @@
     }
     :is(.code__copy, .code__more) {
       display: none;
+    }
+  }
+}
+
+/* Without scripts every panel shows. The base styles hide with `!important`, and of two such rules
+   the one in the earlier layer counts. */
+@layer theme {
+  @media (scripting: none) {
+    [data-code-panel][hidden] {
+      display: block !important;
     }
   }
 }

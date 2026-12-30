@@ -304,7 +304,7 @@ it('lists every generated file without JavaScript on a phone', async () => {
   await visit(
     QUICK_START,
     async (page) => {
-      const files = page.locator('[data-cli-generated-files]');
+      const files = page.locator('[data-cli-init-output]');
       const links = await files.locator('[data-code-tabs] a').all();
       expect(links.length).toBeGreaterThan(1);
       for (const link of links) {
@@ -342,11 +342,15 @@ it('shows the text and the chosen theme before its scripts arrive, and stays in 
         );
       });
     await page.locator('main h2').first().waitFor();
-    expect(await page.locator('[data-copy-view="ready"]').count()).toBe(0);
+    expect(await page.locator('[data-code-tablist]').count()).toBe(0);
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
     const before = await places();
     release();
-    await page.locator('[data-copy-view="ready"]').first().waitFor({ timeout: 45_000 });
+    await page.locator('[data-code-tabs]').first().scrollIntoViewIfNeeded();
+    await page
+      .locator('[data-code-tablist]')
+      .first()
+      .waitFor({ state: 'attached', timeout: 45_000 });
     await page.locator('[data-site-menu-ready]').first().waitFor({ state: 'attached' });
     for (const [index, top] of (await places()).entries())
       expect(Math.abs(top - before[index]!)).toBeLessThanOrEqual(1);
@@ -360,7 +364,7 @@ it('scrolls the page over a short code sample, and the list of contents on its o
   await visit(
     QUICK_START,
     async (page) => {
-      await page.locator('[data-copy-view="ready"]').first().waitFor();
+      await page.locator('[data-site-menu-ready]').first().waitFor({ state: 'attached' });
       const y = () => page.evaluate(() => scrollY);
       const sample = page.locator('#quick-start-cli-help pre').first();
       await sample.scrollIntoViewIfNeeded();
