@@ -87,9 +87,9 @@ function setupFormRoot(def: Definition) {
     return { queued: false, value: result };
   };
 
-  const partsFrom = (run: ActionContext) => {
+  const partsFrom = (run: ActionContext): FieldEntry['part'][] => {
     try {
-      return run.anatomy.order.partsOf(FORM_FAMILY, 'field');
+      return [...run.anatomy.order.partsOf(FORM_FAMILY, 'field')];
     } catch (error) {
       if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') return [];
       throw error;
