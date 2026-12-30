@@ -16,13 +16,18 @@ import type {
   SelectTriggerExposes,
   SelectTriggerAsHookContract,
 } from '../select/types';
-import type { FieldControlBindingProps, FieldControlBindingHandles } from './types';
+import type {
+  FieldControlBindingProps,
+  FieldControlBindingHandles,
+  FieldControlBindingStates,
+} from './types';
 export type FieldSelectTriggerProps = SelectTriggerProps & FieldControlBindingProps;
 export type FieldSelectTriggerExposes = SelectTriggerExposes & {
   invalid: ExposeState<boolean>;
   pending: ExposeState<boolean>;
 };
 export type FieldSelectTriggerAsHookContract = SelectTriggerAsHookContract & {
+  state: FieldControlBindingStates;
   asHooks: { 'as-optional-field-control': FieldControlBindingHandles };
 };
 
