@@ -1161,6 +1161,7 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'data-[orientation=vertical]:w-px',
     'data-[outside]:not-[data-disabled]:not-[data-selected]:text-muted-foreground',
     'data-[outside]:not-[data-selected]:text-muted-foreground',
+    'data-[placed-by=popper]:max-h-[var(--proto-ui-available-height)]',
     'data-[position=bottom-center]:-translate-x-1/2',
     'data-[position=bottom-center]:bottom-6',
     'data-[position=bottom-center]:left-1/2',

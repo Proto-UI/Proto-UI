@@ -175,6 +175,20 @@ macOS 26.7.3, `popup` set, pages `pointed` and `sections`, one point is one pixe
 
 White on that blue reaches 3:1 and the faint inks 2:1. They stand only where the page can tell that nobody asked for more contrast. All others keep the strong blue and the secondary label colour.
 
+#### Pop-up button on macOS
+
+A pop-up button 192 wide with six rows in two sections, the first row chosen, page `sections-busy`. Places are x, y from the window, sizes in points.
+
+| Part | Apple | Proto UI before | Proto UI now |
+| --- | --- | --- | --- |
+| Button | 416, 317, 192 × 24 | 28 high | 416, 317, 192 × 24 |
+| Menu | 404, 288, 192 × 213 | below the button, 4 away | 405, 288, 192 × 213 |
+| Rows, from the top | 317, 341, 365, 424, 448, 472 | below the button | the same |
+| Label of the chosen row, x | 427 | 23 from the edge of the panel | 428, as the button's own label |
+| Button while the menu is open | its end sticks out by 12 on the right | visible | not drawn |
+
+The menu lies on the button with the chosen row where the button has its label. Its width is that of the button or of its longest row, not of the button plus the indent. Proto UI takes the button away, because its glass does not draw over text that lies just below it.
+
 #### Glass of menus and popovers on macOS
 
 macOS draws these panels with another glass than iOS: the backdrop is blurred twice as much, nothing bends at the edge, and the edge is one even line instead of a light from the top left. The material asks for it as `variant: 'frosted'`; the menus, Select and Popover use it in their pointer form. Measured on macOS 26.7.3 over the coloured wallpaper (`pointed`, `sections`) and over lines, text and colour fields (run 52685532699, pages `pointed-busy`, `short-busy`, `sections-busy`, `popover-busy`), one point is one pixel. Levels of 255:
