@@ -12,7 +12,6 @@
 )]
 mod __pui_generated {
     use ::gpui as g;
-    use ::proto_ui_gpui_support as p;
 
     type Cx<'a, T> = g::Context<'a, T>;
     type Str = g::SharedString;
@@ -150,14 +149,20 @@ mod __pui_generated {
             for t in tokens.iter() {
                 (self.resolve_token)(t.as_str(), node.style());
             }
-            p::row_by_default(node.style());
+            node.style().display.get_or_insert(g::Display::Flex);
+            node.style()
+                .flex_direction
+                .get_or_insert(g::FlexDirection::Row);
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.child({
                 let mut node = g::div();
                 (self.resolve_token)("shenko-status-dot", node.style());
-                p::row_by_default(node.style());
+                node.style().display.get_or_insert(g::Display::Flex);
+                node.style()
+                    .flex_direction
+                    .get_or_insert(g::FlexDirection::Row);
                 node
             });
             node = node.child(g::Text::new(("Entry/2", cx.entity_id()).into(), text_2));

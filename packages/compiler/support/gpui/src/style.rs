@@ -214,11 +214,8 @@ fn set(name: &str, value: Value, style: &mut StyleRefinement) {
         "radiusBottomRight" => style.corner_radii.bottom_right = Some(value.px().into()),
         "radiusBottomLeft" => style.corner_radii.bottom_left = Some(value.px().into()),
         "background" => style.background = value.color().map(Into::into),
-        "color" => {
-            if let Some(color) = value.color() {
-                style.text.color = Some(color);
-            }
-        }
+        // Without a colour of its own the element takes the one around it, which is `currentColor`.
+        "color" => style.text.color = value.color(),
         "fontSize" => style.text.font_size = Some(value.px().into()),
         "lineHeight" => style.text.line_height = Some(value.definite()),
         "fontWeight" => style.text.font_weight = Some(FontWeight(value.number())),
@@ -349,7 +346,6 @@ fn overflow(keyword: &str) -> Overflow {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::row_by_default;
     use core::prelude::v1::test;
 
     const TABLE: &[Record] = &[
@@ -370,6 +366,19 @@ mod tests {
         ),
     ];
 
+    #[test]
+    fn current_color_takes_the_place_of_a_colour() {
+        const TABLE: &[Record] = &[
+            ("dark:text-current", 1, 0., &[("color", Value::Current)]),
+            ("text-white", 0, 0., &[("color", Value::Number(4294967295.))]),
+        ];
+        let (cascade, mut style) = (Cascade::default(), StyleRefinement::default());
+        cascade.apply(TABLE, 390., "text-white", &mut style);
+        assert!(style.text.color.is_some());
+        cascade.apply(TABLE, 390., "dark:text-current", &mut style);
+        assert_eq!(style.text.color, None);
+    }
+
     /// The order in which generated code styles a root and a `span` inside it.
     #[test]
     fn a_row_keeps_its_own_cascade() {
@@ -379,7 +388,7 @@ mod tests {
         cascade.apply(TABLE, 390., "text-sm", &mut root);
         assert_eq!(root.text.line_height, Some(relative(1.)));
         cascade.apply(TABLE, 390., "text-sm", &mut child);
-        row_by_default(&mut child);
+        child.display.get_or_insert(Display::Flex);
         assert_eq!(child.text.line_height, Some(px(20.).into()));
         assert_eq!(child.display, Some(Display::Flex));
     }

@@ -1528,7 +1528,13 @@ export function applyGpuiPreChildCapabilities(
   }
   // The tokens come first, because a resolver takes a style that is still empty for a new element.
   if (gpuiIsRow(el) && gpuiHasTokens(el, root, caps))
-    lines.push(gpuiStmt(rCall('p::row_by_default', [rMethod(node, 'style')])));
+    for (const [name, value] of [
+      ['display', 'g::Display::Flex'],
+      ['flex_direction', 'g::FlexDirection::Row'],
+    ] as const)
+      lines.push(
+        gpuiStmt(rMethod(rField(rMethod(node, 'style'), name), 'get_or_insert', [rPath(value)]))
+      );
   // The host's own style projection and position come after and are not animated.
   if (timed)
     lines.push(

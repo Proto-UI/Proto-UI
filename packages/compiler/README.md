@@ -191,7 +191,7 @@ A native target asks its host what a style token means. `@proto.ui/compiler/nati
 - A record keeps its position in the cascade, and both interpreters let the greater one win, whatever the order of the tokens.
 - `nativeStyleDiagnostics(component, styles, target)` gives a located `style-token` diagnostic for each rejected token of a component. It also refuses `pointer-events-none` on a root that has listeners, unless the rule applies only while the part is disabled. For Flutter it refuses the flow styles (`flex`, gap, alignment) of an element that holds elements of the component, because generated code gives them a fixed column or row. The content of a slot is laid out by the caller.
 
-`support/flutter/proto_style.dart` reads the table as JSON and is a complete `TokenTheme`. `support/gpui/src/style.rs` reads the constant that `printGpuiStyles` prints. Records exist for the `dark` variant only. Other variants and CSS custom properties that a component sets at run time are rejected.
+`support/flutter/proto_style.dart` reads the table as JSON and is a complete `TokenTheme`. It moves the longhands that a `transition-*` token names from one style to the next in the declared time. `support/gpui/src/style.rs` reads the constant that `printGpuiStyles` prints. Records exist for the `dark` variant only. Other variants and CSS custom properties that a component sets at run time are rejected.
 
 ## Lint and editor-facing analysis
 

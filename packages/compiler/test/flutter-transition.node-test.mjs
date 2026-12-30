@@ -1,6 +1,6 @@
 // The timing that style tokens declare reaches a Flutter theme, which animates with it.
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { copyFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { flutter, sdk } from './fixtures/flutter-sdk.mjs';
@@ -114,4 +114,71 @@ void main() {
   );
   env.ok(env.dart, ['analyze', '--fatal-infos']);
   env.ok(flutter, ['--suppress-analytics', 'test', '--no-pub', 'test/transition_test.dart']);
+});
+
+test('the native style records move in the time that the tokens declare', (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  for (const file of ['proto_style.dart', 'proto_layout.dart'])
+    copyFileSync(
+      path.join(import.meta.dirname, '../support/flutter', file),
+      path.join(env.dir, 'lib', file)
+    );
+  writeFileSync(
+    path.join(env.dir, 'test/style_transition_test.dart'),
+    `import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/proto_style.dart';
+import 'package:ledger_probe/proto_support.dart';
+
+const records = <String, dynamic>{
+  'fade': {'order': 0, 'set': {'opacity': 0.5}},
+  'wide': {'order': 0, 'set': {'paddingLeft': [40, 0]}},
+  'transition-opacity': {'order': 0, 'set': <String, dynamic>{}},
+  'duration-200': {'order': 0, 'set': <String, dynamic>{}},
+  'ease-linear': {'order': 0, 'set': <String, dynamic>{}},
+};
+
+void main() {
+  Widget app(List<String> tokens, {bool still = false}) => MediaQuery(
+    data: MediaQueryData(disableAnimations: still),
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: ProtoStyleTheme(
+        styles: const ProtoStyles(records, Brightness.light),
+        child: Center(
+          child: TokenStyle(
+            tokens: tokens,
+            child: const SizedBox(width: 10, height: 10),
+          ),
+        ),
+      ),
+    ),
+  );
+  double opacity(WidgetTester tester) =>
+      tester.widgetList<Opacity>(find.byType(Opacity)).firstOrNull?.opacity ?? 1;
+  const timed = ['transition-opacity', 'duration-200', 'ease-linear'];
+
+  testWidgets('only the named property moves', (tester) async {
+    await tester.pumpWidget(app(timed));
+    await tester.pumpWidget(app([...timed, 'fade', 'wide']));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(opacity(tester), closeTo(0.75, 0.01));
+    expect(tester.getSize(find.byType(TokenStyle)).width, 50);
+    await tester.pumpAndSettle();
+    expect(opacity(tester), 0.5);
+  });
+
+  testWidgets('without a transition, or with reduced motion, it changes at once', (tester) async {
+    await tester.pumpWidget(app(const []));
+    await tester.pumpWidget(app(const ['fade']));
+    expect(opacity(tester), 0.5);
+    await tester.pumpWidget(app(timed, still: true));
+    await tester.pumpWidget(app([...timed, 'fade'], still: true));
+    expect(opacity(tester), 0.5);
+  });
+}
+`
+  );
+  env.ok(flutter, ['--suppress-analytics', 'test', '--no-pub', 'test/style_transition_test.dart']);
 });

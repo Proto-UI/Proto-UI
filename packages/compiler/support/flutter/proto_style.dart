@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/widgets.dart';
 
 import 'proto_layout.dart';
@@ -66,7 +67,7 @@ class ProtoStyles {
   }
 
   Widget style(List<String> tokens, Widget child) =>
-      _StyledBox(styles: this, tokens: tokens, child: child);
+      _MovingStyle(styles: this, tokens: tokens, child: child);
 
   @override
   bool operator ==(Object other) =>
@@ -136,8 +137,9 @@ class _TextTransform extends InheritedWidget {
 
 Color? _color(Object? value) => value == null ? null : Color(value as int);
 
-class _StyledBox extends StatelessWidget {
-  const _StyledBox({
+/// Moves to the style of new [tokens] in the time that they declare.
+class _MovingStyle extends StatefulWidget {
+  const _MovingStyle({
     required this.styles,
     required this.tokens,
     required this.child,
@@ -147,16 +149,211 @@ class _StyledBox extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final root = context.dependOnInheritedWidgetOfExactType<ProtoRootStyle>();
-    final own = styles.resolve(tokens);
-    if (root == null || root.tokens.isEmpty)
-      return _StyleView(styles, own, child);
-    return _StyleView(styles, {
-      ...own,
-      ...styles.resolve(root.tokens),
-    }, ProtoRootStyle(tokens: const [], child: child));
+  State<_MovingStyle> createState() => _MovingStyleState();
+}
+
+class _MovingStyleState extends State<_MovingStyle>
+    with SingleTickerProviderStateMixin {
+  late final _clock = AnimationController(vsync: this, value: 1);
+  Map<String, dynamic>? _target;
+  var _from = const <String, dynamic>{};
+  List<String> _root = const [];
+  Curve _curve = Curves.linear;
+  bool Function(String longhand) _moves = _nothing;
+
+  static bool _nothing(String _) => false;
+
+  Map<String, dynamic> get _to => _target!;
+  Map<String, dynamic> get _now => _clock.value == 1
+      ? _to
+      : {
+          for (final name in {..._from.keys, ..._to.keys})
+            if (_between(name, _curve.transform(_clock.value))
+                case final value?)
+              name: value,
+        };
+
+  dynamic _between(String name, double t) =>
+      _moves(name) ? _mix(name, _from[name], _to[name], t) : _to[name];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _root =
+        context.dependOnInheritedWidgetOfExactType<ProtoRootStyle>()?.tokens ??
+        const [];
+    _move();
   }
+
+  @override
+  void didUpdateWidget(_MovingStyle old) {
+    super.didUpdateWidget(old);
+    _move();
+  }
+
+  void _move() {
+    final next = {
+      ...widget.styles.resolve(widget.tokens),
+      ...widget.styles.resolve(_root),
+    };
+    if (_target == null) {
+      _target = next;
+      return;
+    }
+    if (mapEquals(next, _to)) return;
+    _from = _now;
+    _target = next;
+    final tokens = [
+      for (final token in [...widget.tokens, ..._root])
+        token.startsWith('~') ? token.substring(1) : token,
+    ];
+    final timing = MediaQuery.maybeDisableAnimationsOf(context) ?? false
+        ? TokenTransition.none
+        : TokenTransition.of(tokens);
+    _curve = timing.curve;
+    _moves = _moving(tokens);
+    if (timing.duration == Duration.zero) {
+      _clock.value = 1;
+    } else {
+      _clock
+        ..duration = timing.duration
+        ..forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _clock,
+    // The tokens belong to this root and not to the parts inside it.
+    child: _root.isEmpty
+        ? widget.child
+        : ProtoRootStyle(tokens: const [], child: widget.child),
+    builder: (_, child) => _StyleView(widget.styles, _now, child!),
+  );
+}
+
+final _isColor = RegExp(r'^background$|^color$|Color$|Fallback$');
+final _isShadow = RegExp('^(?:shadow|ring)');
+final _isTransform = RegExp('^(?:translate|scale|rotate)');
+
+/// The longhands that the last `transition-*` of [tokens] names.
+bool Function(String longhand) _moving(List<String> tokens) {
+  final name = tokens.lastWhere(
+    (token) =>
+        (token == 'transition' || token.startsWith('transition-')) &&
+        token != 'transition-present',
+    orElse: () => 'transition-none',
+  );
+  bool named(String property, String longhand) => switch (property) {
+    'all' => true,
+    'none' => false,
+    'colors' => _isColor.hasMatch(longhand),
+    'shadow' || 'box-shadow' => _isShadow.hasMatch(longhand),
+    'transform' || 'translate' || 'scale' || 'rotate' =>
+      property == 'transform'
+          ? _isTransform.hasMatch(longhand)
+          : longhand.startsWith(property),
+    'background-color' => longhand == 'background',
+    'border-radius' => longhand.startsWith('radius'),
+    'padding' || 'margin' => longhand.startsWith(property),
+    'border-color' =>
+      longhand.startsWith('border') && longhand.endsWith('Color'),
+    _ =>
+      longhand ==
+          property.replaceAllMapped(
+            RegExp('-(.)'),
+            (match) => match[1]!.toUpperCase(),
+          ),
+  };
+  final properties = switch (name) {
+    'transition' => ['colors', 'opacity', 'shadow', 'transform'],
+    _ when name.startsWith('transition-[') =>
+      name.substring(12, name.length - 1).split(','),
+    _ => [name.substring(11)],
+  };
+  return (longhand) =>
+      properties.any((property) => named(property.trim(), longhand));
+}
+
+final _startsAtZero = RegExp(
+  r'^(?:padding|margin|radius|ring|translate|rotate)|^border.*Width$',
+);
+final _staysPositive = RegExp(
+  r'^(?:padding|radius|ring|width|height|fontSize)|^border.*Width$',
+);
+final _startsAtOne = RegExp('^(?:opacity|scale)');
+
+/// The value of [name] between two styles. One that has no value in between changes at once.
+dynamic _mix(String name, dynamic from, dynamic to, double t) {
+  if (from == to || name == 'gridColumns' || name == 'zIndex') return to;
+  if (name == 'shadow') return _mixShadows(from, to, t);
+  if (_isColor.hasMatch(name)) {
+    if (name != 'background' && (from == null || to == null)) return to;
+    final clear = Color((from ?? to) as int).withValues(alpha: 0);
+    return Color.lerp(
+      _color(from) ?? clear,
+      _color(to) ?? Color(from as int).withValues(alpha: 0),
+      t,
+    )!.toARGB32();
+  }
+  final rest = _startsAtOne.hasMatch(name)
+      ? 1
+      : _startsAtZero.hasMatch(name)
+      ? 0
+      : null;
+  final a = from ?? rest, b = to ?? rest;
+  if (a is num && b is num) {
+    final value = a + (b - a) * t;
+    // A curve can pass the end, where these have no value.
+    if (name == 'opacity') return value.clamp(0, 1);
+    return _staysPositive.hasMatch(name) ? math.max(0, value) : value;
+  }
+  final both = [a, b];
+  if (!both.every((value) => value is num || value is List)) return to;
+  double mixed(double Function(Object?) part) =>
+      part(a) + (part(b) - part(a)) * t;
+  final value = [mixed(px), mixed(fraction)];
+  return _staysPositive.hasMatch(name)
+      ? [for (final part in value) math.max(0, part)]
+      : value;
+}
+
+/// CSS pairs the layers of two lists, and a missing one is clear.
+dynamic _mixShadows(dynamic from, dynamic to, double t) {
+  final a = from as List<dynamic>? ?? const [];
+  final b = to as List<dynamic>? ?? const [];
+  Map<String, dynamic> clear(dynamic layer) => {
+    'inset': layer['inset'],
+    'x': 0,
+    'y': 0,
+    'blur': 0,
+    'spread': 0,
+    'color': 0,
+  };
+  final layers = <Map<String, dynamic>>[];
+  for (var at = 0; at < math.max(a.length, b.length); at++) {
+    final start = at < a.length ? a[at] : clear(b[at]);
+    final end = at < b.length ? b[at] : clear(a[at]);
+    if (start['inset'] != end['inset']) return to;
+    double mixed(String name) =>
+        px(start[name]) + (px(end[name]) - px(start[name])) * t;
+    layers.add({
+      'inset': end['inset'],
+      for (final name in const ['x', 'y', 'blur', 'spread']) name: mixed(name),
+      'color': Color.lerp(
+        Color(start['color'] as int),
+        Color(end['color'] as int),
+        t,
+      )!.toARGB32(),
+    });
+  }
+  return layers;
 }
 
 class _StyleView extends StatelessWidget {
