@@ -469,15 +469,16 @@ function lintAuthoringSources(
     node.forEachChild(visit);
   };
   for (const file of checks.sources) {
-    if (isCanonicalTsPath(file.fileName, PRELUDE_PATH) || file.isDeclarationFile) continue;
-    const before = reporter.diagnostics.length;
-    visit(file);
+    // Diagnostics in trusted runtime implementation sources are suppressed by the
+    // reporter, and their TypeScript diagnostics are handled separately below.
+    // Traversing those files here would repeat checker work on every Program.
     if (
-      checks.runtimeKey &&
-      before !== reporter.diagnostics.length &&
+      isCanonicalTsPath(file.fileName, PRELUDE_PATH) ||
+      file.isDeclarationFile ||
       isTrustedRuntimeImplementationSource(file)
     )
-      checks.runtimeKey = undefined;
+      continue;
+    visit(file);
   }
   return handledAccess;
 }

@@ -426,7 +426,7 @@ export function collectSetupFunctions(program: ts.Program): ReadonlySet<ts.Node>
     if (
       ts.isCallExpression(node) &&
       node.arguments.length >= 1 &&
-      /^(definePrototype|defineAsHook)$/.test(authoring.nameOf(node.expression) ?? '')
+      /^(definePrototype|defineAsHook)$/.test(authoring.nameOfSetup(node.expression) ?? '')
     ) {
       const fn = sourceBinding(checker, node.arguments[0]!, 'setup');
       if (fn && ts.isFunctionLike(fn)) setups.add(fn);
