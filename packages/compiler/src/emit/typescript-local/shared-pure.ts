@@ -3,7 +3,8 @@ import ts from 'typescript';
 import type { ComponentIR } from '../../ir.ts';
 import type { SharedPureModuleItem } from '../../shared-functions.ts';
 import { ImportBag } from '../names.ts';
-import { factory as f, identifier as id, sourceFile } from '../typescript-ast.ts';
+import { call, factory as f, identifier as id, member, sourceFile } from '../typescript-ast.ts';
+import { tsVariable } from '../typescript-flow.ts';
 import { lowerDataDeclarations } from '../typescript-data.ts';
 import { moduleData, moduleNames } from './module-declarations.ts';
 import { lowerPureFunctionDeclaration, type PureFunctionContext } from './expressions.ts';
@@ -17,13 +18,28 @@ export function emitSharedPureFunctionsModule(
   const localNames = items.map((item) => names.take(item.exportName));
   const modules = new Map<ComponentIR, ReturnType<typeof moduleData>>();
   for (const item of items) {
-    if (!modules.has(item.ir)) modules.set(item.ir, moduleData(item.ir, names, imports));
+    if ('ir' in item && !modules.has(item.ir)) modules.set(item.ir, moduleData(item.ir, names, imports));
   }
 
   const declarations: ts.Statement[] = [];
   for (const [index, item] of items.entries()) {
-    const mod = modules.get(item.ir)!;
     const localName = localNames[index]!;
+    if ('options' in item) {
+      const values = f.createArrayLiteralExpression(item.options.map((s) => f.createStringLiteral(s)));
+      const frozen = call(member(id('Object'), 'freeze'), [
+        f.createAsExpression(values, f.createTypeReferenceNode('const')),
+      ]);
+      const declaration = tsVariable(localName, frozen);
+      declarations.push(
+        f.updateVariableStatement(
+          declaration,
+          [f.createModifier(ts.SyntaxKind.ExportKeyword)],
+          declaration.declarationList
+        )
+      );
+      continue;
+    }
+    const mod = modules.get(item.ir)!;
     const context: PureFunctionContext = {
       ir: item.ir,
       unit: item.unit,

@@ -25,11 +25,15 @@ export interface SharedFunctionImport {
   readonly exportName: string;
 }
 
-/** Maps a component's local behavior id to its shared pure function import. */
-export type SharedFunctions = ReadonlyMap<string, SharedFunctionImport>;
+/** 函数按行为 ID 查找，枚举表按当前 IR 的选项数组查找，两者不会重名。 */
+type SharedKey = string | readonly string[];
+export type SharedFunctions = ReadonlyMap<SharedKey, SharedFunctionImport>;
 
-/** One hoisted pure function and the representative inputs used to print its module. */
-export interface SharedPureModuleItem {
+export type SharedPureModuleItem =
+  | { readonly exportName: string; readonly options: readonly string[] }
+  | SharedBehavior;
+
+interface SharedBehavior {
   readonly exportName: string;
   readonly ir: ComponentIR;
   readonly unit: LoweredUnit;
@@ -40,7 +44,7 @@ export interface SharedPureModuleItem {
 
 /** Cross-component plan: local behavior ids mapped to export names plus one item per group. */
 export interface SharedPureFunctionPlan {
-  readonly components: readonly ReadonlyMap<string, string>[];
+  readonly components: readonly ReadonlyMap<SharedKey, string>[];
   readonly moduleItems: readonly SharedPureModuleItem[];
 }
 
@@ -294,8 +298,17 @@ export function planSharedPureFunctions(
     readonly key: string;
   }
   const groups = new Map<string, Candidate[]>();
+  type EnumUse = { componentIndex: number; options: readonly string[] };
+  const enums = new Map<string, EnumUse[]>();
   irs.forEach((ir, componentIndex) => {
     const unit = analyzeComponent(ir, target, () => {});
+    for (const { options } of unit.ir.props) {
+      if (!options) continue;
+      const key = JSON.stringify(options);
+      const uses = enums.get(key) ?? [];
+      uses.push({ componentIndex, options });
+      enums.set(key, uses);
+    }
     const info = unit.bodies.get(ir.id)!;
     for (const fn of ir.behaviors) {
       const shape = pureFunctionShape(ir, unit, info, fn);
@@ -320,7 +333,7 @@ export function planSharedPureFunctions(
     .sort((left, right) => compareText(left[0]!.key, right[0]!.key));
 
   const exportNames = new NameAllocator();
-  const byComponent = irs.map(() => new Map<string, string>());
+  const byComponent = irs.map(() => new Map<SharedKey, string>());
   const moduleItems: SharedPureModuleItem[] = [];
   const allocated = selected.map((list) => {
     const first = list[0]!;
@@ -341,12 +354,21 @@ export function planSharedPureFunctions(
     for (const candidate of list)
       byComponent[candidate.componentIndex]!.set(candidate.fn.binding.id, exportName);
   }
+  for (const key of [...enums.keys()].sort()) {
+    const uses = enums.get(key)!;
+    const users = new Set(uses.map((use) => use.componentIndex));
+    // 短列表原地展开更小。只在重复字面量足以抵消导出和导入开销时共享。
+    if (users.size < minUsers || (users.size - 1) * key.length < 96) continue;
+    const exportName = exportNames.take('$options');
+    moduleItems.push({ exportName, options: uses[0]!.options });
+    for (const use of uses) byComponent[use.componentIndex]!.set(use.options, exportName);
+  }
   return { components: byComponent, moduleItems };
 }
 
 /** Convert planner export-name mappings into emitter `SharedFunctions` for one module specifier. */
 export function sharedFunctionsForModule(
-  exportNames: ReadonlyMap<string, string>,
+  exportNames: ReadonlyMap<SharedKey, string>,
   specifier: string
 ): SharedFunctions {
   return new Map(
