@@ -75,21 +75,27 @@ export function anatomyBody(
       stmts: [
         stmt({ kind: 'if', cond: inactive(self), then: { stmts: [leave] } }),
         { kind: 'let', pat: rIdent('part'), init: rMethod(cx, 'entity_id') },
-        {
-          kind: 'let',
-          pat: {
-            kind: 'tupleStruct',
-            path: { segments: [{ name: 'Some' }] },
-            items: [rIdent('parts')],
+        owns.includes(role)
+          ? { kind: 'let', pat: rIdent('parts'), init: rMethod(rField(self, role.slot), 'clone') }
+          : {
+              kind: 'let',
+              pat: {
+                kind: 'tupleStruct',
+                path: { segments: [{ name: 'Some' }] },
+                items: [rIdent('parts')],
+              },
+              init: reach(role),
+              else: { stmts: [leave] },
+            },
+        stmt({
+          kind: 'if',
+          cond: {
+            kind: 'unary',
+            op: '!',
+            expr: rMethod(rMethod(rPath('parts'), 'read', [cx]), 'holds', [rPath('part')]),
           },
-          init: rMethod(reach(role), 'filter', [
-            closure(
-              ['parts'],
-              rMethod(rMethod(rPath('parts'), 'read', [cx]), 'holds', [rPath('part')])
-            ),
-          ]),
-          else: { stmts: [leave] },
-        },
+          then: { stmts: [leave] },
+        }),
         stmt({
           kind: 'match',
           on: rPath('command'),
