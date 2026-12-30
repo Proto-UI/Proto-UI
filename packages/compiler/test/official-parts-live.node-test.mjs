@@ -44,6 +44,23 @@ const space = {
     on.dispatchEvent(new window.KeyboardEvent('keyup', init));
   },
 };
+/** Focuses the part, as the Tab key that reaches its tab stop does. */
+const focus = { act: (on) => on.focus() };
+/** A pointer press that moves focus to the part first, as a browser does. */
+const click = {
+  act(on) {
+    on.focus();
+    dispatchPressCommit(on);
+  },
+};
+/** Sends a key to the focused part. A browser composes a key event, so it crosses a shadow root. */
+const key = (name) => ({
+  act(on) {
+    const init = { key: name, bubbles: true, cancelable: true, composed: true };
+    on.dispatchEvent(new window.KeyboardEvent('keydown', init));
+    on.dispatchEvent(new window.KeyboardEvent('keyup', init));
+  },
+});
 const { classList } = window.document.documentElement;
 const darkClass = { act: () => classList.add('dark') };
 const noDarkClass = { act: () => classList.remove('dark') };
@@ -958,6 +975,117 @@ const compositions = {
       { ...press, state: { checked: false }, events: 0 },
     ],
   },
+  // Base alone owns the orientation, the roving current and the selection. Shadcn paints them:
+  // every layout change below keeps the owner it had, and a disabled item stays out of the keys.
+  'shadcn/toggle-group': {
+    uses: { Root: 'shadcn/toggle-group/root', Item: 'shadcn/toggle-group/item' },
+    tree: node(
+      'Root',
+      { defaultValue: ['b'] },
+      [
+        { ...node('First', { value: 'a' }, ['A']), part: 'Item' },
+        { ...node('Second', { value: 'b' }, ['B']), part: 'Item' },
+        { ...node('Third', { value: 'c', disabled: true }, ['C']), part: 'Item' },
+      ],
+      ['valueChange']
+    ),
+    steps: [
+      {
+        is: { role: 'group', 'aria-orientation': 'horizontal', 'aria-disabled': 'false' },
+        has: ['flex-row', 'items-center', 'gap-2', 'rounded-lg'],
+        state: { count: 3, disabled: false },
+      },
+      { at: 'First', is: { role: 'button', 'aria-pressed': 'false' }, state: { active: false } },
+      { at: 'Second', is: { 'aria-pressed': 'true' }, has: ['bg-muted'], state: { active: true } },
+      {
+        at: 'Third',
+        is: { 'aria-disabled': 'true' },
+        has: ['opacity-50', 'pointer-events-none'],
+        state: { disabled: true },
+      },
+      // The selected item is the tab stop of the group.
+      { at: 'Second', ...focus, state: { focused: true } },
+      { at: 'Second', ...key('ArrowRight'), state: { focused: false } },
+      { at: 'First', state: { focused: true } },
+      { at: 'First', ...key('ArrowLeft'), state: { focused: false } },
+      { at: 'Second', state: { focused: true } },
+      { at: 'Second', ...key('End'), state: { focused: true } },
+      { at: 'Second', ...key('Home'), state: { focused: false } },
+      { at: 'First', state: { focused: true } },
+      { at: 'First', ...key(' '), state: { active: true }, events: [{ value: ['a'] }] },
+      { at: 'Second', state: { active: false } },
+      // A joined vertical outline group: the layout changes, the owner does not.
+      {
+        at: 'Root',
+        props: { orientation: 'vertical', spacing: 0, variant: 'outline' },
+        is: { 'aria-orientation': 'vertical' },
+        has: ['flex-col', 'items-stretch', 'gap-0'],
+        lacks: ['flex-row', 'gap-2'],
+        state: { count: 3 },
+      },
+      {
+        at: 'First',
+        state: { active: true, focused: true },
+        has: ['rounded-none', 'px-2', 'rounded-t-lg'],
+        lacks: ['rounded-b-lg', '-mt-px'],
+      },
+      {
+        at: 'Second',
+        state: { active: false },
+        has: ['-mt-px'],
+        lacks: ['rounded-t-lg', 'rounded-b-lg'],
+      },
+      { at: 'Third', has: ['rounded-b-lg'] },
+      { at: 'First', ...key('ArrowDown'), state: { focused: false } },
+      { at: 'Second', state: { focused: true } },
+      { at: 'Second', ...key('ArrowDown'), state: { focused: false } },
+      { at: 'First', state: { focused: true } },
+      { at: 'First', ...key('ArrowRight'), state: { focused: true } },
+      { at: 'First', ...key('ArrowUp'), state: { focused: false } },
+      { at: 'Second', state: { focused: true } },
+      { at: 'Second', ...key(' '), state: { active: true }, events: [{ value: ['b'] }] },
+      { at: 'First', state: { active: false } },
+      // The owner takes the value: a press only requests the next one.
+      {
+        at: 'Root',
+        props: { value: ['a'], orientation: 'vertical', spacing: 0, variant: 'outline' },
+      },
+      { at: 'First', state: { active: true } },
+      { at: 'First', ...click, state: { active: true }, events: [{ value: [] }] },
+      { at: 'Root', props: { orientation: 'vertical', spacing: 0, variant: 'outline' } },
+      { at: 'First', state: { active: true } },
+      { at: 'First', ...click, state: { active: false }, events: [{ value: [] }] },
+      {
+        at: 'Root',
+        props: { disabled: true },
+        is: { 'aria-disabled': 'true' },
+        state: { disabled: true },
+      },
+      { at: 'First', has: ['opacity-50', 'pointer-events-none'], state: { disabled: true } },
+      { at: 'First', ...press, events: 0 },
+      {
+        at: 'Root',
+        props: { readOnly: true },
+        is: { 'aria-disabled': 'false' },
+        state: { disabled: false },
+      },
+      { at: 'First', state: { disabled: false } },
+      { at: 'First', ...press, events: 0 },
+      { at: 'Root', props: { multiple: true } },
+      { at: 'First', ...click, state: { active: true }, events: [{ value: ['a'] }] },
+      { at: 'Second', ...click, state: { active: true }, events: [{ value: ['a', 'b'] }] },
+      {
+        at: 'Root',
+        props: { orientation: 'horizontal', spacing: 1 },
+        has: ['flex-row', 'gap-1'],
+        lacks: ['flex-col', 'gap-0'],
+        // A group that is single again keeps the first of the values it had.
+        state: { value: ['a'] },
+      },
+      { at: 'First', has: ['rounded-lg'], lacks: ['rounded-none', 'rounded-t-lg', '-mt-px'] },
+      { at: 'Second', state: { active: false }, lacks: ['-mt-px', 'rounded-b-lg'] },
+    ],
+  },
   'shadcn/collapsible': collapsible('shadcn', {
     root: { styleProfile: 'lyra' },
     trigger: { variant: 'outline', size: 'sm' },
@@ -1235,7 +1363,7 @@ function check(step, { tag, attributes, tokens, states, fit, decorations, text }
   for (const [name, value] of Object.entries(step.is ?? {}))
     assert.equal(Object.hasOwn(read, name) ? read[name] : (attributes[name] ?? null), value, name);
   for (const [name, value] of Object.entries(step.state ?? {}))
-    assert.equal(states[name], value, `state ${name}`);
+    assert.deepEqual(states[name], value, `state ${name}`);
   const details = events.map(([, , detail]) => detail);
   if (Array.isArray(step.events)) assert.deepEqual(details, step.events, 'events');
   else if (step.events !== undefined) assert.equal(details.length, step.events, 'events');
