@@ -1,5 +1,6 @@
 import type { AsHookCaller, Prototype } from '@proto.ui/core';
-import dialogRoot from './root.proto';
+import dialogRootProto, { asDialogRoot as asDialogRootProto } from './root.proto';
+import type { DialogRootAsHookContract, DialogRootExposes, DialogRootProps } from './types';
 import dialogTitleProto, { asDialogTitle as asDialogTitleProto } from './title.proto';
 import dialogDescriptionProto, {
   asDialogDescription as asDialogDescriptionProto,
@@ -49,7 +50,12 @@ export type {
 export type { DialogContextValue } from './shared';
 
 export { DIALOG_CONTEXT, DIALOG_FAMILY } from './shared';
-export { asDialogRoot, default as dialogRoot } from './root.proto';
+export const asDialogRoot = asDialogRootProto as unknown as AsHookCaller<
+  DialogRootProps,
+  DialogRootExposes,
+  DialogRootAsHookContract
+>;
+export const dialogRoot = dialogRootProto as Prototype<DialogRootProps, DialogRootExposes>;
 export const asDialogTrigger = asDialogTriggerProto as unknown as AsHookCaller<
   DialogTriggerProps,
   DialogTriggerExposes,

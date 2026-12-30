@@ -5,7 +5,7 @@ import {
   DIALOG_CONTEXT,
   DIALOG_FAMILY,
   createDialogPartId,
-  requestDialogOpen,
+  requestDialogClose,
   type DialogContextValue,
   type DialogOpenFocusReason,
 } from './shared';
@@ -321,7 +321,7 @@ function setupDialogContent(def: DefHandle<DialogContentProps, DialogContentExpo
       return;
     const ctx = readLiveContext(run);
     if (ctx === null || ctx.open === false || ctx.rootId !== expectedRootId) return;
-    if (!requestDialogOpen(run, false, 'escape', 'keyboard', expectedRootId)) return;
+    if (!requestDialogClose(run, 'escape', 'keyboard', expectedRootId)) return;
     // Request delivery may synchronously replace the owner or its open input.
     if (logicalRun !== run) return;
     const current = readLiveContext(run);
@@ -340,7 +340,7 @@ function setupDialogContent(def: DefHandle<DialogContentProps, DialogContentExpo
     if (ctx.open === false) return;
     if (alertProp.get()) return;
 
-    requestDialogOpen(run, false, 'outside.press', returnFocusReason);
+    requestDialogClose(run, 'outside.press', returnFocusReason, ctx.rootId);
   });
 
   def.rule({

@@ -50,12 +50,7 @@ export const DIALOG_FAMILY = createAnatomyFamily('base-dialog', {
 
 export type DialogFamily = typeof DIALOG_FAMILY extends AnatomyFamily<infer R> ? R : never;
 
-// 只读取命令和展示所需的 Root 字段，与完整的上下文共用同一把键。
-export const DIALOG_CONTEXT = createContextKey<{
-  rootId: string;
-  open: boolean;
-  disabled: boolean;
-}>('base-dialog');
+export const DIALOG_CONTEXT = createContextKey<import('./shared').DialogContextValue>('base-dialog');
 
 export type DialogCommand = {
   readonly disabled: StateHandle<boolean>;

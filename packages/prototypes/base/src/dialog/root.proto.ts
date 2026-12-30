@@ -1,182 +1,136 @@
-import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
 import {
-  createDialogRootId,
-  DIALOG_CONTEXT,
-  DIALOG_FAMILY,
-  requestDialogOpen,
-  type DialogContextValue,
-  type DialogOpenFocusReason,
-} from './shared';
-import type { DialogRootAsHookContract, DialogRootExposes, DialogRootProps } from './types';
+  defineAsHook,
+  definePrototype,
+  type ActionContext,
+  type AsHook,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
+import { DIALOG_CONTEXT, DIALOG_FAMILY } from './command';
+import { createDialogRootId, type DialogOpenFocusReason } from './shared';
 
-function sameContext(a: DialogContextValue, b: DialogContextValue): boolean {
-  return (
-    a.rootId === b.rootId &&
-    a.open === b.open &&
-    a.openFocusReason === b.openFocusReason &&
-    a.returnFocusReason === b.returnFocusReason &&
-    a.controlled === b.controlled &&
-    a.disabled === b.disabled &&
-    a.alert === b.alert &&
-    a.a11yLabel === b.a11yLabel &&
-    a.requestedOpen === b.requestedOpen &&
-    a.requestReason === b.requestReason &&
-    a.requestFocusReason === b.requestFocusReason &&
-    a.requestVersion === b.requestVersion
-  );
-}
+export type DialogRoot = { open: StateHandle<boolean> };
 
-function setupDialogRoot(def: DefHandle<DialogRootProps, DialogRootExposes>): void {
-  // P-BASE-DIALOG-ROLE-MODAL-WINDOW, P-BASE-DIALOG-ROOT-OWNER
-  def.anatomy.claim(DIALOG_FAMILY, { role: 'root' });
-  const rootId = createDialogRootId();
-
-  // P-BASE-DIALOG-PROPS
-  def.props.define({
-    open: { type: 'boolean', empty: 'fallback' },
-    defaultOpen: { type: 'boolean', empty: 'fallback' },
-    disabled: { type: 'boolean', empty: 'fallback' },
-    alert: { type: 'boolean', empty: 'fallback' },
-    a11yLabel: { type: 'string', empty: 'fallback' },
-  });
-  def.props.setDefaults({
-    defaultOpen: false,
-    disabled: false,
-    alert: false,
-    a11yLabel: '',
-  });
-
-  // P-BASE-DIALOG-CONTEXT
-  def.context.provide(DIALOG_CONTEXT, {
-    rootId,
-    open: false,
-    openFocusReason: null,
-    returnFocusReason: null,
-    controlled: false,
-    disabled: false,
-    alert: false,
-    a11yLabel: '',
-    requestedOpen: false,
-    requestReason: null,
-    requestFocusReason: null,
-    requestVersion: 0,
-  });
-
-  // P-BASE-DIALOG-OPEN-EXPOSE, P-BASE-DIALOG-CONTROLLED-OWNER
-  const open = def.state.bool('open', false);
-  let current: RunHandle<DialogRootProps> | undefined;
-  def.lifecycle.onCreated((run) => {
-    current = run;
-    const props = run.props.get();
-    open.set(run.props.isProvided('open') ? !!props.open : !!props.defaultOpen);
-  });
-  def.lifecycle.onMounted((run) => {
-    current = run;
-  });
-  def.lifecycle.onBeforeDispose(() => {
-    current = undefined;
-  });
-  def.props.watch(['open', 'disabled'], (run, next) => {
-    if (run.props.isProvided('open')) open.set(!!next.open);
-  });
-
-  // 仅 Anatomy 命令传入焦点来源。公开方法仍接受任意原因字符串。
-  const request = (
-    next: boolean,
-    reason: string,
-    source: DialogOpenFocusReason = 'programmatic'
-  ) => {
-    if (!current || current.context.read(DIALOG_CONTEXT).disabled) return;
-    requestDialogOpen(current, next, reason, source);
-  };
-  def.expose.state('open', open);
-  def.expose.method('openDialog', (reason) =>
-    request(true, reason ?? 'reason: useOpenState.openNow')
-  );
-  def.expose.method('close', (reason, source?: DialogOpenFocusReason) =>
-    request(false, reason ?? 'reason: useOpenState.close', source)
-  );
-  def.expose.method('toggle', (reason, source?: DialogOpenFocusReason) => {
-    if (current) request(!open.get(), reason ?? 'reason: useOpenState.toggle', source);
-  });
-  // P-BASE-DIALOG-OPEN-CHANGE
-  def.expose.event('openChange', { payload: 'json' });
-
-  let lastRequestVersion = 0;
-  let consumedFocusVersion = 0;
-
-  const syncContext = (run: any) => {
-    // P-BASE-DIALOG-CONTEXT
-    const current: DialogContextValue = run.context.read(DIALOG_CONTEXT);
-    const props = run.props.get();
-    const controlled = run.props.isProvided('open');
-    const nextOpen =
-      !controlled && current.requestVersion > lastRequestVersion ? current.open : open.get();
-    let openFocusReason = current.openFocusReason;
-    let returnFocusReason = current.returnFocusReason;
-    if (current.open !== nextOpen) {
-      if (current.requestVersion > consumedFocusVersion && current.requestedOpen === nextOpen) {
-        consumedFocusVersion = current.requestVersion;
-      } else {
-        openFocusReason = null;
-        returnFocusReason = null;
-      }
-    }
-    const next: DialogContextValue = {
-      ...current,
-      open: nextOpen,
-      openFocusReason,
-      returnFocusReason,
-      controlled,
-      disabled: !!props.disabled,
-      alert: !!props.alert,
-      a11yLabel: props.a11yLabel ?? '',
-    };
-    if (sameContext(current, next)) return;
-    run.context.update(DIALOG_CONTEXT, next);
-  };
-
-  def.context.subscribe(DIALOG_CONTEXT, (run, next) => {
-    // P-BASE-DIALOG-OPEN-CHANGE, P-BASE-DIALOG-CONTROLLED-OWNER
-    const current = run.context.read(DIALOG_CONTEXT);
-    if (next.requestVersion > lastRequestVersion) {
-      lastRequestVersion = next.requestVersion;
-      if (!current.controlled) {
-        consumedFocusVersion = current.requestVersion;
-        open.set(current.open, 'reason: dialog open request => uncontrolled sync');
-      }
-      run.expose.emit('openChange', {
-        open: next.requestedOpen,
-        reason: next.requestReason,
-        focusReason: next.requestFocusReason,
-      });
-      return;
-    }
-    if (!current.controlled) {
-      open.set(current.open, 'reason: dialog context sync => open');
-    }
-  });
-
-  def.lifecycle.onCreated(syncContext);
-
-  def.props.watch(['open', 'disabled', 'alert', 'a11yLabel'], syncContext);
-}
-
-// P-BASE-DIALOG-AUTHORING-ENTRIES
-export const asDialogRoot = defineAsHook<
-  DialogRootProps,
-  DialogRootExposes,
-  DialogRootAsHookContract
->({
+// P-BASE-DIALOG-ROLE-MODAL-WINDOW, P-BASE-DIALOG-ROOT-OWNER
+export const asDialogRoot: AsHook<DialogRoot> = defineAsHook<DialogRoot>({
   name: 'as-dialog-root',
-  setup: setupDialogRoot,
-});
-
-const dialogRoot = definePrototype({
-  name: 'base-dialog-root',
   setup(def) {
-    setupDialogRoot(def);
+    def.anatomy.claim(DIALOG_FAMILY, { role: 'root' });
+    // P-BASE-DIALOG-PROPS
+    const props = def.props.define({
+      open: { type: 'boolean', optional: true, empty: 'fallback' },
+      defaultOpen: { type: 'boolean', default: false, empty: 'fallback' },
+      disabled: { type: 'boolean', default: false, empty: 'fallback' },
+      alert: { type: 'boolean', default: false, empty: 'fallback' },
+      a11yLabel: { type: 'string', default: '', empty: 'fallback' },
+    });
+    const rootId = def.state.define<string>('rootId', { initialize: createDialogRootId });
+    const open = def.state.define<boolean>('open', {
+      initialize: (read) => {
+        const owned = read.get(props.open);
+        return owned.kind === 'present' ? owned.value : read.get(props.defaultOpen);
+      },
+    });
+    const requestedOpen = def.state.define<boolean>('requestedOpen', { initialize: () => false });
+    const requestReason = def.state.define<string | null>('requestReason', { initialize: () => null });
+    const requestFocus = def.state.define<DialogOpenFocusReason | null>('requestFocusReason', {
+      initialize: () => null,
+    });
+    const requestVersion = def.state.define<number>('requestVersion', { initialize: () => 0 });
+    const focusVersion = def.state.define<number>('focusVersion', { initialize: () => 0 });
+    const focus = def.state.define<DialogOpenFocusReason | null>('focusReason', {
+      initialize: () => null,
+    });
+
+    // P-BASE-DIALOG-CONTEXT
+    def.context.provide(DIALOG_CONTEXT, (read) => ({
+      rootId: read.get(rootId),
+      open: read.get(open),
+      controlled: read.get(props.open).kind === 'present',
+      disabled: read.get(props.disabled),
+      alert: read.get(props.alert),
+      a11yLabel: read.get(props.a11yLabel),
+      openFocusReason: read.get(requestedOpen) ? read.get(focus) : null,
+      returnFocusReason: read.get(requestedOpen) ? null : read.get(focus),
+      requestedOpen: read.get(requestedOpen),
+      requestReason: read.get(requestReason),
+      requestFocusReason: read.get(requestFocus),
+      requestVersion: read.get(requestVersion),
+    }));
+
+    // P-BASE-DIALOG-CONTROLLED-OWNER
+    def.observe(
+      props.open,
+      def.action('syncOwner', (run) => {
+        const owned = run.get(props.open);
+        if (owned.kind !== 'present' || owned.value === run.get(open)) return;
+        // 每次请求只为匹配的首次受控切换提供焦点来源。
+        const version = run.get(requestVersion);
+        if (version > run.get(focusVersion) && owned.value === run.get(requestedOpen)) {
+          run.set(focusVersion, version);
+        } else {
+          run.set(focus, null);
+        }
+        run.set(open, owned.value);
+      })
+    );
+    // P-BASE-DIALOG-OPEN-CHANGE
+    const openChange = def.expose.event<{
+      open: boolean;
+      reason: string;
+      focusReason: DialogOpenFocusReason;
+    }>('openChange');
+    const request = (
+      run: ActionContext,
+      next: boolean,
+      reason: string,
+      source: DialogOpenFocusReason = 'programmatic',
+      owner?: string
+    ) => {
+      // Content 的关闭请求绑定原 Root，独立于 Trigger 的 disabled 策略。
+      if (owner === undefined ? run.get(props.disabled) : owner !== run.get(rootId)) return;
+      const version = run.get(requestVersion) + 1;
+      run.set(requestVersion, version);
+      run.set(requestedOpen, next);
+      run.set(requestReason, reason);
+      run.set(requestFocus, source);
+      run.set(focus, source);
+      if (run.get(props.open).kind === 'omitted') {
+        run.set(open, next);
+        run.set(focusVersion, version);
+      }
+      run.emit(openChange, { open: next, reason, focusReason: source });
+    };
+    // P-BASE-DIALOG-OPEN-EXPOSE
+    def.expose.state('open', open);
+    def.expose.action(
+      'openDialog',
+      def.action<[reason?: string], void>('openDialog', (run, reason) =>
+        request(run, true, reason ?? 'reason: useOpenState.openNow')
+      )
+    );
+    def.expose.action(
+      'close',
+      def.action<[reason?: string, source?: DialogOpenFocusReason, owner?: string], void>(
+        'close',
+        (run, reason, source, owner) =>
+          request(run, false, reason ?? 'reason: useOpenState.close', source, owner)
+      )
+    );
+    def.expose.action(
+      'toggle',
+      def.action<[reason?: string, source?: DialogOpenFocusReason], void>('toggle', (run, reason, source) =>
+        request(run, !run.get(open), reason ?? 'reason: useOpenState.toggle', source)
+      )
+    );
+    return { open };
   },
 });
 
-export default dialogRoot;
+// P-BASE-DIALOG-AUTHORING-ENTRIES
+export default definePrototype({
+  name: 'base-dialog-root',
+  setup() {
+    asDialogRoot();
+    return (r) => r.slot();
+  },
+});

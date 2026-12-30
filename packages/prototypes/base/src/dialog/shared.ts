@@ -1,4 +1,5 @@
-import type { createContextKey } from '@proto.ui/core';
+import type { createContextKey, RunHandle } from '@proto.ui/core';
+import type { DialogContentProps } from './types';
 import { DIALOG_CONTEXT as commandContext, DIALOG_FAMILY } from './authoring';
 
 export type DialogOpenFocusReason = 'programmatic' | 'keyboard' | 'pointer';
@@ -33,35 +34,17 @@ export function createDialogPartId(
   return `${rootId || 'pui-dialog'}-${role}`;
 }
 
-export function requestDialogOpen(
-  run: any,
-  nextOpen: boolean,
+export function requestDialogClose(
+  run: RunHandle<DialogContentProps>,
   reason: string,
-  focusReason: DialogOpenFocusReason | null,
-  expectedRootId?: string
+  focusReason: DialogOpenFocusReason,
+  expectedRootId: string
 ): boolean {
-  // P-BASE-DIALOG-OPEN-CHANGE, P-BASE-DIALOG-CONTROLLED-OWNER
-  try {
-    let requested = false;
-    run.context.update(DIALOG_CONTEXT, (prev: DialogContextValue) => {
-      if (expectedRootId !== undefined && prev.rootId !== expectedRootId) return prev;
-      requested = true;
-      return {
-        ...prev,
-        open: prev.controlled ? prev.open : nextOpen,
-        openFocusReason: nextOpen ? focusReason : null,
-        returnFocusReason: nextOpen ? null : focusReason,
-        requestedOpen: nextOpen,
-        requestReason: reason,
-        requestFocusReason: focusReason,
-        requestVersion: prev.requestVersion + 1,
-      };
-    });
-    return requested;
-  } catch (error) {
-    if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
-    throw error;
-  }
+  const root = run.anatomy.partsOf(DIALOG_FAMILY, 'root')[0];
+  const close = root?.getExpose('close');
+  if (typeof close !== 'function') return false;
+  close(reason, focusReason, expectedRootId);
+  return true;
 }
 
 // P-BASE-DIALOG-ANATOMY
