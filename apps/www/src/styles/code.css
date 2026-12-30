@@ -173,8 +173,9 @@
     grid-area: 1 / 2;
     align-items: center;
     align-self: start;
+    gap: 0.5rem;
     height: 2.875rem;
-    padding-inline: 0.25rem 0.4375rem;
+    padding-inline: 0.25rem 0.5rem;
     z-index: 1;
   }
   .code[data-bare] .code__body:not([hidden]) {
@@ -199,7 +200,7 @@
       grid-area: 1 / 1;
       justify-content: space-between;
       height: 2.5rem;
-      padding-inline-start: 0.5rem;
+      padding-inline-start: var(--code-inset);
     }
     .code[data-bare]:has(.code__side .code__tabs) .code__body:not([hidden]) {
       grid-row: 2;
@@ -216,7 +217,7 @@
     gap: 0.5rem;
     min-width: 0;
     height: 2.75rem;
-    padding-inline: var(--code-inset) 0.4375rem;
+    padding-inline: var(--code-inset) 0.5rem;
     border-bottom: var(--code-border-width) solid var(--code-rule);
     font: 500 0.8125rem / 1.25rem var(--font-sans);
   }
@@ -244,57 +245,46 @@
     height: 0.875rem;
   }
 
-  /* The links before the Tabs of the library take their place, in the same box. */
+  /* The links before the Tabs of the library take their place, in the same box.
+     The measures are those of `underline-tabs-style.ts`. */
   .code__tabs {
     display: flex;
-    align-items: center;
+    gap: 1.25rem;
     min-width: 0;
-    height: 2.5rem;
+    height: 2.25rem;
+    margin-inline: -3px;
+    padding-inline: 3px;
     overflow: auto hidden;
     scrollbar-width: none;
     font: 500 0.875rem / 1.25rem var(--font-sans);
   }
   .code .code__tabs {
     flex: 1;
-    gap: 0;
+    gap: 1rem;
     height: 100%;
     font-size: 0.8125rem;
-  }
-  .code__bar .code__tabs {
-    margin-inline-start: -0.5rem;
   }
   .code__side .code__tabs {
     flex: none;
     font-size: 0.75rem;
   }
   .code__tabs > a {
+    display: inline-flex;
     flex: none;
-    padding: 0.25rem 0.5rem;
+    align-items: center;
+    padding-top: 2px;
+    border-bottom: 2px solid transparent;
     color: var(--color-muted-foreground);
     text-decoration: none;
     white-space: nowrap;
   }
   .code__tabs > a[aria-current] {
+    border-color: var(--code-accent);
     color: var(--color-foreground);
-    box-shadow: 0 2px var(--code-accent);
-  }
-  .code .code__tabs > :is(a, [role='tab']) {
-    display: inline-flex;
-    align-items: center;
-    height: 100%;
-    padding: 0 0.5rem;
-    font-size: inherit;
   }
   /* A choice beside a command is no set of pages, so it has no line to stand on. */
   .code__side .code__tabs > :is(a, [role='tab']) {
     border-color: transparent;
-    box-shadow: none;
-  }
-  .code__side .code__tabs > [role='tab'] > span {
-    display: none;
-  }
-  .code__bar .code__tabs > [role='tab'] > span {
-    bottom: 0;
   }
   .code__tabs small {
     margin-inline-start: 0.25rem;
@@ -306,10 +296,14 @@
   :is(.code__copy, .code__more > [data-site-button]) {
     flex: none;
     justify-content: center;
+    gap: 0;
     border-color: transparent;
     background: none;
     box-shadow: none;
     color: var(--color-muted-foreground);
+  }
+  .code__more > [data-site-button] {
+    font: 500 0.8125rem / 1.25rem var(--font-sans);
   }
   .code__copy {
     width: 2rem;
@@ -413,7 +407,6 @@
   }
   .code-example__host > p {
     margin: 0;
-    padding-inline: 0.25rem;
     color: var(--color-muted-foreground);
     font-size: 0.8125rem;
     line-height: 1.6;

@@ -22,8 +22,10 @@ import {
 } from '../PrototypePreviewer/projection-theme';
 import { runtimePreviewFamily, type SiteLibraryFamily } from '../site-library-family';
 import {
-  UNDERLINE_TAB_TRIGGER_SURFACE_STYLE,
+  TAB_PANEL_SURFACE_STYLE,
+  UNDERLINE_TABS_PROPS,
   underlineTabsListSurfaceStyle,
+  underlineTabTriggerSurfaceStyle,
 } from '../underline-tabs-style';
 
 // Shadcn's decorated trigger is still adapter-only. Keep its complete anatomy
@@ -55,7 +57,7 @@ const compiledTabs = {
   },
 } as const;
 
-type TabProps = Record<string, unknown> & { surfaceStyle: Record<string, string> };
+type TabProps = Record<string, unknown> & { surfaceStyle: Readonly<Record<string, string>> };
 
 export type SiteTabTrigger =
   | WebComponentAdapterElement<typeof shadcn.tabsTrigger>
@@ -118,20 +120,10 @@ export function mountTabs(options: {
   });
   const root = element('root', props());
   const list = element('list', {
-    variant: 'line',
+    ...UNDERLINE_TABS_PROPS,
     a11yLabel: nav.getAttribute('aria-label') ?? '',
     loop: true,
-    surfaceStyle: bar
-      ? {
-          width: 'auto',
-          height: '100%',
-          justifyContent: 'flex-start',
-          padding: '0',
-          border: '0',
-          overflowX: 'auto',
-          overflowY: 'hidden',
-        }
-      : underlineTabsListSurfaceStyle(family),
+    surfaceStyle: underlineTabsListSurfaceStyle(bar),
   });
   list.classList.add(...nav.classList);
   list.dataset.codeTablist = '';
@@ -139,7 +131,8 @@ export function mountTabs(options: {
   for (const link of links) {
     const trigger = element('trigger', {
       value: link.dataset.value!,
-      surfaceStyle: { ...UNDERLINE_TAB_TRIGGER_SURFACE_STYLE, ...(bar ? { height: '100%' } : {}) },
+      appearance: 'underline',
+      surfaceStyle: underlineTabTriggerSurfaceStyle(bar),
     });
     trigger.append(...link.childNodes);
     if (link.title) trigger.title = link.title;
@@ -152,7 +145,7 @@ export function mountTabs(options: {
     const content = element('content', {
       value: panel.dataset.codePanel!,
       keepMounted: true,
-      surfaceStyle: { display: 'block', margin: '0', padding: '0', minWidth: '0', minHeight: '0' },
+      surfaceStyle: { display: 'block', ...TAB_PANEL_SURFACE_STYLE },
     });
     content.hidden = panel.hidden;
     panel.replaceWith(content);

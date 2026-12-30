@@ -248,6 +248,8 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
       min-width: 0;
     }
     .proto-previewer__engine {
+      display: flex;
+      align-items: center;
       flex: none;
       min-height: 2rem;
     }
@@ -299,9 +301,8 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
     }
     .proto-previewer__runtime-fallback {
       display: flex;
-      min-height: 2.25rem;
-      align-items: center;
-      gap: 1rem;
+      height: 2.25rem;
+      gap: 1.25rem;
       overflow-x: auto;
       overflow-y: hidden;
       scrollbar-width: none;
@@ -312,7 +313,8 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
       white-space: nowrap;
     }
     .proto-previewer__runtime-fallback > span {
-      padding-block: 0.375rem;
+      padding-top: 2px;
+      line-height: 2rem;
       border-bottom: 2px solid transparent;
     }
     .proto-previewer__runtime-fallback [aria-current] {
