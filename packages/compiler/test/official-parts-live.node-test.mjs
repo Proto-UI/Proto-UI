@@ -125,6 +125,22 @@ const parts = {
       { props: { disabled: false }, is: { 'aria-disabled': 'false' }, state: { focused: false } },
     ],
   }),
+  'base/button/focus-retained-visibility': text({
+    events: ['click'],
+    steps: [
+      { has: ['hidden'], state: { focused: false }, is: { role: 'button' } },
+      { props: { requestedVisible: true }, lacks: ['hidden'], state: { focused: false } },
+      { ...space, state: { focused: true }, events: 1 },
+      { props: { requestedVisible: false }, lacks: ['hidden'], state: { focused: true } },
+      { act: (on) => on.blur(), has: ['hidden'], state: { focused: false } },
+      { props: { requestedVisible: true }, lacks: ['hidden'] },
+      { act: (on) => on.focus(), state: { focused: true } },
+      { act: (on) => on.blur(), lacks: ['hidden'], state: { focused: false } },
+      { props: { requestedVisible: true, disabled: true }, is: { 'aria-disabled': 'true' } },
+      { ...press, events: 0 },
+      { props: {}, has: ['hidden'] },
+    ],
+  }),
   'base/toggle/toggle': text({
     events: ['activeChange'],
     steps: [
@@ -850,6 +866,34 @@ const compositions = {
       { at: 'Indicator', state: { indeterminate: false, checked: true } },
     ],
   },
+  'base/collapsible': {
+    ...collapsible('base', {
+      trigger: {},
+      steps: [
+        { props: { disabled: true }, state: { disabled: true } },
+        { at: 'Trigger', ...press, is: { 'aria-expanded': 'false' }, events: 0 },
+        { props: {}, state: { disabled: false } },
+      ],
+    }),
+    find: { Trigger: '[role="button"]', Content: '[aria-hidden]' },
+  },
+  'base/switch': {
+    uses: { Root: 'base/switch/root', Thumb: 'base/switch/thumb' },
+    tree: node('Root', {}, [node('Thumb', {}, ['Thumb'])], ['checkedChange']),
+    find: { Thumb: '[role="switch"] div' },
+    steps: [
+      { is: { role: 'switch', 'aria-checked': 'false' } },
+      { at: 'Thumb', state: { checked: false, percentage: 0 } },
+      { ...press, is: { 'aria-checked': 'true' }, events: [{ checked: true }] },
+      { at: 'Thumb', state: { checked: true, percentage: 100 } },
+      { props: { checked: true }, state: { checked: true } },
+      { ...space, is: { 'aria-checked': 'true' }, events: [{ checked: false }] },
+      { at: 'Thumb', state: { checked: true, percentage: 100 } },
+      { props: { checked: false, disabled: true }, is: { 'aria-disabled': 'true' } },
+      { at: 'Thumb', state: { checked: false, percentage: 0 } },
+      { ...press, state: { checked: false }, events: 0 },
+    ],
+  },
   'shadcn/collapsible': collapsible('shadcn', {
     root: { styleProfile: 'lyra' },
     trigger: { variant: 'outline', size: 'sm' },
@@ -896,6 +940,22 @@ const compositions = {
   }),
   'duostrap/switch': switches('duostrap'),
   'liquid-glass/switch': switches('liquid-glass'),
+  'base/tabs': {
+    ...tabs('base', true),
+    find: {
+      Indicator: ':has(+ [role="tabpanel"])',
+      Content: '[role="tabpanel"]:has(+ [role="tabpanel"])',
+      Other: '[role="tabpanel"] + [role="tabpanel"]',
+    },
+    steps: [
+      { at: 'Content', state: { current: true }, lacks: ['hidden'] },
+      { at: 'Other', state: { current: false }, has: ['hidden'] },
+      { props: { value: 'b' }, state: { value: 'b' } },
+      { at: 'Indicator', state: { value: 'b' } },
+      { at: 'Content', state: { current: false }, has: ['hidden'] },
+      { at: 'Other', state: { current: true }, lacks: ['hidden'] },
+    ],
+  },
   'brutalist/tabs': tabs('brutalist', false),
   'duostrap/tabs': tabs('duostrap', true),
   'liquid-glass/tabs': tabs('liquid-glass', true),
@@ -964,16 +1024,18 @@ function readStates(handle, target, names) {
 }
 
 /** Elements inside a part with no content, no style and no meaning. */
-const strays = (root) =>
+const strays = (root, partRoots) =>
   [...root.querySelectorAll('*')]
-    .filter((el) => !el.childNodes.length && !el.closest('svg') && !el.attributes.length)
+    .filter(
+      (el) => !partRoots.has(el) && !el.childNodes.length && !el.closest('svg') && !el.attributes.length
+    )
     .map((el) => el.tagName);
 
 /** What a user of the part can observe on its root element. */
-function snapshot(root, nameOfId, tagOf) {
+function snapshot(root, nameOfId, tag, partRoots) {
   const isDisabled = root.getAttribute('aria-disabled') === 'true';
   return {
-    tag: tagOf(root),
+    tag: tag ?? root.tagName,
     tokens: tokens(root),
     attributes: Object.fromEntries(
       root
@@ -998,9 +1060,9 @@ function snapshot(root, nameOfId, tagOf) {
     // Without the plain span that the Adapter puts inside a span root.
     decorations: [...root.querySelectorAll('[class], [data-pui-style], svg')]
       // The default display alone is no decoration.
-      .filter((el) => el.className !== 'pui-host-root')
+      .filter((el) => !partRoots.has(el) && el.className !== 'pui-host-root')
       .map((el) => [
-        tagOf(el).toLowerCase(),
+        el.tagName.toLowerCase(),
         tokens(el),
         el.getAttribute('opacity'),
         el.getAttribute('aria-hidden'),
@@ -1056,6 +1118,9 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
     roots.set(name, { root, slot, tag });
   }
   try {
+    // 每个具名部件单独比较，避免把空的 Indicator 或清空样式后的 Content 当成装饰。
+    const partRoots = new Set([...roots.values()].map(({ root }) => root));
+    assert.equal(partRoots.size, roots.size, `${target} distinct part roots`);
     const seen = [];
     for (const [index, step] of steps.entries()) {
       const name = step.at ?? tree.name;
@@ -1067,13 +1132,13 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
       // Hosts generate different ids. Compare the part that a reference names.
       const nameOfId = (id) =>
         [...roots].find(([, { root }]) => root.id && root.id === id)?.[0] ?? id;
-      const tagOf = (el) => [...roots.values()].find(({ root }) => root === el)?.tag ?? el.tagName;
-      for (const [name, { root, slot }] of roots) {
+      for (const [name, { root, slot, tag }] of roots) {
+        assert.ok(root.isConnected, `${target} ${name} stays mounted`);
         // Only the Adapter adds plain elements of its own.
-        if (target !== 'adapter') assert.deepEqual(strays(root), [], `${target} ${name}`);
+        if (target !== 'adapter') assert.deepEqual(strays(root, partRoots), [], `${target} ${name}`);
         const states = readStates(mounted.handle(name), target, stateNames[name]);
         nodes[name] = {
-          ...snapshot(root, nameOfId, tagOf),
+          ...snapshot(root, nameOfId, tag, partRoots),
           states,
           ...(slot && { tag: 'host' }),
         };

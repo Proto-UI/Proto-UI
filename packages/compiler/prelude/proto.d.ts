@@ -3,6 +3,8 @@ export {};
 declare const asyncResult: unique symbol;
 declare global {
   type Record<K extends string | number | symbol, V> = { [P in K]: V };
+  type Readonly<T> = { readonly [P in keyof T]: T[P] };
+  type Pick<T, K extends keyof T> = { [P in K]: T[P] };
   interface Object {}
   interface Function {}
   interface CallableFunction extends Function {}
@@ -18,17 +20,30 @@ declare global {
   interface Array<T> {
     readonly length: number;
     readonly [i: number]: T;
+    map<U>(project: (value: T, index: number, array: T[]) => U): U[];
   }
   interface ReadonlyArray<T> {
     readonly length: number;
     readonly [i: number]: T;
+    map<U>(project: (value: T, index: number, array: readonly T[]) => U): U[];
   }
   // The producer lowers throws to a failure reason, including a coded Error.
   interface Error {
     readonly message: string;
   }
   const Error: { new (message: string): Error };
-  const Object: { assign(error: Error, fields: { code: string }): Error & { code: string } };
+  const Object: {
+    assign(error: Error, fields: { code: string }): Error & { code: string };
+    is(left: unknown, right: unknown): boolean;
+  };
+  function Boolean(value?: unknown): boolean;
+  // setup 可按键连接句柄。运行期表达式仍需通过 producer 的独立检查。
+  interface Map<K, V> {
+    has(key: K): boolean;
+    get(key: K): V | undefined;
+    set(key: K, value: V): this;
+  }
+  const Map: { new <K, V>(): Map<K, V> };
   const NaN: number, Infinity: number, Promise: unique symbol;
   interface Promise<T> {
     readonly [asyncResult]: T;
