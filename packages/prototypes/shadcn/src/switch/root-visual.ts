@@ -1,6 +1,6 @@
 import { tw, type DefHandle, type RunHandle, type State } from '@proto.ui/core';
 import { asHitParticipation } from '@proto.ui/hooks';
-import type { SwitchRootStateHandles } from '@proto.ui/prototypes-base/switch';
+import { SWITCH_FAMILY, type SwitchRootStateHandles } from '@proto.ui/prototypes-base/switch';
 import {
   setupShadcnStyleSelection,
   SHADCN_STYLE_SCOPE,
@@ -38,7 +38,7 @@ export function setupSwitchRootVisual(
   const size = def.state.enum('switchVisualSize', 'default', { options: ['default', 'sm'] });
   def.expose.method('getVisualSize', () => size.get());
   def.expose.method('getVisualStyle', () => style.get());
-  def.context.provide(SWITCH_VISUAL, { size: 'default', style: 'new-york-v4' });
+  def.context.provide(SWITCH_VISUAL, { size: 'default', style: 'new-york-v4', rootId: '' });
   let mounted = false;
   // The bounded hit lease stays a Rhea-only acquisition: it compensates the
   // compact h-5/w-8 (sm h-4/w-6) track and remains the only measured
@@ -51,7 +51,14 @@ export function setupSwitchRootVisual(
   const sync = (run: RunHandle<ShadcnSwitchRootProps>) => {
     const nextSize = normalizeSwitchSize(run.props.get().size);
     size.set(nextSize, 'reason: Switch Root visual size');
-    run.context.update(SWITCH_VISUAL, { size: nextSize, style: style.get() });
+    const rootIndex = run.anatomy.order.indexOfSelf(SWITCH_FAMILY, 'root');
+    const roots = run.anatomy.order.partsOf(SWITCH_FAMILY, 'root');
+    const ownRoot = rootIndex >= 0 && rootIndex < roots.length ? roots[rootIndex] : undefined;
+    run.context.update(SWITCH_VISUAL, {
+      size: nextSize,
+      style: style.get(),
+      rootId: ownRoot?.id ?? '',
+    });
     hitLease.sync();
   };
   def.lifecycle.onCreated(sync);

@@ -1,9 +1,11 @@
 import {
   tw,
+  type ActionContext,
   type Definition,
   type HitParticipationMode,
   type ReadHandle,
 } from '@proto.ui/core/authoring';
+import { SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import { SHADCN_STYLE_IDS } from '../style-scope/ids';
 import { SWITCH_VISUAL_04, normalizeSwitchSize } from './visual';
@@ -17,7 +19,6 @@ import {
   PROFILE_UNCHECKED_BORDER,
   PROFILE_UNCHECKED_DARK_BG,
   SWITCH_HIT_REGION,
-  SWITCH_PROJECTED_STYLES,
 } from './profiles';
 import type { ShadcnSwitchSize } from './types';
 
@@ -35,9 +36,8 @@ export function setupSwitchRootVisual04(
     readonly direction: ReadHandle<'ltr' | 'rtl'>;
   }
 ) {
-  const style = setupShadcnStyleSelection04(def, 'new-york-v4', {
-    supportedStyles: SWITCH_PROJECTED_STYLES,
-  });
+  const style = setupShadcnStyleSelection04(def, 'new-york-v4');
+  const rootId = def.state.define<string>('switchVisualRootId', { initialize: () => '' });
   const reducedMotion = def.meta.preference('preference.reducedMotion');
   const colorScheme = def.meta.preference('preference.colorScheme');
   const props = def.props.define({
@@ -66,7 +66,12 @@ export function setupSwitchRootVisual04(
   def.context.provide(SWITCH_VISUAL_04, (read) => ({
     size: read.get(size),
     style: read.get(style),
+    rootId: read.get(rootId),
   }));
+  const refreshRootId = (run: ActionContext) => {
+    const nextRootId = run.anatomy.order.idOfSelf(SWITCH_FAMILY);
+    if (run.get(rootId) !== nextRootId) run.set(rootId, nextRootId);
+  };
 
   // The declared participation is the family default; only Rhea acquires the
   // bounded owner-relative self-region extension on top of it.
@@ -85,6 +90,7 @@ export function setupSwitchRootVisual04(
     hitLease.release();
   });
   const sync = def.action('syncSwitchVisual', (run) => {
+    refreshRootId(run);
     rheaSelected = run.get(style) === 'rhea';
     hitLease.sync();
   });
@@ -92,6 +98,7 @@ export function setupSwitchRootVisual04(
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(
     def.action('acquireSwitchHitLease', (run) => {
+      refreshRootId(run);
       mounted = true;
       rheaSelected = run.get(style) === 'rhea';
       hitLease.sync();

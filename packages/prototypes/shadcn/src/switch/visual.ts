@@ -6,6 +6,8 @@ import type { ShadcnSwitchSize } from './types';
 export type SwitchVisual = {
   size: ShadcnSwitchSize;
   style: ShadcnStyleId;
+  /** Anatomy part id of the Root that published this visual; '' until it is known. */
+  rootId: string;
 };
 
 // P-SHADCN-SWITCH-VISUAL-SIZE-OWNER: notification, never owner authority.

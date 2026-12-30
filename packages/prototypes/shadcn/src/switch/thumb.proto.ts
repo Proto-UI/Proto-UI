@@ -7,7 +7,7 @@ import {
 import { asSwitchThumb } from '@proto.ui/prototypes-base/switch/thumb/proto';
 import { SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
 import { SHADCN_STYLE_IDS, type ShadcnStyleId } from '../style-scope/ids';
-import { SWITCH_VISUAL_04, normalizeSwitchSize } from './visual';
+import { SWITCH_VISUAL_04 } from './visual';
 import type {
   ShadcnSwitchSize,
   ShadcnSwitchThumbExposes,
@@ -110,7 +110,7 @@ const THUMB_DRAG_PREVIEW_RTL: Readonly<Record<ShadcnStyleId, string>> = {
 /** Structural view of the actual Switch-domain Root parts, without role generics. */
 type RootPartList = {
   readonly length: number;
-  at(index: number): { getExpose<T = unknown>(name: string): T | undefined };
+  at(index: number): { id(): string };
 };
 
 const switchThumb = definePrototype({
@@ -136,15 +136,25 @@ const switchThumb = definePrototype({
     });
 
     const syncParts = (run: ActionContext, parts: RootPartList) => {
-      run.set(rootAvailable, parts.length === 1);
-      const root = parts.length > 0 ? parts.at(0) : undefined;
-      const readSize = root?.getExpose<() => ShadcnSwitchSize>('getVisualSize');
-      const readStyle = root?.getExpose<() => ShadcnStyleId>('getVisualStyle');
-      const nextStyle = typeof readStyle === 'function' ? readStyle() : 'new-york-v4';
-      if (!SHADCN_STYLE_IDS.includes(nextStyle))
-        throw new Error('[shadcn-switch-thumb] Unsupported actual Root style');
-      run.set(style, nextStyle);
-      run.set(size, normalizeSwitchSize(typeof readSize === 'function' ? readSize() : 'default'));
+      const count = parts.length;
+      run.set(rootAvailable, count === 1);
+      if (count === 0) {
+        run.set(size, 'default');
+        run.set(style, 'new-york-v4');
+        return;
+      }
+      // Only the Root that owns this Thumb in the anatomy domain may supply
+      // paint: an outer Shadcn Root's context (or an intervening Base Root)
+      // never matches this Thumb's actual Root part id.
+      const rootId = parts.at(0).id();
+      const consumed = run.get(visual);
+      if (consumed.kind === 'some' && rootId !== '' && consumed.value.rootId === rootId) {
+        run.set(size, consumed.value.size);
+        run.set(style, consumed.value.style);
+        return;
+      }
+      run.set(size, 'default');
+      run.set(style, 'new-york-v4');
     };
     const syncCurrentRoot = def.action('syncCurrentRoot', (run) => {
       if (run.get(mounted) && run.get(rootAvailable))
