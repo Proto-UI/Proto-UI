@@ -1,23 +1,25 @@
-import { definePrototype } from '@proto.ui/core';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import { asNavigationMenuTrigger } from '@proto.ui/prototypes-base/navigation-menu';
 import type { NavigationMenuTriggerProps, NavigationMenuTriggerExposes } from './types';
 import { setupNavigationActionPaint } from './visual';
+import { useAuthoringCompat } from '../dialog/authoring-compat';
 
-export default definePrototype<NavigationMenuTriggerProps, NavigationMenuTriggerExposes>({
+const navigationMenuTrigger = definePrototype({
   name: 'shadcn-navigation-menu-trigger',
-  modules: asNavigationMenuTrigger.modules,
   setup(def) {
     const behavior = asNavigationMenuTrigger();
-    setupNavigationActionPaint(
-      def,
-      {
-        disabled: behavior.getState!('disabled')!,
-        focused: behavior.getState!('focused')!,
-        focusVisible: behavior.getState!('focusVisible')!,
-        expanded: behavior.getState!('expanded')!,
-      },
-      'trigger'
-    );
-    return behavior.render;
+    const states = {
+      disabled: behavior.getState!('disabled')!,
+      focused: behavior.getState!('focused')!,
+      focusVisible: behavior.getState!('focusVisible')!,
+      expanded: behavior.getState!('expanded')!,
+    };
+    useAuthoringCompat((raw) => {
+      setupNavigationActionPaint(raw, states, 'trigger');
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<NavigationMenuTriggerProps, NavigationMenuTriggerExposes>;
+navigationMenuTrigger.modules = asNavigationMenuTrigger.modules;
+
+export default navigationMenuTrigger;

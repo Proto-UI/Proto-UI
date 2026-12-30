@@ -1,13 +1,21 @@
-import { definePrototype } from '@proto.ui/core';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import { asMenubarRoot } from '@proto.ui/prototypes-base/menubar';
 import type { MenubarRootProps, MenubarRootExposes } from './types';
 import { setupMenubarRootPaint } from './visual';
-export default definePrototype<MenubarRootProps, MenubarRootExposes>({
+import { useAuthoringCompat } from '../dialog/authoring-compat';
+import { setupShadcnStyleScope04 } from '../style-scope/authoring';
+
+const menubarRoot = definePrototype({
   name: 'shadcn-menubar-root',
-  modules: asMenubarRoot.modules,
   setup(def) {
-    const behavior = asMenubarRoot();
-    setupMenubarRootPaint(def);
-    return behavior.render;
+    asMenubarRoot();
+    setupShadcnStyleScope04(def);
+    useAuthoringCompat((raw) => {
+      setupMenubarRootPaint(raw);
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<MenubarRootProps, MenubarRootExposes>;
+menubarRoot.modules = asMenubarRoot.modules;
+
+export default menubarRoot;
