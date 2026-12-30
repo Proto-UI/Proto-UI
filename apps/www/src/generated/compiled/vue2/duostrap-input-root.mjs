@@ -73,33 +73,33 @@ observeNativeAction(onEdit($facts))}),$partRelations.attach(void 0,_root,$signal
 activation:!1},(cur,src)=>{!cur()||!$owner.active()||stateCell_2.value["st_disabled:6"]||($focusTarget.focusSelf({reason:src==="poin\
 ter"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(stateCell_2.value["st_disabled:6"]||observeNativeAction(onLabelActivate())))})},
 ()=>observeCallback(retireComposition(dispatchViewCleanup)));return Object.defineProperty($vm,DuostrapInputRootKey,{value:{render:h=>{
-const $renderInputs=$owner.read();return h("input",{class:mergeTwTokensV0(["inline-block","box-border","w-[220px]","max-w-full","mb-\
-[10px]","rounded-[4px]","border","border-[#ccc]","bg-white","px-[6px]","py-[4px]","font-sans","text-[14px]","font-normal","leading-[\
-20px]","text-[#555]","placeholder:text-muted-foreground","align-middle","shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]","outline-none","t\
-ransition-[border,box-shadow]","duration-200","ease-linear","h-[30px]",...stateCell.value["st_focused:12"]?["border-[rgb(82_168_236/\
-80%)]","shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]"]:[],...stateCell.value["st_focusVisible:13"]?["forced-\
-colors-focus-outline"]:[],...stateCell_2.value["st_disabled:6"]||stateCell_2.value["st_readOnly:8"]?["bg-[#eee]","cursor-not-allowed"]:
-[]]).tokens.join(" "),style:readCallback($frame.value.styleProjection,"DuostrapInputRoot.styleProjection")?.(Object.freeze({value:stateCell_2.
-value["st_value:3"],disabled:stateCell_2.value["st_disabled:6"],readOnly:stateCell_2.value["st_readOnly:8"],composing:stateCell_2.value["\
-st_composing:10"],focused:stateCell.value["st_focused:12"],focusVisible:stateCell.value["st_focusVisible:13"]})),attrs:{tabindex:String(
-stateCell_2.value["st_disabled:6"]?-1:0),role:"textbox","aria-label":$renderInputs.ariaLabel||void 0,"aria-disabled":stateCell_2.value["\
-st_disabled:6"]?"true":"false","aria-readonly":stateCell_2.value["st_readOnly:8"]?"true":"false"}},[])},handle:Object.freeze({get value(){
-return $owner.read(),stateCell_2.value["st_value:3"]},get disabled(){return $owner.read(),stateCell_2.value["st_disabled:6"]},get readOnly(){
-return $owner.read(),stateCell_2.value["st_readOnly:8"]},get composing(){return $owner.read(),stateCell_2.value["st_composing:10"]},
-get focused(){return $owner.read(),stateCell.value["st_focused:12"]},get focusVisible(){return $owner.read(),stateCell.value["st_foc\
-usVisible:13"]},resetValue(value2){return $owner.active()?$nativeControl.resetValue(value2):!1},focusSelf(options){$focusTarget.focusSelf(
-options)},blurSelf(){$focusTarget.blurSelf()}}),created(){$vm.$watch($readInputs,($after,$before)=>observeCallback(dispatchAction($owner,
-()=>{const previous=$before.value,previous_2=$before.disabled,previous_3=$before.readOnly,changed=!sameData0(previous,$after.value),
-changed_2=previous_2!==$after.disabled,changed_3=previous_3!==$after.readOnly;(changed||changed_2||changed_3)&&observeCallback(syncProps())}))),
-$vm.$watch(()=>[$owner.read()],()=>{const $inputs=$owner.read();$nativeControl.update({value:$inputs.value,defaultValue:$inputs.defaultValue,
-disabled:stateCell_2.value["st_disabled:6"],readOnly:stateCell_2.value["st_readOnly:8"],placeholder:$inputs.placeholder,required:$inputs.
-required,name:$inputs.name,autoComplete:$inputs.autoComplete,minLength:$inputs.minLength,maxLength:$inputs.maxLength,inputMode:$inputs.
-inputMode,enterKeyHint:$inputs.enterKeyHint})},{immediate:!0}),$vm.$watch(()=>[$owner.read().labelledBy,$owner.read().describedBy],()=>$partRelations.
-sync(void 0,[{kind:"id",attribute:"aria-labelledby",targetId:$owner.read().labelledBy,mode:"append"},{kind:"id",attribute:"aria-desc\
-ribedby",targetId:$owner.read().describedBy,mode:"append"}]),{immediate:!0}),$vm.$watch(()=>[$frame.value.instanceAssociations,$frame.
-value.instanceAssociations?.controlLabel],()=>$labelParticipant.update($frame.value.instanceAssociations),{immediate:!0})},mounted(){
-$viewEpoch($vm.$el),observeNativeAction(syncProps())},activated(){$viewEpoch($vm.$el)},deactivated(){$viewEpoch(null)},beforeDestroy(){
-try{$viewEpoch(null)}finally{$owner.release()}}}}),{}},render(h){return readDuostrapInputRootOwner(this).render(h)},computed:{handle(){
-return readDuostrapInputRootOwner(this).handle}},created(){readDuostrapInputRootOwner(this).created()},mounted(){readDuostrapInputRootOwner(
-this).mounted()},activated(){readDuostrapInputRootOwner(this).activated()},deactivated(){readDuostrapInputRootOwner(this).deactivated()},
-beforeDestroy(){readDuostrapInputRootOwner(this).beforeDestroy()}})}export{bind as default};
+const $renderInputs=$owner.read();return h("input",{style:readCallback($frame.value.styleProjection,"DuostrapInputRoot.styleProjecti\
+on")?.(Object.freeze({value:stateCell_2.value["st_value:3"],disabled:stateCell_2.value["st_disabled:6"],readOnly:stateCell_2.value["\
+st_readOnly:8"],composing:stateCell_2.value["st_composing:10"],focused:stateCell.value["st_focused:12"],focusVisible:stateCell.value["\
+st_focusVisible:13"]})),attrs:{"data-pui-style":mergeTwTokensV0(["inline-block","box-border","w-[220px]","max-w-full","mb-[10px]","r\
+ounded-[4px]","border","border-[#ccc]","bg-white","px-[6px]","py-[4px]","font-sans","text-[14px]","font-normal","leading-[20px]","te\
+xt-[#555]","placeholder:text-muted-foreground","align-middle","shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]","outline-none","transition-\
+[border,box-shadow]","duration-200","ease-linear","h-[30px]",...stateCell.value["st_focused:12"]?["border-[rgb(82_168_236/80%)]","sh\
+adow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]"]:[],...stateCell.value["st_focusVisible:13"]?["forced-colors-foc\
+us-outline"]:[],...stateCell_2.value["st_disabled:6"]||stateCell_2.value["st_readOnly:8"]?["bg-[#eee]","cursor-not-allowed"]:[]]).tokens.
+join(" "),tabindex:String(stateCell_2.value["st_disabled:6"]?-1:0),role:"textbox","aria-label":$renderInputs.ariaLabel||void 0,"aria\
+-disabled":stateCell_2.value["st_disabled:6"]?"true":"false","aria-readonly":stateCell_2.value["st_readOnly:8"]?"true":"false"}},[])},
+handle:Object.freeze({get value(){return $owner.read(),stateCell_2.value["st_value:3"]},get disabled(){return $owner.read(),stateCell_2.
+value["st_disabled:6"]},get readOnly(){return $owner.read(),stateCell_2.value["st_readOnly:8"]},get composing(){return $owner.read(),
+stateCell_2.value["st_composing:10"]},get focused(){return $owner.read(),stateCell.value["st_focused:12"]},get focusVisible(){return $owner.
+read(),stateCell.value["st_focusVisible:13"]},resetValue(value2){return $owner.active()?$nativeControl.resetValue(value2):!1},focusSelf(options){
+$focusTarget.focusSelf(options)},blurSelf(){$focusTarget.blurSelf()}}),created(){$vm.$watch($readInputs,($after,$before)=>observeCallback(
+dispatchAction($owner,()=>{const previous=$before.value,previous_2=$before.disabled,previous_3=$before.readOnly,changed=!sameData0(previous,
+$after.value),changed_2=previous_2!==$after.disabled,changed_3=previous_3!==$after.readOnly;(changed||changed_2||changed_3)&&observeCallback(
+syncProps())}))),$vm.$watch(()=>[$owner.read()],()=>{const $inputs=$owner.read();$nativeControl.update({value:$inputs.value,defaultValue:$inputs.
+defaultValue,disabled:stateCell_2.value["st_disabled:6"],readOnly:stateCell_2.value["st_readOnly:8"],placeholder:$inputs.placeholder,
+required:$inputs.required,name:$inputs.name,autoComplete:$inputs.autoComplete,minLength:$inputs.minLength,maxLength:$inputs.maxLength,
+inputMode:$inputs.inputMode,enterKeyHint:$inputs.enterKeyHint})},{immediate:!0}),$vm.$watch(()=>[$owner.read().labelledBy,$owner.read().
+describedBy],()=>$partRelations.sync(void 0,[{kind:"id",attribute:"aria-labelledby",targetId:$owner.read().labelledBy,mode:"append"},
+{kind:"id",attribute:"aria-describedby",targetId:$owner.read().describedBy,mode:"append"}]),{immediate:!0}),$vm.$watch(()=>[$frame.value.
+instanceAssociations,$frame.value.instanceAssociations?.controlLabel],()=>$labelParticipant.update($frame.value.instanceAssociations),
+{immediate:!0})},mounted(){$viewEpoch($vm.$el),observeNativeAction(syncProps())},activated(){$viewEpoch($vm.$el)},deactivated(){$viewEpoch(
+null)},beforeDestroy(){try{$viewEpoch(null)}finally{$owner.release()}}}}),{}},render(h){return readDuostrapInputRootOwner(this).render(
+h)},computed:{handle(){return readDuostrapInputRootOwner(this).handle}},created(){readDuostrapInputRootOwner(this).created()},mounted(){
+readDuostrapInputRootOwner(this).mounted()},activated(){readDuostrapInputRootOwner(this).activated()},deactivated(){readDuostrapInputRootOwner(
+this).deactivated()},beforeDestroy(){readDuostrapInputRootOwner(this).beforeDestroy()}})}export{bind as default};

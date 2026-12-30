@@ -45,4 +45,4 @@ get($renderInputs.radius);$m&&$t.push(...$m),$renderInputs.border==="all"?$t.pus
 "raised"&&$t.push(28),$renderInputs.focusVisible&&$t.push(29,30,31,32,33),$renderInputs.elevation==="raised"&&($renderInputs.hovered&&
 $t.push(34,35,36,37,38),$renderInputs.pressed&&$t.push(39,40,41,37,38)),($renderInputs.variant==="outline"||$renderInputs.variant===
 "transparent")&&($renderInputs.hovered||$renderInputs.current)&&$t.push(23,20);const $merged=new Map;for(const $i of $t)$merged.set(
-$groups[$i],$tokens[$i]);return h("div",{ref:$bindView,class:[...$merged.values()].join(" ")},[...$slots.default?.()??[]])}}})}export{bind as default};
+$groups[$i],$tokens[$i]);return h("div",{ref:$bindView,"data-pui-style":[...$merged.values()].join(" ")},[...$slots.default?.()??[]])}}})}export{bind as default};

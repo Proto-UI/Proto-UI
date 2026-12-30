@@ -10,6 +10,8 @@ export type HostEntry = {
   facts: string[];
   events: string[];
   associations: boolean;
+  /** The compiled part draws no element of its own. */
+  fragment?: boolean;
   load: () => Promise<{ default: Factory }>;
 };
 export type CompiledHost = Omit<HostEntry, 'load'> & { Component: any };
@@ -17,6 +19,13 @@ const registries = {
   react: () => import('../../../generated/compiled/react/index.mjs'),
   vue: () => import('../../../generated/compiled/vue/index.mjs'),
   vue2: () => import('../../../generated/compiled/vue2/index.mjs'),
+};
+// Every compiled part, families included. The parts of a family find each other only
+// among compiled parts, so this list serves a demo that is compiled from end to end.
+const compilers = {
+  react: () => import('../../../generated/compiled/react/compiler.mjs'),
+  vue: () => import('../../../generated/compiled/vue/compiler.mjs'),
+  vue2: () => import('../../../generated/compiled/vue2/compiler.mjs'),
 };
 
 // Never share constructors (or React hook bindings) across runtime instances.
@@ -62,6 +71,21 @@ export function groupedTriggerIds(
   return grouped;
 }
 
+/** Whether a part without an element would lose its own text box or its caller's styles. */
+function needsElement(root: DemoChild, registry: ReadonlyMap<string, HostEntry>): boolean {
+  if (typeof root === 'string' || root.kind === 'text') return false;
+  const children = root.children ?? [];
+  return (
+    (root.kind === 'proto' &&
+      registry.get(root.prototypeId)?.fragment === true &&
+      // `contents` asks for no box, which is what such a part gives.
+      ((!!root.className && root.className !== 'contents') ||
+        !!root.surfaceStyle ||
+        children.some((child) => typeof child === 'string' || child.kind === 'text'))) ||
+    children.some((child) => needsElement(child, registry))
+  );
+}
+
 export async function planCompiledHosts(
   host: Framework,
   ids: readonly string[],
@@ -69,10 +93,21 @@ export async function planCompiledHosts(
   material = false,
   adapter = false
 ) {
-  const registry =
-    ids.length && !adapter ? (await registries[host]()).default : new Map<string, HostEntry>();
-  const grouped = root ? groupedTriggerIds(root, registry) : new Set<string>();
-  // 预览场景通过 Adapter 的 VisualFeedbackSink 为输入框提供背景。
+  let registry: ReadonlyMap<string, HostEntry> = new Map();
+  let grouped = new Set<string>();
+  // 预览场景通过 Adapter 的 VisualFeedbackSink 为玻璃部件提供背景。
+  const needsScene = (id: string) => material && id.startsWith('liquid-glass-');
+  if (ids.length && !adapter) {
+    registry = (await registries[host]()).default;
+    if (root) grouped = groupedTriggerIds(root, registry);
+    if (ids.some((id) => grouped.has(id) || !registry.has(id)) && !ids.some(needsScene)) {
+      const all = (await compilers[host]()).compilerHosts(registry);
+      if (ids.every((id) => all.has(id)) && !(root && needsElement(root, all))) {
+        registry = all;
+        grouped = new Set();
+      }
+    }
+  }
   const isCompiled = (id: string) =>
     !(material && id === 'liquid-glass-input-root') && !grouped.has(id) && registry.has(id);
   // Reuse the imports started for this plan. A new render gets a fresh plan
@@ -131,7 +166,12 @@ export async function loadCompiledHost(host: Framework, id: string, runtime: obj
 type Listener = (
   event: { type: 'next'; next: unknown; prev: unknown } | { type: 'disconnect'; reason: 'unmount' }
 ) => void;
-export function compiledInstances(refs: Map<string, DemoInstance>, changed: () => void) {
+/** `watch` follows a reactive handle, whose facts can change without a new render. */
+export function compiledInstances(
+  refs: Map<string, DemoInstance>,
+  changed: () => void,
+  watch?: (read: () => unknown[], publish: () => void) => () => void
+) {
   const current = new Map<
     string,
     { handle: object; instance: DemoPublicInstance; publish: () => void; retire: () => void }
@@ -182,11 +222,18 @@ export function compiledInstances(refs: Map<string, DemoInstance>, changed: () =
         if (!Object.hasOwn(exposes, key) && typeof handle[key] === 'function')
           exposes[key] = handle[key];
     const instance = { getExposes: () => exposes };
+    const publish = () => facts.forEach((f) => f.publish());
+    const unwatch = facts.length
+      ? watch?.(() => host.facts.map((name) => handle[name]), publish)
+      : undefined;
     current.set(ref, {
       handle,
       instance,
-      publish: () => facts.forEach((f) => f.publish()),
-      retire: () => facts.forEach((f) => f.retire()),
+      publish,
+      retire() {
+        unwatch?.();
+        facts.forEach((f) => f.retire());
+      },
     });
     refs.set(ref, instance);
     changed();
@@ -298,6 +345,8 @@ export function compiledVue2Data(host: CompiledHost, input: Props, publish?: () 
       on[event.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()] = props[callback];
     delete props[callback];
   }
+  // Vue 2 hands the class and attributes of a component without an element to its only child.
+  if (host.fragment) return { props, on, attrs: {} };
   return {
     props,
     on,

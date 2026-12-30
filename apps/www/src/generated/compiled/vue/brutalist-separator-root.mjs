@@ -10,9 +10,9 @@ vnode.props,"orientation")),publishedProps.value.orientation,prevProp($prev,"ori
 ($propTick.value,hasVueProp($vueInst?.vnode.props,"decorative")),publishedProps.value.decorative,prevProp($prev,"decorative"),!0)})));
 return $owner.read(),onBeforeUpdate(()=>{const $nextVnodeProps=$vueInst?.vnode.props;$nextVnodeProps!==$lastVnodeProps&&($lastVnodeProps=
 $nextVnodeProps,$propTick.value++)}),onBeforeUnmount(()=>{$owner.release()}),$expose({get orientation(){return $owner.read().orientation},
-get decorative(){return $owner.read().decorative}}),()=>{const $renderInputs=$owner.read();return h("div",{class:["block shrink-0 bg\
--foreground",$renderInputs.orientation==="horizontal"?"h-[2px] w-full":$renderInputs.orientation==="vertical"?"w-[2px] self-stretch":
-""].filter(Boolean).join(" "),style:readCallback(publishedProps.value.styleProjection,"BrutalistSeparatorRoot.styleProjection")?.(Object.
-freeze({orientation:$renderInputs.orientation,decorative:$renderInputs.decorative})),role:($renderInputs.decorative?"":"separator")||
-void 0,"aria-hidden":$renderInputs.decorative?"true":"false","aria-orientation":($renderInputs.decorative?"":$renderInputs.orientation)||
-void 0},[])}}})}export{bind as default};
+get decorative(){return $owner.read().decorative}}),()=>{const $renderInputs=$owner.read();return h("div",{"data-pui-style":["block \
+shrink-0 bg-foreground",$renderInputs.orientation==="horizontal"?"h-[2px] w-full":$renderInputs.orientation==="vertical"?"w-[2px] se\
+lf-stretch":""].filter(Boolean).join(" "),style:readCallback(publishedProps.value.styleProjection,"BrutalistSeparatorRoot.styleProje\
+ction")?.(Object.freeze({orientation:$renderInputs.orientation,decorative:$renderInputs.decorative})),role:($renderInputs.decorative?
+"":"separator")||void 0,"aria-hidden":$renderInputs.decorative?"true":"false","aria-orientation":($renderInputs.decorative?"":$renderInputs.
+orientation)||void 0},[])}}})}export{bind as default};

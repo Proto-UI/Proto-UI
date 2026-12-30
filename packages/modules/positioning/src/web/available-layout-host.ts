@@ -208,12 +208,12 @@ export function createWebAvailableLayout(target: HTMLElement) {
       const origin = screenOrigin(target);
       // In the lengths of the screen, as the measured region is.
       const box = {
-        left: (shown.left - origin.x) / origin.scale,
-        right: (shown.right - origin.x) / origin.scale,
-        top: (shown.top - origin.y) / origin.scale,
-        bottom: (shown.bottom - origin.y) / origin.scale,
-        width: shown.width / origin.scale,
-        height: shown.height / origin.scale,
+        left: (shown.left - origin.x) / origin.scaleX,
+        right: (shown.right - origin.x) / origin.scaleX,
+        top: (shown.top - origin.y) / origin.scaleY,
+        bottom: (shown.bottom - origin.y) / origin.scaleY,
+        width: shown.width / origin.scaleX,
+        height: shown.height / origin.scaleY,
       };
       const left = rect.x;
       const top = rect.y;

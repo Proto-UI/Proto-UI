@@ -182,7 +182,8 @@ async function fixture(rootProps: Record<string, unknown> = {}) {
       }
     }
     flush();
-    await Promise.resolve();
+    // A delayed task continues over several microtasks.
+    await new Promise((resolve) => setImmediate(resolve));
     flush();
   }
   async function mount(item = trigger) {
