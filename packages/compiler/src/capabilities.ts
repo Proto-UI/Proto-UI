@@ -130,6 +130,7 @@ const CAPABILITY_ROWS = {
       collisionPadding: 'number',
       arrowWidth: 'number',
       arrowHeight: 'number',
+      arrowRadius: 'number',
       arrowPadding: 'number',
     },
     policies: {

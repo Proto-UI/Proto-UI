@@ -275,6 +275,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         'anchorHeight',
         'arrowWidth',
         'arrowHeight',
+        'arrowRadius',
         'arrowPadding',
       ] as const;
       host.sync(

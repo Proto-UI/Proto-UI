@@ -133,10 +133,22 @@ it('reuses Popover glass across spring open/close without per-frame WebGL recapt
         paints: (window as any).__inspectGlass().paints as number,
         quality: host.dataset.materialQuality,
         reason: host.dataset.materialReason,
+        arrow: {
+          border: host.style.borderTopWidth,
+          margin: host.style.marginTop,
+          parts: host.querySelectorAll('[data-pui-arrow]').length,
+          shadow:
+            getComputedStyle(host).boxShadow.replace(
+              /rgba\(0, 0, 0, 0\) 0px 0px 0px 0px(, )?/g,
+              ''
+            ) || 'none',
+        },
       };
     });
     expect(afterOpen.quality).toBe('self-optical');
     expect(afterOpen.reason).toBe('rendered');
+    // The glass reaches to the tip of the arrow, and no second element draws one.
+    expect(afterOpen.arrow).toEqual({ border: '13px', margin: '-13px', parts: 0, shadow: 'none' });
     // 整个弹簧复用同一张光学图，允许首次定位和材质变更触发重绘。
     expect(afterOpen.paints - beforeOpen).toBeLessThanOrEqual(4);
     const decoded = await readGlass();

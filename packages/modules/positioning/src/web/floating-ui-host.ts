@@ -1,5 +1,5 @@
 import { webAnchors } from '@proto.ui/module-base';
-import { drawArrow } from './surface-arrow';
+import { arrowRoom, drawArrow } from './surface-arrow';
 import { composedParent, observeAnchorMotion } from './anchor-motion';
 import {
   createTargetAlignmentLease,
@@ -127,11 +127,21 @@ function observePositionScroll(reference: HTMLElement, floating: HTMLElement, up
   };
 }
 
+/** Measures a surface without the room that a painter keeps for its arrow. */
+const surfacePlatform: Platform = {
+  ...domPlatform,
+  async getDimensions(element) {
+    const { width, height } = await domPlatform.getDimensions(element);
+    const room = arrowRoom(element as HTMLElement);
+    return { width: width - room.width, height: height - room.height };
+  },
+};
+
 /** Only the first rect measurement uses natural size; size() must read the real capped box. */
 function intrinsicPlatform(initial: Dimensions): Platform {
   let first = true;
   return {
-    ...domPlatform,
+    ...surfacePlatform,
     async getElementRects(input) {
       const rects = await domPlatform.getElementRects.call(this, input);
       if (!first) return rects;
@@ -300,15 +310,16 @@ function middlewareFor(
       boundary,
       rootBoundary: 'viewport',
       padding: config.collisionPadding,
-      apply({ availableWidth, availableHeight, rects }) {
+      apply({ availableWidth, availableHeight, rects, elements }) {
         if (!isCurrent()) return;
         available?.(availableWidth, availableHeight);
         if (!isCurrent()) return;
+        const room = arrowRoom(elements.floating);
         for (const [name, value] of [
           ['--proto-ui-anchor-width', `${rects.reference.width}px`],
           ['--proto-ui-anchor-height', `${rects.reference.height}px`],
-          ['--proto-ui-available-width', `${availableWidth}px`],
-          ['--proto-ui-available-height', `${availableHeight}px`],
+          ['--proto-ui-available-width', `${availableWidth + room.width}px`],
+          ['--proto-ui-available-height', `${availableHeight + room.height}px`],
         ]) {
           if (!isCurrent()) return;
           if (!projected.write(name, value)) return;
@@ -677,6 +688,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
               result = await computePosition(reference.reference, floating, {
                 placement: toPlacement(config),
                 strategy: config.strategy,
+                platform: surfacePlatform,
                 middleware: middlewareFor(
                   config,
                   isCurrent,
@@ -735,6 +747,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         // from being overwritten by this measurement's continuation.
         const scroll = { left: floating.scrollLeft, top: floating.scrollTop };
         const measurement = { changed: false, restored: false };
+        const room = arrowRoom(floating);
         let naturalDimensions: Dimensions | undefined;
         let failed = false;
         try {
@@ -743,8 +756,8 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           if (
             moving &&
             natural &&
-            floating.offsetWidth === Math.round(natural.width) &&
-            floating.offsetHeight === Math.round(natural.height) &&
+            floating.offsetWidth === Math.round(natural.width + room.width) &&
+            floating.offsetHeight === Math.round(natural.height + room.height) &&
             floating.scrollWidth <= floating.clientWidth &&
             floating.scrollHeight <= floating.clientHeight
           ) {
@@ -758,7 +771,10 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
               // a native viewport uncapped while awaiting one of those.
               if ('then' in measured)
                 throw new TypeError('Floating UI DOM dimensions must be synchronous');
-              return measured;
+              return {
+                width: measured.width - room.width,
+                height: measured.height - room.height,
+              };
             },
             isCurrent,
             measurement
