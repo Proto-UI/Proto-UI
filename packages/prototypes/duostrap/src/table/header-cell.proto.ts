@@ -7,7 +7,7 @@ export const tableHeaderCell = definePrototype({
   name: 'duostrap-table-header-cell',
   setup() {
     const behavior = asTableHeaderCell();
-    const table = behavior.getAsHookHandle?.('asTableStructure:headerCell');
+    const table = behavior.getAsHookHandle!('asTableStructure:headerCell')!;
     if (!Boolean(table))
       throw new Error('[duostrap-table-header-cell] Base Table Structure handle required.');
     useTableHeaderCellPaint({ row: table.states.row });

@@ -36,7 +36,7 @@ export const useToastRootPaint = defineHook<
   name: 'duostrap-toast-root-paint',
   setup(def, { state, transitionState }) {
     def.props.define({
-      variant: { type: 'enum', empty: 'fallback', options: [...DUOSTRAP_TOAST_VARIANTS] },
+      variant: { type: 'enum', empty: 'fallback', options: ['default', 'info', 'success', 'error'] },
     });
     def.props.setDefaults({ variant: 'default', hideOverflow: false });
 

@@ -7,7 +7,7 @@ export default definePrototype({
   name: 'duostrap-slider-field-thumb',
   setup() {
     const inherited = asSliderFieldThumb();
-    const binding = inherited.getAsHookHandle!('as-field-control');
+    const binding = inherited.getAsHookHandle!('as-field-control')!;
     if (!Boolean(binding))
       throw new Error('[duostrap-slider-field-thumb] Base Field binding required.');
     useSliderThumbVisual({ state: inherited.stateHandles!, invalid: binding.state.invalid });
