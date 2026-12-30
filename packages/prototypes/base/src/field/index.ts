@@ -13,6 +13,9 @@ import type {
   FieldValidityAsHookContract,
   FieldValidityExposes,
   FieldValidityProps,
+  FieldRootProps,
+  FieldRootExposes,
+  FieldRootAsHookContract,
 } from './types';
 import type { AsHookCaller, Prototype } from '@proto.ui/core';
 import fieldDescriptionProto, {
@@ -22,7 +25,18 @@ import fieldDescriptionProto, {
 export * from './types';
 export { FIELD_FAMILY, FIELD_CONTEXT, FIELD_LABEL_PAIR } from './shared';
 export { asFieldControl, asOptionalFieldControl } from './control-binding.proto';
-export { default as fieldRoot, asFieldRoot } from './root.proto';
+import fieldRootProto, { asFieldRoot as asFieldRootProto } from './root.proto';
+export const asFieldRoot: AsHookCaller<
+  FieldRootProps,
+  FieldRootExposes,
+  FieldRootAsHookContract
+> = asFieldRootProto as unknown as AsHookCaller<
+  FieldRootProps,
+  FieldRootExposes,
+  FieldRootAsHookContract
+>;
+export const fieldRoot: Prototype<FieldRootProps, FieldRootExposes> =
+  fieldRootProto as unknown as Prototype<FieldRootProps, FieldRootExposes>;
 import fieldControlProto, {
   asFieldTextControl as asFieldTextControlProto,
 } from './control.proto';

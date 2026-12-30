@@ -3,9 +3,11 @@ import {
   asControlLabel,
   asFocusable,
   type ActionContext,
+  type AuthoringTemplateNode,
   type Definition,
   type FocusRequestOptions,
   type Option,
+  type Renderer,
   type StateHandle,
   type TextEditFacts,
 } from '@proto.ui/core/authoring';
@@ -59,7 +61,7 @@ type TextareaHookResult = {
   readonly focusSelf: unknown;
   readonly blurSelf: unknown;
   readonly resetValue: unknown;
-  readonly render: (renderer: { nativeControl(): unknown }) => unknown;
+  readonly render: (renderer: Renderer) => AuthoringTemplateNode | null;
 };
 
 const WRAP_MODES = ['soft', 'hard'] as const;

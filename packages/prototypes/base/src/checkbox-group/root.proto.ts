@@ -6,7 +6,9 @@ import {
   delay,
   type ActionContext,
   type AsHook,
+  type AuthoringTemplateNode,
   type Definition,
+  type Renderer,
   type StateHandle,
 } from '@proto.ui/core/authoring';
 import { asOptionalFieldControl } from '../field/control-binding.proto';
@@ -26,7 +28,7 @@ type CheckboxGroupRootResult = {
   disabled: StateHandle<boolean>;
   readOnly: StateHandle<boolean>;
   label: StateHandle<string>;
-  render: (renderer: { slot(): unknown }) => unknown;
+  render: (renderer: Renderer) => AuthoringTemplateNode | null;
 };
 
 function setupCheckboxGroupRoot(def: Definition) {
@@ -89,13 +91,24 @@ function setupCheckboxGroupRoot(def: Definition) {
   a11y.role('group');
   a11y.name(label);
 
-  def.context.provide(CHECKBOX_GROUP_CONTEXT, (read) => ({
-    value: read.get(groupValue),
-    disabled: read.get(disabled),
-    readOnly: read.get(readOnly),
-    checked: read.get(checked),
-    indeterminate: read.get(indeterminate),
-  }));
+  def.context.provide(
+    CHECKBOX_GROUP_CONTEXT,
+    (
+      read
+    ): {
+      value: string[];
+      disabled: boolean;
+      readOnly: boolean;
+      checked: boolean;
+      indeterminate: boolean;
+    } => ({
+      value: read.get(groupValue) as unknown as string[],
+      disabled: read.get(disabled),
+      readOnly: read.get(readOnly),
+      checked: read.get(checked),
+      indeterminate: read.get(indeterminate),
+    })
+  );
 
   let active = false;
   let mounted = false;
@@ -433,7 +446,7 @@ function setupCheckboxGroupRoot(def: Definition) {
     disabled,
     readOnly,
     label,
-    render: (renderer: { slot(): unknown }) => renderer.slot(),
+    render: (renderer: Renderer) => renderer.slot(),
   } satisfies CheckboxGroupRootResult;
 }
 
@@ -448,7 +461,7 @@ export const asCheckboxGroupRoot = defineAsHook<CheckboxGroupRootResult>({
       getState: captured.getState,
       getMethod: captured.getMethod,
       getAsHookHandle: captured.getAsHookHandle,
-      render: (renderer: { slot(): unknown }) => renderer.slot(),
+      render: (renderer: Renderer) => renderer.slot(),
     } as unknown as CheckboxGroupRootResult;
   },
 });

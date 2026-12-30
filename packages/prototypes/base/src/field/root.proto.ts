@@ -5,6 +5,7 @@ import {
   definePrototype,
   type ActionContext,
   type AsHook,
+  type AuthoringTemplateNode,
   type Definition,
   type EventHandle,
   type Option,
@@ -827,7 +828,7 @@ function setupFieldRoot(def: Definition) {
     disabled: disabledState,
     readOnly: readOnlyState,
     required: requiredState,
-    render: (renderer: { slot(): unknown }) => renderer.slot(),
+    render: (renderer: Renderer) => renderer.slot(),
     __syncRevision: syncRevisionState,
     __rawMethods: {
       validate,
@@ -854,7 +855,7 @@ export interface FieldRootHookResult {
   readonly disabled: StateHandle<boolean>;
   readonly readOnly: StateHandle<boolean>;
   readonly required: StateHandle<boolean>;
-  readonly render: (renderer: Renderer) => unknown;
+  readonly render: (renderer: Renderer) => AuthoringTemplateNode | null;
 }
 
 function setup(def: Definition) {

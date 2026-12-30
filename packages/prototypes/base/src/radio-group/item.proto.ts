@@ -7,10 +7,14 @@ import {
   definePrototype,
   type ActionContext,
   type AsHook,
+  type AuthoringTemplateNode,
   type Definition,
+  type Focusable,
   type FocusRequestOptions,
   type KeyFacts,
   type PressCommitFacts,
+  type Renderer,
+  type StateHandle,
 } from '@proto.ui/core/authoring';
 import { ensureRadioGroupContextSubscription } from './context-compat';
 import {
@@ -37,13 +41,13 @@ const EMPTY_GROUP: RadioGroupContextValue = {
 };
 
 export type RadioGroupItemHookResult = {
-  checked: unknown;
-  disabled: unknown;
-  hovered: unknown;
-  pressed: unknown;
-  focused: unknown;
-  focusVisible: unknown;
-  render: (renderer: { slot(): unknown }) => unknown;
+  checked: StateHandle<boolean>;
+  disabled: StateHandle<boolean>;
+  hovered: StateHandle<boolean>;
+  pressed: StateHandle<boolean>;
+  focused: Focusable['focused'];
+  focusVisible: Focusable['focusVisible'];
+  render: (renderer: Renderer) => AuthoringTemplateNode | null;
 };
 
 function setupRadioGroupItem(def: Definition) {
@@ -342,7 +346,7 @@ function setupRadioGroupItem(def: Definition) {
     pressed,
     focused: focus.focused,
     focusVisible: focus.focusVisible,
-    render: (renderer: { slot(): unknown }) => renderer.slot(),
+    render: (renderer: Renderer) => renderer.slot(),
   };
 }
 
@@ -356,7 +360,7 @@ export const asRadioGroupItem: AsHook<RadioGroupItemHookResult> =
         getState: captured.getState,
         getMethod: captured.getMethod,
         getAsHookHandle: captured.getAsHookHandle,
-        render: (renderer: { slot(): unknown }) => renderer.slot(),
+        render: (renderer: Renderer) => renderer.slot(),
       } as unknown as RadioGroupItemHookResult;
     },
   });

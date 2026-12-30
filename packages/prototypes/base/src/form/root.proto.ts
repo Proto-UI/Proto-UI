@@ -4,16 +4,19 @@ import {
   definePrototype,
   type ActionContext,
   type AsHook,
+  type AuthoringTemplateNode,
   type Definition,
   type EventHandle,
   type KeyFacts,
+  type PartView,
+  type Renderer,
   type StateHandle,
 } from '@proto.ui/core/authoring';
 import { FORM_CONTEXT, FORM_FAMILY, type FormFieldSnapshot } from './shared';
 import type { FormRootProps, FormRootExposes, FormRootAsHookContract, FormValues } from './types';
 
 type FormOp = (run: ActionContext) => unknown;
-type FieldEntry = { part: ReturnType<ActionContext['anatomy']['order']['partsOf']>[number]; snapshot: FormFieldSnapshot };
+type FieldEntry = { part: PartView<{}>; snapshot: FormFieldSnapshot };
 
 function setupFormRoot(def: Definition) {
   def.anatomy.claim(FORM_FAMILY, { role: 'root' });
@@ -157,7 +160,7 @@ function setupFormRoot(def: Definition) {
   const finish = (run: ActionContext) => {
     if (!runtimeActive || !waiting || validating) return;
     const snapshot = entriesFrom(run);
-    let validatedValues: Record<string, unknown>;
+    let validatedValues: FormValues;
     try {
       validatedValues = valuesFrom(snapshot);
     } catch (error) {
@@ -410,7 +413,7 @@ function setupFormRoot(def: Definition) {
     disabled: disabledState,
     pending: pendingState,
     submitted: submittedState,
-    render: (renderer: { slot(): unknown }) => renderer.slot(),
+    render: (renderer: Renderer) => renderer.slot(),
   };
 }
 

@@ -86,7 +86,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   let syncRevision = 0;
 
   const parentContext = (run: ActionContext): FieldContextValue | null => {
-    const value = run.get(context as never) as Option<FieldContextValue>;
+    const value = run.get(context as never) as unknown as Option<FieldContextValue>;
     return value.kind === 'some' ? value.value : null;
   };
 

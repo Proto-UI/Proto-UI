@@ -6,7 +6,9 @@ import {
   delay,
   type ActionContext,
   type AsHook,
+  type AuthoringTemplateNode,
   type Definition,
+  type Renderer,
   type StateHandle,
 } from '@proto.ui/core/authoring';
 import { asOptionalFieldControl } from '../field/control-binding.proto';
@@ -60,7 +62,7 @@ export type RadioGroupRootHookResult = {
   readOnly: StateHandle<boolean>;
   focused: StateHandle<boolean>;
   count: StateHandle<number>;
-  render: (renderer: { slot(): unknown }) => unknown;
+  render: (renderer: Renderer) => AuthoringTemplateNode | null;
 };
 
 export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
@@ -168,8 +170,8 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
           readOnly: run.get(bindingState!.fieldReadOnly),
         }
       : {
-          disabled: run.get(props.disabled) as boolean,
-          readOnly: run.get(props.readOnly) as boolean,
+          disabled: run.get(props.disabled) as unknown as boolean,
+          readOnly: run.get(props.readOnly) as unknown as boolean,
         };
 
   const available = (run: ActionContext) => {
@@ -374,7 +376,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     if (!live(view, operation)) return;
     run.set(readOnly, nextReadOnly);
     if (!live(view, operation)) return;
-    run.set(a11yLabel, (run.get(props.a11yLabel) as string | undefined) ?? '');
+    run.set(a11yLabel, (run.get(props.a11yLabel) as unknown as string | undefined) ?? '');
     if (live(view, operation) && publish(run)) {
       reportField(run, 'sync');
       if (policyChanged && live(view, operation)) sampleFocus(run, 'sync');
@@ -401,7 +403,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     initialValue =
       provided.kind === 'present'
         ? (provided.value ?? '')
-        : ((run.get(props.defaultValue) as string | undefined) ?? '');
+        : ((run.get(props.defaultValue) as unknown as string | undefined) ?? '');
     run.set(value, initialValue);
     registerCoordinator(run);
     syncPolicyIn(run);
@@ -509,7 +511,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     readOnly,
     focused,
     count,
-    render: (renderer: { slot(): unknown }) => renderer.slot(),
+    render: (renderer: Renderer) => renderer.slot(),
   } satisfies RadioGroupRootHookResult;
 }
 
@@ -523,7 +525,7 @@ export const asRadioGroupRoot: AsHook<RadioGroupRootHookResult> =
         getState: captured.getState,
         getMethod: captured.getMethod,
         getAsHookHandle: captured.getAsHookHandle,
-        render: (renderer: { slot(): unknown }) => renderer.slot(),
+        render: (renderer: Renderer) => renderer.slot(),
       } as unknown as RadioGroupRootHookResult;
     },
   });

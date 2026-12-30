@@ -1,4 +1,9 @@
-import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import {
+  defineAsHook,
+  definePrototype,
+  type AsHook,
+  type Renderer,
+} from '@proto.ui/core/authoring';
 import { setupTextareaRoot, type TextareaRootSetupOptions } from './textarea-setup';
 import type {
   TextareaRootProps,
@@ -30,7 +35,7 @@ export const asFieldTextarea: AsHook<TextareaHookResult> = defineAsHook<Textarea
       getState: captured.getState,
       getMethod: captured.getMethod,
       getAsHookHandle: captured.getAsHookHandle,
-      render: (renderer: { nativeControl(): unknown }) => renderer.nativeControl(),
+      render: (renderer: Renderer) => renderer.nativeControl(),
     } as unknown as TextareaHookResult;
   },
 });

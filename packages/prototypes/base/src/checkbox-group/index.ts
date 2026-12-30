@@ -7,10 +7,26 @@ import type {
   CheckboxGroupItemAsHookContract,
   CheckboxGroupItemExposes,
   CheckboxGroupItemProps,
+  CheckboxGroupRootProps,
+  CheckboxGroupRootExposes,
+  CheckboxGroupRootAsHookContract,
 } from './types';
+import checkboxGroupRootProto, {
+  asCheckboxGroupRoot as asCheckboxGroupRootProto,
+} from './root.proto';
 export * from './types';
 export * from './shared';
-export { default as checkboxGroupRoot, asCheckboxGroupRoot } from './root.proto';
+export const asCheckboxGroupRoot: AsHookCaller<
+  CheckboxGroupRootProps,
+  CheckboxGroupRootExposes,
+  CheckboxGroupRootAsHookContract
+> = asCheckboxGroupRootProto as unknown as AsHookCaller<
+  CheckboxGroupRootProps,
+  CheckboxGroupRootExposes,
+  CheckboxGroupRootAsHookContract
+>;
+export const checkboxGroupRoot: Prototype<CheckboxGroupRootProps, CheckboxGroupRootExposes> =
+  checkboxGroupRootProto as unknown as Prototype<CheckboxGroupRootProps, CheckboxGroupRootExposes>;
 export const asCheckboxGroupItem: AsHookCaller<
   CheckboxGroupItemProps,
   CheckboxGroupItemExposes,

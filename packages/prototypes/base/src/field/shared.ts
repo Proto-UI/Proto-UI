@@ -1,6 +1,5 @@
 import type { RunHandle } from '@proto.ui/core';
-import type { ActionContext } from '@proto.ui/core/authoring';
-import type { ContextKey } from '@proto.ui/types';
+import type { ActionContext, ContextKey } from '@proto.ui/core/authoring';
 import {
   FIELD_CONTEXT as AUTHORING_FIELD_CONTEXT,
   FIELD_LABEL_PAIR as AUTHORING_FIELD_LABEL_PAIR,
@@ -176,7 +175,10 @@ export function fieldRootMethodFrom(
 }
 
 /** 0.4 authoring counterpart of rejectFieldDuplicates. */
-export function rejectFieldDuplicatesFrom(run: ActionContext, role: string) {
+export function rejectFieldDuplicatesFrom(
+  run: ActionContext,
+  role: 'root' | 'control' | 'label' | 'description' | 'error' | 'validity'
+) {
   let parts: ReturnType<typeof run.anatomy.order.partsOf>;
   try {
     parts = run.anatomy.order.partsOf(FIELD_FAMILY, role);

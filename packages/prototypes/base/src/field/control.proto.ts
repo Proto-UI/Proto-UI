@@ -6,9 +6,11 @@ import {
   definePrototype,
   type ActionContext,
   type AsHook,
+  type AuthoringTemplateNode,
   type Definition,
   type FocusRequestOptions,
   type Option,
+  type Renderer,
   type StateHandle,
   type TextEditFacts,
 } from '@proto.ui/core/authoring';
@@ -73,7 +75,7 @@ type FieldControlHookResult = {
   readonly focusSelf: unknown;
   readonly blurSelf: unknown;
   readonly resetValue: unknown;
-  readonly render: (renderer: { nativeControl(): unknown }) => unknown;
+  readonly render: (renderer: Renderer) => AuthoringTemplateNode | null;
 };
 
 function setupFieldControl(def: Definition): FieldControlHookResult {
@@ -595,7 +597,7 @@ export const asFieldTextControl: AsHook<FieldControlHookResult> =
         getState: captured.getState,
         getMethod: captured.getMethod,
         getAsHookHandle: captured.getAsHookHandle,
-        render: (renderer: { nativeControl(): unknown }) => renderer.nativeControl(),
+        render: (renderer: Renderer) => renderer.nativeControl(),
       } as unknown as FieldControlHookResult;
     },
   });

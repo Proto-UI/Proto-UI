@@ -6,9 +6,12 @@ import {
   delay,
   type ActionContext,
   type Definition,
+  type AuthoringTemplateNode,
   type FocusRequestOptions,
-  type Option,
+  type Presence,
   type PressCommitFacts,
+  type ReadHandle,
+  type Renderer,
   type StateHandle,
 } from '@proto.ui/core/authoring';
 import { asOptionalFieldControl } from './control-binding.proto';
@@ -44,17 +47,14 @@ type Binding = {
 export type CheckboxRootSetupOptions = Readonly<{ fieldBinding?: boolean }>;
 
 export type CheckboxHookResult = {
-  readonly checked: StateHandle<boolean>;
-  readonly indeterminate: StateHandle<boolean>;
-  readonly disabled: StateHandle<boolean>;
-  readonly readOnly: StateHandle<boolean>;
-  readonly required: StateHandle<boolean>;
+  readonly checked: ReadHandle<boolean>;
+  readonly indeterminate: ReadHandle<boolean>;
+  readonly disabled: ReadHandle<boolean>;
+  readonly readOnly: ReadHandle<boolean>;
+  readonly required: ReadHandle<boolean>;
   readonly hovered: StateHandle<boolean>;
   readonly pressed: StateHandle<boolean>;
-  readonly render: (renderer: {
-    el(tag: string, props: Record<string, unknown>, children: unknown[]): unknown;
-    slot(): unknown;
-  }) => unknown;
+  readonly render: (renderer: Renderer) => AuthoringTemplateNode | null;
 };
 
 /** One semantic owner. Field registration is an explicit definition-time composition. */
@@ -87,22 +87,22 @@ export function setupCheckboxRoot(
 
   const checkedLocal = def.state.define<boolean>('__authoring_checkboxChecked', {
     initialize: (read) => {
-      const c = read.get(props.checked) as Option<boolean>;
+      const c = read.get(props.checked) as Presence<boolean>;
       return c.kind === 'present' ? c.value : Boolean(read.get(props.defaultChecked));
     },
   });
   const indeterminateLocal = def.state.define<boolean>('__authoring_checkboxIndeterminate', {
     initialize: (read) => {
-      const i = read.get(props.indeterminate) as Option<boolean>;
+      const i = read.get(props.indeterminate) as Presence<boolean>;
       return i.kind === 'present' ? i.value : Boolean(read.get(props.defaultIndeterminate));
     },
   });
   const checked = def.derive<boolean>('checked', (read) => {
-    const c = read.get(props.checked) as Option<boolean>;
+    const c = read.get(props.checked) as Presence<boolean>;
     return c.kind === 'present' ? c.value : read.get(checkedLocal);
   });
   const indeterminate = def.derive<boolean>('indeterminate', (read) => {
-    const i = read.get(props.indeterminate) as Option<boolean>;
+    const i = read.get(props.indeterminate) as Presence<boolean>;
     return i.kind === 'present' ? i.value : read.get(indeterminateLocal);
   });
   const disabled = def.derive<boolean>('disabled', (read) =>
@@ -264,8 +264,8 @@ export function setupCheckboxRoot(
 
   const syncOwnerIn = (run: ActionContext) => {
     if (!active) return;
-    const c = run.get(props.checked) as Option<boolean>;
-    const i = run.get(props.indeterminate) as Option<boolean>;
+    const c = run.get(props.checked) as Presence<boolean>;
+    const i = run.get(props.indeterminate) as Presence<boolean>;
     const nextControlledChecked = c.kind === 'present';
     const nextControlledIndeterminate = i.kind === 'present';
     if (nextControlledChecked) {
@@ -404,8 +404,8 @@ export function setupCheckboxRoot(
   const initAction = def.action('checkboxInit', (run) => {
     active = true;
     mounted = false;
-    const c = run.get(props.checked) as Option<boolean>;
-    const i = run.get(props.indeterminate) as Option<boolean>;
+    const c = run.get(props.checked) as Presence<boolean>;
+    const i = run.get(props.indeterminate) as Presence<boolean>;
     controlledChecked = c.kind === 'present';
     controlledIndeterminate = i.kind === 'present';
     initialChecked = controlledChecked
@@ -475,7 +475,9 @@ export function setupCheckboxRoot(
     def.action('checkboxKeyDown', () => {}),
     {
       preventDefault: (read, event) =>
-        !read.get(disabled) && Boolean(read.get(focusable.focused)) && event.key === ' ',
+        !read.get(disabled as unknown as StateHandle<boolean>) &&
+        Boolean(read.get(focusable.focused)) &&
+        event.key === ' ',
     }
   );
   def.event.on(

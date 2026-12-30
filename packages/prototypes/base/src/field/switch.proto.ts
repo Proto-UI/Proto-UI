@@ -9,13 +9,16 @@ import {
   type AsHook,
   type AxisSample,
   type Definition,
+  type AuthoringTemplateNode,
   type FocusRequestOptions,
-  type Option,
+  type Presence,
   type Prototype,
+  type ReadHandle,
+  type Renderer,
   type StateHandle,
 } from '@proto.ui/core/authoring';
 import type { ExposeMethod, ExposeState } from '@proto.ui/core';
-import { SWITCH_CONTEXT, SWITCH_FAMILY } from '../switch/shared';
+import { SWITCH_CONTEXT, SWITCH_FAMILY, type SwitchContextValue } from '../switch/shared';
 import type { SwitchRootAsHookContract, SwitchRootExposes, SwitchRootProps } from '../switch/types';
 import { asOptionalFieldControl } from './control-binding.proto';
 import { FIELD_LABEL_PAIR } from './shared';
@@ -58,18 +61,15 @@ type Binding = {
 };
 
 type SwitchHookResult = {
-  readonly checked: StateHandle<boolean>;
-  readonly disabled: StateHandle<boolean>;
+  readonly checked: ReadHandle<boolean>;
+  readonly disabled: ReadHandle<boolean>;
   readonly hovered: StateHandle<boolean>;
   readonly pressed: StateHandle<boolean>;
   readonly percentage: StateHandle<number>;
   readonly dragging: StateHandle<boolean>;
   readonly draggable: StateHandle<boolean>;
   readonly direction: StateHandle<'ltr' | 'rtl'>;
-  readonly render: (renderer: {
-    el(tag: string, props: Record<string, unknown>, children: unknown[]): unknown;
-    slot(): unknown;
-  }) => unknown;
+  readonly render: (renderer: Renderer) => AuthoringTemplateNode | null;
 };
 
 function setupFieldSwitch(def: Definition): SwitchHookResult {
@@ -88,12 +88,12 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
 
   const checkedLocal = def.state.define<boolean>('__authoring_switchChecked', {
     initialize: (read) => {
-      const c = read.get(props.checked) as Option<boolean>;
+      const c = read.get(props.checked) as Presence<boolean>;
       return c.kind === 'present' ? c.value : Boolean(read.get(props.defaultChecked));
     },
   });
   const checked = def.derive<boolean>('checked', (read) => {
-    const c = read.get(props.checked) as Option<boolean>;
+    const c = read.get(props.checked) as Presence<boolean>;
     return c.kind === 'present' ? c.value : read.get(checkedLocal);
   });
   const disabled = def.derive<boolean>('disabled', (read) =>
@@ -259,7 +259,7 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
 
   const syncPropsIn = (run: ActionContext) => {
     if (!active) return;
-    const c = run.get(props.checked) as Option<boolean>;
+    const c = run.get(props.checked) as Presence<boolean>;
     const nextControlled = c.kind === 'present';
     const prevControlled = controlled;
     let changed = nextControlled !== prevControlled;
@@ -474,7 +474,7 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
     active = true;
     mounted = false;
     live = true;
-    const c = run.get(props.checked) as Option<boolean>;
+    const c = run.get(props.checked) as Presence<boolean>;
     controlled = c.kind === 'present';
     initialChecked = controlled
       ? Boolean(c.value)
@@ -530,7 +530,7 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
 
   const checkedChange = def.expose.event<{ checked: boolean }>('checkedChange');
 
-  def.context.provide(SWITCH_CONTEXT, (read) => ({
+  def.context.provide(SWITCH_CONTEXT, (read): SwitchContextValue => ({
     checked: read.get(checked),
     disabled: read.get(disabled),
     percentage: read.get(percentage),
@@ -573,7 +573,9 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
     def.action('switchKeyDown', () => {}),
     {
       preventDefault: (read, event) =>
-        !read.get(disabled) && Boolean(read.get(focusable.focused)) && event.key === ' ',
+        !read.get(disabled as unknown as StateHandle<boolean>) &&
+        Boolean(read.get(focusable.focused)) &&
+        event.key === ' ',
     }
   );
   def.event.on('press.commit', activateAction);
