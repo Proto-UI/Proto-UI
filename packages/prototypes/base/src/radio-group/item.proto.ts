@@ -7,7 +7,7 @@ import {
   definePrototype,
   type ActionContext,
   type AsHook,
-  type AuthoringTemplateNode,
+  type TemplateNode,
   type Definition,
   type Focusable,
   type FocusRequestOptions,
@@ -47,7 +47,7 @@ export type RadioGroupItemHookResult = {
   pressed: StateHandle<boolean>;
   focused: Focusable['focused'];
   focusVisible: Focusable['focusVisible'];
-  render: (renderer: Renderer) => AuthoringTemplateNode | null;
+  render: (renderer: Renderer) => TemplateNode | null;
 };
 
 function setupRadioGroupItem(def: Definition) {

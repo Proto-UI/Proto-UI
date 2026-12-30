@@ -9,7 +9,7 @@ import {
   type AsHook,
   type AxisSample,
   type Definition,
-  type AuthoringTemplateNode,
+  type TemplateNode,
   type FocusRequestOptions,
   type Presence,
   type Prototype,
@@ -69,7 +69,7 @@ type SwitchHookResult = {
   readonly dragging: StateHandle<boolean>;
   readonly draggable: StateHandle<boolean>;
   readonly direction: StateHandle<'ltr' | 'rtl'>;
-  readonly render: (renderer: Renderer) => AuthoringTemplateNode | null;
+  readonly render: (renderer: Renderer) => TemplateNode | null;
 };
 
 function setupFieldSwitch(def: Definition): SwitchHookResult {
@@ -476,9 +476,8 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
     live = true;
     const c = run.get(props.checked) as Presence<boolean>;
     controlled = c.kind === 'present';
-    initialChecked = controlled
-      ? Boolean(c.value)
-      : Boolean(run.get(props.defaultChecked));
+    initialChecked =
+      c.kind === 'present' ? Boolean(c.value) : Boolean(run.get(props.defaultChecked));
     knownChecked = initialChecked;
     lastDisabled = false;
     run.set(checkedLocal, initialChecked);

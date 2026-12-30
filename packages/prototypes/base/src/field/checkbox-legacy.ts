@@ -6,7 +6,7 @@ import {
   delay,
   type ActionContext,
   type Definition,
-  type AuthoringTemplateNode,
+  type TemplateNode,
   type FocusRequestOptions,
   type Presence,
   type PressCommitFacts,
@@ -54,7 +54,7 @@ export type CheckboxHookResult = {
   readonly required: ReadHandle<boolean>;
   readonly hovered: StateHandle<boolean>;
   readonly pressed: StateHandle<boolean>;
-  readonly render: (renderer: Renderer) => AuthoringTemplateNode | null;
+  readonly render: (renderer: Renderer) => TemplateNode | null;
 };
 
 /** One semantic owner. Field registration is an explicit definition-time composition. */
@@ -408,12 +408,10 @@ export function setupCheckboxRoot(
     const i = run.get(props.indeterminate) as Presence<boolean>;
     controlledChecked = c.kind === 'present';
     controlledIndeterminate = i.kind === 'present';
-    initialChecked = controlledChecked
-      ? Boolean(c.value)
-      : Boolean(run.get(props.defaultChecked));
-    initialIndeterminate = controlledIndeterminate
-      ? Boolean(i.value)
-      : Boolean(run.get(props.defaultIndeterminate));
+    initialChecked =
+      c.kind === 'present' ? Boolean(c.value) : Boolean(run.get(props.defaultChecked));
+    initialIndeterminate =
+      i.kind === 'present' ? Boolean(i.value) : Boolean(run.get(props.defaultIndeterminate));
     knownChecked = initialChecked;
     lastPolicyDisabled = false;
     lastPolicyReadOnly = false;

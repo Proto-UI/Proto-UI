@@ -5,13 +5,14 @@ import {
   definePrototype,
   type ActionContext,
   type AsHook,
-  type AuthoringTemplateNode,
+  type ContextKey,
   type Definition,
   type EventHandle,
   type Option,
   type ReadHandle,
   type Renderer,
   type StateHandle,
+  type TemplateNode,
 } from '@proto.ui/core/authoring';
 import {
   FIELD_CONTEXT,
@@ -234,7 +235,10 @@ function setupFieldRoot(def: Definition) {
   let invokeRun: (() => unknown) | null = null;
   const opQueue: Array<(run: ActionContext) => unknown> = [];
 
-  def.context.provide(FIELD_CONTEXT, () => currentContext);
+  def.context.provide(
+    FIELD_CONTEXT as unknown as ContextKey<FieldContext>,
+    () => currentContext
+  );
 
   const formContext = def.context.consumeOptional(FORM_CONTEXT);
   const fieldsetContext = def.context.consumeOptional(FIELDSET_CONTEXT);
@@ -855,7 +859,7 @@ export interface FieldRootHookResult {
   readonly disabled: StateHandle<boolean>;
   readonly readOnly: StateHandle<boolean>;
   readonly required: StateHandle<boolean>;
-  readonly render: (renderer: Renderer) => AuthoringTemplateNode | null;
+  readonly render: (renderer: Renderer) => TemplateNode | null;
 }
 
 function setup(def: Definition) {

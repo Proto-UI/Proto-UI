@@ -6,7 +6,7 @@ import {
   delay,
   type ActionContext,
   type AsHook,
-  type AuthoringTemplateNode,
+  type TemplateNode,
   type Definition,
   type Renderer,
   type StateHandle,
@@ -28,7 +28,7 @@ type CheckboxGroupRootResult = {
   disabled: StateHandle<boolean>;
   readOnly: StateHandle<boolean>;
   label: StateHandle<string>;
-  render: (renderer: Renderer) => AuthoringTemplateNode | null;
+  render: (renderer: Renderer) => TemplateNode | null;
 };
 
 function setupCheckboxGroupRoot(def: Definition) {

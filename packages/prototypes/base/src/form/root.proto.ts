@@ -4,7 +4,6 @@ import {
   definePrototype,
   type ActionContext,
   type AsHook,
-  type AuthoringTemplateNode,
   type Definition,
   type EventHandle,
   type KeyFacts,

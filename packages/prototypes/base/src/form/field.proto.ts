@@ -2,6 +2,7 @@ import {
   defineAsHook,
   definePrototype,
   type AsHook,
+  type ContextKey,
   type Definition,
   type StateHandle,
 } from '@proto.ui/core/authoring';
@@ -34,7 +35,9 @@ function setupFormField(def: Definition) {
   const props = def.props.define({
     name: { type: 'string', default: '', empty: 'fallback' },
   });
-  const fieldContext = def.context.consumeOptional(FIELD_CONTEXT);
+  const fieldContext = def.context.consumeOptional(
+    FIELD_CONTEXT as unknown as ContextKey<import('../field/shared').FieldContext>
+  );
   let runtimeActive = false;
   let mounted = false;
   let nameValue = '';

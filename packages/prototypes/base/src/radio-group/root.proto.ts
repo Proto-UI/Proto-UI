@@ -6,7 +6,7 @@ import {
   delay,
   type ActionContext,
   type AsHook,
-  type AuthoringTemplateNode,
+  type TemplateNode,
   type Definition,
   type Renderer,
   type StateHandle,
@@ -62,7 +62,7 @@ export type RadioGroupRootHookResult = {
   readOnly: StateHandle<boolean>;
   focused: StateHandle<boolean>;
   count: StateHandle<number>;
-  render: (renderer: Renderer) => AuthoringTemplateNode | null;
+  render: (renderer: Renderer) => TemplateNode | null;
 };
 
 export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {

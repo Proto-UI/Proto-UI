@@ -1,5 +1,6 @@
 import type { RunHandle } from '@proto.ui/core';
-import type { ActionContext, ContextKey } from '@proto.ui/core/authoring';
+import type { ActionContext } from '@proto.ui/core/authoring';
+import type { ContextKey } from '@proto.ui/types';
 import {
   FIELD_CONTEXT as AUTHORING_FIELD_CONTEXT,
   FIELD_LABEL_PAIR as AUTHORING_FIELD_LABEL_PAIR,

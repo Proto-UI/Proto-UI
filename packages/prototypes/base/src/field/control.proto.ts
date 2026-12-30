@@ -6,7 +6,7 @@ import {
   definePrototype,
   type ActionContext,
   type AsHook,
-  type AuthoringTemplateNode,
+  type TemplateNode,
   type Definition,
   type FocusRequestOptions,
   type Option,
@@ -75,7 +75,7 @@ type FieldControlHookResult = {
   readonly focusSelf: unknown;
   readonly blurSelf: unknown;
   readonly resetValue: unknown;
-  readonly render: (renderer: Renderer) => AuthoringTemplateNode | null;
+  readonly render: (renderer: Renderer) => TemplateNode | null;
 };
 
 function setupFieldControl(def: Definition): FieldControlHookResult {

@@ -3,7 +3,7 @@ import {
   asControlLabel,
   asFocusable,
   type ActionContext,
-  type AuthoringTemplateNode,
+  type TemplateNode,
   type Definition,
   type FocusRequestOptions,
   type Option,
@@ -61,7 +61,7 @@ type TextareaHookResult = {
   readonly focusSelf: unknown;
   readonly blurSelf: unknown;
   readonly resetValue: unknown;
-  readonly render: (renderer: Renderer) => AuthoringTemplateNode | null;
+  readonly render: (renderer: Renderer) => TemplateNode | null;
 };
 
 const WRAP_MODES = ['soft', 'hard'] as const;
