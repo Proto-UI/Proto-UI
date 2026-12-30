@@ -138,7 +138,7 @@ An unbound reached extern reports `extern-unbound` with its source and binding c
 
 ### Host options
 
-The Web targets write style tokens as the class of an element, for a project with Tailwind. `{ styleTokens: 'attribute' }` writes them to `data-pui-style` instead, for the style sheet that the Proto UI CLI generates. The caller's own classes then win over the tokens, as with the Adapters.
+The Web targets write style tokens as the class of an element, for a project with Tailwind. `{ styleTokens: 'attribute' }` writes them to `data-pui-style` instead, for the style sheet that the Proto UI CLI generates. The caller's own classes then win over the tokens, as with the Adapters. A custom element that draws its root as a child takes the classes for that root in `surfaceClass`.
 
 A public action keeps the literal defaults of its parameters: `(run, reason = 'method')` becomes `open(reason?: string)`. GPUI has no optional arguments, so a caller there passes the value. A default that is not a literal reports `producer/parameter-default`.
 

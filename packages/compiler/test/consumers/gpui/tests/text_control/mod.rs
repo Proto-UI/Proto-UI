@@ -449,11 +449,17 @@ fn authoring_native_controls_single_and_multi_report_text_edit_facts(cx: &mut Te
         accepted
     };
     assert!(select(5.0, 1.0));
-    assert!(select(5.0, 1.0), "the same range is held and not reported again");
+    assert!(
+        select(5.0, 1.0),
+        "the same range is held and not reported again"
+    );
     assert!(!select(-1.0, 2.0) && !select(0.5, 2.0) && !select(0.0, f64::NAN));
     assert_eq!(facts_log.borrow().len(), 3);
     let last = facts_log.borrow().last().cloned().unwrap();
-    assert_eq!((last.0.as_str(), last.1.as_str()), ("selectionChange", "initial!"));
+    assert_eq!(
+        (last.0.as_str(), last.1.as_str()),
+        ("selectionChange", "initial!")
+    );
     assert_eq!(last.3, Some((1.0, 5.0, "backward".into())));
     assert!(select(0.0, 99.0));
     ui.simulate_input("x");
@@ -550,11 +556,24 @@ fn pointer_undo_and_assistive_technology_reach_the_selection(cx: &mut TestAppCon
         input.read_with(&ui, |input, _| input.projection().value().to_owned()),
         "12 two three"
     );
-    ui.simulate_keystrokes("ctrl-z ctrl-z");
-    assert_eq!(
-        input.read_with(&ui, |input, _| input.projection().value().to_owned()),
-        "one two three"
-    );
+    // What was typed over the selection is one step.
+    ui.simulate_keystrokes("ctrl-z");
+    let value = |ui: &mut VisualTestContext| {
+        input.read_with(ui, |input, _| input.projection().value().to_owned())
+    };
+    assert_eq!(value(&mut ui), "one two three");
+
+    let word = if cfg!(target_os = "macos") {
+        "alt"
+    } else {
+        "ctrl"
+    };
+    ui.simulate_keystrokes(&format!("end {word}-shift-left"));
+    assert_eq!(selection(&mut ui), "three");
+    ui.simulate_keystrokes(&format!("{word}-left {word}-backspace"));
+    assert_eq!(value(&mut ui), "two three");
+    ui.simulate_keystrokes(&format!("{word}-right {word}-delete"));
+    assert_eq!(value(&mut ui), "two");
 }
 
 struct ImeHarness {

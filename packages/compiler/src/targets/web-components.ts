@@ -52,7 +52,8 @@ function lowerWebComponentsFile(authored: ComponentIR, options: WebComponentsEmi
     sharedFunctions: options.sharedFunctions,
     styleTokens: options.styleTokens,
     trustedHostTypes: options.trustedHostTypes,
-    validate: (ir, analysis) => validateWebComponentsSurface(ir, analysis.reservedProps),
+    validate: (ir, analysis) =>
+      validateWebComponentsSurface(ir, analysis.reservedProps, options.styleTokens === 'attribute'),
   });
 }
 

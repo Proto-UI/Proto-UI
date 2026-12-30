@@ -114,7 +114,7 @@ class ShadcnCardRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -223,7 +223,8 @@ class ShadcnCardRoot extends HTMLElement {
             $renderInputs = $owner.read();
             const $s = cardResolvedStyle($renderInputs.styleProfile, $ctx());
             this.#sync?.();
-            this.#hostRoot.classes(["flex flex-col bg-card text-card-foreground", $s === "new-york-v4" ? "gap-6 rounded-xl border border-border py-6 shadow-sm" : $s === "rhea" ? "overflow-hidden rounded-[min(var(--pui-radius-4xl),24px)] text-sm shadow-sm ring-1" : $s === "luma" ? "overflow-hidden rounded-[var(--pui-radius-4xl)] text-sm shadow-md ring-1" : "", $s === "rhea" || $s === "luma" ? preference_colorScheme !== "dark" ? "ring-foreground/5" : "ring-foreground/10" : "", $s === "rhea" ? $renderInputs.size === "default" ? "gap-5 py-5" : $renderInputs.size === "sm" ? "gap-4 py-4" : "" : $s === "luma" ? $renderInputs.size === "default" ? "gap-6 py-6" : $renderInputs.size === "sm" ? "gap-4 py-4" : "" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", ["flex flex-col bg-card text-card-foreground", $s === "new-york-v4" ? "gap-6 rounded-xl border border-border py-6 shadow-sm" : $s === "rhea" ? "overflow-hidden rounded-[min(var(--pui-radius-4xl),24px)] text-sm shadow-sm ring-1" : $s === "luma" ? "overflow-hidden rounded-[var(--pui-radius-4xl)] text-sm shadow-md ring-1" : "", $s === "rhea" || $s === "luma" ? preference_colorScheme !== "dark" ? "ring-foreground/5" : "ring-foreground/10" : "", $s === "rhea" ? $renderInputs.size === "default" ? "gap-5 py-5" : $renderInputs.size === "sm" ? "gap-4 py-4" : "" : $s === "luma" ? $renderInputs.size === "default" ? "gap-6 py-6" : $renderInputs.size === "sm" ? "gap-4 py-4" : "" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

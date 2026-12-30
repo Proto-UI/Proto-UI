@@ -10,7 +10,12 @@ use gpui::{
     Pixels, Point, StyleRefinement, TestAppContext, TouchEvent, TouchId, TouchPhase, Window, div,
     point, prelude::*, px,
 };
-use proto_ui_gpui_support::ActionOutcome;
+use proto_ui_gpui_support::{
+    ActionOutcome,
+    view_axis::{
+        AxisActivation, AxisContactBasis, AxisMode, AxisOptions, AxisSample, ViewAxis, view_axis,
+    },
+};
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -772,5 +777,88 @@ fn vertical_axis_hidden_geometry_window_blur_and_detach_remount_generation(
         assert_eq!(trace[0].generation, 2.0);
         assert_eq!(trace[0].phase.as_str(), "start");
         assert_eq!(trace[1].phase.as_str(), "end");
+    }
+}
+
+/// A gesture region around another one.
+struct Nest {
+    axis: ViewAxis,
+    inner: gpui::Entity<Axis>,
+    phases: Vec<&'static str>,
+}
+
+impl Render for Nest {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        view_axis(
+            div()
+                .w(px(320.0))
+                .h(px(60.0))
+                .flex()
+                .child(self.inner.clone()),
+            self.axis.handle(),
+            AxisOptions::default(),
+            cx.weak_entity(),
+            cx.entity_id(),
+            |nest: &mut Self, _: &mut Context<Self>, sample: AxisSample| {
+                nest.phases.push(sample.phase);
+            },
+        )
+    }
+}
+
+#[gpui::test]
+fn the_innermost_gesture_takes_the_mouse_and_a_lost_release_ends_it(cx: &mut TestAppContext) {
+    for activation in [AxisActivation::Immediate, AxisActivation::Directional] {
+        let inner = cx.new(|_| {
+            Axis::new(AxisProps::default()).with_style_projection(
+                |_, style: &mut StyleRefinement| {
+                    style.size.width = Some(px(160.0).into());
+                    style.size.height = Some(px(60.0).into());
+                },
+            )
+        });
+        let phases = Rc::new(RefCell::new(Vec::<String>::new()));
+        let log = phases.clone();
+        let _sub = cx.update(|app| {
+            app.subscribe(&inner, move |_, event: &AxisSignal, _| {
+                let AxisSignal::dragged(sample) = event;
+                log.borrow_mut().push(sample.phase.to_string());
+            })
+        });
+        let nest = cx.new(|_| Nest {
+            axis: ViewAxis::new(
+                AxisMode::Horizontal,
+                activation,
+                AxisContactBasis::PreserveStart,
+            ),
+            inner,
+            phases: Vec::new(),
+        });
+        let window = cx.add_window(|_, _| Surface {
+            views: vec![nest.clone().into()],
+            hidden: false,
+        });
+        cx.run_until_parked();
+        let drag = |cx: &mut TestAppContext, from: f32| {
+            send_down(cx, window, point(px(from), px(10.0)), MouseButton::Left);
+            let to = point(px(from + 40.0), px(12.0));
+            send_move(cx, window, to, Some(MouseButton::Left));
+        };
+
+        drag(cx, 20.0);
+        assert_eq!(*phases.borrow(), ["start", "move"]);
+        // The release went to another window.
+        send_move(cx, window, point(px(80.0), px(12.0)), None);
+        send_move(cx, window, point(px(90.0), px(12.0)), None);
+        assert_eq!(*phases.borrow(), ["start", "move", "cancel"]);
+        assert!(nest.read_with(cx, |nest, _| nest.phases.is_empty()));
+
+        // Beside the inner region the outer one follows, also after a press that was lost.
+        drag(cx, 200.0);
+        send_up(cx, window, point(px(240.0), px(12.0)), MouseButton::Left);
+        nest.read_with(cx, |nest, _| {
+            assert_eq!(nest.phases, ["start", "move", "end"])
+        });
+        assert_eq!(phases.borrow().len(), 3);
     }
 }

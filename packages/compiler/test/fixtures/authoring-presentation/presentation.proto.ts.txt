@@ -1,4 +1,5 @@
 import {
+  asFocusable,
   definePrototype,
   type GeometrySample,
   type AxisSample,
@@ -179,7 +180,19 @@ export const ScrollRows = definePrototype({
 export const DualScroll = definePrototype({
   name: 'dual-scroll',
   setup(def) {
-    def.view.scroll({ mode: 'both' });
+    const surface = def.view.scroll({ mode: 'both' });
+    asFocusable();
+    def.expose.state('axes', surface.axes);
+    def.expose.state('projection', surface.projection);
+    def.expose.state('scrolling', surface.scrolling);
+    def.expose.state('x', surface.horizontal.position);
+    def.expose.state('xRatio', surface.horizontal.visibleRatio);
+    def.expose.state('xBefore', surface.horizontal.canScrollBefore);
+    def.expose.state('xAfter', surface.horizontal.canScrollAfter);
+    def.expose.state('y', surface.vertical.position);
+    def.expose.state('yRatio', surface.vertical.visibleRatio);
+    def.expose.state('yBefore', surface.vertical.canScrollBefore);
+    def.expose.state('yAfter', surface.vertical.canScrollAfter);
     return (view) => view.el('section', {}, [view.slot()]);
   },
 });

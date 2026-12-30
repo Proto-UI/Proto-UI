@@ -139,7 +139,7 @@ type BrutalistInputRootView = {
 class BrutalistInputRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "required", "name", "autoComplete", "minLength", "maxLength", "labelledBy", "describedBy", "preferenceSource", "styleProjection", "instanceAssociations"]);
+        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "required", "name", "autoComplete", "minLength", "maxLength", "labelledBy", "describedBy", "preferenceSource", "styleProjection", "instanceAssociations", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -294,6 +294,14 @@ class BrutalistInputRoot extends HTMLElement {
         this.#in_instanceAssociations = value;
         this.#invalidate?.();
     }
+    #in_surfaceClass: string | undefined;
+    get surfaceClass(): string | undefined {
+        return this.#in_surfaceClass;
+    }
+    set surfaceClass(value: string | undefined) {
+        this.#in_surfaceClass = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         value: string | undefined;
         defaultValue: string | undefined;
@@ -313,6 +321,7 @@ class BrutalistInputRoot extends HTMLElement {
         preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: BrutalistInputRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
+        surfaceClass: string | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "value"))
             this.value = $nextProps["value"] as string | undefined;
@@ -461,6 +470,12 @@ class BrutalistInputRoot extends HTMLElement {
             this.instanceAssociations = $nextProps["instanceAssociations"] as InstanceAssociations | undefined;
         else if (this.#in_instanceAssociations !== undefined) {
             this.#in_instanceAssociations = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceClass"))
+            this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
+        else if (this.#in_surfaceClass !== undefined) {
+            this.#in_surfaceClass = undefined;
             this.#invalidate?.();
         }
     }
@@ -770,7 +785,8 @@ class BrutalistInputRoot extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            _root.className = [...$merged.values()].join(" ");
+            _root.setAttribute("data-pui-style", String([...$merged.values()].join(" ")));
+            _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistInputRoot.styleProjection")?.(Object.freeze({
                 value: value,
