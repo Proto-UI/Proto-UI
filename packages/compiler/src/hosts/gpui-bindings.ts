@@ -83,7 +83,7 @@ export const gpuiReportFailure = (mayFail: boolean): Expr =>
 
 const node = rPath('node');
 const setNode = (value: Expr) => gpuiAssign(node, value);
-const capInput = (cap: CapabilityUse | undefined, name: string) =>
+export const capInput = (cap: CapabilityUse | undefined, name: string) =>
   cap?.inputs.find((input) => input.name === name)?.fn;
 
 /** The root's own focus handle decides whether it is a tab stop, so nothing else may. */

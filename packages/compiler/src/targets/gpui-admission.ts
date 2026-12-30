@@ -20,6 +20,7 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import { ANATOMY_LOOKUPS } from '../emit/rust-anatomy.ts';
+import { capInput } from '../hosts/gpui-bindings.ts';
 import { factsRead, type LoweredUnit } from '../middle.ts';
 import type { SharedModules } from '../shared-declarations.ts';
 import { boundaryAliases, publicIdent, validateGpuiNames } from '../emit/rust-names.ts';
@@ -250,14 +251,14 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
     }
     const accessible = capabilityOf(body.capabilities, 'accessible');
     const place = capabilityOf(body.capabilities, 'positioning');
-    if (place && !place.inputs.some((input) => input.name === 'x'))
+    if (place && !(capInput(place, 'x') && capInput(place, 'y')))
       reject(
         'host-lowering',
         place.source,
         'GPUI: positioning needs x and y, the anchor in the window.',
         [body.id]
       );
-    if (place?.inputs.some((input) => input.name === 'arrowWidth') && body.view.kind === 'slot')
+    if (capInput(place, 'arrowWidth') && body.view.kind === 'slot')
       reject('host-lowering', place.source, 'GPUI: the arrow needs a surface of its own.', [
         body.id,
       ]);
