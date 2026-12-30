@@ -24,20 +24,29 @@ impl Case {
             Case::Upper => text.to_uppercase().into(),
             Case::Lower => text.to_lowercase().into(),
             Case::Capital => {
-                let mut start = true;
+                // An apostrophe does not end a word, and a sign does not start one.
+                let mut inside = false;
                 let mut out = String::with_capacity(text.len());
                 for letter in text.chars() {
-                    if start {
+                    if letter.is_alphabetic() && !inside {
                         out.extend(letter.to_uppercase());
                     } else {
                         out.push(letter);
                     }
-                    start = letter.is_whitespace() || letter == '-';
+                    inside = letter.is_alphanumeric()
+                        || letter == '_'
+                        || inside && (joins(letter) || matches!(letter, '\'' | '\u{2019}'));
                 }
                 out.into()
             }
         }
     }
+}
+
+/// Whether a sign belongs to the letter before it.
+fn joins(letter: char) -> bool {
+    matches!(letter, '\u{300}'..='\u{36F}' | '\u{1AB0}'..='\u{1AFF}' | '\u{1DC0}'..='\u{1DFF}'
+        | '\u{200D}' | '\u{20D0}'..='\u{20FF}' | '\u{FE00}'..='\u{FE0F}' | '\u{FE20}'..='\u{FE2F}')
 }
 
 /// The letters that an element gives to the texts in it.
@@ -333,7 +342,10 @@ fn space(mut line: ShapedLine, spacing: Pixels) -> ShapedLine {
     if spacing == px(0.) {
         return line;
     }
+    let text = line.text.clone();
     let mut count = 0.;
+    // The glyphs of one letter, such as its accent, have one index or are signs after it.
+    let mut last = None;
     let runs = line
         .runs
         .iter()
@@ -344,13 +356,20 @@ fn space(mut line: ShapedLine, spacing: Pixels) -> ShapedLine {
                 .iter()
                 .map(|glyph| {
                     let mut glyph = glyph.clone();
+                    let sign = text[glyph.index..].chars().next().is_some_and(joins);
+                    if last.is_some_and(|last| last != glyph.index) && !sign {
+                        count += 1.;
+                    }
+                    last = Some(glyph.index);
                     glyph.position.x += spacing * count;
-                    count += 1.;
                     glyph
                 })
                 .collect(),
         })
         .collect();
+    if last.is_some() {
+        count += 1.;
+    }
     *line = Arc::new(LineLayout {
         font_size: line.font_size,
         width: line.width + spacing * count,
@@ -362,17 +381,19 @@ fn space(mut line: ShapedLine, spacing: Pixels) -> ShapedLine {
     line
 }
 
+/// A space where a line can end. The others hold the words beside them together.
+fn is_space(letter: char) -> bool {
+    letter.is_whitespace() && !matches!(letter, '\u{A0}' | '\u{2007}' | '\u{202F}')
+}
+
 /// Whether a line can end between two letters: after a space, after a hyphen inside a word, and on
 /// each side of a CJK letter.
 fn breaks(before: char, after: char) -> bool {
     let cjk = |letter| matches!(letter, '\u{2E80}'..='\u{9FFF}' | '\u{AC00}'..='\u{D7AF}' | '\u{F900}'..='\u{FAFF}');
-    if after.is_whitespace() {
+    if after.is_whitespace() || (before.is_whitespace() && !is_space(before)) {
         return false;
     }
-    before.is_whitespace()
-        || (before == '-' && after.is_alphanumeric())
-        || cjk(before)
-        || cjk(after)
+    is_space(before) || (before == '-' && after.is_alphanumeric()) || cjk(before) || cjk(after)
 }
 
 /// Splits a line at the last place where it fits. A word that is wider than the box stays whole.
@@ -385,7 +406,7 @@ fn wrap(line: &ShapedLine, width: Pixels) -> Vec<ShapedLine> {
         let mut before = None;
         for (at, letter) in text.char_indices() {
             if before.is_some_and(|before| breaks(before, letter)) {
-                let end = text[..at].trim_end().len();
+                let end = text[..at].trim_end_matches(is_space).len();
                 if rest.x_for_index(end) > width && fits.is_some() {
                     break;
                 }
@@ -432,4 +453,20 @@ fn cut(line: &ShapedLine, mark: &ShapedLine, width: Pixels) -> ShapedLine {
         runs,
     });
     line
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{breaks, Case};
+
+    #[test]
+    fn a_word_starts_where_css_starts_it() {
+        let capital = |text: &str| Case::Capital.apply(text.into());
+        assert_eq!(
+            capital("(it's) well-known 3d a/b"),
+            "(It's) Well-Known 3d A/B"
+        );
+        assert!(breaks(' ', 'k') && breaks('-', 'k'));
+        assert!(!breaks('\u{A0}', 'k') && !breaks('0', '\u{A0}'));
+    }
 }
