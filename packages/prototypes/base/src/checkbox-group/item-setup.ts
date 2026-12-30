@@ -68,9 +68,7 @@ export function setupCheckboxGroupItem(def: Definition, all: boolean): CheckboxG
       if (roots.length === 0) return;
       const id = run.anatomy.order.idOfSelf(CHECKBOX_GROUP_FAMILY);
       if (id !== '')
-        roots
-          .at(0)
-          .call('__itemsChanged', id, run.get(props.value) ?? '', run.get(props.disabled) === true);
+        roots.at(0).call('__itemsChanged', id, run.get(props.value), run.get(props.disabled));
     });
     def.observe([props.value, props.disabled], notify);
   }
@@ -86,7 +84,7 @@ export function setupCheckboxGroupItem(def: Definition, all: boolean): CheckboxG
     const roots = run.anatomy.order.partsOf(CHECKBOX_GROUP_FAMILY, 'root');
     if (roots.length === 0) return;
     if (all) roots.at(0).call('requestAll');
-    else roots.at(0).call('requestToggle', run.get(props.value) ?? '');
+    else roots.at(0).call('requestToggle', run.get(props.value));
   };
   const activate = def.action('activate', (run) => request(run));
   const mixed = def.derive<'mixed' | 'true' | 'false'>('mixed', (read) =>
