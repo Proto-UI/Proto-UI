@@ -1,10 +1,4 @@
-import {
-  asFocusable,
-  asTrigger,
-  defineAsHook,
-  type Definition,
-  type KeyFacts,
-} from '@proto.ui/core/authoring';
+import { asFocusable, asTrigger, type Definition, type KeyFacts } from '@proto.ui/core/authoring';
 
 export { setupOverlayCommand } from './overlay-command';
 export type { OverlayCommand as OverlayCommandSubstrate } from './overlay-command';
@@ -12,7 +6,7 @@ export type { OverlayCommand as OverlayCommandSubstrate } from './overlay-comman
 export type CommandSubstrateProps = { disabled?: boolean };
 export type InteractiveCommandOptions = { focusableWhenDisabled?: boolean };
 
-function declareCommand(def: Definition) {
+export function declareCommand(def: Definition) {
   asTrigger();
   const props = def.props.define({
     disabled: { type: 'boolean', default: false, empty: 'fallback' },
@@ -92,8 +86,3 @@ export function setupInteractiveCommand(def: Definition, options?: InteractiveCo
   def.expose.method('focusSelf', asFocusable().focusSelf);
   return command;
 }
-
-export const asInteractiveCommand = defineAsHook({
-  name: 'as-interactive-command',
-  setup: declareCommand,
-});

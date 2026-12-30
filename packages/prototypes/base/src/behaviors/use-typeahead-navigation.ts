@@ -1,10 +1,5 @@
-import {
-  defineAsHook,
-  delay,
-  text,
-  type ActionContext,
-  type KeyFacts,
-} from '@proto.ui/core/authoring';
+import { delay, text, type ActionContext, type KeyFacts } from '@proto.ui/core/authoring';
+import { createBehaviorInstaller } from './behavior-installer';
 
 export type TypeaheadNavigationOptions<Context, Entry> = {
   resetAfter?: number;
@@ -31,9 +26,12 @@ function matchPrefix<Entry>(
   return -1;
 }
 
-const asTypeaheadNavigation = defineAsHook({
-  name: 'useTypeaheadNavigation',
-  setup(def) {
+const installTypeahead = createBehaviorInstaller<void>('useTypeaheadNavigation');
+
+export function useTypeaheadNavigation<Entry>(
+  options: TypeaheadNavigationOptions<ActionContext, Entry>
+) {
+  return installTypeahead((def) => {
     const buffer = def.state.define<string>('typeaheadBuffer', { initialize: () => '' });
     const reset = def.task<[number], void>(
       'resetTypeahead',
@@ -44,53 +42,30 @@ const asTypeaheadNavigation = defineAsHook({
       }
     );
     def.lifecycle.onUnmounted(def.action('clearTypeahead', (run) => run.set(buffer, '')));
-    const handlers = new Map<string, (run: ActionContext, event: KeyFacts) => void>();
     def.event.onGlobal(
       'key.down',
-      def.action<[KeyFacts], void>('typeahead', (run, event) =>
-        handlers.get('navigate')?.(run, event)
-      )
+      def.action<[KeyFacts], void>('typeahead', (run, event) => {
+        if (!options.isEnabled(run)) return;
+        const { key, ctrlKey, metaKey, altKey } = event;
+        if (typeof key !== 'string' || text.utf16Length(key) !== 1 || ctrlKey || metaKey || altKey)
+          return;
+        const prefix = run.get(buffer);
+        if (prefix === '' && text.trim(key) === '') return;
+        const entries = options.getEntries(run);
+        if (entries.length === 0) return;
+        const index = options.getCurrentIndex(run, entries);
+        const current = index < -1 ? -1 : index;
+        const letter = text.lowercase(key);
+        let query = prefix + letter;
+        let match = matchPrefix(entries, current, query, options.getText);
+        if (match < 0 && prefix !== '') {
+          match = matchPrefix(entries, current, letter, options.getText);
+          if (match >= 0) query = letter;
+        }
+        run.set(buffer, query);
+        run.start(reset, options.resetAfter ?? 400);
+        if (match >= 0) options.onMatch(run, entries[match]!);
+      })
     );
-    return {
-      configure<Entry>(options: TypeaheadNavigationOptions<ActionContext, Entry>) {
-        if (handlers.has('navigate')) return;
-        handlers.set('navigate', (run, event) => {
-          if (!options.isEnabled(run)) return;
-          const { key, ctrlKey, metaKey, altKey } = event;
-          if (
-            typeof key !== 'string' ||
-            text.utf16Length(key) !== 1 ||
-            ctrlKey ||
-            metaKey ||
-            altKey
-          )
-            return;
-          const prefix = run.get(buffer);
-          if (prefix === '' && text.trim(key) === '') return;
-          const entries = options.getEntries(run);
-          if (entries.length === 0) return;
-          const index = options.getCurrentIndex(run, entries);
-          const current = index < -1 ? -1 : index;
-          const letter = text.lowercase(key);
-          let query = prefix + letter;
-          let match = matchPrefix(entries, current, query, options.getText);
-          if (match < 0 && prefix !== '') {
-            match = matchPrefix(entries, current, letter, options.getText);
-            if (match >= 0) query = letter;
-          }
-          run.set(buffer, query);
-          run.start(reset, options.resetAfter ?? 400);
-          if (match >= 0) options.onMatch(run, entries[match]!);
-        });
-      },
-    };
-  },
-});
-
-export function useTypeaheadNavigation<Entry>(
-  options: TypeaheadNavigationOptions<ActionContext, Entry>
-) {
-  const handle = asTypeaheadNavigation();
-  handle.configure(options);
-  return handle;
+  });
 }

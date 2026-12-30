@@ -1,13 +1,17 @@
-import { defineAsHook, type ActionContext, type KeyFacts } from '@proto.ui/core/authoring';
+import type { ActionContext, KeyFacts } from '@proto.ui/core/authoring';
+import { createBehaviorInstaller } from '../behaviors/behavior-installer';
 
 export type EscapeKeyOptions = {
   enabled?: boolean;
   onEscape?: (run: ActionContext, event: KeyFacts) => void;
 };
 
-const asEscapeKey = defineAsHook({
-  name: 'useEscapeKey',
-  setup(def) {
+const installEscapeKey = createBehaviorInstaller<{
+  configure(options?: EscapeKeyOptions): void;
+}>('useEscapeKey');
+
+export function useEscapeKey(options?: EscapeKeyOptions) {
+  const handle = installEscapeKey((def) => {
     const bindings = new Map<string, EscapeKeyOptions>();
     def.event.onGlobal(
       'key.down',
@@ -26,11 +30,7 @@ const asEscapeKey = defineAsHook({
         });
       },
     };
-  },
-});
-
-export function useEscapeKey(options?: EscapeKeyOptions) {
-  const handle = asEscapeKey();
+  });
   handle.configure(options);
   return handle;
 }
