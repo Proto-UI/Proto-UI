@@ -185,6 +185,25 @@
   .code[data-bare] .code__more {
     grid-column: 1 / -1;
   }
+  /* On a phone the command needs the whole width. */
+  @media (width < 40rem) {
+    .code[data-bare]:has(.code__side .code__tabs) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .code__side:has(.code__tabs) {
+      grid-area: 1 / 1;
+      justify-content: space-between;
+      height: 2.5rem;
+      padding-inline-start: 0.5rem;
+    }
+    .code[data-bare]:has(.code__side .code__tabs) .code__body:not([hidden]) {
+      grid-row: 2;
+    }
+    .code__side:has(.code__tabs) ~ * .code__text,
+    .code__side:has(.code__tabs) ~ .code__body .code__text {
+      padding-top: 0.25rem;
+    }
+  }
 
   .code__bar {
     display: flex;
@@ -263,10 +282,14 @@
   }
   /* A choice beside a command is no set of pages, so it has no line to stand on. */
   .code__side .code__tabs > :is(a, [role='tab']) {
+    border-color: transparent;
     box-shadow: none;
   }
-  .code__side .code__tabs > [role='tab']::after {
-    content: none;
+  .code__side .code__tabs > [role='tab'] > span {
+    display: none;
+  }
+  .code__bar .code__tabs > [role='tab'] > span {
+    bottom: 0;
   }
   .code__tabs small {
     margin-inline-start: 0.25rem;

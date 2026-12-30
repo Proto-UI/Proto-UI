@@ -126,7 +126,15 @@ export function mountTabs(options: {
     a11yLabel: nav.getAttribute('aria-label') ?? '',
     loop: true,
     surfaceStyle: bar
-      ? { height: '100%', padding: '0', border: '0', overflowX: 'auto', overflowY: 'hidden' }
+      ? {
+          width: 'auto',
+          height: '100%',
+          justifyContent: 'flex-start',
+          padding: '0',
+          border: '0',
+          overflowX: 'auto',
+          overflowY: 'hidden',
+        }
       : underlineTabsListSurfaceStyle(family),
   });
   list.classList.add(...nav.classList);
@@ -148,7 +156,7 @@ export function mountTabs(options: {
     const content = element('content', {
       value: panel.dataset.codePanel!,
       keepMounted: true,
-      surfaceStyle: { display: 'block', margin: '0', padding: '0', minWidth: '0' },
+      surfaceStyle: { display: 'block', margin: '0', padding: '0', minWidth: '0', minHeight: '0' },
     });
     content.hidden = panel.hidden;
     panel.replaceWith(content);
