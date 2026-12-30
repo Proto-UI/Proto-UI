@@ -20,6 +20,7 @@ const css = {
   'hover:fill': { declarations: [['background-color', '#fff']], variants: ['hover'] },
   turn: { declarations: [['rotate', '45deg']] },
   float: { declarations: [['float', 'left']] },
+  through: { declarations: [['pointer-events', 'none']] },
 };
 const rule = (token) => css[token] && { variants: [], order: 0, ...css[token] };
 const themes = { light: { '--fill': '#ff000080' }, dark: { '--fill': '#000' } };
@@ -50,7 +51,6 @@ test('a token without a native form is refused, and the diagnostic is at its pla
   ];
   assert.deepEqual(refused('gpui'), ['tall']);
   assert.deepEqual(refused('flutter'), ['inset']);
-  const entry = path.join(import.meta.dirname, '__native_style.proto.ts');
   const source = `import { definePrototype, tw } from '@proto.ui/core/authoring';
 export default definePrototype({
   name: 'native-style',
@@ -59,6 +59,42 @@ export default definePrototype({
     return () => null;
   },
 });`;
+  const found = nativeStyleDiagnostics(compile(source), styles);
+  assert.equal(found.length, 1);
+  assert.equal(found[0].code, 'style-token');
+  assert.match(found[0].message, /nothing/);
+  assert.match(source.slice(found[0].source.start, found[0].source.end), /nothing/);
+});
+
+test('GPUI takes `pointer-events: none` only where no listener would run', () => {
+  const styles = stylesFor('gpui', lower('p-2', 'through'));
+  assert.equal(styles.rejected.size, 0);
+  const found = (when, listens = true) =>
+    nativeStyleDiagnostics(
+      compile(`import { asAccessible, definePrototype, tw } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'native-style',
+  setup(def) {
+    const props = def.props.define({ disabled: { type: 'boolean', default: false } });
+    const disabled = def.state.define('disabled', { initialize: (read) => read.get(props.disabled) });
+    const pressed = def.state.define('pressed', { initialize: () => false });
+    asAccessible().state('disabled', disabled);
+    ${listens ? "def.event.on('pointer.down', def.action('press', (run) => run.set(pressed, true)));" : ''}
+    def.rule({ when: (read) => ${when}, style: tw('p-2 through') });
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});`),
+      styles,
+      'gpui'
+    ).map(({ message }) => message);
+  assert.deepEqual(found('read.get(disabled)'), []);
+  assert.deepEqual(found('true', false), []);
+  assert.match(found('true').join(), /through: GPUI cannot take an enabled part/);
+  assert.match(found('read.get(pressed)').join(), /through/);
+});
+
+function compile(source) {
+  const entry = path.join(import.meta.dirname, '__native_style.proto.ts');
   const program = createProtoProgram({
     rootNames: [entry],
     currentDirectory: path.resolve(import.meta.dirname, '../../..'),
@@ -71,9 +107,5 @@ export default definePrototype({
     exportName: 'default',
   });
   assert(component, JSON.stringify(diagnostics));
-  const found = nativeStyleDiagnostics(component, styles);
-  assert.equal(found.length, 1);
-  assert.equal(found[0].code, 'style-token');
-  assert.match(found[0].message, /nothing/);
-  assert.match(source.slice(found[0].source.start, found[0].source.end), /nothing/);
-});
+  return component;
+}

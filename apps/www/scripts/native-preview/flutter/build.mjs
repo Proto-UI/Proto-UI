@@ -44,6 +44,8 @@ try {
     copyFileSync(file, join(cwd, basename(file)));
     return `    - family: ${family}\n      fonts:\n        - asset: ${basename(file)}\n`;
   });
+  // The engine downloads Roboto from another origin when no family has this name.
+  fonts.push(fonts[0].replace(/family: .*/, 'family: Roboto'));
   appendFileSync(join(cwd, 'pubspec.yaml'), `  fonts:\n${fonts.join('')}`);
   writeFileSync(
     join(cwd, 'web/licenses.txt'),

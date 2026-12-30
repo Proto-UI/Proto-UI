@@ -4,7 +4,15 @@
  * and knows no token name. The caller supplies the declarations of a token, because the style
  * vocabulary belongs to the CLI and the site.
  */
-import { componentBodies, stmtExprs, walkExpr, walkStmts, type ComponentIR } from '../ir.ts';
+import {
+  componentBodies,
+  stmtExprs,
+  trivialPureValue,
+  walkExpr,
+  walkStmts,
+  type ComponentBody,
+  type ComponentIR,
+} from '../ir.ts';
 import {
   evaluateLength,
   evaluateNumber,
@@ -443,7 +451,15 @@ const COMMON: Readonly<Record<string, Draws>> = {
  * not here, and a value that its entry does not take, is a reason to reject the token.
  */
 const DRAWN: Readonly<
-  Record<'flutter' | 'gpui', { name: string; draws: Readonly<Record<string, Draws>> }>
+  Record<
+    'flutter' | 'gpui',
+    {
+      name: string;
+      draws: Readonly<Record<string, Draws>>;
+      /** The listeners of an element run although its style says `pointer-events: none`. */
+      keepsListeners?: true;
+    }
+  >
 > = {
   flutter: {
     name: 'Flutter',
@@ -502,6 +518,7 @@ const DRAWN: Readonly<
   },
   gpui: {
     name: 'GPUI',
+    keepsListeners: true,
     draws: {
       ...COMMON,
       ...sides('padding', inOneUnit),
@@ -536,6 +553,7 @@ const DRAWN: Readonly<
       lineHeight: inOneUnit,
       ...each(['overflowX', 'overflowY'], any),
       cursor: any,
+      // See `keepsListeners`.
       pointerEvents: any,
     },
   },
@@ -621,10 +639,40 @@ function behaviorTokens(body: Parameters<typeof walkStmts>[0]) {
   return found;
 }
 
-/** One located diagnostic for each token of a component that has no record. */
+/**
+ * The style functions of a root that receives input and is not disabled while they apply. The
+ * listeners of a disabled part already do nothing.
+ */
+function interactiveStyles(body: ComponentBody): ReadonlySet<string> {
+  if (!body.connections?.length) return new Set();
+  const input = (inputs: readonly { name: string; fn: string }[], name: string) =>
+    inputs.find((entry) => entry.name === name)?.fn;
+  const value = (fn: string | undefined) => {
+    const expr = trivialPureValue(body.behaviors.find(({ binding }) => binding.id === fn));
+    return expr && JSON.stringify(expr);
+  };
+  const accessible = body.capabilities.find(({ kind }) => kind === 'accessible');
+  const disabled = accessible && value(input(accessible.inputs, 'disabled'));
+  const rules = body.capabilities.filter(({ kind }) => kind === 'style-rule');
+  const view = body.view?.kind === 'element' ? body.view.style : undefined;
+  return new Set(
+    [
+      view,
+      ...rules
+        .filter(({ inputs }) => !disabled || value(input(inputs, 'when')) !== disabled)
+        .map(({ inputs }) => input(inputs, 'style')),
+    ].filter((fn) => fn !== undefined)
+  );
+}
+
+/**
+ * One located diagnostic for each token of a component that has no record. With `target`, also for
+ * one that the target cannot draw at its place.
+ */
 export function nativeStyleDiagnostics(
   ir: ComponentIR,
-  { rejected }: Pick<NativeStyles, 'rejected'>
+  { rejected, light, dark }: Pick<NativeStyles, 'rejected'> & Partial<NativeStyles>,
+  target?: keyof typeof DRAWN
 ): ComponentIRDiagnostic[] {
   const seen = new Set<string>();
   const out: ComponentIRDiagnostic[] = [];
@@ -633,6 +681,25 @@ export function nativeStyleDiagnostics(
     if (reason === undefined || seen.has(token)) continue;
     seen.add(token);
     out.push(new ComponentIRDiagnostic('style-token', source, `${token}: ${reason}`, [ir.id]));
+  }
+  const renderer = target && DRAWN[target];
+  if (!renderer?.keepsListeners) return out;
+  const none = (token: string) =>
+    [light, dark].some((table) => table?.[token]?.set.pointerEvents === 'none');
+  for (const body of componentBodies(ir)) {
+    const interactive = interactiveStyles(body);
+    for (const fn of body.behaviors)
+      if (interactive.has(fn.binding.id))
+        for (const { token, source } of behaviorTokens(fn.body))
+          if (none(token))
+            out.push(
+              new ComponentIRDiagnostic(
+                'style-token',
+                source,
+                `${token}: ${renderer.name} cannot take an enabled part out of the hit test.`,
+                [ir.id]
+              )
+            );
   }
   return out;
 }
