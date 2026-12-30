@@ -1,270 +1,457 @@
-import { FIELD_LABEL_PAIR } from '../field/shared';
-import { asOptionalFieldControl } from '../field/control-binding.proto';
 import {
+  asAccessible,
+  asControlLabel,
   defineAsHook,
-  delay,
-  type DelayTask,
   definePrototype,
-  type DefHandle,
-  type RunHandle,
-  type RendererHandle,
-} from '@proto.ui/core';
-import { asAccessible, asControlLabel } from '@proto.ui/hooks';
+  delay,
+  type ActionContext,
+  type AsHook,
+  type Definition,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
+import { asOptionalFieldControl } from '../field/control-binding.proto';
+import { FIELD_LABEL_PAIR } from '../field/shared';
 import { CHECKBOX_GROUP_CONTEXT, CHECKBOX_GROUP_FAMILY, normalizeSelection } from './shared';
 import type {
   CheckboxGroupRootProps,
   CheckboxGroupRootExposes,
   CheckboxGroupRootAsHookContract,
 } from './types';
-function setup(def: DefHandle<CheckboxGroupRootProps, CheckboxGroupRootExposes>) {
-  const binding = asOptionalFieldControl();
+
+type ItemFacts = { value: string; disabled: boolean };
+
+type CheckboxGroupRootResult = {
+  checked: StateHandle<boolean>;
+  indeterminate: StateHandle<boolean>;
+  disabled: StateHandle<boolean>;
+  readOnly: StateHandle<boolean>;
+  label: StateHandle<string>;
+  render: (renderer: { slot(): unknown }) => unknown;
+};
+
+function setupCheckboxGroupRoot(def: Definition) {
+  const binding = asOptionalFieldControl() as unknown as {
+    state: {
+      fieldDisabled: StateHandle<boolean>;
+      fieldReadOnly: StateHandle<boolean>;
+    };
+    report: (
+      report: {
+        value: string[];
+        initialValue?: string[];
+        focused?: boolean;
+        reason?: 'sync' | 'input' | 'change' | 'blur' | 'compositionend';
+      },
+      run?: ActionContext
+    ) => boolean;
+    setPolicy: (
+      policy: { disabled?: boolean; readOnly?: boolean; required?: boolean },
+      run?: ActionContext
+    ) => boolean;
+  };
   def.anatomy.claim(CHECKBOX_GROUP_FAMILY, { role: 'root' });
-  const array = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string');
-  def.props.define({
-    value: { type: 'object', empty: 'fallback', validator: array },
-    defaultValue: { type: 'object', empty: 'fallback', validator: array },
-    disabled: { type: 'boolean', empty: 'fallback' },
-    readOnly: { type: 'boolean', empty: 'fallback' },
-    ariaLabel: { type: 'string', empty: 'fallback' },
+  const props = def.props.define({
+    value: { type: 'string-list', optional: true },
+    defaultValue: { type: 'string-list', default: [] },
+    ariaLabel: { type: 'string', default: '', empty: 'fallback' },
   });
-  def.props.setDefaults({ defaultValue: [], disabled: false, readOnly: false, ariaLabel: '' });
-  const checked = def.state.bool('checked', false),
-    indeterminate = def.state.bool('indeterminate', false),
-    disabled = def.state.bool('disabled', false),
-    readOnly = def.state.bool('readOnly', false),
-    label = def.state.string('label', '');
-  for (const [key, state] of Object.entries({ checked, indeterminate, disabled, readOnly }))
-    def.expose.state(key as 'checked', state);
+  const checked = def.state.define<boolean>('checked', { initialize: () => false });
+  const indeterminate = def.state.define<boolean>('indeterminate', { initialize: () => false });
+  const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
+  const readOnly = def.state.define<boolean>('readOnly', { initialize: () => false });
+  const label = def.state.define<string>('label', { initialize: () => '' });
+  const groupValue = def.state.define<string[]>('groupValue', { initialize: () => [] });
+  def.expose.state('checked', checked);
+  def.expose.state('indeterminate', indeterminate);
+  def.expose.state('disabled', disabled);
+  def.expose.state('readOnly', readOnly);
+
   const a11y = asAccessible();
   a11y.role('group');
   a11y.name(label);
   a11y.state('disabled', disabled);
-  def.context.provide(CHECKBOX_GROUP_CONTEXT, {
-    value: [],
-    disabled: false,
-    readOnly: false,
-    checked: false,
-    indeterminate: false,
-  });
-  let run: RunHandle<CheckboxGroupRootProps> | null = null,
-    value: string[] = [];
-  // Item 正在提交激活时，再向它发起同步查询会排队。按部件身份保存最近的属性，
-  // 以当前 anatomy 顺序读取，避免重排、同值项和已分离的 Item 混在一起。
-  const itemFacts = new Map<string, { value: string; disabled: boolean }>();
-  const items = () =>
-    run?.anatomy.order.partsOf(CHECKBOX_GROUP_FAMILY, 'item').flatMap((part) => {
-      const known = part.id && itemFacts.get(part.id);
-      if (known) return [known];
-      const read = part.getExpose('__groupItem');
-      const item = typeof read === 'function' ? read() : null;
-      if (typeof item?.value !== 'string' || typeof item.disabled !== 'boolean') return [];
-      const facts = { value: item.value as string, disabled: item.disabled as boolean };
-      if (part.id) itemFacts.set(part.id, facts);
-      return [facts];
-    }) ?? [];
-  let initialValue: string[] = [],
-    previousFocused = false;
+
+  def.context.provide(CHECKBOX_GROUP_CONTEXT, (read) => ({
+    value: read.get(groupValue),
+    disabled: read.get(disabled),
+    readOnly: read.get(readOnly),
+    checked: read.get(checked),
+    indeterminate: read.get(indeterminate),
+  }));
+
+  let active = false;
+  let mounted = false;
+  let value: string[] = [];
+  let initialValue: string[] = [];
+  let previousFocused = false;
   let viewEpoch = 0;
-  let changeTask: DelayTask | null = null;
   let changeEpoch = 0;
   let pendingBeforeKey: string | null = null;
+  let focusTaskEpoch = 0;
+
+  const itemFacts = new Map<string, ItemFacts>();
+
+  const readItems = (run: ActionContext): ItemFacts[] => {
+    try {
+      const parts = run.anatomy.order.partsOf(CHECKBOX_GROUP_FAMILY, 'item');
+      const result: ItemFacts[] = [];
+      for (let i = 0; i < parts.length; i += 1) {
+        const part = parts.at(i);
+        const id = part.id();
+        const known = id ? itemFacts.get(id) : undefined;
+        if (known) {
+          result.push(known);
+          continue;
+        }
+        const read = part.getExpose('__groupItem');
+        const item = typeof read === 'function' ? (read as () => unknown)() : null;
+        if (
+          !item ||
+          typeof (item as ItemFacts).value !== 'string' ||
+          typeof (item as ItemFacts).disabled !== 'boolean'
+        )
+          continue;
+        const facts: ItemFacts = {
+          value: (item as ItemFacts).value,
+          disabled: (item as ItemFacts).disabled,
+        };
+        if (id) itemFacts.set(id, facts);
+        result.push(facts);
+      }
+      return result;
+    } catch (error) {
+      if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') return [];
+      throw error;
+    }
+  };
+
   const cancelChangeReport = () => {
     changeEpoch++;
-    changeTask?.cancel();
-    changeTask = null;
     pendingBeforeKey = null;
   };
-  const scheduleChangeReport = (beforeKey: string) => {
+
+  const opQueue: ((run: ActionContext) => unknown)[] = [];
+  let invokeRun: ((...args: unknown[]) => unknown) | undefined;
+  const runScheduled = (op: (run: ActionContext) => unknown) => {
+    if (!invokeRun) return;
+    opQueue.push(op);
+    try {
+      invokeRun();
+    } finally {
+      if (opQueue.length && opQueue[0] === op) opQueue.shift();
+    }
+  };
+
+  const changeTask = def.task<[string, number, number], void>(
+    'checkboxGroupChangeReport',
+    { policy: 'latest', lifetime: 'view' },
+    async (task, baseline, epoch, expectedView) => {
+      const waited = await task.await(delay, 0);
+      if (waited.kind !== 'ok') return;
+      runScheduled((run) => {
+        if (epoch !== changeEpoch || viewEpoch !== expectedView || !active) return;
+        pendingBeforeKey = null;
+        if (
+          run.get(binding.state.fieldDisabled) ||
+          run.get(binding.state.fieldReadOnly)
+        )
+          return;
+        if (JSON.stringify(value) !== baseline) {
+          binding.report(
+            { value: [...value], focused: previousFocused, reason: 'change' },
+            run
+          );
+        }
+      });
+    }
+  );
+
+  const scheduleChangeReport = (run: ActionContext, beforeKey: string) => {
     const baseline = pendingBeforeKey ?? beforeKey;
-    cancelChangeReport();
+    changeEpoch++;
     pendingBeforeKey = baseline;
-    const epoch = ++changeEpoch;
+    const epoch = changeEpoch;
     const expectedView = viewEpoch;
-    const expectedRun = run;
-    changeTask = delay(0, () => {
-      if (epoch !== changeEpoch || viewEpoch !== expectedView || run !== expectedRun || !run)
-        return;
-      changeTask = null;
-      pendingBeforeKey = null;
-      if (disabled.get() || readOnly.get()) return;
-      if (JSON.stringify(value) !== baseline) {
-        binding.report({ value: [...value], focused: previousFocused, reason: 'change' });
-      }
-    });
+    run.start(changeTask, baseline, epoch, expectedView);
   };
-  const publish = () => {
-    if (!run) return;
-    const current = run,
-      epoch = viewEpoch;
-    const p = run.props.get();
-    disabled.set(binding.state.fieldDisabled.get(), 'reason: group policy');
-    if (run !== current || viewEpoch !== epoch) return;
-    readOnly.set(binding.state.fieldReadOnly.get(), 'reason: group policy');
-    if (run !== current || viewEpoch !== epoch) return;
-    if (disabled.get() || readOnly.get()) cancelChangeReport();
-    label.set(p.ariaLabel ?? '', 'reason: group name');
-    const enabled = items().filter((i) => !i.disabled);
+
+  const publish = (run: ActionContext) => {
+    if (!active) return;
+    const epoch = viewEpoch;
+    const disabledVal = run.get(binding.state.fieldDisabled);
+    const readOnlyVal = run.get(binding.state.fieldReadOnly);
+    run.set(disabled, disabledVal);
+    run.set(readOnly, readOnlyVal);
+    if (disabledVal || readOnlyVal) cancelChangeReport();
+    run.set(label, run.get(props.ariaLabel));
+    const allItems = readItems(run);
+    const enabled = allItems.filter((i) => !i.disabled);
     const count = enabled.filter((i) => value.includes(i.value)).length;
-    checked.set(enabled.length > 0 && count === enabled.length, 'reason: group aggregate');
-    if (run !== current || viewEpoch !== epoch) return;
-    indeterminate.set(count > 0 && count < enabled.length, 'reason: group aggregate');
-    if (run !== current || viewEpoch !== epoch) return;
-    run.context.update(CHECKBOX_GROUP_CONTEXT, {
-      value: [...value],
-      disabled: disabled.get(),
-      readOnly: readOnly.get(),
-      checked: checked.get(),
-      indeterminate: indeterminate.get(),
-    });
-    if (run !== current || viewEpoch !== epoch) return;
-    binding.report({
-      value: [...value],
-      initialValue: [...initialValue],
-      focused: previousFocused,
-      reason: 'sync',
-    });
+    run.set(checked, enabled.length > 0 && count === enabled.length);
+    run.set(indeterminate, count > 0 && count < enabled.length);
+    run.set(groupValue, [...value]);
+    if (viewEpoch !== epoch || !active) return;
+    binding.report(
+      {
+        value: [...value],
+        initialValue: [...initialValue],
+        focused: previousFocused,
+        reason: 'sync',
+      },
+      run
+    );
   };
-  const request = (next: string[]) => {
-    if (!run || disabled.get() || readOnly.get()) return false;
+
+  const request = (run: ActionContext, next: string[]): boolean => {
+    if (!active || run.get(disabled) || run.get(readOnly)) return false;
     const beforeKey = JSON.stringify(value);
     if (beforeKey === JSON.stringify(next)) return false;
-    const current = run,
-      epoch = viewEpoch;
-    const controlled = run.props.isProvided('value');
+    const epoch = viewEpoch;
+    const controlled = run.get(props.value).kind === 'present';
     if (!controlled) value = next;
-    publish();
-    if (run !== current || viewEpoch !== epoch) return true;
-    run.expose.emit('valueChange', { value: [...next] });
-    if (run !== current || viewEpoch !== epoch) return true;
+    publish(run);
+    if (viewEpoch !== epoch || !active) return true;
+    run.emit('valueChange', { value: [...next] });
+    if (viewEpoch !== epoch || !active) return true;
     if (JSON.stringify(value) !== beforeKey) {
       cancelChangeReport();
-      binding.report({ value: [...value], focused: previousFocused, reason: 'change' });
+      binding.report(
+        { value: [...value], focused: previousFocused, reason: 'change' },
+        run
+      );
     } else if (controlled) {
-      scheduleChangeReport(beforeKey);
+      scheduleChangeReport(run, beforeKey);
     }
     return true;
   };
-  def.expose.method('resetValue', () => {
-    if (!run) return false;
-    const current = run,
-      epoch = viewEpoch;
+
+  const resetValueAction = def.action<[], boolean>('resetValue', (run) => {
+    if (!active) return false;
+    const epoch = viewEpoch;
     cancelChangeReport();
-    if (!run.props.isProvided('value')) value = [...initialValue];
-    publish();
-    if (run !== current || viewEpoch !== epoch) return true;
-    if (run.props.isProvided('value')) run.expose.emit('valueChange', { value: [...initialValue] });
+    if (run.get(props.value).kind === 'omitted') value = [...initialValue];
+    publish(run);
+    if (viewEpoch !== epoch || !active) return true;
+    if (run.get(props.value).kind === 'present')
+      run.emit('valueChange', { value: [...initialValue] });
     return true;
   });
-  let focusTask: DelayTask | null = null;
-  const scheduleFocus = () => {
-    focusTask?.cancel();
-    // The host reports blur before the next item focus. Sample after that turn,
-    // through the runtime delay scope, so internal moves are not a group blur.
-    focusTask = delay(0, () => {
-      focusTask = null;
-      if (!run) return;
-      const focused = run.anatomy
-        .partsOf(CHECKBOX_GROUP_FAMILY, 'item')
-        .concat(run.anatomy.partsOf(CHECKBOX_GROUP_FAMILY, 'all'))
-        .some(
-          (part) => (part.getExpose('focused') as { get?: () => boolean } | null)?.get?.() === true
-        );
-      const reason = previousFocused && !focused ? 'blur' : 'sync';
-      previousFocused = focused;
-      binding.report({ value: [...value], focused, reason });
-    });
+
+  const focusTask = def.task<[], void>(
+    'checkboxGroupFocusSample',
+    { policy: 'latest', lifetime: 'view' },
+    async (task) => {
+      const waited = await task.await(delay, 0);
+      if (waited.kind !== 'ok') return;
+      runScheduled((run) => {
+        if (!active) return;
+        const focused = readFocus(run);
+        const reason = previousFocused && !focused ? 'blur' : 'sync';
+        previousFocused = focused;
+        binding.report({ value: [...value], focused, reason }, run);
+      });
+    }
+  );
+
+  const readFocus = (run: ActionContext): boolean => {
+    try {
+      const itemParts = run.anatomy.order.partsOf(CHECKBOX_GROUP_FAMILY, 'item');
+      const allParts = run.anatomy.order.partsOf(CHECKBOX_GROUP_FAMILY, 'all');
+      const all: { getExpose(name: string): unknown }[] = [];
+      for (let i = 0; i < itemParts.length; i += 1) all.push(itemParts.at(i));
+      for (let i = 0; i < allParts.length; i += 1) all.push(allParts.at(i));
+      return all.some((part) => {
+        const read = part.getExpose('focused') as { get?: () => boolean } | null | undefined;
+        return read?.get?.() === true;
+      });
+    } catch (error) {
+      if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') return false;
+      throw error;
+    }
   };
-  def.expose.method('__focus', scheduleFocus);
-  const focusSelf = () => {
-    if (!run || disabled.get()) return;
-    const part = run.anatomy.order
-      .partsOf(CHECKBOX_GROUP_FAMILY, 'item')
-      .find(
-        (part) => (part.getExpose('disabled') as { get?: () => boolean } | null)?.get?.() !== true
+
+  const scheduleFocus = (run: ActionContext) => {
+    focusTaskEpoch++;
+    run.start(focusTask);
+  };
+
+  const focusSelfIn = (run: ActionContext) => {
+    if (!active || run.get(disabled)) return;
+    try {
+      const parts = run.anatomy.order.partsOf(CHECKBOX_GROUP_FAMILY, 'item');
+      for (let i = 0; i < parts.length; i += 1) {
+        const part = parts.at(i);
+        const read = part.getExpose('disabled') as { get?: () => boolean } | null | undefined;
+        if (read?.get?.() === true) continue;
+        const focus = part.getExpose('focusSelf');
+        if (typeof focus === 'function') (focus as () => void)();
+        return;
+      }
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'ANATOMY_CLAIM_INVALID') throw error;
+    }
+  };
+
+  const focusSelfAction = def.action<[], void>('focusSelf', (run) => focusSelfIn(run));
+
+  asControlLabel().target(
+    def.action<[], void>('labelActivate', (run) => {
+      focusSelfIn(run);
+    }),
+    FIELD_LABEL_PAIR
+  );
+
+  def.expose.action('resetValue', resetValueAction);
+  def.expose.action('focusSelf', focusSelfAction);
+  def.expose.action(
+    '__focus',
+    def.action<[], void>('__focus', (run) => {
+      scheduleFocus(run);
+    })
+  );
+  def.expose.action(
+    'getValue',
+    def.action<[], string[]>('getValue', () => [...value])
+  );
+  def.expose.action(
+    '__itemsChanged',
+    def.action<[string?, string?, boolean?], void>(
+      '__itemsChanged',
+      (run, id, key, off) => {
+        if (id && key !== undefined && off !== undefined)
+          itemFacts.set(id, { value: key, disabled: off });
+        else itemFacts.clear();
+        publish(run);
+      }
+    )
+  );
+  def.expose.action(
+    'requestToggle',
+    def.action<[string], boolean>('requestToggle', (run, key) => {
+      const matches = readItems(run).filter((i) => i.value === key);
+      if (matches.length !== 1 || matches[0]!.disabled) return false;
+      return request(
+        run,
+        value.includes(key) ? value.filter((v) => v !== key) : [...value, key]
       );
-    const focus = part?.getExpose('focusSelf');
-    if (typeof focus === 'function') focus();
-  };
-  def.expose.method('focusSelf', focusSelf);
-  asControlLabel().target((_run, request) => {
-    if (request.isCurrent()) focusSelf();
-  }, FIELD_LABEL_PAIR);
-  for (const state of [binding.state.fieldDisabled, binding.state.fieldReadOnly])
-    state.watch((_run, e) => {
-      if (e.type === 'next') publish();
-    });
-  def.expose.method('getValue', () => [...value]);
-  def.expose.method('__itemsChanged', (id?: string, key?: string, off?: boolean) => {
-    if (id && key !== undefined && off !== undefined)
-      itemFacts.set(id, { value: key, disabled: off });
-    else itemFacts.clear();
-    publish();
+    })
+  );
+  def.expose.action(
+    'requestAll',
+    def.action<[], boolean>('requestAll', (run) => {
+      const allItems = readItems(run);
+      if (new Set(allItems.map((item) => item.value)).size !== allItems.length) return false;
+      const enabled = [...new Set(allItems.filter((i) => !i.disabled).map((i) => i.value))];
+      return request(
+        run,
+        run.get(checked)
+          ? value.filter((v) => !enabled.includes(v))
+          : normalizeSelection([...value, ...enabled])
+      );
+    })
+  );
+  def.expose.event<{ value: string[] }>('valueChange');
+
+  const runner = def.action('__checkboxGroupRun', (run) => {
+    const op = opQueue.shift();
+    return op ? op(run) : undefined;
   });
-  def.expose.method('requestToggle', (key) => {
-    const matches = items().filter((i) => i.value === key);
-    if (matches.length !== 1 || matches[0].disabled) return false;
-    return request(value.includes(key) ? value.filter((v) => v !== key) : [...value, key]);
-  });
-  def.expose.method('requestAll', () => {
-    const allItems = items();
-    if (new Set(allItems.map((item) => item.value)).size !== allItems.length) return false;
-    const enabled = [...new Set(allItems.filter((i) => !i.disabled).map((i) => i.value))];
-    return request(
-      checked.get()
-        ? value.filter((v) => !enabled.includes(v))
-        : normalizeSelection([...value, ...enabled])
-    );
-  });
-  def.expose.event('valueChange', { payload: 'json' });
-  def.lifecycle.onCreated((current) => {
-    run = current;
+  def.expose.action('__checkboxGroupRun', runner);
+
+  const init = def.action('initCheckboxGroup', (run) => {
+    active = true;
+    try {
+      const roots = run.anatomy.order.partsOf(CHECKBOX_GROUP_FAMILY, 'root');
+      if (roots.length > 0) {
+        const fn = roots.at(0).getExpose('__checkboxGroupRun');
+        if (typeof fn === 'function') invokeRun = fn as (...args: unknown[]) => unknown;
+      }
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'ANATOMY_CLAIM_INVALID') throw error;
+    }
+    const provided = run.get(props.value);
     value = normalizeSelection(
-      current.props.isProvided('value')
-        ? current.props.get().value
-        : current.props.get().defaultValue
+      provided.kind === 'present' ? provided.value : run.get(props.defaultValue)
     );
     initialValue = [...value];
-    publish();
+    publish(run);
   });
-  def.lifecycle.onMounted((current) => {
-    run = current;
-    publish();
-  });
-  def.lifecycle.onUpdated(publish);
-  def.lifecycle.onUnmounted(() => {
+
+  def.lifecycle.onCreated(init);
+  def.lifecycle.onMounted(
+    def.action('mountedCheckboxGroup', (run) => {
+      mounted = true;
+      active = true;
+      publish(run);
+    })
+  );
+  def.lifecycle.onUpdated(
+    def.action('updatedCheckboxGroup', (run) => {
+      publish(run);
+    })
+  );
+  const retire = def.action('retireCheckboxGroup', () => {
+    active = false;
+    mounted = false;
     viewEpoch++;
     itemFacts.clear();
     cancelChangeReport();
-    focusTask?.cancel();
-    focusTask = null;
+    focusTaskEpoch++;
     previousFocused = false;
-    run = null;
   });
-  def.lifecycle.onBeforeDispose(() => {
-    viewEpoch++;
-    itemFacts.clear();
-    cancelChangeReport();
-    focusTask?.cancel();
-    focusTask = null;
-    run = null;
+  def.lifecycle.onUnmounted(retire);
+  def.lifecycle.onBeforeDispose(retire);
+
+  const syncProps = def.action('syncCheckboxGroupProps', (run) => {
+    const provided = run.get(props.value);
+    if (provided.kind === 'present') value = normalizeSelection(provided.value);
+    publish(run);
   });
-  def.props.watchAll((current) => {
-    run = current;
-    if (current.props.isProvided('value')) value = normalizeSelection(current.props.get().value);
-    publish();
-  });
-  def.anatomy.subscribeParts(CHECKBOX_GROUP_FAMILY, 'item', (current, parts) => {
-    run = current;
-    const liveIds = new Set(parts.map((part) => part.id));
+  def.observe(
+    [props.value, props.ariaLabel, binding.state.fieldDisabled, binding.state.fieldReadOnly],
+    syncProps
+  );
+
+  def.anatomy.subscribeParts(CHECKBOX_GROUP_FAMILY, 'item', (run, parts) => {
+    const liveIds = new Set<string>();
+    for (let i = 0; i < parts.length; i += 1) liveIds.add(parts.at(i).id());
     for (const id of itemFacts.keys()) if (!liveIds.has(id)) itemFacts.delete(id);
-    publish();
-    scheduleFocus();
+    publish(run);
+    scheduleFocus(run);
   });
-  return (r: RendererHandle<any>) => r.slot();
+
+  return {
+    checked,
+    indeterminate,
+    disabled,
+    readOnly,
+    label,
+    render: (renderer: { slot(): unknown }) => renderer.slot(),
+  } satisfies CheckboxGroupRootResult;
 }
-export const asCheckboxGroupRoot = defineAsHook<
-  CheckboxGroupRootProps,
-  CheckboxGroupRootExposes,
-  CheckboxGroupRootAsHookContract
->({ name: 'as-checkbox-group-root', setup });
-export default definePrototype({ name: 'base-checkbox-group-root', setup });
+
+export const asCheckboxGroupRoot = defineAsHook<CheckboxGroupRootResult>({
+  name: 'as-checkbox-group-root',
+  setup(def) {
+    return setupCheckboxGroupRoot(def);
+  },
+  projectHandle(captured, result) {
+    return {
+      ...result,
+      stateHandles: captured.stateHandles,
+      getState: captured.getState,
+      getMethod: captured.getMethod,
+      render: (renderer: { slot(): unknown }) => renderer.slot(),
+    } as unknown as CheckboxGroupRootResult;
+  },
+});
+
+const checkboxGroupRoot = definePrototype({
+  name: 'base-checkbox-group-root',
+  setup(def) {
+    const result = setupCheckboxGroupRoot(def);
+    return result.render;
+  },
+});
+
+export default checkboxGroupRoot;

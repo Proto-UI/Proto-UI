@@ -34,7 +34,8 @@ type FieldContextValue = {
 
 function setup(def: Definition, optional = false): Record<string, unknown> {
   def.anatomy.claim(FIELD_FAMILY, { role: 'control' });
-  def.expose.value('__fieldLease', ++controlSequence);
+  const lease = ++controlSequence;
+  def.expose.value('__fieldLease', lease);
   const props = def.props.define({
     disabled: { type: 'boolean', default: false, empty: 'fallback' },
     readOnly: { type: 'boolean', default: false, empty: 'fallback' },
@@ -83,6 +84,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   let currentDisabled = false;
   let currentReadOnly = false;
   let currentRequired = false;
+  let lastProps = { disabled: false, readOnly: false, required: false };
   let syncRevision = 0;
 
   const parentContext = (run: ActionContext): FieldContextValue | null => {
@@ -104,9 +106,14 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
       invalid: false,
       pending: false,
     };
-    const nextDisabled = ctx.disabled || run.get(props.disabled) || controlPolicy.disabled;
-    const nextReadOnly = ctx.readOnly || run.get(props.readOnly) || controlPolicy.readOnly;
-    const nextRequired = ctx.required || run.get(props.required) || controlPolicy.required;
+    lastProps = {
+      disabled: run.get(props.disabled),
+      readOnly: run.get(props.readOnly),
+      required: run.get(props.required),
+    };
+    const nextDisabled = ctx.disabled || lastProps.disabled || controlPolicy.disabled;
+    const nextReadOnly = ctx.readOnly || lastProps.readOnly || controlPolicy.readOnly;
+    const nextRequired = ctx.required || lastProps.required || controlPolicy.required;
     currentDisabled = nextDisabled;
     currentReadOnly = nextReadOnly;
     currentRequired = nextRequired;
@@ -124,14 +131,14 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     fieldRootMethodFrom(run, '__fieldNotify')?.(reason);
   };
 
-  const snapshot = (run: ActionContext): FieldControlSnapshot => ({
+  const snapshotLocal = (): FieldControlSnapshot => ({
     value: copyFieldValue(report.value),
     initialValue: copyFieldValue(report.initialValue ?? null),
     focused: report.focused === true,
     composing: report.composing === true,
-    disabled: run.get(props.disabled) || controlPolicy.disabled,
-    readOnly: run.get(props.readOnly) || controlPolicy.readOnly,
-    required: run.get(props.required) || controlPolicy.required,
+    disabled: lastProps.disabled || controlPolicy.disabled,
+    readOnly: lastProps.readOnly || controlPolicy.readOnly,
+    required: lastProps.required || controlPolicy.required,
     active,
   });
 
@@ -150,8 +157,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     }
   };
 
-  const reportField = (next: FieldControlReport): boolean =>
-    runRaw((run): boolean => {
+  const performReport = (run: ActionContext, next: FieldControlReport): boolean => {
       const previousReport = report;
       const normalized = normalizeFieldControlReport(next);
       // An invalid/throwing payload leaves both current value and initial baseline
@@ -190,14 +196,17 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
       hasInitial = true;
       notify(run, reason);
       return true;
-    }) as boolean;
+  };
+  const reportField = (next: FieldControlReport, providedRun?: ActionContext): boolean => {
+    if (providedRun && typeof (providedRun as { set?: unknown }).set === 'function')
+      return performReport(providedRun, next);
+    return runRaw((run) => performReport(run, next)) as boolean;
+  };
 
-  const setPolicy = (next: {
-    disabled?: boolean;
-    readOnly?: boolean;
-    required?: boolean;
-  }): boolean =>
-    runRaw((run): boolean => {
+  const performSetPolicy = (
+    run: ActionContext,
+    next: { disabled?: boolean; readOnly?: boolean; required?: boolean }
+  ): boolean => {
       if (next === null || typeof next !== 'object') return false;
       const disabled = next.disabled ?? false;
       const readOnly = next.readOnly ?? false;
@@ -217,17 +226,26 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
       controlPolicy = { disabled, readOnly, required };
       if (sync(run)) notify(run, 'sync');
       return true;
-    }) as boolean;
+  };
+  const setPolicy = (
+    next: { disabled?: boolean; readOnly?: boolean; required?: boolean },
+    providedRun?: ActionContext
+  ): boolean => {
+    if (providedRun && typeof (providedRun as { set?: unknown }).set === 'function')
+      return performSetPolicy(providedRun, next);
+    return runRaw((run) => performSetPolicy(run, next)) as boolean;
+  };
 
-  const dispatch = def.action('__fieldSnapshot', (run): unknown => {
+  const dispatch = def.action('__fieldDispatch', (run): unknown => {
     const operation = pendingOperation;
     if (operation) {
       pendingOperation = undefined;
       return operation(run);
     }
-    return snapshot(run);
+    return snapshotLocal();
   });
-  def.expose.action('__fieldSnapshot', dispatch);
+  def.expose.action('__fieldDispatch', dispatch);
+  def.expose.value('__fieldSnapshot', snapshotLocal);
   def.expose.value('reportField', reportField);
   def.expose.value('__fieldSetPolicy', setPolicy);
 
@@ -262,7 +280,25 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
       notify(run, 'sync');
     })
   );
+  def.lifecycle.onCreated(
+    def.action('bindFieldControlDispatch', (run) => {
+      if (invokeDispatch) return;
+      try {
+        const parts = run.anatomy.order.partsOf(FIELD_FAMILY, 'control');
+        for (let i = 0; i < parts.length; i += 1) {
+          const part = parts.at(i);
+          if (part.getExpose('__fieldLease') !== lease) continue;
+          const fn = part.getExpose('__fieldDispatch');
+          if (typeof fn === 'function') invokeDispatch = fn as () => unknown;
+          break;
+        }
+      } catch (error) {
+        if ((error as { code?: string }).code !== 'ANATOMY_CLAIM_INVALID') throw error;
+      }
+    })
+  );
   return {
+    state: { fieldDisabled, fieldReadOnly, fieldRequired, invalid, pending },
     fieldDisabled,
     fieldReadOnly,
     fieldRequired,
@@ -277,8 +313,8 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
 }
 
 function project(captured: any, result: any): FieldControlBindingHandles {
-  const state = captured.stateHandles as Record<string, unknown>;
-  result.__bindDispatch?.(captured.getMethod('__fieldSnapshot'));
+  const state = (captured.stateHandles ?? result?.state) as Record<string, unknown>;
+  result.__bindDispatch?.(captured.getMethod('__fieldDispatch'));
   return {
     state: {
       fieldDisabled: state.fieldDisabled,
