@@ -118,12 +118,15 @@ impl ImageView {
                     };
                     // loading 回调本身也可能替换源。发起解码和交付结果前均核对当前挂载。
                     let Some(load) = cx.update(|app| {
-                        (weak.upgrade()?.read(app).generation == generation)
-                            .then(|| ImageAssetLoader::load(resource, app))
+                        if weak.upgrade()?.read(app).generation != generation {
+                            return None;
+                        }
+                        let decode = ImageAssetLoader::load(resource, app);
+                        Some(app.background_executor().spawn(decode))
                     }) else {
                         return;
                     };
-                    let image = cx.background_executor().spawn(load).await.ok();
+                    let image = load.await.ok();
                     let status = if image.is_some() { "loaded" } else { "error" };
                     let current = weak.update(cx, |request, cx| {
                         if request.generation != generation {
