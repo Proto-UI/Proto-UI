@@ -607,7 +607,7 @@ test('Flutter directional axis suppresses pointer press, honors travel, and leav
   );
   assert.match(dart, /activation: ProtoAxisActivation\.directional/);
   assert.match(dart, /contactBasis: ProtoAxisContactBasis\.cancelOnExtentChange/);
-  assert.match(dart, /travel: \(\) => [^\n]*\.onlyContext\(\)/);
+  assert.match(dart, /travel: \(\) => [^\n]*\.contexts\(\)/);
   assert.match(dart, /onSample: \(ProtoAxisSample sample\) \{\s*\w+\(\s*\w+Data\d+\(/);
   assert.match(dart, /if \(!_axis\.pressSuppressed\)/);
   const semantics = dart.match(/Semantics\([\s\S]*?child:/)?.[0] ?? '';
