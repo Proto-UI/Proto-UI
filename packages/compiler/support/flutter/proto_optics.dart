@@ -142,6 +142,9 @@ const glassLensShadowDown = 0.1879;
 /// pt, sigma
 const glassBlurClear = 1.4;
 
+/// pt, sigma; frosted is the glass of menus and popovers on macOS
+const glassBlurFrosted = 10.0;
+
 /// pt, sigma up to blur-side-small
 const glassBlurRegularSmall = 2.2;
 
@@ -342,6 +345,42 @@ const glassRimOutsideSmall = 0.14;
 
 /// pt, the same for large regular glass
 const glassRimOutsideLarge = 18.0;
+
+/// level of the line inside the edge on light frosted glass
+const glassFrostedRimLightLift = 0.612;
+
+/// gain of the luma of the glass
+const glassFrostedRimLightLuma = 0.39;
+
+/// gain of its chroma
+const glassFrostedRimLightChroma = 1.05;
+
+/// level of the same line on dark frosted glass
+const glassFrostedRimDarkLift = 0.27;
+
+/// gain of the luma of the glass
+const glassFrostedRimDarkLuma = 0.88;
+
+/// gain of its chroma
+const glassFrostedRimDarkChroma = 1.6;
+
+/// black of the 1 pt line outside light frosted glass
+const glassFrostedLineLight = 0.14;
+
+/// the same outside dark frosted glass
+const glassFrostedLineDark = 0.84;
+
+/// pt, sigma
+const glassFrostedShadowBlur = 11.0;
+
+/// pt
+const glassFrostedShadowDown = 6.0;
+
+/// black over the backdrop under full shadow
+const glassFrostedShadowLight = 0.22;
+
+/// the same for dark frosted glass
+const glassFrostedShadowDark = 0.28;
 
 /// pt, added to the shape and its radius on every side; regular glass only
 const glassShadowGrow = 10.0;

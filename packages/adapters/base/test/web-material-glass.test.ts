@@ -153,6 +153,23 @@ it('draws fewer pixels or no glass at the level that the document sets', async (
   expect(host.dataset.materialReason).toBe('glass-level-off');
 });
 
+it('fits the box of a continuous corner into a low part before it takes the radius from it', async () => {
+  // jsdom does not know corner-shape. The part is 100 x 40, so its corner box is at most 20.
+  const read = CSSStyleDeclaration.prototype.getPropertyValue;
+  vi.spyOn(CSSStyleDeclaration.prototype, 'getPropertyValue').mockImplementation(function (
+    this: CSSStyleDeclaration,
+    name: string
+  ) {
+    return name === 'corner-top-left-shape' ? 'superellipse(1.55)' : read.call(this, name);
+  });
+  const { host, commit } = part();
+  host.style.borderRadius = '43.84px';
+  commit(plain);
+  await decode();
+  expect(frames()[0]).toMatchObject({ continuous: true });
+  expect(frames()[0]!.radius).toBeCloseTo(20 / 1.37, 5);
+});
+
 it('shows the colour of the glass until the picture is decoded, and gives everything back', async () => {
   const { host, commit, release } = part();
   commit(plain);

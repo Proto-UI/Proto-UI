@@ -362,11 +362,9 @@ function bindDocument(
     // The box is measured as it is shown; its corners are read as they were laid out.
     const larger = place.valid ? Math.min(...place.scale) : 1;
     const radius = round
-      ? Math.min(
-          (larger * parseFloat(corners[0]!)) / (continuous ? K.cornerCssBox : 1),
-          rect.width / 2,
-          rect.height / 2
-        )
+      ? // CSS first fits the box of the corner into the part. The outline lies inside that box.
+        Math.min(larger * parseFloat(corners[0]!), rect.width / 2, rect.height / 2) /
+        (continuous ? K.cornerCssBox : 1)
       : NaN;
     const refusal = !program.ready
       ? 'webgl2-unavailable'
@@ -398,7 +396,7 @@ function bindDocument(
         // Pressed glass has not been measured yet.
         pressDeformationSupported: false,
         fadeSupported: true,
-        variants: ['regular', 'clear', 'lens'],
+        variants: ['regular', 'clear', 'frosted', 'lens'],
         styleTintVariants: ['regular'],
         tones: [],
         maxSurfacePixels: 2048 * 2048,
@@ -525,11 +523,15 @@ function bindDocument(
     own('background-size', '100% 100%');
     own('background-repeat', 'no-repeat');
     const shadows = [...RINGS];
-    if (paint.shadow) {
-      const { shape, color, alpha } = paint.shadow;
-      const share = alpha.toFixed(4);
+    const cast = [
+      paint.line ? { shape: '0 0 0 1px', color: [0, 0, 0], alpha: paint.line } : null,
+      paint.shadow,
+    ];
+    for (const part of cast) {
+      if (!part) continue;
+      const share = part.alpha.toFixed(4);
       shadows.push(
-        `${shape} rgb(${color.map((part) => part.toFixed(1)).join(' ')} / ` +
+        `${part.shape} rgb(${part.color.map((channel) => channel.toFixed(1)).join(' ')} / ` +
           `${veil ? `calc(${share} * (1 - var(${COVER})))` : share})`
       );
     }

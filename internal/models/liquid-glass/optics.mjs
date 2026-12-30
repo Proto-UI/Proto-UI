@@ -24,6 +24,16 @@ function table(name, position) {
 
 /** Everything that depends only on the variant and the shorter side. */
 export function measures(variant, side) {
+  if (variant === 'frosted') {
+    const [blur, down] = [3 * k['frosted-shadow-blur'], k['frosted-shadow-down']];
+    return {
+      zone: 0,
+      reach: 0,
+      blur: k['blur-frosted'],
+      wideBlur: k['wide-blur'] * side,
+      outside: { top: blur - down, side: blur, bottom: blur + down },
+    };
+  }
   return {
     zone: Math.min(k['lens-zone-max'], k[`lens-zone-${variant}`] * side),
     reach: Math.min(k['lens-reach-max'], k[`lens-reach-${variant}`] * side),
@@ -71,6 +81,7 @@ export function sink({ width, height, radius }, place, inward) {
 
 /** How far inside, along the inward direction, the blurred backdrop is read at `depth` below the edge. */
 export function shift({ zone, reach }, depth) {
+  if (!reach) return 0;
   const near = clamp(1 - depth / zone);
   return reach * (1 - Math.sqrt(1 - near * near));
 }
@@ -190,13 +201,14 @@ export function turns(scheme, side, average) {
 
 /**
  * Colour inside the shape, before the rim. `local` is the blurred backdrop at
- * the shifted place, `wide` the wide average at the place itself.
+ * the shifted place, `wide` the wide average at the place itself. Frosted glass has the tone of
+ * large glass at every size and never turns.
  */
 export function colour({ variant, scheme, side, average }, local, wide) {
   if (variant === 'clear')
     return local.map((channel) => clamp(k['clear-lift'] + k['clear-gain'] * channel));
   const near = luma(local);
-  if (side < k['turn-side']) {
+  if (variant !== 'frosted' && side < k['turn-side']) {
     const look = turns(scheme, side, average) === (scheme === 'light') ? 'dark' : 'light';
     const gain =
       look === 'light' ? k['small-luma-light'] : k['small-luma-dark-black'] * (1 - average);
@@ -273,6 +285,24 @@ export function withRim({ variant, look }, colour, { local, outside }, strength)
     );
   }
   return colour.map((channel, index) => clamp(mix(channel, Math.min(light[index], 1), strength)));
+}
+
+/** Frosted glass has no light from one side: the outermost pt is one even line of its own colour. */
+export function withLine(look, colour, depth) {
+  if (depth >= k['rim-width']) return colour;
+  const of = (name) => k[`frosted-rim-${look}-${name}`];
+  const near = luma(colour);
+  const tone = of('lift') + of('luma') * near;
+  return colour.map((channel) => clamp(tone + of('chroma') * (channel - near)));
+}
+
+/**
+ * Backdrop outside frosted glass. `cover` is the shape moved down and blurred, `line` how much of the
+ * pixel lies within 1 pt of the edge.
+ */
+export function frostedShadow(look, backdrop, cover, line) {
+  const rest = (1 - k[`frosted-shadow-${look}`] * cover) * (1 - k[`frosted-line-${look}`] * line);
+  return backdrop.map((channel) => channel * rest);
 }
 
 /** How much black small glass lays over the backdrop under full shadow. */

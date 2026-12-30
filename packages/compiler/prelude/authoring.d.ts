@@ -648,7 +648,7 @@ export type MaterialSourceRequest = Ro<
 export type MaterialCandidate =
   | {
       intent: 'liquid-glass';
-      variant?: 'regular' | 'clear' | 'lens';
+      variant?: 'regular' | 'clear' | 'frosted' | 'lens';
       thickness?: 'thin';
       tint?: 'style-fill';
       fade?: Record<'in' | 'out', { response: number; damping: number }>;

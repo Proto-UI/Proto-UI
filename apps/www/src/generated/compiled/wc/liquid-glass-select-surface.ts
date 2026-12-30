@@ -32,6 +32,9 @@ type Data0 = {
     readonly textValue: string;
     readonly value: string;
 };
+function open(base_select_authoring: Data0): boolean {
+    return base_select_authoring.open;
+}
 type LiquidGlassSelectSurfaceView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -135,7 +138,7 @@ class LiquidGlassSelectSurface extends HTMLElement {
         const $material = new MaterialSurface();
         const $materialInputs = { current: [] as readonly unknown[] };
         const $syncDeps_2 = () => [this.#in_preferenceSource, this.#in_materialProvider];
-        const $syncEffect_2 = () => $geometry.publishInputs($materialInputs.current[0], $materialInputs.current[1], this.#in_preferenceSource, this.#in_materialProvider);
+        const $syncEffect_2 = () => $geometry.publishInputs($materialInputs.current[0], $materialInputs.current[1], $materialInputs.current[2], this.#in_preferenceSource, this.#in_materialProvider);
         let $prevDeps_2 = $syncDeps_2();
         $syncEffect_2();
         const $sync_2 = () => {
@@ -187,6 +190,9 @@ class LiquidGlassSelectSurface extends HTMLElement {
                 if ($materialInputs.current[1]) {
                     $candidates.push({ intent: "liquid-glass" });
                 }
+                if ($materialInputs.current[2]) {
+                    $candidates.push({ intent: "liquid-glass", variant: "frosted" });
+                }
                 return $candidates;
             }, undefined, $inputs.preferenceSource, $inputs.materialProvider);
         });
@@ -206,13 +212,14 @@ class LiquidGlassSelectSurface extends HTMLElement {
             const $rendered: readonly [
                 string,
                 boolean,
+                boolean,
                 ...Parameters<typeof $material.update>
-            ] = [mergeTwTokensV0(["box-border", "rounded-continuous-[32px]", "shadow-xl", "bg-secondary", "text-secondary-foreground", "z-50", "relative", "flex", "flex-col", "min-w-0", "w-[max(var(--proto-ui-anchor-width),250px)]", "max-w-[var(--proto-ui-available-width)]", "max-h-[var(--proto-ui-available-height)]", "overflow-hidden", "outline-none", ...(preference_controlProfile === "fine" ? ["rounded-continuous-[13px]", "w-max", "min-w-[max(var(--proto-ui-anchor-width),84px)]"] : []), ...(preference_contrast === "more" || preference_forcedColors === "active" ? ["border", "border-muted-foreground"] : [])]).tokens.join(" "), context_base_select_authoring().open, this.#in_preferenceSource, this.#in_materialProvider];
+            ] = [mergeTwTokensV0(["box-border", "rounded-continuous-[32px]", "shadow-xl", "bg-secondary", "text-secondary-foreground", "z-50", "relative", "flex", "flex-col", "min-w-0", "w-[max(var(--proto-ui-anchor-width),250px)]", "max-w-[var(--proto-ui-available-width)]", "max-h-[var(--proto-ui-available-height)]", "overflow-hidden", "outline-none", ...(preference_controlProfile === "fine" ? ["rounded-continuous-[13px]", "w-max", "min-w-[max(var(--proto-ui-anchor-width),84px)]"] : []), ...(preference_contrast === "more" || preference_forcedColors === "active" ? ["border", "border-muted-foreground"] : [])]).tokens.join(" "), open(context_base_select_authoring()) && preference_controlProfile !== "fine", open(context_base_select_authoring()) && preference_controlProfile === "fine", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
             this.#hostRoot.classes($rendered[0]);
             $motion.sync(1, 0.38, 1, undefined, undefined, preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
             $materialInputs.current = $rendered;
-            $material.update($rendered[2], $rendered[3]);
+            $material.update($rendered[3], $rendered[4]);
             $material.commitStyle($rendered[0]);
             $geometry.commitRender($rendered);
         };

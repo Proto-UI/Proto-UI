@@ -10,7 +10,7 @@ import {
   type StyledMenuLabelProps,
 } from '@proto.ui/prototypes-base/menu-primitives/styled';
 import { asHeldMenu } from './held-panel.proto';
-import { pointerForm } from './control-profile';
+import { menuGlass, pointerForm } from './control-profile';
 import {
   EDGE,
   MENU,
@@ -92,10 +92,7 @@ export function createLiquidGlassMenuExtensions(config: {
         source: { kind: 'in-app-backdrop' },
         fallback: { fill: 'style', foreground: 'style' },
       });
-      def.rule({
-        when: (w) => w.all(w.prop('material').eq('auto'), w.state(open).eq(true)),
-        intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
-      });
+      menuGlass(def, (w) => w.all(w.prop('material').eq('auto'), w.state(open).eq(true)));
     },
   });
 }
