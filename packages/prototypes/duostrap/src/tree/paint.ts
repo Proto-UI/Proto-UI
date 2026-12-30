@@ -31,7 +31,7 @@ function setupItemHover(def: DefHandle<TreeItemProps, TreeItemExposes>, disabled
   };
   if (typeof watchable.watch === 'function') {
     watchable.watch((_run, event) => {
-      if (event.type === 'next' && event.next === true) clear();
+      if (event.type === 'next' && Boolean(event.next)) clear();
     });
   }
   return hovered;

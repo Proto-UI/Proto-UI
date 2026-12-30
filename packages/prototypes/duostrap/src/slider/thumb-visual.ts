@@ -20,7 +20,7 @@ type SliderThumbVisualFacts = {
 
 type SliderThumbVisualOptions = {
   state: SliderThumbVisualFacts;
-  invalid?: State<boolean>;
+  invalid: State<boolean>;
 };
 
 /** Slider anatomy remains Base-owned; this is a passive 2.3.2-vocabulary extension. */
@@ -65,12 +65,10 @@ export const useSliderThumbVisual = defineHook<{}, {}, {}, SliderThumbVisualOpti
           tw(duostrapButtonFlatFill.default, 'opacity-65 cursor-default shadow-none')
         ),
     });
-    if (invalid !== undefined) {
-      def.rule({
-        when: (w) => w.state(invalid).eq(true),
-        intent: (i) => i.feedback.style.use(tw('border-destructive')),
-      });
-    }
+    def.rule({
+      when: (w) => w.state(invalid).eq(true),
+      intent: (i) => i.feedback.style.use(tw('border-destructive')),
+    });
     def.rule({
       when: (w) => w.state(state.orientation).eq('vertical'),
       intent: (i) =>

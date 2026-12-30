@@ -48,7 +48,7 @@ export const treeGroup = definePrototype({
   setup() {
     const behavior = asTreeGroup();
     const state = behavior.stateHandles;
-    if (state === undefined) throw new Error('[duostrap-tree] Group state unavailable.');
+    if (!Boolean(state)) throw new Error('[duostrap-tree] Group state unavailable.');
     useTreeGroupPaint(state);
     return (r) => r.slot();
   },
@@ -70,7 +70,7 @@ export const treeToggle = {
     const toggle = asTreeToggle();
     const button = toggle.getAsHookHandle!('as-button')!;
     const state = button.stateHandles;
-    if (state === undefined)
+    if (!Boolean(state))
       throw new Error('[duostrap-tree] Required inherited Button states unavailable.');
     useTreeTogglePaint(state);
     return (r: Renderer) => r.slot();

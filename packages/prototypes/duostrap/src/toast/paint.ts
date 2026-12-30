@@ -347,14 +347,12 @@ export const useToastRootPaint = defineHook<
   },
 });
 
-const VIEWPORT_PLACEMENTS = [
-  ['top-left', tw('top-6 left-6')],
-  ['top-center', tw('top-6 left-1/2 -translate-x-1/2')],
-  ['top-right', tw('top-6 right-6')],
-  ['bottom-left', tw('bottom-6 left-6')],
-  ['bottom-center', tw('bottom-6 left-1/2 -translate-x-1/2')],
-  ['bottom-right', tw('bottom-6 right-6')],
-] as const;
+const VIEWPORT_TOP_LEFT = tw('top-6 left-6');
+const VIEWPORT_TOP_CENTER = tw('top-6 left-1/2 -translate-x-1/2');
+const VIEWPORT_TOP_RIGHT = tw('top-6 right-6');
+const VIEWPORT_BOTTOM_LEFT = tw('bottom-6 left-6');
+const VIEWPORT_BOTTOM_CENTER = tw('bottom-6 left-1/2 -translate-x-1/2');
+const VIEWPORT_BOTTOM_RIGHT = tw('bottom-6 right-6');
 
 export const useToastViewportPaint = defineHook<
   ToastViewportProps,
@@ -376,13 +374,30 @@ export const useToastViewportPaint = defineHook<
       when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
       intent: (i) => i.feedback.style.use(tw('transition-none')),
     });
-    for (let i = 0; i < VIEWPORT_PLACEMENTS.length; i++) {
-      const [position, placement] = VIEWPORT_PLACEMENTS[i];
-      def.rule({
-        when: (w) => w.state(state.position).eq(position),
-        intent: (i) => i.feedback.style.use(placement),
-      });
-    }
+    def.rule({
+      when: (w) => w.state(state.position).eq('top-left'),
+      intent: (i) => i.feedback.style.use(VIEWPORT_TOP_LEFT),
+    });
+    def.rule({
+      when: (w) => w.state(state.position).eq('top-center'),
+      intent: (i) => i.feedback.style.use(VIEWPORT_TOP_CENTER),
+    });
+    def.rule({
+      when: (w) => w.state(state.position).eq('top-right'),
+      intent: (i) => i.feedback.style.use(VIEWPORT_TOP_RIGHT),
+    });
+    def.rule({
+      when: (w) => w.state(state.position).eq('bottom-left'),
+      intent: (i) => i.feedback.style.use(VIEWPORT_BOTTOM_LEFT),
+    });
+    def.rule({
+      when: (w) => w.state(state.position).eq('bottom-center'),
+      intent: (i) => i.feedback.style.use(VIEWPORT_BOTTOM_CENTER),
+    });
+    def.rule({
+      when: (w) => w.state(state.position).eq('bottom-right'),
+      intent: (i) => i.feedback.style.use(VIEWPORT_BOTTOM_RIGHT),
+    });
     def.rule({
       when: (w) => w.state(state.hasOpen).eq(false),
       intent: (i) => i.feedback.style.use(tw('h-0')),
