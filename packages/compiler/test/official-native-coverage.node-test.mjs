@@ -745,8 +745,7 @@ function shadowedPlatformMembers(code) {
         (clause) =>
           clause.token === ts.SyntaxKind.ExtendsKeyword &&
           clause.types.some(
-            (type) =>
-              ts.isIdentifier(type.expression) && type.expression.text === 'HTMLElement'
+            (type) => ts.isIdentifier(type.expression) && type.expression.text === 'HTMLElement'
           )
       );
       if (extendsElement)
@@ -798,6 +797,7 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
     project: path.join(root, 'tsconfig.json'),
   });
   const unresolved = analyzeProtoProgram(program).diagnostics.map(({ location, code, message }) => {
+    assert.ok(location, `Diagnostic without a source location: ${code} ${message}`);
     const file = path.relative(prototypes, location.file).replaceAll(path.sep, '/');
     if (!withUnresolvedNames.includes(file))
       t.diagnostic(`${file}:${location.line} ${code} ${message}`);
