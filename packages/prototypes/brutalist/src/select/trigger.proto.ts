@@ -7,7 +7,7 @@ import {
   BRUTALIST_ACTION_MOTION_TOKENS,
 } from '../style';
 import type { BrutalistSelectTriggerExposes, BrutalistSelectTriggerProps } from './types';
-import { baseFact } from './authoring-facts';
+import { useBaseVisual } from './authoring-facts';
 
 function renderChevron(renderer: Pick<Renderer, 'svg' | 'el'>) {
   return renderer.el(
@@ -50,11 +50,7 @@ const selectTrigger = definePrototype({
     if (!state) {
       throw new Error('[brutalist-select-trigger] Select Trigger must project command states.');
     }
-    const disabled = baseFact(def, 'disabled', state.disabled);
-    const hovered = baseFact(def, 'hovered', state.hovered);
-    const focusVisible = baseFact(def, 'focusVisible', state.focusVisible);
-    const pressed = baseFact(def, 'pressed', state.pressed);
-    const placeholder = baseFact(def, 'placeholder', state.placeholder);
+    const { disabled, hovered, focusVisible, pressed, placeholder } = state;
     const reducedMotion = def.meta.preference('preference.reducedMotion');
 
     // P-BRUTALIST-SELECT-TRIGGER-VISUAL-GRAMMAR: resting combobox surface (5px radius, border-2 black, no shadow, bg-main with paired ink and DM Sans 500).
@@ -92,34 +88,41 @@ const selectTrigger = definePrototype({
       when: (read) => read.get(appearance) === 'elevated',
       style: tw('shadow-[4px_4px_0_0_#000]'),
     });
-    def.rule({
-      when: (read) => read.get(appearance) === 'elevated' && read.get(hovered),
-      style: tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`),
-    });
-    def.rule({
-      when: (read) => read.get(appearance) === 'elevated' && read.get(pressed),
-      style: tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`),
-    });
-    // P-BRUTALIST-SELECT-TRIGGER-PLACEHOLDER-STATE: placeholder keeps paired ink on the main fill (muted ink fails 4.5:1 in both themes).
-    def.rule({
-      when: (read) => read.get(placeholder),
-      style: tw('text-main-foreground'),
-    });
-    def.rule({
-      when: (read) => read.get(hovered),
-      style: tw('border-black'),
-    });
-    def.rule({
-      when: (read) => read.get(pressed),
-      style: tw('border-black'),
-    });
-    def.rule({
-      when: (read) => read.get(focusVisible),
-      style: tw('outline-none ring-2 ring-ring ring-offset-2 ring-offset-background'),
-    });
-    def.rule({
-      when: (read) => read.get(disabled),
-      style: tw('pointer-events-none opacity-50'),
+    useBaseVisual<BrutalistSelectTriggerProps, BrutalistSelectTriggerExposes>((base) => {
+      base.rule({
+        when: (w) => w.all(w.prop('appearance').eq('elevated'), w.state(hovered).eq(true)),
+        intent: (i) =>
+          i.feedback.style.use(tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
+      });
+      base.rule({
+        when: (w) => w.all(w.prop('appearance').eq('elevated'), w.state(pressed).eq(true)),
+        intent: (i) =>
+          i.feedback.style.use(tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
+      });
+      // P-BRUTALIST-SELECT-TRIGGER-PLACEHOLDER-STATE: placeholder keeps paired ink on the main fill (muted ink fails 4.5:1 in both themes).
+      base.rule({
+        when: (w) => w.state(placeholder).eq(true),
+        intent: (i) => i.feedback.style.use(tw('text-main-foreground')),
+      });
+      base.rule({
+        when: (w) => w.state(hovered).eq(true),
+        intent: (i) => i.feedback.style.use(tw('border-black')),
+      });
+      base.rule({
+        when: (w) => w.state(pressed).eq(true),
+        intent: (i) => i.feedback.style.use(tw('border-black')),
+      });
+      base.rule({
+        when: (w) => w.state(focusVisible).eq(true),
+        intent: (i) =>
+          i.feedback.style.use(
+            tw('outline-none ring-2 ring-ring ring-offset-2 ring-offset-background')
+          ),
+      });
+      base.rule({
+        when: (w) => w.state(disabled).eq(true),
+        intent: (i) => i.feedback.style.use(tw('pointer-events-none opacity-50')),
+      });
     });
 
     // P-BRUTALIST-SELECT-TRIGGER-CHEVRON: render trailing chevron icon (16x16 path m6 9 6 6 6-6) with pointer-events-none.

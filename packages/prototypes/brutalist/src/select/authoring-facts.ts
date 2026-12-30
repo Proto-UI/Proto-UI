@@ -1,5 +1,18 @@
+import { defineHook, type DefHandle } from '@proto.ui/core';
 import { tw, type Definition, type ReadHandle } from '@proto.ui/core/authoring';
 import { BRUTALIST_ACTION_MOTION_TOKENS, BRUTALIST_FLAT_MOTION_TOKENS } from '../style';
+
+// 与 Base 公开状态一样，状态驱动的样式需要保留预设选择器。
+const baseVisual = defineHook<{}, {}, {}, (def: DefHandle<{}>) => void>({
+  name: 'brutalist-base-visual',
+  setup: (def, paint) => paint(def),
+});
+
+export function useBaseVisual<P extends object = {}, E = {}>(
+  paint: (def: DefHandle<P, E>) => void
+): void {
+  baseVisual(paint as (def: DefHandle<{}>) => void);
+}
 
 // Base 的旧 hook 只提供借用句柄。保留唯一写入方，在视图更新时采样给规则和渲染器。
 export function baseFact<T extends boolean | string | number>(

@@ -1,6 +1,6 @@
 import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { asDialogContent, type DialogContentExposes } from '@proto.ui/prototypes-base/dialog';
-import { baseFact } from '../select/authoring-facts';
+import { useBaseVisual } from '../select/authoring-facts';
 
 export interface CommandDialogContentProps {}
 export type CommandDialogContentExposes = Pick<
@@ -18,8 +18,7 @@ export default definePrototype({
     // P-BRUTALIST-COMMAND-DIALOG-OWNERSHIP
     const dialog = asDialogContent();
     dialog.asTransition.configure({ enterDuration: 200, leaveDuration: 200, interrupt: 'reverse' });
-    const open = baseFact(def, 'open', dialog.stateHandles.open);
-    const reducedMotion = def.meta.preference('preference.reducedMotion');
+    const { open } = dialog.stateHandles;
     // P-BRUTALIST-COMMAND-DIALOG-GEOMETRY: direct recipe, never p6 followed by p0.
     def.rule({
       when: () => true,
@@ -27,14 +26,18 @@ export default definePrototype({
         'fixed left-[var(--proto-ui-available-region-center-x,50%)] top-[var(--proto-ui-available-region-center-y,50%)] grid min-w-0 w-full max-w-[min(32rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))] max-h-[calc(var(--proto-ui-available-region-height,100%)_-_2rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden gap-4 rounded-none border-0 bg-background text-foreground font-sans font-medium p-0 shadow-[4px_4px_0_0_#000] outline-none transition-none duration-200'
       ),
     });
-    // P-BRUTALIST-COMMAND-DIALOG-MOTION: safe unknown/reduced preference has no CSS motion.
-    def.rule({
-      when: (read) => read.get(open) && read.get(reducedMotion) === 'no-preference',
-      style: tw('animate-in fade-in-0 zoom-in-95'),
-    });
-    def.rule({
-      when: (read) => !read.get(open) && read.get(reducedMotion) === 'no-preference',
-      style: tw('animate-out fade-out-0 zoom-out-95'),
+    useBaseVisual((base) => {
+      // P-BRUTALIST-COMMAND-DIALOG-MOTION: safe unknown/reduced preference has no CSS motion.
+      base.rule({
+        when: (w) =>
+          w.all(w.state(open).eq(true), w.meta('preference.reducedMotion').eq('no-preference')),
+        intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95')),
+      });
+      base.rule({
+        when: (w) =>
+          w.all(w.state(open).eq(false), w.meta('preference.reducedMotion').eq('no-preference')),
+        intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95')),
+      });
     });
     return (r) => r.slot();
   },

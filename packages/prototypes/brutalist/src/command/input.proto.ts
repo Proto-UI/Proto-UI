@@ -4,14 +4,14 @@ import {
   type CommandInputProps,
   type CommandInputExposes,
 } from '@proto.ui/prototypes-base/command';
-import { baseFact, setupBrutalistFlatMotion04 } from '../select/authoring-facts';
+import { setupBrutalistFlatMotion04, useBaseVisual } from '../select/authoring-facts';
 
 const editor = definePrototype({
   name: 'brutalist-command-input',
   setup(def) {
     const behavior = asCommandInput();
-    const disabled = baseFact(def, 'disabled', behavior.getState!('disabled')!);
-    const focusVisible = baseFact(def, 'focusVisible', behavior.getState!('focusVisible')!);
+    const focusVisible = behavior.getState!('focusVisible')!;
+    const disabled = behavior.getState!('disabled')!;
     def.rule({
       when: () => true,
       style: tw(
@@ -19,13 +19,15 @@ const editor = definePrototype({
       ),
     });
     setupBrutalistFlatMotion04(def);
-    def.rule({
-      when: (read) => read.get(focusVisible),
-      style: tw('bg-background ring-2 ring-ring ring-inset'),
-    });
-    def.rule({
-      when: (read) => read.get(disabled),
-      style: tw('opacity-50 cursor-not-allowed'),
+    useBaseVisual((base) => {
+      base.rule({
+        when: (w) => w.state(focusVisible).eq(true),
+        intent: (i) => i.feedback.style.use(tw('bg-background ring-2 ring-ring ring-inset')),
+      });
+      base.rule({
+        when: (w) => w.state(disabled).eq(true),
+        intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed')),
+      });
     });
     return () => null;
   },

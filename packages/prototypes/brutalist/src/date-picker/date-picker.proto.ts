@@ -29,6 +29,7 @@ import {
   baseFact,
   setupBrutalistActionMotion04,
   setupBrutalistFlatMotion04,
+  useBaseVisual,
 } from '../select/authoring-facts';
 export type * from '@proto.ui/prototypes-base/date-picker';
 
@@ -39,18 +40,19 @@ export const datePickerRoot = definePrototype({
     const calendar = behavior.getAsHookHandle?.('as-calendar-root')?.stateHandles;
     if (!calendar)
       throw new Error('[brutalist-date-picker] Required inherited state is unavailable.');
-    const direction = baseFact(def, 'direction', calendar.direction);
     def.rule({
       when: () => true,
       style: tw('inline-grid min-w-0 max-w-full gap-2 font-sans font-medium text-foreground'),
     });
-    def.rule({
-      when: (read) => read.get(direction) === 'ltr',
-      style: tw('direction-ltr'),
-    });
-    def.rule({
-      when: (read) => read.get(direction) === 'rtl',
-      style: tw('direction-rtl'),
+    useBaseVisual((base) => {
+      base.rule({
+        when: (w) => w.state(calendar.direction).eq('ltr'),
+        intent: (i) => i.feedback.style.use(tw('direction-ltr')),
+      });
+      base.rule({
+        when: (w) => w.state(calendar.direction).eq('rtl'),
+        intent: (i) => i.feedback.style.use(tw('direction-rtl')),
+      });
     });
     return (r) => r.slot();
   },
@@ -64,9 +66,6 @@ export const datePickerTrigger = definePrototype({
     const states = behavior.getAsHookHandle?.('as-popover-trigger')?.stateHandles;
     if (!states)
       throw new Error('[brutalist-date-picker] Required inherited state is unavailable.');
-    const focusVisible = baseFact(def, 'focusVisible', states.focusVisible);
-    const disabled = baseFact(def, 'disabled', states.disabled);
-    const pressed = baseFact(def, 'pressed', states.pressed);
     def.rule({
       when: () => true,
       style: tw(
@@ -75,18 +74,23 @@ export const datePickerTrigger = definePrototype({
       ),
     });
     setupBrutalistActionMotion04(def);
-    def.rule({
-      when: (read) => read.get(focusVisible),
-      style: tw(BRUTALIST_FOCUS_TOKENS, 'forced-colors-focus-outline'),
-    });
-    def.rule({
-      when: (read) => read.get(disabled),
-      style: tw(BRUTALIST_DISABLED_TOKENS, 'cursor-default shadow-none'),
-    });
-    // Raised control collapses its 4px resting shadow on press; no second interaction hook.
-    def.rule({
-      when: (read) => read.get(pressed) && !read.get(disabled),
-      style: tw(BRUTALIST_PRESS_TOKENS, BRUTALIST_MOTION_HIT_TOKENS),
+    useBaseVisual((base) => {
+      base.rule({
+        when: (w) => w.state(states.focusVisible).eq(true),
+        intent: (i) =>
+          i.feedback.style.use(tw(BRUTALIST_FOCUS_TOKENS, 'forced-colors-focus-outline')),
+      });
+      base.rule({
+        when: (w) => w.state(states.disabled).eq(true),
+        intent: (i) =>
+          i.feedback.style.use(tw(BRUTALIST_DISABLED_TOKENS, 'cursor-default shadow-none')),
+      });
+      // Raised control collapses its 4px resting shadow on press; no second interaction hook.
+      base.rule({
+        when: (w) => w.all(w.state(states.pressed).eq(true), w.state(states.disabled).eq(false)),
+        intent: (i) =>
+          i.feedback.style.use(tw(BRUTALIST_PRESS_TOKENS, BRUTALIST_MOTION_HIT_TOKENS)),
+      });
     });
     return (r) => r.slot();
   },
@@ -105,14 +109,6 @@ export const datePickerDay = definePrototype({
     if (!states)
       throw new Error('[brutalist-date-picker] Required inherited state is unavailable.');
     const date = baseFact(def, 'date', states.date);
-    const today = baseFact(def, 'today', states.today);
-    const selected = baseFact(def, 'selected', states.selected);
-    const hovered = baseFact(def, 'hovered', states.hovered);
-    const rangePending = baseFact(def, 'rangePending', states.rangePending);
-    const rangeMiddle = baseFact(def, 'rangeMiddle', states.rangeMiddle);
-    const outside = baseFact(def, 'outside', states.outside);
-    const disabled = baseFact(def, 'disabled', states.disabled);
-    const focusVisible = baseFact(def, 'focusVisible', states.focusVisible);
     // Flat grid day cell aligned with brutalist-calendar-day; no raised press translation.
     def.rule({
       when: () => true,
@@ -121,62 +117,74 @@ export const datePickerDay = definePrototype({
       ),
     });
     setupBrutalistFlatMotion04(def);
-    def.rule({
-      when: (read) => read.get(today) && !read.get(selected),
-      style: tw('font-heading font-bold'),
-    });
-    def.rule({
-      when: (read) =>
-        read.get(today) &&
-        !read.get(selected) &&
-        !read.get(hovered) &&
-        !read.get(rangePending) &&
-        !read.get(rangeMiddle),
-      style: tw('bg-transparent'),
-    });
-    def.rule({
-      when: (read) =>
-        !(
-          (read.get(selected) && !read.get(rangeMiddle)) ||
-          (read.get(today) && !read.get(selected))
-        ),
-      style: tw('font-sans'),
-    });
-    def.rule({
-      when: (read) =>
-        read.get(hovered) &&
-        !read.get(disabled) &&
-        !read.get(selected) &&
-        !read.get(rangeMiddle),
-      style: tw('bg-main/20 text-foreground'),
-    });
-    def.rule({
-      when: (read) =>
-        read.get(rangePending) &&
-        !read.get(disabled) &&
-        !read.get(selected) &&
-        !read.get(rangeMiddle),
-      style: tw('bg-muted text-foreground'),
-    });
-    def.rule({
-      when: (read) => read.get(selected) && !read.get(rangeMiddle),
-      style: tw('bg-main text-main-foreground font-heading font-bold'),
-    });
-    def.rule({
-      when: (read) => read.get(rangeMiddle),
-      style: tw('rounded-none bg-main/20 text-foreground'),
-    });
-    def.rule({
-      when: (read) => read.get(outside) && !read.get(selected),
-      style: tw('opacity-50'),
-    });
-    def.rule({
-      when: (read) => read.get(disabled),
-      style: tw('opacity-50 cursor-default pointer-events-none'),
-    });
-    def.rule({
-      when: (read) => read.get(focusVisible),
-      style: tw('z-10', BRUTALIST_FOCUS_TOKENS, 'forced-colors-focus-outline'),
+    useBaseVisual((base) => {
+      base.rule({
+        when: (w) => w.all(w.state(states.today).eq(true), w.state(states.selected).eq(false)),
+        intent: (i) => i.feedback.style.use(tw('font-heading font-bold')),
+      });
+      base.rule({
+        when: (w) =>
+          w.all(
+            w.state(states.today).eq(true),
+            w.state(states.selected).eq(false),
+            w.state(states.hovered).eq(false),
+            w.state(states.rangePending).eq(false),
+            w.state(states.rangeMiddle).eq(false)
+          ),
+        intent: (i) => i.feedback.style.use(tw('bg-transparent')),
+      });
+      base.rule({
+        when: (w) =>
+          w.not(
+            w.any(
+              w.all(w.state(states.selected).eq(true), w.state(states.rangeMiddle).eq(false)),
+              w.all(w.state(states.today).eq(true), w.state(states.selected).eq(false))
+            )
+          ),
+        intent: (i) => i.feedback.style.use(tw('font-sans')),
+      });
+      base.rule({
+        when: (w) =>
+          w.all(
+            w.state(states.hovered).eq(true),
+            w.state(states.disabled).eq(false),
+            w.state(states.selected).eq(false),
+            w.state(states.rangeMiddle).eq(false)
+          ),
+        intent: (i) => i.feedback.style.use(tw('bg-main/20 text-foreground')),
+      });
+      base.rule({
+        when: (w) =>
+          w.all(
+            w.state(states.rangePending).eq(true),
+            w.state(states.disabled).eq(false),
+            w.state(states.selected).eq(false),
+            w.state(states.rangeMiddle).eq(false)
+          ),
+        intent: (i) => i.feedback.style.use(tw('bg-muted text-foreground')),
+      });
+      base.rule({
+        when: (w) => w.all(w.state(states.selected).eq(true), w.state(states.rangeMiddle).eq(false)),
+        intent: (i) =>
+          i.feedback.style.use(tw('bg-main text-main-foreground font-heading font-bold')),
+      });
+      base.rule({
+        when: (w) => w.state(states.rangeMiddle).eq(true),
+        intent: (i) => i.feedback.style.use(tw('rounded-none bg-main/20 text-foreground')),
+      });
+      base.rule({
+        when: (w) => w.all(w.state(states.outside).eq(true), w.state(states.selected).eq(false)),
+        intent: (i) => i.feedback.style.use(tw('opacity-50')),
+      });
+      base.rule({
+        when: (w) => w.state(states.disabled).eq(true),
+        intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-default pointer-events-none')),
+      });
+      base.rule({
+        when: (w) => w.state(states.focusVisible).eq(true),
+        intent: (i) =>
+          i.feedback.style.use(tw('z-10', BRUTALIST_FOCUS_TOKENS, 'forced-colors-focus-outline')),
+      });
     });
     return (r) => {
       const value = r.get(date);

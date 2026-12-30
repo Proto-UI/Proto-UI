@@ -5,27 +5,29 @@ import {
   type ComboboxInputProps,
   type ComboboxInputExposes,
 } from '@proto.ui/prototypes-base/combobox';
-import { baseFact } from '../select/authoring-facts';
+import { useBaseVisual } from '../select/authoring-facts';
 
 const editor = definePrototype({
   name: 'brutalist-combobox-input',
   setup(def) {
     const behavior = asComboboxInput();
-    const disabled = baseFact(def, 'disabled', behavior.getState!('disabled')!);
-    const focusVisible = baseFact(def, 'focusVisible', behavior.getState!('focusVisible')!);
+    const focusVisible = behavior.getState!('focusVisible')!;
+    const disabled = behavior.getState!('disabled')!;
     def.rule({
       when: () => true,
       style: tw(
         'rounded-base border-2 border-black font-sans font-medium min-w-0 h-10 grow bg-secondary-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground outline-none'
       ),
     });
-    def.rule({
-      when: (read) => read.get(focusVisible),
-      style: tw(BRUTALIST_FOCUS_TOKENS),
-    });
-    def.rule({
-      when: (read) => read.get(disabled),
-      style: tw(`${BRUTALIST_DISABLED_TOKENS} cursor-not-allowed`),
+    useBaseVisual((base) => {
+      base.rule({
+        when: (w) => w.state(focusVisible).eq(true),
+        intent: (i) => i.feedback.style.use(tw(BRUTALIST_FOCUS_TOKENS)),
+      });
+      base.rule({
+        when: (w) => w.state(disabled).eq(true),
+        intent: (i) => i.feedback.style.use(tw(`${BRUTALIST_DISABLED_TOKENS} cursor-not-allowed`)),
+      });
     });
     return () => null;
   },

@@ -4,15 +4,16 @@ import {
   type AutocompleteItemProps,
   type AutocompleteItemExposes,
 } from '@proto.ui/prototypes-base/autocomplete';
-import { baseFact } from '../select/authoring-facts';
+import { baseFact, useBaseVisual } from '../select/authoring-facts';
 
 export default definePrototype({
   name: 'brutalist-autocomplete-item',
   setup(def) {
     const behavior = asAutocompleteItem();
-    const disabled = baseFact(def, 'disabled', behavior.getState!('disabled')!);
-    const active = baseFact(def, 'active', behavior.getState!('active')!);
-    const selected = baseFact(def, 'selected', behavior.getState!('selected')!);
+    const disabled = behavior.getState!('disabled')!;
+    const active = behavior.getState!('active')!;
+    const selectedState = behavior.getState!('selected')!;
+    const selected = baseFact(def, 'selected', selectedState, true);
 
     def.rule({
       when: () => true,
@@ -20,17 +21,19 @@ export default definePrototype({
         'relative flex min-w-0 w-full cursor-default select-none items-center justify-between gap-2 rounded-base px-3 py-2 text-sm font-sans font-medium break-words outline-none'
       ),
     });
-    def.rule({
-      when: (read) => read.get(disabled),
-      style: tw('opacity-50 cursor-not-allowed pointer-events-none'),
-    });
-    def.rule({
-      when: (read) => read.get(active) && !read.get(disabled),
-      style: tw('bg-main text-main-foreground'),
-    });
-    def.rule({
-      when: (read) => read.get(selected),
-      style: tw('font-bold'),
+    useBaseVisual((base) => {
+      base.rule({
+        when: (w) => w.state(disabled).eq(true),
+        intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed pointer-events-none')),
+      });
+      base.rule({
+        when: (w) => w.all(w.state(active).eq(true), w.state(disabled).eq(false)),
+        intent: (i) => i.feedback.style.use(tw('bg-main text-main-foreground')),
+      });
+      base.rule({
+        when: (w) => w.state(selectedState).eq(true),
+        intent: (i) => i.feedback.style.use(tw('font-bold')),
+      });
     });
 
     return (renderer) =>

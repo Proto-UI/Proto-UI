@@ -32,7 +32,7 @@ import {
 import calendarCaptionProto from './caption.proto';
 import calendarWeekdaysProto from './weekdays.proto';
 import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
-import { baseFact, setupBrutalistFlatMotion04 } from '../select/authoring-facts';
+import { baseFact, setupBrutalistFlatMotion04, useBaseVisual } from '../select/authoring-facts';
 import calendarPreviousProto from './previous.proto';
 import calendarNextProto from './next.proto';
 export type * from '@proto.ui/prototypes-base/calendar';
@@ -47,20 +47,21 @@ export const calendarRoot = definePrototype({
     const behavior = asCalendarRoot();
     const state = behavior.stateHandles;
     if (!state) throw new Error('Calendar root state unavailable');
-    const direction = baseFact(def, 'direction', state.direction);
     def.rule({
       when: () => true,
       style: tw(
         'inline-grid w-fit min-w-0 max-w-full gap-4 rounded-base border-2 border-border bg-background p-3 font-heading font-bold text-foreground shadow-[4px_4px_0_0_var(--pui-foreground)]'
       ),
     });
-    def.rule({
-      when: (read) => read.get(direction) === 'ltr',
-      style: tw('direction-ltr'),
-    });
-    def.rule({
-      when: (read) => read.get(direction) === 'rtl',
-      style: tw('direction-rtl'),
+    useBaseVisual((base) => {
+      base.rule({
+        when: (w) => w.state(state.direction).eq('ltr'),
+        intent: (i) => i.feedback.style.use(tw('direction-ltr')),
+      });
+      base.rule({
+        when: (w) => w.state(state.direction).eq('rtl'),
+        intent: (i) => i.feedback.style.use(tw('direction-rtl')),
+      });
     });
     return (r) => r.slot();
   },
@@ -124,17 +125,6 @@ export const calendarDay = definePrototype({
     const state = behavior.stateHandles;
     if (!state) throw new Error('Calendar day state unavailable');
     const date = baseFact(def, 'date', state.date);
-    const selected = baseFact(def, 'selected', state.selected);
-    const today = baseFact(def, 'today', state.today);
-    const disabled = baseFact(def, 'disabled', state.disabled);
-    const hovered = baseFact(def, 'hovered', state.hovered);
-    const pressed = baseFact(def, 'pressed', state.pressed);
-    const outside = baseFact(def, 'outside', state.outside);
-    const focusVisible = baseFact(def, 'focusVisible', state.focusVisible);
-    const rangeStart = baseFact(def, 'rangeStart', state.rangeStart);
-    const rangeEnd = baseFact(def, 'rangeEnd', state.rangeEnd);
-    const rangeMiddle = baseFact(def, 'rangeMiddle', state.rangeMiddle);
-    const rangePending = baseFact(def, 'rangePending', state.rangePending);
     def.rule({
       when: () => true,
       style: tw(
@@ -142,65 +132,92 @@ export const calendarDay = definePrototype({
       ),
     });
     setupBrutalistFlatMotion04(def);
-    def.rule({
-      when: (read) =>
-        !read.get(selected) &&
-        !read.get(today) &&
-        (read.get(disabled) || (!read.get(hovered) && !read.get(pressed))),
-      style: tw('border-transparent bg-transparent text-foreground'),
-    });
-    def.rule({
-      when: (read) =>
-        read.get(today) &&
-        !read.get(selected) &&
-        (read.get(disabled) || (!read.get(hovered) && !read.get(pressed))),
-      style: tw('border-border bg-secondary-background font-bold text-foreground'),
-    });
-    def.rule({
-      when: (read) =>
-        read.get(hovered) &&
-        !read.get(pressed) &&
-        !read.get(disabled) &&
-        !read.get(selected),
-      style: tw('border-border bg-main/20 text-foreground'),
-    });
-    def.rule({
-      when: (read) =>
-        read.get(pressed) && !read.get(disabled) && !read.get(selected),
-      style: tw('border-border bg-main text-main-foreground'),
-    });
-    def.rule({
-      when: (read) => read.get(selected) && !read.get(rangeMiddle),
-      style: tw('border-border bg-main text-main-foreground font-bold'),
-    });
-    def.rule({
-      when: (read) =>
-        read.get(rangeStart) && !read.get(rangeEnd) && !read.get(rangePending),
-      style: tw('rounded-none rounded-l-[5px]'),
-    });
-    def.rule({
-      when: (read) => read.get(rangeEnd) && !read.get(rangeStart),
-      style: tw('rounded-none rounded-r-[5px]'),
-    });
-    def.rule({
-      when: (read) => read.get(rangeMiddle),
-      style: tw('rounded-none border-transparent bg-main/25 text-foreground'),
-    });
-    def.rule({
-      when: (read) => read.get(rangePending),
-      style: tw('ring-2 ring-ring ring-offset-2 ring-offset-background'),
-    });
-    def.rule({
-      when: (read) => read.get(outside) && !read.get(selected),
-      style: tw('opacity-50'),
-    });
-    def.rule({
-      when: (read) => read.get(disabled),
-      style: tw(BRUTALIST_DISABLED_TOKENS, 'cursor-default'),
-    });
-    def.rule({
-      when: (read) => read.get(focusVisible),
-      style: tw('z-10', BRUTALIST_FOCUS_TOKENS, 'forced-colors-focus-outline'),
+    useBaseVisual((base) => {
+      base.rule({
+        when: (w) =>
+          w.all(
+            w.state(state.selected).eq(false),
+            w.state(state.today).eq(false),
+            w.any(
+              w.state(state.disabled).eq(true),
+              w.all(w.state(state.hovered).eq(false), w.state(state.pressed).eq(false))
+            )
+          ),
+        intent: (i) => i.feedback.style.use(tw('border-transparent bg-transparent text-foreground')),
+      });
+      base.rule({
+        when: (w) =>
+          w.all(
+            w.state(state.today).eq(true),
+            w.state(state.selected).eq(false),
+            w.any(
+              w.state(state.disabled).eq(true),
+              w.all(w.state(state.hovered).eq(false), w.state(state.pressed).eq(false))
+            )
+          ),
+        intent: (i) =>
+          i.feedback.style.use(tw('border-border bg-secondary-background font-bold text-foreground')),
+      });
+      base.rule({
+        when: (w) =>
+          w.all(
+            w.state(state.hovered).eq(true),
+            w.state(state.pressed).eq(false),
+            w.state(state.disabled).eq(false),
+            w.state(state.selected).eq(false)
+          ),
+        intent: (i) => i.feedback.style.use(tw('border-border bg-main/20 text-foreground')),
+      });
+      base.rule({
+        when: (w) =>
+          w.all(
+            w.state(state.pressed).eq(true),
+            w.state(state.disabled).eq(false),
+            w.state(state.selected).eq(false)
+          ),
+        intent: (i) => i.feedback.style.use(tw('border-border bg-main text-main-foreground')),
+      });
+      base.rule({
+        when: (w) => w.all(w.state(state.selected).eq(true), w.state(state.rangeMiddle).eq(false)),
+        intent: (i) =>
+          i.feedback.style.use(tw('border-border bg-main text-main-foreground font-bold')),
+      });
+      base.rule({
+        when: (w) =>
+          w.all(
+            w.state(state.rangeStart).eq(true),
+            w.state(state.rangeEnd).eq(false),
+            w.state(state.rangePending).eq(false)
+          ),
+        intent: (i) => i.feedback.style.use(tw('rounded-none rounded-l-[5px]')),
+      });
+      base.rule({
+        when: (w) => w.all(w.state(state.rangeEnd).eq(true), w.state(state.rangeStart).eq(false)),
+        intent: (i) => i.feedback.style.use(tw('rounded-none rounded-r-[5px]')),
+      });
+      base.rule({
+        when: (w) => w.state(state.rangeMiddle).eq(true),
+        intent: (i) =>
+          i.feedback.style.use(tw('rounded-none border-transparent bg-main/25 text-foreground')),
+      });
+      base.rule({
+        when: (w) => w.state(state.rangePending).eq(true),
+        intent: (i) =>
+          i.feedback.style.use(tw('ring-2 ring-ring ring-offset-2 ring-offset-background')),
+      });
+      base.rule({
+        when: (w) => w.all(w.state(state.outside).eq(true), w.state(state.selected).eq(false)),
+        intent: (i) => i.feedback.style.use(tw('opacity-50')),
+      });
+      base.rule({
+        when: (w) => w.state(state.disabled).eq(true),
+        intent: (i) => i.feedback.style.use(tw(BRUTALIST_DISABLED_TOKENS, 'cursor-default')),
+      });
+      base.rule({
+        when: (w) => w.state(state.focusVisible).eq(true),
+        intent: (i) =>
+          i.feedback.style.use(tw('z-10', BRUTALIST_FOCUS_TOKENS, 'forced-colors-focus-outline')),
+      });
     });
     return (r) => {
       const value = r.get(date);
