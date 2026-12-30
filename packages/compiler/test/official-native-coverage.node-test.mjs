@@ -766,9 +766,22 @@ function shadowedPlatformMembers(code) {
   visit(file);
   return members;
 }
-/** Update this with the number of official parts that use the authoring entry. */
+/** 已生成 IR 的入口数。所有未生成 IR 的入口另按名称核对。 */
 const partCount = 740;
+// 这些入口的闭包仍含同步 Adapter 逻辑。一个 source-invalid 会阻止同一
+// Program 中所有入口生成 IR，因此逐个编译并核对诊断确实来自各自闭包。
+const mixedEntries = [
+  'base/dialog/content',
+  'base/dialog/overlay',
+  'base/dialog/root',
+  'base/drawer/content',
+  'base/drawer/handle',
+  'base/drawer/overlay',
+  'base/drawer/root',
+];
 const withoutIR = [
+  ...mixedEntries,
+  'base/drawer/accepted-side', // 只导出 hook，没有默认 Prototype。
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
   'shadcn/style-scope/root',
@@ -792,9 +805,16 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
       .map((entry) => path.join(entry.parentPath, entry.name))
       .filter((file) => readFileSync(file, 'utf8').includes('@proto.ui/core/authoring'))
   );
+  const partId = (fileName) =>
+    path
+      .relative(prototypes, fileName)
+      .replaceAll(path.sep, '/')
+      .replace('/src/', '/')
+      .replace('.proto.ts', '');
+  const project = path.join(root, 'tsconfig.json');
   const program = createProtoProgram({
-    rootNames: files,
-    project: path.join(root, 'tsconfig.json'),
+    rootNames: files.filter((file) => !mixedEntries.includes(partId(file))),
+    project,
   });
   const unresolved = analyzeProtoProgram(program).diagnostics.map(({ location, code, message }) => {
     assert.ok(location, `Diagnostic without a source location: ${code} ${message}`);
@@ -807,16 +827,30 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
   const components = new Map();
   const withoutComponent = [];
   for (const fileName of files) {
-    const id = path
-      .relative(prototypes, fileName)
-      .replaceAll(path.sep, '/')
-      .replace('/src/', '/')
-      .replace('.proto.ts', '');
-    const produced = produceComponentIR(program, { fileName, publicName: 'Part' });
+    const id = partId(fileName);
+    const entryProgram = mixedEntries.includes(id)
+      ? createProtoProgram({ rootNames: [fileName], project })
+      : program;
+    if (entryProgram !== program) {
+      const { sourceClosure, diagnostics } = analyzeProtoProgram(entryProgram);
+      assert.equal(sourceClosure.complete, true, id);
+      const sources = new Set(sourceClosure.files.map((source) => source.path));
+      for (const { location, code, message } of diagnostics) {
+        assert.ok(sources.has(location?.file), `${id}: ${code} ${message}`);
+      }
+      assert.ok(!diagnostics.some((d) => d.ruleId === 'proto/typescript-syntax'), id);
+    }
+    const produced = produceComponentIR(entryProgram, { fileName, publicName: 'Part' });
     if (produced.status === 'produced') {
       assert.deepEqual(produced.diagnostics, [], id);
       components.set(id, produced.component);
-    } else withoutComponent.push(id);
+    } else {
+      assert.ok(produced.diagnostics.length > 0, id);
+      for (const diagnostic of produced.diagnostics) {
+        assert.ok(diagnostic.location, `${id}: ${diagnostic.message}`);
+      }
+      withoutComponent.push(id);
+    }
   }
   assert.deepEqual(withoutComponent.sort(), withoutIR);
   // A part that stops importing the authoring entry would leave the lists without a failure.
