@@ -55,7 +55,13 @@ impl Cascade {
             return;
         }
         for &(name, value) in longhands {
-            if orders.get(name).is_none_or(|set| *set <= order) {
+            // The colour of the theme is for a ring that no token colours, also with a clear one.
+            let stated = match name {
+                "ringFallback" => orders.contains_key("ringColor"),
+                "ringOffsetFallback" => orders.contains_key("ringOffsetColor"),
+                _ => false,
+            };
+            if !stated && orders.get(name).is_none_or(|set| *set <= order) {
                 orders.insert(name, order);
                 set(name, value, style);
             }
@@ -287,8 +293,8 @@ fn set(name: &str, value: Value, style: &mut StyleRefinement) {
             let layers = ring(style);
             layers[1].spread_radius = layers[0].spread_radius + value.px();
         }
-        "ringOffsetColor" | "ringOffsetFallback" => tint(&mut ring(style)[0], name, value),
-        "ringColor" | "ringFallback" => tint(&mut ring(style)[1], name, value),
+        "ringOffsetColor" | "ringOffsetFallback" => tint(&mut ring(style)[0], value),
+        "ringColor" | "ringFallback" => tint(&mut ring(style)[1], value),
         "ringInset" => {
             for layer in &mut ring(style)[..2] {
                 layer.inset = value.number() == 1.;
@@ -315,12 +321,9 @@ fn set(name: &str, value: Value, style: &mut StyleRefinement) {
     }
 }
 
-/// The colour of the theme stays behind a colour that a token states.
-fn tint(layer: &mut BoxShadow, name: &str, value: Value) {
+fn tint(layer: &mut BoxShadow, value: Value) {
     if let Some(color) = value.color() {
-        if !name.ends_with("Fallback") || layer.color == transparent_black() {
-            layer.color = color;
-        }
+        layer.color = color;
     }
 }
 
@@ -370,13 +373,50 @@ mod tests {
     fn current_color_takes_the_place_of_a_colour() {
         const TABLE: &[Record] = &[
             ("dark:text-current", 1, 0., &[("color", Value::Current)]),
-            ("text-white", 0, 0., &[("color", Value::Number(4294967295.))]),
+            (
+                "text-white",
+                0,
+                0.,
+                &[("color", Value::Number(4294967295.))],
+            ),
         ];
         let (cascade, mut style) = (Cascade::default(), StyleRefinement::default());
         cascade.apply(TABLE, 390., "text-white", &mut style);
         assert!(style.text.color.is_some());
         cascade.apply(TABLE, 390., "dark:text-current", &mut style);
         assert_eq!(style.text.color, None);
+    }
+
+    #[test]
+    fn a_clear_ring_keeps_its_colour() {
+        const TABLE: &[Record] = &[
+            (
+                "ring-2",
+                0,
+                &[
+                    ("ringWidth", Value::Length(2., 0.)),
+                    ("ringFallback", Value::Number(4278190335.)),
+                ],
+            ),
+            (
+                "ring-primary/0",
+                1,
+                &[
+                    ("ringColor", Value::Number(0.)),
+                    ("ringFallback", Value::Number(4278190335.)),
+                ],
+            ),
+        ];
+        let color = |tokens: &[&str]| {
+            let (cascade, mut style) = (Cascade::default(), StyleRefinement::default());
+            for token in tokens {
+                cascade.apply(TABLE, token, &mut style);
+            }
+            style.box_shadow.unwrap()[1].color
+        };
+        assert_eq!(color(&["ring-2"]), argb(0xff0000ff));
+        assert_eq!(color(&["ring-2", "ring-primary/0"]), argb(0));
+        assert_eq!(color(&["ring-primary/0", "ring-2"]), argb(0));
     }
 
     /// The order in which generated code styles a root and a `span` inside it.

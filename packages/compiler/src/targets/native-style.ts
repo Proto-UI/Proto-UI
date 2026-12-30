@@ -459,12 +459,15 @@ const DRAWN: Readonly<
       draws: Readonly<Record<string, Draws>>;
       /** Generated code gives several children a fixed column or row, and reads no style for it. */
       fixedFlow?: true;
+      /** The sides of a border have colors of their own, so `border-color` competes with each. */
+      sideColors?: true;
     }
   >
 > = {
   flutter: {
     name: 'Flutter',
     fixedFlow: true,
+    sideColors: true,
     draws: {
       ...COMMON,
       display: oneOf(
@@ -572,7 +575,7 @@ const printed = (value: NativeStyleValue) =>
 
 /** The styles that a target can draw, with a reason for each token that it cannot. */
 export function stylesFor(target: keyof typeof DRAWN, styles: NativeStyles): NativeStyles {
-  const { name, draws } = DRAWN[target];
+  const { name, draws, sideColors } = DRAWN[target];
   const rejected = new Map(styles.rejected);
   for (const table of [styles.light, styles.dark])
     for (const [token, { set }] of Object.entries(table))
@@ -582,7 +585,16 @@ export function stylesFor(target: keyof typeof DRAWN, styles: NativeStyles): Nat
           rejected.set(token, `${name} does not draw ${longhand}: ${printed(value)}.`);
       }
   const kept = (table: NativeStyleTable) =>
-    Object.fromEntries(Object.entries(table).filter(([token]) => !rejected.has(token)));
+    Object.fromEntries(
+      Object.entries(table)
+        .filter(([token]) => !rejected.has(token))
+        .map(([token, style]) => {
+          const { borderColor, ...set } = style.set;
+          if (!sideColors || borderColor === undefined) return [token, style];
+          const colors = SIDES.map((side) => [`border${side}Color`, borderColor]);
+          return [token, { ...style, set: { ...Object.fromEntries(colors), ...set } }];
+        })
+    );
   return { light: kept(styles.light), dark: kept(styles.dark), rejected };
 }
 

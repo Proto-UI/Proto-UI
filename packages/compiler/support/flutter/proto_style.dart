@@ -582,7 +582,16 @@ class _StylePainter extends BoxPainter {
 
   @override
   void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
-    final rect = offset & configuration.size!;
+    // As a browser does. A border between two pixels leaves a line on its other sides.
+    final ratio = configuration.devicePixelRatio ?? 1;
+    double snap(double at) => (at * ratio).round() / ratio;
+    final placed = offset & configuration.size!;
+    final rect = Rect.fromLTRB(
+      snap(placed.left),
+      snap(placed.top),
+      snap(placed.right),
+      snap(placed.bottom),
+    );
     if (rect.isEmpty) return;
     final box = of.shape(rect);
     final layers = of.shadows.toList().reversed;
@@ -633,7 +642,7 @@ class _StylePainter extends BoxPainter {
     if (border == EdgeInsets.zero) return;
     final colors = [
       for (final side in const ['Top', 'Right', 'Bottom', 'Left'])
-        of._or('border${side}Color', 'borderColor'),
+        of._or('border${side}Color'),
     ];
     if (colors.every((color) => color == colors.first)) {
       canvas.drawDRRect(box, padding, Paint()..color = colors.first);

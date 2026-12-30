@@ -116,7 +116,7 @@ void main() {
   env.ok(flutter, ['--suppress-analytics', 'test', '--no-pub', 'test/transition_test.dart']);
 });
 
-test('the native style records move in the time that the tokens declare', (t) => {
+test('the native style records have the CSS size and move in the declared time', (t) => {
   const env = sdk(t);
   if (!env) return;
   for (const file of ['proto_style.dart', 'proto_layout.dart'])
@@ -134,6 +134,8 @@ import 'package:ledger_probe/proto_support.dart';
 const records = <String, dynamic>{
   'fade': {'order': 0, 'set': {'opacity': 0.5}},
   'wide': {'order': 0, 'set': {'paddingLeft': [40, 0]}},
+  'full': {'order': 0, 'set': {'width': [0, 1], 'height': [50, 0]}},
+  'narrow': {'order': 0, 'set': {'maxWidth': [30, 0], 'maxHeight': [20, 0]}},
   'transition-opacity': {'order': 0, 'set': <String, dynamic>{}},
   'duration-200': {'order': 0, 'set': <String, dynamic>{}},
   'ease-linear': {'order': 0, 'set': <String, dynamic>{}},
@@ -167,6 +169,11 @@ void main() {
     expect(tester.getSize(find.byType(TokenStyle)).width, 50);
     await tester.pumpAndSettle();
     expect(opacity(tester), 0.5);
+  });
+
+  testWidgets('a maximum limits a size', (tester) async {
+    await tester.pumpWidget(app(const ['full', 'narrow']));
+    expect(tester.getSize(find.byType(TokenStyle)), const Size(30, 20));
   });
 
   testWidgets('without a transition, or with reduced motion, it changes at once', (tester) async {

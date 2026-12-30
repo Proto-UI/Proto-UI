@@ -27,6 +27,8 @@ const css = {
     ],
   },
   middle: { declarations: [['justify-content', 'center']] },
+  edge: { declarations: [['border-bottom-color', '#f00']] },
+  edges: { declarations: [['border-color', '#0f0']], order: 1 },
   through: { declarations: [['pointer-events', 'none']] },
 };
 const rule = (token) => css[token] && { variants: [], order: 0, ...css[token] };
@@ -46,6 +48,14 @@ test('style tokens become typed records for each scheme', () => {
     printGpuiStyles('T', light, {}),
     /"tall", 0, 0\., &\[\("height", Value::Length\(-4\., 1\.\)/
   );
+});
+
+test('Flutter lets the color of a border compete with the color of a side', () => {
+  const { light } = stylesFor('flutter', lower('edge', 'edges'));
+  assert.deepEqual(Object.keys(light.edge.set), ['borderBottomColor']);
+  assert.equal(light.edges.set.borderBottomColor, 0xff00ff00);
+  assert.equal(light.edges.set.borderColor, undefined);
+  assert.equal(stylesFor('gpui', lower('edges')).light.edges.set.borderColor, 0xff00ff00);
 });
 
 test('a token without a native form is refused, and the diagnostic is at its place', () => {
