@@ -598,9 +598,7 @@ export function gpuiScrollConfigExpr(
       },
       {
         name: 'position',
-        value: scroll.position
-          ? rCall('Some', [b.value(scroll.position, at).e])
-          : rPath('None'),
+        value: scroll.position ? rCall('Some', [b.value(scroll.position, at).e]) : rPath('None'),
       },
     ],
   };
@@ -618,9 +616,7 @@ export function gpuiScrollInitStmts(b: RustBody, caps: GpuiCapabilities): Stmt[]
       pat: rIdent('scroll'),
       init: rCall('p::scroll::ProtoScroll::new', [rPath(axis)]),
     },
-    gpuiStmt(
-      rMethod(rPath('scroll'), 'publish', [gpuiScrollConfigExpr(b, caps, 'new')])
-    ),
+    gpuiStmt(rMethod(rPath('scroll'), 'publish', [gpuiScrollConfigExpr(b, caps, 'new')])),
   ];
 }
 
@@ -827,6 +823,7 @@ export function gpuiPositioned(b: RustBody, caps: GpuiCapabilities, view: Expr):
             fields: [
               { name: 'width', value: input('arrowWidth', zero) },
               { name: 'height', value: input('arrowHeight', zero) },
+              { name: 'radius', value: input('arrowRadius', zero) },
               { name: 'padding', value: input('arrowPadding', zero) },
               { name: 'surface', value: rPath('__pui_surface') },
               {

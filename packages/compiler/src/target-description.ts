@@ -144,6 +144,7 @@ const gpui = {
       'collisionPadding',
       'arrowWidth',
       'arrowHeight',
+      'arrowRadius',
       'arrowPadding',
     ],
     // The place follows the window in every frame, which is `fixed`.

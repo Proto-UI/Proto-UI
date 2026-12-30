@@ -64,8 +64,8 @@ criteria:
       zh-CN: '给出 x 与 y 时，anchor 是 viewport 中的一个点；再给出 anchorWidth 与 anchorHeight 时，anchor 是以该点为左上角的矩形。未另行指定时，浮层位于 anchor 下方并居中，且 avoidCollisions 启用。对于相同的 anchor、选项、浮层尺寸与 viewport 尺寸，各宿主必须在布局该浮层的同一帧给出相同位置，与外围部件无关。无法找到 anchor 部件的宿主必须拒绝没有点的定位。'
   - id: C-ANCHORED-POSITIONING-0001-ARROW
     text:
-      en: 'With arrowWidth and arrowHeight the surface has an arrow on its edge towards the anchor, in the frame that places it. The tip points at the middle of the anchor and stands arrowHeight away from the surface. The arrow takes the background, the border colour and the border width of the surface, also while they change. It is drawn only where its base keeps arrowPadding from both ends of the edge, and not with overAnchor. It takes no room and no input and has no accessible node. The author leaves its room with sideOffset. A surface that clips its content clips the arrow on the Web.'
-      zh-CN: '给出 arrowWidth 与 arrowHeight 时，浮层在朝向 anchor 的边上带有箭头，并在定位它的同一帧绘制。尖端指向 anchor 的中点，与浮层相距 arrowHeight。箭头取用浮层的背景、边框颜色与边框宽度，变化期间亦然。仅当箭头底边与该边两端至少相距 arrowPadding 时才绘制，overAnchor 时不绘制。箭头不占布局、不接收输入，也没有无障碍节点。作者以 sideOffset 为其留出空间。在 Web 上，裁剪内容的浮层也会裁剪箭头。'
+      en: 'With arrowWidth and arrowHeight the surface has an arrow on its edge towards the anchor, in the frame that places it. The tip points at the middle of the anchor and stands arrowHeight away from the surface. arrowRadius rounds the tip, and twice that radius the way from the edge into the sides. Both are sharp without it. The arrow takes the background, the border colour and the border width of the surface, also while they change. Where the material of the surface draws its own outline, the body and the arrow are one outline of that material. It is drawn only where its base keeps arrowPadding from both ends of the edge, and not with overAnchor. It takes no room and no input and has no accessible node. The author leaves its room with sideOffset. A surface that clips its content clips the arrow on the Web.'
+      zh-CN: '给出 arrowWidth 与 arrowHeight 时，浮层在朝向 anchor 的边上带有箭头，并在定位它的同一帧绘制。尖端指向 anchor 的中点，与浮层相距 arrowHeight。arrowRadius 使尖端变圆，边到两侧的过渡取其两倍半径，缺省时均为尖角。箭头取用浮层的背景、边框颜色与边框宽度，变化期间亦然。若浮层的材质自行绘制轮廓，则主体与箭头是该材质的同一条轮廓。仅当箭头底边与该边两端至少相距 arrowPadding 时才绘制，overAnchor 时不绘制。箭头不占布局、不接收输入，也没有无障碍节点。作者以 sideOffset 为其留出空间。在 Web 上，裁剪内容的浮层也会裁剪箭头。'
 sources:
   - path: packages/core/src/positioning.ts
   - path: packages/modules/positioning/src/web/surface-arrow.ts
@@ -89,6 +89,9 @@ revisions:
   - version: 0.4.0-alpha.0
     change: extended
     summary: State the place of a surface at a point, which GPUI now shares with the Web, and its arrow.
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: An arrow can be round, and a material that draws its own outline draws the arrow as part of it.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Add overAnchor, a surface that lies over its anchor and opens to the side with more room.

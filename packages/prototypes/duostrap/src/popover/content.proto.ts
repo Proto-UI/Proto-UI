@@ -8,6 +8,8 @@ const popoverContent = definePrototype({
     const popup = setupPopoverContent(def, {
       side: 'right',
       sideOffset: 10,
+      // Upstream draws a triangle of 11px over the border and one of 10px over the padding.
+      arrow: { arrowWidth: 20, arrowHeight: 10, arrowPadding: 6 },
       enterDuration: POPOVER_FADE_MS,
       leaveDuration: POPOVER_FADE_MS,
     });
@@ -16,11 +18,15 @@ const popoverContent = definePrototype({
     def.rule({
       when: () => true,
       style: tw(
-        'rounded-[6px] border border-[rgb(0_0_0/20%)] bg-background bg-clip-padding text-foreground font-sans text-[14px] leading-[20px] shadow-[0_5px_10px_rgb(0_0_0/20%)] p-[1px] max-w-[min(276px,var(--proto-ui-available-width))] max-h-[var(--proto-ui-available-height)] overflow-y-auto text-left whitespace-normal'
+        'rounded-[6px] border border-[rgb(0_0_0/20%)] bg-background bg-clip-padding text-foreground font-sans text-[14px] leading-[20px] shadow-[0_5px_10px_rgb(0_0_0/20%)] max-w-[min(276px,var(--proto-ui-available-width))] max-h-[var(--proto-ui-available-height)] flex flex-col text-left whitespace-normal'
       ),
     });
     setupPopoverFade(def, popup);
-    return (r) => r.el('div', {}, [r.slot()]);
+    // The content scrolls inside, because a box that cuts would cut the arrow.
+    return (r) =>
+      r.el('div', {}, [
+        r.el('div', { style: tw('min-h-0 overflow-y-auto rounded-[inherit] p-[1px]') }, [r.slot()]),
+      ]);
   },
 });
 

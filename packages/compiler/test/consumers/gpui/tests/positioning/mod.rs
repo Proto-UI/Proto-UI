@@ -83,6 +83,7 @@ fn the_arrow_points_at_the_anchor_or_stays_away_from_the_corners(_: &mut TestApp
     let arrow = Arrow {
         width: 20.,
         height: 10.,
+        radius: 0.,
         padding: 6.,
         surface: Surface::of(&style),
         deferred: false,

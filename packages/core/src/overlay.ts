@@ -59,6 +59,7 @@ export type OverlayConfigPatch = Readonly<{
   anchorHeight?: number;
   arrowWidth?: number;
   arrowHeight?: number;
+  arrowRadius?: number;
   arrowPadding?: number;
   entry?: OverlayFocusEntry;
   restore?: OverlayFocusRestore;
@@ -96,6 +97,7 @@ export type OverlayConfig = Readonly<{
   anchorHeight?: number;
   arrowWidth?: number;
   arrowHeight?: number;
+  arrowRadius?: number;
   arrowPadding?: number;
   entry: OverlayFocusEntry;
   restore: OverlayFocusRestore;
@@ -125,6 +127,7 @@ export type OverlayPositionPatch = Readonly<
     | 'anchorHeight'
     | 'arrowWidth'
     | 'arrowHeight'
+    | 'arrowRadius'
     | 'arrowPadding'
   >
 >;

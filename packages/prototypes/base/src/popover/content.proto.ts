@@ -23,6 +23,13 @@ export type PopoverContent = OverlayPresence & {
 export type PopoverContentDefaults = OverlayTiming & {
   side: 'top' | 'right' | 'bottom' | 'left';
   sideOffset: number;
+  /** The arrow towards the trigger. `sideOffset` has to leave room for it. */
+  arrow?: {
+    arrowWidth: number | DerivedHandle<number>;
+    arrowHeight: number | DerivedHandle<number>;
+    arrowRadius?: number | DerivedHandle<number>;
+    arrowPadding: number;
+  };
 };
 
 /** The panel of a popover. A library that draws it differently gives its own defaults. */
@@ -70,6 +77,7 @@ export function setupPopoverContent(
     collisionPadding: props.collisionPadding,
     avoidCollisions: true,
     strategy: 'fixed',
+    ...defaults.arrow,
   });
   const dismiss = def.action<[DismissReason], void>('dismiss', (run, reason) => {
     const roots = run.anatomy.order.partsOf(POPOVER_FAMILY, 'root');
