@@ -883,7 +883,9 @@ const compositions = {
         has: ['bg-[#dd514c_linear-gradient(#ee5f5b,#c43c35)_0_0_repeat-x]'],
         state: { value: 80, percentage: 40, status: 'loading' },
       },
+      { at: 'Value', is: { text: '80', 'aria-hidden': 'true' } },
       { props: { variant: 'warning' }, is: { 'aria-valuenow': null } },
+      { at: 'Value', is: { text: '' } },
       {
         at: 'Indicator',
         props: {},
@@ -891,6 +893,7 @@ const compositions = {
         state: { indeterminate: true, percentage: 0 },
       },
       { props: { value: 120 }, is: { 'aria-valuenow': '100' } },
+      { at: 'Value', is: { text: '100' } },
       {
         at: 'Indicator',
         ...preferring({ 'prefers-reduced-motion': 'reduce' }),
@@ -1073,8 +1076,11 @@ function snapshot(root, nameOfId, tagOf) {
  * The parts whose compiled custom element draws a root of its own: an image, nodes beside the
  * content, and content that a presence or overlay withholds. Every other element is the root.
  */
-const drawsRoot =
-  /\/((image|input|textarea)\/root|(collapsible|tabs)\/content)$|^brutalist\/scroll-area\/scrollbar$|^liquid-glass\/collapsible\/trigger$/;
+const drawsRoot = (id, view) =>
+  (view.kind === 'element' && view.children.some((child) => child.kind !== 'slot')) ||
+  /\/((image|input|textarea)\/root|(collapsible|tabs)\/content)$|^brutalist\/scroll-area\/scrollbar$|^liquid-glass\/collapsible\/trigger$/.test(
+    id
+  );
 /** The tag that the Adapter gives to the root. The custom element has its own name instead. */
 const rootTag = (id) => (/\/(label|text)\/root$/.test(id) ? 'SPAN' : 'DIV');
 
@@ -1093,7 +1099,7 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
         name: node.name,
         text: node.children?.[0],
         slot: ir.view.kind === 'slot',
-        tag: target === 'web-components' && !drawsRoot.test(id) ? rootTag(id) : undefined,
+        tag: target === 'web-components' && !drawsRoot(id, ir.view) ? rootTag(id) : undefined,
       });
     return { ...node, use: use ?? node.use, children: node.children?.map(resolve) };
   };
@@ -1147,12 +1153,13 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
   }
 }
 
-function check(step, { tag, attributes, tokens, states, fit, decorations }, events) {
+function check(step, { tag, attributes, tokens, states, fit, decorations, text }, events) {
   for (const token of step.has ?? []) assert.ok(tokens.includes(token), `has ${token}: ${tokens}`);
   for (const token of step.lacks ?? []) assert.ok(!tokens.includes(token), `lacks ${token}`);
   const svg = decorations.find(([tag]) => tag === 'svg');
   const read = {
     fit,
+    text,
     tag: tag.toLowerCase(),
     check: svg?.[2],
     checkHidden: svg?.[3],
