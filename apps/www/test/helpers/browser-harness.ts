@@ -817,15 +817,13 @@ async function waitForRuntimeAt(
       )
         return false;
       // RuntimeBox adds one reserved passive boundary; original demo counts stay exact.
-      const firstRoot = surface.querySelector<HTMLElement>(
-        '[data-pui-root],[data-projection-prototype]'
-      );
-      if (surface.querySelectorAll(selector).length !== count || !firstRoot) return false;
-      const framework = firstRoot.tagName.startsWith('WC-')
+      // Compiled Web Components carry no marker, so the surface tells the framework.
+      if (surface.querySelectorAll(selector).length !== count) return false;
+      const framework = surface.tagName.startsWith('WC-')
         ? 'wc'
-        : (firstRoot as HTMLElement & { __vue__?: unknown }).__vue__
+        : (surface as HTMLElement & { __vue__?: unknown }).__vue__
           ? 'vue2'
-          : host.hasAttribute('data-v-app') || firstRoot.closest('[data-v-app]')
+          : host.hasAttribute('data-v-app') || surface.closest('[data-v-app]')
             ? 'vue'
             : Object.keys(surface).some((key) => key.startsWith('__reactFiber$'))
               ? 'react'
