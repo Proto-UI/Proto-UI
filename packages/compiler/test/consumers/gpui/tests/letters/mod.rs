@@ -1,15 +1,16 @@
 //! The lines of a text. Every letter of the test font is 0.6 of the font size wide.
 
 use gpui::{div, prelude::*, px, Pixels, TestAppContext, VisualTestContext, Window};
-use proto_ui_gpui_support::letters::{text, within, Case, Letters};
+use proto_ui_gpui_support::letters::{text, within, Case, Letters, Split};
 
 struct Page;
 impl Render for Page {
     fn render(&mut self, _: &mut Window, _: &mut gpui::Context<Self>) -> impl IntoElement {
-        let part = |name: &'static str, width: f32, spacing: f32, words: &'static str| {
+        let split = |name: &'static str, width: f32, spacing: f32, words: &'static str, split| {
             let letters = Letters {
                 spacing: px(spacing),
                 case: Case::None,
+                split,
             };
             div()
                 .flex()
@@ -22,12 +23,15 @@ impl Render for Page {
                         })),
                 )
         };
+        let part = |name, width, spacing, words| split(name, width, spacing, words, Split::None);
         div()
             .text_size(px(10.))
             .line_height(px(10.))
             .child(part("line", 42., 0., "aa bbbb"))
             .child(part("spaced", 50., 3., "aa bbbb"))
             .child(part("narrow", 10., 0., "aa bbbb"))
+            .child(split("word", 15., 0., "a bbbb", Split::Word))
+            .child(split("anywhere", 15., 0., "a bbbb", Split::Anywhere))
             .child(part("accent", 50., 3., "x\u{301}y"))
     }
 }
@@ -47,4 +51,7 @@ fn a_text_breaks_between_words_and_counts_its_letter_spacing(cx: &mut TestAppCon
     assert_eq!(size("accent").0, px(3. * 6. + 2. * 3.));
     // The box is as wide as its longest word, and the word stays whole.
     assert_eq!(size("narrow"), (px(24.), px(20.)));
+    // It ends after a letter where its style lets it. Only one kind counts for the least width.
+    assert_eq!(size("word"), (px(24.), px(20.)));
+    assert_eq!(size("anywhere"), (px(15.), px(30.)));
 }

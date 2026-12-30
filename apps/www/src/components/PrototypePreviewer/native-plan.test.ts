@@ -116,6 +116,7 @@ it('leaves out a part with listeners whose own class takes its input or itself a
     around: { kind: 'box', className: none, children: [part] },
     gone: { kind: 'box', children: [{ ...part, className: 'hidden' }] },
     dark: { kind: 'box', children: [{ ...part, className: 'dark:hidden' }] },
+    clipped: { kind: 'box', className: 'sr-only', children: [part] },
   };
   const demos = new Map(
     Object.entries(roots).map(([id, root]) => [id, { id, file: '', spec: { root } }])
@@ -124,7 +125,7 @@ it('leaves out a part with listeners whose own class takes its input or itself a
     ...planDemos(target, demos, new Map([['part', listener]])).reasons.keys(),
   ];
   expect(left('flutter')).toEqual(['own', 'gone', 'dark']);
-  expect(left('gpui')).toEqual(['own', 'around']);
+  expect(left('gpui')).toEqual(['own', 'around', 'clipped']);
 });
 
 it('leaves out a part that writes its own text inside a box that changes the letters', () => {
@@ -149,13 +150,35 @@ it('leaves out a part that writes its own text inside a box that changes the let
     ],
   });
   const demos = new Map(
-    Object.entries({ upper: boxes('p-2'), plain: boxes('normal-case') }).map(([id, root]) => [
-      id,
-      { id, file: '', spec: { root } },
-    ])
+    Object.entries({
+      upper: boxes('p-2'),
+      plain: boxes('normal-case'),
+      alone: { kind: 'box', children: [{ kind: 'proto', prototypeId: 'part' }] },
+    }).map(([id, root]) => [id, { id, file: '', spec: { root } }])
   );
   const { reasons } = planDemos('flutter', demos, new Map([['part', writer]]));
   expect([...reasons.keys()]).toEqual(['upper']);
+});
+
+it('leaves out a margin that leaves its block, and a grid that grows with its content', () => {
+  const block = (className: string, inner: string) => ({
+    kind: 'box',
+    children: [{ kind: 'box', className, children: [{ kind: 'box', className: inner }] }],
+  });
+  const roots = {
+    first: block('bg-black', 'mt-2'),
+    last: block('p-0', 'mb-2'),
+    padded: block('p-2', 'my-2'),
+    flex: block('flex', 'my-2'),
+    side: block('pt-2', 'mt-2'),
+    clear: block('overflow-hidden', 'my-2'),
+    bare: block('grid grid-cols-[1fr_2rem]', ''),
+    equal: block('grid grid-cols-2', ''),
+  };
+  const demos = Object.entries(roots).map(([id, root]) => [id, { id, file: '', spec: { root } }]);
+  const { reasons } = planDemos('flutter', new Map(demos as never), new Map());
+  expect([...reasons.keys()].sort()).toEqual(['bare', 'first', 'last']);
+  expect(reasons.get('first')).toMatch(/^mt-2: a native block keeps /);
 });
 
 it('leaves out a ring in the colour of the text on GPUI', () => {

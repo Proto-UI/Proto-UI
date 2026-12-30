@@ -43,6 +43,17 @@ impl Case {
     }
 }
 
+/// Where a word can end that is wider than its box.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Split {
+    #[default]
+    None,
+    /// After any letter. The word still makes its box as wide as itself where the box has the choice.
+    Word,
+    /// After any letter.
+    Anywhere,
+}
+
 /// Whether a sign belongs to the letter before it.
 fn joins(letter: char) -> bool {
     matches!(letter, '\u{300}'..='\u{36F}' | '\u{1AB0}'..='\u{1AFF}' | '\u{1DC0}'..='\u{1DFF}'
@@ -54,11 +65,12 @@ fn joins(letter: char) -> bool {
 pub struct Letters {
     pub spacing: Pixels,
     pub case: Case,
+    pub split: Split,
 }
 
 thread_local! {
     static AROUND: Cell<Letters> = const {
-        Cell::new(Letters { spacing: px(0.), case: Case::None })
+        Cell::new(Letters { spacing: px(0.), case: Case::None, split: Split::None })
     };
 }
 
@@ -80,6 +92,7 @@ impl Letters {
                 px(pixels) + size.to_pixels(window.rem_size()) * em
             }),
             case: stated.case.unwrap_or(around.case),
+            split: stated.split.unwrap_or(around.split),
         }
     }
 }
@@ -203,6 +216,7 @@ pub struct Shaped {
     ellipsis: Option<ShapedLine>,
     line_height: Pixels,
     wraps: bool,
+    split: Split,
     scale: f32,
     align: TextAlign,
 }
@@ -233,13 +247,20 @@ impl Element for Text {
         let shaped = Shaped::new(&self.0, AROUND.get(), window);
         let measured = shaped.clone();
         let id = window.request_measured_layout(Style::default(), move |known, room, _, _| {
+            // The least width of a text: only `Anywhere` counts the places inside a word.
+            let least = known.width.is_none() && room.width == AvailableSpace::MinContent;
+            let split = match measured.split {
+                Split::Anywhere => true,
+                Split::Word => !least,
+                Split::None => false,
+            };
             let width = known.width.or(match room.width {
                 AvailableSpace::Definite(width) => Some(width),
                 // The longest word.
                 AvailableSpace::MinContent => Some(px(0.)),
                 AvailableSpace::MaxContent => None,
             });
-            let lines = measured.fill(width);
+            let lines = measured.fill(width, split);
             let width = lines
                 .iter()
                 .map(|line| line.width())
@@ -259,7 +280,7 @@ impl Element for Text {
         _: &mut Window,
         _: &mut App,
     ) -> Vec<ShapedLine> {
-        shaped.fill(Some(bounds.size.width))
+        shaped.fill(Some(bounds.size.width), shaped.split != Split::None)
     }
     fn paint(
         &mut self,
@@ -319,16 +340,17 @@ impl Shaped {
             line_height: window.pixel_snap(line_height),
             scale: window.scale_factor(),
             wraps: style.white_space == WhiteSpace::Normal,
+            split: letters.split,
             align: style.text_align,
         }
     }
 
     /// The lines in a box of this width.
-    fn fill(&self, width: Option<Pixels>) -> Vec<ShapedLine> {
+    fn fill(&self, width: Option<Pixels>, split: bool) -> Vec<ShapedLine> {
         // A box with the width of its text can lose this much of it to rounding.
         let width = width.map(|width| width + px(0.51 / self.scale));
         match (width, &self.ellipsis) {
-            (Some(width), _) if self.wraps => wrap(&self.line, width),
+            (Some(width), _) if self.wraps => wrap(&self.line, width, split),
             (Some(width), Some(mark)) if self.line.width() > width => {
                 vec![cut(&self.line, mark, width)]
             }
@@ -387,17 +409,84 @@ fn is_space(letter: char) -> bool {
 }
 
 /// Whether a line can end between two letters: after a space, after a hyphen inside a word, and on
-/// each side of a CJK letter.
+/// each side of a CJK letter. A closing sign stays at the end of its line and an opening one at the
+/// start.
 fn breaks(before: char, after: char) -> bool {
-    let cjk = |letter| matches!(letter, '\u{2E80}'..='\u{9FFF}' | '\u{AC00}'..='\u{D7AF}' | '\u{F900}'..='\u{FAFF}');
+    let cjk = |letter| matches!(letter, '\u{2E80}'..='\u{9FFF}' | '\u{AC00}'..='\u{D7AF}' | '\u{F900}'..='\u{FAFF}' | '\u{FF01}'..='\u{FF60}');
+    let opens = matches!(
+        before,
+        '(' | '['
+            | '{'
+            | '\u{2018}'
+            | '\u{201C}'
+            | '（'
+            | '［'
+            | '｛'
+            | '｟'
+            | '〈'
+            | '《'
+            | '「'
+            | '『'
+            | '【'
+            | '〔'
+            | '〖'
+            | '〘'
+            | '〚'
+            | '〝'
+    );
+    let closes = matches!(
+        after,
+        ')' | ']'
+            | '}'
+            | ','
+            | '.'
+            | ':'
+            | ';'
+            | '!'
+            | '?'
+            | '%'
+            | '/'
+            | '\u{2019}'
+            | '\u{201D}'
+            | '\u{2026}'
+            | '，'
+            | '．'
+            | '：'
+            | '；'
+            | '！'
+            | '？'
+            | '）'
+            | '］'
+            | '｝'
+            | '｠'
+            | '、'
+            | '。'
+            | '〉'
+            | '》'
+            | '」'
+            | '』'
+            | '】'
+            | '〕'
+            | '〗'
+            | '〙'
+            | '〛'
+            | '〞'
+            | '〟'
+            | '々'
+            | '・'
+            | '〜'
+    );
     if after.is_whitespace() || (before.is_whitespace() && !is_space(before)) {
         return false;
     }
-    is_space(before) || (before == '-' && after.is_alphanumeric()) || cjk(before) || cjk(after)
+    is_space(before)
+        || (before == '-' && after.is_alphanumeric())
+        || (cjk(before) || cjk(after)) && !opens && !closes && !joins(after)
 }
 
-/// Splits a line at the last place where it fits. A word that is wider than the box stays whole.
-fn wrap(line: &ShapedLine, width: Pixels) -> Vec<ShapedLine> {
+/// Splits a line at the last place where it fits. A word that is wider than the box stays whole,
+/// or ends after the last letter that fits.
+fn wrap(line: &ShapedLine, width: Pixels, split: bool) -> Vec<ShapedLine> {
     let mut lines = Vec::new();
     let mut rest = line.clone();
     loop {
@@ -416,6 +505,19 @@ fn wrap(line: &ShapedLine, width: Pixels) -> Vec<ShapedLine> {
                 }
             }
             before = Some(letter);
+        }
+        if split && fits.is_none_or(|(end, _)| rest.x_for_index(end) > width) {
+            // The first letter stays, also when it does not fit.
+            let ends = |at: usize| rest.x_for_index(at) <= width;
+            fits = text
+                .char_indices()
+                .filter(|(_, letter)| !joins(*letter))
+                .map(|(at, _)| at)
+                .skip(1)
+                .enumerate()
+                .take_while(|&(count, at)| count == 0 || ends(at))
+                .last()
+                .map(|(_, at)| (at, at));
         }
         let Some((end, start)) = fits.filter(|_| rest.width() > width) else {
             lines.push(rest);
@@ -467,6 +569,7 @@ mod tests {
             "(It's) Well-Known 3d A/B"
         );
         assert!(breaks(' ', 'k') && breaks('-', 'k'));
+        assert!(breaks('好', '你') && !breaks('好', '，') && !breaks('（', '好'));
         assert!(!breaks('\u{A0}', 'k') && !breaks('0', '\u{A0}'));
     }
 }

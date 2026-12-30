@@ -83,7 +83,7 @@ class ShadcnSelectSeparator extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "aria-hidden"];
+    static observedAttributes = ["class", "data-pui-style", "aria-hidden"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -118,8 +118,9 @@ class ShadcnSelectSeparator extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes($tw.get(shadcnStyleSelection($renderInputs.styleProfile, $ctx())) ?? "");
+            this.#hostRoot.attribute("data-pui-style", $tw.get(shadcnStyleSelection($renderInputs.styleProfile, $ctx())) ?? "");
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

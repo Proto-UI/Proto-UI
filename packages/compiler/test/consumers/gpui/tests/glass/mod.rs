@@ -42,6 +42,8 @@ struct Painted {
     fills: Rc<RefCell<Vec<Option<Hsla>>>>,
     /// How many outer shadows lie over an image.
     shaded: Rc<Cell<usize>>,
+    /// The opacity of the last outer shadow.
+    shade: Rc<Cell<f32>>,
 }
 impl PlatformHeadlessRenderer for Painted {
     fn render_scene(&mut self, _: &gpui::Scene, _: Size<DevicePixels>) -> gpui::Result<()> {
@@ -69,6 +71,8 @@ impl PlatformHeadlessRenderer for Painted {
             .iter()
             .filter(|shadow| !shadow.inset.as_bool() && Some(shadow.order) > image);
         self.shaded.set(over.count());
+        let outer = scene.shadows.iter().rfind(|shadow| !shadow.inset.as_bool());
+        self.shade.set(outer.map_or(0., |shadow| shadow.color.a));
         self.fills.replace(
             scene
                 .quads
@@ -615,6 +619,7 @@ fn tinted_glass_paints_its_style_fill_and_keeps_its_opaque_fallback() {
     let [input] = &DRAWN.take()[..] else {
         panic!("expected one picture")
     };
+    let shade = stage.painted.shade.get();
     let expected = rgb(TINT_FILL);
     let tint = input.tint.expect("tinted input");
     assert!((tint[0] - expected.r).abs() < 0.01, "{tint:?}");
@@ -688,4 +693,9 @@ fn tinted_glass_paints_its_style_fill_and_keeps_its_opaque_fallback() {
         assert!(fallback_stage.painted.images.borrow().is_empty(), "{index}");
         assert_eq!(DRAWN.take().len(), 0, "{name}: no glass drawn");
     }
+    // The shadow has the opacity of its part.
+    let faint = Stage::new(allowed(), |page| {
+        page.style = |part| part.shadow_md().opacity(0.5)
+    });
+    assert_eq!(faint.painted.shade.get(), shade / 2.);
 }

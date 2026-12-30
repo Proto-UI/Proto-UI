@@ -79,8 +79,7 @@ export interface NativeStyles {
 }
 
 // Each of these changes nothing on a host that has no such browser default. The support code reads
-// transitions from the tokens themselves, a native text breaks any word that does not fit, and the host
-// places the line under a text. That line can be some pixels nearer to the text than on the Web.
+// transitions from the tokens themselves, and the host places the line under a text. That line can be some pixels nearer to the text than on the Web.
 const WITHOUT_EFFECT = new Set([
   '-webkit-tap-highlight-color',
   '-webkit-user-select',
@@ -88,7 +87,6 @@ const WITHOUT_EFFECT = new Set([
   'outline',
   'outline-offset',
   'outline-style',
-  'overflow-wrap',
   'resize',
   'text-underline-offset',
   'isolation',
@@ -136,6 +134,7 @@ const KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   'white-space': ['normal', 'nowrap', 'pre-wrap', 'break-spaces'],
   'background-clip': ['border-box', 'padding-box'],
   'text-transform': ['none', 'uppercase', 'lowercase', 'capitalize'],
+  'overflow-wrap': ['normal', 'break-word', 'anywhere'],
   'justify-items': ['stretch', 'flex-start', 'flex-end', 'center'],
   'text-decoration-line': ['none', 'underline', 'line-through'],
   'font-style': ['normal', 'italic'],
@@ -223,7 +222,8 @@ function tracks(property: string, value: string): NativeTrack[] {
       return Array.from({ length: Number(repeated[1]) }, () =>
         tracks(property, repeated[2]!)
       ).flat();
-    const share = /^(?:minmax\(0(?:px)?,\s*)?([\d.]+)fr\)?$/.exec(track);
+    // A bare `1fr` is at least as wide as its content, which no native grid does.
+    const share = /^minmax\(0(?:px)?,\s*([\d.]+)fr\)$/.exec(track);
     return [share ? [Number(share[1])] : length(property, track)];
   });
 }
@@ -465,6 +465,8 @@ const COMMON: Readonly<Record<string, Draws>> = {
   fontWeight: any,
   fontFamily: any,
   textAlign: any,
+  // Flutter breaks any word that does not fit.
+  overflowWrap: any,
   textDecoration: any,
   justifyContent: any,
   shadow: any,

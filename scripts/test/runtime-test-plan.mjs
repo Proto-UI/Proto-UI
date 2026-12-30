@@ -313,7 +313,7 @@ for (const file of [
 const estimatedSuiteReserves = {
   'apps/www/test/docs/demo-families.browser.test.ts': 400,
   'apps/www/test/docs/site-journeys.browser.test.ts': 330,
-  'apps/www/test/docs/demo-shadcn-toast-position.browser.test.ts': 220,
+  'apps/www/test/docs/demo-shadcn-toast-position.browser.test.ts': 300,
   'packages/adapters/base/test/focus-intent-retries.browser.test.ts': 130,
   'packages/adapters/base/test/live-glass.browser.test.ts': 80,
   'packages/adapters/web-component/test/keyed-meta-sources.browser.test.ts': 10,

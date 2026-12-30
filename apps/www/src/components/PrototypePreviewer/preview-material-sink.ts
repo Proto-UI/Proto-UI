@@ -1,4 +1,5 @@
 import type { VisualFeedbackFrame, VisualFeedbackSink } from '@proto.ui/module-feedback';
+import { createWebMaterialProvider } from '@proto.ui/adapter-base/web-material';
 import {
   findProviderEntry,
   onProviderChange,
@@ -166,3 +167,6 @@ export const createPreviewMaterialSink: PreviewMaterialFactory = (host, effects)
     },
   };
 };
+
+/** The same glass for compiled parts. One object serves every stage, since the sink finds its own. */
+export const previewMaterialProvider = createWebMaterialProvider(createPreviewMaterialSink);

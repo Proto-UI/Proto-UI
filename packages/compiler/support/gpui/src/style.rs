@@ -2,7 +2,7 @@
 //!
 //! A record holds resolved longhands, so this file knows no token name. The build reports a token
 //! or a longhand that GPUI cannot express, and the generated table then leaves it out.
-use crate::letters::Case;
+use crate::letters::{Case, Split};
 use gpui::*;
 use std::{
     cell::{Cell, RefCell},
@@ -51,6 +51,7 @@ pub struct Stated {
     /// Pixels and a share of the font size.
     pub spacing: Option<(f32, f32)>,
     pub case: Option<Case>,
+    pub split: Option<Split>,
     pub padding_box: Option<bool>,
 }
 
@@ -60,6 +61,7 @@ impl Stated {
         Self {
             spacing: other.spacing.or(self.spacing),
             case: other.case.or(self.case),
+            split: other.split.or(self.split),
             padding_box: other.padding_box.or(self.padding_box),
         }
     }
@@ -73,6 +75,13 @@ impl Stated {
                     "lowercase" => Case::Lower,
                     "capitalize" => Case::Capital,
                     _ => Case::None,
+                })
+            }
+            ("overflowWrap", Value::Text(keyword)) => {
+                self.split = Some(match keyword {
+                    "anywhere" => Split::Anywhere,
+                    "break-word" => Split::Word,
+                    _ => Split::None,
                 })
             }
             ("backgroundClip", Value::Text(keyword)) => {

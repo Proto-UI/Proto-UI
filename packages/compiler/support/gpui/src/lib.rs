@@ -30,6 +30,7 @@ mod transition;
 pub mod view_axis;
 pub mod view_epoch;
 pub mod view_geometry;
+pub mod view_motion;
 pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
 pub use focus::FocusEvents;
 pub use key::portable_key;

@@ -360,13 +360,17 @@ impl<E: Element + Styled> Glass<E> {
                 // rest of its style over the glass.
                 let radii = Corners::all(px(input.radius));
                 let style = self.element.style();
-                let (inner, outer): (Vec<_>, Vec<_>) = style
+                let opacity = style.opacity.unwrap_or(1.);
+                let (inner, mut outer): (Vec<_>, Vec<_>) = style
                     .box_shadow
                     .take()
                     .unwrap_or_default()
                     .into_iter()
                     .partition(|shadow| shadow.inset);
                 style.box_shadow = Some(inner);
+                for shadow in &mut outer {
+                    shadow.color = shadow.color.opacity(opacity);
+                }
                 window.paint_drop_shadows(bounds, radii, &outer);
                 if paint(area, image, window) {
                     self.element.style().background = None;
