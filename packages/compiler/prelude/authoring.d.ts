@@ -648,7 +648,8 @@ export type MaterialSourceRequest = Ro<
 export type MaterialCandidate =
   | {
       intent: 'liquid-glass';
-      variant?: 'regular' | 'clear' | 'lens';
+      variant?: 'regular' | 'clear' | 'frosted' | 'lens';
+      thickness?: 'thin';
       tint?: 'style-fill';
       fade?: Record<'in' | 'out', { response: number; damping: number }>;
       minify?: { x: number; y: number; rest: number };
@@ -867,6 +868,7 @@ export interface ViewDefinition {
       opacity?: NumIn;
       stretch?: NumIn;
       hoverLight?: NumIn;
+      fromAnchor?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */
@@ -1247,7 +1249,7 @@ export interface Definition {
   ): TaskHandle<Args, Out>;
 }
 
-export interface Prototype extends Identity<'prototype'> {
+export interface Prototype<Props = unknown, Exposes = unknown> extends Identity<'prototype'> {
   readonly name: string;
   // 公开入口可投影为 Core 的原型类型，作者代码不能直接调用宿主 setup。
   readonly setup: unknown;

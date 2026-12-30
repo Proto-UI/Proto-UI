@@ -82,19 +82,21 @@ async function mountFixture(
   return { set, viewport };
 }
 
-function dispatchPointer(root: HTMLElement, type: string, x: number, y: number): void {
-  root.dispatchEvent(
-    new PointerEvent(type, {
-      bubbles: true,
-      cancelable: true,
-      pointerId: 7,
-      pointerType: 'mouse',
-      isPrimary: true,
-      button: 0,
-      clientX: x,
-      clientY: y,
-    })
-  );
+/** The hand rests between two events unless a test says how many ms pass. */
+let clock = 1000;
+function dispatchPointer(root: HTMLElement, type: string, x: number, y: number, after = 200): void {
+  const event = new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    pointerId: 7,
+    pointerType: 'mouse',
+    isPrimary: true,
+    button: 0,
+    clientX: x,
+    clientY: y,
+  });
+  Object.defineProperty(event, 'timeStamp', { value: (clock += after) });
+  root.dispatchEvent(event);
 }
 
 afterEach(() => {

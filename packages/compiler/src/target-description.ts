@@ -283,6 +283,7 @@ const flutter = {
     unexpressed: [
       { input: 'stretch', reason: 'Flutter keeps the size spring without velocity stretch.' },
       { input: 'hoverLight', reason: 'Flutter keeps the contact light without hover tracking.' },
+      { input: 'fromAnchor', reason: 'Flutter fades and scales a panel beside its anchor.' },
     ],
   },
   hitParticipation: missing('There is no declarative hit participation binding.'),

@@ -1,6 +1,12 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asAlertDialogAction } from '@proto.ui/prototypes-base/alert-dialog/authoring';
-import { FILL_DESTRUCTIVE_STRONG, FILL_PROMINENT_STRONG } from '../overlay-surface';
+import {
+  FILL_PROMINENT,
+  FILL_PROMINENT_STRONG,
+  PANEL_FILL_DESTRUCTIVE,
+  PANEL_FILL_DESTRUCTIVE_FINE,
+  PANEL_FILL_DESTRUCTIVE_STRONG,
+} from '../overlay-surface';
 import { setupAlertCommand } from './command-paint';
 
 const alertDialogAction = definePrototype({
@@ -28,11 +34,16 @@ const alertDialogAction = definePrototype({
     setupAlertCommand(def, command);
     def.rule({
       when: (read) => read.get(prominent) && !read.get(command.disabled),
-      style: tw('bg-primary text-black'),
+      style: tw(FILL_PROMINENT),
     });
     def.rule({
       when: (read) => read.get(destructive) && !read.get(command.disabled),
-      style: tw('bg-destructive text-black'),
+      style: tw(PANEL_FILL_DESTRUCTIVE),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(destructive) && !read.get(command.disabled) && read.get(profile) === 'fine',
+      style: tw(PANEL_FILL_DESTRUCTIVE_FINE),
     });
     def.rule({
       when: (read) =>
@@ -42,7 +53,7 @@ const alertDialogAction = definePrototype({
     def.rule({
       when: (read) =>
         read.get(destructive) && !read.get(command.disabled) && read.get(contrast) === 'more',
-      style: tw(FILL_DESTRUCTIVE_STRONG),
+      style: tw(PANEL_FILL_DESTRUCTIVE_STRONG),
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },

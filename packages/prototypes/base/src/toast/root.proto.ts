@@ -8,7 +8,7 @@ import {
   type DelayTask,
 } from '@proto.ui/core';
 import { asAccessible, asAxisInput } from '@proto.ui/hooks';
-import { asTransition } from '../tools';
+import { asTransition, coast } from '../tools';
 import {
   TOAST_CONTEXT,
   TOAST_FAMILY,
@@ -710,11 +710,10 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     }
     if (sample.phase === 'end') {
       const active = swiping;
-      const dismiss =
-        active &&
-        currentRun === run &&
-        Number.isFinite(sample.totalDelta) &&
-        sample.totalDelta >= 0.3;
+      const { totalDelta, velocity } = sample;
+      // Far enough, or thrown so that it would come to rest past its middle. A throw back stays.
+      const away = totalDelta >= 0.3 && !(velocity! < 0);
+      const dismiss = active && currentRun === run && (away || coast(totalDelta, velocity) >= 0.5);
       setSwiping(false);
       if (!dismiss) swipeOffset.set(0, 'reason: toast swipe offset');
       syncPaused();

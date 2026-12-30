@@ -33,7 +33,8 @@ observeNativeAction(handleStatus($facts))})}),$bindView=shallowRef(null);return 
 onActivated(()=>{$viewEpoch($bindView.value)}),onDeactivated(()=>{$viewEpoch(null)}),onBeforeUnmount(()=>{$viewEpoch(null),$owner.release()}),
 $expose({get source(){const $inputs=$owner.read();return source($inputs.source,$inputs.a11yMode,$inputs.alternativeText)},get loadingStatus(){
 return $owner.read(),loadingStatus.value},get fit(){return $owner.read().fit}}),()=>{const $renderInputs=$owner.read();return h("img",
-{ref:$bindView,class:mergeTwTokensV0(["block","max-w-full","h-auto","rounded-base","border-2","border-black","shadow-[4px_4px_0_0_#0\
-00]",...preference_colorScheme.value==="dark"?["border-foreground","shadow-[4px_4px_0_0_var(--pui-foreground)]"]:[]]).tokens.join(" "),
-style:readCallback(publishedProps.value.styleProjection,"BrutalistImageRoot.styleProjection")?.(Object.freeze({source:source($renderInputs.
-source,$renderInputs.a11yMode,$renderInputs.alternativeText),loadingStatus:loadingStatus.value,fit:$renderInputs.fit}))},[])}}})}export{bind as default};
+{ref:$bindView,"data-pui-style":mergeTwTokensV0(["block","max-w-full","h-auto","rounded-base","border-2","border-black","shadow-[4px\
+_4px_0_0_#000]",...preference_colorScheme.value==="dark"?["border-foreground","shadow-[4px_4px_0_0_var(--pui-foreground)]"]:[]]).tokens.
+join(" "),style:readCallback(publishedProps.value.styleProjection,"BrutalistImageRoot.styleProjection")?.(Object.freeze({source:source(
+$renderInputs.source,$renderInputs.a11yMode,$renderInputs.alternativeText),loadingStatus:loadingStatus.value,fit:$renderInputs.fit}))},
+[])}}})}export{bind as default};

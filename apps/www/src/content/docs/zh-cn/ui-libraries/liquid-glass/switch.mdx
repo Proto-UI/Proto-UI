@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Switch 按 iOS 26.2 的开关绘制：63 × 28 的轨道在开启时变绿，37 × 24 的滑块移动 22 px；可选拖动与从右到左布局。
+Liquid Glass Switch 按 iOS 26.2 的开关绘制：63 × 28 的轨道在开启时变绿，37 × 24 的滑块移动 22 px；按住滑块即可拖动：滑块变为玻璃并跟在手指下，越过中点时轨道变色，松开时只提交一次变更。可选从右到左布局。
 
 ## 预览
 
@@ -84,7 +84,7 @@ Liquid Glass Switch 按 iOS 26.2 的开关绘制：63 × 28 的轨道在开启�
     { name: 'checked', type: 'boolean | undefined', default: '非受控' },
     { name: 'defaultChecked', type: 'boolean', default: 'false' },
     { name: 'disabled', type: 'boolean', default: 'false' },
-    { name: 'draggable', type: 'boolean', default: 'false' },
+    { name: 'draggable', type: 'boolean', default: 'true' },
     { name: 'direction', type: "'ltr' | 'rtl'", default: "'ltr'" },
     { name: 'checkedChange', type: 'event ({ checked: boolean })', default: '—' },
     { name: 'focusSelf', type: 'method (options?: FocusRequestOptions) => void', default: '—' },

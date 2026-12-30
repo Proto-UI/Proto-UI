@@ -1,3 +1,4 @@
+import { isGlassLayer } from './glass-layer';
 import { runAllSteps } from '../host/synchronous-steps';
 type HostWatcher = {
   host: HTMLElement;
@@ -158,6 +159,11 @@ export function observeMaterialGeometry(
         }
       const foreign = records.filter(
         (record) =>
+          !(
+            record.type === 'childList' &&
+            [...record.addedNodes, ...record.removedNodes].every(isGlassLayer)
+          ) &&
+          !isGlassLayer(record.target) &&
           !matchesOwnAttribute(record, 'data-pui-style', (w) => w.ownTokens) &&
           !matchesOwnAttribute(record, 'style', (w) => w.ownStyle)
       );

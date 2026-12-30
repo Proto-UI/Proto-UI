@@ -65,7 +65,7 @@ it('normalizes displacement to panel extent while position retains the root inte
   expect(f.samples).toEqual([
     { phase: 'start', position: 0.2, delta: 0, totalDelta: 0 },
     { phase: 'move', position: 0.296, delta: 0.1, totalDelta: 0.1 },
-    { phase: 'end', position: 0.392, delta: 0.1, totalDelta: 0.2 },
+    { phase: 'end', position: 0.392, delta: 0.1, totalDelta: 0.2, velocity: expect.any(Number) },
   ]);
 });
 it('allows collapsed zero-sized parts and reverses logical RTL displacement', () => {

@@ -19,15 +19,16 @@ status,pendingEffect=[Object.freeze({source:source($inputs.source,$inputs.a11yMo
 loadingStatus.value=loadingStatus_2,sendSignals($owner,pendingEffect===void 0?void 0:()=>{$vm.$emit("loading-status-change",pendingEffect[0])})})):
 disposed}const $viewEpoch=bindViewEpoch((_root,$signal)=>{$nativeControl.attach(_root,$signal,$facts=>{observeNativeAction(handleStatus(
 $facts))})});return Object.defineProperty($vm,DuostrapImageRootKey,{value:{render:h=>{const $renderInputs=$owner.read();return h("im\
-g",{class:["max-w-full h-auto align-middle",$renderInputs.appearance!=="polaroid"?"border-0":"",$renderInputs.appearance==="rounded"?
-"rounded-[6px]":$renderInputs.appearance==="polaroid"?"p-[4px] bg-white border border-[rgb(0_0_0/20%)] shadow-[0_1px_3px_rgb(0_0_0/1\
-0%)]":$renderInputs.appearance==="circle"?"rounded-[500px]":""].filter(Boolean).join(" "),style:readCallback($frame.value.styleProjection,
-"DuostrapImageRoot.styleProjection")?.(Object.freeze({source:source($renderInputs.source,$renderInputs.a11yMode,$renderInputs.alternativeText),
-loadingStatus:loadingStatus.value,fit:$renderInputs.fit}))},[])},handle:Object.freeze({get source(){const $inputs=$owner.read();return source(
-$inputs.source,$inputs.a11yMode,$inputs.alternativeText)},get loadingStatus(){return $owner.read(),loadingStatus.value},get fit(){return $owner.
-read().fit}}),created(){$vm.$watch(()=>[$owner.read()],()=>{const $inputs=$owner.read();$nativeControl.update({src:$inputs.source,alt:$inputs.
-alternativeText,decorative:decorative($inputs.a11yMode),fit:$inputs.fit})},{immediate:!0})},mounted(){$viewEpoch($vm.$el)},activated(){
-$viewEpoch($vm.$el)},deactivated(){$viewEpoch(null)},beforeDestroy(){$viewEpoch(null),$owner.release()}}}),{}},render(h){return readDuostrapImageRootOwner(
-this).render(h)},computed:{handle(){return readDuostrapImageRootOwner(this).handle}},created(){readDuostrapImageRootOwner(this).created()},
-mounted(){readDuostrapImageRootOwner(this).mounted()},activated(){readDuostrapImageRootOwner(this).activated()},deactivated(){readDuostrapImageRootOwner(
-this).deactivated()},beforeDestroy(){readDuostrapImageRootOwner(this).beforeDestroy()}})}export{bind as default};
+g",{style:readCallback($frame.value.styleProjection,"DuostrapImageRoot.styleProjection")?.(Object.freeze({source:source($renderInputs.
+source,$renderInputs.a11yMode,$renderInputs.alternativeText),loadingStatus:loadingStatus.value,fit:$renderInputs.fit})),attrs:{"data\
+-pui-style":["max-w-full h-auto align-middle",$renderInputs.appearance!=="polaroid"?"border-0":"",$renderInputs.appearance==="rounde\
+d"?"rounded-[6px]":$renderInputs.appearance==="polaroid"?"p-[4px] bg-white border border-[rgb(0_0_0/20%)] shadow-[0_1px_3px_rgb(0_0_\
+0/10%)]":$renderInputs.appearance==="circle"?"rounded-[500px]":""].filter(Boolean).join(" ")}},[])},handle:Object.freeze({get source(){
+const $inputs=$owner.read();return source($inputs.source,$inputs.a11yMode,$inputs.alternativeText)},get loadingStatus(){return $owner.
+read(),loadingStatus.value},get fit(){return $owner.read().fit}}),created(){$vm.$watch(()=>[$owner.read()],()=>{const $inputs=$owner.
+read();$nativeControl.update({src:$inputs.source,alt:$inputs.alternativeText,decorative:decorative($inputs.a11yMode),fit:$inputs.fit})},
+{immediate:!0})},mounted(){$viewEpoch($vm.$el)},activated(){$viewEpoch($vm.$el)},deactivated(){$viewEpoch(null)},beforeDestroy(){$viewEpoch(
+null),$owner.release()}}}),{}},render(h){return readDuostrapImageRootOwner(this).render(h)},computed:{handle(){return readDuostrapImageRootOwner(
+this).handle}},created(){readDuostrapImageRootOwner(this).created()},mounted(){readDuostrapImageRootOwner(this).mounted()},activated(){
+readDuostrapImageRootOwner(this).activated()},deactivated(){readDuostrapImageRootOwner(this).deactivated()},beforeDestroy(){readDuostrapImageRootOwner(
+this).beforeDestroy()}})}export{bind as default};

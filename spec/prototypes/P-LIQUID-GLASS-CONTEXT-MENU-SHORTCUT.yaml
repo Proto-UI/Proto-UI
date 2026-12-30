@@ -1,0 +1,23 @@
+id: P-LIQUID-GLASS-CONTEXT-MENU-SHORTCUT
+type: prototype
+title: Liquid Glass Context Menu shortcut
+status: draft
+since: 0.4.0-alpha.0
+lifecycleRationale:
+  en: Source and unit coverage exist; native hosts and independent review remain pending.
+summary: Passive text at the end of a Context Menu item that shows its keys.
+statement:
+  en: This prototype shows the keys of an item in the ink of that item. It owns no focus, key handling or press.
+criteria:
+  - id: P-LIQUID-GLASS-CONTEXT-MENU-SHORTCUT-INK
+    text:
+      en: The shortcut takes the ink of the label while its item is the current row and the fainter ink of the family otherwise. It requires an item of the family around it.
+verifies:
+  tests: [T-LIQUID-GLASS-OVERLAYS-SOURCE-0001]
+sources:
+  - path: packages/prototypes/liquid-glass/src/context-menu/shortcut.proto.ts
+revisions:
+  - version: 0.4.0-alpha.0
+    change: introduced
+    summary: Replaced the hand-drawn shortcut of the demos.
+tags: [prototype, liquid-glass, context-menu, composition]

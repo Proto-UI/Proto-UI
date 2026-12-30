@@ -34,6 +34,7 @@ export const asTabsRoot: AsHook<TabsRootHookResult> = defineAsHook<TabsRootHookR
         return controlled.kind === 'present' ? controlled.value : '';
       },
     });
+    const relabelled = def.state.define<number>('relabelled', { initialize: () => 0 });
     const valueChange = def.expose.event<{ value: string }>('valueChange');
     def.context.provide(TABS_AUTHORING_CONTEXT, (read) => ({
       value: read.get(value),
@@ -41,6 +42,7 @@ export const asTabsRoot: AsHook<TabsRootHookResult> = defineAsHook<TabsRootHookR
       orientation: read.get(props.orientation),
       activationMode: read.get(props.activationMode),
       controlled: read.get(props.value).kind === 'present',
+      relabelled: read.get(relabelled),
     }));
 
     const validateSelection = def.action('validateSelection', (run) => {
@@ -147,6 +149,10 @@ export const asTabsRoot: AsHook<TabsRootHookResult> = defineAsHook<TabsRootHookR
     def.expose.action('requestValue', requestValue);
     def.expose.action('setActiveValue', setActiveValue);
     def.expose.action('validateSelection', validateSelection);
+    def.expose.action(
+      'relabel',
+      def.action('relabel', (run) => run.set(relabelled, run.get(relabelled) + 1))
+    );
     def.expose.state('activeValue', activeValue);
     const orientation = def.derive('orientation', (read) => read.get(props.orientation));
     def.expose.state('orientation', orientation);

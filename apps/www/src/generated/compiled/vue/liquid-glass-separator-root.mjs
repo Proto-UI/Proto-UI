@@ -28,7 +28,7 @@ get decorative(){return $owner.read().decorative}}),()=>{const $renderInputs=$ow
 "auto"&&preference_reducedTransparency.value==="no-preference"&&preference_contrast.value==="no-preference"&&preference_forcedColors.
 value==="none"?$t.push(4):(preference_contrast.value==="more"||preference_forcedColors.value==="active")&&$t.push(3),$renderInputs.orientation===
 "horizontal"?$t.push(7,8):$renderInputs.orientation==="vertical"&&$t.push(5,6);const $merged=new Map;for(const $i of $t)$merged.set(
-$groups[$i],$tokens[$i]);return h("div",{ref:$bindView,class:[...$merged.values()].join(" "),style:readCallback(publishedProps.value.
-styleProjection,"LiquidGlassSeparatorRoot.styleProjection")?.(Object.freeze({orientation:$renderInputs.orientation,decorative:$renderInputs.
+$groups[$i],$tokens[$i]);return h("div",{ref:$bindView,"data-pui-style":[...$merged.values()].join(" "),style:readCallback(publishedProps.
+value.styleProjection,"LiquidGlassSeparatorRoot.styleProjection")?.(Object.freeze({orientation:$renderInputs.orientation,decorative:$renderInputs.
 decorative})),role:($renderInputs.decorative?"":"separator")||void 0,"aria-hidden":$renderInputs.decorative?"true":"false","aria-ori\
 entation":($renderInputs.decorative?"":$renderInputs.orientation)||void 0},[])}}})}export{bind as default};

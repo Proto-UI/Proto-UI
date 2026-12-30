@@ -100,19 +100,21 @@ function fixture(
   document.body.append(root);
   return { root, content, handle, close };
 }
-function pointer(target: HTMLElement, type: string, y: number) {
-  target.dispatchEvent(
-    new PointerEvent(type, {
-      bubbles: true,
-      cancelable: true,
-      pointerId: 1,
-      pointerType: 'touch',
-      isPrimary: true,
-      button: 0,
-      clientX: 100,
-      clientY: y,
-    })
-  );
+/** The hand rests between two events unless a test says how many ms pass. */
+let clock = 1000;
+function pointer(target: HTMLElement, type: string, y: number, after = 200) {
+  const event = new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    pointerId: 1,
+    pointerType: 'touch',
+    isPrimary: true,
+    button: 0,
+    clientX: 100,
+    clientY: y,
+  });
+  Object.defineProperty(event, 'timeStamp', { value: (clock += after) });
+  target.dispatchEvent(event);
 }
 it.each(
   families.flatMap((family) =>

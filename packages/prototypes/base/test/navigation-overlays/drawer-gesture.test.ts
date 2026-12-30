@@ -111,19 +111,21 @@ function fixture(
   content.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 200 }) as DOMRect;
   return { root, content, handle, close };
 }
-function pointer(target: HTMLElement, type: string, x = 100, y = 100) {
-  target.dispatchEvent(
-    new PointerEvent(type, {
-      bubbles: true,
-      cancelable: true,
-      pointerId: 1,
-      pointerType: 'touch',
-      isPrimary: true,
-      button: 0,
-      clientX: x,
-      clientY: y,
-    })
-  );
+/** The hand rests between two events unless a test says how many ms pass. */
+let clock = 1000;
+function pointer(target: HTMLElement, type: string, x = 100, y = 100, after = 200) {
+  const event = new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    pointerId: 1,
+    pointerType: 'touch',
+    isPrimary: true,
+    button: 0,
+    clientX: x,
+    clientY: y,
+  });
+  Object.defineProperty(event, 'timeStamp', { value: (clock += after) });
+  target.dispatchEvent(event);
 }
 function key(target: HTMLElement, key: string) {
   target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
@@ -195,6 +197,22 @@ describe('Drawer Handle normalized input', () => {
     expect(p.content.getExposes().dragging.get()).toBe(false);
     expect(changes).toEqual([{ snapPoint: 0.5, reason: 'drag.snap' }]);
     expect(p.root.getExposes().open.get()).toBe(true);
+  });
+  it('goes on to where a throw would rest, and closes only when that is below the threshold', async () => {
+    const p = fixture();
+    await flush();
+    const flick = async (way: number) => {
+      pointer(p.handle, 'pointerdown', 100, 400);
+      pointer(p.handle, 'pointermove', 100, 400 + way / 2, 20);
+      pointer(p.handle, 'pointermove', 100, 400 + way, 20);
+      pointer(p.handle, 'pointerup', 100, 400 + way, 8);
+      await flush();
+      return [p.root.getExposes().open.get(), p.content.getExposes().snapPoint.get()];
+    };
+    // 6 px of 200 in 40 ms are 0.75 of the height per second: from 1 to the middle.
+    expect(await flick(6)).toEqual([true, 0.5]);
+    expect(await flick(-12)).toEqual([true, 1]);
+    expect(await flick(20)).toEqual([false, 1]);
   });
   it('requests controlled snap and close without replacing refused owner values', async () => {
     const p = fixture({ snapPoint: 1 }, { open: true });

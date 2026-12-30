@@ -23,6 +23,11 @@ export type AnchoredPositionConfig = Readonly<{
    * floating element where the user sees the anchor.
    */
   excludeAnchorTranslation?: boolean;
+  /**
+   * Lays the box over the anchor: both share the edge that is away from `side`, and `sideOffset` does
+   * not count. The box opens to `side`, or to the opposite side when that has more room.
+   */
+  overAnchor?: boolean;
 }>;
 
 export type AnchoredPositionSnapshot = Readonly<{
@@ -63,6 +68,8 @@ export type TargetAlignmentConnection = Readonly<{
   atStart: boolean;
   atEnd: boolean;
   constraints: TargetAlignmentConstraints;
+  /** Puts the start of `inlineTarget` on that of `inlineReference`. Ignored with `sizeMatch`. */
+  inlineStart?: 'target';
   /** Optional neutral used-border-box matching, owned by this geometry lease. */
   sizeMatch?: Readonly<{ reference: unknown; targets: readonly unknown[] }>;
 }>;

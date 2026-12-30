@@ -192,7 +192,7 @@ export function createFlutterViewRenderer(
       const candidate = candidates[index]!;
       return member(
         name('ProtoGlassVariant'),
-        'variant' in candidate && candidate.variant === 'clear' ? 'clear' : 'regular'
+        'variant' in candidate && candidate.variant ? candidate.variant : 'regular'
       );
     };
     const allRegular = candidates.every(

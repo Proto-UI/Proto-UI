@@ -855,6 +855,70 @@ const switches = (library) => ({
 });
 /** Parts that share a Context or an anatomy family. The key is the directory of their module. */
 const compositions = {
+  'duostrap/progress': {
+    uses: {
+      Root: 'duostrap/progress/root',
+      Label: 'duostrap/progress/label',
+      Track: 'duostrap/progress/track',
+      Indicator: 'duostrap/progress/indicator',
+      Value: 'duostrap/progress/value',
+    },
+    tree: node('Root', { value: 20, variant: 'success' }, [
+      node('Label', {}, ['Upload']),
+      node('Track', {}, [node('Indicator', {}, ['Fill'])]),
+      node('Value', {}),
+    ]),
+    find: {
+      Track: '[role="progressbar"] > :nth-child(2)',
+      Value: '[role="progressbar"] > :last-child',
+    },
+    steps: [
+      { is: { role: 'progressbar', 'aria-labelledby': 'Label', 'aria-valuenow': '20' } },
+      {
+        at: 'Indicator',
+        ...preferring(noPreference),
+        has: [
+          'bg-[#5eb95e_linear-gradient(#62c462,#57a957)_0_0_repeat-x]',
+          'transition-[width]',
+          'duration-600',
+          'w-[calc(var(--pui-percentage)*1%)]',
+        ],
+        state: { percentage: 20 },
+      },
+      { props: { value: 80, variant: 'inherit' }, is: { 'aria-valuenow': '80' } },
+      {
+        at: 'Indicator',
+        has: ['bg-[#5eb95e_linear-gradient(#62c462,#57a957)_0_0_repeat-x]'],
+        state: { percentage: 80 },
+      },
+      { at: 'Indicator', props: { variant: 'danger' } },
+      { at: 'Indicator', props: { variant: 'unknown' } },
+      { props: { value: 80, max: 200, variant: 'warning' }, is: { 'aria-valuemax': '200' } },
+      {
+        at: 'Indicator',
+        has: ['bg-[#dd514c_linear-gradient(#ee5f5b,#c43c35)_0_0_repeat-x]'],
+        state: { value: 80, percentage: 40, status: 'loading' },
+      },
+      { at: 'Value', is: { text: '80', 'aria-hidden': 'true' } },
+      { props: { variant: 'warning' }, is: { 'aria-valuenow': null } },
+      { at: 'Value', is: { text: '' } },
+      {
+        at: 'Indicator',
+        props: {},
+        has: ['bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]', 'w-1/3'],
+        state: { indeterminate: true, percentage: 0 },
+      },
+      { props: { value: 120 }, is: { 'aria-valuenow': '100' } },
+      { at: 'Value', is: { text: '100' } },
+      {
+        at: 'Indicator',
+        ...preferring({ 'prefers-reduced-motion': 'reduce' }),
+        has: ['bg-[#0e90d2_linear-gradient(#149bdf,#0480be)_0_0_repeat-x]', 'transition-none'],
+        lacks: ['w-1/3', 'transition-[width]'],
+        state: { indeterminate: false, percentage: 100, status: 'complete' },
+      },
+    ],
+  },
   'base/checkbox': {
     uses: { Root: 'base/checkbox/root', Indicator: 'base/checkbox/indicator' },
     tree: node('Root', { defaultIndeterminate: true }, [node('Indicator', {}, ['Mark'])]),
@@ -1074,8 +1138,11 @@ function snapshot(root, nameOfId, tag, partRoots) {
  * The parts whose compiled custom element draws a root of its own: an image, nodes beside the
  * content, and content that a presence or overlay withholds. Every other element is the root.
  */
-const drawsRoot =
-  /\/((image|input|textarea)\/root|(collapsible|tabs)\/content)$|^brutalist\/scroll-area\/scrollbar$|^liquid-glass\/collapsible\/trigger$/;
+const drawsRoot = (id, view) =>
+  (view.kind === 'element' && view.children.some((child) => child.kind !== 'slot')) ||
+  /\/((image|input|textarea)\/root|(collapsible|tabs)\/content)$|^brutalist\/scroll-area\/scrollbar$|^liquid-glass\/collapsible\/trigger$/.test(
+    id
+  );
 /** The tag that the Adapter gives to the root. The custom element has its own name instead. */
 const rootTag = (id) => (/\/(label|text)\/root$/.test(id) ? 'SPAN' : 'DIV');
 
@@ -1094,7 +1161,7 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
         name: node.name,
         text: node.children?.[0],
         slot: ir.view.kind === 'slot',
-        tag: target === 'web-components' && !drawsRoot.test(id) ? rootTag(id) : undefined,
+        tag: target === 'web-components' && !drawsRoot(id, ir.view) ? rootTag(id) : undefined,
       });
     return { ...node, use: use ?? node.use, children: node.children?.map(resolve) };
   };
@@ -1151,12 +1218,13 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
   }
 }
 
-function check(step, { tag, attributes, tokens, states, fit, decorations }, events) {
+function check(step, { tag, attributes, tokens, states, fit, decorations, text }, events) {
   for (const token of step.has ?? []) assert.ok(tokens.includes(token), `has ${token}: ${tokens}`);
   for (const token of step.lacks ?? []) assert.ok(!tokens.includes(token), `lacks ${token}`);
   const svg = decorations.find(([tag]) => tag === 'svg');
   const read = {
     fit,
+    text,
     tag: tag.toLowerCase(),
     check: svg?.[2],
     checkHidden: svg?.[3],
@@ -1197,7 +1265,7 @@ const shells = Object.fromEntries(
 );
 const ids = Object.keys(parts);
 const component = createParts(
-  [...ids, 'base/text/root', 'base/surface/root'],
+  [...ids, 'base/text/root', 'base/surface/root', 'liquid-glass/surface/root'],
   Object.fromEntries(Object.entries(shells).map(([id, uses]) => [id, shellSource(id, uses)]))
 );
 const irs = new Map(ids.map((id) => [id, component(id, 'part')]));
@@ -1288,16 +1356,22 @@ test('an exposed hidden state preserves native hidden attribute assignment', asy
 });
 
 test('Liquid Glass parts keep their material on every target', () => {
-  for (const id of ['liquid-glass/button/button'])
+  const facts = {
+    'liquid-glass/button/button': [
+      /intent:\s*"liquid-glass"/,
+      /tint:\s*"style-fill"/,
+      /phase:\s*"pressed"/,
+      /kind:\s*"in-app-backdrop"/,
+    ],
+    // The single-line editor keeps its regular candidate on the host-owned text root.
+    'liquid-glass/input/root': [/intent:\s*"liquid-glass"/, /kind:\s*"in-app-backdrop"/],
+    // The passive surface keeps its opt-in candidate on a root it draws itself.
+    'liquid-glass/surface/root': [/intent:\s*"liquid-glass"/, /kind:\s*"in-app-backdrop"/],
+  };
+  for (const [id, expected] of Object.entries(facts))
     for (const [target, emit] of Object.entries(webEmitters)) {
-      const code = emit(irs.get(id));
-      for (const fact of [
-        /intent:\s*"liquid-glass"/,
-        /tint:\s*"style-fill"/,
-        /phase:\s*"pressed"/,
-        /kind:\s*"in-app-backdrop"/,
-      ])
-        assert.match(code, fact, `${id}, ${target}`);
+      const code = emit(component(id));
+      for (const fact of expected) assert.match(code, fact, `${id}, ${target}`);
     }
 });
 

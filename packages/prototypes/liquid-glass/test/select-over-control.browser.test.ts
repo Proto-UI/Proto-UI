@@ -1,0 +1,94 @@
+// @vitest-environment node
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import { expect, it } from 'vitest';
+import { launchBrowser } from '../../../../apps/www/test/helpers/browser-harness';
+
+/** A list with a column for the tick, in a control whose text starts 12 px in. */
+const SOURCE = `
+import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+import * as parts from './select';
+const seen = new Set();
+for (const part of Object.values(parts))
+  if (part?.setup && !seen.has(part.name)) { seen.add(part.name); AdaptToWebComponent(part); }
+const el = (name, props = {}, ...kids) => {
+  const node = document.createElement('liquid-glass-select-' + name);
+  setElementProps(node, props);
+  node.append(...kids);
+  return node;
+};
+window.show = (value, named) => document.body.append(
+  el('root', { defaultValue: value },
+    el('trigger', {}, el('value')),
+    el('content', {}, el('surface', {}, el('viewport', {}, ...['One', 'Two', 'Three'].map((label) =>
+      el('item', { value: label, textValue: label }, named ? el('item-text', {}, label) : label)))))));
+`;
+
+it('puts the chosen row on the control with a mouse, and falls back where the parts do not allow it', async () => {
+  const { outputFiles } = await build({
+    stdin: {
+      contents: SOURCE,
+      resolveDir: fileURLToPath(new URL('../src', import.meta.url)),
+      loader: 'ts',
+    },
+    bundle: true,
+    write: false,
+    target: 'es2022',
+  });
+  const browser = await launchBrowser();
+  try {
+    const open = async (touch: boolean, named: boolean) => {
+      const context = await browser.newContext({ hasTouch: touch, isMobile: touch });
+      const page = await context.newPage();
+      await page.setContent(`<!doctype html><style>
+        body { margin: 0; font: 13px/16px sans-serif }
+        liquid-glass-select-root { position: absolute; left: 100px; top: 300px }
+        liquid-glass-select-trigger { display: flex; box-sizing: border-box; width: 60px; height: 24px; padding: 4px 12px }
+        liquid-glass-select-surface { display: flex; flex-direction: column; width: max-content }
+        liquid-glass-select-item { display: flex; box-sizing: border-box; height: 24px; padding: 4px 60px 4px 18px }
+        .opacity-0, [data-pui-style~='opacity-0'] { opacity: 0 }
+      </style>`);
+      await page.addScriptTag({ content: outputFiles[0]!.text });
+      await page.evaluate((named) => (window as any).show('Two', named), named);
+      await page.waitForTimeout(100);
+      await page.locator('liquid-glass-select-trigger').click();
+      await page.waitForTimeout(900);
+      const seen = await page.evaluate(() => {
+        const of = (name: string) => document.querySelector<any>(`liquid-glass-select-${name}`)!;
+        const row = [...document.querySelectorAll('liquid-glass-select-item')][1]!;
+        const [control, value, list, chosen] = [of('trigger'), of('value'), of('surface'), row].map(
+          (node) => node.getBoundingClientRect()
+        );
+        const text = (
+          row.querySelector('liquid-glass-select-item-text') ?? row
+        ).getBoundingClientRect();
+        const { placedBy, alignmentDiagnostic, open } = of('content').getExposes();
+        return {
+          placedBy: placedBy.get(),
+          problem: alignmentDiagnostic.get(),
+          open: open.get(),
+          covered: of('trigger').getExposes().covered.get(),
+          row: chosen.top - control.top,
+          text: text.left - value.left,
+          wider: list.width > control.width,
+          visible: getComputedStyle(of('surface')).visibility,
+        };
+      });
+      await context.close();
+      return seen;
+    };
+    const shown = { problem: '', open: true, covered: true, visible: 'visible' };
+    // The list is wider than the control. Its rows keep their size.
+    expect(await open(false, true)).toEqual({
+      ...shown,
+      placedBy: 'item-aligned',
+      row: 0,
+      text: 0,
+      wider: true,
+    });
+    expect(await open(false, false)).toMatchObject({ ...shown, placedBy: 'popper' });
+    expect(await open(true, true)).toMatchObject({ ...shown, placedBy: 'popper' });
+  } finally {
+    await browser.close();
+  }
+}, 90_000);
