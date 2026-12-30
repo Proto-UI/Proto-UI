@@ -148,7 +148,19 @@ class RenderProtoBox extends RenderShiftedBox {
   }
 
   double _intrinsic(String name, double insets, double Function() content) {
-    final own = resolveLength(_style[name], double.infinity);
+    // A ratio gives the size that is not stated from the one that is.
+    final ratio = (_style['aspectRatio'] as num?)?.toDouble();
+    final other = resolveLength(
+      _style[name == 'width' ? 'height' : 'width'],
+      double.infinity,
+    );
+    final own =
+        resolveLength(_style[name], double.infinity) ??
+        (ratio == null || other == null
+            ? null
+            : name == 'width'
+            ? other * ratio
+            : other / ratio);
     final capital = '${name[0].toUpperCase()}${name.substring(1)}';
     final low = resolveLength(_style['min$capital'], double.infinity) ?? 0;
     final high =
@@ -521,7 +533,7 @@ class RenderProtoFlow extends RenderBox
     final outer = edges(_style, 'padding').inflateRect(Offset.zero & size);
     for (final item in all) {
       if (item.absolute) {
-        _layoutAbsolute(item, outer);
+        _layoutAbsolute(item, outer, _resting(item, all));
       } else if (item.style['position'] == 'relative') {
         double shift(String start, String end, double room) =>
             resolveLength(item.style[start], room) ??
@@ -536,7 +548,42 @@ class RenderProtoFlow extends RenderBox
     }
   }
 
-  void _layoutAbsolute(_Item item, Rect outer) {
+  /// Where the flow would put an absolute item, from its size with the margin.
+  Offset Function(Size) _resting(_Item item, List<_Item> all) {
+    double share(Object? align, double free) => switch (align) {
+      'center' || 'space-around' => free / 2,
+      'flex-end' => free,
+      _ => 0,
+    };
+    final across = switch (item.style['alignSelf']) {
+      null || 'auto' => _style['alignItems'],
+      final own => own,
+    };
+    if (_grid) {
+      return (own) => Offset(
+        share(_style['justifyItems'], size.width - own.width),
+        share(across, size.height - own.height),
+      );
+    }
+    if (_flex) {
+      final along = _style['justifyContent'];
+      return (own) => Offset(
+        share(_column ? across : along, size.width - own.width),
+        share(_column ? along : across, size.height - own.height),
+      );
+    }
+    final last = all
+        .take(all.indexOf(item))
+        .where((item) => !item.absolute)
+        .lastOrNull;
+    if (last == null) return (_) => Offset.zero;
+    final beside = item.inline && last.inline;
+    return (_) => beside
+        ? Offset(last.at.dx + last.size.width, last.at.dy)
+        : Offset(0, last.at.dy + last.size.height);
+  }
+
+  void _layoutAbsolute(_Item item, Rect outer, Offset Function(Size) resting) {
     final style = item.style;
     final left = resolveLength(style['left'], outer.width);
     final right = resolveLength(style['right'], outer.width);
@@ -569,7 +616,7 @@ class RenderProtoFlow extends RenderBox
     }
     item.layout(size);
     final own = item.size;
-    // Without an inset the box stays where the flow would put a lone item.
+    final rest = resting(own);
     item.at = Offset(
       left != null
           ? outer.left +
@@ -584,7 +631,7 @@ class RenderProtoFlow extends RenderBox
                           0)
           : right != null
           ? outer.right - right - own.width
-          : 0,
+          : rest.dx,
       top != null
           ? outer.top +
                 top +
@@ -598,7 +645,7 @@ class RenderProtoFlow extends RenderBox
                           0)
           : bottom != null
           ? outer.bottom - bottom - own.height
-          : 0,
+          : rest.dy,
     );
   }
 

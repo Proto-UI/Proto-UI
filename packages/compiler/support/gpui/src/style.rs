@@ -157,7 +157,7 @@ impl Cascade {
         }
         if orders.contains_key("ringWidth") || orders.contains_key("ringFallback") {
             if let Some(color) = self.offset.take() {
-                tint(&mut ring(style)[0], color);
+                tint(ring(style).1, color);
             }
         }
     }
@@ -207,8 +207,9 @@ impl Value {
     }
 }
 
-/// The offset ring and the ring come first, so tokens can set their parts one by one.
-fn ring(style: &mut StyleRefinement) -> &mut [BoxShadow] {
+/// The layers of a ring and of its offset. CSS has the first shadow in front, and GPUI paints each
+/// one over those before it, so a style has the layers in the opposite order with these two last.
+fn ring(style: &mut StyleRefinement) -> (&mut BoxShadow, &mut BoxShadow) {
     let layers = style.box_shadow.get_or_insert_with(Vec::new);
     if layers.is_empty() {
         let hidden = BoxShadow {
@@ -220,7 +221,10 @@ fn ring(style: &mut StyleRefinement) -> &mut [BoxShadow] {
         };
         layers.extend([hidden.clone(), hidden]);
     }
-    layers
+    let [.., ring, offset] = &mut layers[..] else {
+        unreachable!("a style with shadows has both layers");
+    };
+    (ring, offset)
 }
 
 fn set(name: &str, value: Value, style: &mut StyleRefinement) {
@@ -383,30 +387,30 @@ fn set(name: &str, value: Value, style: &mut StyleRefinement) {
             })
         }
         "ringOffsetWidth" => {
-            let layers = ring(style);
-            let width = layers[1].spread_radius - layers[0].spread_radius;
-            layers[0].spread_radius = value.px();
-            layers[1].spread_radius = value.px() + width;
+            let (ring, offset) = ring(style);
+            let width = ring.spread_radius - offset.spread_radius;
+            offset.spread_radius = value.px();
+            ring.spread_radius = value.px() + width;
         }
         "ringWidth" => {
-            let layers = ring(style);
-            layers[1].spread_radius = layers[0].spread_radius + value.px();
+            let (ring, offset) = ring(style);
+            ring.spread_radius = offset.spread_radius + value.px();
         }
-        "ringColor" | "ringFallback" => tint(&mut ring(style)[1], value),
+        "ringColor" | "ringFallback" => tint(ring(style).0, value),
         // The offset stays outside the box.
-        "ringInset" => ring(style)[1].inset = value.number() == 1.,
+        "ringInset" => ring(style).0.inset = value.number() == 1.,
         "shadow" => {
             if let Value::Shadows(shadows) = value {
                 ring(style);
                 let layers = style.box_shadow.as_mut().unwrap();
-                layers.truncate(2);
-                layers.extend(shadows.iter().map(|shadow| BoxShadow {
+                let shadows = shadows.iter().rev().map(|shadow| BoxShadow {
                     color: argb(shadow.color),
                     offset: point(px(shadow.x), px(shadow.y)),
                     blur_radius: px(shadow.blur),
                     spread_radius: px(shadow.spread),
                     inset: shadow.inset,
-                }));
+                });
+                layers.splice(..layers.len() - 2, shadows);
             }
         }
         // An element without a listener lets every press through, and a disabled part ignores them.
@@ -512,7 +516,7 @@ mod tests {
             for token in tokens {
                 cascade.apply(TABLE, 390., token, &mut style);
             }
-            style.box_shadow.unwrap()[1].color
+            style.box_shadow.unwrap()[0].color
         };
         assert_eq!(color(&["ring-2"]), argb(0xff0000ff));
         assert_eq!(color(&["ring-2", "ring-primary/0"]), argb(0));
@@ -525,7 +529,7 @@ mod tests {
             &mut style,
         );
         let layers = style.box_shadow.unwrap();
-        assert_eq!((layers[0].inset, layers[1].inset), (false, true));
+        assert_eq!((layers[0].inset, layers[1].inset), (true, false));
         // The offset shows only with a ring, whichever comes first.
         const OFFSET: Record = (
             "ring-offset-black",
@@ -538,8 +542,35 @@ mod tests {
             for token in tokens {
                 cascade.apply(&[TABLE[0], OFFSET], 390., token, &mut style);
             }
-            style.box_shadow.unwrap()[0].color
+            style.box_shadow.unwrap()[1].color
         };
+        // The offset covers the ring, and both cover the shadow.
+        const SHADOW: Record = (
+            "shadow",
+            0,
+            0.,
+            &[(
+                "shadow",
+                Value::Shadows(&[Shadow {
+                    x: 0.,
+                    y: 1.,
+                    blur: 2.,
+                    spread: 0.,
+                    color: 0xff00ff00,
+                    inset: false,
+                }]),
+            )],
+        );
+        let mut style = StyleRefinement::default();
+        for token in ["ring-2", "ring-offset-black", "shadow"] {
+            Cascade::default().apply(&[TABLE[0], OFFSET, SHADOW], 390., token, &mut style);
+        }
+        let layers = style.box_shadow.unwrap();
+        assert_eq!(layers.len(), 3);
+        assert_eq!(
+            (layers[0].color, layers[1].color),
+            (argb(0xff00ff00), argb(0xff0000ff))
+        );
         assert_eq!(offset(&["ring-offset-black"]), transparent_black());
         assert_eq!(offset(&["ring-offset-black", "ring-2"]), argb(0xff000000));
         assert_eq!(offset(&["ring-2", "ring-offset-black"]), argb(0xff000000));

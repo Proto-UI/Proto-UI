@@ -577,7 +577,8 @@ const DRAWN: Readonly<
       aspectRatio: any,
       clip: any,
       textOverflow: any,
-      fontStyle: any,
+      // The fonts have no italic, and GPUI slants none.
+      fontStyle: oneOf('normal'),
       fontVariantNumeric: any,
       ...each(
         ['width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight'],

@@ -181,15 +181,6 @@ pub fn inline(host: &Rc<Host>, part: Node) -> Node {
     })
 }
 
-/// CSS lets a flex item get as narrow as its longest word. GPUI measures a text that has to be
-/// narrow as one line, so an item could not shrink at all.
-fn shrink(style: &mut StyleRefinement) {
-    let one_line = style.text.white_space == Some(WhiteSpace::Nowrap);
-    if style.min_size.width.is_none() && style.flex_shrink != Some(0.) && !one_line {
-        style.min_size.width = Some(px(0.).into());
-    }
-}
-
 /// A box of the demo with its own tokens.
 pub fn boxed(
     host: &Rc<Host>,
@@ -210,7 +201,6 @@ pub fn boxed(
             if inline {
                 Strut::new(window).fit(element.style());
             }
-            shrink(element.style());
             stated.fill_padding_box(element.style());
             let letters = Letters::of(stated, element.style(), window);
             let children: Vec<_> = children.iter().map(|child| child(window, cx)).collect();
@@ -252,7 +242,6 @@ impl Layout {
         if let Some(strut) = self.strut.take() {
             strut.fit(style);
         }
-        shrink(style);
         stated.fill_padding_box(style);
         *self.style.borrow_mut() = (style.clone(), stated);
     }

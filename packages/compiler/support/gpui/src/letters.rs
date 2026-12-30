@@ -2,7 +2,8 @@
 //! that is as high as the text around it asks for.
 //!
 //! GPUI passes its own text style down while it lays out the elements. [`within`] does the same for
-//! letters, and [`text`] reads them. A text without either of them is a plain GPUI text.
+//! letters, and [`text`] reads them. It also breaks its lines as CSS does: a word stays whole, and a
+//! box gets as narrow as its longest word.
 use crate::style::Stated;
 use gpui::*;
 use std::{cell::Cell, rc::Rc, sync::Arc};
@@ -17,9 +18,9 @@ pub enum Case {
 }
 
 impl Case {
-    fn apply(self, text: SharedString) -> SharedString {
+    fn apply(self, text: String) -> SharedString {
         match self {
-            Case::None => text,
+            Case::None => text.into(),
             Case::Upper => text.to_uppercase().into(),
             Case::Lower => text.to_lowercase().into(),
             Case::Capital => {
@@ -185,15 +186,11 @@ pub fn text(value: impl Into<SharedString>) -> Text {
 
 pub struct Text(SharedString);
 
-pub enum Shown {
-    Plain(AnyElement),
-    Spaced(Spaced),
-}
-
+/// The lines of a text as they are written, before the width of the box is known.
 #[derive(Clone)]
-pub struct Spaced {
-    lines: Vec<ShapedLine>,
-    /// The text again, and an ellipsis with its spacing, for a box that cuts it.
+pub struct Shaped {
+    line: ShapedLine,
+    /// The ellipsis of a box that cuts its text.
     ellipsis: Option<ShapedLine>,
     line_height: Pixels,
     wraps: bool,
@@ -201,7 +198,7 @@ pub struct Spaced {
 }
 
 impl Element for Text {
-    type RequestLayoutState = Shown;
+    type RequestLayoutState = Shaped;
     type PrepaintState = Vec<ShapedLine>;
 
     fn id(&self) -> Option<ElementId> {
@@ -210,93 +207,89 @@ impl Element for Text {
     fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
         None
     }
+    fn a11y_role(&self) -> Option<accesskit::Role> {
+        Some(accesskit::Role::Label)
+    }
+    fn write_a11y_info(&self, node: &mut accesskit::Node) {
+        node.set_value(self.0.to_string());
+    }
     fn request_layout(
         &mut self,
         _: Option<&GlobalElementId>,
         _: Option<&InspectorElementId>,
         window: &mut Window,
-        cx: &mut App,
-    ) -> (LayoutId, Shown) {
-        let letters = AROUND.get();
-        let value = letters.case.apply(self.0.clone());
-        if letters.spacing == px(0.) {
-            let mut element = value.into_any_element();
-            return (element.request_layout(window, cx), Shown::Plain(element));
-        }
-        let spaced = Spaced::new(&value, letters.spacing, window);
-        let measured = spaced.clone();
+        _: &mut App,
+    ) -> (LayoutId, Shaped) {
+        let shaped = Shaped::new(&self.0, AROUND.get(), window);
+        let measured = shaped.clone();
         let id = window.request_measured_layout(Style::default(), move |known, room, _, _| {
             let width = known.width.or(match room.width {
                 AvailableSpace::Definite(width) => Some(width),
-                _ => None,
+                // The longest word.
+                AvailableSpace::MinContent => Some(px(0.)),
+                AvailableSpace::MaxContent => None,
             });
             let lines = measured.fill(width);
             size(
                 lines
                     .iter()
                     .map(|line| line.width())
-                    .fold(px(0.), Pixels::max)
-                    .ceil(),
+                    .fold(px(0.), Pixels::max),
                 measured.line_height * lines.len() as f32,
             )
         });
-        (id, Shown::Spaced(spaced))
+        (id, shaped)
     }
     fn prepaint(
         &mut self,
         _: Option<&GlobalElementId>,
         _: Option<&InspectorElementId>,
         bounds: Bounds<Pixels>,
-        shown: &mut Shown,
-        window: &mut Window,
-        cx: &mut App,
+        shaped: &mut Shaped,
+        _: &mut Window,
+        _: &mut App,
     ) -> Vec<ShapedLine> {
-        match shown {
-            Shown::Plain(element) => {
-                element.prepaint(window, cx);
-                Vec::new()
-            }
-            Shown::Spaced(spaced) => spaced.fill(Some(bounds.size.width)),
-        }
+        shaped.fill(Some(bounds.size.width))
     }
     fn paint(
         &mut self,
         _: Option<&GlobalElementId>,
         _: Option<&InspectorElementId>,
         bounds: Bounds<Pixels>,
-        shown: &mut Shown,
+        shaped: &mut Shaped,
         lines: &mut Vec<ShapedLine>,
         window: &mut Window,
         cx: &mut App,
     ) {
-        match shown {
-            Shown::Plain(element) => element.paint(window, cx),
-            Shown::Spaced(spaced) => {
-                let mut origin = bounds.origin;
-                for line in lines {
-                    // A glyph that the atlas has no room for is left out, as GPUI does it.
-                    let _ = line.paint(
-                        origin,
-                        spaced.line_height,
-                        spaced.align,
-                        Some(bounds.size.width),
-                        window,
-                        cx,
-                    );
-                    origin.y += spaced.line_height;
-                }
-            }
+        let mut origin = bounds.origin;
+        for line in lines {
+            // A glyph that the atlas has no room for is left out, as GPUI does it.
+            let _ = line.paint(
+                origin,
+                shaped.line_height,
+                shaped.align,
+                Some(bounds.size.width),
+                window,
+                cx,
+            );
+            origin.y += shaped.line_height;
         }
     }
 }
 
-impl Spaced {
-    fn new(text: &str, spacing: Pixels, window: &Window) -> Self {
+impl Shaped {
+    fn new(text: &SharedString, letters: Letters, window: &Window) -> Self {
         let mut style = window.text_style();
-        // CSS joins no letters that have a space between them.
-        let mut features = style.font_features.0.to_vec();
-        features.extend(["liga", "clig"].map(|name| (name.into(), 0)));
-        style.font_features = FontFeatures(Arc::new(features));
+        let spacing = letters.spacing;
+        if spacing != px(0.) {
+            // CSS joins no letters that have a space between them.
+            let mut features = style.font_features.0.to_vec();
+            features.extend(["liga", "clig"].map(|name| (name.into(), 0)));
+            style.font_features = FontFeatures(Arc::new(features));
+        }
+        // CSS joins the spaces and the line breaks of the source.
+        let words: Vec<_> = text.split_ascii_whitespace().collect();
+        let text = letters.case.apply(words.join(" "));
         let font_size = style.font_size.to_pixels(window.rem_size());
         let line_height = style
             .line_height
@@ -308,7 +301,7 @@ impl Spaced {
             space(system.shape_line(text, font_size, &[run], None), spacing)
         };
         Self {
-            lines: text.split('\n').map(shape).collect(),
+            line: shape(&text),
             ellipsis: match &style.text_overflow {
                 Some(TextOverflow::Truncate(mark)) => Some(shape(mark)),
                 _ => None,
@@ -321,22 +314,24 @@ impl Spaced {
 
     /// The lines in a box of this width.
     fn fill(&self, width: Option<Pixels>) -> Vec<ShapedLine> {
-        let Some(width) = width else {
-            return self.lines.clone();
-        };
-        self.lines
-            .iter()
-            .flat_map(|line| match &self.ellipsis {
-                _ if self.wraps => wrap(line, width),
-                Some(mark) if line.width() > width => vec![cut(line, mark, width)],
-                _ => vec![line.clone()],
-            })
-            .collect()
+        match (width, &self.ellipsis) {
+            (Some(width), _) if self.wraps => wrap(&self.line, width),
+            (Some(width), Some(mark)) if self.line.width() > width + SLACK => {
+                vec![cut(&self.line, mark, width)]
+            }
+            _ => vec![self.line.clone()],
+        }
     }
 }
 
+/// A box that has the width of its text can lose this much of it to rounding.
+const SLACK: Pixels = px(0.01);
+
 /// Puts the spacing after each letter.
 fn space(mut line: ShapedLine, spacing: Pixels) -> ShapedLine {
+    if spacing == px(0.) {
+        return line;
+    }
     let mut count = 0.;
     let runs = line
         .runs
@@ -381,6 +376,7 @@ fn breaks(before: char, after: char) -> bool {
 
 /// Splits a line at the last place where it fits. A word that is wider than the box stays whole.
 fn wrap(line: &ShapedLine, width: Pixels) -> Vec<ShapedLine> {
+    let width = width + SLACK;
     let mut lines = Vec::new();
     let mut rest = line.clone();
     loop {
