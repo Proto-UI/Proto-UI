@@ -37,8 +37,9 @@ const measure = (target: Page) =>
       frame: box(preview.querySelector('.host')!),
       panels: panels.map(box).filter(({ width }) => width),
       glass: panels.some((node) => (node as HTMLElement).dataset.materialReason === 'rendered'),
-      outside: document.querySelectorAll('body > [data-pui-root], [data-pui-portal-mount] *')
-        .length,
+      outside: [...document.querySelectorAll('[role="menu"]')].filter(
+        (menu) => !stage.contains(menu)
+      ).length,
     };
   });
 
