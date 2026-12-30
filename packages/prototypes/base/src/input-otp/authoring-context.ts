@@ -1,5 +1,4 @@
 import { createContextKey } from '@proto.ui/core/authoring';
-import type { TextControlSelection } from '@proto.ui/core';
 
 export type InputOtpContext = {
   value: string;
@@ -13,7 +12,11 @@ export type InputOtpContext = {
   name: string;
   label: string;
   focused: boolean;
-  selection: TextControlSelection | null;
+  selection: {
+    start: number;
+    end: number;
+    direction: 'forward' | 'backward' | 'none';
+  } | null;
 };
 
 export const INPUT_OTP_AUTHORING_CONTEXT = createContextKey<InputOtpContext>('base-input-otp');
