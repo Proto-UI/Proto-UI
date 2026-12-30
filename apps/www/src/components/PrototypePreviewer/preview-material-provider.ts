@@ -3,7 +3,7 @@ import type { VisualFeedbackSink } from '@proto.ui/module-feedback';
 export type PreviewMaterialFactory = (
   host: HTMLElement,
   effects: EffectsPort
-) => VisualFeedbackSink | null;
+) => VisualFeedbackSink;
 export type ProviderEntry = { factory: PreviewMaterialFactory };
 const providers = new WeakMap<HTMLElement, ProviderEntry>();
 const changes = new Set<() => void>();

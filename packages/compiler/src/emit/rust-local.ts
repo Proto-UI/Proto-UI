@@ -41,6 +41,7 @@ import {
   GPUI_PRESS_EVENTS,
   GPUI_ROVING_CAP_OPS,
   isGpuiGeometrySampleRecord,
+  isGpuiScrollSampleRecord,
   isGpuiMediaCallback,
   isGpuiTextEditFactsRecord,
 } from '../targets/gpui-capabilities.ts';
@@ -72,6 +73,13 @@ function supportsRustAxisCallback(ir: ComponentIR, fn: Behavior | undefined): bo
   if (fn.params.length === 0) return true;
   if (fn.params.length !== 1) return false;
   return isAxisSampleRecord(ir.types, fn.params[0]!.type);
+}
+
+function supportsRustScrollCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
+  if (!fn) return false;
+  if (fn.params.length === 0) return true;
+  if (fn.params.length !== 1) return false;
+  return isGpuiScrollSampleRecord(ir.types, fn.params[0]!.type);
 }
 
 function supportsRustTextControlCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
@@ -111,6 +119,11 @@ function supportsRustCapability(
   if (c.kind === 'text-control')
     return (
       supportsRustTextControlCallback(ir, fn) &&
+      !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
+    );
+  if (c.kind === 'scroll')
+    return (
+      supportsRustScrollCallback(ir, fn) &&
       !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
     );
   return false;
@@ -165,7 +178,14 @@ function supportsRustConnection(
 }
 
 /** Capabilities a root mounted without the scoped lifecycle can carry. */
-const ROOTED_CAPABILITIES = new Set(['geometry', 'axis', 'accessible', 'control-label', 'anatomy']);
+const ROOTED_CAPABILITIES = new Set([
+  'geometry',
+  'axis',
+  'scroll',
+  'accessible',
+  'control-label',
+  'anatomy',
+]);
 
 /**
  * How the unit's views are constructed. `plain` takes its props and host closures directly.
@@ -378,6 +398,7 @@ export interface RustHost {
     geometry?: boolean,
     axis?: boolean,
     textControl?: boolean,
+    scroll?: boolean,
     media?: boolean
   ): Stmt | Stmt[];
   /** Statements opening and closing one delivered publication of a serialized body. */

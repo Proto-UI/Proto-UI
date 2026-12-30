@@ -60,6 +60,7 @@ export function buildScopedSyncAndChildrenMethods(
     hasGeometry,
     hasAxis,
     hasTextControl,
+    hasScroll,
     hasEntries,
     sites,
     rawPropsName,
@@ -265,6 +266,7 @@ export function buildScopedSyncAndChildrenMethods(
           ...(hasGeometry ? [stmt(rMethod(selfPath, '__pui_publish_geometry'))] : []),
           ...(hasAxis ? [stmt(rMethod(selfPath, '__pui_publish_axis'))] : []),
           ...(hasTextControl ? [stmt(rMethod(selfPath, '__pui_sync_text_control', [cx]))] : []),
+          ...(hasScroll ? [stmt(rMethod(selfPath, '__pui_publish_scroll'))] : []),
           ...(caps.media ? [stmt(rMethod(selfPath, '__pui_sync_media', [cx]))] : []),
           ...b.provides
             .filter((pr) => !pr.fixed)
