@@ -308,6 +308,14 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         'GPUI: a component cannot both own a roving group and publish roving member status.',
         [body.id, memberStatus.fn]
       );
+    const participates = focus?.inputs.find((input) => input.name === 'participates');
+    if (memberStatus && participates)
+      reject(
+        'host-lowering',
+        participates.source,
+        'GPUI: the roving group alone decides which member is in the tab order.',
+        [body.id, participates.fn]
+      );
     for (const cap of body.capabilities) {
       const candidate = cap.kind === 'material-rule' ? cap.meta?.candidate : undefined;
       const source =

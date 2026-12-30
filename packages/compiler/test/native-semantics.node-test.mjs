@@ -584,3 +584,35 @@ test('GPUI prints the view of a component once, whether it stays or leaves', () 
   assert.match(rust, /if self\.retired \|\| self\.ending \{\s*view\.into_any_element\(\)/);
   assert.equal(rust.match(/input_boundary::pointer_boundary\(/g).length, 1);
 });
+
+test('GPUI keeps a control out of the tab order without taking its focus away', () => {
+  const fileName = fileURLToPath(new URL('./fixtures/native-tab-order.proto.ts', import.meta.url));
+  const source = (roving) => `
+    import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'tab-order', setup(def) {
+      const props = def.props.define({
+        tabStop: { type: 'boolean', default: true },
+        disabled: { type: 'boolean', default: false },
+      });
+      const focus = asFocusable();
+      focus.configure({ disabled: props.disabled, participates: props.tabStop });
+      ${roving ? 'focus.roving({ active: true });' : ''}
+      return (renderer) => renderer.el('div', {}, [renderer.slot()]);
+    } });
+  `;
+  const produce = (roving) => {
+    const program = createProtoProgram({
+      rootNames: [fileName],
+      sourceOverrides: { [fileName]: source(roving) },
+      compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    });
+    const result = produceComponentIR(program, { fileName, publicName: 'TabOrder' });
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    return result.component;
+  };
+  assert.match(
+    emitGpui(produce(false)),
+    /track_focus\(\s*&self\.focus_handle\.clone\(\)\.tab_stop\(self\.props\.tabStop\)/
+  );
+  assert.throws(() => emitGpui(produce(true)), /roving group alone decides/);
+});
