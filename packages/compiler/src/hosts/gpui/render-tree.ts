@@ -510,7 +510,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             },
           },
         };
-        inputs.push(setNode(rMethod(node, 'on_click', [rMethod(cx, 'listener', [listener])])));
+        inputs.push(setNode(rCall('p::on_press', [node, rMethod(cx, 'listener', [listener])])));
       }
       inputs.push(...pointerInputs());
       if (disabledFn) {
