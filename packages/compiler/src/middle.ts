@@ -13,6 +13,7 @@ import {
 import { allocateBindingId, lowerDomains, materializeBodyDeclarations } from './domains.ts';
 import { expandActionHelpers, ownExpressionOccurrences, resolveSegments } from './segments.ts';
 import {
+  bitsToNumber,
   capabilityActionIds,
   capabilityOf,
   componentBodies,
@@ -1006,6 +1007,14 @@ interface CachedAnalysis {
   readonly unit: LoweredUnit;
 }
 
+/** The number that a behavior of `body` always returns, if it is one. */
+function constantNumber(body: ComponentBody, id: string): number | undefined {
+  const [only, ...more] = body.behaviors.find((fn) => fn.binding.id === id)?.body ?? [];
+  if (more.length || only?.kind !== 'return' || only.value?.kind !== 'lit') return undefined;
+  const { value } = only.value;
+  return value.kind === 'number' ? bitsToNumber(value.bits) : undefined;
+}
+
 const analyzedUnits = new WeakMap<ComponentIR, Map<ProtoTarget, CachedAnalysis>>();
 
 /**
@@ -1055,33 +1064,23 @@ function dropUnusedFacts(
             warn('focusSelf preventScroll', reason, stmt.source);
         });
     }
-    const used = body.capabilities.filter((cap) => {
-      const binding = realizations[cap.kind];
-      if (binding.role !== 'unsupported' || !binding.optional) return true;
-      warn(cap.kind, binding.reason, cap.source);
-      return false;
-    });
-    const motionOmitted =
-      realizations.motion.role === 'unsupported' && Boolean(realizations.motion.optional);
-    const capabilities = used.map((cap): CapabilityUse => {
-      if (cap.kind === 'presence') {
-        if (cap.mode === 'immediate') {
-          const inputs = cap.inputs.filter((input) => input.name !== 'duration');
-          return inputs.length === cap.inputs.length ? cap : { ...cap, inputs };
-        }
-        // A target that omits its spring cannot settle a leave by motion; hand the
-        // ordinary transition presence to the backend instead of invalid IR.
-        if (motionOmitted && cap.policies?.until === 'motion') return { ...cap, policies: {} };
+    const capabilities = body.capabilities.map((cap): CapabilityUse => {
+      if (cap.kind === 'presence' && cap.mode === 'immediate') {
+        const inputs = cap.inputs.filter((input) => input.name !== 'duration');
+        return inputs.length === cap.inputs.length ? cap : { ...cap, inputs };
       }
       const binding = realizations[cap.kind];
       if (!('unexpressed' in binding)) return cap;
       if (cap.kind !== 'accessible') {
         const facts = binding.unexpressed?.filter(({ role }) => role === undefined) ?? [];
         if (!facts.length) return cap;
-        const inputs = cap.inputs.filter(({ name, source }) => {
+        const inputs = cap.inputs.filter(({ name, fn, source }) => {
           const fact = facts.find((fact) => 'input' in fact && fact.input === name);
-          if (fact) warn(name, fact.reason, source);
-          return !fact;
+          if (!fact) return true;
+          const neutral = 'neutral' in fact ? fact.neutral : undefined;
+          if (neutral === undefined || constantNumber(body, fn) !== neutral)
+            warn(name, fact.reason, source);
+          return false;
         });
         return inputs.length === cap.inputs.length ? cap : { ...cap, inputs };
       }

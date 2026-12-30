@@ -1,0 +1,466 @@
+//! The springs of `def.view.motion`.
+//!
+//! A render states where the root should be. The springs that lead there live in the element state
+//! of the component, and each frame draws the root at the place they have reached. Layout keeps
+//! its own place; painting and hit testing move together, as with `translate` on the Web.
+use gpui::{accesskit as ak, *};
+use std::{cell::Cell, panic::Location, rc::Rc, time::Instant};
+
+/// Half a device pixel of a dense screen, in px and px per second.
+const PLACE_AT_REST: State = State {
+    position: 0.15,
+    velocity: 4.,
+};
+/// One step of an 8-bit channel: what is left cannot be seen.
+const FADE_AT_REST: State = State {
+    position: 1. / 256.,
+    velocity: 0.1,
+};
+/// How far back the speed of a hand is taken, in seconds. A hand that rests longer has none.
+const MEMORY: f64 = 0.08;
+const TRACE: usize = 24;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct State {
+    position: f64,
+    velocity: f64,
+}
+
+impl State {
+    fn still(position: f64) -> Self {
+        Self {
+            position,
+            velocity: 0.,
+        }
+    }
+
+    fn rests(self, target: f64, tolerance: Self, share: f64) -> bool {
+        (self.position - target).abs() <= tolerance.position / share
+            && self.velocity.abs() <= tolerance.velocity / share
+    }
+
+    /// The exact solution while the target stays the same, as `advanceSpring` in the core has it,
+    /// so the frame rate does not matter.
+    fn advance(self, target: f64, spring: Spring, seconds: f64) -> Self {
+        let omega = std::f64::consts::TAU / spring.response;
+        let decay = spring.damping * omega;
+        let x = self.position - target;
+        let push = self.velocity + decay * x;
+        let (c, s, dc) = if (spring.damping - 1.).abs() < 1e-6 {
+            let c = (-decay * seconds).exp();
+            (c, c * seconds, -decay * c)
+        } else if spring.damping < 1. {
+            let w = omega * (1. - spring.damping * spring.damping).sqrt();
+            let e = (-decay * seconds).exp();
+            let (c, s) = (e * (w * seconds).cos(), e * (w * seconds).sin() / w);
+            (c, s, -decay * c - w * w * s)
+        } else {
+            let w = omega * (spring.damping * spring.damping - 1.).sqrt();
+            let slow = ((w - decay) * seconds).exp();
+            let fast = ((-w - decay) * seconds).exp();
+            let (c, s) = ((slow + fast) / 2., (slow - fast) / (2. * w));
+            (c, s, -decay * c + w * w * s)
+        };
+        let next = Self {
+            position: target + x * c + push * s,
+            velocity: x * dc + push * (c - decay * s),
+        };
+        if next.position.is_finite() && next.velocity.is_finite() {
+            next
+        } else {
+            Self::still(target)
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Spring {
+    response: f64,
+    damping: f64,
+}
+
+impl Spring {
+    /// A spring that cannot move leaves the root at its target.
+    fn valid(self) -> bool {
+        self.response.is_finite()
+            && self.response > 0.
+            && self.damping.is_finite()
+            && self.damping > 0.
+    }
+}
+
+/// What the inputs of `def.view.motion` ask for in one render. Pairs are across and down.
+#[derive(Clone, Copy, Debug)]
+pub struct MotionTarget {
+    pub response: f64,
+    pub damping: f64,
+    /// In px.
+    pub offset: [f64; 2],
+    /// In sizes of the root.
+    pub slide: [f64; 2],
+    /// Above 0 while a hand moves the root along the axis.
+    pub follow: [f64; 2],
+    pub opacity: f64,
+}
+
+/// One axis. Offset and slide have springs of their own, because a size can change on the way.
+#[derive(Default)]
+struct Axis {
+    /// Offset, then slide.
+    state: [State; 2],
+    target: [f64; 2],
+    trace: Vec<(Instant, [f64; 2])>,
+}
+
+impl Axis {
+    fn aim(&mut self, next: [f64; 2], follows: bool, now: Instant) {
+        let next = next.map(|value| if value.is_finite() { value } else { 0. });
+        if follows {
+            // The hand moves the root along. What is left of an older way runs out on its spring.
+            for i in 0..2 {
+                self.state[i].position += next[i] - self.target[i];
+            }
+            if next != self.target || self.trace.is_empty() {
+                if self.trace.len() == TRACE {
+                    self.trace.remove(0);
+                }
+                self.trace.push((now, next));
+            }
+        } else if let Some(&(last_at, last)) = self.trace.last() {
+            // The hand has let go: the springs carry on with its speed.
+            let age = |at: Instant| now.saturating_duration_since(at).as_secs_f64();
+            let first = self.trace.iter().find(|(at, _)| age(*at) <= MEMORY);
+            if let Some(&(first_at, first)) = first {
+                let seconds = last_at.saturating_duration_since(first_at).as_secs_f64();
+                if seconds > 0. {
+                    for i in 0..2 {
+                        self.state[i].velocity += (last[i] - first[i]) / seconds;
+                    }
+                }
+            }
+            self.trace.clear();
+        }
+        self.target = next;
+    }
+
+    fn advance(&mut self, spring: Spring, seconds: f64) {
+        for i in 0..2 {
+            self.state[i] = self.state[i].advance(self.target[i], spring, seconds);
+        }
+    }
+
+    fn rests(&self, size: f64) -> bool {
+        let share = if size > 0. { size } else { 1. };
+        self.state[0].rests(self.target[0], PLACE_AT_REST, 1.)
+            && self.state[1].rests(self.target[1], PLACE_AT_REST, share)
+    }
+
+    fn settle(&mut self) {
+        self.state = self.target.map(State::still);
+    }
+}
+
+#[derive(Default)]
+struct Motion {
+    axes: [Axis; 2],
+    fade: State,
+    fade_target: f64,
+    /// When the springs last advanced, while they move.
+    last: Option<Instant>,
+    /// The size of the root in the last frame that drew it.
+    size: Rc<Cell<Size<Pixels>>>,
+}
+
+impl Motion {
+    fn new(target: MotionTarget, now: Instant) -> Self {
+        let mut out = Self::default();
+        out.aim(target, now);
+        out.settle();
+        out
+    }
+
+    fn aim(&mut self, target: MotionTarget, now: Instant) {
+        for (i, axis) in self.axes.iter_mut().enumerate() {
+            axis.aim(
+                [target.offset[i], target.slide[i]],
+                target.follow[i] > 0.,
+                now,
+            );
+        }
+        self.fade_target = if target.opacity.is_finite() {
+            target.opacity.clamp(0., 1.)
+        } else {
+            1.
+        };
+    }
+
+    fn settle(&mut self) {
+        self.axes.iter_mut().for_each(Axis::settle);
+        self.fade = State::still(self.fade_target);
+        self.last = None;
+    }
+
+    /// Leads the root on to `now` and says whether it still moves.
+    fn go(&mut self, target: MotionTarget, still: bool, now: Instant) -> bool {
+        let spring = Spring {
+            response: target.response,
+            damping: target.damping,
+        };
+        // The way up to now belongs to the target that was there until now.
+        if let (Some(last), true) = (self.last, spring.valid()) {
+            let seconds = now.saturating_duration_since(last).as_secs_f64();
+            self.axes
+                .iter_mut()
+                .for_each(|axis| axis.advance(spring, seconds));
+            self.fade = self.fade.advance(self.fade_target, spring, seconds);
+        }
+        self.aim(target, now);
+        if !spring.valid() {
+            self.settle();
+            return false;
+        }
+        if still {
+            self.axes.iter_mut().for_each(Axis::settle);
+        }
+        let size = self.size.get();
+        let moving = !(self.axes[0].rests(size.width.into())
+            && self.axes[1].rests(size.height.into())
+            && self.fade.rests(self.fade_target, FADE_AT_REST, 1.));
+        if moving {
+            self.last = Some(now);
+        } else {
+            self.settle();
+        }
+        moving
+    }
+
+    fn frame(&self, moving: bool) -> MotionFrame {
+        MotionFrame {
+            offset: [0, 1].map(|i| self.axes[i].state[0].position),
+            slide: [0, 1].map(|i| self.axes[i].state[1].position),
+            opacity: self.fade.position.clamp(0., 1.) as f32,
+            moving,
+            size: self.size.clone(),
+        }
+    }
+}
+
+/// Where the springs have led the root in this frame.
+pub struct MotionFrame {
+    offset: [f64; 2],
+    slide: [f64; 2],
+    opacity: f32,
+    moving: bool,
+    size: Rc<Cell<Size<Pixels>>>,
+}
+
+impl MotionFrame {
+    /// Whether a spring still moves. Content that leaves with the motion stays until it does not.
+    pub fn moving(&self) -> bool {
+        self.moving
+    }
+
+    pub fn opacity(&self) -> f32 {
+        self.opacity
+    }
+
+    /// Draws `element` at the place that the springs have reached.
+    pub fn place<E: IntoElement>(&self, element: E) -> MotionElement<E::Element> {
+        MotionElement {
+            element: element.into_element(),
+            offset: self.offset,
+            slide: self.slide,
+            size: self.size.clone(),
+        }
+    }
+}
+
+/// Leads the springs of the component `owner` towards `target`, for the frame that is being
+/// rendered. A place changes at once when the application asks for reduced motion; the opacity
+/// still follows.
+pub fn view_motion(
+    owner: EntityId,
+    target: MotionTarget,
+    window: &mut Window,
+    cx: &mut App,
+) -> MotionFrame {
+    let now = Instant::now();
+    let still = cx.reduce_motion();
+    let motion = window.use_keyed_state(("proto-view-motion", owner), cx, |_, _| {
+        Motion::new(target, now)
+    });
+    let frame = motion.update(cx, |motion, _| {
+        let moving = motion.go(target, still, now);
+        motion.frame(moving)
+    });
+    if frame.moving {
+        window.request_animation_frame();
+    }
+    frame
+}
+
+pub struct MotionElement<E> {
+    element: E,
+    offset: [f64; 2],
+    slide: [f64; 2],
+    size: Rc<Cell<Size<Pixels>>>,
+}
+
+impl<E: Element> MotionElement<E> {
+    fn way(&self, size: Size<Pixels>) -> Point<Pixels> {
+        let along = |i: usize, size: Pixels| {
+            px((self.offset[i] + self.slide[i] * f64::from(size)) as f32)
+        };
+        point(along(0, size.width), along(1, size.height))
+    }
+}
+
+impl<E: Element> Element for MotionElement<E> {
+    type RequestLayoutState = E::RequestLayoutState;
+    type PrepaintState = E::PrepaintState;
+
+    fn id(&self) -> Option<ElementId> {
+        self.element.id()
+    }
+
+    fn source_location(&self) -> Option<&'static Location<'static>> {
+        self.element.source_location()
+    }
+
+    fn a11y_role(&self) -> Option<ak::Role> {
+        self.element.a11y_role()
+    }
+
+    fn write_a11y_info(&self, node: &mut ak::Node) {
+        self.element.write_a11y_info(node);
+    }
+
+    fn request_layout(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        inspector: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Self::RequestLayoutState) {
+        self.element.request_layout(id, inspector, window, cx)
+    }
+
+    fn prepaint(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        inspector: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        layout: &mut Self::RequestLayoutState,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self::PrepaintState {
+        self.size.set(bounds.size);
+        let way = self.way(bounds.size);
+        window.with_element_offset(way, |window| {
+            self.element
+                .prepaint(id, inspector, bounds + way, layout, window, cx)
+        })
+    }
+
+    fn paint(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        inspector: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        layout: &mut Self::RequestLayoutState,
+        prepaint: &mut Self::PrepaintState,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let bounds = bounds + self.way(bounds.size);
+        self.element
+            .paint(id, inspector, bounds, layout, prepaint, window, cx);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use core::prelude::v1::test;
+    use std::time::Duration;
+
+    const SHEET: MotionTarget = MotionTarget {
+        response: 0.4,
+        damping: 0.8,
+        offset: [0.; 2],
+        slide: [0.; 2],
+        follow: [0.; 2],
+        opacity: 1.,
+    };
+
+    fn after(start: Instant, ms: u64) -> Instant {
+        start + Duration::from_millis(ms)
+    }
+
+    #[test]
+    fn a_new_target_keeps_the_place_and_the_speed() {
+        let start = Instant::now();
+        let away = MotionTarget {
+            slide: [0., 1.],
+            opacity: 0.,
+            ..SHEET
+        };
+        let mut motion = Motion::new(away, start);
+        assert!(!motion.go(away, false, start));
+        assert!(motion.go(SHEET, false, start), "it starts from rest");
+        assert_eq!(motion.frame(true).slide[1], 1.);
+        assert!(motion.go(SHEET, false, after(start, 100)));
+        let (before, frame) = (motion.axes[1].state[1], motion.frame(true));
+        assert!(frame.slide[1] < 0.9 && frame.opacity > 0.1);
+        // It turns back on the way: nothing jumps, and it moves on before it returns.
+        motion.go(away, false, after(start, 100));
+        assert_eq!(motion.axes[1].state[1], before);
+        motion.go(away, false, after(start, 104));
+        assert!(motion.axes[1].state[1].position < before.position);
+        assert!(!motion.go(away, false, after(start, 3000)));
+        assert_eq!(motion.frame(false).slide[1], 1.);
+    }
+
+    #[test]
+    fn a_hand_leads_at_once_and_leaves_its_speed_to_the_spring() {
+        let start = Instant::now();
+        let held = |y: f64| MotionTarget {
+            offset: [0., y],
+            follow: [0., 1.],
+            ..SHEET
+        };
+        let mut motion = Motion::new(SHEET, start);
+        for step in 0..=5 {
+            motion.go(held(step as f64 * 10.), false, after(start, step * 10));
+            assert_eq!(motion.frame(false).offset[1], step as f64 * 10.);
+        }
+        // 50 px in 50 ms.
+        motion.go(SHEET, false, after(start, 55));
+        assert!((motion.axes[1].state[0].velocity - 1000.).abs() < 1.);
+        motion.go(SHEET, false, after(start, 60));
+        assert!(motion.frame(true).offset[1] > 50.);
+
+        // A hand that rested has no speed.
+        let mut motion = Motion::new(SHEET, start);
+        motion.go(held(0.), false, start);
+        motion.go(held(40.), false, after(start, 20));
+        motion.go(SHEET, false, after(start, 400));
+        assert_eq!(motion.axes[1].state[0], State::still(40.));
+    }
+
+    #[test]
+    fn reduced_motion_leaves_only_the_fade() {
+        let start = Instant::now();
+        let mut motion = Motion::new(SHEET, start);
+        let away = MotionTarget {
+            offset: [30., 0.],
+            opacity: 0.,
+            ..SHEET
+        };
+        assert!(motion.go(away, true, start));
+        let frame = motion.frame(true);
+        assert_eq!((frame.offset[0], frame.opacity), (30., 1.));
+        assert!(!motion.go(away, true, after(start, 2000)));
+        assert_eq!(motion.frame(false).opacity, 0.);
+    }
+}

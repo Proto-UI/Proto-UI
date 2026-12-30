@@ -519,6 +519,13 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
     }
     // The view owns its composed children, so they would keep their state while they are absent.
     const presence = capabilityOf(body.capabilities, 'presence');
+    if (presence?.mode === 'transition' && presence.policies?.until !== 'motion')
+      reject(
+        'host-lowering',
+        presence.source,
+        "GPUI has no clock for the exit of `def.view.presence`; end it with `until: 'motion'`.",
+        [body.id]
+      );
     const composed = presence && [...viewNodes(body.view)].find((node) => node.kind === 'child');
     if (composed)
       reject(

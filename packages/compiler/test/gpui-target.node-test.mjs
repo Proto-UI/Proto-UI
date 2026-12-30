@@ -667,7 +667,11 @@ test('Waves 1-3 capabilities lower to native GPUI Rust and unsupported capabilit
 
   const unsupportedCap = readonlyBadge();
   unsupportedCap.capabilities = [
-    { kind: 'hitParticipation', inputs: [{ name: 'mode', fn: 'badgeLabel', source: src }], source: src },
+    {
+      kind: 'hitParticipation',
+      inputs: [{ name: 'mode', fn: 'badgeLabel', source: src }],
+      source: src,
+    },
   ];
   assert.throws(
     () => emitGpui(unsupportedCap),
@@ -1244,6 +1248,7 @@ test('external Rust consumer renders and interacts with generated views in headl
       'PlainPress',
       'PressFacts',
       'Region',
+      'Sheet',
     ]
       .map((name) => {
         const produced = authoredHostBinding(name);
@@ -1390,7 +1395,11 @@ test('external Rust consumer renders and interacts with generated views in headl
       .join('\n'),
     { flag: 'wx' }
   );
-  assert.deepEqual(warned, ['glass_button: its motion. The size does not change.']);
+  assert.deepEqual(warned, [
+    'glass_button: its grow. GPUI paints the root at the size of its layout.',
+    'glass_button: its pull. GPUI keeps a held root in place.',
+    'glass_button: its light. GPUI keeps the fill of a held root.',
+  ]);
   // The native printer opens the module with a wrapped attribute; the old emitter cannot.
   assert.ok(emitGpui(pressProbe()).startsWith('#[allow(\n'), 'the press probe prints natively');
   for (const [module, program, bindings] of programs) {
@@ -1548,6 +1557,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test official_button::it_styles_for_reduced_motion_before_it_paints \.\.\. ok\r?$/m,
     /^test official_button::it_moves_to_its_pressed_style_unless_motion_is_reduced \.\.\. ok\r?$/m,
     /^test official_button::it_leaves_the_tab_order_while_disabled_and_the_keyboard_once_unmounted \.\.\. ok\r?$/m,
+    /^test host_bindings::a_sheet_slides_with_its_content_and_follows_a_hand \.\.\. ok\r?$/m,
     /^test host_bindings::a_hidden_button_takes_no_space_input_or_focus \.\.\. ok\r?$/m,
     /^test host_bindings::a_press_that_ends_early_keeps_focus_and_a_disabled_region_its_place \.\.\. ok\r?$/m,
     /^test host_bindings::busy_state_reaches_the_accessibility_node_of_a_named_and_an_unnamed_root \.\.\. ok\r?$/m,

@@ -275,6 +275,10 @@ interface GpuiCapabilities {
   /** The public method that blurs the root when it holds the focus. */
   readonly focusBlurCommand: string | undefined;
   readonly controlLabel: ControlLabelFact | undefined;
+  /** The springs that lead the root to its place. */
+  readonly motion: CapabilityUse<'motion'> | undefined;
+  /** Content that is gone stays until those springs rest. */
+  readonly leavesWithMotion: boolean;
   readonly styled: boolean;
   readonly accessible: CapabilityUse<'accessible'> | undefined;
   readonly accessibleName: string | undefined;
@@ -506,6 +510,8 @@ export function resolveGpuiCapabilities(
             callback: geometry.callback,
           }
         : undefined,
+    motion: capabilityOf(body.capabilities, 'motion'),
+    leavesWithMotion: capabilityOf(body.capabilities, 'presence')?.policies?.until === 'motion',
     axis:
       axis && axis.callback
         ? {
@@ -1603,6 +1609,8 @@ export function applyGpuiPreChildCapabilities(
         ])
       )
     );
+  if (root && capInput(caps.motion, 'opacity'))
+    lines.push(setNode(rMethod(node, 'opacity', [rMethod(rPath('__pui_motion'), 'opacity')])));
   if (root && caps.positioning) {
     lines.push(setNode(rMethod(node, 'absolute')));
     if (caps.positioning.x)
@@ -1985,6 +1993,43 @@ export function wrapGpuiElement(
       : announced
   );
   return root && caps.hidden ? rCall('p::hidden', [shown, b.value(caps.hidden, 'self').e]) : shown;
+}
+
+/** The place and the opacity of the root in this frame, from what the component asks for now. */
+export function gpuiMotionStmt(b: RustBody, caps: GpuiCapabilities): Stmt[] {
+  const { motion } = caps;
+  if (!motion) return [];
+  const read = (name: string, otherwise: number): Expr => {
+    const fn = capInput(motion, name);
+    return fn ? b.value(fn, 'self').e : { kind: 'float', value: otherwise };
+  };
+  const pair = (name: string): Expr => ({
+    kind: 'array',
+    items: [read(`${name}X`, 0), read(`${name}Y`, 0)],
+  });
+  return [
+    {
+      kind: 'let',
+      pat: rIdent('__pui_motion'),
+      init: rCall('p::view_motion::view_motion', [
+        rMethod(gpuiCx, 'entity_id'),
+        {
+          kind: 'struct',
+          path: path('p::view_motion::MotionTarget'),
+          fields: [
+            { name: 'response', value: read('response', 1) },
+            { name: 'damping', value: read('damping', 1) },
+            { name: 'offset', value: pair('offset') },
+            { name: 'slide', value: pair('slide') },
+            { name: 'follow', value: pair('follow') },
+            { name: 'opacity', value: read('opacity', 1) },
+          ],
+        },
+        rPath('window'),
+        gpuiCx,
+      ]),
+    },
+  ];
 }
 
 /** Defers a portalled root. It goes last, since a type-erased element has no id. */
