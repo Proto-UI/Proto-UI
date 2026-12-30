@@ -63,11 +63,7 @@ export type SiteTabTrigger =
   | DuostrapTabsTrigger
   | LiquidGlassTabsTrigger;
 
-export function tabElements(
-  doc: Document,
-  family: SiteLibraryFamily,
-  scope: 'code' | 'runtime'
-) {
+export function tabElements(doc: Document, family: SiteLibraryFamily, scope: 'code' | 'runtime') {
   const registry = doc.defaultView!.customElements;
   const update = (node: HTMLElement, props: TabProps) => {
     if (family === 'shadcn') {

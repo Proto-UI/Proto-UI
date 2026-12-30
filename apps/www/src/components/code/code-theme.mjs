@@ -6,7 +6,8 @@ import { createCssVariablesTheme } from 'shiki';
  */
 export const codeTheme = createCssVariablesTheme({ name: 'site', variablePrefix: '--code-' });
 
-const FILE_COMMENT = /^\s*(?:\/\/|#|\/\*|<!--)\s*([\w@.-]*(?:\/[\w@.-]+)*\.[a-z]+)\s*(?:\*\/|-->)?\s*$/i;
+const FILE_COMMENT =
+  /^\s*(?:\/\/|#|\/\*|<!--)\s*([\w@.-]*(?:\/[\w@.-]+)*\.[a-z]+)\s*(?:\*\/|-->)?\s*$/i;
 
 /** @param {string} raw @param {string} [meta] */
 export function titleOf(raw, meta = '') {

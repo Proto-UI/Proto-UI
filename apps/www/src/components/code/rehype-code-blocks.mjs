@@ -15,7 +15,15 @@ export function rehypeCodeBlocks() {
         const classes = String(node.properties?.className ?? node.properties?.class ?? '');
         if (node.tagName !== 'pre' || !/\bastro-code\b/.test(classes)) return visit(node);
         const { 'data-title': name, ...properties } = node.properties;
-        const pre = { ...node, properties: { ...properties, className: ['code__text'], class: undefined, style: undefined } };
+        const pre = {
+          ...node,
+          properties: {
+            ...properties,
+            className: ['code__text'],
+            class: undefined,
+            style: undefined,
+          },
+        };
         const lines = node.children[0].children.filter((line) => line.tagName === 'span').length;
         parent.children[index] = codeBlock({
           ...options,

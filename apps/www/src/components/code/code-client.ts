@@ -1,5 +1,5 @@
 import { PREFERRED_ADAPTER_EVENT, PREFERRED_ADAPTER_KEY } from '../adapter-preference-key';
-import { writeClipboard } from '../site-copy-controller';
+import { writeClipboard } from './clipboard';
 import { highlightDeferred } from './load-highlight';
 
 /**

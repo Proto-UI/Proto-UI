@@ -69,7 +69,10 @@ export function shortNames(paths) {
     const parts = path.split('/');
     let size = 1;
     const tail = (from) => from.split('/').slice(-size).join('/');
-    while (size < parts.length && paths.some((other) => other !== path && tail(other) === tail(path)))
+    while (
+      size < parts.length &&
+      paths.some((other) => other !== path && tail(other) === tail(path))
+    )
       size++;
     return tail(path);
   });
@@ -158,7 +161,9 @@ export function codeBlock({
       'div',
       {
         className: ['code__body'],
-        ...(several ? { id: `${id}-${index}`, 'data-code-panel': String(index), hidden: index > 0 } : {}),
+        ...(several
+          ? { id: `${id}-${index}`, 'data-code-panel': String(index), hidden: index > 0 }
+          : {}),
         'data-lines': file.lines,
         'data-visible': Number.isFinite(visible) ? visible : undefined,
         'data-folded': folded ? '' : undefined,
@@ -190,7 +195,9 @@ export function codeBlock({
       'data-bare': head && !command ? undefined : '',
       ariaLabel: label ?? (names[0] ? baseName(names[0]) : undefined),
     },
-    head && !command && h('figcaption', { className: ['code__bar'] }, head, files.map(source), copy),
+    head &&
+      !command &&
+      h('figcaption', { className: ['code__bar'] }, head, files.map(source), copy),
     (command || !head) && h('div', { className: ['code__side'] }, head, copy),
     files.map(body)
   );

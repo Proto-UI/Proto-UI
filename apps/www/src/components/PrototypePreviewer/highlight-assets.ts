@@ -18,11 +18,7 @@ function sourceKey(raw: string, lang: CodeLang, highlightLines?: HighlightLinesI
 
 // Both locales render the same examples. Keep only inline panels' HTML for
 // the static build; the larger deferred catalog needs only its asset URLs.
-export function highlightInline(
-  raw: string,
-  lang: CodeLang,
-  highlightLines?: HighlightLinesInput
-) {
+export function highlightInline(raw: string, lang: CodeLang, highlightLines?: HighlightLinesInput) {
   if (!directory) return highlightCode(raw, lang, highlightLines);
   const key = sourceKey(raw, lang, highlightLines);
   let result = inlineHtml.get(key);

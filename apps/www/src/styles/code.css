@@ -9,6 +9,8 @@
     --code-border-width: 1px;
     --code-rule: color-mix(in oklab, var(--color-foreground) 9%, transparent);
     --code-radius: 0.75rem;
+    /* The line under the open tab, before the Tabs of the library draw it. */
+    --code-accent: var(--color-foreground);
     --code-foreground: #1f2328;
     --code-token-comment: #59636e;
     --code-token-keyword: #cf222e;
@@ -80,6 +82,7 @@
     --code-border: #e1e1e8;
     --code-rule: #e1e1e8;
     --code-radius: 4px;
+    --code-accent: #0044cc;
     --code-foreground: #333333;
     --code-token-comment: #5f6b6b;
     --code-token-keyword: #1e347b;
@@ -98,6 +101,7 @@
     --code-surface: var(--color-muted);
     --code-border: var(--color-border);
     --code-rule: var(--color-border);
+    --code-accent: #7abfff;
     --code-foreground: #eeeeee;
     --code-token-comment: #a9b4b4;
     --code-token-keyword: #9cc4ff;
@@ -114,6 +118,7 @@
   [data-site-library-family='liquid-glass'] {
     --code-surface: var(--site-liquid-glass-secondary);
     --code-radius: 1.25rem;
+    --code-accent: var(--color-primary);
     --code-foreground: #000000;
     --code-token-comment: #5d6c79;
     --code-token-keyword: #9b2393;
@@ -271,7 +276,7 @@
   }
   .code__tabs > a[aria-current] {
     color: var(--color-foreground);
-    box-shadow: 0 2px currentColor;
+    box-shadow: 0 2px var(--code-accent);
   }
   .code .code__tabs > :is(a, [role='tab']) {
     display: inline-flex;

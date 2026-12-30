@@ -141,7 +141,12 @@ const VISIBLE_LINES = 20;
       const pendingHost = pending.get(host);
       const deferred = host !== activeHost;
       return (
-        <div id={`${id}-${host}`} class="code-example__host" data-code-panel={host} hidden={deferred}>
+        <div
+          id={`${id}-${host}`}
+          class="code-example__host"
+          data-code-panel={host}
+          hidden={deferred}
+        >
           {command && (
             <CodeBlock
               deferred={deferred}

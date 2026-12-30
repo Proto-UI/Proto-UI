@@ -1,5 +1,10 @@
 /** The libraries with a complete set of controls. Plain JavaScript, because the site config reads it. */
-export const SITE_FAMILIES = /** @type {const} */ (['shadcn', 'brutalist', 'duostrap', 'liquid-glass']);
+export const SITE_FAMILIES = /** @type {const} */ ([
+  'shadcn',
+  'brutalist',
+  'duostrap',
+  'liquid-glass',
+]);
 
 /** @param {unknown} value @returns {value is (typeof SITE_FAMILIES)[number]} */
 export const isSiteFamily = (value) => SITE_FAMILIES.some((family) => family === value);
