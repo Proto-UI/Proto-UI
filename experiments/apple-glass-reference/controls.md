@@ -325,6 +325,23 @@ The glass itself is `lens` in the [optical model](../../internal/models/liquid-g
 
 The knob of a **switch** has the same glass, but shows everything behind it smaller about its own middle, the track as well as the page. Full, at 1.58 times its size, that is 0.77 in height and 0.88 in width. While it grows or shrinks, the share of the height is in proportion to the growth: 0.40 at 0.53 of the growth, 0.46 at 0.57, 0.64 at 0.83, 0.87 at 1.10. The width loses about half as much. The slider shows its backdrop at full size. At rest the knob of the switch has no shadow. Over the grid of the set `refraction`, the mean difference is 5.9 levels for a switch that is on and 10 to 11 for one that is off; without this rule it was 11.5 and 24.
 
+### Lens of a held segment
+
+The held segment is a thinner glass than the knobs. Fitted with [`segment.py`](fit/segment.py) to the held stills over `refraction.png`, light and dark, and checked against the film over white:
+
+|  | Knob of slider and switch | Held segment |
+| --- | --- | --- |
+| Band that bends, of the shorter side | 0.195 | 0.163 |
+| Shift at the edge, of the shorter side | 0.486 | 0.267 |
+| Colour inside | lifted by 0.098, gain 0.87 | no lift, gain 0.975 |
+| Light lost inside the edge | 11 % | 6.5 % |
+| Dark side of the rim | yes | none |
+| What it shows | slider full size, switch 0.88 wide and 0.77 high | 0.965 wide and 0.81 high |
+
+Over a white page the upper edge goes from the page's 253 through 248, 239 and 231 to 228, in levels of 255 and steps of a third of a point. The formula of the knob gave 173, 6, 92 and 177 there. Inside, the page shows as a strip above and below the track.
+
+In Chrome over `refraction.png` the mean difference to the held still is 29 levels, light and dark; the lens of the knob gave 64. Still different: the outermost band is crisper and the lines near the ends curve more in the system, and the glass bends the labels, which here lie above it.
+
 After the finger lifts, the slider knob does not stop at once:
 
 | Speed at the lift | Way after the lift | End against the finger |

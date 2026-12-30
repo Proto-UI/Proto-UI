@@ -77,6 +77,14 @@ pub const GLASS_LENS_RIM_DARK_LIFT: f32 = -0.3497;
 pub const GLASS_LENS_RIM_DARK_GAIN: f32 = 1.5872;
 /// gain of its luma
 pub const GLASS_LENS_RIM_DARK_LUMA: f32 = -1.1966;
+/// thin lens, of the shorter side: width of the band that bends
+pub const GLASS_LENS_THIN_ZONE: f32 = 0.163;
+/// thin lens, of the shorter side: shift at the edge
+pub const GLASS_LENS_THIN_REACH: f32 = 0.267;
+/// thin lens: gain of the backdrop, without a lift
+pub const GLASS_LENS_THIN_GAIN: f32 = 0.975;
+/// thin lens: share of the light lost inside the edge
+pub const GLASS_LENS_THIN_INNER: f32 = 0.065;
 /// strength of the grey under the lens
 pub const GLASS_LENS_SHADOW: f32 = 0.2078;
 /// level

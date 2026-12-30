@@ -77,6 +77,14 @@ export const LIQUID_GLASS_OPTICS = {
   lensRimDarkGain: 1.5872,
   /** gain of its luma */
   lensRimDarkLuma: -1.1966,
+  /** thin lens, of the shorter side: width of the band that bends */
+  lensThinZone: 0.163,
+  /** thin lens, of the shorter side: shift at the edge */
+  lensThinReach: 0.267,
+  /** thin lens: gain of the backdrop, without a lift */
+  lensThinGain: 0.975,
+  /** thin lens: share of the light lost inside the edge */
+  lensThinInner: 0.065,
   /** strength of the grey under the lens */
   lensShadow: 0.2078,
   /** level */

@@ -22,6 +22,8 @@ export type GlassFrame = Readonly<{
   zoom?: number;
   /** The lens reads this many times as far from its middle, so that what it shows looks smaller. */
   view?: readonly [number, number];
+  /** A thin lens bends less, adds no haze and has no dark side of the rim. */
+  thin?: boolean;
   /** The appearance that is painted. Small glass keeps it and does not turn. */
   scheme: 'light' | 'dark';
   /** Tinted glass is an opaque fill of this colour, channels from 0 to 1. A dark backdrop shades it in the light look. */
@@ -144,13 +146,13 @@ float lensEdge(vec2 place, out vec2 inward) {
 vec2 lensFrom(vec2 at, float zone, float side) {
   vec2 inward;
   float near = clamp(1.0 - max(lensEdge(at, inward), 0.0) / zone, 0.0, 1.0);
-  float way = GLASS_LENS_REACH_LENS * side * (1.0 - sqrt(1.0 - near * near));
+  float way = (thin ? GLASS_LENS_THIN_REACH : GLASS_LENS_REACH_LENS) * side * (1.0 - sqrt(1.0 - near * near));
   return (origin + size * 0.5 + (at * vec2(GLASS_LENS_ZOOM, 1.0) + inward * way) * view) / scene;
 }
 
 vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
   float inside = max(depth, 0.0);
-  float zone = GLASS_LENS_ZONE_LENS * side;
+  float zone = (thin ? GLASS_LENS_THIN_ZONE : GLASS_LENS_ZONE_LENS) * side;
   float band = clamp(1.0 - inside / zone, 0.0, 1.0);
   vec2 split = GLASS_LENS_SPLIT * pow(band, GLASS_LENS_SPLIT_FALL) * place.yx * size / size.yx;
   vec2 center = lensFrom(place, zone, side);
@@ -171,13 +173,15 @@ vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
   vec2 corner = max(abs(place - vec2(0.0, GLASS_LENS_INNER_DOWN * side)) - (size * 0.5 - radius), 0.0);
   float away = length(corner);
   float under = radius - away - (corner.x > 0.0 ? sigma * sigma / (2.0 * max(away, sigma)) : 0.0);
-  float dim = 1.0 - GLASS_LENS_INNER * (1.0 - 1.0 / (1.0 + exp(-1.7 * under / sigma)));
+  float dim = 1.0 - (thin ? GLASS_LENS_THIN_INNER : GLASS_LENS_INNER) * (1.0 - 1.0 / (1.0 + exp(-1.7 * under / sigma)));
   float near = dot(local, LUMA);
-  vec3 glass = dim * clamp(GLASS_LENS_LIFT + GLASS_LENS_LUMA * near + GLASS_LENS_CHROMA * (local - near), 0.0, 1.0);
+  vec3 toned = thin ? GLASS_LENS_THIN_GAIN * local
+                    : GLASS_LENS_LIFT + GLASS_LENS_LUMA * near + GLASS_LENS_CHROMA * (local - near);
+  vec3 glass = dim * clamp(toned, 0.0, 1.0);
 
   float tone = dot(behind, LUMA);
   float facing = -dot(inward, vec2(cos(radians(GLASS_RIM_ANGLE)), sin(radians(GLASS_RIM_ANGLE))));
-  float dark = clamp(-facing, 0.0, 1.0) * clamp(1.0 - inside / GLASS_LENS_RIM_DARK_WIDTH, 0.0, 1.0);
+  float dark = thin ? 0.0 : clamp(-facing, 0.0, 1.0) * clamp(1.0 - inside / GLASS_LENS_RIM_DARK_WIDTH, 0.0, 1.0);
   glass = mix(glass, GLASS_LENS_RIM_DARK_LIFT + GLASS_LENS_RIM_DARK_LUMA * tone + GLASS_LENS_RIM_DARK_GAIN * behind,
               clamp(GLASS_LENS_RIM_DARK * dark, 0.0, 1.0));
   float light = clamp(facing + GLASS_LENS_RIM_SHIFT, 0.0, 1.0) * clamp(1.0 - inside / GLASS_LENS_RIM_LIGHT_WIDTH, 0.0, 1.0);
