@@ -140,6 +140,10 @@ export function storedCapabilityOp(
         t: a[0]!.t,
         owned: true,
       };
+    if (e.op === 'indexOf')
+      return { e: rCall('p::list_index_of', [bor(a[0]!), bor(a[1]!)]), t: 'number', owned: true };
+    if (e.op === 'children' || e.op === 'ancestors' || e.op === 'preorder')
+      return { e: rCall(`p::list_${e.op}`, a.map(bor)), t: a[0]!.t, owned: true };
   }
   if (e.cap === 'clock' && e.op === 'now') {
     const since = rMethod(rCall('::std::time::SystemTime::now'), 'duration_since', [

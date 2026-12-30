@@ -293,6 +293,7 @@ export {
   type TaskHandle,
   type Result,
 } from './authoring-task.ts';
+import { listAncestors, listChildren, listPreorder } from './list-hierarchy.ts';
 export { InputRejection } from './authoring-input.ts';
 export { tw } from './spec/feedback/style.ts';
 export type { SvgFactories, SvgTemplateNode as SvgNode } from './spec/template';
@@ -332,6 +333,10 @@ export const list: ListOperations = /* @__PURE__ */ Object.freeze({
     const drop = new Set(blocked);
     return values.filter((value) => !drop.has(value));
   },
+  indexOf: (values: readonly string[], item: string) => values.indexOf(item),
+  children: listChildren,
+  ancestors: listAncestors,
+  preorder: listPreorder,
 });
 
 const COMPUTING = /* @__PURE__ */ Symbol();

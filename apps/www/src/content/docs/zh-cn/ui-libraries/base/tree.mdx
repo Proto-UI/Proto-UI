@@ -27,11 +27,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
-<CodeExample
-  usage={getPrototypeUsage('base/tree')}
-  initialHost="wc"
-  label="Tree 用法示例"
-/>
+<CodeExample usage={getPrototypeUsage('base/tree')} initialHost="wc" label="Tree 用法示例" />
 
 由 `Root`、`Item`、`Group` 和 `Toggle` 组成：
 
@@ -62,7 +58,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 - **Item**：`nodeKey`（默认 `''`）、`parentKey`（默认 `''`）、`textValue`（默认 `''`）、`disabled`（默认 `false`）。
 - **Group**：`nodeKey`。
-- **Toggle**：额外支持与 `Button` 相同的属性。
+- **Toggle**：`nodeKey`（默认 `''`）、`disabled`（默认 `false`）。
 
 ## 参考
 

@@ -1225,43 +1225,6 @@
       ]
     },
     {
-      "file": "packages/prototypes/base/src/tree/tree.proto.ts",
-      "entries": [
-        {
-          "kind": "asHook",
-          "name": "as-tree-group"
-        },
-        {
-          "kind": "asHook",
-          "name": "as-tree-item"
-        },
-        {
-          "kind": "asHook",
-          "name": "as-tree-root"
-        },
-        {
-          "kind": "asHook",
-          "name": "as-tree-toggle"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-tree-group"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-tree-item"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-tree-root"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-tree-toggle"
-        }
-      ]
-    },
-    {
       "file": "packages/prototypes/base/src/virtual-list/content.proto.ts",
       "entries": [
         {
@@ -2381,27 +2344,6 @@
       ]
     },
     {
-      "file": "packages/prototypes/brutalist/src/tree/tree.proto.ts",
-      "entries": [
-        {
-          "kind": "prototype",
-          "name": "brutalist-tree-group"
-        },
-        {
-          "kind": "prototype",
-          "name": "brutalist-tree-item"
-        },
-        {
-          "kind": "prototype",
-          "name": "brutalist-tree-root"
-        },
-        {
-          "kind": "prototype",
-          "name": "brutalist-tree-toggle"
-        }
-      ]
-    },
-    {
       "file": "packages/prototypes/brutalist/src/virtual-list/content.proto.ts",
       "entries": [
         {
@@ -3473,27 +3415,6 @@
       ]
     },
     {
-      "file": "packages/prototypes/duostrap/src/tree/tree.proto.ts",
-      "entries": [
-        {
-          "kind": "prototype",
-          "name": "duostrap-tree-group"
-        },
-        {
-          "kind": "prototype",
-          "name": "duostrap-tree-item"
-        },
-        {
-          "kind": "prototype",
-          "name": "duostrap-tree-root"
-        },
-        {
-          "kind": "prototype",
-          "name": "duostrap-tree-toggle"
-        }
-      ]
-    },
-    {
       "file": "packages/prototypes/duostrap/src/virtual-list/content.proto.ts",
       "entries": [
         {
@@ -4547,27 +4468,6 @@
       ]
     },
     {
-      "file": "packages/prototypes/liquid-glass/src/tree/tree.proto.ts",
-      "entries": [
-        {
-          "kind": "prototype",
-          "name": "liquid-glass-tree-group"
-        },
-        {
-          "kind": "prototype",
-          "name": "liquid-glass-tree-item"
-        },
-        {
-          "kind": "prototype",
-          "name": "liquid-glass-tree-root"
-        },
-        {
-          "kind": "prototype",
-          "name": "liquid-glass-tree-toggle"
-        }
-      ]
-    },
-    {
       "file": "packages/prototypes/liquid-glass/src/virtual-list/content.proto.ts",
       "entries": [
         {
@@ -5617,27 +5517,6 @@
         {
           "kind": "prototype",
           "name": "shadcn-toolbar-separator"
-        }
-      ]
-    },
-    {
-      "file": "packages/prototypes/shadcn/src/tree/tree.proto.ts",
-      "entries": [
-        {
-          "kind": "prototype",
-          "name": "shadcn-tree-group"
-        },
-        {
-          "kind": "prototype",
-          "name": "shadcn-tree-item"
-        },
-        {
-          "kind": "prototype",
-          "name": "shadcn-tree-root"
-        },
-        {
-          "kind": "prototype",
-          "name": "shadcn-tree-toggle"
         }
       ]
     },
