@@ -195,19 +195,44 @@ function bindVue2Portal(state: VueHostState): NativePortalView {
         .filter(ts.isPropertyAssignment)
         .find((item) => ts.isIdentifier(item.name) && item.name.text === name)?.initializer;
     const merged = ['class', 'style', 'attrs'];
-    const list = (name: string, before: string) =>
-      f.createArrayLiteralExpression([
-        ...(read(name) ? [read(name)!] : []),
-        given(before),
-        given(name),
-      ]);
     const attrs = read('attrs');
     return object([
       ...own.properties.filter(
         (item) => !(item.name && ts.isIdentifier(item.name) && merged.includes(item.name.text))
       ),
-      property('class', list('class', 'staticClass')),
-      property('style', list('style', 'staticStyle')),
+      property(
+        'class',
+        f.createArrayLiteralExpression([
+          ...(read('class') ? [read('class')!] : []),
+          given('staticClass'),
+          given('class'),
+        ])
+      ),
+      // Vue 2 merges a list of objects, not a list inside it.
+      property(
+        'style',
+        call(
+          member(
+            f.createAsExpression(
+              f.createArrayLiteralExpression([
+                ...(read('style') ? [read('style')!] : []),
+                given('staticStyle'),
+              ]),
+              f.createArrayTypeNode(
+                f.createUnionTypeNode(
+                  [
+                    ts.SyntaxKind.ObjectKeyword,
+                    ts.SyntaxKind.StringKeyword,
+                    ts.SyntaxKind.UndefinedKeyword,
+                  ].map((kind) => f.createKeywordTypeNode(kind as ts.KeywordTypeSyntaxKind))
+                )
+              )
+            ),
+            'concat'
+          ),
+          [given('style')]
+        )
+      ),
       property(
         'attrs',
         f.createObjectLiteralExpression([

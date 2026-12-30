@@ -496,7 +496,7 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
                     container: this.container,
                   },
                   class: ['wide', this.open && 'shown'],
-                  style: { color: 'red' },
+                  style: [{ color: 'red' }],
                   attrs: { 'data-mark': 'mine' },
                 },
                 [h('p', 'portal body')]
