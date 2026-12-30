@@ -8,7 +8,9 @@ const roots: Root[] = [];
 afterEach(async () => {
   for (const root of roots.splice(0)) await root.__previewer__.destroy();
   document.body.replaceChildren();
+  vi.unstubAllGlobals();
   localStorage.clear();
+  delete document.documentElement.dataset.previewEngine;
 });
 
 async function mount(runtime: 'wc' | 'react') {
@@ -40,23 +42,35 @@ const engine = (root: Root) =>
 const tags = (root: Root) =>
   [...root.querySelectorAll('.host *')].map(({ localName }) => localName).join(' ');
 
-it('draws a demo with the compiler, and with the Adapter alone after a choice', async () => {
-  const root = await mount('wc');
-  const peer = await mount('wc');
-  expect(engine(root)).toBe('compiler');
-  await vi.waitFor(() => expect(tags(root)).toContain('wc-shadcn-button'));
-  expect(tags(root)).not.toContain('wc-adapter-shadcn-button');
+it.each([true, false])(
+  'draws a demo with the compiler, and with the Adapter alone after a choice (storage: %s)',
+  async (stores) => {
+    const root = await mount('wc');
+    const peer = await mount('wc');
+    // Where the page may not store anything, the choice still holds for every preview.
+    if (!stores)
+      vi.stubGlobal('localStorage', {
+        getItem: () => null,
+        setItem() {
+          throw new Error('denied');
+        },
+      });
+    expect(engine(root)).toBe('compiler');
+    await vi.waitFor(() => expect(tags(root)).toContain('wc-shadcn-button'));
+    expect(tags(root)).not.toContain('wc-adapter-shadcn-button');
 
-  root.querySelector<HTMLElement>('[data-value=adapter]')!.click();
-  for (const each of [root, peer]) {
-    await vi.waitFor(() => expect(tags(each)).toContain('wc-adapter-shadcn-button'), 10000);
-    expect(tags(each)).not.toContain('wc-shadcn-button');
-    expect(engine(each)).toBe('adapter');
-  }
-  expect(localStorage.getItem('preview-engine')).toBe('adapter');
-  // A choice, so it does not count as a gap of the compiler.
-  expect(root.querySelector('[data-preview-engine-note]')!.textContent).toBe('');
-}, 30000);
+    root.querySelector<HTMLElement>('[data-value=adapter]')!.click();
+    for (const each of [root, peer]) {
+      await vi.waitFor(() => expect(tags(each)).toContain('wc-adapter-shadcn-button'), 10000);
+      expect(tags(each)).not.toContain('wc-shadcn-button');
+      expect(engine(each)).toBe('adapter');
+    }
+    expect(localStorage.getItem('preview-engine')).toBe(stores ? 'adapter' : null);
+    // A choice, so it does not count as a gap of the compiler.
+    expect(root.querySelector('[data-preview-engine-note]')!.textContent).toBe('');
+  },
+  30000
+);
 
 it('keeps the choice for the next preview, in a framework too', async () => {
   localStorage.setItem('preview-engine', 'adapter');

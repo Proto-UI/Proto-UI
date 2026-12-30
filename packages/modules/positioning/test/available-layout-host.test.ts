@@ -2,6 +2,7 @@ import { webMotionScales } from '@proto.ui/module-base';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { AvailableLayoutSnapshot, AvailableSpaceRect } from '@proto.ui/core';
 import { createWebAvailableSpaceHost } from '../src/web/available-space-host';
+import { readWebLayoutProgress } from '../src/web/available-layout-host';
 const layout = (patch: Partial<AvailableLayoutSnapshot> = {}): AvailableLayoutSnapshot => ({
   edge: 'bottom',
   extent: 'intrinsic',
@@ -360,12 +361,31 @@ it('keeps the layout box for a live press scale and rejects external takeover', 
 });
 
 it('treats an ancestor with paint containment as the screen', () => {
+  const watched = new Map<Element, () => void>();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private readonly changed: () => void) {}
+      observe(element: Element) {
+        watched.set(element, this.changed);
+      }
+      disconnect() {
+        for (const [element, changed] of watched)
+          if (changed === this.changed) watched.delete(element);
+      }
+    }
+  );
   const target = document.createElement('aside');
   const page = document.createElement('main');
   const screen = document.createElement('section');
   page.style.transform = 'translateX(40px)';
   screen.style.setProperty('contain', 'paint');
-  Object.defineProperties(screen, { clientWidth: { value: 300 }, clientHeight: { value: 200 } });
+  let width = 300;
+  Object.defineProperties(screen, {
+    clientWidth: { get: () => width },
+    offsetWidth: { get: () => width },
+    clientHeight: { value: 200 },
+  });
   page.append(screen);
   document.body.append(page);
   screen.append(target);
@@ -379,4 +399,18 @@ it('treats an ancestor with paint containment as the screen', () => {
   expect(lease.getLayoutStatus?.()).toBe('ready');
   expect(target.style.left).toBe('0px');
   expect(target.style.width).toBe('300px');
+
+  // Its size may change without the window.
+  width = 260;
+  watched.get(screen)!();
+  expect(target.style.width).toBe('260px');
+
+  // Shown at half its size, a sheet that is halfway in is still halfway in.
+  target.getAnimations = () => [{ transitionProperty: 'translate' }] as never;
+  screen.getBoundingClientRect = () => new DOMRect(20, 10, 130, 100);
+  target.getBoundingClientRect = () => new DOMRect(20, 85, 130, 50);
+  expect(readWebLayoutProgress(target)).toBeCloseTo(0.5);
+
+  lease.dispose();
+  expect(watched.has(screen)).toBe(false);
 });

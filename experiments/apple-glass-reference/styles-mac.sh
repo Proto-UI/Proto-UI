@@ -5,7 +5,8 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:?usage: styles-mac.sh OUTPUT_DIRECTORY}
 all="grouped columns fields focus choices dates disclosure progress buttons segments alert-1 alert-2 alert-3
-  alert-field alert-app dialog sheet popover menu popup pointed pointed-plain sections sections-plain help table sidebar search"
+  alert-field alert-app dialog sheet popover menu popup pointed pointed-plain sections sections-plain pointed-busy short-busy
+  sections-busy popover-busy help table sidebar search"
 pages=${PAGES:-$all}
 mkdir -p "$out"
 { sw_vers; xcodebuild -version; system_profiler SPDisplaysDataType; } > "$out/environment.txt"
@@ -39,7 +40,7 @@ for page in $pages; do
   for scheme in light dark; do
     name="$page-$scheme"
     rm -f "$out/ready"
-    "$app/MacOS/StylesMac" -out "$out" -page "$page" -scheme $scheme -ApplePersistenceIgnoreState YES \
+    "$app/MacOS/StylesMac" -out "$out" -page "$page" -scheme $scheme -picture "$here/refraction.png" -ApplePersistenceIgnoreState YES \
       >> "$out/log.txt" 2>&1 &
     process=$!
     for try in {1..40}; do [ -e "$out/ready" ] && break; sleep 0.5; done

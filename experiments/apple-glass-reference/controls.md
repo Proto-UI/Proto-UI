@@ -139,7 +139,7 @@ Positions from Apple's own layout, `stills-menu-*` captures, iOS 26.2. The menu 
 | Tick | own column in front of the label: box 13.3 wide and 12.3 high at 13.3 |
 | Icon | about 17 wide, its middle 24 in front of the label |
 | Submenu arrow | 9.3 × 12.7, ends 26.3 before the right edge |
-| Section header | 13 medium, 2 below the top padding or the line, 28 high; `#3c3c43` at 60 %, in dark `#ebebf5` at 60 % |
+| Section header | 13 medium, 2 below the top padding or the line, 28.5 high; `#3c3c43` at 60 %, in dark `#ebebf5` at 60 % |
 | Line between sections | from 24 to 226, 1 high, with 10 above and below; black at 8 %, white at 8 % in dark |
 
 A chosen row has only the tick: no fill and no colour. A red row is red in label and icon, also without a fill.
@@ -192,6 +192,8 @@ Apple's corners are not circles. Each side of a corner sinks below the circular 
 | Sheet, top    | 36.75  | 0.4       | 1.1             |
 | Alert, light  | 33.5   | 0.5       | 0.9             |
 | Alert, dark   | 33.5   | 1.4       | 1.8             |
+
+On the website the panels (menu, popover, dialog, sheet) are cut by the same rule. CSS has it as `corner-shape: superellipse(1.55)` in a box of 1.37 times the radius, which is within 0.5 % of the radius of this rule. Measured on the open iOS menu: at most 0.2 pt beside Apple's edge, 0.5 pt with circular corners. Chrome 139 and later draw it; other browsers, GPUI and Flutter keep circular corners. The macOS menu was captured at 1x, which is too coarse to tell the two apart; it uses the same shape.
 
 The edge of the dark alert is hard to find on the darkened page, so that row is uncertain.
 

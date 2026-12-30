@@ -204,10 +204,19 @@ export function createWebAvailableLayout(target: HTMLElement) {
           .some((a) => 'transitionProperty' in a && a.transitionProperty === property)
       )
         return;
-      const box = target.getBoundingClientRect();
+      const shown = target.getBoundingClientRect();
       const origin = screenOrigin(target);
-      const left = rect.x + origin.x;
-      const top = rect.y + origin.y;
+      // In the lengths of the screen, as the measured region is.
+      const box = {
+        left: (shown.left - origin.x) / origin.scale,
+        right: (shown.right - origin.x) / origin.scale,
+        top: (shown.top - origin.y) / origin.scale,
+        bottom: (shown.bottom - origin.y) / origin.scale,
+        width: shown.width / origin.scale,
+        height: shown.height / origin.scale,
+      };
+      const left = rect.x;
+      const top = rect.y;
       const scale = Number(webMotionScales.get(target) ?? 1);
       const span = (horizontal ? box.width : box.height) / scale;
       const visible =

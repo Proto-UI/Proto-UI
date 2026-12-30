@@ -25,7 +25,7 @@ interface Base_select_group_scopeParts {
 }
 const Base_selectDomain = createElementContext<PartScope<Base_selectParts>>("Base_selectDomain");
 const Base_select_group_scopeDomain = createElementContext<PartScope<Base_select_group_scopeParts>>("Base_select_group_scopeDomain");
-const $tokens = ["pr-[18px]", "pt-0.5", "pb-2.5", "font-sans", "font-medium", "text-[0.8125rem]", "leading-4", "text-muted-foreground", "pl-[30px]", "text-secondary-label", "pr-2.5", "pt-[7px]", "pb-[3px]", "font-semibold", "text-[0.6875rem]", "leading-[0.875rem]", "pl-[18px]", "text-secondary-foreground/26"];
+const $tokens = ["pr-[18px]", "pt-px", "pb-[11.5px]", "font-sans", "font-medium", "text-[0.8125rem]", "leading-4", "text-muted-foreground", "pl-[30px]", "text-secondary-label", "pr-2.5", "pt-[7px]", "pb-[3px]", "font-semibold", "text-[0.6875rem]", "leading-[0.875rem]", "pl-[18px]", "text-secondary-foreground/26"];
 const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 0, 1, 2, 4, 5, 6, 8, 7];
 type LiquidGlassSelectLabelView = {
     readonly root: HTMLElement;

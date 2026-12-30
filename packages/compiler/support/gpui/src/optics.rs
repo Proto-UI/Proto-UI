@@ -21,6 +21,10 @@ pub const GLASS_CORNER_SINK: f32 = 0.0162;
 pub const GLASS_CORNER_SINK_AT: f32 = 0.885;
 /// of the radius: how far it reaches to both sides of that place
 pub const GLASS_CORNER_SINK_WIDTH: f32 = 0.424;
+/// of the radius: the `border-radius` that draws the outline of the system with corner-shape
+pub const GLASS_CORNER_CSS_BOX: f32 = 1.37;
+/// the number of its `superellipse()`; off by 0.5 % of the radius
+pub const GLASS_CORNER_CSS_SHAPE: f32 = 1.55;
 /// large regular glass only: weight of the direction to the centre beside the inward direction
 pub const GLASS_LENS_PULL: f32 = 0.9;
 /// of the shorter side

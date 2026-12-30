@@ -14,7 +14,11 @@ export type GlassFrame = Readonly<{
   width: number;
   height: number;
   radius: number;
+  /** The corners have the flatter outline of the system, as an element with `corner-shape` has. */
+  continuous?: boolean;
   dpr: number;
+  /** Pixels of the source per CSS pixel, when it has another resolution than the picture. */
+  ratio?: number;
   variant: GlassVariant;
   /** How much larger the shape is shown than its element is laid out. A shadow grows with it. */
   zoom?: number;
@@ -107,6 +111,7 @@ uniform bool dark;
 uniform bool clear;
 uniform bool lens;
 uniform bool thin;
+uniform bool continuous;
 uniform vec2 view;
 uniform bool tinted;
 uniform vec3 tint;
@@ -193,7 +198,7 @@ void main() {
   vec2 place = point - size * 0.5;
   float side = min(size.x, size.y);
   vec2 inward;
-  float depth = lens ? lensEdge(place, inward) : edge(place, inward);
+  float depth = lens || continuous ? lensEdge(place, inward) : edge(place, inward);
   float covered = clamp(depth * dpr + 0.5, 0.0, 1.0);
   // Keep all lens fragments on the same sampling path, including the helper
   // lanes that provide derivatives at a partially covered edge.
@@ -575,7 +580,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
     counts,
     clear,
     render(frame: GlassFrame): GlassPaint {
-      const { width, height, dpr, variant, scheme, bounds } = frame;
+      const { width, height, dpr, ratio = dpr, variant, scheme, bounds } = frame;
       if (gl.isContextLost()) throw new Error('webgl2-context-lost');
       const layer = upload(frame.source);
       const side = Math.min(width, height);
@@ -592,9 +597,9 @@ function createRenderer(canvas: HTMLCanvasElement) {
               K.blurRegularLarge,
               between(side, K.blurSideSmall, K.blurSideLarge)
             );
-      const local = tinted ? layer.picture! : blur(layer, frame, dpr * sigma);
+      const local = tinted ? layer.picture! : blur(layer, frame, ratio * sigma);
       const small = side < K.turnSide;
-      const wide = plain || small ? local : blur(layer, frame, dpr * K.wideBlur * side);
+      const wide = plain || small ? local : blur(layer, frame, ratio * K.wideBlur * side);
       const shades = tinted && scheme === 'light';
       const average = shades || (small && !plain && !tinted) ? meanLuma(frame) : 0;
       const fill = shades ? shadeTint(frame.tint!, small, average) : frame.tint;
@@ -658,6 +663,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
       gl.uniform1i(glassing.at('clear'), clearGlass ? 1 : 0);
       gl.uniform1i(glassing.at('lens'), lens ? 1 : 0);
       gl.uniform1i(glassing.at('thin'), frame.thin ? 1 : 0);
+      gl.uniform1i(glassing.at('continuous'), frame.continuous ? 1 : 0);
       gl.uniform2f(glassing.at('view'), ...(frame.view ?? ([1, 1] as const)));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       counts.paints++;

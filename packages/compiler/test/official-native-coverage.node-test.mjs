@@ -685,7 +685,11 @@ const targets = {
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/select/group labelledBy`
       ),
-      ...['liquid-glass/dropdown/trigger hasPopup', 'liquid-glass/tabs/list orientation'],
+      ...[
+        'liquid-glass/dropdown/trigger hasPopup',
+        'liquid-glass/tabs/indicator stretch',
+        'liquid-glass/tabs/list orientation',
+      ],
       ...['base', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/accordion/content labelledBy`
       ),
@@ -797,15 +801,19 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
         assert.deepEqual([...modules.keys()].sort(), compiles.toSorted());
         assert.deepEqual(warned.sort(), (warns ?? []).toSorted());
         const input = modules.get('liquid-glass/input/root');
+        const surface = modules.get('liquid-glass/surface/root');
         if (target === 'flutter') {
           assert.match(
             input,
             /return ProtoGlass\([\s\S]*?child: TextField\(\s*controller: _textCtrl/
           );
           assert.match(input, /puiGlassMatches\.length != 1/);
+          assert.match(surface, /ProtoGlass\(/);
+          assert.match(surface, /puiGlassMatches\.length != 1/);
         } else {
           assert.match(input, /text_control_a11y\(\s*p::glass::glass\(/);
           assert.match(input, /self\.text_control\.element\(&self\.focus_handle\)/);
+          assert.match(surface, /p::glass::glass\(/);
         }
         for (const [code, ids] of Object.entries(rejects ?? {}))
           for (const id of ids) assert.ok((rejected[code] ?? []).includes(id), `${id}: ${code}`);
@@ -813,6 +821,11 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
       }
       for (const ids of [...Object.values(rejected), ...Object.values(rejects)]) ids.sort();
       assert.deepEqual(rejected, rejects);
+      // The four Web targets keep the material of the Liquid Glass roots that ask for it: the
+      // candidate and its in-app backdrop slot reach the module, on a host-owned text root too.
+      for (const id of ['liquid-glass/input/root', 'liquid-glass/surface/root'])
+        for (const fact of [/intent:\s*"liquid-glass"/, /kind:\s*"in-app-backdrop"/])
+          assert.match(modules.get(id), fact, `${id}, ${target}`);
       typecheckNativeModule([...modules.values()], target);
     });
 });
