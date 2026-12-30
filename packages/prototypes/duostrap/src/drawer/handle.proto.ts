@@ -1,21 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import {
   asDrawerHandle,
-  useDrawerHandleEdgeStyle,
   type DrawerHandleProps,
   type DrawerHandleExposes,
 } from '@proto.ui/prototypes-base/drawer';
+import { useDrawerEdge } from './presentation';
 
-export default definePrototype<DrawerHandleProps, DrawerHandleExposes>({
+export default definePrototype({
   name: 'duostrap-drawer-handle',
   setup(def) {
-    const behavior = asDrawerHandle();
-    const focusVisible = behavior.getState!('focusVisible')!;
-    useDrawerHandleEdgeStyle(def);
-    def.feedback.style.use(tw('border border-border bg-muted shadow-inner'));
-    def.rule({
-      when: (w) => w.state(focusVisible).eq(true),
-      intent: (i) => i.feedback.style.use(tw('ring-ring')),
-    });
+    useDrawerEdge(asDrawerHandle());
+    def.rule({ when: () => true, style: tw('border border-border bg-muted shadow-inner') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<DrawerHandleProps, DrawerHandleExposes>;

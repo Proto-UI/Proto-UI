@@ -1,27 +1,31 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import {
   asAlertDialogMask,
   type AlertDialogMaskProps,
   type AlertDialogMaskExposes,
 } from '@proto.ui/prototypes-base/alert-dialog';
+import { useModalPresence } from '../dialog/presence';
 
-export default definePrototype<AlertDialogMaskProps, AlertDialogMaskExposes>({
+export default definePrototype({
   name: 'duostrap-alert-dialog-mask',
-  modules: asAlertDialogMask.modules,
   setup(def) {
     const behavior = asAlertDialogMask();
     // Duostrap .modal-backdrop.fade: 150ms linear, entered opacity .8.
-    def.feedback.style.use(tw('fixed inset-0 z-40 bg-black opacity-80'));
+    def.rule({
+      when: () => true,
+      style: tw('fixed inset-0 z-40 bg-black opacity-80'),
+    });
     behavior.asTransition.configure({
       enterDuration: 150,
       leaveDuration: 150,
       completion: { kind: 'presentation', timeoutMs: 1000 },
     });
-    def.feedback.style.presence({
+    useModalPresence({
       owner: behavior.asTransition.presentationOwner,
       closed: { opacity: 0 },
       entered: { opacity: 0.8 },
       easing: [0, 0, 1, 1],
     });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<AlertDialogMaskProps, AlertDialogMaskExposes>;
