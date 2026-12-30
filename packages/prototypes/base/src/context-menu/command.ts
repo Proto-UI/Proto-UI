@@ -1,11 +1,10 @@
-import { asFocusable } from '@proto.ui/hooks';
 import type { DefHandle } from '@proto.ui/core';
 import {
   projectInteractiveCommand,
   type CommandSubstrateProps,
   type InteractiveCommandOptions,
   type InteractiveCommandSubstrate,
-} from '../behaviors/command-substrate';
+} from '../behaviors/command-projection';
 
 export type ContextMenuCommand = Omit<InteractiveCommandSubstrate, 'resetInteraction'>;
 
@@ -17,7 +16,6 @@ export function setupContextMenuCommand(
 ): ContextMenuCommand {
   const { resetInteraction: _unused, ...command } = projectInteractiveCommand(
     def,
-    asFocusable(),
     reasonPrefix,
     options
   );

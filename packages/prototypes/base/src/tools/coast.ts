@@ -10,5 +10,7 @@ export function coast(
   velocity: number | undefined,
   seconds = COAST_SECONDS
 ): number {
-  return Number.isFinite(velocity) ? value + velocity! * seconds : value;
+  return typeof velocity === 'number' && velocity > -Infinity && velocity < Infinity
+    ? value + velocity * seconds
+    : value;
 }
