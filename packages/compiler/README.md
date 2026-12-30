@@ -189,7 +189,7 @@ A native target asks its host what a style token means. `@proto.ui/compiler/nati
 - `lowerNativeStyles(tokens, { rule, themes })` gives one table for the light and one for the dark scheme. A record holds resolved longhands: lengths as pixels plus a fraction, colors as ARGB, shadows as data. `rejected` names each token without a native form and the reason.
 - `stylesFor('gpui' | 'flutter', styles)` also rejects what that target cannot draw. `DRAWN` lists the longhands and the values that `proto_style.dart` and `style.rs` draw, and everything else is a reason, for example `absolute` or `overflow-hidden` on Flutter, a rotation on GPUI or `calc(100% - 4px)` on either. Extend the list together with the renderer.
 - A record keeps its position in the cascade, and both interpreters let the greater one win, whatever the order of the tokens.
-- `nativeStyleDiagnostics(component, styles)` gives a located `style-token` diagnostic for each rejected token of a component.
+- `nativeStyleDiagnostics(component, styles, target)` gives a located `style-token` diagnostic for each rejected token of a component. For GPUI it also refuses `pointer-events-none` on a root that has listeners, unless the rule applies only while the part is disabled.
 
 `support/flutter/proto_style.dart` reads the table as JSON and is a complete `TokenTheme`. `support/gpui/src/style.rs` reads the constant that `printGpuiStyles` prints. Records exist for the `dark` variant only. Other variants and CSS custom properties that a component sets at run time are rejected.
 

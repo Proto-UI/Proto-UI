@@ -36,7 +36,8 @@ pub struct Cascade(RefCell<HashMap<&'static str, i64>>);
 
 impl Cascade {
     /// Adds the longhands of `token`. A style that is still empty starts a new element, so one
-    /// cascade serves elements that take their tokens one after the other.
+    /// cascade serves elements that take their tokens one after the other. Generated code resolves
+    /// the tokens of an element before it sets any other style.
     ///
     /// # Panics
     /// When the table has no such token, because the build did not see it.
@@ -268,7 +269,8 @@ fn set(name: &str, value: Value, style: &mut StyleRefinement) {
                 }));
             }
         }
-        // An element without a listener lets every press through.
+        // An element without a listener lets every press through, and a disabled part ignores them.
+        // `nativeStyleDiagnostics` rejects `none` on a part that is enabled and has listeners.
         "pointerEvents" => {}
         _ => panic!("GPUI has no style property for {name}"),
     }
@@ -299,5 +301,38 @@ fn overflow(keyword: &str) -> Overflow {
         "hidden" => Overflow::Hidden,
         "clip" => Overflow::Clip,
         _ => Overflow::Visible,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::row_by_default;
+    use core::prelude::v1::test;
+
+    const TABLE: &[Record] = &[
+        ("leading-none", 9, &[("lineHeight", Value::Length(0., 1.))]),
+        (
+            "text-sm",
+            1,
+            &[
+                ("fontSize", Value::Length(14., 0.)),
+                ("lineHeight", Value::Length(20., 0.)),
+            ],
+        ),
+    ];
+
+    /// The order in which generated code styles a root and a `span` inside it.
+    #[test]
+    fn a_row_keeps_its_own_cascade() {
+        let cascade = Cascade::default();
+        let (mut root, mut child) = (StyleRefinement::default(), StyleRefinement::default());
+        cascade.apply(TABLE, "leading-none", &mut root);
+        cascade.apply(TABLE, "text-sm", &mut root);
+        assert_eq!(root.text.line_height, Some(relative(1.)));
+        cascade.apply(TABLE, "text-sm", &mut child);
+        row_by_default(&mut child);
+        assert_eq!(child.text.line_height, Some(px(20.).into()));
+        assert_eq!(child.display, Some(Display::Flex));
     }
 }

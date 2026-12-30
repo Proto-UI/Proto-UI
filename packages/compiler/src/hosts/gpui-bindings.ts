@@ -1484,6 +1484,11 @@ function applyGpuiAccessible(
   return lines;
 }
 
+/** An inline element of the DOM is a row in GPUI, unless its tokens lay it out. */
+export const gpuiIsRow = (el: HtmlView): boolean => el.tag === 'span' || el.tag === 'i';
+export const gpuiHasTokens = (el: HtmlView, root: boolean, caps: GpuiCapabilities): boolean =>
+  el.style !== undefined || (root && caps.styleRules.length > 0);
+
 /** Apply a11y, style, positioning, focus, appearance and tabIndex bindings before children. */
 export function applyGpuiPreChildCapabilities(
   b: RustBody,
@@ -1521,6 +1526,9 @@ export function applyGpuiPreChildCapabilities(
       else lines.push(gpuiStmt({ kind: 'if', cond, then: { stmts: tokens } }));
     }
   }
+  // The tokens come first, because a resolver takes a style that is still empty for a new element.
+  if (gpuiIsRow(el) && gpuiHasTokens(el, root, caps))
+    lines.push(gpuiStmt(rCall('p::row_by_default', [rMethod(node, 'style')])));
   // The host's own style projection and position come after and are not animated.
   if (timed)
     lines.push(

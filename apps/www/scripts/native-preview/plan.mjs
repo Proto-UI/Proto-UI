@@ -182,10 +182,10 @@ export function planDemos(target, demos, parts) {
     const all = lower(group.flatMap((demo) => [...tokens(demo)]));
     const drawn = group.filter((demo) => {
       const token = [...tokens(demo)].find((name) => all.rejected.has(name));
-      if (!token) return true;
       const [located] = [...demo.used].flatMap(({ component }) =>
-        nativeStyleDiagnostics(component, all)
+        nativeStyleDiagnostics(component, all, target)
       );
+      if (!token && !located) return true;
       reasons.set(demo.id, located ? reasonOf(located) : `${token}: ${all.rejected.get(token)}`);
       return false;
     });
