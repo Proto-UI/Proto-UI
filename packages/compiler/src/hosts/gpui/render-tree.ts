@@ -382,7 +382,11 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     if (root && caps.scroll) {
       base = rMethod(
         base,
-        caps.scroll.axis === 'horizontal' ? 'overflow_x_scroll' : 'overflow_y_scroll'
+        {
+          horizontal: 'overflow_x_scroll',
+          vertical: 'overflow_y_scroll',
+          both: 'overflow_scroll',
+        }[caps.scroll.axis]
       );
       base = rMethod(base, 'track_scroll', [
         rBorrow(rMethod(rField(selfPath, 'scroll'), 'gpui_handle')),
@@ -674,6 +678,15 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           : []
       );
     if (association) lines.push(...association.stmts);
+    // After the keys of the prototype, which can take one first.
+    if (root && caps.scroll)
+      lines.push(
+        setNode(
+          rMethod(node, 'on_key_down', [
+            rMethod(rField(selfPath, 'scroll'), 'keys', [rMethod(cx, 'entity_id')]),
+          ])
+        )
+      );
     const first = children[0];
     const trackHead =
       root &&
@@ -977,15 +990,19 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       ]);
     }
     if (caps.scroll) {
-      const { callback } = caps.scroll;
+      const { axis, callback, publish } = caps.scroll;
       const wrap =
-        callback && b.info.partActions.has(callback) ? 'view_scroll_with_parts' : 'view_scroll';
+        axis === 'both'
+          ? 'view_scroll_surface'
+          : callback && b.info.partActions.has(callback)
+            ? 'view_scroll_with_parts'
+            : 'view_scroll';
       wrapped = rCall(`p::scroll::${wrap}`, [
         wrapped,
         scrollFrame,
         rMethod(cx, 'weak_entity'),
         rMethod(cx, 'entity_id'),
-        callback ? rCall('Some', [rPath('Self::__pui_scroll_sample')]) : rPath('None'),
+        callback || publish ? rCall('Some', [rPath('Self::__pui_scroll_sample')]) : rPath('None'),
       ]);
     }
     return wrapped;
