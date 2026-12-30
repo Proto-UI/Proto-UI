@@ -741,18 +741,30 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     return { disabled, focused: focus.focused, focusVisible: focus.focusVisible, hovered, pressed };
   }
   // 在同一词法作用域声明各部件的 hook，保留 setup 与捕获状态的静态关联。
-  const rootHook = defineAsHook({ name: `as-${slug}-root`, setup: rootSetup }) as unknown as AsHookCaller<
-    T.MenuRootProps, T.MenuRootExposes, T.MenuRootAsHookContract
+  const rootHook = defineAsHook({
+    name: `as-${slug}-root`,
+    setup: rootSetup,
+  }) as unknown as AsHookCaller<T.MenuRootProps, T.MenuRootExposes, T.MenuRootAsHookContract>;
+  const triggerHook = defineAsHook({
+    name: `as-${slug}-trigger`,
+    setup: triggerSetup,
+  }) as unknown as AsHookCaller<
+    T.MenuTriggerProps,
+    T.MenuTriggerExposes,
+    T.MenuTriggerAsHookContract
   >;
-  const triggerHook = defineAsHook({ name: `as-${slug}-trigger`, setup: triggerSetup }) as unknown as AsHookCaller<
-    T.MenuTriggerProps, T.MenuTriggerExposes, T.MenuTriggerAsHookContract
+  const contentHook = defineAsHook({
+    name: `as-${slug}-content`,
+    setup: contentSetup,
+  }) as unknown as AsHookCaller<
+    T.MenuContentProps,
+    T.MenuContentExposes,
+    T.MenuContentAsHookContract
   >;
-  const contentHook = defineAsHook({ name: `as-${slug}-content`, setup: contentSetup }) as unknown as AsHookCaller<
-    T.MenuContentProps, T.MenuContentExposes, T.MenuContentAsHookContract
-  >;
-  const itemHook = defineAsHook({ name: `as-${slug}-item`, setup: itemSetup }) as unknown as AsHookCaller<
-    T.MenuItemProps, T.MenuItemExposes, T.MenuItemAsHookContract
-  >;
+  const itemHook = defineAsHook({
+    name: `as-${slug}-item`,
+    setup: itemSetup,
+  }) as unknown as AsHookCaller<T.MenuItemProps, T.MenuItemExposes, T.MenuItemAsHookContract>;
   const linkHook = defineAsHook({
     name: `as-${slug}-link`,
     setup: (def) => itemSetup(def, true),
@@ -788,8 +800,15 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     itemHook,
     linkHook,
     root: menuPrototype<T.MenuRootProps, T.MenuRootExposes>(`${slug}-root`, rootHook),
-    trigger: menuPrototype<T.MenuTriggerProps, T.MenuTriggerExposes>(`${slug}-trigger`, triggerHook),
-    content: menuPrototype<T.MenuContentProps, T.MenuContentExposes>(`${slug}-content`, contentHook, 'panel'),
+    trigger: menuPrototype<T.MenuTriggerProps, T.MenuTriggerExposes>(
+      `${slug}-trigger`,
+      triggerHook
+    ),
+    content: menuPrototype<T.MenuContentProps, T.MenuContentExposes>(
+      `${slug}-content`,
+      contentHook,
+      'panel'
+    ),
     item: menuPrototype<T.MenuItemProps, T.MenuItemExposes>(`${slug}-item`, itemHook),
     link: menuPrototype<T.MenuLinkProps, T.MenuLinkExposes>(`${slug}-link`, linkHook),
   };

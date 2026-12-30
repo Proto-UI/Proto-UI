@@ -30,7 +30,10 @@ export type MenuPresence = {
 export function menuPresence(
   def: Definition,
   open: ReadHandle<boolean>
-): MenuPresence & { transitionState: StateHandle<TransitionState>; isPresent: StateHandle<boolean> } {
+): MenuPresence & {
+  transitionState: StateHandle<TransitionState>;
+  isPresent: StateHandle<boolean>;
+} {
   const props = def.props.define({
     open: { type: 'boolean', optional: true, empty: 'fallback' },
     defaultOpen: { type: 'boolean', optional: true, empty: 'fallback' },
