@@ -47,7 +47,7 @@ export const carouselViewport = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as Prototype<CarouselViewportProps, CarouselViewportExposes>;
+}) as unknown as Prototype<CarouselViewportProps, CarouselViewportExposes>;
 export { carouselViewport as brutalistCarouselViewport };
 
 export const carouselSlide = definePrototype({

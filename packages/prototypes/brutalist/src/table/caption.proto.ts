@@ -9,7 +9,7 @@ export const tableCaption = definePrototype({
     def.rule({ when: () => true, style: tw('table-caption mt-4 text-sm text-foreground') });
     return (r) => r.slot();
   },
-}) as Prototype<BrutalistTableCaptionProps, BrutalistTableCaptionExposes>;
+}) as unknown as Prototype<BrutalistTableCaptionProps, BrutalistTableCaptionExposes>;
 
 export { tableCaption as brutalistTableCaption };
 export default tableCaption;

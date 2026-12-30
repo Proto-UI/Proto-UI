@@ -43,7 +43,7 @@ export const virtualListViewport = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as Prototype<VirtualListViewportProps, VirtualListViewportExposes>;
+}) as unknown as Prototype<VirtualListViewportProps, VirtualListViewportExposes>;
 export { virtualListViewport as brutalistVirtualListViewport };
 
 export const virtualListContent: Prototype<VirtualListContentProps, VirtualListContentExposes> =

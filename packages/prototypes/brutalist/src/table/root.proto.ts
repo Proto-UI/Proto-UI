@@ -32,7 +32,7 @@ export const tableRoot = definePrototype({
     def.rule({ when: () => true, style: tw(TABLE_SURFACE_TOKENS) });
     return (r) => r.slot();
   },
-}) as Prototype<BrutalistTableRootProps, BrutalistTableRootExposes>;
+}) as unknown as Prototype<BrutalistTableRootProps, BrutalistTableRootExposes>;
 
 export { tableRoot as brutalistTableRoot };
 export default tableRoot;

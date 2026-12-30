@@ -44,5 +44,5 @@ export const messageScrollerViewport = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as Prototype<MessageScrollerViewportProps, MessageScrollerViewportExposes>;
+}) as unknown as Prototype<MessageScrollerViewportProps, MessageScrollerViewportExposes>;
 export { messageScrollerViewport as brutalistMessageScrollerViewport };

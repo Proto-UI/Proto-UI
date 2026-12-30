@@ -17,6 +17,6 @@ export const dataTableHeaderRow = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as Prototype<DataTableHeaderRowProps, DataTableHeaderRowExposes>;
+}) as unknown as Prototype<DataTableHeaderRowProps, DataTableHeaderRowExposes>;
 
 export { dataTableHeaderRow as brutalistDataTableHeaderRow };

@@ -188,7 +188,7 @@ export const dataTableCaption = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as Prototype<DataTableCaptionProps, DataTableCaptionExposes>;
+}) as unknown as Prototype<DataTableCaptionProps, DataTableCaptionExposes>;
 export { dataTableCaption as brutalistDataTableCaption };
 
 export const dataTablePrevious: Prototype<DataTablePreviousProps, DataTablePreviousExposes> =
