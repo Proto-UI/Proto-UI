@@ -1,17 +1,25 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { asNavigationMenuRoot } from '@proto.ui/prototypes-base/navigation-menu';
 import type { NavigationMenuRootProps, NavigationMenuRootExposes } from './types';
-import { setupShadcnStyleScope } from '../style-scope';
+import { setupShadcnStyleScope04 } from '../style-scope/authoring';
 import { NAVIGATION_CONTENT_PAINT } from './visual';
+import { useAuthoringCompat } from '../dialog/authoring-compat';
 
-export default definePrototype<NavigationMenuRootProps, NavigationMenuRootExposes>({
+const navigationMenuRoot = definePrototype({
   name: 'shadcn-navigation-menu-root',
-  modules: asNavigationMenuRoot.modules,
   setup(def) {
-    const behavior = asNavigationMenuRoot();
-    def.context.provide(NAVIGATION_CONTENT_PAINT, { content: false });
-    setupShadcnStyleScope(def);
-    def.feedback.style.use(tw('relative flex max-w-max flex-1 items-center justify-center gap-1'));
-    return behavior.render;
+    asNavigationMenuRoot();
+    useAuthoringCompat((raw) => {
+      raw.context.provide(NAVIGATION_CONTENT_PAINT, { content: false });
+    });
+    setupShadcnStyleScope04(def);
+    def.rule({
+      when: () => true,
+      style: tw('relative flex max-w-max flex-1 items-center justify-center gap-1'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<NavigationMenuRootProps, NavigationMenuRootExposes>;
+navigationMenuRoot.modules = asNavigationMenuRoot.modules;
+
+export default navigationMenuRoot;

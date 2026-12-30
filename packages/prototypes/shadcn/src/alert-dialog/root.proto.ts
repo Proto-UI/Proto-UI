@@ -1,16 +1,19 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import {
   asAlertDialogRoot,
   type AlertDialogRootExposes,
 } from '@proto.ui/prototypes-base/alert-dialog';
 import type { AlertDialogRootProps } from './types';
-import { setupShadcnStyleScope } from '../style-scope';
+import { setupShadcnStyleScope04 } from '../style-scope/authoring';
 
-export default definePrototype<AlertDialogRootProps, AlertDialogRootExposes>({
+const alertDialogRoot = definePrototype({
   name: 'shadcn-alert-dialog-root',
   setup(def) {
-    const behavior = asAlertDialogRoot();
-    setupShadcnStyleScope(def);
-    def.feedback.style.use(tw('relative inline-flex min-w-0'));
+    asAlertDialogRoot();
+    setupShadcnStyleScope04(def);
+    def.rule({ when: () => true, style: tw('relative inline-flex min-w-0') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<AlertDialogRootProps, AlertDialogRootExposes>;
+
+export default alertDialogRoot;
