@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { advanceSpring } from '@proto.ui/core';
-import { AUTHORING_MOTION_INPUTS, type AuthoringMotionInput } from '@proto.ui/core/internal';
+import { AUTHORING_MOTION_INPUTS } from '@proto.ui/core/internal';
 import { MaterialSurface, type MaterialSample } from '../src/web';
 import { setGlassFill, showTouchLight } from '../src/web/touch-light';
 import { RootMotion } from '../src/web/root-motion';
@@ -18,8 +18,9 @@ const frame = (ms: number) => {
   frames.clear();
   for (const callback of due) callback();
 };
+type MotionInputs = Partial<Record<(typeof AUTHORING_MOTION_INPUTS)[number], number>>;
 /** As a compiled part does: every input at its place in the shared list. */
-const send = (motion: RootMotion, values: Partial<Record<AuthoringMotionInput, number>>) =>
+const send = (motion: RootMotion, values: MotionInputs) =>
   motion.sync(
     ...(AUTHORING_MOTION_INPUTS.map((name) => values[name]) as Parameters<RootMotion['sync']>)
   );
@@ -197,8 +198,7 @@ describe('root motion', () => {
     Object.defineProperty(root, 'offsetWidth', { value: 300 });
     Object.defineProperty(root, 'offsetHeight', { value: 60 });
     const spring = { response: 0.4, damping: 1 };
-    const move = (place: Partial<Record<AuthoringMotionInput, number>>) =>
-      send(motion, { scale: 1, ...spring, ...place });
+    const move = (place: MotionInputs) => send(motion, { scale: 1, ...spring, ...place });
     const translate = () => root.style.getPropertyValue('translate');
     const at = (index: number) =>
       Number([...translate().matchAll(/([+-]?[\d.]+)px\)/g)][index]?.[1] ?? 0);
