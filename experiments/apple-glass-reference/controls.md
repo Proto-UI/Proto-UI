@@ -318,7 +318,7 @@ The held segment is a thinner glass than the knobs. Fitted with [`segment.py`](f
 
 Over a white page the upper edge goes from the page's 253 through 248, 239 and 231 to 228, in levels of 255 and steps of a third of a point. The formula of the knob gave 173, 6, 92 and 177 there. Inside, the page shows as a strip above and below the track.
 
-Still different: the lines near the ends curve more in the system, and the glass bends the labels, which here lie above it.
+In Chrome over `refraction.png` the mean difference to the held still is 29 levels, light and dark; the lens of the knob gave 64. Still different: the outermost band is crisper and the lines near the ends curve more in the system, and the glass bends the labels, which here lie above it.
 
 After the finger lifts, the slider knob does not stop at once:
 

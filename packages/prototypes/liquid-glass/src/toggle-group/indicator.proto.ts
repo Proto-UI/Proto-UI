@@ -148,7 +148,7 @@ export default definePrototype({
       const group = read.get(visual);
       return read.get(lifted) && group.kind === 'some' && group.value.material === 'auto';
     });
-    // Apple's glass shows the track and the labels smaller here, so the page appears above and below.
+    // Apple's glass shows the track smaller here, so the page appears above and below.
     def.rule({
       when: (read) => read.get(glassy) && read.get(reducedMotion) === 'no-preference',
       material: {
