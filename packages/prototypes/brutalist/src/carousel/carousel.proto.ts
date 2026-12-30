@@ -7,11 +7,10 @@ import type {
   CarouselSlideProps,
   CarouselSlideExposes,
 } from '@proto.ui/prototypes-base/carousel';
-import { definePrototype, tw, type ContextKey, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { CAROUSEL_CONTEXT } from '@proto.ui/prototypes-base/carousel/previous/proto';
 import { baseState } from '../transition/base-state';
 import {
-  CAROUSEL_CONTEXT,
-  type CarouselContext,
   asCarouselRoot,
   asCarouselViewport,
   asCarouselSlide,
@@ -55,7 +54,7 @@ export const carouselSlide = definePrototype({
   name: 'brutalist-carousel-slide',
   setup(def) {
     asCarouselSlide();
-    const carousel = def.context.consume(CAROUSEL_CONTEXT as ContextKey<CarouselContext>);
+    const carousel = def.context.consume(CAROUSEL_CONTEXT);
     def.rule({
       when: () => true,
       style: tw('min-w-0 max-w-full shrink-0 grow-0 font-sans font-medium text-foreground'),

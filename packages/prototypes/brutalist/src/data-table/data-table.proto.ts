@@ -60,7 +60,9 @@ export const dataTableRow = definePrototype({
     const behavior = asDataTableRow();
     const state = behavior.stateHandles;
     if (!state) throw new Error('[brutalist-data-table] Row state unavailable.');
-    const { header } = def.props.define({ header: { type: 'boolean', default: false } });
+    const { header } = def.props.define({
+      header: { type: 'boolean', default: false, empty: 'fallback' },
+    });
     const hidden = baseState(def, 'hidden', state.hidden);
     const selected = baseState(def, 'selected', state.selected);
     const collectionLast = baseState(def, 'collectionLast', state.collectionLast);
@@ -115,7 +117,9 @@ export const dataTableCell = definePrototype({
     if (!state) throw new Error('[brutalist-data-table] Cell state unavailable.');
     const hidden = baseState(def, 'hidden', state.hidden);
     const value = baseState(def, 'displayValue', state.displayValue);
-    const { renderValue } = def.props.define({ renderValue: { type: 'boolean', default: true } });
+    const { renderValue } = def.props.define({
+      renderValue: { type: 'boolean', default: true, empty: 'fallback' },
+    });
     def.rule({
       when: () => true,
       style: tw(
@@ -139,7 +143,9 @@ export const dataTableHeader = definePrototype({
     if (!state) throw new Error('[brutalist-data-table] Header state unavailable.');
     const hidden = baseState(def, 'hidden', state.hidden);
     const sort = baseState(def, 'sort', state.sort);
-    const { sortable } = def.props.define({ sortable: { type: 'boolean', default: true } });
+    const { sortable } = def.props.define({
+      sortable: { type: 'boolean', default: true, empty: 'fallback' },
+    });
     const hovered = setupPointerHover(def);
     def.rule({
       when: () => true,

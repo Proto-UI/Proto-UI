@@ -16,7 +16,6 @@ import type {
   TreeToggleExposes,
 } from '@proto.ui/prototypes-base/tree';
 import { defineAsHook, definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import { asButton } from '@proto.ui/prototypes-base/button';
 import { baseState } from '../transition/base-state';
 import { asTreeRoot, asTreeItem, asTreeGroup, asTreeToggle } from '@proto.ui/prototypes-base/tree';
 export type * from '@proto.ui/prototypes-base/tree';
@@ -56,9 +55,12 @@ export const treeItem = definePrototype({
     def.event.on('pointer.leave', clear);
     def.event.on('pointer.cancel', clear);
     def.lifecycle.onUnmounted(clear);
-    def.observe(disabled, def.action('clearDisabledHover', (run) => {
-      if (run.get(disabled)) run.set(hovered, false);
-    }));
+    def.observe(
+      disabled,
+      def.action('clearDisabledHover', (run) => {
+        if (run.get(disabled)) run.set(hovered, false);
+      })
+    );
     def.rule({
       when: () => true,
       style: tw(
@@ -118,9 +120,15 @@ const asTreeTogglePaint = defineAsHook({
   name: 'as-brutalist-tree-toggle-paint',
   setup(def) {
     const { size } = def.props.define({
-      size: { type: 'enum', options: ['default', 'icon'] as const, default: 'default', empty: 'fallback' },
+      size: {
+        type: 'enum',
+        options: ['default', 'icon'] as const,
+        default: 'default',
+        empty: 'fallback',
+      },
     });
-    const { focusVisible, disabled, pressed } = asButton();
+    const toggle = asTreeToggle();
+    const { focusVisible, disabled, pressed } = toggle.getAsHookHandle!('as-button')!;
     def.rule({
       when: () => true,
       style: tw(
@@ -165,9 +173,8 @@ export const treeToggle: Prototype<BrutalistTreeToggleProps, TreeToggleExposes> 
   name: 'brutalist-tree-toggle',
   modules: asTreeToggle.modules,
   setup() {
-    const behavior = asTreeToggle();
     asTreeTogglePaint();
-    return behavior.render;
+    return (r) => r.slot();
   },
 };
 export { treeToggle as brutalistTreeToggle };
