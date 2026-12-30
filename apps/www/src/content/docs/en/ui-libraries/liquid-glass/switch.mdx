@@ -1,6 +1,6 @@
 ---
 title: 'Liquid Glass Switch'
-description: 'A toggle switch with the size and colours of the iOS 26 switch: a green track, a wide knob, optional dragging and right-to-left layout.'
+description: 'A toggle switch with the size and colours of the iOS 26 switch: a green track, a wide knob that follows a held drag, and right-to-left layout.'
 ---
 
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Switch follows the iOS 26.2 switch: a 63 by 28 track that turns green, and a 37 by 24 knob that slides 22 px. Dragging and right-to-left layout are optional.
+Liquid Glass Switch follows the iOS 26.2 switch: a 63 by 28 track that turns green, and a 37 by 24 knob that slides 22 px. Hold the knob and drag it: it turns to glass, stays under your finger, and the track changes colour when it crosses the middle. The value changes once, on release. Right-to-left layout is optional.
 
 ## Preview
 
@@ -84,7 +84,7 @@ The following props and events belong to `Root`. `Thumb` has one prop, `material
     { name: 'checked', type: 'boolean | undefined', default: 'uncontrolled' },
     { name: 'defaultChecked', type: 'boolean', default: 'false' },
     { name: 'disabled', type: 'boolean', default: 'false' },
-    { name: 'draggable', type: 'boolean', default: 'false' },
+    { name: 'draggable', type: 'boolean', default: 'true' },
     { name: 'direction', type: "'ltr' | 'rtl'", default: "'ltr'" },
     { name: 'checkedChange', type: 'event ({ checked: boolean })', default: '—' },
     { name: 'focusSelf', type: 'method (options?: FocusRequestOptions) => void', default: '—' },
