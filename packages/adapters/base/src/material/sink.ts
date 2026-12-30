@@ -871,7 +871,12 @@ function bindDocument(
     if (!current() || last !== frame) return;
     const admission = known ?? admit(frame);
     if (!current() || last !== frame) return;
-    if (admission.kind === 'live') return live(admission);
+    if (admission.kind === 'live') {
+      // A part on its way in passes the edge of its scene. The two pictures differ a little, so the
+      // change waits until it rests.
+      if (painted?.image && hold(admission.reason)) return;
+      return live(admission);
+    }
     if (admission.kind !== 'glass') {
       const reason = admission.reason;
       if (reason && admission.passing && hold(reason)) return;

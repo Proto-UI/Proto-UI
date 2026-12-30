@@ -23,7 +23,7 @@ function drawsFilters(window: Window): boolean {
   };
   const chromium =
     userAgentData?.brands?.some(({ brand }) => brand === 'Chromium') ??
-    / Chrome\/\d/.test(userAgent);
+    /Chrome\/\d/.test(userAgent);
   const css = (window as Window & { CSS?: typeof CSS }).CSS;
   return chromium && !!css?.supports?.('backdrop-filter', 'url("#f")');
 }

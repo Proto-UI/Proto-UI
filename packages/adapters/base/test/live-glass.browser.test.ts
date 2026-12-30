@@ -90,7 +90,123 @@ it('shows the optical model over text and boxes that no script can read', async 
       // The browser cuts the backdrop at the box, so a wide blur differs near the edge.
       expect(found.inside.rms).toBeLessThan(8);
       expect(found.rim.rms).toBeLessThan(17);
+      // The same check has to notice glass of the other kind.
+      const other = variant === 'frosted' ? 'regular' : 'frosted';
+      const wrong = reference({ ...shape, x, y, variant: other, scene, scale });
+      const { inside, rim } = difference(image, wrong);
+      expect(Math.max(inside.rms - 8, rim.rms - 17)).toBeGreaterThan(2);
     }
+  } finally {
+    await browser.close();
+  }
+}, 120_000);
+
+it('keeps glass in every frame while a part leaves its scene, where the browser can draw it', async () => {
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/material/index.ts', import.meta.url))],
+    bundle: true,
+    write: false,
+    globalName: 'material',
+    target: 'es2022',
+  });
+  const browser = await launchBrowser();
+  const run = async (engine: 'chromium' | 'other', variant?: 'frosted') => {
+    const context = await browser.newContext(
+      engine === 'other'
+        ? { userAgent: 'Mozilla/5.0 (X11; Linux) Gecko/20100101 Firefox/140.0' }
+        : {}
+    );
+    const page = await context.newPage();
+    if (engine === 'other')
+      await page.addInitScript(() =>
+        Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined })
+      );
+    await page.goto('about:blank');
+    await page.setContent(`<!doctype html><style>
+      body { margin: 0 } .scope { position: relative; isolation: isolate; width: 400px; height: 200px }
+      canvas { position: absolute; width: 400px; height: 200px } p { margin: 0; font: 30px sans-serif }
+      #host { position: absolute; left: 90px; top: 60px; width: 180px; height: 120px; border-radius: 13px; background: #fff; color: #000 }
+    </style><div class=scope><canvas></canvas><div id=host></div></div><p>Text of the page below the scene</p>`);
+    await page.addScriptTag({ content: outputFiles[0]!.text });
+    const seen = await page.evaluate(async (variant) => {
+      const material = (window as any).material;
+      const [scope, canvas, host] = ['.scope', 'canvas', '#host'].map(
+        (name) => document.querySelector(name)!
+      ) as [HTMLElement, HTMLCanvasElement, HTMLElement];
+      const source = material.createCanvasBackdropLease(scope, canvas);
+      source.draw((context: CanvasRenderingContext2D, width: number, height: number) => {
+        context.fillStyle = '#0af';
+        context.fillRect(0, 0, width, height);
+      });
+      const colors = { background: '#ffffff', foreground: '#000000' };
+      const still = { subscribe: () => () => {} };
+      const free = 'no-preference';
+      const preferences = {
+        reducedMotion: free,
+        reducedTransparency: free,
+        contrast: free,
+        forcedColors: 'none',
+      };
+      const tokens = ['bg-background', 'text-foreground'];
+      const sink = material.createWebMaterialSink(
+        host,
+        {
+          queueStyle() {},
+          requestFlush: () => host.setAttribute('data-pui-style', tokens.join(' ')),
+        },
+        {
+          source,
+          palette: { ...still, current: () => ({ revision: 1, scheme: 'light', colors }) },
+          preferences: { ...still, current: () => preferences },
+        }
+      );
+      const slot = {
+        version: 2,
+        shape: { kind: 'rounded-rect', geometry: 'style' },
+        source: { kind: 'in-app-backdrop' },
+        fallback: { fill: 'style', foreground: 'style' },
+      };
+      const candidates = [{ intent: 'liquid-glass', ...(variant && { variant }) }];
+      const states: string[] = [];
+      let watching = true;
+      const watch = () => {
+        const { materialQuality, materialBackend } = host.dataset;
+        const live = getComputedStyle(host).backdropFilter !== 'none';
+        const layer = !!host.querySelector('[data-pui-glass-layer]');
+        const state = [materialQuality, materialBackend, live && 'live', layer && 'layer']
+          .filter(Boolean)
+          .join(' ');
+        if (states.at(-1) !== state) states.push(state);
+        if (watching) requestAnimationFrame(watch);
+      };
+      const wait = (time: number) => new Promise((done) => setTimeout(done, time));
+      sink.commit({
+        view: 1,
+        revision: 1,
+        style: { kind: 'tw', tokens },
+        material: { slot, candidates },
+      });
+      await wait(400);
+      watch();
+      const go = async (from: number, to: number) => {
+        host.style.top = `${to}px`;
+        host.animate({ top: [`${from}px`, `${to}px`] }, 500);
+        await wait(1200);
+      };
+      await go(60, 260);
+      await go(260, 60);
+      watching = false;
+      return states;
+    }, variant);
+    await context.close();
+    return seen;
+  };
+  try {
+    const canvas = 'self-optical self-optical layer';
+    const live = 'self-optical live-filter live';
+    expect(await run('chromium')).toEqual([canvas, live, canvas]);
+    expect(await run('chromium', 'frosted')).toEqual([canvas, live, canvas]);
+    expect(await run('other')).toEqual([canvas, 'opaque-fallback', canvas]);
   } finally {
     await browser.close();
   }
