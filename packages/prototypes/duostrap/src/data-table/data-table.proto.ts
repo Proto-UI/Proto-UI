@@ -23,11 +23,7 @@ import {
   asDataTableCaption,
 } from '@proto.ui/prototypes-base/data-table';
 import { baseState } from './base-state';
-import {
-  useDataTableRowPaint,
-  useDataTableCellPaint,
-  useDataTableHeaderPaint,
-} from './paint';
+import { useDataTableRowPaint, useDataTableCellPaint, useDataTableHeaderPaint } from './paint';
 import dataTablePreviousProto from './previous.proto';
 import dataTableNextProto from './next.proto';
 export type * from '@proto.ui/prototypes-base/data-table';

@@ -16,13 +16,11 @@ import {
 export const virtualListRoot: Prototype<VirtualListRootProps, VirtualListRootExposes> =
   virtualListRootProto as unknown as Prototype<VirtualListRootProps, VirtualListRootExposes>;
 export { virtualListRoot as duostrapVirtualListRoot };
-export const virtualListViewport: Prototype<
-  VirtualListViewportProps,
-  VirtualListViewportExposes
-> = virtualListViewportProto as unknown as Prototype<
-  VirtualListViewportProps,
-  VirtualListViewportExposes
->;
+export const virtualListViewport: Prototype<VirtualListViewportProps, VirtualListViewportExposes> =
+  virtualListViewportProto as unknown as Prototype<
+    VirtualListViewportProps,
+    VirtualListViewportExposes
+  >;
 export { virtualListViewport as duostrapVirtualListViewport };
 export const virtualListContent: Prototype<VirtualListContentProps, VirtualListContentExposes> =
   virtualListContentProto as unknown as Prototype<

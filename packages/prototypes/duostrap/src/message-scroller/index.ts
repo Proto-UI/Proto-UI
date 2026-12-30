@@ -13,13 +13,11 @@ import {
 } from './message-scroller.proto';
 import jumpProto from './jump.proto';
 
-export const messageScrollerRoot: Prototype<
-  MessageScrollerRootProps,
-  MessageScrollerRootExposes
-> = messageScrollerRootProto as unknown as Prototype<
-  MessageScrollerRootProps,
-  MessageScrollerRootExposes
->;
+export const messageScrollerRoot: Prototype<MessageScrollerRootProps, MessageScrollerRootExposes> =
+  messageScrollerRootProto as unknown as Prototype<
+    MessageScrollerRootProps,
+    MessageScrollerRootExposes
+  >;
 export { messageScrollerRoot as duostrapMessageScrollerRoot };
 export const messageScrollerViewport: Prototype<
   MessageScrollerViewportProps,
@@ -29,12 +27,7 @@ export const messageScrollerViewport: Prototype<
   MessageScrollerViewportExposes
 >;
 export { messageScrollerViewport as duostrapMessageScrollerViewport };
-export const messageScrollerJump: Prototype<
-  MessageScrollerJumpProps,
-  MessageScrollerJumpExposes
-> = jumpProto as unknown as Prototype<
-  MessageScrollerJumpProps,
-  MessageScrollerJumpExposes
->;
+export const messageScrollerJump: Prototype<MessageScrollerJumpProps, MessageScrollerJumpExposes> =
+  jumpProto as unknown as Prototype<MessageScrollerJumpProps, MessageScrollerJumpExposes>;
 export { messageScrollerJump as duostrapMessageScrollerJump };
 export type * from '@proto.ui/prototypes-base/message-scroller';

@@ -39,7 +39,8 @@ export const useSliderThumbVisual = defineHook<{}, {}, {}, SliderThumbVisualOpti
     });
     def.rule({
       when: (w) => w.state(state.pressed).eq(true),
-      intent: (i) => i.feedback.style.use(tw(duostrapButtonFlatFill.default, duostrapButtonPressed)),
+      intent: (i) =>
+        i.feedback.style.use(tw(duostrapButtonFlatFill.default, duostrapButtonPressed)),
     });
     def.rule({
       when: (w) =>

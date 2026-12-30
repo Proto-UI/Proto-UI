@@ -113,8 +113,7 @@ export const useDataTableHeaderPaint = defineHook<
       intent: (i) => i.feedback.style.use(tw('bg-secondary')),
     });
     def.rule({
-      when: (w) =>
-        w.any(w.state(state.sort).eq('ascending'), w.state(state.sort).eq('descending')),
+      when: (w) => w.any(w.state(state.sort).eq('ascending'), w.state(state.sort).eq('descending')),
       intent: (i) => i.feedback.style.use(tw('bg-secondary underline underline-offset-4')),
     });
     // Header sorting remains with Base. Its public capture does not expose

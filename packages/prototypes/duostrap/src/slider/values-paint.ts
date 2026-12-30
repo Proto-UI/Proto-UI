@@ -42,14 +42,12 @@ export const useSliderValuesThumbPaint = defineHook<{}, {}, {}, ValuesThumbPaint
     // corners, neutral border/fill and inset-light/drop shadow vocabulary.
     def.feedback.style.use(tw(state.base));
     def.rule({
-      when: (w) =>
-        w.all(w.state(state.hovered).eq(true), w.state(state.disabled).eq(false)),
+      when: (w) => w.all(w.state(state.hovered).eq(true), w.state(state.disabled).eq(false)),
       intent: (i) =>
         i.feedback.style.use(tw('bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]')),
     });
     def.rule({
-      when: (w) =>
-        w.all(w.state(state.dragging).eq(true), w.state(state.disabled).eq(false)),
+      when: (w) => w.all(w.state(state.dragging).eq(true), w.state(state.disabled).eq(false)),
       intent: (i) =>
         i.feedback.style.use(
           tw(
