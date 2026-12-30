@@ -1,4 +1,4 @@
-import { defineAsHook, type ActionContext, type StateHandle } from '@proto.ui/core/authoring';
+import { defineAsHook, type ActionContext, type AsHook, type StateHandle } from '@proto.ui/core/authoring';
 
 export type OpenStateOptions = {
   prop?: string;
@@ -15,28 +15,32 @@ export type OpenStateOptions = {
 export type OpenStateHandles = { open: StateHandle<boolean> };
 type OpenMethod = { kind: 'method'; fn: (reason?: string) => void };
 export type OpenStateExposes = {
-  open: NonNullable<ReturnType<typeof useOpenState>['stateHandles']>['open'];
+  open: AsHook<OpenStateHandles> extends () => { stateHandles?: { open: infer S } }
+    ? S
+    : StateHandle<boolean>;
   openDropdown: OpenMethod;
   close: OpenMethod;
   toggle: OpenMethod;
 };
 
-type Names = Required<Omit<OpenStateOptions, 'requestOpen'>>;
-
-function createOpenState(names: Names) {
+function createOpenState(options: OpenStateOptions) {
+  const prop = options.prop ?? 'open';
+  const defaultProp = options.defaultProp ?? 'defaultOpen';
+  const disabledProp = options.disabledProp ?? 'disabled';
+  const requestOpen = options.requestOpen;
   return defineAsHook({
     name: 'useOpenState',
     setup(def) {
       const controlled = def.props.define({
-        [names.prop]: { type: 'boolean', optional: true, empty: 'fallback' },
-      })[names.prop]!;
+        [prop]: { type: 'boolean', optional: true, empty: 'fallback' },
+      })[prop]!;
       const defaults = def.props.define({
-        [names.defaultProp]: { type: 'boolean', default: false, empty: 'fallback' },
-        [names.disabledProp]: { type: 'boolean', default: false, empty: 'fallback' },
+        [defaultProp]: { type: 'boolean', default: false, empty: 'fallback' },
+        [disabledProp]: { type: 'boolean', default: false, empty: 'fallback' },
       });
-      const initial = defaults[names.defaultProp]!;
-      const disabled = defaults[names.disabledProp]!;
-      const open = def.state.define<boolean>(names.stateKey, {
+      const initial = defaults[defaultProp]!;
+      const disabled = defaults[disabledProp]!;
+      const open = def.state.define<boolean>(options.stateKey ?? 'open', {
         initialize(read) {
           const input = read.get(controlled);
           return input.kind === 'present' ? input.value : read.get(initial);
@@ -49,64 +53,44 @@ function createOpenState(names: Names) {
           if (input.kind === 'present') run.set(open, input.value);
         })
       );
-      let owner: OpenStateOptions['requestOpen'];
-      let configured = false;
       const request = (run: ActionContext, next: boolean, reason: string) => {
-        if (owner) owner(run, next, reason);
+        if (typeof requestOpen === 'function') requestOpen(run, next, reason);
         else run.set(open, next);
       };
-      def.expose.state(names.exposeStateKey, open);
+      def.expose.state(options.exposeStateKey ?? 'open', open);
       def.expose.action(
-        names.exposeOpenMethodKey,
+        options.exposeOpenMethodKey ?? 'openDropdown',
         def.action<[reason?: string], void>('openNow', (run, reason) => {
           request(run, true, reason ?? 'reason: useOpenState.openNow');
         })
       );
       def.expose.action(
-        names.exposeCloseMethodKey,
+        options.exposeCloseMethodKey ?? 'close',
         def.action<[reason?: string], void>('close', (run, reason) => {
           request(run, false, reason ?? 'reason: useOpenState.close');
         })
       );
       def.expose.action(
-        names.exposeToggleMethodKey,
+        options.exposeToggleMethodKey ?? 'toggle',
         def.action<[reason?: string], void>('toggle', (run, reason) => {
           request(run, !run.get(open), reason ?? 'reason: useOpenState.toggle');
         })
       );
-      return {
-        open,
-        configure(requestOpen: OpenStateOptions['requestOpen']) {
-          if (configured) return;
-          configured = true;
-          owner = requestOpen;
-        },
-      };
+      return { open };
     },
   });
 }
 
-// 只按声明名称复用 hook，回调和状态都归每个实例所有。
-const declarations = new Map<string, ReturnType<typeof createOpenState>>();
+// 名称和请求回调由当前 owner 首次安装时决定。实际声明仍由调用者直接安装，保留子级捕获。
+const asOpenDeclarations = defineAsHook({
+  name: 'openStateDeclarations',
+  setup() {
+    return { hooks: new Map<string, AsHook<OpenStateHandles>>() };
+  },
+});
 
 export function useOpenState(options: OpenStateOptions = {}) {
-  const names = {
-    prop: options.prop ?? 'open',
-    defaultProp: options.defaultProp ?? 'defaultOpen',
-    disabledProp: options.disabledProp ?? 'disabled',
-    stateKey: options.stateKey ?? 'open',
-    exposeStateKey: options.exposeStateKey ?? 'open',
-    exposeOpenMethodKey: options.exposeOpenMethodKey ?? 'openDropdown',
-    exposeCloseMethodKey: options.exposeCloseMethodKey ?? 'close',
-    exposeToggleMethodKey: options.exposeToggleMethodKey ?? 'toggle',
-  };
-  const key = JSON.stringify(names);
-  let install = declarations.get(key);
-  if (!install) {
-    install = createOpenState(names);
-    declarations.set(key, install);
-  }
-  const handle = install();
-  handle.configure(options.requestOpen);
-  return handle;
+  const { hooks } = asOpenDeclarations();
+  if (!hooks.has('open')) hooks.set('open', createOpenState(options));
+  return hooks.get('open')!();
 }

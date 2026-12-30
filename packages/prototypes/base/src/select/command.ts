@@ -1,10 +1,9 @@
-import { asFocusable } from '@proto.ui/hooks';
 import type { DefHandle } from '@proto.ui/core';
 import {
   projectInteractiveCommand,
   type CommandSubstrateProps,
   type InteractiveCommandSubstrate,
-} from '../behaviors/command-substrate';
+} from '../behaviors/command-projection';
 
 export type SelectCommand = Omit<InteractiveCommandSubstrate, 'setNavParticipation'>;
 
@@ -14,7 +13,6 @@ export function setupSelectCommand(
 ): SelectCommand {
   const { setNavParticipation: _unused, ...command } = projectInteractiveCommand(
     def,
-    asFocusable(),
     reasonPrefix
   );
   return command;

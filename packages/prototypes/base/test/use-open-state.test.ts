@@ -78,6 +78,7 @@ describe('prototypes/base: useOpenState', () => {
           requestOpen: (_run, next, reason) => requests.push([next, reason]),
         });
         expect(useOpenState(names)).toBe(first);
+        expect(useOpenState()).toBe(first);
       },
     });
     const ctx = createHost({ defaultExpanded: true });

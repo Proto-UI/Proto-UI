@@ -1,11 +1,10 @@
-import { asFocusable } from '@proto.ui/hooks';
 import type { DefHandle } from '@proto.ui/core';
 import {
   projectInteractiveCommand,
   type CommandSubstrateProps,
   type InteractiveCommandOptions,
   type InteractiveCommandSubstrate,
-} from '../behaviors/command-substrate';
+} from '../behaviors/command-projection';
 
 export type DropdownCommand = Omit<InteractiveCommandSubstrate, 'resetInteraction'>;
 
@@ -19,7 +18,6 @@ export function setupDropdownCommand(
   // P-BASE-DROPDOWN-MENU-ITEM-DISABLED
   const { resetInteraction: _unused, ...command } = projectInteractiveCommand(
     def,
-    asFocusable(),
     reasonPrefix,
     options
   );

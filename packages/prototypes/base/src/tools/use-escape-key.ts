@@ -8,18 +8,17 @@ export type EscapeKeyOptions = {
 const asEscapeKey = defineAsHook({
   name: 'useEscapeKey',
   setup(def) {
-    let enabled = true;
-    let onEscape: EscapeKeyOptions['onEscape'];
+    const config: EscapeKeyOptions = {};
     def.event.onGlobal(
       'key.down',
       def.action<[KeyFacts], void>('escape', (run, event) => {
-        if (enabled && event.key === 'Escape') onEscape?.(run, event);
+        if (event.key === 'Escape' && (config.enabled ?? true)) config.onEscape?.(run, event);
       })
     );
     return {
       configure(options?: EscapeKeyOptions) {
-        if (options?.enabled !== undefined) enabled = options.enabled;
-        if (options?.onEscape !== undefined) onEscape = options.onEscape;
+        config.enabled = options?.enabled ?? config.enabled;
+        config.onEscape = options?.onEscape ?? config.onEscape;
       },
     };
   },
