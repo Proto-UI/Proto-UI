@@ -1090,8 +1090,24 @@ class RenderProtoFlow extends RenderBox
             ? rest * px(track.first) / math.max(1, weight)
             : fixed[index],
     ];
+    // The tracks share the room that they leave.
+    final spare = math.max(
+      0.0,
+      width - widths.fold(0.0, (a, b) => a + b) - gap * (tracks.length - 1),
+    );
+    final (start, between) = switch (_style['justifyContent']) {
+      'center' => (spare / 2, 0.0),
+      'flex-end' => (spare, 0.0),
+      'space-between' when tracks.length > 1 => (
+        0.0,
+        spare / (tracks.length - 1),
+      ),
+      'space-around' => (spare / tracks.length / 2, spare / tracks.length),
+      _ => (0.0, 0.0),
+    };
+    final step = gap + between;
     double left(int column) =>
-        widths.take(column).fold(0.0, (a, b) => a + b) + gap * column;
+        start + widths.take(column).fold(0.0, (a, b) => a + b) + step * column;
 
     String alignOf(_Item item) {
       final own = item.style['alignSelf'];
@@ -1136,7 +1152,7 @@ class RenderProtoFlow extends RenderBox
           item.style['maxHeight'],
         ].any((length) => fraction(length) != 0);
         if (stretched || shares) {
-          final cell = left(start + span) - gap - left(start);
+          final cell = left(start + span) - step - left(start);
           final own = _cell(item, cell, tall);
           item.layout(
             stretched ? own.tighten(height: tall - item.margin.vertical) : own,
@@ -1160,7 +1176,7 @@ class RenderProtoFlow extends RenderBox
     for (final slot in _slots(items, tracks.length)) {
       final (item, column, span) = slot;
       if (column == 0 && row.isNotEmpty) close();
-      final cell = left(column + span) - gap - left(column);
+      final cell = left(column + span) - step - left(column);
       item.layout(_cell(item, cell));
       final free = cell - item.size.width;
       item.at = Offset(

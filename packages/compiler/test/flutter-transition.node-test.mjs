@@ -187,6 +187,9 @@ const records = <String, dynamic>{
   'gone-red': {'order': 0, 'set': {'clip': 'all', 'background': 0xffff0000}},
   'shrinks': {'order': 1, 'set': {'flexShrink': 1}},
   'capital': {'order': 0, 'set': {'textTransform': 'capitalize'}},
+  'fixed-pair': {'order': 1, 'set': {'gridTracks': [[20, 0], [20, 0]]}},
+  'around': {'order': 1, 'set': {'justifyContent': 'space-around'}},
+  'apart': {'order': 1, 'set': {'justifyContent': 'space-between'}},
   'one-line': {'order': 0, 'set': {'whiteSpace': 'nowrap'}},
   'as-written': {'order': 0, 'set': {'whiteSpace': 'pre-wrap'}},
   'half-high': {'order': 0, 'set': {'height': [0, 0.5]}},
@@ -377,6 +380,9 @@ void main() {
     expect((await last(['tall'], [end])).top, 70);
     // A track without a weight has no width.
     expect((await last(['tall', 'zero'], [box, box])).left, 0);
+    // Fixed tracks share the room that they leave.
+    expect((await last(['tall', 'fixed-pair', 'around'], [box, box])).left, 65);
+    expect((await last(['tall', 'fixed-pair', 'apart'], [box, box])).left, 80);
     // An absolute box without a place rests where the flow would put it.
     const free = TokenStyle(tokens: ['absolute'], child: box);
     expect((await last(['middle'], [free])).top, 35);

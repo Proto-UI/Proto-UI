@@ -657,6 +657,14 @@ export function lowerNativeStyles(
       rejected.set(token, `The ${other} variant has no native equivalent yet.`);
       continue;
     }
+    // The renderers read the timing from the names of the tokens.
+    if (
+      (rule.from || variants.length) &&
+      rule.declarations.some(([property]) => property.startsWith('transition-'))
+    ) {
+      rejected.set(token, 'A native transition has one timing for every width and colour scheme.');
+      continue;
+    }
     try {
       const inLight = variants.length ? { order: rule.order, set: {} } : undefined;
       const lit = inLight ?? record(rule, source.themes.light);
