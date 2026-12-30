@@ -419,12 +419,13 @@ function bindDocument(
       variant,
       zoom: larger,
       ...(view ? { view } : {}),
+      ...(glass.thickness ? { thin: true } : {}),
       scheme: palette.scheme,
       ...(tinted ? { tint: [fill[0], fill[1], fill[2]] as const } : {}),
     };
     // Lets a picture outlive a move, a resize or a new source, but not a change of its appearance.
     const { scheme, tint } = optical;
-    const look = JSON.stringify([frame.view, variant, scheme, tint]);
+    const look = JSON.stringify([frame.view, variant, glass.thickness, scheme, tint]);
     return {
       kind: 'glass',
       fill,
