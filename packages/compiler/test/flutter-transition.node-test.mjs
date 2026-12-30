@@ -161,6 +161,8 @@ const records = <String, dynamic>{
   'square': {'order': 0, 'set': {'height': [40, 0], 'aspectRatio': 1, 'flexShrink': 0}},
   'line': {'order': 0, 'set': {'fontSize': 20, 'lineHeight': [40, 0]}},
   'small': {'order': 1, 'set': {'fontSize': 10}},
+  'pair': {'order': 0, 'set': {'display': 'grid', 'gridColumns': 2, 'height': [40, 0]}},
+  'short': {'order': 2, 'set': {'height': [30, 0], 'minHeight': 'auto'}},
   'half-high': {'order': 0, 'set': {'height': [0, 0.5]}},
   'block': {'order': 0, 'set': {'width': [100, 0]}},
   'up': {'order': 0, 'set': {'marginTop': [-10, 0]}},
@@ -340,6 +342,11 @@ void main() {
     const free = TokenStyle(tokens: ['absolute'], child: box);
     expect((await last(['middle'], [free])).top, 35);
     expect((await last(['block'], [plain, free])).top, 20);
+    // A column shrinks a grid down to its rows, and not to all its items.
+    const two = [SizedBox(width: 10, height: 20), SizedBox(width: 10, height: 20)];
+    final grid = const TokenStyle(tokens: ['pair'], child: ProtoFlow(children: two));
+    await last(['middle', 'column', 'short'], [grid]);
+    expect(tester.getSize(find.byType(TokenStyle).last).height, closeTo(30, 0.01));
     // The rows of a grid fill its height.
     await last(['tall'], [const TokenStyle(tokens: [], child: box)]);
     expect(tester.getSize(find.byType(TokenStyle).last).height, closeTo(80, 0.01));

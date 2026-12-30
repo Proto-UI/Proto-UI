@@ -84,6 +84,7 @@ export function initSharedCapabilityState(ctx: LowerBodyContext): void {
   ctx.nativeCap = nativeCap;
   ctx.resetCmd = resetCmd;
   ctx.textResetCmd = textResetCmd;
+  ctx.textSelectCmd = capabilityOf(ir.capabilities, 'text-control')?.meta?.select;
   ctx.nativeRealization = nativeRealization;
   ctx.nativeControlTag = nativeControlTag;
   ctx.nativeInputType = nativeInputType;

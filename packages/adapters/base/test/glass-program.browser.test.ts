@@ -92,6 +92,17 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
           reads++;
           return read.apply(this, args);
         } as typeof read;
+        // The width of every pass, to see at which resolution a glass blurs its backdrop.
+        const viewport = WebGL2RenderingContext.prototype.viewport;
+        let widths: number[] = [];
+        WebGL2RenderingContext.prototype.viewport = function (
+          this: WebGL2RenderingContext,
+          ...args: Parameters<typeof viewport>
+        ) {
+          widths.push(args[2]);
+          return viewport.apply(this, args);
+        };
+        const passes: number[][] = [];
         for (const { x, y, ...shape } of [...frames, ...frames]) {
           const { image, color } = program.render({
             ...shape,
@@ -105,6 +116,8 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
             ],
           });
           if (images.length === frames.length) continue;
+          passes.push(widths);
+          widths = [];
           colors.push(color);
           const picture = new Image();
           picture.src = image;
@@ -122,6 +135,7 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
         return {
           images,
           colors,
+          passes,
           reads,
           counts: (window as any).glass.inspectGlassProgram(document),
         };
@@ -137,6 +151,11 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
     // wide one, which frosted glass of that size shares; frosted glass of another size has its own.
     expect(drawn.counts).toMatchObject({ blurs: 7, paints: 2 * frames.length });
     expect(drawn.reads).toBeLessThanOrEqual(2 * drawn.counts.paints);
+    // The first glass is a button. From its radius on half the pixels are enough; clear glass, which
+    // shows sharp text, keeps them all.
+    const clear = frames.findIndex(({ variant }) => variant === 'clear');
+    expect(drawn.passes[0]).toContain(scene.width / 2);
+    expect(drawn.passes[clear]).not.toContain(scene.width / 2);
     frames.forEach((frame, index) => {
       const image = Buffer.from(drawn.images[index]!, 'base64');
       // The nine fallback samples are in WebGL coordinates, from the bottom.

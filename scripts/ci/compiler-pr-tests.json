@@ -362,6 +362,16 @@
       "required": true,
       "reason": "Check captured values and initialization order through reused setup modules.",
       "namePattern": "^(an eager imported constant|persistent-capture findings|setup capture accepts|multi-component production)"
+    },
+    {
+      "file": "packages/compiler/test/compile-cache.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for the persistent compile cache: request identity, manifest/probe validation, source overrides, symlinks, damaged records and compiler fingerprint invalidation."
+    },
+    {
+      "file": "packages/compiler/test/compile-cache-cli.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for the compile CLI cache: warm hits without TypeScript, invalidation across sources/config/bindings, output protection, diagnostics replay and --cache-dir handling."
     }
   ],
   "prGates": [
@@ -1205,6 +1215,10 @@
     {
       "file": "packages/compiler/test/wc-native-slot.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
+    },
+    {
+      "file": "packages/compiler/test/wc-official-realm-acceptance.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
       "file": "packages/compiler/test/wc-overlay-realm.node-test.mjs",

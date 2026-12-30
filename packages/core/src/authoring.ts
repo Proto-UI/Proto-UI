@@ -7,6 +7,7 @@ import type {
 import type { A11yPartRelationTarget, AccessibleHandle } from './a11y';
 import type { AnatomyPartView } from './anatomy';
 import type { AxisInputHandle, AxisInputSample } from './axis-input';
+import type { AxisSample } from './authoring-types';
 import type { BoundaryHandle } from './boundary';
 import type { ControlLabelFacade, ControlLabelAnatomyPair } from './control-label';
 import type {
@@ -730,6 +731,7 @@ type TriggerRuntimeFacade = { apply(): void };
 type OverlayRuntimeFacade = {
   createLayer(host: AuthoringLayerHost): AuthoringLayer;
 };
+type AxisMode = 'horizontal' | 'vertical' | 'both';
 type AxisRuntimeFacade = { declare<P extends PropsBaseType = PropsBaseType>(): AxisInputHandle<P> };
 
 type RuleMetaRuntimeFacade = { get(key: string): unknown };
@@ -791,6 +793,8 @@ function createAuthoringOwner(
   const preferences = new Map<AuthoringPreferenceKey, PreferenceHandle>();
   const coreFocusStates = new Set<object>();
   const bridgedStates = new Map<object, unknown>();
+  /** Reads each fact again when setup ends, since a later configuration changes it in silence. */
+  const facts: (() => void)[] = [];
   let installedFocusable: FocusableHandle<PropsBaseType> | undefined;
   let focusDisabled = false;
   const claimedRoles = new Map<object, string>();
@@ -1567,6 +1571,7 @@ function createAuthoringOwner(
     cells.set(handle, state?.get() ?? false);
     if (state) {
       bridgedStates.set(handle, state);
+      facts.push(() => cells.set(handle, state.get()));
       disposers.push(
         state.watch((_run, event) => {
           if (alive && event.type === 'next')
@@ -2111,24 +2116,36 @@ function createAuthoringOwner(
           });
         }
         // The axis of the configuration in force, which is also the axis of its samples.
-        let horizontal = options.mode !== 'vertical';
+        let mode = isCoreHandle(options.mode) ? 'horizontal' : (options.mode as AxisMode);
+        let last: AxisSample | undefined;
         let axisSessionEpoch = 0;
         axis.on((_run, sample) => {
           if (!alive) return;
           if (sample.phase === 'start' || sample.phase === 'cancel') axisSessionEpoch++;
-          const isCancel = sample.phase === 'cancel';
-          const normalized = Object.freeze({
-            generation: 0,
-            revision: 0,
-            phase: sample.phase,
-            reason: isCancel ? sample.reason : '',
-            ratioX: !isCancel && horizontal ? sample.position : 0,
-            ratioY: !isCancel && !horizontal ? sample.position : 0,
-            deltaX: !isCancel && horizontal ? sample.delta : 0,
-            deltaY: !isCancel && !horizontal ? sample.delta : 0,
-            totalX: !isCancel && horizontal ? sample.totalDelta : 0,
-            totalY: !isCancel && !horizontal ? sample.totalDelta : 0,
-          });
+          let normalized: AxisSample;
+          if (sample.phase === 'cancel') {
+            // A host cancels only a contact that it started.
+            if (!last) return;
+            const { reason } = sample;
+            normalized = Object.freeze({ ...last, phase: 'cancel', reason, deltaX: 0, deltaY: 0 });
+          } else {
+            const along = mode === 'vertical' ? undefined : sample;
+            const across = mode === 'vertical' ? sample : sample.cross;
+            normalized = Object.freeze({
+              generation: 0,
+              revision: 0,
+              phase: sample.phase,
+              reason: '',
+              ratioX: along?.position ?? 0,
+              ratioY: across?.position ?? 0,
+              deltaX: along?.delta ?? 0,
+              deltaY: across?.delta ?? 0,
+              totalX: along?.totalDelta ?? 0,
+              totalY: across?.totalDelta ?? 0,
+              ...sample.contact,
+            });
+          }
+          last = normalized;
           if (sample.phase === 'end') {
             const sessionAtEnd = axisSessionEpoch;
             observeDelivery(
@@ -2141,9 +2158,7 @@ function createAuthoringOwner(
         let lastEpoch: number | undefined;
         addSync(
           (read) => ({
-            axis: (resolveInput(read, options.mode) === 'vertical' ? 'vertical' : 'horizontal') as
-              | 'horizontal'
-              | 'vertical',
+            axis: resolveInput(read, options.mode) as AxisMode,
             direction: resolveInput(read, options.direction ?? 'ltr') as 'ltr' | 'rtl',
             activation: options.activation ?? 'immediate',
             contactBasis: options.contactBasis ?? 'preserve-start',
@@ -2154,7 +2169,7 @@ function createAuthoringOwner(
           }),
           (next) => {
             const { epoch, ...cfg } = next as {
-              axis: 'horizontal' | 'vertical';
+              axis: AxisMode;
               direction: 'ltr' | 'rtl';
               activation: 'immediate' | 'directional';
               contactBasis: 'preserve-start' | 'cancel-on-extent-change';
@@ -2166,11 +2181,10 @@ function createAuthoringOwner(
             const epochChanged = lastEpoch !== undefined && epoch !== lastEpoch;
             lastEpoch = epoch;
             if (epochChanged) axis.sync({ disabled: true });
-            const nextHorizontal = cfg.axis === 'horizontal';
-            if (nextHorizontal !== horizontal) {
+            if (cfg.axis !== mode) {
               // A gesture on the old axis ends before samples describe the new one.
               axis.sync({ disabled: true });
-              horizontal = nextHorizontal;
+              mode = cfg.axis;
             }
             axis.sync({ ...cfg, disabled: !alive || cfg.disabled });
           }
@@ -2279,7 +2293,11 @@ function createAuthoringOwner(
           }
           return accepted;
         });
-        if (!handle) return Object.freeze({ resetValue });
+        const setSelection = make<Handle<'text-select'>>();
+        commands.set(setSelection, (anchor?: unknown, focus?: unknown) =>
+          handle ? handle.setSelection(anchor as number, focus as number) : false
+        );
+        if (!handle) return Object.freeze({ resetValue, setSelection });
         nativeControlHosted = true;
         if (options.onEdit) {
           const onEdit = options.onEdit;
@@ -2332,7 +2350,7 @@ function createAuthoringOwner(
           },
           (patch) => handle.sync(patch as Parameters<TextControlHandle['sync']>[0])
         );
-        return Object.freeze({ resetValue });
+        return Object.freeze({ resetValue, setSelection });
       },
       imageView(options) {
         claimNativeControl('image-view');
@@ -2923,6 +2941,7 @@ function createAuthoringOwner(
       for (const [key, handle] of preferences) {
         writes.set(handle, readPreferenceValue(key, run));
       }
+      for (const refresh of facts) refresh();
       let initializing = true;
       const read = readView(writes, () => initializing);
       try {
