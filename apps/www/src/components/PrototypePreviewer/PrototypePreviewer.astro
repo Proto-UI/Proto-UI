@@ -1,6 +1,6 @@
 ---
 import { AdapterIds, InternalAdapterIds, selectRuntimeIds, type RuntimeId } from './runtimes/ids';
-import CodePanel from './CodePanel.astro';
+import CodeBlock from '../code/CodeBlock.astro';
 import { formatPreviewCode } from './code-format';
 import { codeLangForRuntime, previewCode } from './preview-code-catalog';
 import { resolvePreviewControlFamily } from '../site-library-family';
@@ -211,12 +211,11 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
 
   {
     effectiveHasCode && (
-      <CodePanel
-        code={effectiveCode}
-        lang={codeLangForRuntime(effectiveInitialRuntime)}
-        framed={false}
-        scrollLimit="preview"
-        controlFamily={controlFamily}
+      <CodeBlock
+        files={[{ code: effectiveCode ?? '', lang: codeLangForRuntime(effectiveInitialRuntime) }]}
+        label={isZh ? '示例源码' : 'Example source'}
+        visible={6}
+        family={controlFamily}
       />
     )
   }

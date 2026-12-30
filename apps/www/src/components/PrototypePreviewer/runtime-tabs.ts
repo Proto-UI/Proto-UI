@@ -1,4 +1,4 @@
-import { tabElements, type SiteTabTrigger } from '../code-example-tabs';
+import { tabElements, type SiteTabTrigger } from '../code/site-tabs';
 import {
   UNDERLINE_TAB_TRIGGER_SURFACE_STYLE,
   underlineTabsListSurfaceStyle,
