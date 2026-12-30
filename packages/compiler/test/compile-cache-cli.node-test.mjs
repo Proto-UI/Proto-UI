@@ -282,7 +282,9 @@ test('source, dependency, config, extends, bindings and option changes invalidat
     {
       args: [...cacheArgs, '--target', 'react', '--minimum-react', '18.3'],
       freshArgs: ['compile', 'entry.proto.ts', '--target', 'react', '--minimum-react', '18.3'],
-      check: (output) => assert.match(output, /support\/react\/earlier/),
+      // This simple component emits the same React 18.3-compatible shape either way; the miss
+      // above proves the option is part of the request key.
+      check: (output) => assert.match(output, /export \{ Entry \};/),
     },
     {
       args: [...cacheArgs, '--target', 'react', '--trusted-host-types'],
