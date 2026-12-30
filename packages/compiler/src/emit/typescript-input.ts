@@ -272,7 +272,8 @@ export function lowerInputRead(
     constraints?: NumberConstraints | NumberListConstraints
   ) => ts.Expression = (type, value, label, options, trust, constraints) =>
     lowerReadValue(ir, support, type, value, label, options, trust, undefined, constraints),
-  prev?: ts.Expression
+  prev?: ts.Expression,
+  choices?: ts.Expression
 ): ts.Expression {
   const { inner, presence } = inputShape(ir, input);
   if (input.empty === 'fallback') {
@@ -297,7 +298,7 @@ export function lowerInputRead(
       raw,
       presence && prev ? call(support('acceptedInput'), [last]) : last,
       input.default ? literalNode(input.default) : id('undefined'),
-      ...(input.options ? [array(input.options)] : []),
+      ...(input.options ? [choices ?? array(input.options)] : []),
       ...(input.constraints ? [constraintLiteral(input.constraints)] : []),
     ]);
     return presence ? call(support('recoveredInput'), [value]) : value;
@@ -309,7 +310,9 @@ export function lowerInputRead(
       inner === 'number' ||
       lookupDataType(ir.types, inner)?.kind === 'text-literal');
   const valid = trustScalar && !input.options;
-  const value = readInner(inner, raw, origin, input.options, valid, input.constraints);
+  const value = choices
+    ? call(support('readEnum'), [raw, choices, origin])
+    : readInner(inner, raw, origin, input.options, valid, input.constraints);
   // Own-property hosts keep their existing trusted ABI; defined-value hosts only
   // bypass scalar validation when a trusted scalar was actually declared.
   if (

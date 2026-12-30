@@ -33,7 +33,6 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
 
 <CodeExample
   usage={getPrototypeUsage('brutalist/components/tree')}
-  layout="browser"
   initialHost="wc"
   label="Tree 用法示例"
 />
@@ -41,7 +40,8 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
 ### 结构、键盘导航与 Brutalist 视觉层次
 
 - **层级关系**：每个 `Item` 提供树内唯一 `nodeKey` 并通过 `parentKey` 指向父节点；分支子项放在共享相同 `nodeKey` 的 `TreeGroup` 中，自动维护 `aria-controls` / `aria-labelledby`。
-- **视觉层次**：`Root` 作为抬起面板携带 4px 零模糊黑影；`Item` 作为扁平交互项在悬停与选中时切换底色与黑框而不位移；`Toggle` 作为抬起操作控件在按压时沿阴影方向即时落位。
+- **一行一项**：把 `Item` 和它的 `Toggle` 放进同一个无间距的 flex 行。`Item` 在行首空出一列，`Toggle` 自己在这一列画箭头，所以同一层级的文字无论有没有箭头都从同一位置开始。`Toggle` 的内容只用作无障碍名称。
+- **一个外框**：`Root` 是带 2px 边框和 4px 硬阴影的白色面板。行是扁平的：悬停时染上浅色，选中行使用主色和黑色边框。展开箭头的正中向下有一条 2px 的线，沿着子行延伸。
 - **键盘导航与 RTL**：支持 `ArrowUp` / `ArrowDown`、`Home` / `End` 和首字母跳转；设置 `direction="rtl"` 会自动对调左右键并镜像层级缩进边线。
 
 ## 示例
@@ -105,7 +105,6 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
     { name: 'Item.disabled', type: 'boolean', default: 'false' },
     { name: 'Group.nodeKey', type: 'string', default: "''" },
     { name: 'Toggle.nodeKey', type: 'string', default: "''" },
-    { name: 'Toggle.size', type: "'default' | 'icon'", default: 'default' },
     { name: 'Toggle.disabled', type: 'boolean', default: 'false' },
   ]}
 />
@@ -121,7 +120,11 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
       type: '{ expandedKeys: string[] }',
       description: '请求展开或折叠分支时触发',
     },
-    { name: 'getTree', type: '() => TreeEntry[]', description: '返回当前有效节点的层级快照' },
+    {
+      name: 'getKeys',
+      type: '() => string[]',
+      description: '返回全部节点的键，父节点在前；层级无效时为空',
+    },
     { name: 'getExpandedKeys', type: '() => string[]', description: '返回当前已展开分支的键列表' },
     {
       name: 'requestValue',

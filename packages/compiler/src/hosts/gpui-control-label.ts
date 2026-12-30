@@ -141,7 +141,7 @@ export function presentControlLabel(
     // AccessKit reads a label's own text from its value, and any other role's from its name.
     const text = presentedRole === 'Label' ? 'aria_value' : 'aria_label';
     stmts.push(gpuiAssign(node, rMethod(node, text, [rMethod(rPath('label_text'), 'clone')])));
-    const click = gpuiAssign(node, rMethod(node, 'on_click', [rMethod(place, 'forward')]));
+    const click = gpuiAssign(node, rCall('p::on_press', [node, rMethod(place, 'forward')]));
     if (typeof fact.activation === 'object')
       stmts.push(gpuiStmt({ kind: 'if', cond: option(fact.activation), then: { stmts: [click] } }));
     else if (fact.activation) stmts.push(click);

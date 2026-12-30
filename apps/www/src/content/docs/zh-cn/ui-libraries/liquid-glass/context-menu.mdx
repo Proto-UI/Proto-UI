@@ -29,7 +29,6 @@ Liquid Glass Context Menu 在指针位置打开玻璃面板，尺寸取自 iOS 2
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/context-menu')}
-  layout="browser"
   initialHost="wc"
   label="Context Menu 用法示例"
 />
@@ -154,6 +153,10 @@ ContextMenuRoot
     { name: 'variant', type: "'default' | 'destructive'", default: "'default'" },
   ]}
 />
+
+### Label / Separator / Shortcut
+
+`Label` 是分组标题，支持 `inset`。`Separator` 是分组之间的分隔线。`Shortcut` 在菜单项末尾显示快捷键，颜色跟随该项。按键由应用处理。
 
 ## 参考
 

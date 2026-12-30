@@ -1,6 +1,6 @@
 # Styles that read a state
 
-A style can read an exposed number state of its part, as in `left-[calc(var(--pui-percentage)*1%)]`. The Web roots write that custom property in the same update as the style, with the name and the text of the Adapters. A part publishes only the states that a style reads. [Chromium test](../../packages/compiler/test/style-variables-browser.node-test.mjs) · [Rules](../../packages/compiler/test/style-variables.node-test.mjs)
+A style can read an exposed number state of its part, as in `left-[calc(var(--pui-percentage)*1%)]`. The Web roots write that custom property in the same update as the style, with the name and the text of the Adapters. A part publishes only the states that a style reads. With `styleTokens: 'attribute'` it publishes every exposed number state, like the Adapters, because the caller's style sheet may read them. [Chromium test](../../packages/compiler/test/style-variables-browser.node-test.mjs) · [Rules](../../packages/compiler/test/style-variables.node-test.mjs)
 
 ## Scope & Limits
 

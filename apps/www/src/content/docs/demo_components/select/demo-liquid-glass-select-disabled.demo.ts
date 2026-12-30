@@ -64,20 +64,10 @@ export default {
   type: 'demo',
   root: {
     kind: 'box',
-    ref: 'disabledStage',
-    className: 'min-w-0 w-full p-6',
-    materialStage: { mountRef: 'disabledFlow', overlayRef: 'disabledOverlay' },
+    className: 'flex flex-wrap items-center gap-4 min-w-0 w-full',
     children: [
-      {
-        kind: 'box',
-        ref: 'disabledFlow',
-        className: 'flex flex-wrap items-center gap-4',
-        children: [
-          selectDemo(true, 'Disabled select', 'Disabled fruit selector'),
-          selectDemo(false, 'Disabled item inside', 'Fruit selector with disabled item'),
-        ],
-      },
-      { kind: 'box', ref: 'disabledOverlay', children: [] },
+      selectDemo(true, 'Disabled select', 'Disabled fruit selector'),
+      selectDemo(false, 'Disabled item inside', 'Fruit selector with disabled item'),
     ],
   },
 } satisfies DemoSpec;

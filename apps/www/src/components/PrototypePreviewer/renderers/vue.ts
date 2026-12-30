@@ -1,4 +1,9 @@
-import { compiledInstances, compiledProps, type CompiledHost } from './compiled-framework';
+import {
+  compiledInstances,
+  compiledProps,
+  missingCompiledHost,
+  type CompiledHost,
+} from './compiled-framework';
 import type {
   VueRuntime as AdapterVueRuntime,
   createVueAdapter as CreateVueAdapter,
@@ -48,6 +53,8 @@ const vueComponentCache = new WeakMap<object, Map<string, any>>();
 
 export type ResolvedVueDemoModules = {
   compiled: Map<string, CompiledHost>;
+  /** Ids this composition explicitly owns through its Adapter. */
+  adapterIds: ReadonlySet<string>;
   createVisualSink?: PreviewMaterialFactory;
   createVueAdapter?: typeof CreateVueAdapter;
   Vue: Awaited<ReturnType<typeof loadVue>>;
@@ -71,7 +78,11 @@ export async function renderDemoVue(
   let adapter: ReturnType<NonNullable<typeof createVueAdapter>> | undefined;
 
   const componentRefs = new Map<string, DemoInstance>();
-  const instances = compiledInstances(componentRefs, () => publicInstances?.schedule());
+  const instances = compiledInstances(
+    componentRefs,
+    () => publicInstances?.schedule(),
+    (read, publish) => Vue.watch(read, publish, { flush: 'post' }) as () => void
+  );
   const propsMap = Vue.reactive<Record<string, Record<string, unknown>>>(Object.create(null));
   const surfaceStyles = Vue.reactive<Record<string, DemoSurfaceStyle>>(Object.create(null));
   const pendingEqualValueUpdates = new Map<string, object>();
@@ -129,7 +140,10 @@ export async function renderDemoVue(
     const compiled = modules.compiled.get(node.prototypeId);
     let Component = compiled?.Component;
     if (!compiled) {
-      if (!createVueAdapter) throw new Error(`Undeclared prototype ${node.prototypeId}`);
+      // Only an id this composition explicitly declared Adapter-owned may build
+      // an Adapter host. Everything else fails instead of falling back.
+      if (!createVueAdapter || !modules.adapterIds.has(node.prototypeId))
+        throw missingCompiledHost('vue', node.prototypeId);
       adapter ??= createVueAdapter(Vue as unknown as AdapterVueRuntime);
       const proto = getPrototype(node.prototypeId);
       const scopedCache = getScopedComponentCache(vueComponentCache, adapter);

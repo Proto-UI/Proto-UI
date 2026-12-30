@@ -1,3 +1,5 @@
+import { webAnchors } from '@proto.ui/module-base';
+import { drawArrow } from './surface-arrow';
 import { composedParent, observeAnchorMotion } from './anchor-motion';
 import {
   createTargetAlignmentLease,
@@ -17,6 +19,7 @@ import { createPlacementGlide, type PlacementGlide } from './placement-glide';
 import {
   autoUpdate,
   computePosition,
+  detectOverflow,
   flip,
   offset,
   platform as domPlatform,
@@ -26,6 +29,7 @@ import {
   type Middleware,
   type Placement,
   type Platform,
+  type VirtualElement,
 } from '@floating-ui/dom';
 import type {
   AnchoredPositionAlign,
@@ -35,6 +39,7 @@ import type {
   TargetAlignmentStatus,
 } from '@proto.ui/core';
 import type { AnchoredPositionHost, AnchoredPositionHostLease } from '../caps';
+import { anchorBox } from './anchored-position';
 
 function toPlacement(config: AnchoredPositionConfig): Placement {
   return config.align === 'center' ? config.side : `${config.side}-${config.align}`;
@@ -208,6 +213,15 @@ function cssLengthToPx(value: string | undefined, basis: number): number {
   return Number.isFinite(n) ? (text.endsWith('%') ? (n / 100) * basis : n) : 0;
 }
 
+/** A box of the viewport. It moves with nothing. */
+function boxReference(element: HTMLElement, box: ReturnType<typeof anchorBox>) {
+  const reference: VirtualElement = {
+    contextElement: element,
+    getBoundingClientRect: () => box,
+  };
+  return { element, reference, isLive: () => true };
+}
+
 function positionReference(anchor: HTMLElement, config: AnchoredPositionConfig) {
   return config.excludeAnchorTranslation === true ? virtualReferenceFor(anchor) : anchor;
 }
@@ -223,6 +237,31 @@ const anchorPlace: Middleware = {
   }),
 };
 
+const OPPOSITE = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
+/** Opens a box over its anchor to the opposite side when that has more room, with a little inertia. */
+function towardsRoom(
+  side: AnchoredPositionConfig['side'],
+  boundary: 'clippingAncestors' | never[],
+  moved: boolean
+): Middleware {
+  return {
+    name: 'towardsRoom',
+    async fn(state) {
+      const now = fromPlacement(state.placement);
+      if (now.side !== side) return {};
+      const over = await detectOverflow(state, {
+        elementContext: 'reference',
+        boundary,
+        rootBoundary: 'viewport',
+      });
+      const other = OPPOSITE[side];
+      const gain = over[side] - over[other];
+      if (gain <= (moved ? -RETURN_ROOM : 0)) return {};
+      return { reset: { placement: state.placement.replace(side, other) as Placement } };
+    },
+  };
+}
+
 function middlewareFor(
   config: AnchoredPositionConfig,
   isCurrent: () => boolean,
@@ -236,16 +275,23 @@ function middlewareFor(
     moved && placement !== placed && fromPlacement(placement as Placement).side === config.side;
   const middleware: Middleware[] = [
     anchorPlace,
-    offset({ mainAxis: config.sideOffset, crossAxis: config.alignOffset }),
+    offset(({ rects, placement }) => ({
+      mainAxis: config.overAnchor
+        ? -(/^(top|bottom)/.test(placement) ? rects.reference.height : rects.reference.width)
+        : config.sideOffset,
+      crossAxis: config.alignOffset,
+    })),
   ];
   const boundary = config.collisionBoundary === 'viewport' ? [] : 'clippingAncestors';
   if (config.avoidCollisions) {
     middleware.push(
-      flip(({ placement }) => ({
-        boundary,
-        rootBoundary: 'viewport',
-        padding: config.collisionPadding + (back(placement) ? RETURN_ROOM : 0),
-      })),
+      config.overAnchor
+        ? towardsRoom(config.side, boundary, moved)
+        : flip(({ placement }) => ({
+            boundary,
+            rootBoundary: 'viewport',
+            padding: config.collisionPadding + (back(placement) ? RETURN_ROOM : 0),
+          })),
       shift({ boundary, rootBoundary: 'viewport', padding: config.collisionPadding })
     );
   }
@@ -272,15 +318,22 @@ function middlewareFor(
   );
   middleware.push({
     name: 'growthOrigin',
-    fn({ x, y, placement, rects: { reference, floating } }) {
+    fn({ x, y, placement, elements, rects: { reference, floating } }) {
       if (!isCurrent()) return {};
       const { side } = fromPlacement(placement);
+      const vertical = side === 'top' || side === 'bottom';
+      drawArrow(
+        elements.floating,
+        side,
+        vertical ? reference.x + reference.width / 2 - x : reference.y + reference.height / 2 - y,
+        vertical ? floating.width : floating.height,
+        config.overAnchor ? {} : config
+      );
       const along = (start: number, size: number, own: number, room: number) =>
         `${Math.min(room, Math.max(0, start + size / 2 - own))}px`;
-      const origin =
-        side === 'top' || side === 'bottom'
-          ? `${along(reference.x, reference.width, x, floating.width)} ${side === 'top' ? '100%' : '0%'}`
-          : `${side === 'left' ? '100%' : '0%'} ${along(reference.y, reference.height, y, floating.height)}`;
+      const origin = vertical
+        ? `${along(reference.x, reference.width, x, floating.width)} ${side === 'top' ? '100%' : '0%'}`
+        : `${side === 'left' ? '100%' : '0%'} ${along(reference.y, reference.height, y, floating.height)}`;
       projected.write('--proto-ui-transform-origin', origin);
       return {};
     },
@@ -444,8 +497,11 @@ function pinAnchoredStrategy(
     : side === 'top'
       ? anchor.top - height - sideOffset
       : anchor.bottom + sideOffset;
+  const root = floating.getRootNode() as Document | ShadowRoot;
+  // A hidden element cannot keep focus. A reopened surface may already have it when it is placed.
+  const hide = !floating.contains(root.activeElement ?? null);
   for (const [name, value] of [
-    ['visibility', 'hidden'],
+    ...(hide ? [['visibility', 'hidden']] : []),
     ['position', config.strategy],
     ['left', `${x}px`],
     ['top', `${y}px`],
@@ -533,6 +589,12 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         previous?.dispose();
       };
       const referenceFor = (anchor: unknown, config: AnchoredPositionConfig) => {
+        const { floating } = connection;
+        if (config.x !== undefined && config.y !== undefined && isElement(floating))
+          return boxReference(
+            floating.ownerDocument.documentElement,
+            anchorBox(config.x, config.y, config.anchorWidth, config.anchorHeight)
+          );
         if (isElement(anchor))
           return {
             element: anchor,
@@ -855,6 +917,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         const stopInvalidation =
           resolveWebInputOriginAnchor(anchor)?.subscribeInvalidation(retireAll);
         const teardown = () => {
+          webAnchors.delete(floating);
           stopAuto();
           ownMotion.dispose();
           if (motion === ownMotion) motion = null;
@@ -867,6 +930,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           teardown();
           return;
         }
+        webAnchors.set(floating, reference.element);
         motion = ownMotion;
         scrollObservation = ownScroll;
         cleanup = teardown;
@@ -883,7 +947,10 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
             !Object.is(connection.floating, next.floating) ||
             Boolean(connection.targetAlignment) !== Boolean(next.targetAlignment) ||
             !sameSizeMatch(connection.sizeMatch, next.sizeMatch);
-          if (!Object.is(connection.anchor, next.anchor)) {
+          const moved = (['x', 'y', 'anchorWidth', 'anchorHeight'] as const).some(
+            (name) => connection.config[name] !== next.config[name]
+          );
+          if (moved || !Object.is(connection.anchor, next.anchor)) {
             // Another anchor is a new opening, so the surface appears in its place.
             glide?.dispose();
             glide = null;
@@ -892,7 +959,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           // A new explicit sizing connection is a new owner generation even
           // when its element identities stay equal. Reentrant config/status
           // handoffs must not leave the prior synchronous size writer current.
-          if (targetsChanged || next.sizeMatch) restart();
+          if (targetsChanged || moved || next.sizeMatch) restart();
           else invalidate();
         },
         requestUpdate() {

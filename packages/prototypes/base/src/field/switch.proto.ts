@@ -82,7 +82,7 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
   const props = def.props.define({
     checked: { type: 'boolean', optional: true },
     defaultChecked: { type: 'boolean', default: false, empty: 'fallback' },
-    draggable: { type: 'boolean', default: false, empty: 'fallback' },
+    draggable: { type: 'boolean', default: true, empty: 'fallback' },
     direction: { type: 'enum', options: ['ltr', 'rtl'], default: 'ltr', empty: 'fallback' },
   }) as unknown as Record<string, StateHandle<unknown>>;
 

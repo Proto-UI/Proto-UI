@@ -1095,8 +1095,8 @@ describe('bindAxis direction and readOnly', () => {
     );
     return {
       reports,
-      send(type: string, clientX: number, clientY: number) {
-        const event = new MouseEvent(type, { clientX, clientY, button: 0 });
+      send(type: string, clientX: number, clientY: number, keys = {}) {
+        const event = new MouseEvent(type, { clientX, clientY, button: 0, ...keys });
         Object.assign(event, { pointerId: 1, isPrimary: true });
         root.dispatchEvent(event);
       },
@@ -1115,6 +1115,20 @@ describe('bindAxis direction and readOnly', () => {
     expect(reports.slice(0, 2)).toMatchObject([
       { phase: 'start', ratioX: 0.8, ratioY: 0.2 },
       { phase: 'move', ratioX: 0.7, ratioY: 0.3, deltaX: -0.1, deltaY: 0.1 },
+    ]);
+  });
+
+  it('gives the contact in pixels of the region, whichever way the axis counts', () => {
+    const { reports, send, end } = contact('horizontal', () => ({ reverse: true }));
+    send('pointerdown', 20, 20);
+    send('pointerup', 20, 20);
+    send('pointerdown', 22, 20);
+    send('pointermove', 32, 15, { altKey: true });
+    end();
+    expect(reports.slice(1, 4)).toMatchObject([
+      { phase: 'end', pressCount: 1 },
+      { phase: 'start', x: 22, y: 20, distanceX: 0, pressCount: 2, altKey: false },
+      { phase: 'move', x: 32, y: 15, distanceX: 10, distanceY: -5, pressCount: 2, altKey: true },
     ]);
   });
 

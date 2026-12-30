@@ -70,6 +70,44 @@ describe.each(STYLE_CSS_LANES)('$target edge motion', ({ render, target }) => {
   });
 });
 
+describe('split style token closure', () => {
+  it('preserves stable ties, duplicates and diagnostics in each target projection', () => {
+    const tokens = [
+      'dark:p-4',
+      'unknown-b',
+      'data-[state=a:b]:p-2',
+      'p-1',
+      'unknown-a',
+      'p-1',
+      'p-3',
+      'motion-reduce:dark:animate-spin',
+    ];
+    const root = ['dark:p-4', 'unknown-b', 'p-1', 'p-1', 'p-3'];
+    const template = tokens.filter((token) => token !== 'p-3');
+    const split = renderProtoShadowSplitStyleArtifact(tokens, {
+      rootTokens: ['p-1', 'unknown-b', 'dark:p-4'],
+      templateTokens: [...template].reverse(),
+    });
+    const rootOnly = renderProtoShadowSplitStyleArtifact(root, {
+      rootTokens: [],
+      templateTokens: [],
+    });
+    expect(split.cssText).toBe(`${rootOnly.cssText}\n${renderProtoShadowStyleTokenCss(template)}`);
+    expect(split.cssText).toContain("[data-state='a:b']");
+    expect(split.cssText).toContain('   * - unknown-b\n   * - unknown-a');
+    expect(split.cssText.match(/:where\(\[data-pui-style~="p-1"\]\)/g)).toHaveLength(2);
+    expect(rootOnly.cssText).not.toContain('@keyframes pui-spin');
+  });
+
+  it('keeps the template sheet even when it contains only unsupported tokens', () => {
+    const split = renderProtoShadowSplitStyleArtifact(['p-2', 'unknown'], {
+      rootTokens: [],
+      templateTokens: ['unknown'],
+    });
+    expect(split.cssText.endsWith(renderProtoShadowStyleTokenCss(['unknown']))).toBe(true);
+  });
+});
+
 describe('zero-specificity theme cascade', () => {
   for (const { target, render } of STYLE_CSS_LANES) {
     it(`${target} places dark-only paint after defaults and before state recipes`, () => {

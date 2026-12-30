@@ -4,6 +4,6 @@ import{prevProp,readFallbackEnum}from"@proto.ui/compiler/support/values";import 
 const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs}=hooks,{createElement}=runtime;function BrutalistSpinnerRoot(props){
 previewLayout(()=>{const attach=props.previewRef;if(attach)return attach({}),()=>attach(null)},[props.previewRef]);const $published=useFallbackInputs(
 $prev=>({size:readFallbackEnum(Object.hasOwn(props,"size"),props.size,prevProp($prev,"size"),"md",["sm","md","lg"])}));return createElement(
-"div",{...props.previewRoot,className:[["inline-block shrink-0 rounded-full border-2 border-[transparent_currentColor_currentColor_c\
-urrentColor] bg-transparent animate-spin will-change-transform",$published.size==="sm"?"h-4 w-4":$published.size==="md"?"h-6 w-6":$published.
-size==="lg"?"h-8 w-8":""].filter(Boolean).join(" "),props.className].filter(Boolean).join(" "),"aria-hidden":"true"})}return BrutalistSpinnerRoot}export{bind as default};
+"div",{...props.previewRoot,"data-pui-style":["inline-block shrink-0 rounded-full border-2 border-[transparent_currentColor_currentC\
+olor_currentColor] bg-transparent animate-spin will-change-transform",$published.size==="sm"?"h-4 w-4":$published.size==="md"?"h-6 w\
+-6":$published.size==="lg"?"h-8 w-8":""].filter(Boolean).join(" "),className:props.className,"aria-hidden":"true"})}return BrutalistSpinnerRoot}export{bind as default};

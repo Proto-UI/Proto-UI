@@ -493,8 +493,7 @@ export function setupMaterialSurface(ctx: LowerBodyContext, helpers: FollowerHel
     return authored && style;
   };
   const materialReport = helpers.reporter(material.callback);
-  viewGroups.push(
-    exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
+  const attach = [
     variable(current, readOwner()),
     exprStmt(call(member(geometry, 'publishInputs'), [f.createSpreadElement(inputs)])),
     exprStmt(
@@ -507,6 +506,18 @@ export function setupMaterialSurface(ctx: LowerBodyContext, helpers: FollowerHel
         materialReport,
         ...sources(id(current)),
       ])
-    )
+    ),
+  ];
+  // An axis of the same view may have read the inputs at this level already.
+  const readBefore = viewGroups.some(
+    (statement) =>
+      ts.isVariableStatement(statement) &&
+      statement.declarationList.declarations.some(
+        ({ name }) => ts.isIdentifier(name) && name.text === current
+      )
+  );
+  viewGroups.push(
+    exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
+    ...(readBefore ? [block(attach)] : attach)
   );
 }

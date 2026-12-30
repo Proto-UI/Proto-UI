@@ -362,14 +362,13 @@ describe('Brutalist layout, cascade, font, and interaction tokens', () => {
     expect(tokens(cmdItemB)).toContain('font-sans');
     expect(cmdItemB.hasAttribute('data-selected')).toBe(false);
 
-    // Tree item removes font-sans when selected and keeps font-sans when unselected; toggle omits font-sans.
-    expect(tokens(tItemSel)).not.toContain('font-sans');
-    expect(tokens(tItemSel)).toContain('data-[selected]:font-heading');
+    // The chosen Tree item is as heavy as the others: only its fill and frame change.
     expect(tItemSel.hasAttribute('data-selected')).toBe(true);
-    expect(tokens(tItemUnsel)).toContain('font-sans');
     expect(tItemUnsel.hasAttribute('data-selected')).toBe(false);
-    expect(tokens(tToggle)).toContain('font-heading');
-    expect(tokens(tToggle)).not.toContain('font-sans');
+    for (const row of [tItemSel, tItemUnsel]) {
+      expect(tokens(row)).toContain('font-sans');
+      expect(tokens(row)).not.toContain('font-heading');
+    }
 
     // Date-picker day drops font-sans when selected (non-middle) or today (unselected).
     expect(tokens(daySelected)).not.toContain('font-sans');

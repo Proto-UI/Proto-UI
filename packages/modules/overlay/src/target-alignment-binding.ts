@@ -64,6 +64,7 @@ export class OverlayTargetAlignment extends OverlaySurfaceBindingBase<OverlayTar
       atStart: binding.atStart,
       atEnd: binding.atEnd,
       constraints: binding.constraints,
+      ...(binding.inlineStart ? { inlineStart: binding.inlineStart } : {}),
       ...(binding.sizeMatch
         ? {
             sizeMatch: {

@@ -6,7 +6,7 @@ import type {
 import type { ResidentMotionDeclaration } from './resident-motion';
 import type { MaterialCandidate, MaterialSlot } from './material';
 import type { ShaderPresentationDeclaration } from './shader-presentation';
-import {
+import type {
   EventListenerToken,
   ExtensionEventType,
   HostEventListenerOptions,
@@ -19,7 +19,7 @@ import {
   PropsSpecMap,
   StateEvent,
 } from '@proto.ui/types';
-import {
+import type {
   UnUse,
   StyleHandle,
   OwnedDecorationTarget,
@@ -31,8 +31,13 @@ import {
 } from './spec';
 import type { AnatomyClaimDecl, AnatomyFamily, AnatomyOrderView, AnatomyPartView } from './anatomy';
 import type { MotionValues } from './authoring-motion';
-import { State, StateDefAPI, type BorrowedStateHandle, type OwnedStateHandle } from './state';
-import type { Unsubscribe } from './state';
+import type {
+  BorrowedStateHandle,
+  OwnedStateHandle,
+  State,
+  StateDefAPI,
+  Unsubscribe,
+} from './state';
 
 // Shared error context for runtime phase guards.
 

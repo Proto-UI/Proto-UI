@@ -14,12 +14,12 @@ prevProp($prev,"leading"),"normal",["size","tighter","tight","snug","normal","re
 ing"),$frame.value.tracking,prevProp($prev,"tracking"),"normal",["normal","tight","tighter"]),emphasis:readFallbackEnum($frame.has("\
 emphasis"),$frame.value.emphasis,prevProp($prev,"emphasis"),"normal",["normal","italic"]),decoration:readFallbackEnum($frame.has("de\
 coration"),$frame.value.decoration,prevProp($prev,"decoration"),"none",["none","underline","line-through"])}));return $vm.$options.render=
-h=>{const $renderInputs=$admitInputs();return h("span",{class:[$tw.get($renderInputs.size)??"",$renderInputs.tone==="default"?"text-\
-foreground":$renderInputs.tone==="muted"?"text-muted-foreground":$renderInputs.tone==="inherit"?"text-inherit":"",$tw_2.get($renderInputs.
-weight)??"",$renderInputs.font==="body"?"font-sans":$renderInputs.font==="heading"?"font-heading":$renderInputs.font==="mono"?"font-\
-mono":"",$renderInputs.leading==="tighter"?"leading-[1.1]":$renderInputs.leading==="tight"?"leading-tight":$renderInputs.leading==="\
-snug"?"leading-snug":$renderInputs.leading==="normal"?"leading-[1.4285714285714286]":$renderInputs.leading==="relaxed"?$renderInputs.
+h=>{const $renderInputs=$admitInputs();return h("span",{attrs:{"data-pui-style":[$tw.get($renderInputs.size)??"",$renderInputs.tone===
+"default"?"text-foreground":$renderInputs.tone==="muted"?"text-muted-foreground":$renderInputs.tone==="inherit"?"text-inherit":"",$tw_2.
+get($renderInputs.weight)??"",$renderInputs.font==="body"?"font-sans":$renderInputs.font==="heading"?"font-heading":$renderInputs.font===
+"mono"?"font-mono":"",$renderInputs.leading==="tighter"?"leading-[1.1]":$renderInputs.leading==="tight"?"leading-tight":$renderInputs.
+leading==="snug"?"leading-snug":$renderInputs.leading==="normal"?"leading-[1.4285714285714286]":$renderInputs.leading==="relaxed"?$renderInputs.
 size!=="2xl"?"leading-relaxed":"leading-[2.5rem]":"",$renderInputs.tracking==="normal"?"tracking-normal":$renderInputs.tracking==="t\
 ight"?"tracking-tight":$renderInputs.tracking==="tighter"?"tracking-tighter":"",$renderInputs.emphasis==="normal"?"not-italic":$renderInputs.
 emphasis==="italic"?"italic":"",$renderInputs.decoration==="none"?"no-underline":$renderInputs.decoration==="underline"?"underline":
-$renderInputs.decoration==="line-through"?"line-through":""].filter(Boolean).join(" ")},[...$vm.$slots.default??[]])},{}}})}export{bind as default};
+$renderInputs.decoration==="line-through"?"line-through":""].filter(Boolean).join(" ")}},[...$vm.$slots.default??[]])},{}}})}export{bind as default};

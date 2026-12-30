@@ -8,11 +8,18 @@ import {
 
 export type ToggleGroupOrientation = 'horizontal' | 'vertical';
 
+export type ToggleGroupDirection = 'ltr' | 'rtl';
+
 export type ToggleGroupContext = {
   value: string[];
   disabled: boolean;
   readOnly: boolean;
   orientation: ToggleGroupOrientation;
+  /** Which side the first item is on when the items lie in a row. */
+  direction: ToggleGroupDirection;
+  /** The mark of the selected item is in a hand. dragPlace is the item it is at, in parts of one. */
+  dragging: boolean;
+  dragPlace: number;
   /** Tagged roving item id; `{ kind: 'none' }` replaces the empty-string sentinel. */
   current: Option<string>;
 };

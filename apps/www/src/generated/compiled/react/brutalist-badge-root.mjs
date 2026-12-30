@@ -4,7 +4,7 @@ import{prevProp,readFallbackEnum}from"@proto.ui/compiler/support/values";import 
 const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs}=hooks,{createElement}=runtime;function BrutalistBadgeRoot(props){
 previewLayout(()=>{const attach=props.previewRef;if(attach)return attach({}),()=>attach(null)},[props.previewRef]);const $published=useFallbackInputs(
 $prev=>({tone:readFallbackEnum(Object.hasOwn(props,"tone"),props.tone,prevProp($prev,"tone"),"accent",["accent","info","danger"])}));
-return createElement("div",{...props.previewRoot,className:[["inline-flex w-fit shrink-0 items-center justify-center gap-1 whitespac\
-e-nowrap rounded-base border-2 border-black px-2.5 py-0.5 font-sans font-medium text-xs",$published.tone==="accent"?"bg-canary text-\
-canary-foreground":$published.tone==="info"?"bg-sky text-sky-foreground":$published.tone==="danger"?"bg-coral text-coral-foreground":
-""].filter(Boolean).join(" "),props.className].filter(Boolean).join(" ")},props.children)}return BrutalistBadgeRoot}export{bind as default};
+return createElement("div",{...props.previewRoot,"data-pui-style":["inline-flex w-fit shrink-0 items-center justify-center gap-1 whi\
+tespace-nowrap rounded-base border-2 border-black px-2.5 py-0.5 font-sans font-medium text-xs",$published.tone==="accent"?"bg-canary\
+ text-canary-foreground":$published.tone==="info"?"bg-sky text-sky-foreground":$published.tone==="danger"?"bg-coral text-coral-foreg\
+round":""].filter(Boolean).join(" "),className:props.className},props.children)}return BrutalistBadgeRoot}export{bind as default};

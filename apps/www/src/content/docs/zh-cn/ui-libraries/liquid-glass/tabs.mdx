@@ -39,7 +39,6 @@ import {
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/tabs')}
-  layout="browser"
   initialHost="wc"
   label="Tabs 用法示例"
 />
@@ -49,13 +48,14 @@ import {
 ```text
 TabsRoot
 ├── TabsList（无描边 Liquid Glass 轨道）
+│   ├── TabsIndicator（标签栏的透镜）
 │   ├── TabsTrigger（扁平选中块，不使用玻璃）
 │   └── TabsTrigger
 ├── TabsContent（普通内容层，不使用玻璃）
 └── TabsContent
 ```
 
-- **玻璃与回退**：仅 `TabsList` 在 `appearance="default"` 且 `material="auto"` 时声明 `liquid-glass`。传入 `material="opaque"`、开启降低透明度或高对比度时，会自动退回实色表面，并在高对比度或强制颜色下补上边线。
+- **玻璃与回退**：仅 `TabsList` 与标签栏中被按住的透镜在 `appearance="default"` 且 `material="auto"` 时声明 `liquid-glass`。传入 `material="opaque"`、开启降低透明度或高对比度时，会自动退回实色表面，并在高对比度或强制颜色下补上边线。
 - **选中样式**：常态下轨道与标签项都不画描边。触控（`coarse`）下选中项采用 Apple 分段浅灰底色；指针（`fine`，macOS）与 `prominence="prominent"` 下采用蓝色强调填充（高对比度下切到更深的蓝）。
 - **按住状态**：按住标签时，整条轨道会略微放大、跟随手指并在指尖处发亮；减弱动态效果后只保留高光。`line` 与 `underline` 变体不响应按住动效。
 - **键盘与禁用**：焦点环内嵌在标签内部，`prefers-reduced-motion: reduce` 时关闭过渡动效；禁用标签撤回指针交互但保持文字对比度，不靠降透明度糊成一片。
@@ -65,6 +65,8 @@ TabsRoot
 ### 标签栏
 
 在 `TabsList` 上设置 `variant="bar"` 呈现应用底部标签栏：高 62 px，图标在上、文字在下。每个标签都需同时提供图标与文字，文字即无障碍名称。标签栏仅支持水平排列，忽略 `prominence`。
+
+在标签之前放一个 `TabsIndicator`。它标出选中的标签，按住标签栏时变为玻璃透镜。沿标签栏拖动后松手，就会选中透镜下的标签。在 `TabsList` 上设置 `draggable={false}` 可关闭拖动。没有它时，选中标签自行绘制底色，拖动时看不到透镜。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-tabs-bar"
@@ -139,6 +141,8 @@ TabsRoot
     { name: 'variant', type: "'default' | 'line' | 'bar'", default: "'default'" },
     { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
     { name: 'prominence', type: "'regular' | 'prominent'", default: "'regular'" },
+    { name: 'draggable', type: 'boolean', default: "variant='bar' 时为 true" },
+    { name: 'direction', type: "'ltr' | 'rtl'", default: "'ltr'" },
     { name: 'loop', type: 'boolean', default: 'false' },
     { name: 'a11yLabel', type: 'string', default: "''" },
   ]}
@@ -171,7 +175,7 @@ TabsRoot
 
 ### Indicator
 
-纯语义协议部件，暴露派生状态 `value`、`activeValue`、`orientation`，不声明玻璃材质或额外绘制。
+标签栏的选中标记与透镜。在其他列表中不绘制任何内容，仅暴露 `value`、`activeValue`、`orientation`。
 
 <ApiPropsTable headers={{ name: '属性', type: '类型', default: '默认值' }} rows={[]} />
 

@@ -132,24 +132,21 @@ const OwnershipButton = defineComponent({
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let active_3: boolean = stateCell.value["st_active:1"];
-                let pendingEffect: [
-                    boolean
-                ] | undefined;
                 const next = !active_3;
                 if ($inputs.active.kind === "omitted") {
                     active_3 = next;
                 }
-                pendingEffect = [next];
+                const operand = next;
                 const previous = stateCell.value["st_active:1"];
                 stateCell.value = Object.freeze({ $inputs: stateCell.value.$inputs, "st_active:1": active_3 });
                 const changed = !(previous === stateCell.value["st_active:1"]);
                 if (changed)
                     observeCallback(observeActive());
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                return sendSignals($owner, () => {
                     ((value: boolean) => {
                         $emit("request", value);
                         $emit("update:active", value);
-                    })(pendingEffect![0]);
+                    })(operand);
                 });
             });
         }
@@ -222,14 +219,11 @@ const OwnershipButton = defineComponent({
         function disabledChanged(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let pressed_2: boolean = pressed.value;
-                let pendingEffect: [
-                ] | undefined;
                 if ($inputs.disabled) {
                     pressed_2 = false;
                 }
-                pendingEffect = [];
                 pressed.value = pressed_2;
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                return sendSignals($owner, () => {
                     $emit("entry", "disabled");
                 });
             });

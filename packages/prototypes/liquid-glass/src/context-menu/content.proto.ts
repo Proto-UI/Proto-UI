@@ -5,7 +5,8 @@ import {
   type ContextMenuContentExposes,
 } from '@proto.ui/prototypes-base/context-menu';
 import { asHeldMenu } from '../held-panel.proto';
-import { pointerForm } from '../control-profile';
+import { menuGlass, pointerForm } from '../control-profile';
+import { setupMenuPanel } from '../menu-row';
 import { EDGE, MENU, MENU_FINE } from '../overlay-surface';
 
 export type ContextMenuContentProps = BaseContextMenuContentProps & {
@@ -24,6 +25,7 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
 
     const behavior = asContextMenuContent();
     asHeldMenu();
+    setupMenuPanel(def);
     behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 100 });
     const { open } = behavior.stateHandles;
 
@@ -71,9 +73,6 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
       source: { kind: 'in-app-backdrop' },
       fallback: { fill: 'style', foreground: 'style' },
     });
-    def.rule({
-      when: (w) => w.all(w.state(open).eq(true), w.prop('material').eq('auto')),
-      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
-    });
+    menuGlass(def, (w) => w.all(w.state(open).eq(true), w.prop('material').eq('auto')));
   },
 });

@@ -59,6 +59,8 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
   let presenceOwner: PresenceOwnerHandle | undefined;
   let disposed = false;
   let lifecycleOwned = false;
+  let active: boolean | undefined;
+  let kept = true;
   let styleDispose: (() => void) | undefined;
   let presenceConfig: {
     duration?: Options<'presence'>['duration'];
@@ -103,9 +105,18 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     if (layered) {
       port.setViewActive(shown);
       if (shown) port.reconcileViewResourcesAfterCallback();
-      return;
+      active = shown;
+      return keepView();
     }
     if (!lifecycleOwned) host.run()?.lifecycle?.setPresent?.(shown);
+  };
+  // Until the author takes it over with `setPresent`, the view of a closed layer goes once its
+  // presence is over. An open layer keeps its view, whatever its presence says.
+  const keepView = () => {
+    const keep = active || open;
+    if (lifecycleOwned || active === undefined || keep === kept) return;
+    kept = keep;
+    host.run()?.lifecycle?.setPresent?.(keep);
   };
   const reason = (): FocusRequestOptions['reason'] =>
     scopeOptions?.reason === undefined
@@ -161,6 +172,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       overlay.openOverlay(why);
     }
     if (!presence) show(next);
+    keepView();
     if (next) enter();
   };
   const overlayHandle: OverlayViewHandle = Object.freeze({
@@ -257,6 +269,13 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         'alignOffset',
         'avoidCollisions',
         'collisionPadding',
+        'x',
+        'y',
+        'anchorWidth',
+        'anchorHeight',
+        'arrowWidth',
+        'arrowHeight',
+        'arrowPadding',
       ] as const;
       host.sync(
         (read) =>
