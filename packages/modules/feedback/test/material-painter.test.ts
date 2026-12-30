@@ -18,10 +18,12 @@ it('hands style and candidates to a host that paints by itself, and lets go of t
     const frames: MaterialPaintFrame[] = [];
     const release = vi.fn();
     const provider: MaterialHostProvider = {
-      painter: vi.fn(() => ({
-        commit: (frame: MaterialPaintFrame) => void frames.push(frame),
-        release,
-      })),
+      painter: vi.fn(
+        (): ReturnType<NonNullable<MaterialHostProvider['painter']>> => ({
+          commit: (frame: MaterialPaintFrame) => void frames.push(frame),
+          release,
+        })
+      ),
       // The host decides alone, so nobody asks it for facts.
       get facts(): never {
         throw new Error('facts were read');

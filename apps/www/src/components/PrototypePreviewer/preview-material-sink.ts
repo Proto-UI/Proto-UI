@@ -1,9 +1,9 @@
+import type { EffectsPort } from '@proto.ui/core';
 import type { VisualFeedbackFrame, VisualFeedbackSink } from '@proto.ui/module-feedback';
 import { createWebMaterialProvider } from '@proto.ui/adapter-base/web-material';
 import {
   findProviderEntry,
   onProviderChange,
-  type PreviewMaterialFactory,
   type ProviderEntry,
 } from './preview-material-provider';
 import {
@@ -24,7 +24,10 @@ function physicalAncestry(host: HTMLElement): Node[] {
 /** A physical-view proxy survives a missing first provider. It only rebinds at
  * actual adapter projection commits or explicit provider registration changes;
  * neither a registry entry nor a logical origin grants optical admission. */
-export const createPreviewMaterialSink: PreviewMaterialFactory = (host, effects) => {
+export const createPreviewMaterialSink = (
+  host: HTMLElement,
+  effects: EffectsPort
+): VisualFeedbackSink => {
   let retired = false;
   let current: VisualFeedbackFrame | null = null;
   let factory: ProviderEntry | null = null;
