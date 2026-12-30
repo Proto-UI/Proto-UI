@@ -153,9 +153,7 @@ function setupMenuContent(def: Definition, menu: ActionMenu) {
     }));
   useTypeaheadNavigation({
     isEnabled: (run) =>
-      run.get(open) &&
-      menu.context.read(run)?.disabled !== true &&
-      rows(run).some(focused),
+      run.get(open) && menu.context.read(run)?.disabled !== true && rows(run).some(focused),
     getEntries: entries,
     getCurrentIndex: (_run, items) => items.findIndex((item) => focused(item.part)),
     getText: ({ meta }) =>

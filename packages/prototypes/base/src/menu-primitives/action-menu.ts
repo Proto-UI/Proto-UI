@@ -30,7 +30,11 @@ export type ActionMenu = {
   context: {
     consume(def: Definition): ReadHandle<Option<MenuFacts>>;
     read(run: ActionContext): MenuFacts | null;
-    provide(def: Definition, facts: (read: ReadContext) => DropdownContextValue, version: ReadHandle<number>): void;
+    provide(
+      def: Definition,
+      facts: (read: ReadContext) => DropdownContextValue,
+      version: ReadHandle<number>
+    ): void;
   };
   sub: ContextKey<MenuSubContext>;
   items?: ContextKey<DropdownItemAuthoringContextValue>[];
@@ -38,12 +42,17 @@ export type ActionMenu = {
   contentId(id: string): string;
 };
 
-export function menuContext<T extends MenuFacts>(key: ContextKey<T>, project: (value: DropdownContextValue, version: number) => T): ActionMenu["context"] {
+export function menuContext<T extends MenuFacts>(
+  key: ContextKey<T>,
+  project: (value: DropdownContextValue, version: number) => T
+): ActionMenu['context'] {
   return {
-    consume: def => def.context.consumeOptional(key),
-    read: run => run.context.tryRead(key),
+    consume: (def) => def.context.consumeOptional(key),
+    read: (run) => run.context.tryRead(key),
     provide(def, facts, version) {
-      def.context.provide(key, read => project(facts(read), read.get(version)), {selfRead: true});
+      def.context.provide(key, (read) => project(facts(read), read.get(version)), {
+        selfRead: true,
+      });
     },
   };
 }
@@ -99,21 +108,21 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
     run.set(state.version, run.get(state.version) + 1);
   }
   const facts = (read: ReadContext): DropdownContextValue => ({
-      rootId,
-      open: read.get(open),
-      controlled: read.get(controlled).kind === 'present',
-      disabled: read.get(disabled),
-      activeValue: read.get(open) ? read.get(state.active) : '',
-      closeOnItemCommit: read.get(props.closeOnItemCommit),
-      openEntry: read.get(props.openEntry),
-      openEntryValue: read.get(props.openEntryValue),
-      requestReason: read.get(state.reason) === '' ? null : read.get(state.reason),
-      requestFocusReason: (read.get(state.source) === ''
-        ? null
-        : read.get(state.source)) as DropdownFocusReason | null,
-      requestEntry: (read.get(state.entry) === ''
-        ? null
-        : read.get(state.entry)) as MenuFacts['requestEntry'],
+    rootId,
+    open: read.get(open),
+    controlled: read.get(controlled).kind === 'present',
+    disabled: read.get(disabled),
+    activeValue: read.get(open) ? read.get(state.active) : '',
+    closeOnItemCommit: read.get(props.closeOnItemCommit),
+    openEntry: read.get(props.openEntry),
+    openEntryValue: read.get(props.openEntryValue),
+    requestReason: read.get(state.reason) === '' ? null : read.get(state.reason),
+    requestFocusReason: (read.get(state.source) === ''
+      ? null
+      : read.get(state.source)) as DropdownFocusReason | null,
+    requestEntry: (read.get(state.entry) === ''
+      ? null
+      : read.get(state.entry)) as MenuFacts['requestEntry'],
   });
   context.provide(def, facts, state.version);
   if (trigger !== undefined)

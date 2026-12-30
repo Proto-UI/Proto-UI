@@ -17,7 +17,10 @@ import {
 
 export const contextMenu: ActionMenu = {
   family: CONTEXT_MENU_FAMILY,
-  context: menuContext(CONTEXT_MENU_CONTEXT, (facts, inputAnchorVersion) => ({...facts, inputAnchorVersion})),
+  context: menuContext(CONTEXT_MENU_CONTEXT, (facts, inputAnchorVersion) => ({
+    ...facts,
+    inputAnchorVersion,
+  })),
   sub: CONTEXT_MENU_EXTENSIONS.subContext,
   rootId: createContextMenuRootId,
   contentId: createContextMenuContentId,

@@ -189,15 +189,19 @@ export function menuPresence(def: Definition, open: ReadHandle<boolean>) {
   const configure = (config: TransitionConfig) => {
     ensureSetup();
     const next = { ...defaults, ...config };
-    const policy = next.completion ?? "timer";
+    const policy = next.completion ?? 'timer';
     const enter = next.enterDuration ?? 0;
-    const leave = typeof next.leaveDuration === "number" ? next.leaveDuration : (next.leaveDuration?.get() ?? 0);
+    const leave =
+      typeof next.leaveDuration === 'number'
+        ? next.leaveDuration
+        : (next.leaveDuration?.get() ?? 0);
     if (!(enter >= 0 && enter < Infinity && leave >= 0 && leave < Infinity))
-      throw new Error("[asTransition] durations must be finite non-negative numbers.");
-    if (policy !== "timer") {
-      if (!(policy.timeoutMs > 0 && policy.timeoutMs < Infinity)) throw new Error("[asTransition] invalid completion timeout");
+      throw new Error('[asTransition] durations must be finite non-negative numbers.');
+    if (policy !== 'timer') {
+      if (!(policy.timeoutMs > 0 && policy.timeoutMs < Infinity))
+        throw new Error('[asTransition] invalid completion timeout');
       if (enter >= policy.timeoutMs || leave >= policy.timeoutMs)
-        throw new Error("[asTransition] presentation duration must be shorter than timeoutMs.");
+        throw new Error('[asTransition] presentation duration must be shorter than timeoutMs.');
     }
     defaults = next;
     if (config.coldEntryPreparation !== undefined)

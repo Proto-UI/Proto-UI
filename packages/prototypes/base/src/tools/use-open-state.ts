@@ -29,9 +29,8 @@ export type OpenStateHandles = {
   disabled: PropHandle<boolean>;
 };
 type OpenMethod = { kind: 'method'; fn: (reason?: string) => void };
-export type OpenStateHookResult = AsHook<OpenStateHandles> extends () => infer Result
-  ? Result
-  : never;
+export type OpenStateHookResult =
+  AsHook<OpenStateHandles> extends () => infer Result ? Result : never;
 
 export type OpenStateExposes = {
   open: AsHook<OpenStateHandles> extends () => { stateHandles?: { open: infer S } }
