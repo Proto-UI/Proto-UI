@@ -176,7 +176,9 @@ const gpui = {
   scroll: {
     ...native,
     inputs: ['preserveAnchor', 'position'],
-    modes: ['vertical', 'horizontal'],
+    modes: ['vertical', 'horizontal', 'both'],
+    policies: { projection: ['auto', 'system'] },
+    metadata: ['publish'],
     callback: 'declared',
     roots: ['element'],
   },

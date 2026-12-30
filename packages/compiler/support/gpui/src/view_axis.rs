@@ -66,6 +66,20 @@ pub struct AxisSample {
     pub shift_key: bool,
 }
 
+/// A press that a region is about to take.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AxisPress {
+    /// In the window.
+    pub position: Point<Pixels>,
+    /// In the region.
+    pub local: Point<Pixels>,
+    pub pointer_type: &'static str,
+    pub press_count: f64,
+    pub modifiers: Modifiers,
+}
+
+type Admit = Rc<dyn Fn(&AxisPress, &mut Window, &mut App) -> bool>;
+
 /// GPUI counts the presses of a mouse, but not those of a finger that an element claims.
 const TOUCH_PRESS_INTERVAL: Duration = Duration::from_millis(300);
 const TOUCH_PRESS_SLOP: f64 = 24.0;
@@ -424,6 +438,8 @@ struct State {
     contact: Option<ActiveContact>,
     /// The last press of a finger: when, where and which in a row.
     touched: Option<(Instant, f64, f64, f64)>,
+    /// The host's say in which presses the region takes.
+    admit: Option<Admit>,
 }
 
 impl State {
@@ -443,6 +459,7 @@ impl State {
             pending: None,
             contact: None,
             touched: None,
+            admit: None,
         }
     }
 
@@ -550,6 +567,17 @@ impl State {
     }
 
     /// Which press in a row a finger makes at this place.
+    /// Where the region is, when it can take a press.
+    fn free_region(&self, generation: u64) -> Option<AxisRect> {
+        let free = !self.disposed
+            && !self.detached
+            && self.generation == generation
+            && !self.is_disabled()
+            && self.contact.is_none()
+            && self.pending.is_none();
+        self.current_bounds.filter(|_| free)
+    }
+
     fn count_touch(&mut self, x: f64, y: f64) -> f64 {
         let now = Instant::now();
         let count = match self.touched {
@@ -597,7 +625,12 @@ impl ViewAxis {
     }
 
     pub fn dispose(&self) {
-        dispose_state(&mut self.0.borrow_mut());
+        let admit = {
+            let mut state = self.0.borrow_mut();
+            dispose_state(&mut state);
+            state.admit.take()
+        };
+        drop(admit);
     }
 
     pub fn handle(&self) -> ViewAxisHandle {
@@ -634,6 +667,20 @@ pub struct ViewAxisHandle(Rc<RefCell<State>>);
 impl ViewAxisHandle {
     fn generation(&self) -> u64 {
         self.0.borrow().generation
+    }
+
+    /// Asks the host before the region takes a press, while the event is still on its way. A press
+    /// it refuses starts no contact and goes on to what lies below: a finger can then scroll.
+    pub fn admit(&self, admit: impl Fn(&AxisPress, &mut Window, &mut App) -> bool + 'static) {
+        let last = {
+            let mut state = self.0.borrow_mut();
+            if state.disposed {
+                return;
+            }
+            state.admit.replace(Rc::new(admit))
+        };
+        // What the last one held can reach this region when it goes.
+        drop(last);
     }
 }
 
@@ -1035,22 +1082,34 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
         modifiers: Modifiers,
         pointer_type: &'static str,
         count: Option<f64>,
-        window: &Window,
+        window: &mut Window,
         app: &mut App,
     ) -> bool {
         let Some((x, y)) = place(position) else {
             return false;
         };
+        let (asked, admit) = {
+            let mut state = self.axis.0.borrow_mut();
+            let Some(region) = state.free_region(self.generation) else {
+                return false;
+            };
+            let press = AxisPress {
+                position,
+                local: point(px((x - region.left) as f32), px((y - region.top) as f32)),
+                pointer_type,
+                press_count: count.unwrap_or_else(|| state.count_touch(x, y)),
+                modifiers,
+            };
+            (press, state.admit.clone())
+        };
+        if admit.is_some_and(|admit| !admit(&asked, window, app)) {
+            return false;
+        }
         let travel = travel_measure(&self.travel, app, window);
         let start = {
             let mut state = self.axis.0.borrow_mut();
-            if state.disposed
-                || state.detached
-                || state.generation != self.generation
-                || state.is_disabled()
-                || state.contact.is_some()
-                || state.pending.is_some()
-            {
+            // The host can have ended the region while it answered.
+            if state.free_region(self.generation).is_none() {
                 return false;
             }
             let Some(region) = state.current_bounds else {
@@ -1072,7 +1131,7 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
                 y,
                 was_active: window.is_window_active(),
                 pointer_type,
-                count: count.unwrap_or_else(|| state.count_touch(x, y)),
+                count: asked.press_count,
                 modifiers,
             };
             if state.activation == AxisActivation::Directional {
