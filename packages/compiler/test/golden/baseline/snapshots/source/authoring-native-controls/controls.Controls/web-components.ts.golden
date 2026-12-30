@@ -199,6 +199,7 @@ export interface SingleProjection {
 }
 export interface SingleHandle extends SingleProjection {
     rename(next: string): ActionDispatch<void>;
+    select(anchor: number, focus: number): boolean;
     focusSelf(options?: FocusRequestOptions): void;
 }
 type SingleView = {
@@ -444,6 +445,11 @@ class Single extends HTMLElement {
             },
             handle: Object.freeze({
                 rename: rename,
+                select(anchor: number, focus: number): boolean {
+                    if (!$owner_2.active())
+                        return false;
+                    return $nativeControl.setSelection(anchor, focus);
+                },
                 focusSelf(options?: FocusRequestOptions): void {
                     $focusTarget.focusSelf(options);
                 }
@@ -452,6 +458,9 @@ class Single extends HTMLElement {
     }
     rename(...args: Parameters<SingleHandle["rename"]>) {
         return (this.#view ?? this.#open()).handle.rename(...args);
+    }
+    select(...args: Parameters<SingleHandle["select"]>) {
+        return (this.#view ?? this.#open()).handle.select(...args);
     }
     focusSelf(...args: Parameters<SingleHandle["focusSelf"]>) {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
@@ -499,6 +508,7 @@ export interface MultiProjection {
 }
 export interface MultiHandle extends MultiProjection {
     rename(next: string): ActionDispatch<void>;
+    select(anchor: number, focus: number): boolean;
     focusSelf(options?: FocusRequestOptions): void;
 }
 type MultiView = {
@@ -744,6 +754,11 @@ class Multi extends HTMLElement {
             },
             handle: Object.freeze({
                 rename: rename_2,
+                select(anchor: number, focus: number): boolean {
+                    if (!$owner_3.active())
+                        return false;
+                    return $nativeControl_2.setSelection(anchor, focus);
+                },
                 focusSelf(options?: FocusRequestOptions): void {
                     $focusTarget_2.focusSelf(options);
                 }
@@ -752,6 +767,9 @@ class Multi extends HTMLElement {
     }
     rename(...args: Parameters<MultiHandle["rename"]>) {
         return (this.#view ?? this.#open()).handle.rename(...args);
+    }
+    select(...args: Parameters<MultiHandle["select"]>) {
+        return (this.#view ?? this.#open()).handle.select(...args);
     }
     focusSelf(...args: Parameters<MultiHandle["focusSelf"]>) {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);

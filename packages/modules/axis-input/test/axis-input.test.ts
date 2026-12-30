@@ -188,6 +188,18 @@ const sample = (
   position: 0.5,
   delta: 0,
   totalDelta: 0,
+  contact: {
+    x: 0,
+    y: 0,
+    distanceX: 0,
+    distanceY: 0,
+    pointerType: 'mouse',
+    pressCount: 1,
+    altKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
+  },
 });
 
 describe('axis-input module ownership', () => {

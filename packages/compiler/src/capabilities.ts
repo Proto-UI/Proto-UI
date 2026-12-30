@@ -253,7 +253,7 @@ const CAPABILITY_ROWS = {
     modes: ['single', 'multiline'],
     modeOption: 'lineMode',
     callbackKey: 'onEdit',
-    metadata: { reset: 'text' },
+    metadata: { reset: 'text', select: 'text' },
   },
   'image-view': {
     category: 'native',

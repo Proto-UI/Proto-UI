@@ -335,6 +335,50 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
   if (facade) {
     const owner = rField(selfPath, 'owner'),
       ctxField = rField(selfPath, 'cx');
+    /** Asks the text control, answers whether it did, and hands its facts to the edit callback. */
+    const textCommand = (
+      name: string,
+      method: 'reset_value' | 'set_selection',
+      params: ReturnType<typeof param>[],
+      args: ReturnType<typeof rPath>[]
+    ) =>
+      pubFn(rustName(name), [selfRef(true), ...params], rType('bool'), {
+        stmts: [
+          ...(scoped
+            ? [
+                stmt({
+                  kind: 'if',
+                  cond: inactive(owner),
+                  then: { stmts: [returnStmt({ kind: 'bool', value: false })] },
+                }),
+              ]
+            : []),
+          {
+            kind: 'let',
+            pat: {
+              kind: 'tuple',
+              items: [
+                rIdent('accepted'),
+                caps.textControl!.callback ? rIdent('facts') : { kind: 'wild' },
+              ],
+            },
+            init: rMethod(rField(owner, 'text_control'), method, [...args, ctxField]),
+          },
+          ...(caps.textControl!.callback
+            ? [
+                stmt({
+                  kind: 'if',
+                  cond: { kind: 'let', pat: somePat(rIdent('facts')), expr: rPath('facts') },
+                  then: {
+                    stmts: [stmt(rMethod(owner, '__pui_text_edit', [ctxField, rPath('facts')]))],
+                  },
+                }),
+              ]
+            : []),
+          stmt(rMethod(ctxField, 'notify')),
+        ],
+        tail: rPath('accepted'),
+      });
     items.push(
       {
         kind: 'struct',
@@ -495,64 +539,29 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
               ]
             : []),
           ...(caps.media?.kind === 'file-picker' && caps.media.meta?.reset
-            ? [pubFn(rustName(caps.media.meta.reset), [selfRef(true)], undefined, {
-                stmts: [stmt(rMethod(rField(owner, 'media'), 'reset', [ctxField]))],
-              })]
+            ? [
+                pubFn(rustName(caps.media.meta.reset), [selfRef(true)], undefined, {
+                  stmts: [stmt(rMethod(rField(owner, 'media'), 'reset', [ctxField]))],
+                }),
+              ]
             : []),
           ...(caps.textControl?.resetCommand
             ? [
-                pubFn(
-                  rustName(caps.textControl.resetCommand),
-                  [selfRef(true), param('value', rType('Option', [rType('String')]))],
-                  rType('bool'),
-                  {
-                    stmts: [
-                      ...(scoped
-                        ? [
-                            stmt({
-                              kind: 'if',
-                              cond: inactive(owner),
-                              then: { stmts: [returnStmt({ kind: 'bool', value: false })] },
-                            }),
-                          ]
-                        : []),
-                      {
-                        kind: 'let',
-                        pat: {
-                          kind: 'tuple',
-                          items: [
-                            rIdent('accepted'),
-                            caps.textControl.callback ? rIdent('facts') : { kind: 'wild' },
-                          ],
-                        },
-                        init: rMethod(rField(owner, 'text_control'), 'reset_value', [
-                          rMethod(rPath('value'), 'as_deref'),
-                          ctxField,
-                        ]),
-                      },
-                      ...(caps.textControl.callback
-                        ? [
-                            stmt({
-                              kind: 'if',
-                              cond: {
-                                kind: 'let',
-                                pat: somePat(rIdent('facts')),
-                                expr: rPath('facts'),
-                              },
-                              then: {
-                                stmts: [
-                                  stmt(
-                                    rMethod(owner, '__pui_text_edit', [ctxField, rPath('facts')])
-                                  ),
-                                ],
-                              },
-                            }),
-                          ]
-                        : []),
-                      stmt(rMethod(ctxField, 'notify')),
-                    ],
-                    tail: rPath('accepted'),
-                  }
+                textCommand(
+                  caps.textControl.resetCommand,
+                  'reset_value',
+                  [param('value', rType('Option', [rType('String')]))],
+                  [rMethod(rPath('value'), 'as_deref')]
+                ),
+              ]
+            : []),
+          ...(caps.textControl?.selectCommand
+            ? [
+                textCommand(
+                  caps.textControl.selectCommand,
+                  'set_selection',
+                  [param('anchor', rType('f64')), param('focus', rType('f64'))],
+                  [rPath('anchor'), rPath('focus')]
                 ),
               ]
             : []),
