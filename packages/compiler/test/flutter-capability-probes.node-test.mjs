@@ -806,6 +806,7 @@ export default definePrototype({
     def.expose.state('last', last);
     def.expose.state('lastType', lastType);
     def.expose.method('resetValue', control.resetValue);
+    def.expose.method('select', control.setSelection);
     return (r) => r.nativeControl();
   },
 });
@@ -815,6 +816,7 @@ test('Flutter part identity, maxLength and text controller honor the editing con
   const component = produce(t, EDIT_PROBE_PROTO, 'EditProbe');
   const emitted = emitFlutter(component, { onWarning: () => {} });
   assert.match(emitted, /bool resetValue\(\[String\? value\]\)/);
+  assert.match(emitted, /bool select\(double anchor, double focus\)/);
   const env = sdk(t);
   if (!env) return;
   writeFileSync(path.join(env.dir, 'lib/edit_probe.dart'), emitted);
@@ -957,6 +959,13 @@ void main() {
     expect(uncontrolled.resetValue('explicit'), isTrue);
     expect(uncontrolled.value.text, 'explicit');
     expect(uncontrolledEvents, ['reset', 'reset']);
+    expect(uncontrolled.setSelection(5, 1), isTrue);
+    expect(uncontrolled.selection, const TextSelection(baseOffset: 5, extentOffset: 1));
+    expect(uncontrolled.setSelection(-1, 2), isFalse);
+    expect(uncontrolled.setSelection(0, double.nan), isFalse);
+    expect(uncontrolled.setSelection(0, 99), isTrue);
+    expect(uncontrolled.selection, const TextSelection(baseOffset: 0, extentOffset: 8));
+    expect(uncontrolledEvents, ['reset', 'reset', 'selectionChange', 'selectionChange']);
     controlled.dispose();
     uncontrolled.dispose();
   });

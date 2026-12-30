@@ -543,14 +543,23 @@ function defExpose(
     (x.kind === 'focus-cmd' ||
       x.kind === 'blur-cmd' ||
       x.kind === 'picker-reset' ||
-      x.kind === 'text-reset')
+      x.kind === 'text-reset' ||
+      x.kind === 'text-select')
   ) {
     const m = (x.cap.meta ??= {}) as {
         command?: string;
         blurCommand?: string;
         reset?: string;
+        select?: string;
       },
-      k = x.kind === 'focus-cmd' ? 'command' : x.kind === 'blur-cmd' ? 'blurCommand' : 'reset';
+      k =
+        x.kind === 'focus-cmd'
+          ? 'command'
+          : x.kind === 'blur-cmd'
+            ? 'blurCommand'
+            : x.kind === 'text-select'
+              ? 'select'
+              : 'reset';
     if (m[k] !== undefined) fail('producer/expose', site, 'One command exposed under two names.');
     m[k] = name;
   } else
@@ -1058,7 +1067,10 @@ function defNativeCapability(
   return cap.kind === 'file-picker'
     ? host.run.obj({ reset: host.handle({ kind: 'picker-reset', cap }) })
     : cap.kind === 'text-control'
-      ? host.run.obj({ resetValue: host.handle({ kind: 'text-reset', cap }) })
+      ? host.run.obj({
+          resetValue: host.handle({ kind: 'text-reset', cap }),
+          setSelection: host.handle({ kind: 'text-select', cap }),
+        })
       : undefined;
 }
 

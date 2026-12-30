@@ -150,11 +150,13 @@ export function gpuiPreferenceStmts(
  * published preferences. */
 export const gpuiHostFields = (caps: GpuiCapabilities) => [
   ...(caps.media
-    ? [{
-        name: 'media',
-        type: rType(`p::media::${mediaType(caps.media)}`),
-        value: rCall(`p::media::${mediaType(caps.media)}::default`),
-      }]
+    ? [
+        {
+          name: 'media',
+          type: rType(`p::media::${mediaType(caps.media)}`),
+          value: rCall(`p::media::${mediaType(caps.media)}::default`),
+        },
+      ]
     : []),
   ...(caps.material
     ? [
@@ -373,6 +375,7 @@ interface GpuiCapabilities {
         readonly rows: string | undefined;
         readonly callback: string | undefined;
         readonly resetCommand: string | undefined;
+        readonly selectCommand: string | undefined;
       }
     | undefined;
 }
@@ -558,13 +561,14 @@ export function resolveGpuiCapabilities(
           rows: capInput(textControlCap, 'rows'),
           callback: textControlCap.callback,
           resetCommand: textControlCap.meta?.reset,
+          selectCommand: textControlCap.meta?.select,
         }
       : undefined,
   };
 }
 
 type Media = NonNullable<GpuiCapabilities['media']>;
-const mediaType = (media: Media) => media.kind === 'image-view' ? 'ImageView' : 'FilePicker';
+const mediaType = (media: Media) => (media.kind === 'image-view' ? 'ImageView' : 'FilePicker');
 
 export function gpuiMediaConfigExpr(b: RustBody, media: Media): Expr {
   const text = (name: string) => {
@@ -578,18 +582,19 @@ export function gpuiMediaConfigExpr(b: RustBody, media: Media): Expr {
   return {
     kind: 'struct',
     path: path(`p::media::${mediaType(media)}Config`),
-    fields: media.kind === 'image-view'
-      ? [
-          { name: 'src', value: text('src') },
-          { name: 'alt', value: text('alt') },
-          { name: 'decorative', value: flag('decorative') },
-          { name: 'fit', value: text('fit') },
-        ]
-      : [
-          { name: 'accept', value: text('accept') },
-          { name: 'multiple', value: flag('multiple') },
-          { name: 'disabled', value: flag('disabled') },
-        ],
+    fields:
+      media.kind === 'image-view'
+        ? [
+            { name: 'src', value: text('src') },
+            { name: 'alt', value: text('alt') },
+            { name: 'decorative', value: flag('decorative') },
+            { name: 'fit', value: text('fit') },
+          ]
+        : [
+            { name: 'accept', value: text('accept') },
+            { name: 'multiple', value: flag('multiple') },
+            { name: 'disabled', value: flag('disabled') },
+          ],
   };
 }
 
@@ -1044,7 +1049,10 @@ export function gpuiDisabledFn(
   caps: GpuiCapabilities
 ): string | undefined {
   return (
-    el.disabled ?? (root ? (caps.accessibleDisabled ?? caps.textControl?.disabled ?? capInput(caps.media, 'disabled')) : undefined)
+    el.disabled ??
+    (root
+      ? (caps.accessibleDisabled ?? caps.textControl?.disabled ?? capInput(caps.media, 'disabled'))
+      : undefined)
   );
 }
 

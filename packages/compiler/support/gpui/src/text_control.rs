@@ -1237,6 +1237,36 @@ impl ProtoTextControl {
         result
     }
 
+    /// Select from `anchor` to `focus`, UTF-16 offsets, per `C-TEXT-CONTROL-0001-SELECT`.
+    /// Returns `(accepted, facts)`, with facts for a new selection, as `reset_value` does.
+    pub fn set_selection(
+        &self,
+        anchor: f64,
+        focus: f64,
+        cx: &mut App,
+    ) -> (bool, Option<ProtoTextEditFacts>) {
+        let facts = {
+            let mut inner = self.inner.borrow_mut();
+            let valid = |offset: f64| offset.is_finite() && offset >= 0.0 && offset.fract() == 0.0;
+            if inner.disposed
+                || inner.is_composing()
+                || !valid(anchor)
+                || !valid(focus)
+            {
+                return (false, None);
+            }
+            let anchor = offset_from_utf16(&inner.text, anchor as usize);
+            let focus = offset_from_utf16(&inner.text, focus as usize);
+            if !inner.set_selection_offsets(anchor, focus) {
+                return (true, None);
+            }
+            inner.history.typing_at = None;
+            inner.make_facts("selectionChange", None, None)
+        };
+        cx.notify(self.entity.entity_id());
+        (true, Some(facts))
+    }
+
     /// Register a window blur watcher so losing focus commits a dirty `change` event.
     pub fn watch_blur<T: 'static>(
         &self,

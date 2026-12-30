@@ -2127,6 +2127,27 @@ final class ProtoTextController extends TextEditingController {
     return !controlled;
   }
 
+  /// Selects from [anchor] to [focus], UTF-16 offsets. False leaves the selection as it is.
+  bool setSelection(double anchor, double focus) {
+    if (_disposed || _composing(value)) return false;
+    final length = text.length;
+    int? place(double offset) {
+      if (!offset.isFinite || offset < 0 || offset != offset.truncateToDouble()) return null;
+      final at = offset >= length ? length : offset.toInt();
+      final inPair = at > 0 &&
+          at < length &&
+          (text.codeUnitAt(at - 1) & 0xFC00) == 0xD800 &&
+          (text.codeUnitAt(at) & 0xFC00) == 0xDC00;
+      return inPair ? at - 1 : at;
+    }
+
+    final from = place(anchor);
+    final to = place(focus);
+    if (from == null || to == null) return false;
+    selection = TextSelection(baseOffset: from, extentOffset: to);
+    return true;
+  }
+
   void _applyOwnerText(String text) {
     final current = value;
     if (current.text == text && !current.composing.isValid) return;

@@ -180,7 +180,7 @@ const gpui = {
       'cols',
       'wrap',
     ],
-    metadata: ['reset'],
+    metadata: ['reset', 'select'],
     callback: 'declared',
   },
   'image-view': {
@@ -323,7 +323,7 @@ const flutter = {
       'cols',
       'wrap',
     ],
-    metadata: ['reset'],
+    metadata: ['reset', 'select'],
     unexpressed: [
       { input: 'minLength', reason: 'Flutter TextField has no minimum-length validation.' },
       { input: 'wrap', reason: 'Flutter TextField has no hard-wrap mode.' },

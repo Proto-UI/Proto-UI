@@ -215,6 +215,18 @@ mod __pui_generated {
             let cx = &mut *self.cx;
             window.focus(&view.focus_handle, cx);
         }
+
+        pub fn select(&mut self, anchor: f64, focus: f64) -> bool {
+            let (accepted, facts) = self
+                .owner
+                .text_control
+                .set_selection(anchor, focus, self.cx);
+            if let Some(facts) = facts {
+                self.owner.__pui_text_edit(self.cx, facts);
+            }
+            self.cx.notify();
+            accepted
+        }
     }
 
     enum SingleCommand {
