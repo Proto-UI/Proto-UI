@@ -383,6 +383,7 @@ function validateManifest(
   if (!manifest.complete) return false;
   if (!Array.isArray(manifest.files) || !Array.isArray(manifest.resolutionFiles)) return false;
   if (!Array.isArray(manifest.probes) || !Array.isArray(manifest.inputs)) return false;
+  if (!manifest.files.some((file) => file.path === request.file)) return false;
   for (const file of manifest.files)
     if (!validateStoredFile(file, request.sourceOverrides)) return false;
   for (const file of manifest.resolutionFiles)
@@ -509,7 +510,9 @@ export class CompileCache {
       if (
         !isManifest(rawManifest) ||
         rawManifest.compilerFingerprint !== this.compilerFingerprint ||
-        rawManifest.requestKey !== requestKey
+        rawManifest.requestKey !== requestKey ||
+        rawManifest.artifactKey !==
+          artifactKeyOf(requestKey, this.compilerFingerprint, rawManifest.closureDigest)
       ) {
         this.stats.misses++;
         this.stats.invalidated++;
