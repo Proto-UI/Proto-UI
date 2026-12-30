@@ -524,7 +524,13 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         reject('host-lowering', node.source, 'GPUI: conditional text children are not supported.', [
           body.id,
         ]);
-      if (node.kind === 'element' && node.tag === 'native-control' && !textControl)
+      if (
+        node.kind === 'element' &&
+        node.tag === 'native-control' &&
+        !textControl &&
+        !capabilityOf(body.capabilities, 'image-view') &&
+        !capabilityOf(body.capabilities, 'file-picker')
+      )
         reject(
           'host-lowering',
           node.source,
@@ -647,6 +653,8 @@ function admitNames(unit: LoweredUnit): void {
     if (focus?.meta?.blurCommand) publicIdent(focus.meta.blurCommand, body.id, focus.source);
     const textControl = capabilityOf(body.capabilities, 'text-control');
     if (textControl?.meta?.reset) publicIdent(textControl.meta.reset, body.id, textControl.source);
+    const picker = capabilityOf(body.capabilities, 'file-picker');
+    if (picker?.meta?.reset) publicIdent(picker.meta.reset, body.id, picker.source);
     for (const s of body.signals) publicIdent(s.name, s.id, s.source);
   }
   for (const key of ir.keys)

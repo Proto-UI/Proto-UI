@@ -25,6 +25,8 @@ export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<Capability
   'material',
   'material-rule',
   'text-control',
+  'image-view',
+  'file-picker',
 ]);
 
 /** Expression capability operations with a native GPUI Rust binding. */

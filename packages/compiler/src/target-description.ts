@@ -183,8 +183,17 @@ const gpui = {
     metadata: ['reset'],
     callback: 'declared',
   },
-  'image-view': missing('There is no owned image request binding.'),
-  'file-picker': missing('There is no native file selection binding.'),
+  'image-view': {
+    ...translated('Bind each image request to its mounted GPUI view.'),
+    inputs: ['src', 'alt', 'decorative', 'fit'],
+    callback: 'declared',
+  },
+  'file-picker': {
+    ...translated('Use the GPUI path prompt with accept as a hint and publish file metadata.'),
+    inputs: ['accept', 'multiple', 'disabled'],
+    metadata: ['reset'],
+    callback: 'declared',
+  },
   focus: {
     ...native,
     inputs: ['disabled', 'selected', 'active'],

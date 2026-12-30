@@ -207,7 +207,8 @@ export const hasGpuiActions = (body: ComponentBody): boolean => {
     body.actions.length > 0 ||
     focus?.meta?.command !== undefined ||
     focus?.meta?.blurCommand !== undefined ||
-    textControl?.meta?.reset !== undefined
+    textControl?.meta?.reset !== undefined ||
+    capabilityOf(body.capabilities, 'file-picker')?.meta?.reset !== undefined
   );
 };
 

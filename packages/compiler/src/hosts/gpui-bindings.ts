@@ -94,7 +94,8 @@ export const gpuiManagesFocus = (root: boolean, caps: GpuiCapabilities): boolean
     caps.focusPublish ||
     caps.focusHeld ||
     caps.rovingMember ||
-    caps.textControl
+    caps.textControl ||
+    caps.media?.kind === 'file-picker'
   );
 
 /** The preferences GPUI can tell. Every other one keeps its initial `unknown`. */
@@ -147,6 +148,13 @@ export function gpuiPreferenceStmts(
 /** Entity storage of the focus handle, of the listeners that publish its state and of the last
  * published preferences. */
 export const gpuiHostFields = (caps: GpuiCapabilities) => [
+  ...(caps.media
+    ? [{
+        name: 'media',
+        type: rType(`p::media::${mediaType(caps.media)}`),
+        value: rCall(`p::media::${mediaType(caps.media)}::default`),
+      }]
+    : []),
   ...(caps.material
     ? [
         {
@@ -342,6 +350,7 @@ interface GpuiCapabilities {
   readonly rovingMember:
     | { readonly selected: string | undefined; readonly active: string | undefined }
     | undefined;
+  readonly media: CapabilityUse<'image-view'> | CapabilityUse<'file-picker'> | undefined;
   readonly textControl:
     | {
         readonly multiline: boolean;
@@ -392,6 +401,7 @@ export function resolveGpuiCapabilities(
   const geometryRevision = capInput(geometry, 'revision');
   const axis = capabilityOf(body.capabilities, 'axis');
   const textControlCap = capabilityOf(body.capabilities, 'text-control');
+  const picker = capabilityOf(body.capabilities, 'file-picker');
   const styleRules = body.capabilities.flatMap((cap) => {
     if (cap.kind !== 'style-rule') return [];
     const when = capInput(cap, 'when');
@@ -419,11 +429,12 @@ export function resolveGpuiCapabilities(
   const rootDisabled =
     (body.view.kind === 'element' ? body.view.disabled : undefined) ??
     capInput(accessible, 'disabled');
-  const textDisabled = capInput(textControlCap, 'disabled');
+  const textDisabled = capInput(textControlCap ?? picker, 'disabled');
   const focusDisabled = focusHeld ? rootDisabled : (capInput(focus, 'disabled') ?? textDisabled);
   const hidden = capInput(accessible, 'hidden');
   return {
-    focus: focusHeld || Boolean(textControlCap) || info.realizations.has('focus'),
+    media: picker ?? capabilityOf(body.capabilities, 'image-view'),
+    focus: focusHeld || Boolean(textControlCap ?? picker) || info.realizations.has('focus'),
     focusHeld,
     focusDisabled,
     focusPublish: focus?.meta?.publish,
@@ -546,6 +557,36 @@ export function resolveGpuiCapabilities(
           resetCommand: textControlCap.meta?.reset,
         }
       : undefined,
+  };
+}
+
+type Media = NonNullable<GpuiCapabilities['media']>;
+const mediaType = (media: Media) => media.kind === 'image-view' ? 'ImageView' : 'FilePicker';
+
+export function gpuiMediaConfigExpr(b: RustBody, media: Media): Expr {
+  const text = (name: string) => {
+    const id = capInput(media, name);
+    return id ? b.x.own(b.value(id, 'self'), 'text') : rCall('String::new');
+  };
+  const flag = (name: string) => {
+    const id = capInput(media, name);
+    return id ? b.value(id, 'self').e : rBool(false);
+  };
+  return {
+    kind: 'struct',
+    path: path(`p::media::${mediaType(media)}Config`),
+    fields: media.kind === 'image-view'
+      ? [
+          { name: 'src', value: text('src') },
+          { name: 'alt', value: text('alt') },
+          { name: 'decorative', value: flag('decorative') },
+          { name: 'fit', value: text('fit') },
+        ]
+      : [
+          { name: 'accept', value: text('accept') },
+          { name: 'multiple', value: flag('multiple') },
+          { name: 'disabled', value: flag('disabled') },
+        ],
   };
 }
 
@@ -880,6 +921,7 @@ export function gpuiNeedsStatefulId(
     gpuiElementRole(el, root, presses, caps) !== undefined ||
     (root &&
       (caps.focus ||
+        Boolean(caps.media) ||
         Boolean(caps.roving) ||
         Boolean(caps.boundary) ||
         Boolean(caps.controlLabel) ||
@@ -893,6 +935,7 @@ export const gpuiElementRole = (
   presses: readonly EventConnection[],
   caps: GpuiCapabilities
 ) => {
+  if (root && caps.media?.kind === 'file-picker' && !caps.accessible?.meta?.role) return 'Button';
   if (root && el.tag === 'native-control' && caps.textControl) {
     const authored = caps.accessible?.meta?.role;
     if (!authored || (authored === 'textbox' && caps.textControl.multiline))

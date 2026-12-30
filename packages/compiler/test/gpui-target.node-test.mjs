@@ -666,7 +666,9 @@ test('Waves 1-3 capabilities lower to native GPUI Rust and unsupported capabilit
   assert.match(emitGpui(picker), /FilePicker/);
 
   const unsupportedCap = readonlyBadge();
-  unsupportedCap.capabilities = [{ kind: 'hitParticipation', inputs: [], source: src }];
+  unsupportedCap.capabilities = [
+    { kind: 'hitParticipation', inputs: [{ name: 'mode', fn: 'badgeLabel', source: src }], source: src },
+  ];
   assert.throws(
     () => emitGpui(unsupportedCap),
     (error) => {
