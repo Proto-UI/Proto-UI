@@ -535,8 +535,9 @@ it.each(
     expect(api.getPublicInstance!('contents-trigger')).toBeDefined();
     expect(api.getPublicInstance!('contents-popover')).toBeDefined();
     expect(header.querySelectorAll('[data-site-contents-button]')).toHaveLength(1);
-    // A closed panel has no view that the trigger could name.
-    expect(trigger.hasAttribute('aria-controls')).toBe(false);
+    // A trigger may only name a panel that exists. A framework keeps it, hidden, while it is closed.
+    const named = trigger.getAttribute('aria-controls');
+    if (named) expect(document.getElementById(named)?.dataset.puiStyle).toMatch(/^hidden /);
     const initial = api.getPublicInstance!('contents-panel');
     expect(initial).toBeDefined();
     const fact = (key: string) =>

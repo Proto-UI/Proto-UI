@@ -60,9 +60,9 @@ function classifyGroup(token: string): string {
   // from both selection:text-* and bg-*).
   if (token.startsWith('selection:')) return `selection:${getSemanticGroupKeyV0(token.slice(10))}`;
   // `inset-*` sets several sides, so it is not in the group of any one of them.
-  const side = token.match(/^-?((translate-[xy]|rounded-[trbl]|left|right|top|bottom)-)/);
+  const side = token.match(/^-?((translate-[xy]|rounded-[trbl]|left|right|top|bottom|ms|me)-)/);
   if (side) return side[1]!;
-  const directionalBorderWidth = token.match(/^border-([trblxy])(?:-(0|2|4|8))?$/);
+  const directionalBorderWidth = token.match(/^border-([trblxyse])(?:-(0|2|4|8))?$/);
   if (directionalBorderWidth) {
     return `border-${directionalBorderWidth[1]}-width`;
   }

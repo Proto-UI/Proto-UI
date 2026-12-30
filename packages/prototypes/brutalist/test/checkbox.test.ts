@@ -317,4 +317,70 @@ describe('prototypes/brutalist: checkbox', () => {
     expect(css).toContain('border-width: 2px;');
     expect(css).toContain('border-color: var(--pui-border);');
   });
+
+  it('centers the 16px glyph in the 20px framed box and keeps theme-driven ring variables', async () => {
+    const { root, indicator } = await mount({ checked: true });
+    const readTokens = (element: Element) =>
+      (element.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean);
+    const rootTokens = readTokens(root);
+    const indicatorTokens = readTokens(indicator);
+    const rootCss = renderProtoStyleTokenCss(rootTokens);
+    const indicatorCss = renderProtoStyleTokenCss(indicatorTokens);
+
+    expect(rootCss).not.toContain('Unsupported Proto UI style tokens');
+    expect(indicatorCss).not.toContain('Unsupported Proto UI style tokens');
+    // `[data-pui-style]` is border-box, so the 20px root keeps a 16px content
+    // box inside its 2px border on every side. The 16px indicator fills that
+    // content box and the root centers it on both axes.
+    for (const declaration of [
+      'box-sizing: border-box;',
+      'display: flex;',
+      'align-items: center;',
+      'justify-content: center;',
+      'width: 1.25rem;',
+      'height: 1.25rem;',
+      'border-width: 2px;',
+      'border-style: solid;',
+      'border-color: var(--pui-border);',
+    ]) {
+      expect(rootCss, declaration).toContain(declaration);
+    }
+    for (const declaration of [
+      'display: flex;',
+      'align-items: center;',
+      'justify-content: center;',
+      'width: 1rem;',
+      'height: 1rem;',
+      'color: var(--pui-main-foreground);',
+      'opacity: 1;',
+    ]) {
+      expect(indicatorCss, declaration).toContain(declaration);
+    }
+    // No inset padding may shrink the glyph below the 16px content box.
+    expect(rootTokens.filter((token) => /^p[xytblrse]?-/.test(token))).toEqual([]);
+    expect(indicatorTokens.filter((token) => /^p[xytblrse]?-/.test(token))).toEqual([]);
+    expect(rootCss).toContain('background-color: var(--pui-main);');
+
+    const svg = indicator.querySelector('svg');
+    expect(svg?.getAttribute('viewBox')).toBe('0 0 24 24');
+    expect(svg?.getAttribute('width')).toBe('100%');
+    expect(svg?.getAttribute('height')).toBe('100%');
+    expect(svg?.getAttribute('fill')).toBe('none');
+    expect(svg?.getAttribute('stroke')).toBe('currentColor');
+    expect(glyphPaths(indicator)).toEqual([CHECK_PATH]);
+
+    const matchesSpy = vi.spyOn(root, 'matches').mockReturnValue(true);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    root.dispatchEvent(new FocusEvent('focus', { bubbles: true }));
+    await settle();
+    expect(root.getExposes().focusVisible.get()).toBe(true);
+    const focusTokens = readTokens(root);
+    expect(focusTokens).toContain('ring-ring');
+    expect(focusTokens).toContain('ring-offset-background');
+    expect(focusTokens).not.toContain('ring-black');
+    const focusCss = renderProtoStyleTokenCss(focusTokens);
+    expect(focusCss).toContain('--pui-ring-color: var(--pui-ring);');
+    expect(focusCss).toContain('--pui-ring-offset-color: var(--pui-background);');
+    matchesSpy.mockRestore();
+  });
 });

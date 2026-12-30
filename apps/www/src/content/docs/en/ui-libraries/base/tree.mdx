@@ -27,12 +27,7 @@ Available in the `0.4.0-alpha.0` workspace train.
 
 Consume from the workspace package for Web frameworks, or compile directly to native GPUI and Flutter code.
 
-<CodeExample
-  usage={getPrototypeUsage('base/tree')}
-  layout="browser"
-  initialHost="wc"
-  label="Tree usage example"
-/>
+<CodeExample usage={getPrototypeUsage('base/tree')} initialHost="wc" label="Tree usage example" />
 
 Compose `Root`, `Item`, `Group`, and `Toggle`:
 
@@ -63,7 +58,7 @@ Pass `value` or `expandedKeys` to control selection or expanded branches.
 
 - **Item**: `nodeKey` (default `''`), `parentKey` (default `''`), `textValue` (default `''`), `disabled` (default `false`).
 - **Group**: `nodeKey`.
-- **Toggle**: Also accepts `Button` props.
+- **Toggle**: `nodeKey` (default `''`), `disabled` (default `false`).
 
 ## References
 

@@ -39,7 +39,6 @@ export default {
       row('unchecked', 'Airplane Mode', { defaultChecked: false }),
       row('checked', 'Enable notifications', { defaultChecked: true }),
       row('disabled', 'Archived alerts (disabled)', { defaultChecked: true, disabled: true }),
-      row('draggable', 'Draggable toggle', { defaultChecked: false, draggable: true }),
       row('opaque', 'Opaque surface fallback', { defaultChecked: true, material: 'opaque' }),
       row('controlled', 'Managed policy (controlled)', { checked: false }),
     ],

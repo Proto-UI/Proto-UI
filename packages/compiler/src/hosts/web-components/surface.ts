@@ -117,15 +117,9 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
   if (picker && resetCmd !== undefined)
     checkWebComponentsName(resetCmd, hostReserved, picker.source, body.id, inputs.has(resetCmd));
   const textCtrl = body.capabilities.find((c) => c.kind === 'text-control');
-  const textResetCmd = textCtrl?.meta?.reset;
-  if (textCtrl && textResetCmd !== undefined)
-    checkWebComponentsName(
-      textResetCmd,
-      hostReserved,
-      textCtrl.source,
-      body.id,
-      inputs.has(textResetCmd)
-    );
+  for (const command of [textCtrl?.meta?.reset, textCtrl?.meta?.select])
+    if (textCtrl && command !== undefined)
+      checkWebComponentsName(command, hostReserved, textCtrl.source, body.id, inputs.has(command));
   const focus = body.capabilities.find((c) => c.kind === 'focus');
   const focusCmd = focus?.meta?.command;
   if (focus && focusCmd !== undefined)

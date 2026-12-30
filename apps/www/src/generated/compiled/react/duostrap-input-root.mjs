@@ -86,12 +86,12 @@ current??=Object.freeze({get value(){return $owner.read(),valueRef.current},get 
 get readOnly(){return $owner.read(),readOnlyRef.current},get composing(){return $owner.read(),composingRef.current},get focused(){return $owner.
 read(),focusedRef.current},get focusVisible(){return $owner.read(),focusVisibleRef.current},resetValue(value2){return $owner.active()?
 $nativeControl.resetValue(value2):!1},focusSelf(options){$focusTarget.focusSelf(options)},blurSelf(){$focusTarget.blurSelf()}}),[$owner],
-createElement("input",{...props.previewRoot,ref:$bindView.view,className:[mergeTwTokensV0(["inline-block","box-border","w-[220px]","\
-max-w-full","mb-[10px]","rounded-[4px]","border","border-[#ccc]","bg-white","px-[6px]","py-[4px]","font-sans","text-[14px]","font-no\
-rmal","leading-[20px]","text-[#555]","placeholder:text-muted-foreground","align-middle","shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]","\
-outline-none","transition-[border,box-shadow]","duration-200","ease-linear","h-[30px]",...focused?["border-[rgb(82_168_236/80%)]","s\
-hadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]"]:[],...focusVisible?["forced-colors-focus-outline"]:[],...disabled||
-readOnly?["bg-[#eee]","cursor-not-allowed"]:[]]).tokens.join(" "),props.className].filter(Boolean).join(" "),style:readCallback(props.
-styleProjection,"DuostrapInputRoot.styleProjection")?.(Object.freeze({value,disabled,readOnly,composing,focused,focusVisible})),tabIndex:disabled?
--1:0,role:"textbox","aria-label":$published.ariaLabel||void 0,"aria-disabled":disabled?"true":"false","aria-readonly":readOnly?"true":
-"false"}))})}export{bind as default};
+createElement("input",{...props.previewRoot,ref:$bindView.view,"data-pui-style":mergeTwTokensV0(["inline-block","box-border","w-[220\
+px]","max-w-full","mb-[10px]","rounded-[4px]","border","border-[#ccc]","bg-white","px-[6px]","py-[4px]","font-sans","text-[14px]","f\
+ont-normal","leading-[20px]","text-[#555]","placeholder:text-muted-foreground","align-middle","shadow-[inset_0_1px_1px_rgb(0_0_0/7.5\
+%)]","outline-none","transition-[border,box-shadow]","duration-200","ease-linear","h-[30px]",...focused?["border-[rgb(82_168_236/80%\
+)]","shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]"]:[],...focusVisible?["forced-colors-focus-outline"]:[],...disabled||
+readOnly?["bg-[#eee]","cursor-not-allowed"]:[]]).tokens.join(" "),className:props.className,style:readCallback(props.styleProjection,
+"DuostrapInputRoot.styleProjection")?.(Object.freeze({value,disabled,readOnly,composing,focused,focusVisible})),tabIndex:disabled?-1:
+0,role:"textbox","aria-label":$published.ariaLabel||void 0,"aria-disabled":disabled?"true":"false","aria-readonly":readOnly?"true":"\
+false"}))})}export{bind as default};

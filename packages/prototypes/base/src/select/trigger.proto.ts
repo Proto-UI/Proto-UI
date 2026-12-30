@@ -20,6 +20,7 @@ type SelectTriggerHookResult = {
   focused: StateHandle<boolean>;
   focusVisible: StateHandle<boolean>;
   pressed: StateHandle<boolean>;
+  covered: StateHandle<boolean>;
   placeholder: StateHandle<boolean>;
   expanded: StateHandle<boolean>;
   fieldReportTick: StateHandle<number>;
@@ -73,6 +74,7 @@ function setupSelectTrigger(def: Definition, withStandaloneLabelTarget: boolean)
   const focused = def.state.define<boolean>('focused', { initialize: () => false });
   const focusVisible = def.state.define<boolean>('focusVisible', { initialize: () => false });
   const placeholder = def.state.define<boolean>('placeholder', { initialize: () => true });
+  const covered = def.state.define<boolean>("covered", {initialize: () => false});
   const expanded = def.state.define<boolean>('expanded', { initialize: () => false });
   const accessibleLabel = def.state.define<string>('selectAccessibleLabel', {
     initialize: () => '',
@@ -108,6 +110,7 @@ function setupSelectTrigger(def: Definition, withStandaloneLabelTarget: boolean)
 
   const applySync = (run: ActionContext) => {
     const ctx = run.get(context);
+    run.set(covered, ctx.kind === "some" && ctx.value.open && ctx.value.overTrigger === true);
     run.set(accessibleLabel, run.get(props.accessibleLabel));
     if (ctx.kind === 'some') {
       run.set(controlDisabled, ctx.value.controlDisabled);
@@ -310,7 +313,8 @@ function setupSelectTrigger(def: Definition, withStandaloneLabelTarget: boolean)
   def.expose.state('focusVisible', focusVisible);
   def.expose.state('pressed', pressed);
   def.expose.state('placeholder', placeholder);
-  def.expose.state('expanded', expanded);
+  def.expose.state("covered", covered);
+  def.expose.state("expanded", expanded);
   def.expose.method('focusSelf', focus.focusSelf);
 
   return {
@@ -320,6 +324,7 @@ function setupSelectTrigger(def: Definition, withStandaloneLabelTarget: boolean)
     focusVisible,
     pressed,
     placeholder,
+    covered,
     expanded,
     fieldReportTick,
     fieldReportReason,

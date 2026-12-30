@@ -51,8 +51,10 @@ import {
   gpuiNamedByContent,
   gpuiNeedsStatefulId,
   gpuiPortal,
+  gpuiPositioned,
   gpuiPreferenceStmts,
   gpuiRovingConfigExpr,
+  gpuiSurfaceStmts,
   pressCommitBinding,
   wrapGpuiElement,
   gpuiHasTransition,
@@ -167,6 +169,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
   // A handle that stops being focusable also gives up the focus it has.
   const hostStmts: Stmt[] = [
     ...gpuiPreferenceStmts(caps, (fnId, args, owner) => dispatchEntry(ctx, fnId, args, owner)),
+    ...(caps.media ? [stmt(rMethod(selfPath, '__pui_sync_media', [cx]))] : []),
     ...(caps.textControl
       ? [
           stmt(rMethod(selfPath, '__pui_sync_text_control', [cx])),
@@ -510,7 +513,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             },
           },
         };
-        inputs.push(setNode(rMethod(node, 'on_click', [rMethod(cx, 'listener', [listener])])));
+        inputs.push(setNode(rCall('p::on_press', [node, rMethod(cx, 'listener', [listener])])));
       }
       inputs.push(...pointerInputs());
       if (disabledFn) {
@@ -568,6 +571,14 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           )
         );
       }
+      lines.push(
+        setNode(
+          rCall('p::text_control::text_control_selection', [
+            node,
+            rBorrow(rField(rPath('self'), 'text_control')),
+          ])
+        )
+      );
     }
     if (root && caps.roving) {
       const listener: Expr = {
@@ -603,7 +614,19 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       };
       lines.push(setNode(rMethod(node, 'on_key_down', [rMethod(cx, 'listener', [listener])])));
     }
-    lines.push(...applyGpuiPostChildCapabilities(b, root, caps));
+    lines.push(...applyGpuiPostChildCapabilities(b, root, caps), ...gpuiSurfaceStmts(root, caps));
+    if (root && caps.media) {
+      lines.push(
+        setNode(
+          rMethod(rField(selfPath, 'media'), 'render', [
+            node,
+            rPath('window'),
+            cx,
+            caps.media.callback ? rCall('Some', [rPath('Self::__pui_media_event')]) : rPath('None'),
+          ])
+        )
+      );
+    }
     const associationGuard = [
       ...(scoped ? [inactive(rPath('view'))] : []),
       ...(disabledFn ? [b.value(disabledFn, 'view').e] : []),
@@ -826,8 +849,12 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
   if (axisRegions?.travelRole && !axisTravel)
     throw new Error(`GPUI internal error: no part role ${axisRegions.travelRole} for the axis.`);
   const rovingWrapped = Boolean(caps.roving) || Boolean(caps.rovingMember);
+  const hosted = cleanup || hasGeometry || hasAxis || joined || rovingWrapped;
+  // Both branches below take the one view that was built.
+  const shared = scoped && hosted && root.tail!.kind !== 'path';
+  const view = shared ? rPath('view') : root.tail!;
   const wrappedTail = (): Expr => {
-    let wrapped = anatomy.wrap(root.tail!);
+    let wrapped = anatomy.wrap(view);
     if (caps.axis) {
       if (axisTravel) {
         wrapped = rCall('p::view_axis::view_axis_with_travel', [
@@ -959,23 +986,26 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
                 ]
               : []),
             ...root.stmts,
+            ...(shared ? [{ kind: 'let' as const, pat: rIdent('view'), init: root.tail! }] : []),
           ],
           // View geometry binds layout bounds to revisions; view axis binds captured drag samples;
           // view epoch reports window departure; a part stays joined while its view is drawn.
-          tail:
-            cleanup || hasGeometry || hasAxis || joined || rovingWrapped
-              ? scoped
-                ? {
-                    kind: 'if',
-                    cond: inactive(selfPath),
-                    then: { stmts: [], tail: rMethod(root.tail!, 'into_any_element') },
-                    else: {
-                      stmts: [],
-                      tail: rMethod(wrappedTail(), 'into_any_element'),
-                    },
-                  }
-                : wrappedTail()
-              : root.tail,
+          tail: hosted
+            ? scoped
+              ? {
+                  kind: 'if',
+                  cond: inactive(selfPath),
+                  then: {
+                    stmts: [],
+                    tail: rMethod(gpuiPositioned(b, caps, view), 'into_any_element'),
+                  },
+                  else: {
+                    stmts: [],
+                    tail: rMethod(gpuiPositioned(b, caps, wrappedTail()), 'into_any_element'),
+                  },
+                }
+              : gpuiPositioned(b, caps, wrappedTail())
+            : root.tail && gpuiPositioned(b, caps, root.tail),
         }
       ),
     ],

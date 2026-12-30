@@ -63,15 +63,49 @@ describe('Web normalized axis input', () => {
     pointer(thumb, 'pointerdown');
     pointer(input, 'pointermove', 160);
     pointer(input, 'pointerup', 310);
-    expect(samples).toEqual([
+    expect(samples).toMatchObject([
       { phase: 'start', position: 0.25, delta: 0, totalDelta: 0 },
       { phase: 'move', position: 0.75, delta: 0.5, totalDelta: 0.5 },
-      { phase: 'end', position: 1, delta: 0.75, totalDelta: 1.25 },
+      { phase: 'end', position: 1, delta: 0.75, totalDelta: 1.25, velocity: expect.any(Number) },
     ]);
     expect(JSON.stringify(samples)).not.toMatch(
       /clientX|pointerId|timestamp|inputTarget|HTMLElement/
     );
     lease.dispose();
+  });
+  it('ends with the speed of the last 80 ms, in totalDelta per second', () => {
+    const input = target();
+    const samples: AxisInputSample[] = [];
+    createWebAxisInputHost().attach({
+      inputTarget: input,
+      geometryTarget: input,
+      config,
+      onSample: (sample) => samples.push(sample),
+    });
+    const release = (rest: number) => {
+      const at = (type: string, x: number, timeStamp: number) => {
+        const event = new PointerEvent(type, {
+          bubbles: true,
+          pointerId: 1,
+          button: 0,
+          isPrimary: true,
+          clientX: x,
+          clientY: 45,
+        });
+        Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+        input.dispatchEvent(event);
+      };
+      at('pointerdown', 10, 1000);
+      // A slow way first, then 40 px in 40 ms on a target of 200 px.
+      at('pointermove', 20, 1400);
+      at('pointermove', 40, 1420);
+      at('pointermove', 60, 1440);
+      at('pointerup', 60, 1440 + rest);
+      return samples.at(-1);
+    };
+    expect(release(8)).toMatchObject({ phase: 'end', totalDelta: 0.25, velocity: 5 });
+    expect(release(200)).toMatchObject({ phase: 'end', totalDelta: 0.25, velocity: 0 });
+    expect(samples.filter((s) => s.phase !== 'end' && 'velocity' in s)).toEqual([]);
   });
   it.each([
     ['horizontal', 'rtl', false, 0.75, -0.5],
@@ -481,10 +515,10 @@ describe('draft travel-target normalization', () => {
     pointer(h.thumb, 'pointerdown', 24);
     pointer(h.root, 'pointermove', 28);
     pointer(h.root, 'pointerup', 34);
-    expect(h.samples).toEqual([
+    expect(h.samples).toMatchObject([
       { phase: 'start', position: 1, delta: -0, totalDelta: -0 },
       { phase: 'move', position: 0.8, delta: -0.2, totalDelta: -0.2 },
-      { phase: 'end', position: 0.5, delta: -0.3, totalDelta: -0.5 },
+      { phase: 'end', position: 0.5, delta: -0.3, totalDelta: -0.5, velocity: expect.any(Number) },
     ]);
   });
   it('cancels changing thumb extent but ignores its placement during the same contact', () => {

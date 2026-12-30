@@ -61,7 +61,7 @@ it('reuses Popover glass across spring open/close without per-frame WebGL recapt
       reducedMotion: 'no-preference',
     });
     const page = await context.newPage();
-    await page.setContent(`<!doctype html><style>
+    await page.setContent(`<!doctype html><html data-control-profile="coarse"><style>
       body { margin: 0; background: #fff }
       main { position: relative; margin: 140px auto 0; width: 460px; height: 340px; padding: 28px; box-sizing: border-box; display: flex; justify-content: center; align-items: flex-start }
       canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0 }
@@ -84,19 +84,12 @@ it('reuses Popover glass across spring open/close without per-frame WebGL recapt
           ?.getAttribute('data-material-reason') === 'rendered'
     );
 
-    const decodeGlass = () =>
-      page.evaluate(async () => {
+    const readGlass = () =>
+      page.evaluate(() => {
         const host = document.querySelector<HTMLElement>('liquid-glass-popover-content')!;
-        const match = /url\("(.*?)"\)/.exec(getComputedStyle(host).backgroundImage);
-        if (!match?.[1]) return { painted: 0, distinctColors: 0 };
-        const img = new Image();
-        img.src = match[1];
-        await img.decode();
-        const c = document.createElement('canvas');
-        c.width = img.width;
-        c.height = img.height;
+        const c = host.querySelector<HTMLCanvasElement>(':scope > [data-pui-glass-layer]');
+        if (!c?.width) return { painted: 0, distinctColors: 0 };
         const ctx = c.getContext('2d')!;
-        ctx.drawImage(img, 0, 0);
         const data = ctx.getImageData(0, 0, c.width, c.height).data;
         const colors = new Set<string>();
         let painted = 0;
@@ -146,7 +139,7 @@ it('reuses Popover glass across spring open/close without per-frame WebGL recapt
     expect(afterOpen.reason).toBe('rendered');
     // 整个弹簧复用同一张光学图，允许首次定位和材质变更触发重绘。
     expect(afterOpen.paints - beforeOpen).toBeLessThanOrEqual(4);
-    const decoded = await decodeGlass();
+    const decoded = await readGlass();
     expect(decoded.painted).toBeGreaterThan(1000);
     expect(decoded.distinctColors).toBeGreaterThan(12);
 
@@ -189,11 +182,11 @@ it('reuses Popover glass across spring open/close without per-frame WebGL recapt
       if (scenario.name === 'top-flip') expect(state.extendsTop).toBeGreaterThan(20);
       expect(state.quality, scenario.name).toBe('self-optical');
       expect(state.reason, scenario.name).toBe('rendered');
-      const overflowPixels = await decodeGlass();
+      const overflowPixels = await readGlass();
       expect(overflowPixels.painted, scenario.name).toBeGreaterThan(1000);
       expect(overflowPixels.distinctColors, scenario.name).toBeGreaterThan(12);
 
-      // 画布没有覆盖场景时继续回退。
+      // 画布没有覆盖场景时改由浏览器取实景，恢复后回到画布。
       if (scenario.name === 'left') {
         await page.evaluate(() => {
           const canvas = document.querySelector<HTMLCanvasElement>('canvas')!;
@@ -204,7 +197,7 @@ it('reuses Popover glass across spring open/close without per-frame WebGL recapt
           () =>
             document
               .querySelector('liquid-glass-popover-content')
-              ?.getAttribute('data-material-reason') === 'source-bounds-unavailable'
+              ?.getAttribute('data-material-source') === 'source-bounds-unavailable'
         );
         await page.evaluate(() => {
           const canvas = document.querySelector<HTMLCanvasElement>('canvas')!;
@@ -215,7 +208,7 @@ it('reuses Popover glass across spring open/close without per-frame WebGL recapt
           () =>
             document
               .querySelector('liquid-glass-popover-content')
-              ?.getAttribute('data-material-reason') === 'rendered'
+              ?.getAttribute('data-material-source') === 'visible-app-canvas'
         );
       }
 

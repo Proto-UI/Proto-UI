@@ -59,6 +59,33 @@ test('a consumer cannot change the root inputs or nested policy of a subsequent 
   }, TypeError);
 });
 
+test('text style cases retain authored order and merge only co-active groups', async (t) => {
+  const ir = await produce(
+    t,
+    `
+    import { definePrototype, tw } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'style-cases', setup(def) {
+      const props = def.props.define({ tone: { type: 'string', default: 'b' } });
+      def.rule({ when: read => read.get(props.tone) === 'b', style: tw('p-1 text-sm p-2') });
+      def.rule({ when: read => 'a' === read.get(props.tone), style: tw('p-3') });
+      def.rule({ when: read => read.get(props.tone) === 'c', style: tw('p-4') });
+      def.rule({ when: read => read.get(props.tone) === 'b', style: tw('p-5') });
+      return view => view.el('span', {}, []);
+    } });`
+  );
+  const unique = { ...ir, capabilities: ir.capabilities.slice(0, 3) };
+  const plan = analyzeComponent(unique).bodies.get(ir.id).styleRulePlan;
+  assert.equal(plan.needsMerge, false);
+  assert.deepEqual(plan.nodes[0].switchOn.cases, [
+    { key: 'b', tokens: ['p-2', 'text-sm'] },
+    { key: 'a', tokens: ['p-3'] },
+    { key: 'c', tokens: ['p-4'] },
+  ]);
+  const repeated = analyzeComponent(ir).bodies.get(ir.id).styleRulePlan;
+  assert.equal(repeated.needsMerge, true);
+  assert.equal(repeated.nodes.length, 2);
+});
+
 test('exclusive style branches may still contain co-active rules after factoring', async (t) => {
   const ir = await produce(
     t,

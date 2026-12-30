@@ -34,7 +34,8 @@ export type SelectPresentationPhase =
 
 export type SelectAlignmentHost<Run> = Readonly<{
   readContext(run: Run): SelectContextValue | null;
-  readMode(run: Run): SelectAlignmentMode;
+  position(run: Run): SelectAlignmentMode | "auto";
+  precise(run: Run): boolean;
   partsOf(
     run: Run,
     role: keyof SelectFamily & string
@@ -89,6 +90,7 @@ type PendingRegistration<Run> = RegistrationContext<Run> & {
 };
 
 export type SelectAlignmentController<Run = unknown> = {
+  getMode(run: Run): SelectAlignmentMode;
   getPhase(): SelectPresentationPhase;
   getSurfacePaint(): boolean;
   getDiagnostic(): string;
@@ -119,6 +121,8 @@ export function createSelectAlignmentController<Run>(options: {
   let lastKey = '';
   let lastRevision = -1;
   let cycle = 0;
+  /** The opening whose parts or selection do not allow what `auto` would like. */
+  let withdrawn = -1;
   let wasOpen = false;
   let initial = true;
   let pendingRegistration = false;
@@ -144,8 +148,23 @@ export function createSelectAlignmentController<Run>(options: {
       latest.open &&
       latest.value === spec.ctx.value &&
       (latest.collectionRevision ?? 0) === spec.revision &&
-      options.host.readMode(run) === spec.mode
+      readMode(run) === spec.mode
     );
+  };
+  const readMode = (run: Run): 'popper' | 'item-aligned' => {
+    const wanted = options.host.position(run) ?? 'popper';
+    if (wanted !== 'auto') return wanted;
+    const precise = options.host.precise(run);
+    return precise && withdrawn !== cycle ? 'item-aligned' : 'popper';
+  };
+  /** `auto` asks for nothing that an author has to repair, so it takes the other placement. */
+  const withdraw = (run: Run) => {
+    if (options.host.position(run) !== 'auto') return false;
+    withdrawn = cycle;
+    phase = 'unsettled';
+    lastKey = '';
+    reconcile(run, true);
+    return true;
   };
   const notify = (run: Run, next: SelectPresentationPhase, reason = '') => {
     // An aborted presentation cannot lend its old entry rights to a later repair.
@@ -210,7 +229,8 @@ export function createSelectAlignmentController<Run>(options: {
     if (disposed) return;
     const ctx = options.host.readContext(run);
     if (!ctx) return;
-    const mode = options.host.readMode(run);
+    if (ctx.open && !wasOpen) ++cycle;
+    const mode = readMode(run);
     // 同批打开和赋值可先后发布。首个定位请求发出后再换值才算打开期间更新。
     if (wasOpen && phase === 'full-pending' && ctx.value !== lastObservedFocusValue)
       initial = false;
@@ -245,7 +265,6 @@ export function createSelectAlignmentController<Run>(options: {
     const reopened = !wasOpen;
     if (!wasOpen) {
       wasOpen = true;
-      ++cycle;
       initial = true;
     }
     if (reopened && !mounted && phase === 'geometry-unavailable') {
@@ -262,7 +281,7 @@ export function createSelectAlignmentController<Run>(options: {
       revision === lastRevision
     )
       return;
-    const key = `${cycle}:${structureVersion}:${revision}:${mode}:${ctx.value}`;
+    const key = `${cycle}:${structureVersion}:${revision}:${options.host.position(run)}:${mode}:${ctx.value}`;
     if (key === lastKey && !pendingRegistration) return;
     if (key === lastKey && pendingRegistration && !options.host.canRegister(run)) return;
     lastKey = key;
@@ -280,6 +299,7 @@ export function createSelectAlignmentController<Run>(options: {
       return;
     }
     if (mode !== 'popper' && !surfaces.length && !viewports.length && !texts.length) {
+      if (withdraw(run)) return;
       if (!recoveringGeometry) notify(run, 'legacy');
       return;
     }
@@ -291,6 +311,7 @@ export function createSelectAlignmentController<Run>(options: {
         triggers.length !== 1 ||
         values.length !== 1)
     ) {
+      if (withdraw(run)) return;
       if (!recoveringGeometry)
         notify(run, 'structure-invalid', 'select.structure.missing-or-ambiguous-parts');
       return;
@@ -341,6 +362,7 @@ export function createSelectAlignmentController<Run>(options: {
     ]);
     if (lastAcceptedFocusShape !== focusShape) lastAcceptedFocusShape = null;
     if (mode !== 'popper' && records.some((record) => !record.text)) {
+      if (withdraw(run)) return;
       if (!recoveringGeometry)
         notify(run, 'structure-invalid', 'select.structure.missing-or-ambiguous-item-text');
       return;
@@ -377,12 +399,14 @@ export function createSelectAlignmentController<Run>(options: {
           ? { kind: 'value', value: ctx.value }
           : { kind: 'unset' },
       records,
+      ownSize: options.host.position(run) === "auto",
       reference: {
         trigger: (triggers.length ? triggers.at(0) : null) as SelectAlignmentPart | null,
         value: (values.length ? values.at(0) : null) as SelectAlignmentPart | null,
       },
     });
     if (intent.kind !== 'target-pair') {
+      if (withdraw(run)) return;
       if (recoveringGeometry) return;
       const reason = intent.kind === 'unresolved' ? intent.reason : 'unexpected-edge';
       const structuralFailure = ['missing-row', 'missing-text', 'missing-reference'].includes(
@@ -433,10 +457,11 @@ export function createSelectAlignmentController<Run>(options: {
       atStart: target.atStart,
       atEnd: target.atEnd,
       constraints: target.constraints,
-      sizeMatch: {
-        reference: target.sizeMatch.reference as SelectAlignmentPart,
-        targets: rows as unknown as OrderedParts<{}>,
-      },
+      inlineStart: target.inlineStart,
+      sizeMatch: target.sizeMatch ? {
+        reference: target.sizeMatch.reference,
+        targets: rows,
+      } : undefined,
     };
     options.host.registerAlignment(run, alignmentRequest);
   };
@@ -446,6 +471,7 @@ export function createSelectAlignmentController<Run>(options: {
     if (status.status === 'pending-target') return;
     if (status.status === 'unavailable') {
       clear(run);
+      if (withdraw(run)) return;
       if (status.reason !== 'invalid-association')
         rejectedGeometry = {
           recordCount: pending.recordCount,
@@ -473,6 +499,7 @@ export function createSelectAlignmentController<Run>(options: {
     deliver(run);
   };
   const controller: SelectAlignmentController<Run> = {
+    getMode: readMode,
     getPhase() {
       return phase;
     },

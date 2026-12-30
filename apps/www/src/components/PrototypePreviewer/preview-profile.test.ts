@@ -78,8 +78,8 @@ async function mount(demoId = 'demo-shadcn-tabs') {
   root.dataset.previewerId = label;
   root.insertAdjacentHTML(
     'beforeend',
-    `<div data-preview-profile hidden><span id="${label}">样式预设</span></div>
-    <div data-code-shell><div data-code-content><code>style-profile="rhea"</code></div></div>`
+    `<div data-preview-profile></div>
+    <div><div data-code><code>style-profile="rhea"</code></div></div>`
   );
   for (const target of [root, root.querySelector<HTMLElement>('.host')!])
     for (const token of WEBSITE_SHADCN_THEME_TOKENS)
@@ -96,33 +96,43 @@ async function mount(demoId = 'demo-shadcn-tabs') {
   await vi.waitFor(() => expect(currentRuntime(root), root.textContent ?? '').toBe('wc'), {
     timeout: 10000,
   });
-  const control = root.querySelector<HTMLSelectElement>(
-    '[data-preview-profile] select[data-preview-profile-select]'
-  )!;
-  expect(control).toBeTruthy();
-  expect(root.querySelector('[data-preview-profile] wc-shadcn-select-root')).toBeNull();
-  expect(control.closest('[role=tablist]')).toBeNull();
-  expect(control.getAttribute('aria-labelledby')).toBe(label);
+  const mount = root.querySelector<HTMLElement>('[data-preview-profile]')!;
+  const items = () => [...mount.querySelectorAll<HTMLElement>('[data-value]')];
+  const control = {
+    get element() {
+      return mount.querySelector<HTMLElement>('[data-preview-segments="styleProfile"]');
+    },
+    get values() {
+      return items().map((item) => item.dataset.value);
+    },
+    get value() {
+      return items().find((item) => item.getAttribute('aria-pressed') === 'true')?.dataset.value;
+    },
+    get disabled() {
+      return control.element?.getAttribute('aria-disabled') === 'true';
+    },
+    pick: (value: string) =>
+      items()
+        .find((item) => item.dataset.value === value)!
+        .click(),
+  };
   await vi.waitFor(() => {
     expect(control.value).toBe('rhea');
     expect(control.disabled).toBe(false);
   });
+  expect(control.element!.getAttribute('aria-label')).toBeTruthy();
+  expect(mount.closest('[role=tablist]')).toBeNull();
   return { root, control };
 }
 
-function pick(control: HTMLSelectElement, value: string) {
-  control.value = value;
-  control.dispatchEvent(new Event('change', { bubbles: true }));
-}
-
-it('a real local Select keeps the selected tab, sibling preview and runtime independent', async () => {
+it('a real local choice keeps the selected tab, sibling preview and runtime independent', async () => {
   const { root, control } = await mount();
   const peer = await mount();
   const tab = root.querySelectorAll<HTMLElement>('.host [role=tab]')[1]!;
   tab.click();
   await vi.waitFor(() => expect(tab.getAttribute('aria-selected')).toBe('true'));
-  expect([...control.options].map((option) => option.value)).toEqual(SHADCN_STYLE_IDS);
-  pick(control, 'nova');
+  expect(control.values).toEqual(SHADCN_STYLE_IDS);
+  control.pick('nova');
   await vi.waitFor(() => expect(control.value).toBe('nova'));
   await vi.waitFor(() =>
     expect(tab.getAttribute('data-pui-style')?.split(/\s+/)).toContain('rounded-md')
@@ -135,12 +145,12 @@ it('a real local Select keeps the selected tab, sibling preview and runtime inde
   expect(root.querySelector('code')?.textContent).toBe('style-profile="nova"');
   const omitted = peer.root.querySelector('code')!;
   omitted.textContent = 'actionProfile="rhea"';
-  pick(peer.control, 'luma');
+  peer.control.pick('luma');
   expect(omitted.textContent).toBe('actionProfile="rhea"');
   expect(peer.root.querySelector('[data-preview-scope-note]')?.textContent).toContain(
     'styleProfile="luma"'
   );
-  pick(peer.control, 'rhea');
+  peer.control.pick('rhea');
   expect(peer.root.querySelector('[data-preview-scope-note]')).toBeNull();
   await root.__previewer__.reload();
   expect(control.value).toBe('nova');
@@ -149,14 +159,14 @@ it('a real local Select keeps the selected tab, sibling preview and runtime inde
     root.querySelector('.host [role=tab]')?.getAttribute('data-pui-style')?.split(/\s+/)
   ).toContain('rounded-md');
   await root.__previewer__.destroy();
-  expect(control.isConnected).toBe(false);
+  expect(control.element).toBeNull();
 }, 20000);
 
 it('routes in-demo preset clicks and shortcuts through the live toolbar and copy source', async () => {
   const { root, control } = await mount('demo-shadcn-tabs-profile-switch');
   const host = root.querySelector<HTMLElement>('.host')!;
   const code = root.querySelector('code')!;
-  const toolbar = (value: string) => pick(control, value);
+  const toolbar = (value: string) => control.pick(value);
   const verify = async (value: string) => {
     await vi.waitFor(() => {
       expect(control.value).toBe(value);

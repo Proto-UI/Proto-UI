@@ -1,4 +1,4 @@
-import { CapToken } from './token';
+import type { CapToken } from './token';
 
 /**
  * Attach payload type.

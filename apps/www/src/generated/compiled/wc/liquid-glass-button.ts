@@ -384,17 +384,14 @@ class LiquidGlassButton extends HTMLElement {
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
                 let pressed_2: boolean = pressed;
-                let pendingEffect: [
-                ] | undefined;
                 if (disabled) {
                     return;
                 }
                 pressed_2 = false;
-                pendingEffect = [];
                 if (!Object.is(pressed, pressed = pressed_2))
                     $invalidate();
                 $publishMotion();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                return sendSignals($owner, () => {
                     $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("click", { detail: null, bubbles: true, cancelable: true }));
                 });
             });

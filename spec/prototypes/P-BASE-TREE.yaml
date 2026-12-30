@@ -24,6 +24,10 @@ verifies:
   tests: [{ id: T-TREE-HIERARCHY-0001, since: 0.3.0-alpha.2 }]
 sources:
   - path: packages/prototypes/base/src/tree/
+  - path: packages/prototypes/base/src/tree/group.proto.ts
+  - path: packages/prototypes/base/src/tree/item.proto.ts
+  - path: packages/prototypes/base/src/tree/root.proto.ts
+  - path: packages/prototypes/base/src/tree/toggle.proto.ts
 openQuestions:
   - id: P-BASE-TREE-Q-ADMISSION
     question:
@@ -35,6 +39,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Cataloged the Base tree family as draft.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Remove the public collection count and node queries; the hierarchy snapshot holds the same facts.
 tags:
   - prototype
   - base

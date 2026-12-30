@@ -123,7 +123,7 @@ class LiquidGlassSelectSeparator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0(["mx-[14px]", "my-2.5", "h-px", "bg-foreground/8", ...(preference_controlProfile === "fine" ? ["mx-[11px]", "my-[5px]"] : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0(["mx-[14px]", "my-2.5", "h-px", "bg-foreground/8", ...(preference_controlProfile === "fine" ? ["mx-[11px]", "my-[5px]", "bg-foreground/12"] : [])]).tokens.join(" "));
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
         };
         return this.#view = {

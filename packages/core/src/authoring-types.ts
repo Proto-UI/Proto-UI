@@ -1,3 +1,4 @@
+import type { AxisContactFacts } from './axis-input';
 import type { TargetAlignmentConstraints, TargetAlignmentStatus } from './positioning';
 import type {
   ContextKey as HostKey,
@@ -80,6 +81,18 @@ export interface ListOperations {
   concat(left: readonly string[], right: readonly string[]): string[];
   retain(values: readonly string[], allowed: readonly string[]): string[];
   withoutAll(values: readonly string[], blocked: readonly string[]): string[];
+  /** -1 when the list does not hold the item. */
+  indexOf(values: readonly string[], item: string): number;
+  /** The hierarchy operations take `parents[i]` as the parent of `keys[i]`, '' at the top level. */
+  children(keys: readonly string[], parents: readonly string[], parent: string): string[];
+  /** Nearest first. */
+  ancestors(keys: readonly string[], parents: readonly string[], key: string): string[];
+  /** What a tree shows, in order. Empty for blank or repeated keys, missing parents and cycles. */
+  preorder(
+    keys: readonly string[],
+    parents: readonly string[],
+    expanded: readonly string[]
+  ): string[];
 }
 
 export type PreferenceKey = AuthoringPreferenceKey;
@@ -553,16 +566,18 @@ export type GeometrySample = Stamped<{
   width: number;
   height: number;
 }>;
-export type AxisSample = Stamped<{
-  phase: 'start' | 'move' | 'end' | 'cancel';
-  reason: string;
-  ratioX: number;
-  ratioY: number;
-  deltaX: number;
-  deltaY: number;
-  totalX: number;
-  totalY: number;
-}>;
+export type AxisSample = Stamped<
+  {
+    phase: 'start' | 'move' | 'end' | 'cancel';
+    reason: string;
+    ratioX: number;
+    ratioY: number;
+    deltaX: number;
+    deltaY: number;
+    totalX: number;
+    totalY: number;
+  } & AxisContactFacts
+>;
 export interface ScrollAxisFacts {
   readonly position: ReadHandle<number>;
   readonly visibleRatio: ReadHandle<number>;
@@ -636,7 +651,10 @@ export interface PresenceViewHandle {
   }>;
   configure(patch: PresenceConfigurePatch): void;
   interrupt(mode: InputVal<PresenceInterrupt>): void;
-  /** Keeps or releases the runtime view without changing the presence phase. */
+  /**
+   * Keeps or releases the runtime view without changing the presence phase. Without a call, the view
+   * of a closed layer goes when its presence is over, and an open layer keeps it.
+   */
   setPresent(shown: boolean): void;
   owner(): PresenceOwnerHandle;
 }
@@ -741,8 +759,17 @@ export interface ViewDefinition {
     alignOffset?: NumIn;
     avoidCollisions?: BoolIn;
     collisionPadding?: NumIn;
+    /** An arrow of the surface, on its edge towards the anchor. `sideOffset` leaves its room. */
+    arrowWidth?: NumIn;
+    arrowHeight?: NumIn;
+    /** The least distance from the arrow to the ends of the edge. Without that room there is no arrow. */
+    arrowPadding?: NumIn;
+    /** With `y`, a point of the viewport that takes the place of the anchor. */
     x?: NumIn;
     y?: NumIn;
+    /** With `x` and `y`, the size of an anchor whose top left corner is that point. */
+    anchorWidth?: NumIn;
+    anchorHeight?: NumIn;
     onSample?: Handler<PositionSample>;
     targetAlignment?: Handler<TargetAlignmentStatus>;
   }): void;
@@ -845,6 +872,18 @@ export interface ViewDefinition {
    * pressed state decides when they are above 0.
    *
    * `opacity` follows the same spring, also with reduced motion, where the size changes at once.
+   *
+   * `fromAnchor` is 1 while a positioned root stands in the box of its anchor and 0 at its own place.
+   * A change leads it from one to the other as one body with the anchor. Without an anchor, with
+   * reduced motion and on hosts that cannot draw it, only the other inputs act.
+   *
+   * `offsetX` and `offsetY` paint the root that many CSS px from its own place, `slideX` and
+   * `slideY` that many of its own sizes; both add up and follow the same spring. `followX` or
+   * `followY` is 1 while a hand moves the root along that axis: it goes there at once, and the
+   * spring takes over with the speed of the hand.
+   *
+   * A new size waits `sizeDelay` seconds before the spring leads there, while the place goes on.
+   * `blur` blurs the whole root by that many CSS px and follows the spring of the place.
    */
   motion(
     options: {
@@ -857,6 +896,15 @@ export interface ViewDefinition {
       stretch?: NumIn;
       /** 主指针悬停时的局部光强，范围为 0 到 1。按下后由 light 接管。 */
       hoverLight?: NumIn;
+      fromAnchor?: NumIn;
+      offsetX?: NumIn;
+      offsetY?: NumIn;
+      slideX?: NumIn;
+      slideY?: NumIn;
+      followX?: NumIn;
+      followY?: NumIn;
+      sizeDelay?: NumIn;
+      blur?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */
@@ -886,7 +934,7 @@ export interface NativeDefinition {
     cols?: NumIn;
     wrap?: InputVal<'soft' | 'hard'>;
     onEdit?: Handler<TextEditFacts>;
-  }): Readonly<{ resetValue: Handle<'text-reset'> }>;
+  }): Readonly<{ resetValue: Handle<'text-reset'>; setSelection: Handle<'text-select'> }>;
   imageView(options: {
     src: StrIn;
     alt?: StrIn;
@@ -979,6 +1027,8 @@ export type AccessibleStateValues = Readonly<{
   rowSpan: number;
   columnSpan: number;
   level: number;
+  posInSet: number;
+  setSize: number;
 }>;
 export type AccessibleStateKey = keyof AccessibleStateValues;
 
@@ -988,7 +1038,9 @@ type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
     ? ReadHandle<boolean> | ReadHandle<AccessibleHasPopupValue>
     : K extends 'orientation'
       ? ReadHandle<AccessibleOrientationValue | ''>
-      : ReadHandle<AccessibleStateValues[K]>;
+      : K extends 'expanded'
+        ? ReadHandle<boolean> | ReadHandle<'true' | 'false' | ''>
+        : ReadHandle<AccessibleStateValues[K]>;
 
 export interface Accessible {
   id(value: StrIn): void;
@@ -1066,7 +1118,7 @@ export interface AsHook<T> extends Handle<'as-hook'> {
 export interface ExposeDefinition {
   method(
     name: string,
-    command: Handle<'focus-command' | 'blur-command' | 'file-reset' | 'text-reset'>
+    command: Handle<'focus-command' | 'blur-command' | 'file-reset' | 'text-reset' | 'text-select'>
   ): void;
   state<T>(name: string, handle: ReadHandle<T>): void;
   action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>): void;

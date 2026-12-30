@@ -428,9 +428,9 @@ describe('source sibling order and immediate owner replacement', () => {
     const caption = document.createElement('figcaption');
     const source = document.createTextNode('Native caption');
     const copy = document.createElement('div');
-    copy.className = 'site-copy-mount';
+    copy.dataset.code = '';
     const code = document.createElement('div');
-    code.className = 'site-code-surface-mount';
+    code.dataset.code = '';
     caption.append(source, copy);
     flow.append(caption, code);
     const handle = initDocumentationTypography(document)!;

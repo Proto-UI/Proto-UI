@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initPreviewer } from './previewer-client';
 import { previewerFixture, currentRuntime } from './previewer-test-fixture';
 import {
@@ -58,7 +58,10 @@ vi.mock('./runtimes/vue2-runtime', async (original) => {
   return { ...current, loadVue2: async () => require('vue') };
 });
 const mounted: HTMLElement[] = [];
+// With a mouse the chosen row lies over the control, which needs a layout that this DOM lacks.
+beforeEach(() => void (document.documentElement.dataset.controlProfile = 'coarse'));
 afterEach(async () => {
+  delete document.documentElement.dataset.controlProfile;
   for (const root of mounted.splice(0)) await (root as any).__previewer__?.destroy();
   document.body.replaceChildren();
   localStorage.clear();

@@ -3,6 +3,7 @@
  * for Component IR behaviors.
  */
 import { CAPABILITY_REGISTRY } from '../../capabilities.ts';
+import { LIST_ARGUMENTS } from '../../ir.ts';
 import type { DataType, Expr, SourceSpan, Stmt, ValueType } from '../../ir.ts';
 import {
   checkArity,
@@ -47,6 +48,10 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'list.concat': 2,
   'list.retain': 2,
   'list.withoutAll': 2,
+  'list.indexOf': 2,
+  'list.children': 3,
+  'list.ancestors': 3,
+  'list.preorder': 3,
   'anatomy.partsOf': 2,
   'anatomy.descendantsOf': 3,
   'anatomy.indexOfSelf': 1,
@@ -162,15 +167,16 @@ export function checkCapOpExpr(
     if (dt?.kind !== 'text-list')
       return state.fail('type-mismatch', source, `${op} requires a text list.`);
     if (e.op === 'length') return 'number';
-    if (e.op === 'concat' || e.op === 'retain' || e.op === 'withoutAll') {
-      if (dataTypeOf(state, args[1]!)?.kind !== 'text-list')
-        return state.fail('type-mismatch', source, `${op} requires a text list.`);
-      return listType;
-    }
+    const lists = LIST_ARGUMENTS[e.op] ?? 1;
+    if (args.slice(1, lists).some((type) => dataTypeOf(state, type)?.kind !== 'text-list'))
+      return state.fail('type-mismatch', source, `${op} requires a text list.`);
+    if (lists === args.length && lists > 1) return listType;
     const item = 'text';
-    if (e.op === 'contains' || e.op === 'without' || e.op === 'append') takes(1, item);
+    if (e.op === 'contains' || e.op === 'without' || e.op === 'append' || e.op === 'indexOf')
+      takes(1, item);
+    if (e.op === 'children' || e.op === 'ancestors') takes(2, item);
     if (e.op === 'take') takes(1, 'number');
-    return e.op === 'contains' ? 'bool' : listType;
+    return e.op === 'contains' ? 'bool' : e.op === 'indexOf' ? 'number' : listType;
   }
   if (e.cap === 'text') {
     if (e.op === 'fromNumber') {

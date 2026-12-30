@@ -49,6 +49,8 @@ export type SelectContextValue = {
   textValue: string;
   controlledValue: boolean;
   disabled: boolean;
+  /** The placement of the list puts it over the trigger. */
+  overTrigger?: boolean;
   /** Selection policy; read-only may still open for inspection and close normally. */
   readOnly: boolean;
   /** Uncombined Root policy, to avoid feeding inherited Field policy back as local input. */

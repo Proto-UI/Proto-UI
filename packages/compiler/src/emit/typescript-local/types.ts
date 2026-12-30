@@ -408,6 +408,8 @@ export interface LowerLocalBodyInput {
   trustedHostTypes: boolean;
   /** Pure derived behaviors imported from a shared module instead of emitted locally. */
   readonly sharedFunctions?: SharedFunctions;
+  /** The attribute that holds the style tokens of an element. */
+  readonly styleKey: 'className' | 'data-pui-style';
 }
 
 /** Explicit shared lowering state replacing the former 4,000-line `lowerLocalBody` closure. */
@@ -536,6 +538,7 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   nativeCap: CapabilityUse | undefined;
   resetCmd: string | undefined;
   textResetCmd: string | undefined;
+  textSelectCmd: string | undefined;
   nativeControlTag: string | undefined;
   nativeInputType: string | undefined;
   nativeRealization:

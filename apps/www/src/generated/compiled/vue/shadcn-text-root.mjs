@@ -33,5 +33,5 @@ font==="mono"&&$t.push(21),$renderInputs.actionProfile==="none"){const $m_3=$tw_
 $renderInputs.actionProfile!=="sera"&&($renderInputs.tracking==="normal"?$t.push(30):$renderInputs.tracking==="tighter"?$t.push(29):
 $renderInputs.tracking==="tight"&&$t.push(28)),$renderInputs.emphasis==="normal"?$t.push(32):$renderInputs.emphasis==="italic"&&$t.push(
 31),$renderInputs.decoration==="none"?$t.push(35):$renderInputs.decoration==="underline"?$t.push(34):$renderInputs.decoration==="lin\
-e-through"&&$t.push(33);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("span",{class:[...$merged.
-values()].join(" ")},[...$slots.default?.()??[]])}}})}export{bind as default};
+e-through"&&$t.push(33);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("span",{"data-pui-sty\
+le":[...$merged.values()].join(" ")},[...$slots.default?.()??[]])}}})}export{bind as default};
