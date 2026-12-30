@@ -249,7 +249,7 @@ function longhands(property: string, value: string): [string, NativeStyleValue][
     return [[property === 'text-decoration-line' ? 'textDecoration' : camel(property), value]];
   if (LENGTHS.has(property)) {
     if (value === 'auto' || value === 'none') return [[camel(property), 'auto']];
-    if (value === 'fit-content' || value === 'max-content') return [[camel(property), 'content']];
+    if (value === 'fit-content') return [[camel(property), 'content']];
     return [[camel(property), length(property, value)]];
   }
   if (property === 'opacity')

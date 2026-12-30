@@ -62,7 +62,7 @@ describe('Nested Accordion terminal lifetime across real runtime hosts', () => {
       const demo = createAccordionDemo('base');
       // Preserve the original pre-spacing recipe as an independent control.
       for (const content of contentNodes(demo.root)) content.className = 'p-3';
-      const rendered = await renderDemo({ runtime, host, demo });
+      const rendered = await renderDemo({ runtime, host, demo, engine: 'adapter' });
       const ref = (name: string) => host.querySelector<HTMLElement>(`[data-demo-ref="${name}"]`);
       const assertOpen = (name: string) => {
         const content = ref(name)!;

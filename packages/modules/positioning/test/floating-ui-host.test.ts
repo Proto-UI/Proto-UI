@@ -130,6 +130,24 @@ describe('module-positioning: Floating UI host', () => {
     lease.dispose();
   });
 
+  it('leaves a surface visible that already has the focus, because hiding it would drop the focus', async () => {
+    const anchor = document.createElement('button');
+    const floating = document.createElement('div');
+    const item = document.createElement('button');
+    floating.append(item);
+    document.body.append(anchor, floating);
+    item.focus();
+    const lease = createFloatingUiAnchoredPositionHost().attach({
+      anchor,
+      floating,
+      config: baseConfig,
+    });
+    expect(floating.style.position).toBe('fixed');
+    expect(floating.style.visibility).toBe('');
+    await flush();
+    lease.dispose();
+  });
+
   it('follows each scroll synchronously and shares one calibration without uncapping the panel', async () => {
     const pane = document.createElement('div');
     pane.style.overflow = 'auto';

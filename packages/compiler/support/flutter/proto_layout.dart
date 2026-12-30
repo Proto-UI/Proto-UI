@@ -190,11 +190,10 @@ class RenderProtoBox extends RenderShiftedBox {
         () => child!.getMaxIntrinsicWidth(double.infinity),
       );
 
-  /// CSS clips both axes as soon as one of them hides what is outside.
-  bool get _clips => [
-    _style['overflowX'],
-    _style['overflowY'],
-  ].any((value) => value != null && value != 'visible');
+  /// CSS clips both axes as soon as one of them hides what is outside. `clip` is for one axis.
+  bool get _hides =>
+      _style['overflowX'] == 'hidden' || _style['overflowY'] == 'hidden';
+  bool _clips(String axis) => _hides || _style['overflow$axis'] == 'clip';
 
   final _clip = LayerHandle<ClipPathLayer>();
 
@@ -212,14 +211,25 @@ class RenderProtoBox extends RenderShiftedBox {
       );
     }
     if (_style['clip'] == 'all') return;
-    if (!_clips) {
+    final across = _clips('X'), down = _clips('Y');
+    if (!across && !down) {
       _clip.layer = null;
       return super.paint(context, offset);
     }
     final own = margin.deflateRect(Offset.zero & size);
+    const open = 1e5;
+    // Only a box that clips both axes has round corners there.
+    final rounded = across && down
+        ? decoration?.getClipPath(own, TextDirection.ltr)
+        : null;
     final shape =
-        decoration?.getClipPath(own, TextDirection.ltr) ??
-        (Path()..addRect(own));
+        rounded ??
+        (Path()..addRect(
+          EdgeInsets.symmetric(
+            horizontal: across ? 0 : open,
+            vertical: down ? 0 : open,
+          ).inflateRect(own),
+        ));
     _clip.layer = context.pushClipPath(
       needsCompositing,
       offset,
@@ -257,13 +267,17 @@ class ProtoFlow extends MultiChildRenderObjectWidget {
       const {};
 
   @override
-  RenderProtoFlow createRenderObject(BuildContext context) =>
-      RenderProtoFlow(_styleOf(context), DefaultTextStyle.of(context).style);
+  RenderProtoFlow createRenderObject(BuildContext context) => RenderProtoFlow(
+    _styleOf(context),
+    DefaultTextStyle.of(context).style,
+    DefaultTextStyle.of(context).softWrap,
+  );
 
   @override
   void updateRenderObject(BuildContext context, RenderProtoFlow flow) => flow
     ..style = _styleOf(context)
-    ..text = DefaultTextStyle.of(context).style;
+    ..text = DefaultTextStyle.of(context).style
+    ..breaks = DefaultTextStyle.of(context).softWrap;
 }
 
 /// A box with `display: none`. It takes no place in a flow, and no gap.
@@ -350,7 +364,15 @@ class RenderProtoFlow extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, ProtoFlowParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, ProtoFlowParentData> {
-  RenderProtoFlow(this._style, this._text);
+  RenderProtoFlow(this._style, this._text, this._breaks);
+
+  /// Whether inline items may go to another line.
+  bool _breaks;
+  set breaks(bool next) {
+    if (next == _breaks) return;
+    _breaks = next;
+    markNeedsLayout();
+  }
 
   TextStyle _text;
   set text(TextStyle next) {
@@ -453,7 +475,7 @@ class RenderProtoFlow extends RenderBox
     if (_flex && !_column && (max || !_wraps)) {
       return widths.reduce((a, b) => a + b) + _columnGap * (items.length - 1);
     }
-    if (_flex || !max) return widths.reduce(math.max);
+    if (_flex || (!max && _breaks)) return widths.reduce(math.max);
     // Inline items share a line. A block has its own.
     var widest = 0.0, line = 0.0;
     for (final (index, item) in items.indexed) {
@@ -685,7 +707,9 @@ class RenderProtoFlow extends RenderBox
     while (start < items.length) {
       var end = start, used = 0.0;
       while (end < items.length &&
-          (end == start || used + items[end].size.width <= width + 0.01)) {
+          (end == start ||
+              !_breaks ||
+              used + items[end].size.width <= width + 0.01)) {
         used += items[end++].size.width;
       }
       final line = items.sublist(start, end);
@@ -923,7 +947,7 @@ class RenderProtoFlow extends RenderBox
         : item.margin.vertical;
     final own = resolveLength(item.style['min$axis'], whole);
     if (own != null) return own + edge;
-    if (item.box?._clips ?? false) return edge;
+    if (item.box?._hides ?? false) return edge;
     final size = resolveLength(item.style[axis.toLowerCase()], whole);
     final most = resolveLength(item.style['max$axis'], whole);
     return edge +
@@ -1131,10 +1155,21 @@ class RenderProtoFlow extends RenderBox
         );
       });
 
-  /// A box with a z-index is above the others, whatever its place in the list.
+  /// The items from the back to the front. A z-index counts for a box with a position and for an
+  /// item of a flex or grid container. A box with a position is above the others without one.
   List<_Item> _ordered() {
     final items = _items();
-    int layer(_Item item) => (item.style['zIndex'] as num? ?? 0).toInt();
+    int layer(_Item item) {
+      final placed = const {
+        'relative',
+        'absolute',
+      }.contains(item.style['position']);
+      final index = placed || _flex || _grid
+          ? item.style['zIndex'] as num?
+          : null;
+      return 2 * (index ?? 0).toInt() + (placed || index == 0 ? 1 : 0);
+    }
+
     return items.every((item) => layer(item) == 0)
         ? items
         : [

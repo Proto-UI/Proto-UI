@@ -31,7 +31,7 @@ it.each([0, 1])(
     const browser = await launchBrowser();
     try {
       const page = await browser.newPage();
-      await page.setContent(`<!doctype html><style>
+      await page.setContent(`<!doctype html><html data-control-profile="coarse"><style>
       main { position:relative; display:flex; align-items:center; justify-content:center; width:520px; height:240px; gap:10px }
       canvas { position:absolute; inset:0; width:100%; height:100% }
       liquid-glass-button { position:relative; display:grid; place-items:center; width:128px; height:54px; border-radius:27px; background:white }
@@ -130,14 +130,14 @@ it.each([0, 1])(
       await start.click();
       expect((await trace.jsonValue()).clicks).toEqual(from === 0 ? [1, 0] : [0, 1]);
       await settled();
-      // 即使触点仍在，布局本身造成的重叠仍须走遮挡保护。
+      // 即使触点仍在，布局本身造成的重叠也不能再用画布，改由浏览器取实景。
       await start.hover();
       await page.mouse.down();
       await page.waitForSelector('[data-touch-light]');
       await buttons.last().evaluate((part) => {
         (part as HTMLElement).style.marginLeft = '-16px';
       });
-      await page.waitForSelector('[data-material-reason="source-overlapping-content"]');
+      await page.waitForSelector('[data-material-source="source-overlapping-content"]');
       await page.mouse.up();
     } finally {
       await browser.close();
@@ -172,7 +172,7 @@ it('keeps glass shadows intact when dragging across sibling text, SVG icons, opa
   const browser = await launchBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 480 } });
-    await page.setContent(`<!doctype html><style>
+    await page.setContent(`<!doctype html><html data-control-profile="coarse"><style>
       main { position:relative; display:flex; align-items:center; justify-content:center; width:880px; height:240px }
       canvas { position:absolute; inset:0; width:100%; height:100%; z-index:0 }
       .row { position:relative; z-index:1; display:flex; align-items:center; gap:2px }
@@ -276,7 +276,7 @@ it('keeps glass shadows intact when dragging across sibling text, SVG icons, opa
     await page.locator('#wrapB').evaluate((el) => {
       (el as HTMLElement).parentElement!.style.marginLeft = '-16px';
     });
-    await page.waitForSelector('#wrapB[data-material-reason="source-overlapping-content"]');
+    await page.waitForSelector('#wrapB[data-material-source="source-overlapping-content"]');
     expect(await page.locator('#wrapA').getAttribute('data-material-reason')).toBe('rendered');
     await page.mouse.up();
   } finally {
