@@ -45,6 +45,17 @@ const BY_WAY = `{
   damping: 1,
 }`;
 
+/** Layout has the root 40 px further down already, so the spring of the place draws the way there. */
+const LAID_OUT = `{
+  scale: 1,
+  offsetY: def.derive('way', (read) => (read.get(held) ? 40 : 0)),
+  laidOut: 1,
+  placeResponse: 0.5,
+  placeDamping: 1,
+  response: 0.2,
+  damping: 1,
+}`;
+
 /** `held` says whether the content is there. It leaves when the motion has settled. */
 const LEAVES = `{
   scale: def.derive('size', (read) => (read.get(gone) ? 0.5 : 1)),
@@ -113,6 +124,14 @@ async function trace({ target, name }) {
     await panel.press();
     await wait(900);
     return ['scale', 'translate', 'filter'].map((key) => root.style.getPropertyValue(key));
+  }
+  if (name === 'laid') {
+    const left = () => parseFloat(getComputedStyle(root).translate.split(' ')[1] ?? 0);
+    await panel.press();
+    await frame();
+    const start = left();
+    await wait(1500);
+    return [start < -20 && start >= -40, left()];
   }
   if (name === 'hover') {
     root.style.cssText = 'width: 80px; height: 50px';
@@ -275,6 +294,7 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
         finger: emitters[target](component(BY_TOUCH)),
         glow: emitters[target](component(BY_TOUCH.replace(/pull: .*\n/, ''))),
         way: emitters[target](component(BY_WAY)),
+        laid: emitters[target](component(LAID_OUT)),
         leaves: emitters[target](component(LEAVES, 'true', UNTIL_MOTION)),
       };
       const seen = await inputTraces(touchable, target, 'Panel', modules, trace);
@@ -311,6 +331,7 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
           none: { scrolled: false, pulled: false, lit: true },
         },
         way: ['1', 'calc(0px) calc(40px)', 'blur(8px)'],
+        laid: [true, 0],
         leaves: { leaving: [true, true], back: [true, 1, ''], over: true },
       });
     });
@@ -344,6 +365,8 @@ test('GPUI leads the place and the opacity, and content leaves when they rest', 
     );
   assert.match(emit('transition'), /\|\| __pui_motion\.moving\(\)/);
   assert.doesNotMatch(emit('immediate'), /__pui_motion\.moving\(\)/);
+  const laid = emitGpui(component(LAID_OUT), { onWarning: (warning) => warnings.push(warning) });
+  assert.match(laid, /view_motion_on_way\([\s\S]*Way \{\s*spring: \[0\.5/);
   assert.deepEqual(warnings, []);
 });
 
@@ -376,12 +399,12 @@ test('Flutter reports just the omitted velocity stretch and keeps the size sprin
 test('Flutter leaves a root at the place of its layout and says so', () => {
   const warnings = [];
   const part = component(
-    '{ scale: 1.5, response: 0.4, damping: 1, offsetY: -12, slideY: 1, followY: 0 }'
+    '{ scale: 1.5, response: 0.4, damping: 1, offsetY: -12, slideY: 1, followY: 0, laidOut: 1 }'
   );
   const dart = emitFlutter(part, { onWarning: (warning) => warnings.push(warning) });
   assert.match(dart, /ProtoRootMotion\(/);
-  assert.doesNotMatch(dart, /offsetY:|slideY:|followY:/);
-  for (const name of ['offsetY', 'slideY', 'followY'])
+  assert.doesNotMatch(dart, /offsetY:|slideY:|followY:|laidOut:/);
+  for (const name of ['offsetY', 'slideY', 'followY', 'laidOut'])
     assert.ok(
       warnings.some(({ message }) => message.includes(`without its ${name}`)),
       name

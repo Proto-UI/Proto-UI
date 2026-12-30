@@ -2116,11 +2116,15 @@ export function gpuiMotionStmt(b: RustBody, caps: GpuiCapabilities): Stmt[] {
     kind: 'array',
     items: [read(`${name}X`, 0), read(`${name}Y`, 0)],
   });
+  const says = (name: string): boolean => Boolean(capInput(motion, name));
+  const ownWay = says('placeResponse') || says('placeDamping') || says('laidOut');
+  const spring = (name: string, shared: string): Expr =>
+    says('placeResponse') || says('placeDamping') ? read(name, 0) : read(shared, 1);
   return [
     {
       kind: 'let',
       pat: rIdent('__pui_motion'),
-      init: rCall('p::view_motion::view_motion', [
+      init: rCall(`p::view_motion::view_motion${ownWay ? '_on_way' : ''}`, [
         rMethod(gpuiCx, 'entity_id'),
         {
           kind: 'struct',
@@ -2134,6 +2138,27 @@ export function gpuiMotionStmt(b: RustBody, caps: GpuiCapabilities): Stmt[] {
             { name: 'opacity', value: read('opacity', 1) },
           ],
         },
+        ...(ownWay
+          ? [
+              {
+                kind: 'struct' as const,
+                path: path('p::view_motion::Way'),
+                fields: [
+                  {
+                    name: 'spring',
+                    value: {
+                      kind: 'array' as const,
+                      items: [
+                        spring('placeResponse', 'response'),
+                        spring('placeDamping', 'damping'),
+                      ],
+                    },
+                  },
+                  { name: 'laid_out', value: read('laidOut', 0) },
+                ],
+              },
+            ]
+          : []),
         rPath('window'),
         gpuiCx,
       ]),

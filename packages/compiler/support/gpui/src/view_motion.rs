@@ -103,6 +103,15 @@ pub struct MotionTarget {
     pub opacity: f64,
 }
 
+/// What a root adds whose place has a spring of its own, or is in the layout already.
+#[derive(Clone, Copy, Debug)]
+pub struct Way {
+    /// Response and damping of the place. One that cannot move goes there at once.
+    pub spring: [f64; 2],
+    /// Above 0 where layout has the offset and the slide, so only the way there is drawn.
+    pub laid_out: f64,
+}
+
 /// One axis. Offset and slide have springs of their own, because a size can change on the way.
 #[derive(Default)]
 struct Axis {
@@ -165,8 +174,9 @@ struct Motion {
     axes: [Axis; 2],
     fade: State,
     fade_target: f64,
-    /// When the springs last advanced and what they are, while they move.
-    last: Option<(Instant, Spring)>,
+    /// When the springs last advanced and what they are, while they move: that of the fade, and
+    /// that of the place unless it goes there at once.
+    last: Option<(Instant, Spring, Option<Spring>)>,
     /// The size of the root in the last frame that drew it.
     size: Rc<Cell<Size<Pixels>>>,
 }
@@ -201,25 +211,32 @@ impl Motion {
     }
 
     /// Leads the root on to `now` and says whether it still moves.
-    fn go(&mut self, target: MotionTarget, still: bool, now: Instant) -> bool {
+    fn go(&mut self, target: MotionTarget, way: Option<Way>, still: bool, now: Instant) -> bool {
         let spring = Spring {
             response: target.response,
             damping: target.damping,
         };
+        let place = way.map_or(spring, |way| Spring {
+            response: way.spring[0],
+            damping: way.spring[1],
+        });
+        let place = place.valid().then_some(place);
         // The way up to now belongs to the target and the spring that were there until now.
-        if let Some((last, until_now)) = self.last {
+        if let Some((last, fade, place)) = self.last {
             let seconds = now.saturating_duration_since(last).as_secs_f64();
-            self.axes
-                .iter_mut()
-                .for_each(|axis| axis.advance(until_now, seconds));
-            self.fade = self.fade.advance(self.fade_target, until_now, seconds);
+            if let Some(place) = place {
+                self.axes
+                    .iter_mut()
+                    .for_each(|axis| axis.advance(place, seconds));
+            }
+            self.fade = self.fade.advance(self.fade_target, fade, seconds);
         }
         self.aim(target, now);
         if !spring.valid() {
             self.settle();
             return false;
         }
-        if still {
+        if still || place.is_none() {
             self.axes.iter_mut().for_each(Axis::settle);
         }
         let size = self.size.get();
@@ -230,17 +247,23 @@ impl Motion {
                 && self.axes[1].rests(size.height.into())
                 && self.fade.rests(self.fade_target, FADE_AT_REST, 1.));
         if moving {
-            self.last = Some((now, spring));
+            self.last = Some((now, spring, place));
         } else {
             self.settle();
         }
         moving
     }
 
-    fn frame(&self, moving: bool) -> MotionFrame {
+    fn frame(&self, moving: bool, laid_out: bool) -> MotionFrame {
+        let drawn = |part: usize| {
+            [0, 1].map(|i| {
+                let axis = &self.axes[i];
+                axis.state[part].position - if laid_out { axis.target[part] } else { 0. }
+            })
+        };
         MotionFrame {
-            offset: [0, 1].map(|i| self.axes[i].state[0].position),
-            slide: [0, 1].map(|i| self.axes[i].state[1].position),
+            offset: drawn(0),
+            slide: drawn(1),
             opacity: self.fade.position.clamp(0., 1.) as f32,
             moving,
             size: self.size.clone(),
@@ -290,14 +313,35 @@ pub fn view_motion(
     window: &mut Window,
     cx: &mut App,
 ) -> MotionFrame {
+    lead(owner, target, None, window, cx)
+}
+
+/// As `view_motion`, for a root that says more about its way.
+pub fn view_motion_on_way(
+    owner: EntityId,
+    target: MotionTarget,
+    way: Way,
+    window: &mut Window,
+    cx: &mut App,
+) -> MotionFrame {
+    lead(owner, target, Some(way), window, cx)
+}
+
+fn lead(
+    owner: EntityId,
+    target: MotionTarget,
+    way: Option<Way>,
+    window: &mut Window,
+    cx: &mut App,
+) -> MotionFrame {
     let now = Instant::now();
     let still = cx.reduce_motion();
     let motion = window.use_keyed_state(("proto-view-motion", owner), cx, |_, _| {
         Motion::new(target, now)
     });
     let frame = motion.update(cx, |motion, _| {
-        let moving = motion.go(target, still, now);
-        motion.frame(moving)
+        let moving = motion.go(target, way, still, now);
+        motion.frame(moving, way.is_some_and(|way| way.laid_out > 0.))
     });
     if frame.moving {
         window.request_animation_frame();
@@ -419,19 +463,19 @@ mod tests {
             ..SHEET
         };
         let mut motion = Motion::new(away, start);
-        assert!(!motion.go(away, false, start));
-        assert!(motion.go(SHEET, false, start), "it starts from rest");
-        assert_eq!(motion.frame(true).slide[1], 1.);
-        assert!(motion.go(SHEET, false, after(start, 100)));
-        let (before, frame) = (motion.axes[1].state[1], motion.frame(true));
+        assert!(!motion.go(away, None, false, start));
+        assert!(motion.go(SHEET, None, false, start), "it starts from rest");
+        assert_eq!(motion.frame(true, false).slide[1], 1.);
+        assert!(motion.go(SHEET, None, false, after(start, 100)));
+        let (before, frame) = (motion.axes[1].state[1], motion.frame(true, false));
         assert!(frame.slide[1] < 0.9 && frame.opacity > 0.1);
         // It turns back on the way: nothing jumps, and it moves on before it returns.
-        motion.go(away, false, after(start, 100));
+        motion.go(away, None, false, after(start, 100));
         assert_eq!(motion.axes[1].state[1], before);
-        motion.go(away, false, after(start, 104));
+        motion.go(away, None, false, after(start, 104));
         assert!(motion.axes[1].state[1].position < before.position);
-        assert!(!motion.go(away, false, after(start, 3000)));
-        assert_eq!(motion.frame(false).slide[1], 1.);
+        assert!(!motion.go(away, None, false, after(start, 3000)));
+        assert_eq!(motion.frame(false, false).slide[1], 1.);
     }
 
     #[test]
@@ -444,20 +488,25 @@ mod tests {
         };
         let mut motion = Motion::new(SHEET, start);
         for step in 0..=5 {
-            motion.go(held(step as f64 * 10.), false, after(start, step * 10));
-            assert_eq!(motion.frame(false).offset[1], step as f64 * 10.);
+            motion.go(
+                held(step as f64 * 10.),
+                None,
+                false,
+                after(start, step * 10),
+            );
+            assert_eq!(motion.frame(false, false).offset[1], step as f64 * 10.);
         }
         // 50 px in 50 ms.
-        motion.go(SHEET, false, after(start, 55));
+        motion.go(SHEET, None, false, after(start, 55));
         assert!((motion.axes[1].state[0].velocity - 1000.).abs() < 1.);
-        motion.go(SHEET, false, after(start, 60));
-        assert!(motion.frame(true).offset[1] > 50.);
+        motion.go(SHEET, None, false, after(start, 60));
+        assert!(motion.frame(true, false).offset[1] > 50.);
 
         // A hand that rested has no speed.
         let mut motion = Motion::new(SHEET, start);
-        motion.go(held(0.), false, start);
-        motion.go(held(40.), false, after(start, 20));
-        motion.go(SHEET, false, after(start, 400));
+        motion.go(held(0.), None, false, start);
+        motion.go(held(40.), None, false, after(start, 20));
+        motion.go(SHEET, None, false, after(start, 400));
         assert_eq!(motion.axes[1].state[0], State::still(40.));
     }
 
@@ -470,8 +519,8 @@ mod tests {
             opacity: 0.,
             ..SHEET
         };
-        assert!(motion.go(away, true, start));
-        let frame = motion.frame(true);
+        assert!(motion.go(away, None, true, start));
+        let frame = motion.frame(true, false);
         assert_eq!((frame.offset[0], frame.opacity), (30., 1.));
         let mut style = StyleRefinement {
             opacity: Some(0.5),
@@ -479,8 +528,8 @@ mod tests {
         };
         frame.fade(&mut style);
         assert_eq!(style.opacity, Some(0.5), "the authored opacity is back");
-        assert!(!motion.go(away, true, after(start, 2000)));
-        motion.frame(false).fade(&mut style);
+        assert!(!motion.go(away, None, true, after(start, 2000)));
+        motion.frame(false, false).fade(&mut style);
         assert_eq!(style.opacity, Some(0.));
     }
 
@@ -497,11 +546,11 @@ mod tests {
             opacity: 0.,
             ..loose
         };
-        assert!(motion.go(away, false, start));
-        assert!(motion.go(away, false, after(start, 80)));
+        assert!(motion.go(away, None, false, start));
+        assert!(motion.go(away, None, false, after(start, 80)));
         for ms in (200..1000).step_by(40) {
-            assert!(!motion.go(away, false, after(start, ms)));
-            assert_eq!(motion.frame(false).opacity, 0.);
+            assert!(!motion.go(away, None, false, after(start, ms)));
+            assert_eq!(motion.frame(false, false).opacity, 0.);
         }
     }
 
@@ -519,10 +568,39 @@ mod tests {
         };
         let at = |next| {
             let mut motion = Motion::new(SHEET, start);
-            motion.go(slow, false, start);
-            motion.go(next, false, after(start, 100));
+            motion.go(slow, None, false, start);
+            motion.go(next, None, false, after(start, 100));
             motion.axes[0].state[0]
         };
         assert_eq!(at(quick), at(slow));
+    }
+
+    #[test]
+    fn a_place_in_the_layout_is_drawn_from_where_the_root_was() {
+        let start = Instant::now();
+        let at = |x: f64| MotionTarget {
+            offset: [x, 0.],
+            ..SHEET
+        };
+        let on = |response: f64| {
+            Some(Way {
+                spring: [response, 0.9],
+                laid_out: 1.,
+            })
+        };
+        let mut motion = Motion::new(at(0.), start);
+        assert!(motion.go(at(80.), on(0.37), false, start));
+        assert_eq!(motion.frame(true, true).offset[0], -80.);
+        motion.go(at(80.), on(0.37), false, after(start, 100));
+        let before = motion.axes[0].state[0];
+        let left = motion.frame(true, true).offset[0];
+        assert!(left > -80. && left < -10.);
+        // Another spring takes the place and the speed over.
+        motion.go(at(120.), on(0.41), false, after(start, 100));
+        assert_eq!(motion.axes[0].state[0], before);
+        assert_eq!(motion.frame(true, true).offset[0], left - 40.);
+        // A spring that cannot move puts the root where layout has it.
+        assert!(!motion.go(at(20.), on(0.), false, after(start, 120)));
+        assert_eq!(motion.frame(false, true).offset[0], 0.);
     }
 }

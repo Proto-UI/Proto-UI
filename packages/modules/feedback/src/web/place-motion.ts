@@ -13,6 +13,8 @@ export type PlaceValues = Readonly<{
   /** Above 0 while something moves the root along this axis by hand. */
   followX?: number;
   followY?: number;
+  /** Above 0 where layout already has the offset and slide: only the way there is painted. */
+  laidOut?: number;
   /** Standard deviation of the blur of the whole root, in CSS px. */
   blur?: number;
 }>;
@@ -81,10 +83,13 @@ function axis() {
       );
     },
     settle,
-    get moved() {
-      return offset.position !== 0 || slide.position !== 0;
-    },
-    place: (size: number) => offset.position + slide.position * size,
+    moved: (laidOut: boolean) =>
+      offset.position !== (laidOut ? target.offset : 0) ||
+      slide.position !== (laidOut ? target.slide : 0),
+    place: (size: number, laidOut: boolean) =>
+      offset.position -
+      (laidOut ? target.offset : 0) +
+      (slide.position - (laidOut ? target.slide : 0)) * size,
   };
 }
 
@@ -94,6 +99,11 @@ export function createPlaceMotion() {
   const y = axis();
   let blur = STILL;
   let softness = 0;
+  let laidOut = false;
+  const settle = () => {
+    x.settle();
+    y.settle();
+  };
   return {
     /** Says whether a target changed. */
     aim(values: PlaceValues, now: number): boolean {
@@ -101,32 +111,37 @@ export function createPlaceMotion() {
       const soft = Math.max(0, finite(values.blur));
       const refocused = soft !== softness;
       softness = soft;
+      laidOut = finite(values.laidOut) > 0;
       const across = x.aim(finite(offsetX), finite(slideX), finite(followX) > 0, now);
       const down = y.aim(finite(offsetY), finite(slideY), finite(followY) > 0, now);
       return across || down || refocused;
     },
-    advance(spring: Spring, seconds: number): void {
-      x.advance(spring, seconds);
-      y.advance(spring, seconds);
-      blur = advanceSpring(blur, softness, spring, seconds);
+    /** Without a spring the root goes to its place at once, and only the blur takes its time. */
+    advance(spring: Spring | null, seconds: number, soft: Spring): void {
+      if (spring) {
+        x.advance(spring, seconds);
+        y.advance(spring, seconds);
+      } else settle();
+      blur = advanceSpring(blur, softness, spring ?? soft, seconds);
     },
     rests: (size: { width: number; height: number }) =>
       x.rests(size.width) && y.rests(size.height) && isAtRest(blur, softness, AT_REST),
+    /** The place alone goes to its target at once. */
+    jump: settle,
     settle(): void {
-      x.settle();
-      y.settle();
+      settle();
       blur = { position: softness, velocity: 0 };
     },
     get moved() {
-      return x.moved || y.moved;
+      return x.moved(laidOut) || y.moved(laidOut);
     },
     /** A spring that passes its end does not blur again, and what is left cannot be seen. */
     get blur() {
       return blur.position < 0.05 ? 0 : blur.position;
     },
     place: (size: { width: number; height: number }): Point => ({
-      x: x.place(size.width),
-      y: y.place(size.height),
+      x: x.place(size.width, laidOut),
+      y: y.place(size.height, laidOut),
     }),
   };
 }

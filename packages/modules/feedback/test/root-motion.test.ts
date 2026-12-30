@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { advanceSpring } from '@proto.ui/core';
+import { advanceSpring, type SpringState } from '@proto.ui/core';
 import { AUTHORING_MOTION_INPUTS } from '@proto.ui/core/internal';
 import { MaterialSurface, type MaterialSample } from '../src/web';
 import { setGlassFill, showTouchLight } from '../src/web/touch-light';
@@ -246,6 +246,50 @@ describe('root motion', () => {
     move({ offsetX: 0 });
     frame(16);
     expect(translate()).toBe('');
+  });
+
+  it('paints only the way to a place in the layout, on a spring of its own', () => {
+    const { root, motion } = mount();
+    const [size, go, drop] = [
+      { response: 0.3, damping: 0.8 },
+      { placeResponse: 0.37, placeDamping: 0.9 },
+      { placeResponse: 0.41, placeDamping: 0.88 },
+    ];
+    const lay = (x: number, spring: MotionInputs = go) =>
+      send(motion, { scale: 1, ...size, offsetX: x, laidOut: 1, ...spring });
+    const left = () =>
+      Number(/([+-]?[\d.]+)px\)/.exec(root.style.getPropertyValue('translate'))?.[1] ?? 0);
+    const on = (state: SpringState, to: number, spring: MotionInputs, seconds: number) =>
+      advanceSpring(
+        state,
+        to,
+        { response: spring.placeResponse!, damping: spring.placeDamping! },
+        seconds
+      );
+    lay(0);
+    // The first place is there at once; the way to the next is painted before any frame.
+    lay(80);
+    expect(left()).toBe(-80);
+    // Half a frame before each new place belongs to the one before it.
+    let lens: SpringState = { position: 0, velocity: 0 };
+    for (let x = 90; x <= 140; x += 10) {
+      now += 8;
+      lens = on(lens, x - 10, go, 0.008);
+      lay(x);
+      expect(left()).toBeCloseTo(lens.position - x, 2);
+      frame(8);
+      lens = on(lens, x, go, 0.008);
+    }
+    // The other spring takes the place and the speed over.
+    lay(100, drop);
+    frame(50);
+    expect(left()).toBeCloseTo(on(lens, 100, drop, 0.05).position - 100, 2);
+    // A spring that cannot move, and reduced motion, leave it where layout has it.
+    lay(20, { placeResponse: 0, placeDamping: 0.9 });
+    expect(root.style.getPropertyValue('translate')).toBe('');
+    reduced = true;
+    lay(60);
+    expect(root.style.getPropertyValue('translate')).toBe('');
   });
 
   it('lets the size wait while place and blur are on their way', () => {
