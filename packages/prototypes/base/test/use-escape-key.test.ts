@@ -20,6 +20,10 @@ function createHost() {
     schedule(task) {
       task();
     },
+    scheduleDelay(ms, task) {
+      const timer = setTimeout(task, ms);
+      return { cancel: () => clearTimeout(timer) };
+    },
     onRuntimeReady(wiring) {
       wiring.attach('event', [
         [EVENT_ROOT_TARGET_CAP, () => rootTarget],
