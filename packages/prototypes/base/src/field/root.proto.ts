@@ -268,18 +268,21 @@ function setupFieldRoot(def: Definition) {
   };
 
   const readPropsFrom = (run: ActionContext): PropMirror => {
-    const invalid = run.get(props.invalid) as Option<boolean>;
-    const errors = run.get(props.errors) as Option<readonly string[]>;
+    const invalid = run.get(props.invalid) as { kind: 'present' | 'omitted'; value?: boolean };
+    const errors = run.get(props.errors) as {
+      kind: 'present' | 'omitted';
+      value?: readonly string[];
+    };
     return {
       disabled: run.get(props.disabled),
       readOnly: run.get(props.readOnly),
       required: run.get(props.required),
       minLength: run.get(props.minLength),
       maxLength: run.get(props.maxLength),
-      invalidProvided: invalid.kind === 'some',
-      invalidValue: invalid.kind === 'some' ? invalid.value : false,
-      errorsProvided: errors.kind === 'some',
-      errorsValue: errors.kind === 'some' ? [...errors.value] : [],
+      invalidProvided: invalid.kind === 'present',
+      invalidValue: invalid.kind === 'present' ? !!invalid.value : false,
+      errorsProvided: errors.kind === 'present',
+      errorsValue: errors.kind === 'present' ? [...(errors.value ?? [])] : [],
       defaultInvalid: run.get(props.defaultInvalid),
       defaultErrors: [...run.get(props.defaultErrors)],
       validationMode: run.get(props.validationMode),
