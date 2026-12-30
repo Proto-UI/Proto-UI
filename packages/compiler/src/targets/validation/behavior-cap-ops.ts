@@ -472,7 +472,8 @@ export function checkCapCallStmt(
     if (!args.length) return;
     if (args.length < 13 || args.length > 16)
       state.fail('ir-shape', stmt.source, 'Invalid targetAlignment arity.');
-    if (args.length % 2 === 0 && literalText(state, stmt.args[args.length - 1], stmt.source) !== "target")
+    const inline = stmt.args[args.length - 1];
+    if (args.length % 2 === 0 && (inline?.kind !== 'lit' || inline.value.kind !== 'text' || inline.value.value !== 'target'))
       state.fail("type-mismatch",stmt.source,"Invalid targetAlignment inline start.");
     for (const i of [0, 1, 2, 3, 4, 5, ...(args.length >= 15 ? [13,14] : [])]) {
       const d = dataTypeOf(state, args[i]);
