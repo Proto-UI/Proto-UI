@@ -177,9 +177,15 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
   };
   let anchorById: ((id: string | null) => void) | undefined;
   const overlayHandle: OverlayViewHandle = Object.freeze({
-    afterViewReconciled(callback:()=>void){return overlay.afterViewReconciled(callback);},
-    registerInputAnchor(anchor: object | null) { overlay.registerInputAnchor(anchor as Parameters<typeof overlay.registerInputAnchor>[0]); },
-    registerAnchorId(id: string | null) { anchorById?.(id); },
+    afterViewReconciled(callback: () => void) {
+      return overlay.afterViewReconciled(callback);
+    },
+    registerInputAnchor(anchor: object | null) {
+      overlay.registerInputAnchor(anchor as Parameters<typeof overlay.registerInputAnchor>[0]);
+    },
+    registerAnchorId(id: string | null) {
+      anchorById?.(id);
+    },
     openOverlay(reason = 'programmatic') {
       setOpen(true, reason);
     },
@@ -228,7 +234,12 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     overlay(options: Options<'overlay'>) {
       layered = true;
       const portal = given(options.portal, (next) => overlay.setPortal(next)) ?? true;
-      overlay.configure({ portal, ...(options.boundaryStack === undefined ? {} : {boundaryStack:options.boundaryStack}), restore: 'none', entry: 'manual' });
+      overlay.configure({
+        portal,
+        ...(options.boundaryStack === undefined ? {} : { boundaryStack: options.boundaryStack }),
+        restore: 'none',
+        entry: 'manual',
+      });
       if (presence) port.markPresenceBound();
       const { family } = options;
       const role = options.anchor ?? options.trigger;
@@ -239,12 +250,27 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         const anchor = (part: AnatomyPartView | undefined) =>
           part ? overlay.registerAnchorPart(part) : overlay.registerAnchor(null);
         let candidates: readonly AnatomyPartView[] = [];
-        const pick = () => anchor(selectedId === undefined ? candidates[0] : candidates.find(part => part.id === selectedId));
-        const refresh = (parts: readonly AnatomyPartView[]) => { candidates=parts; pick(); };
-        anchorById = (id) => { selectedId=id; pick(); };
-        def.anatomy?.subscribeParts(family,role,(_run, parts)=>refresh(parts));
-        def.lifecycle.onMounted?.((run) => refresh(run.anatomy.partsOf(family, role, {missing:"empty"})));
-        def.lifecycle.onUnmounted(() => {candidates=[];});
+        const pick = () =>
+          anchor(
+            selectedId === undefined
+              ? candidates[0]
+              : candidates.find((part) => part.id === selectedId)
+          );
+        const refresh = (parts: readonly AnatomyPartView[]) => {
+          candidates = parts;
+          pick();
+        };
+        anchorById = (id) => {
+          selectedId = id;
+          pick();
+        };
+        def.anatomy?.subscribeParts(family, role, (_run, parts) => refresh(parts));
+        def.lifecycle.onMounted?.((run) =>
+          refresh(run.anatomy.partsOf(family, role, { missing: 'empty' }))
+        );
+        def.lifecycle.onUnmounted(() => {
+          candidates = [];
+        });
       }
       def.lifecycle.onMounted?.((run) => {
         const target = (run as { host?: { get?(): unknown } }).host?.get?.();

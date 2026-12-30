@@ -26,7 +26,7 @@ export const DROPDOWN_FAMILY = createAnatomyFamily('base-dropdown', {
         clearActive: [],
       },
     },
-    trigger: {focusSelf:true},
+    trigger: { focusSelf: true },
     content: { actions: { focusFirst: [], focusLast: [] } },
     item: {},
     group: {},

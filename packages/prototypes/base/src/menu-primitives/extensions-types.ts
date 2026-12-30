@@ -1,6 +1,6 @@
-import type { ActionContext, AnatomyFamily, createContextKey } from "@proto.ui/core/authoring";
+import type { ActionContext, AnatomyFamily, createContextKey } from '@proto.ui/core/authoring';
 import type {
-    AsHookCaller,
+  AsHookCaller,
   ExposeEvent,
   ExposeMethod,
   ExposeState,

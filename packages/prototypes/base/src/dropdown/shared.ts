@@ -1,4 +1,4 @@
-import { requestMenu } from "../menu-primitives/action-menu";
+import { requestMenu } from '../menu-primitives/action-menu';
 import { createContextKey } from '@proto.ui/core/authoring';
 import { createMenuExtensions } from '../menu-primitives/extensions';
 import {
@@ -59,7 +59,6 @@ export function createDropdownContentId(rootId: string): string {
   return `${rootId || 'pui-dropdown'}-content`;
 }
 
-
 export const DROPDOWN_CONTEXT = createContextKey<DropdownContextValue>('base-dropdown');
 
 export const DROPDOWN_GROUP_CONTEXT = createContextKey<{ labelId: string }>('base-dropdown-group');
@@ -75,7 +74,7 @@ export const DROPDOWN_EXTENSIONS = createMenuExtensions({
   isParentOpen: (ctx) => ctx.open,
   isParentDisabled: (ctx) => ctx.disabled,
   requestParentClose: (run, reason, focusReason) => {
-    requestMenu(run, DROPDOWN_FAMILY, {open:false,reason,focusReason});
+    requestMenu(run, DROPDOWN_FAMILY, { open: false, reason, focusReason });
   },
   useParentCollection: true,
   focusableWhenDisabled: true,

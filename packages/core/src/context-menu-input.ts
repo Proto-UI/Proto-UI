@@ -1,4 +1,4 @@
-import {createHandle} from './handle.ts';
+import { createHandle } from './handle.ts';
 import type { PropsBaseType } from '@proto.ui/types';
 import type { AnatomyFamily } from './anatomy';
 import type { RunHandle } from './handles';
@@ -8,7 +8,9 @@ declare const inputOriginAnchorBrand: unique symbol;
 export type InputOriginAnchor = Readonly<{ [inputOriginAnchorBrand]: true }>;
 
 /** 输入锚点只传递身份，不能按普通数据记录复制。 */
-export function createInputOriginAnchor(): InputOriginAnchor { return createHandle({}) as InputOriginAnchor; }
+export function createInputOriginAnchor(): InputOriginAnchor {
+  return createHandle({}) as InputOriginAnchor;
+}
 export type ContextMenuInputIntent = Readonly<{
   origin: 'pointer' | 'keyboard' | 'long-press';
   anchor: InputOriginAnchor;

@@ -7,7 +7,7 @@ import {
   type State,
   type WhenBuilder,
 } from '@proto.ui/core';
-import type {StyledMenuItemProps} from "@proto.ui/prototypes-base/menu-primitives/styled";
+import type { StyledMenuItemProps } from '@proto.ui/prototypes-base/menu-primitives/styled';
 import { pointerForm } from './control-profile';
 import { COMMAND_DISABLED_FOCUSABLE, COMMAND_FOCUS_INSET } from './interactive-surface';
 import { MENU_ROW_STATE, MENU_TICKS, type MenuTicks } from './menu-family';
@@ -30,7 +30,14 @@ import {
 } from './overlay-surface';
 
 type Def = DefHandle<any, any>;
-type RowStates = {disabled: State<boolean>; focused: State<boolean>; focusVisible:State<boolean>; hovered: State<boolean>; pressed:State<boolean>; highlighted?:State<boolean>};
+type RowStates = {
+  disabled: State<boolean>;
+  focused: State<boolean>;
+  focusVisible: State<boolean>;
+  hovered: State<boolean>;
+  pressed: State<boolean>;
+  highlighted?: State<boolean>;
+};
 type Watched = Extract<State<boolean>, ObservedStateHandle<boolean, any>>;
 type When = (w: WhenBuilder<any>) => ReturnType<WhenBuilder<any>['all']>;
 
@@ -64,7 +71,6 @@ export function setupMenuInset(def: Def): void {
     });
   }
 }
-
 
 /**
  * Size, ink and fill of a row, the same in every menu and in the list of a Select. Opening moves
@@ -143,12 +149,12 @@ function tellShortcut(def: Def, states: RowStates): void {
  * Props and looks of a row, the same in every menu of the family. `inset` makes room for an icon.
  * A tick needs none: it has a column of its own, which moves every row of the panel.
  */
-export function setupMenuRow(
-  def: DefHandle<StyledMenuItemProps>,
-  states: RowStates
-): void {
-  def.props.define({inset:{type:"boolean",empty:"fallback"},variant:{type:"enum",empty:"fallback",options:["default","destructive"]}});
-  def.props.setDefaults({inset:false,variant:"default"});
+export function setupMenuRow(def: DefHandle<StyledMenuItemProps>, states: RowStates): void {
+  def.props.define({
+    inset: { type: 'boolean', empty: 'fallback' },
+    variant: { type: 'enum', empty: 'fallback', options: ['default', 'destructive'] },
+  });
+  def.props.setDefaults({ inset: false, variant: 'default' });
   const active = setupMenuRowPaint(def, states);
   setupMenuInset(def);
   tellShortcut(def, states);

@@ -749,8 +749,8 @@ export type FocusRovingOptions = {
   selectOnFocus?: BoolIn;
 };
 export interface FocusRoving {
-  focusFirst(options?: FocusRequestOptions & {defer?: boolean}): void;
-  focusLast(options?: FocusRequestOptions & {defer?: boolean}): void;
+  focusFirst(options?: FocusRequestOptions & { defer?: boolean }): void;
+  focusLast(options?: FocusRequestOptions & { defer?: boolean }): void;
   focusNext(): void;
   focusPrev(): void;
   focusSelected(): void;
@@ -925,7 +925,16 @@ export interface ViewDefinition {
 }
 
 export interface NativeDefinition {
-  link(options: {href: StrIn; target: StrIn; rel: StrIn; disabled: BoolIn; onNavigate: ActionHandle<[{href:string;target:string;rel:string;modified:boolean}],void>}): void;
+  link(options: {
+    href: StrIn;
+    target: StrIn;
+    rel: StrIn;
+    disabled: BoolIn;
+    onNavigate: ActionHandle<
+      [{ href: string; target: string; rel: string; modified: boolean }],
+      void
+    >;
+  }): void;
   textControl(options: {
     lineMode: 'single' | 'multiline';
     value?: PropHandle<Presence<string>> | ReadHandle<string>;
@@ -1185,7 +1194,11 @@ export interface ExposeDefinition {
     >
   ): void;
   state<V>(name: string, handle: ReadHandle<V>): void;
-  action<Args extends readonly unknown[], Out>(name: string, action: ActionHandle<Args, Out>, options?: {disposed: Out}): void;
+  action<Args extends readonly unknown[], Out>(
+    name: string,
+    action: ActionHandle<Args, Out>,
+    options?: { disposed: Out }
+  ): void;
   value<T>(name: string, value: T): void;
   event<P>(name: string): EventHandle<P>;
   controlled<V>(
@@ -1259,7 +1272,11 @@ export interface LifecycleDefinition {
   ): void;
 }
 export interface ContextDefinition {
-  provide<V>(key: ContextKey<V>, provider: (read: ReadContext) => V, options?: {selfRead?:boolean}): void;
+  provide<V>(
+    key: ContextKey<V>,
+    provider: (read: ReadContext) => V,
+    options?: { selfRead?: boolean }
+  ): void;
   consume<V>(key: ContextKey<V>): ConsumedContext<V>;
   consumeOptional<V>(key: ContextKey<V>): ConsumedContext<Option<V>>;
 }

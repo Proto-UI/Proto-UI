@@ -520,7 +520,15 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
     PresenceOwnerHandle: ['ref', 'onCompletionRequest', 'publish', 'settle', 'isCurrent'] as const,
     PresenceViewHandle: ['controls', 'configure', 'interrupt', 'setPresent', 'owner'] as const,
     ScrollViewHandle: ['request'] as const,
-    OverlayViewHandle: ['afterViewReconciled', 'registerInputAnchor', 'registerAnchorId', 'openOverlay', 'close', 'toggle', 'isOpen'] as const,
+    OverlayViewHandle: [
+      'afterViewReconciled',
+      'registerInputAnchor',
+      'registerAnchorId',
+      'openOverlay',
+      'close',
+      'toggle',
+      'isOpen',
+    ] as const,
     FocusScopeViewHandle: [
       'activate',
       'deactivate',

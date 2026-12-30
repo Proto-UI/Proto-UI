@@ -465,7 +465,10 @@ const TEXT_CONTROL_MULTILINE_MODULE_DECLARATION: PrototypeModuleDeclaration<{
   engine: 'host',
 });
 
-const NATIVE_LINK_MODULE_DECLARATION = declareModule(moduleDeclaration('@proto.ui/native-link/declaration'), {navigation: 'native' as const});
+const NATIVE_LINK_MODULE_DECLARATION = declareModule(
+  moduleDeclaration('@proto.ui/native-link/declaration'),
+  { navigation: 'native' as const }
+);
 let probingModules: Set<PrototypeModuleDeclaration> | null = null;
 const probeStub: any = new Proxy(() => probeStub, {
   get(_target, prop) {
@@ -483,7 +486,11 @@ const probeDef: Definition = new Proxy(probeStub, {
     if (prop === 'native') {
       return new Proxy(probeStub, {
         get(_t, nativeProp) {
-          if(nativeProp==='link')return ()=>{probingModules?.add(NATIVE_LINK_MODULE_DECLARATION);return probeStub;};
+          if (nativeProp === 'link')
+            return () => {
+              probingModules?.add(NATIVE_LINK_MODULE_DECLARATION);
+              return probeStub;
+            };
           if (nativeProp === 'imageView') {
             return () => {
               probingModules?.add(IMAGE_VIEW_MODULE_DECLARATION);
@@ -1126,7 +1133,7 @@ function createAuthoringOwner(
     if (isLifecycleCleanup) lifecycleCleanupDepth++;
     try {
       const result = actions.get(action)(tx.run, ...args);
-      return alive ? tx.publish(result, shouldEmit) : { status: "disposed" };
+      return alive ? tx.publish(result, shouldEmit) : { status: 'disposed' };
     } finally {
       if (isLifecycleCleanup) lifecycleCleanupDepth--;
       tx.discard();
@@ -1287,7 +1294,9 @@ function createAuthoringOwner(
       captureViewOperation() {
         check();
         const operation = runtime.lifecycle.captureViewOperation();
-        return createHandle({isCurrent: () => isCurrentView() && operation?.isCurrent() === true});
+        return createHandle({
+          isCurrent: () => isCurrentView() && operation?.isCurrent() === true,
+        });
       },
       get: read.get,
       now() {
@@ -2258,13 +2267,27 @@ function createAuthoringOwner(
       },
     },
     native: {
-      link(options){
+      link(options) {
         claimSingletonCap('native.link');
-        const handle=(facades['native-link'] as {declare():import('./native-link').NativeLinkHandle}|undefined)?.declare();
-        if(!handle)return;
-        const {onNavigate}=options;
-        handle.on('navigate',(_run,event)=>{if(alive)observeDelivery(submit(onNavigate,event));});
-        addSync(read=>({href:String(resolveInput(read,options.href)),target:String(resolveInput(read,options.target)),rel:String(resolveInput(read,options.rel)),disabled:Boolean(resolveInput(read,options.disabled))}), next=>handle.sync(next as import('./native-link').NativeLinkConfig));
+        const handle = (
+          facades['native-link'] as
+            | { declare(): import('./native-link').NativeLinkHandle }
+            | undefined
+        )?.declare();
+        if (!handle) return;
+        const { onNavigate } = options;
+        handle.on('navigate', (_run, event) => {
+          if (alive) observeDelivery(submit(onNavigate, event));
+        });
+        addSync(
+          (read) => ({
+            href: String(resolveInput(read, options.href)),
+            target: String(resolveInput(read, options.target)),
+            rel: String(resolveInput(read, options.rel)),
+            disabled: Boolean(resolveInput(read, options.disabled)),
+          }),
+          (next) => handle.sync(next as import('./native-link').NativeLinkConfig)
+        );
       },
       textControl(options) {
         claimNativeControl('text-control');
@@ -2739,7 +2762,7 @@ function createAuthoringOwner(
         ensureSetup('context.provide');
         assertContextKey(key, 'context.provide');
         def.context.provide(key, { [CONTEXT_ENVELOPE]: 1 });
-        if(options?.selfRead)def.context.subscribe(key,()=>{});
+        if (options?.selfRead) def.context.subscribe(key, () => {});
         contextTracker.track(key);
         providers.push({ key, compute });
       },
@@ -2765,9 +2788,11 @@ function createAuthoringOwner(
       return task.handle;
     },
     expose: {
-      query(name,compute){
+      query(name, compute) {
         claimExposeName(name);
-        def.expose.method(name,()=>alive?compute(readView(undefined,()=>alive)):undefined);
+        def.expose.method(name, () =>
+          alive ? compute(readView(undefined, () => alive)) : undefined
+        );
       },
       method(name, command) {
         claimExposeName(name);
@@ -2778,7 +2803,11 @@ function createAuthoringOwner(
         exposedCommands.add(command);
         def.expose.method(name, (...args: unknown[]) => (alive ? invoke(...args) : undefined));
       },
-      action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>, options?: {disposed: R}) {
+      action<A extends readonly unknown[], R>(
+        name: string,
+        action: ActionHandle<A, R>,
+        options?: { disposed: R }
+      ) {
         claimExposeName(name);
         actions.get(action);
         def.expose.method(name, (...args: A) => {

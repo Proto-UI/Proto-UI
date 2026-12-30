@@ -1,4 +1,11 @@
-import type { ActionContext, AsHook, Definition, PropHandle, Presence, StateHandle } from '@proto.ui/core/authoring';
+import type {
+  ActionContext,
+  AsHook,
+  Definition,
+  PropHandle,
+  Presence,
+  StateHandle,
+} from '@proto.ui/core/authoring';
 import { createBehaviorInstaller } from '../behaviors/behavior-installer';
 
 export type OpenStateInputs = {
@@ -16,7 +23,11 @@ export type OpenStateOptions = OpenStateInputs & {
   requestOpen?: (run: ActionContext, nextOpen: boolean, reason: string) => void;
 };
 
-export type OpenStateHandles = { open: StateHandle<boolean>; controlled: PropHandle<Presence<boolean>>; disabled: PropHandle<boolean> };
+export type OpenStateHandles = {
+  open: StateHandle<boolean>;
+  controlled: PropHandle<Presence<boolean>>;
+  disabled: PropHandle<boolean>;
+};
 type OpenMethod = { kind: 'method'; fn: (reason?: string) => void };
 export type OpenStateExposes = {
   open: AsHook<OpenStateHandles> extends () => { stateHandles?: { open: infer S } }

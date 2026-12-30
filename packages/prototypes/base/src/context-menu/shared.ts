@@ -1,5 +1,5 @@
-import type {InputOriginAnchor} from '@proto.ui/core';
-import { requestMenu } from "../menu-primitives/action-menu";
+import type { InputOriginAnchor } from '@proto.ui/core';
+import { requestMenu } from '../menu-primitives/action-menu';
 import { createAnatomyFamily, createContextKey } from '@proto.ui/core/authoring';
 import { createMenuExtensions } from '../menu-primitives/extensions';
 import type { ContextMenuOpenEntry } from './types';
@@ -40,22 +40,23 @@ export function createContextMenuContentId(rootId: string): string {
   return `${rootId || 'pui-contextMenu'}-content`;
 }
 
-
 export const CONTEXT_MENU_FAMILY = createAnatomyFamily('base-context-menu', {
   roles: {
-      root: {actions:{requestFromTrigger:["boolean","string","string","string"],clearActive:[]}},
-      trigger: {focusSelf:true},
-      content: {},
-      item: {},
-      group: {},
-      label: {},
-      separator: {},
-      radioGroup: {},
-      sub: {},
-      subTrigger: {},
-      subContent: {},
+    root: {
+      actions: { requestFromTrigger: ['boolean', 'string', 'string', 'string'], clearActive: [] },
     },
-    cardinality: {
+    trigger: { focusSelf: true },
+    content: {},
+    item: {},
+    group: {},
+    label: {},
+    separator: {},
+    radioGroup: {},
+    sub: {},
+    subTrigger: {},
+    subContent: {},
+  },
+  cardinality: {
     root: { min: 1, max: 1 },
     trigger: { min: 0, max: 1 },
     content: { min: 0, max: 1 },
@@ -67,7 +68,7 @@ export const CONTEXT_MENU_FAMILY = createAnatomyFamily('base-context-menu', {
     sub: { min: 0, max: 100 },
     subTrigger: { min: 0, max: 100 },
     subContent: { min: 0, max: 100 },
-    },
+  },
   relations: [
     { kind: 'contains', parent: 'root', child: 'trigger' },
     { kind: 'contains', parent: 'root', child: 'content' },
@@ -90,7 +91,7 @@ export const CONTEXT_MENU_EXTENSIONS = createMenuExtensions({
   isParentOpen: (ctx) => ctx.open,
   isParentDisabled: (ctx) => ctx.disabled,
   requestParentClose: (run, reason, focusReason) => {
-    requestMenu(run, CONTEXT_MENU_FAMILY, {open:false,reason,focusReason});
+    requestMenu(run, CONTEXT_MENU_FAMILY, { open: false, reason, focusReason });
   },
   useParentCollection: true,
   focusableWhenDisabled: true,

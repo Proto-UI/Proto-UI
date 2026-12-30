@@ -1,6 +1,6 @@
-import {createAnatomyFamily, createContextKey} from "@proto.ui/core/authoring";
-import {menuPart, invoke, parts} from "./parts";
-import type {ActionContext} from "@proto.ui/core/authoring";
+import { createAnatomyFamily, createContextKey } from '@proto.ui/core/authoring';
+import { menuPart, invoke, parts } from './parts';
+import type { ActionContext } from '@proto.ui/core/authoring';
 import type { MenuExtensionsEnv, MenuRadioGroupContext } from './extensions-item-helpers';
 import type {
   MenuCheckboxItemAsHookContract,
@@ -94,7 +94,7 @@ export function createMenuExtensions<ParentCtx extends Record<string, any>>(
   const subFamily = createAnatomyFamily(`base-${slug}-sub`, {
     roles: {
       root: {},
-      trigger: {focusSelf:true},
+      trigger: { focusSelf: true },
       content: {},
     },
     cardinality: {
@@ -127,23 +127,86 @@ export function createMenuExtensions<ParentCtx extends Record<string, any>>(
     subFamily,
     subContext,
     nextSubSequence: () => ++extensionSeq,
-    requestSubOpen: (run:ActionContext,open:boolean,reason:string,focusReason:MenuExtensionFocusReason|null,entry:"first"|"last"|null=null)=>{
-      const root=parts(run,subFamily,"root")[0];
-      return invoke<boolean>(root,"requestOpen",{open,reason,focusReason,entry:open?entry:null})===true;
+    requestSubOpen: (
+      run: ActionContext,
+      open: boolean,
+      reason: string,
+      focusReason: MenuExtensionFocusReason | null,
+      entry: 'first' | 'last' | null = null
+    ) => {
+      const root = parts(run, subFamily, 'root')[0];
+      return (
+        invoke<boolean>(root, 'requestOpen', {
+          open,
+          reason,
+          focusReason,
+          entry: open ? entry : null,
+        }) === true
+      );
     },
   });
-  const group=menuPart<MenuGroupProps,MenuGroupExposes,MenuGroupAsHookContract>(`${slug}-group`,def=>setupMenuGroup(def,env));
-  const label=menuPart<MenuLabelProps,MenuLabelExposes,MenuLabelAsHookContract>(`${slug}-label`,def=>setupMenuLabel(def,env));
-  const separator=menuPart<MenuSeparatorProps,MenuSeparatorExposes,MenuSeparatorAsHookContract>(`${slug}-separator`,def=>setupMenuSeparator(def,env),"separator");
-  const checkboxItem=menuPart<MenuCheckboxItemProps,MenuCheckboxItemExposes,MenuCheckboxItemAsHookContract>(`${slug}-checkbox-item`,def=>setupMenuCheckboxItem(def,env));
-  const radioGroup=menuPart<MenuRadioGroupProps,MenuRadioGroupExposes,MenuRadioGroupAsHookContract>(`${slug}-radio-group`,def=>setupMenuRadioGroup(def,env));
-  const radioItem=menuPart<MenuRadioItemProps,MenuRadioItemExposes,MenuRadioItemAsHookContract>(`${slug}-radio-item`,def=>setupMenuRadioItem(def,env));
-  const sub=menuPart<MenuSubProps,MenuSubExposes,MenuSubAsHookContract>(`${slug}-sub`,def=>setupMenuSub(def,env));
-  const subTrigger=menuPart<MenuSubTriggerProps,MenuSubTriggerExposes,MenuSubTriggerAsHookContract>(`${slug}-sub-trigger`,def=>setupMenuSubTrigger(def,env));
-  const subContent=menuPart<MenuSubContentProps,MenuSubContentExposes,MenuSubContentAsHookContract>(`${slug}-sub-content`,def=>setupMenuSubContent(def,env),"panel");
-  return {groupScopeFamily, radioGroupFamily,subFamily,subContext,
-    group:group.prototype,groupHook:group.hook,label:label.prototype,labelHook:label.hook,separator:separator.prototype,separatorHook:separator.hook,
-    checkboxItem:checkboxItem.prototype,checkboxItemHook:checkboxItem.hook,radioGroup:radioGroup.prototype,radioGroupHook:radioGroup.hook,radioItem:radioItem.prototype,radioItemHook:radioItem.hook,
-    sub:sub.prototype,subHook:sub.hook,subTrigger:subTrigger.prototype,subTriggerHook:subTrigger.hook,subContent:subContent.prototype,subContentHook:subContent.hook,
+  const group = menuPart<MenuGroupProps, MenuGroupExposes, MenuGroupAsHookContract>(
+    `${slug}-group`,
+    (def) => setupMenuGroup(def, env)
+  );
+  const label = menuPart<MenuLabelProps, MenuLabelExposes, MenuLabelAsHookContract>(
+    `${slug}-label`,
+    (def) => setupMenuLabel(def, env)
+  );
+  const separator = menuPart<MenuSeparatorProps, MenuSeparatorExposes, MenuSeparatorAsHookContract>(
+    `${slug}-separator`,
+    (def) => setupMenuSeparator(def, env),
+    'separator'
+  );
+  const checkboxItem = menuPart<
+    MenuCheckboxItemProps,
+    MenuCheckboxItemExposes,
+    MenuCheckboxItemAsHookContract
+  >(`${slug}-checkbox-item`, (def) => setupMenuCheckboxItem(def, env));
+  const radioGroup = menuPart<
+    MenuRadioGroupProps,
+    MenuRadioGroupExposes,
+    MenuRadioGroupAsHookContract
+  >(`${slug}-radio-group`, (def) => setupMenuRadioGroup(def, env));
+  const radioItem = menuPart<MenuRadioItemProps, MenuRadioItemExposes, MenuRadioItemAsHookContract>(
+    `${slug}-radio-item`,
+    (def) => setupMenuRadioItem(def, env)
+  );
+  const sub = menuPart<MenuSubProps, MenuSubExposes, MenuSubAsHookContract>(`${slug}-sub`, (def) =>
+    setupMenuSub(def, env)
+  );
+  const subTrigger = menuPart<
+    MenuSubTriggerProps,
+    MenuSubTriggerExposes,
+    MenuSubTriggerAsHookContract
+  >(`${slug}-sub-trigger`, (def) => setupMenuSubTrigger(def, env));
+  const subContent = menuPart<
+    MenuSubContentProps,
+    MenuSubContentExposes,
+    MenuSubContentAsHookContract
+  >(`${slug}-sub-content`, (def) => setupMenuSubContent(def, env), 'panel');
+  return {
+    groupScopeFamily,
+    radioGroupFamily,
+    subFamily,
+    subContext,
+    group: group.prototype,
+    groupHook: group.hook,
+    label: label.prototype,
+    labelHook: label.hook,
+    separator: separator.prototype,
+    separatorHook: separator.hook,
+    checkboxItem: checkboxItem.prototype,
+    checkboxItemHook: checkboxItem.hook,
+    radioGroup: radioGroup.prototype,
+    radioGroupHook: radioGroup.hook,
+    radioItem: radioItem.prototype,
+    radioItemHook: radioItem.hook,
+    sub: sub.prototype,
+    subHook: sub.hook,
+    subTrigger: subTrigger.prototype,
+    subTriggerHook: subTrigger.hook,
+    subContent: subContent.prototype,
+    subContentHook: subContent.hook,
   };
 }
