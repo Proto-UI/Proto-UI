@@ -176,8 +176,8 @@ export interface LiquidGlassTabsTriggerHandle extends LiquidGlassTabsTriggerProj
     activate(): ActionDispatch<void>;
     focusSelf(options?: FocusRequestOptions): void;
 }
-const $tokens = ["relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-sm", "font-medium", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "cursor-pointer", "transition-colors", "duration-150", "w-full", "justify-start", "border-l-2", "pl-3", "py-1.5", "justify-center", "border-b-2", "px-0", "border-primary", "text-foreground", "cursor-default", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "z-10", "box-border", "min-w-0", "w-[94px]", "h-[54px]", "mx-[-4px]", "flex-col", "gap-0.5", "rounded-full", "text-[0.625rem]", "leading-[0.75rem]", "font-semibold", "text-primary-ink", "bg-foreground/9", "bg-foreground/18", "text-primary-bar", "ring-inset", "transition-transform", "duration-200", "scale-[1.16]", "gap-2", "px-3.5", "transition-[color,box-shadow,background-color]", "rounded-xl", "min-h-6", "rounded-[6px]", "px-3", "py-1", "text-[0.8125rem]", "leading-[1rem]", "bg-primary", "text-primary-foreground", "bg-segmented-selected", "shadow-sm", "bg-fill", "bg-fill-pressed", "bg-primary/80", "bg-primary-strong", "text-strong-foreground", "ring-1", "ring-foreground", "transition-none"];
-const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 21, 25, 26, 9, 13, 17, 27, 28, 29, 30, 31, 32, 33, 34, 35, 20, 3, 36, 37, 5, 7, 11, 38, 12, 13, 10, 10, 13, 39, 18, 19, 40, 5, 26, 18, 7, 41, 7, 26, 24, 11, 38, 10, 13, 10, 14, 10, 10, 10, 10, 13, 42, 43, 18];
+const $tokens = ["relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-sm", "font-medium", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "cursor-pointer", "transition-colors", "duration-150", "w-full", "justify-start", "border-l-2", "pl-3", "py-1.5", "justify-center", "border-b-2", "px-0", "border-primary", "text-foreground", "cursor-default", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "z-10", "box-border", "min-w-0", "w-[94px]", "h-[54px]", "mx-[-4px]", "flex-col", "gap-[3px]", "pt-px", "rounded-full", "text-[0.625rem]", "leading-[0.75rem]", "font-semibold", "text-primary-ink", "bg-foreground/9", "bg-foreground/18", "text-primary-bar", "ring-inset", "transition-transform", "duration-200", "scale-[1.16]", "gap-2", "px-3.5", "font-normal", "transition-[color,box-shadow,background-color]", "rounded-xl", "min-h-6", "rounded-[6px]", "px-3", "py-1", "text-[0.8125rem]", "leading-[1rem]", "bg-primary", "text-primary-foreground", "bg-segmented-selected", "shadow-sm", "bg-segmented-mark/47", "bg-fill", "bg-fill-pressed", "bg-primary/80", "bg-primary-strong", "text-strong-foreground", "ring-1", "ring-foreground", "transition-none"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 21, 25, 26, 9, 13, 17, 27, 28, 29, 30, 31, 32, 33, 34, 35, 20, 3, 36, 37, 5, 38, 7, 11, 39, 12, 13, 10, 10, 13, 40, 18, 19, 41, 5, 26, 12, 18, 7, 42, 7, 26, 24, 11, 39, 10, 13, 10, 14, 10, 10, 10, 10, 10, 13, 43, 44, 18];
 type LiquidGlassTabsTriggerView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -894,37 +894,40 @@ class LiquidGlassTabsTrigger extends HTMLElement {
             const $t: number[] = [];
             if ($renderInputs.appearance === "default") {
                 if (variant === "default") {
-                    $t.push(1, 38, 2, 4, 25, 57, 6, 58, 24, 11, 12, 13, 15, 16, 17, 59, 19);
+                    $t.push(1, 38, 2, 4, 25, 58, 6, 59, 24, 11, 60, 13, 15, 16, 17, 61, 19);
                     if (orientation === "horizontal")
-                        $t.push(45);
+                        $t.push(46);
                     else if (orientation === "vertical")
-                        $t.push(20, 21, 60);
+                        $t.push(20, 21, 62);
                     if (preference_controlProfile === "fine")
-                        $t.push(61, 62, 63, 64, 65, 66);
+                        $t.push(63, 64, 65, 66, 67, 68);
                     if (hovered && !selected && !pressed && !disabled)
-                        $t.push(29, 71);
+                        $t.push(29, 74);
                     else if (selected) {
-                        if (!$s)
-                            $t.push(69, 29, 48, 70, 30);
+                        if (!$s) {
+                            $t.push(71, 29, 12, 72, 30);
+                            if (preference_colorScheme === "dark")
+                                $t.push(73);
+                        }
                         else
-                            $t.push(67, 68, 48, 14, 30);
+                            $t.push(69, 70, 12, 14, 30);
                     }
                     if (pressed) {
                         if (!disabled) {
                             if (!(selected && $s))
-                                $t.push(72);
+                                $t.push(75);
                             if (selected && $s)
-                                $t.push(73);
+                                $t.push(76);
                         }
                     }
                     if (selected) {
                         if (!$s && (preference_contrast === "more" || preference_forcedColors === "active"))
-                            $t.push(76, 53, 77);
+                            $t.push(79, 54, 80);
                         else if ($s && preference_contrast === "more")
-                            $t.push(74, 75);
+                            $t.push(77, 78);
                     }
                     if (focusVisible)
-                        $t.push(16, 31, 32, 33, 53);
+                        $t.push(16, 31, 32, 33, 54);
                     if (disabled) {
                         $t.push(36, 30, 14);
                         if (!(selected && $s))
@@ -932,26 +935,26 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                     }
                 }
                 else if (variant === "bar") {
-                    $t.push(0, 37, 1, 38, 39, 40, 41, 42, 43, 4, 25, 44, 45, 46, 47, 12, 6, 15, 16, 17);
+                    $t.push(0, 37, 1, 38, 39, 40, 41, 42, 43, 4, 25, 44, 45, 46, 47, 48, 12, 6, 15, 16, 17);
                     if ($s_2)
-                        $t.push(48, 49);
+                        $t.push(49, 50);
                     if (selected) {
                         if (!hasMark) {
-                            $t.push(50);
+                            $t.push(51);
                             if (preference_colorScheme === "dark")
-                                $t.push(51);
+                                $t.push(52);
                         }
                     }
                     if ($s_2 && preference_contrast === "no-preference")
-                        $t.push(52);
+                        $t.push(53);
                     if (focusVisible)
-                        $t.push(16, 31, 32, 33, 53);
+                        $t.push(16, 31, 32, 33, 54);
                     if (disabled)
                         $t.push(36, 30, 14, 13);
                     if (preference_reducedMotion === "no-preference") {
-                        $t.push(54, 55);
+                        $t.push(55, 56);
                         if (underHand($renderInputs.value, $ctx()))
-                            $t.push(56);
+                            $t.push(57);
                     }
                 }
                 else if (variant === "line") {
@@ -973,7 +976,7 @@ class LiquidGlassTabsTrigger extends HTMLElement {
             else if ($renderInputs.appearance === "underline")
                 $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19);
             if (preference_reducedMotion === "reduce")
-                $t.push(78);
+                $t.push(81);
             if ($renderInputs.appearance === "underline") {
                 if (orientation === "horizontal")
                     $t.push(25, 26, 27, 24);
