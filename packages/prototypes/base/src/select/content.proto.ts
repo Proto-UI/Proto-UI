@@ -22,7 +22,8 @@ function setupSelectContent(def: Definition) {
   });
   const profile = def.meta.preference('preference.controlProfile');
   const context = def.context.consumeOptional(SELECT_CONTEXT);
-  function hasContext<T>(value: T | null): value is T {return !Object.is(value,null);}
+  const connected=def.state.define<boolean>('rootConnected',{initialize:()=>true});
+  def.anatomy.subscribeParts(SELECT_FAMILY,'root',(run,roots)=>run.set(connected,roots.length===1));
   const contentId = def.state.define<string>('selectContentId',{initialize:()=>''});
   const orientation = def.state.define<'vertical'>('selectOrientation',{initialize:()=> 'vertical'});
   const accessible = asAccessible();
@@ -144,7 +145,7 @@ function setupSelectContent(def: Definition) {
       if(admitted && !wasReady && phase!=='valid' && run.get(mounted) && !run.get(cancelled))run.start(entry);
     }else{
       run.cancel(entry);run.cancel(retry);
-      if(wasVisible && blocked && hasContext(run.context.tryRead(SELECT_CONTEXT))){
+      if(wasVisible && blocked && run.get(connected) && run.get(context).kind==="some"){
         if(run.anatomy.order.partsOf(SELECT_FAMILY,'item').indexOfState('focused',true)>=0)returnFocus(run);
         const roots=run.anatomy.order.partsOf(SELECT_FAMILY,'root');
         if(roots.length===1)roots.at(0).call('__retireFocusHandoff',ctx.focusHandoff,ctx.rootId,ctx.open,ctx.value);
@@ -152,7 +153,7 @@ function setupSelectContent(def: Definition) {
       if((!wasReady && run.get(transitionState)==="preparing") || blocked){run.set(transitionState,'closed');run.set(isPresent,false);}
     }
   };
-  const aligned = def.action<[TargetAlignmentStatus],void>('aligned',(run,status)=>{if(hasContext(run.context.tryRead(SELECT_CONTEXT))){alignment.handleAlignmentStatus(run,status);present(run);reportPlacement(run);}});
+  const aligned = def.action<[TargetAlignmentStatus],void>('aligned',(run,status)=>{if(run.get(connected) && run.get(context).kind==="some"){alignment.handleAlignmentStatus(run,status);present(run);reportPlacement(run);}});
   def.view.overlay({open:visible,family:SELECT_FAMILY,trigger:'trigger',portal:true});
   def.view.positioning({placement:props.side,align:props.align,sideOffset:props.sideOffset,alignOffset:props.alignOffset,avoidCollisions:props.avoidCollisions,collisionPadding:props.collisionPadding,overAnchor:props.overAnchor,strategy:'fixed',targetAlignment:aligned});
   const dismiss = def.action<[DismissReason],void>('dismiss',(run,reason)=>{
@@ -242,7 +243,7 @@ function setupSelectContent(def: Definition) {
   def.observe([context,props.position,props.overAnchor,profile],sync);
   def.lifecycle.onCreated(sync);
   const changed=def.action("selectPartsChanged",run=>{
-    if(hasContext(run.context.tryRead(SELECT_CONTEXT))){alignment.reconcile(run,true);present(run);reportPlacement(run);}
+    if(run.get(connected) && run.get(context).kind==="some"){alignment.reconcile(run,true);present(run);reportPlacement(run);}
   });
   def.anatomy.subscribeParts(SELECT_FAMILY,'surface',changed);
   def.anatomy.subscribeParts(SELECT_FAMILY,'viewport',changed);

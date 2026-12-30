@@ -79,9 +79,9 @@ export function createSelectAlignmentController(def: Pick<Definition,'state'>, h
     if(!reopening&&previous==='full-pending'&&changedValue)run.set(initial,false);
     if(changedValue||structural||!align)run.set(fallback,false);
     if(!run.get(settled))return;
-    if(previous==='structure-invalid'&&!structural&&align&&!reopening)return;
     const recovering=previous==='geometry-unavailable'&&!reopening&&align;
     const changedRevision=ctx.collectionRevision!==run.get(revision);
+    if(previous==='structure-invalid'&&!structural&&!changedRevision&&align&&!reopening)return;
     if(!structural&&!reopening&&!changedMode&&!changedRevision&&position===run.get(lastPosition)&&!changedValue&&!run.get(pending))return;
     if(recovering&&!structural&&!changedRevision&&run.get(host.diagnostic)!=='select.geometry.unsupported-size-mode')return;
     const rows=run.anatomy.order.partsOf(SELECT_FAMILY,'item');

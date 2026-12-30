@@ -114,7 +114,7 @@ function setupSelectItem(def: Definition) {
     run.set(effectiveValue, valueNow);
     run.set(effectiveTextValue, textNow);
     run.set(effectiveDisabled, disabledNow);
-    run.set(snapshotEntry, encodeEntry(valueNow, textNow, disabledNow));
+    run.set(snapshotEntry, encodeEntry(valueNow, textNow, disabledNow) + text.fromNumber(run.get(textCount)));
     run.set(alignmentEntry, encodeEntry(valueNow, textNow, run.get(liveDisabled)));
   };
   const updateActiveValue = (run: ActionContext, withFocusHandoff: boolean = false): void => {
@@ -389,7 +389,10 @@ function setupSelectItem(def: Definition) {
     if(parts.length===0||run.get(context).kind==="none"){run.set(textCount,0);return;}
     const items=run.anatomy.order.partsOf(SELECT_FAMILY,"item");
     const i=items.indexOfId(run.anatomy.order.idOfSelf(SELECT_FAMILY));
-    if(i>=0)run.set(textCount,run.anatomy.order.descendantsOf(SELECT_FAMILY,items.at(i),"item-text").length);
+    if(i>=0){
+      run.set(textCount,run.anatomy.order.descendantsOf(SELECT_FAMILY,items.at(i),"item-text").length);
+      syncSnapshotEntry(run);
+    }
   });
   def.expose.state("disabled",disabled);
   def.expose.state('hovered', hovered);
@@ -444,7 +447,7 @@ const selectItem = definePrototype({
   name: 'base-select-item',
   setup() {
     asSelectItem();
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
