@@ -767,7 +767,7 @@ class LiquidGlassTabsIndicator extends HTMLElement {
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
                 if ($materialInputs.current[1]) {
-                    $candidates.push({ intent: "liquid-glass", variant: "lens", thickness: "thin", minify: { x: 0.96, y: 0.888, rest: 0.8103448275862069 }, labels: "bend", fade: { in: { response: 0.28, damping: 0.96 }, out: { response: 0.26, damping: 0.98 } } });
+                    $candidates.push({ intent: "liquid-glass", variant: "lens", thickness: "thin", minify: { x: 0.96, y: 0.888, rest: 0.8103448275862069 }, labels: { grow: 1.16 }, fade: { in: { response: 0.28, damping: 0.96 }, out: { response: 0.26, damping: 0.98 } } });
                 }
                 return $candidates;
             }, undefined, $inputs.preferenceSource, $inputs.materialProvider);

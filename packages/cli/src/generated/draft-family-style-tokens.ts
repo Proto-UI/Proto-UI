@@ -1595,7 +1595,6 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'rounded-s-full',
     'rounded-sm',
     'rounded-xl',
-    'scale-[1.16]',
     'scale-[1.18]',
     'select-auto',
     'select-none',
