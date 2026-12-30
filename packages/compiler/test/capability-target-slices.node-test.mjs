@@ -121,14 +121,9 @@ test('target analysis checks supplied capability inputs and policies', () => {
     'gpui'
   );
   missing(
-    component({ kind: 'positioning', inputs: [input('sideOffset', 'offset')] }),
+    component({ kind: 'positioning', policies: { strategy: 'absolute' } }),
     'gpui',
-    /positioning input sideOffset/
-  );
-  missing(
-    component({ kind: 'positioning', policies: { placement: 'top' } }),
-    'gpui',
-    /placement=top/
+    /strategy=absolute/
   );
   selected(
     component({
@@ -137,6 +132,14 @@ test('target analysis checks supplied capability inputs and policies', () => {
       policies: { placement: 'top' },
     }),
     'react'
+  );
+  selected(
+    component({
+      kind: 'positioning',
+      inputs: [input('sideOffset', 'offset'), input('arrowWidth', 'offset')],
+      policies: { placement: 'top' },
+    }),
+    'gpui'
   );
 });
 

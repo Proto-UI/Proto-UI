@@ -144,6 +144,12 @@ const gpui = {
       'arrowHeight',
       'arrowPadding',
     ],
+    // The place follows the window in every frame, which is `fixed`.
+    policies: {
+      placement: ['top', 'right', 'bottom', 'left'],
+      align: ['start', 'center', 'end'],
+      strategy: ['fixed'],
+    },
     metadata: [],
     callback: 'none',
   },

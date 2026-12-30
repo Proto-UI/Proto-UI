@@ -258,13 +258,6 @@ struct Positioned {
     arrow: Option<Arrow>,
 }
 
-impl IntoElement for Positioned {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl Element for Positioned {
     type RequestLayoutState = ();
     /// The arrow that this element paints itself.
