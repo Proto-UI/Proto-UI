@@ -50,7 +50,7 @@ export function createPreviewMaterialScene(parent: HTMLElement) {
   try {
     parent.append(scope);
     releases.push(() => scope.remove());
-    releases.push(registerWebPortalDestination(scope, overlayMount));
+    releases.push(registerWebPortalDestination(scope, overlayMount, { screen: true }));
     const lease = createCanvasBackdropLease(scope, canvas);
     releases.push(() => lease.dispose());
     const preferences = createWebMaterialPreferences(win);

@@ -29,7 +29,7 @@
   --runtime-box-content-padding: 0px;
 }
 /* A panel opens downwards, so its trigger lies at the top. */
-[data-preview-stage='panel'] [data-material-mount] {
+:is([data-preview-stage='panel'], [data-preview-stage='screen']) [data-material-mount] {
   align-self: start;
 }
 [data-material-overlay-mount] {
