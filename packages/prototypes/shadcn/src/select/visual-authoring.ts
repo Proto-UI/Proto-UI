@@ -60,7 +60,7 @@ export function baseFact<T extends boolean | string | number>(
   const sync = def.action(`sync${name}`, (run) => run.set(value, source.get()));
   let pending = false;
   const off = source.watch((run, event) => {
-    if (event.type !== "next" || pending) return;
+    if (event.type !== 'next' || pending) return;
     if (!defer) return run.update();
     // 等待 Base 完成同步关闭或重入，避免中途重绘打断焦点交接。
     pending = true;
@@ -72,7 +72,16 @@ export function baseFact<T extends boolean | string | number>(
   });
   def.lifecycle.onMounted(sync);
   def.lifecycle.onUpdated(sync);
-  def.lifecycle.onUnmounted(def.action(`cancel${name}`, () => { pending = false; }));
-  def.lifecycle.onBeforeDispose(def.action(`release${name}`, () => { pending = false; off(); }));
+  def.lifecycle.onUnmounted(
+    def.action(`cancel${name}`, () => {
+      pending = false;
+    })
+  );
+  def.lifecycle.onBeforeDispose(
+    def.action(`release${name}`, () => {
+      pending = false;
+      off();
+    })
+  );
   return value;
 }

@@ -7,7 +7,10 @@ export default definePrototype({
   setup(def) {
     asCommandContent();
     setupCommandPartPaint(def, 'list');
-    def.rule({ when: () => true, style: tw('min-h-0 min-w-0 w-full overflow-x-hidden overflow-y-auto') });
+    def.rule({
+      when: () => true,
+      style: tw('min-h-0 min-w-0 w-full overflow-x-hidden overflow-y-auto'),
+    });
     return (r) => r.slot();
   },
 }) as Prototype<CommandContentProps, CommandContentExposes>;

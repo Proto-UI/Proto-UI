@@ -1,19 +1,22 @@
 import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import { baseFact } from "../combobox/base-facts";
+import { baseFact } from '../combobox/base-facts';
 import { asCommandInput, type CommandInputExposes } from '@proto.ui/prototypes-base/command';
 import type { CommandInputProps } from './types';
-import { inputGrouped } from "../combobox/visual";
+import { inputGrouped } from '../combobox/visual';
 import { setupCommandPartPaint } from './visual';
 const editor = definePrototype({
   name: 'shadcn-command-input',
   setup(def) {
     const behavior = asCommandInput();
-    const disabled = baseFact(def, "disabled", behavior.getState!("disabled")!);
+    const disabled = baseFact(def, 'disabled', behavior.getState!('disabled')!);
     const { style, presentation } = setupCommandPartPaint(def, 'input');
     const grouped = inputGrouped(def);
-    def.rule({ when: () => true, style: tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'min-w-0 w-full grow border-0 bg-transparent text-foreground outline-none placeholder:text-muted-foreground'
-      ) });
+      ),
+    });
     // The bounded InputShell contract currently excludes addons. Adopt the
     // same profile's ordinary Input inset for this icon-free editor; upstream
     // Command otherwise gets its leading space from a real Search addon.
@@ -30,7 +33,8 @@ const editor = definePrototype({
     ] as const;
     for (const [profile, inset] of noAddonInsets) {
       def.rule({
-        when: (read) => read.get(style) === profile && read.get(grouped) && read.get(presentation) === 'default',
+        when: (read) =>
+          read.get(style) === profile && read.get(grouped) && read.get(presentation) === 'default',
         style: tw(inset),
       });
     }

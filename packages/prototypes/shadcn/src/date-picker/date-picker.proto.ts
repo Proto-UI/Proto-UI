@@ -1,6 +1,6 @@
 import { createContextKey, definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import { asPopoverRoot } from "@proto.ui/prototypes-base/popover/root/proto";
-import { asPopoverTrigger } from "@proto.ui/prototypes-base/popover/trigger/proto";
+import { asPopoverRoot } from '@proto.ui/prototypes-base/popover/root/proto';
+import { asPopoverTrigger } from '@proto.ui/prototypes-base/popover/trigger/proto';
 import datePickerContentProto from './content.proto';
 import {
   asDatePickerRoot,
@@ -18,9 +18,20 @@ import {
   type DatePickerValueProps,
   type DatePickerValueExposes,
 } from '@proto.ui/prototypes-base/date-picker';
-import { SHADCN_STYLE_IDS, setupShadcnStyleSelection04, type ShadcnStyleId, type ShadcnStyleProps } from '../style-scope';
+import {
+  SHADCN_STYLE_IDS,
+  setupShadcnStyleSelection04,
+  type ShadcnStyleId,
+  type ShadcnStyleProps,
+} from '../style-scope';
 import { setupCalendarDayVisual } from '../calendar/visual';
-import { NAV_PROFILE, NAV_OUTLINE, NAV_OUTLINE_DARK, NAV_OUTLINE_HOVER, NAV_OUTLINE_HOVER_DARK } from '../calendar/navigation-04';
+import {
+  NAV_PROFILE,
+  NAV_OUTLINE,
+  NAV_OUTLINE_DARK,
+  NAV_OUTLINE_HOVER,
+  NAV_OUTLINE_HOVER_DARK,
+} from '../calendar/navigation-04';
 import { baseFact, setupBaseStyleScope } from '../combobox/base-facts';
 export type * from '@proto.ui/prototypes-base/date-picker';
 export type ShadcnDatePickerRootProps = DatePickerRootProps & ShadcnStyleProps;
@@ -59,7 +70,10 @@ export const datePickerRoot = definePrototype({
     if (!calendar) throw new Error('[shadcn-date-picker] Root facts unavailable.');
     const count = baseFact(def, 'selectedCount', calendar.selectedCount);
     const direction = baseFact(def, 'direction', calendar.direction);
-    def.context.provide(DATE_PICKER_PRESENTATION, (read) => ({ open: read.get(open), empty: read.get(count) === 0 }));
+    def.context.provide(DATE_PICKER_PRESENTATION, (read) => ({
+      open: read.get(open),
+      empty: read.get(count) === 0,
+    }));
     setupBaseStyleScope(def);
     def.rule({ when: () => true, style: tw('inline-grid min-w-0 max-w-full text-foreground') });
     def.rule({ when: (read) => read.get(direction) === 'ltr', style: tw('direction-ltr') });
@@ -86,22 +100,56 @@ export const datePickerTrigger = definePrototype({
     const style = setupShadcnStyleSelection04(def, 'nova');
     const scheme = def.meta.preference('preference.colorScheme');
     const motion = def.meta.preference('preference.reducedMotion');
-    def.rule({ when: () => true, style: tw('inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none cursor-pointer text-foreground') });
+    def.rule({
+      when: () => true,
+      style: tw(
+        'inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none cursor-pointer text-foreground'
+      ),
+    });
     for (const id of SHADCN_STYLE_IDS) {
       def.rule({ when: (read) => read.get(style) === id, style: NAV_PROFILE[id] });
       def.rule({ when: (read) => read.get(style) === id, style: tw(TRIGGER_SIZE[id]) });
       def.rule({ when: (read) => read.get(style) === id, style: NAV_OUTLINE[id] });
-      def.rule({ when: (read) => read.get(style) === id && read.get(scheme) === 'dark', style: NAV_OUTLINE_DARK[id] });
-      def.rule({ when: (read) => read.get(style) === id && read.get(hovered) && !read.get(disabled), style: NAV_OUTLINE_HOVER[id] });
-      def.rule({ when: (read) => read.get(style) === id && read.get(hovered) && !read.get(disabled) && read.get(scheme) === 'dark', style: NAV_OUTLINE_HOVER_DARK[id] });
-      if (id !== 'new-york-v4') def.rule({ when: (read) => read.get(style) === id && read.get(open), style: tw('bg-muted text-foreground') });
-      def.rule({ when: (read) => read.get(style) === id && read.get(focus), style: tw(id === 'lyra' ? 'border-ring ring-1 ring-ring/50' : id === 'mira' || id === 'sera' ? 'border-ring ring-2 ring-ring/30' : 'border-ring ring-3 ring-ring/50') });
+      def.rule({
+        when: (read) => read.get(style) === id && read.get(scheme) === 'dark',
+        style: NAV_OUTLINE_DARK[id],
+      });
+      def.rule({
+        when: (read) => read.get(style) === id && read.get(hovered) && !read.get(disabled),
+        style: NAV_OUTLINE_HOVER[id],
+      });
+      def.rule({
+        when: (read) =>
+          read.get(style) === id &&
+          read.get(hovered) &&
+          !read.get(disabled) &&
+          read.get(scheme) === 'dark',
+        style: NAV_OUTLINE_HOVER_DARK[id],
+      });
+      if (id !== 'new-york-v4')
+        def.rule({
+          when: (read) => read.get(style) === id && read.get(open),
+          style: tw('bg-muted text-foreground'),
+        });
+      def.rule({
+        when: (read) => read.get(style) === id && read.get(focus),
+        style: tw(
+          id === 'lyra'
+            ? 'border-ring ring-1 ring-ring/50'
+            : id === 'mira' || id === 'sera'
+              ? 'border-ring ring-2 ring-ring/30'
+              : 'border-ring ring-3 ring-ring/50'
+        ),
+      });
     }
     def.rule({ when: (read) => read.get(focus), style: tw('forced-colors-focus-outline') });
     def.rule({ when: (read) => read.get(disabled), style: tw('pointer-events-none opacity-50') });
     def.rule({ when: () => true, style: tw('justify-between text-start cursor-pointer') });
     def.rule({ when: (read) => read.get(style) !== 'sera', style: tw('font-normal') });
-    def.rule({ when: (read) => read.get(empty) && !read.get(disabled), style: tw('text-muted-foreground') });
+    def.rule({
+      when: (read) => read.get(empty) && !read.get(disabled),
+      style: tw('text-muted-foreground'),
+    });
     def.rule({ when: (read) => read.get(motion) === 'reduce', style: tw('transition-none') });
     return (r) => r.slot();
   },
@@ -119,8 +167,18 @@ export const datePickerDay = definePrototype({
     const state = behavior.getAsHookHandle?.('as-calendar-day')?.stateHandles;
     if (!state) throw new Error('[shadcn-date-picker] Day state unavailable.');
     const day = setupCalendarDayVisual(def, state);
-    def.rule({ when: (read) => read.get(day.pending) && !read.get(day.selected) && !read.get(day.middle) && !read.get(day.disabled), style: tw('bg-accent/50 text-accent-foreground') });
-    def.rule({ when: (read) => read.get(day.start) || read.get(day.end), style: tw('font-medium') });
+    def.rule({
+      when: (read) =>
+        read.get(day.pending) &&
+        !read.get(day.selected) &&
+        !read.get(day.middle) &&
+        !read.get(day.disabled),
+      style: tw('bg-accent/50 text-accent-foreground'),
+    });
+    def.rule({
+      when: (read) => read.get(day.start) || read.get(day.end),
+      style: tw('font-medium'),
+    });
     def.rule({ when: (read) => read.get(day.motion) === 'reduce', style: tw('transition-none') });
     return day.render;
   },

@@ -1,9 +1,6 @@
-import { tw, type Definition, type Renderer } from "@proto.ui/core/authoring";
-import { baseFact } from "../combobox/base-facts";
-import type {
-  asCalendarDay,
-  CalendarPreviousProps,
-} from '@proto.ui/prototypes-base/calendar';
+import { tw, type Definition, type Renderer } from '@proto.ui/core/authoring';
+import { baseFact } from '../combobox/base-facts';
+import type { asCalendarDay, CalendarPreviousProps } from '@proto.ui/prototypes-base/calendar';
 import {
   SHADCN_STYLE_IDS,
   setupShadcnStyleSelection04,
@@ -117,7 +114,10 @@ export type ShadcnCalendarNavProps = CalendarPreviousProps &
     buttonVariant?: ShadcnCalendarButtonVariant;
   };
 
-export function setupCalendarDayVisual(def: Definition, state: NonNullable<ReturnType<typeof asCalendarDay>["stateHandles"]>) {
+export function setupCalendarDayVisual(
+  def: Definition,
+  state: NonNullable<ReturnType<typeof asCalendarDay>['stateHandles']>
+) {
   const style = setupShadcnStyleSelection04(def, 'nova');
   const scheme = def.meta.preference('preference.colorScheme');
   const motion = def.meta.preference('preference.reducedMotion');
@@ -133,25 +133,91 @@ export function setupCalendarDayVisual(def: Definition, state: NonNullable<Retur
   const end = baseFact(def, 'rangeEnd', state.rangeEnd);
   const middle = baseFact(def, 'rangeMiddle', state.rangeMiddle);
   const pending = baseFact(def, 'rangePending', state.rangePending);
-  const hover = def.derive('dayHover', (read) => read.get(hovered) && !read.get(disabled) && !read.get(selected));
-  def.rule({ when: () => true, style: tw('relative isolate z-10 inline-flex shrink-0 flex-col items-center justify-center gap-1 border-0 p-0 text-center font-normal leading-none outline-none select-none cursor-pointer transition-all') });
-  def.rule({ when: (read) => !read.get(selected) && !read.get(today) && !read.get(hover), style: tw('bg-transparent') });
+  const hover = def.derive(
+    'dayHover',
+    (read) => read.get(hovered) && !read.get(disabled) && !read.get(selected)
+  );
+  def.rule({
+    when: () => true,
+    style: tw(
+      'relative isolate z-10 inline-flex shrink-0 flex-col items-center justify-center gap-1 border-0 p-0 text-center font-normal leading-none outline-none select-none cursor-pointer transition-all'
+    ),
+  });
+  def.rule({
+    when: (read) => !read.get(selected) && !read.get(today) && !read.get(hover),
+    style: tw('bg-transparent'),
+  });
   for (const profile of SHADCN_STYLE_IDS) {
-    def.rule({ when: (read) => read.get(style) === profile, style: tw(CALENDAR_CELL_SIZE[profile]) });
+    def.rule({
+      when: (read) => read.get(style) === profile,
+      style: tw(CALENDAR_CELL_SIZE[profile]),
+    });
     def.rule({ when: (read) => read.get(style) === profile, style: tw(DAY_PROFILE[profile]) });
-    def.rule({ when: (read) => read.get(style) === profile && read.get(start) && !read.get(end) && !read.get(pending), style: tw(DAY_RANGE_START_RADIUS[profile]) });
-    def.rule({ when: (read) => read.get(style) === profile && read.get(end) && !read.get(start), style: tw(DAY_RANGE_END_RADIUS[profile]) });
-    def.rule({ when: (read) => read.get(style) === profile && read.get(today) && !read.get(selected), style: tw(profile === 'new-york-v4' ? 'bg-accent text-accent-foreground font-medium' : 'bg-muted text-foreground font-medium') });
-    def.rule({ when: (read) => read.get(style) === profile && read.get(hover), style: tw(profile === 'new-york-v4' ? 'bg-accent text-accent-foreground' : 'bg-muted text-foreground') });
-    def.rule({ when: (read) => read.get(style) === profile && read.get(hover) && read.get(scheme) === 'dark', style: tw(profile === 'new-york-v4' ? 'bg-accent/50 text-accent-foreground' : 'bg-muted/50 text-foreground') });
-    def.rule({ when: (read) => read.get(style) === profile && read.get(focusVisible), style: tw(DAY_FOCUS[profile]) });
+    def.rule({
+      when: (read) =>
+        read.get(style) === profile && read.get(start) && !read.get(end) && !read.get(pending),
+      style: tw(DAY_RANGE_START_RADIUS[profile]),
+    });
+    def.rule({
+      when: (read) => read.get(style) === profile && read.get(end) && !read.get(start),
+      style: tw(DAY_RANGE_END_RADIUS[profile]),
+    });
+    def.rule({
+      when: (read) => read.get(style) === profile && read.get(today) && !read.get(selected),
+      style: tw(
+        profile === 'new-york-v4'
+          ? 'bg-accent text-accent-foreground font-medium'
+          : 'bg-muted text-foreground font-medium'
+      ),
+    });
+    def.rule({
+      when: (read) => read.get(style) === profile && read.get(hover),
+      style: tw(
+        profile === 'new-york-v4' ? 'bg-accent text-accent-foreground' : 'bg-muted text-foreground'
+      ),
+    });
+    def.rule({
+      when: (read) => read.get(style) === profile && read.get(hover) && read.get(scheme) === 'dark',
+      style: tw(
+        profile === 'new-york-v4'
+          ? 'bg-accent/50 text-accent-foreground'
+          : 'bg-muted/50 text-foreground'
+      ),
+    });
+    def.rule({
+      when: (read) => read.get(style) === profile && read.get(focusVisible),
+      style: tw(DAY_FOCUS[profile]),
+    });
   }
-  def.rule({ when: (read) => read.get(selected) && !read.get(middle) && !read.get(pending), style: tw('bg-primary text-primary-foreground') });
-  def.rule({ when: (read) => read.get(pending), style: tw('bg-primary/90 text-primary-foreground ring-2 ring-ring/50') });
-  def.rule({ when: (read) => read.get(middle), style: tw('rounded-none bg-accent text-accent-foreground') });
-  def.rule({ when: (read) => read.get(pressed) && !read.get(disabled) && !read.get(selected) && read.get(style) !== 'new-york-v4' && read.get(motion) !== 'reduce', style: tw('translate-y-px') });
-  def.rule({ when: (read) => read.get(outside) && !read.get(selected), style: tw('text-muted-foreground') });
-  def.rule({ when: (read) => read.get(disabled), style: tw('pointer-events-none text-muted-foreground opacity-50') });
+  def.rule({
+    when: (read) => read.get(selected) && !read.get(middle) && !read.get(pending),
+    style: tw('bg-primary text-primary-foreground'),
+  });
+  def.rule({
+    when: (read) => read.get(pending),
+    style: tw('bg-primary/90 text-primary-foreground ring-2 ring-ring/50'),
+  });
+  def.rule({
+    when: (read) => read.get(middle),
+    style: tw('rounded-none bg-accent text-accent-foreground'),
+  });
+  def.rule({
+    when: (read) =>
+      read.get(pressed) &&
+      !read.get(disabled) &&
+      !read.get(selected) &&
+      read.get(style) !== 'new-york-v4' &&
+      read.get(motion) !== 'reduce',
+    style: tw('translate-y-px'),
+  });
+  def.rule({
+    when: (read) => read.get(outside) && !read.get(selected),
+    style: tw('text-muted-foreground'),
+  });
+  def.rule({
+    when: (read) => read.get(disabled),
+    style: tw('pointer-events-none text-muted-foreground opacity-50'),
+  });
   const render = (r: Renderer) => {
     const value = r.get(date);
     return value ? r.el('span', {}, [String(Number(value.slice(-2)))]) : null;

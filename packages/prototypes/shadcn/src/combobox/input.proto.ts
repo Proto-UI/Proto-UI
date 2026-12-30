@@ -1,5 +1,5 @@
 import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import { baseFact } from "./base-facts";
+import { baseFact } from './base-facts';
 import { asComboboxInput } from '@proto.ui/prototypes-base/combobox';
 import type { ComboboxInputProps, ComboboxInputExposes } from './types';
 import { setupSearchInputPaint } from './visual';
@@ -10,10 +10,10 @@ const editor = definePrototype({
     const props = def.props.define({
       invalid: { default: false, type: 'boolean', empty: 'fallback' },
     });
-    const disabled = baseFact(def, "disabled", behavior.getState!("disabled")!);
+    const disabled = baseFact(def, 'disabled', behavior.getState!('disabled')!);
     setupSearchInputPaint(def, {
       disabled,
-      focusVisible: baseFact(def, "focusVisible", behavior.getState!("focusVisible")!),
+      focusVisible: baseFact(def, 'focusVisible', behavior.getState!('focusVisible')!),
       invalid: props.invalid,
     });
     def.rule({

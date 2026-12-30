@@ -25,7 +25,12 @@ export default definePrototype({
     const placeholder = baseFact(def, 'placeholder', state.placeholder);
     const { size, appearance } = def.props.define({
       size: { type: 'enum', options: ['sm', 'default'], empty: 'fallback', default: 'default' },
-      appearance: { type: 'enum', options: ['default', 'ghost'], empty: 'fallback', default: 'default' },
+      appearance: {
+        type: 'enum',
+        options: ['default', 'ghost'],
+        empty: 'fallback',
+        default: 'default',
+      },
     });
     const scheme = def.meta.preference('preference.colorScheme');
     const profile = setupShadcnStyleSelection04(def, 'new-york-v4');
@@ -35,29 +40,90 @@ export default definePrototype({
         throw new Error(`[shadcn-select-trigger] ${id} does not define ghost appearance`);
       return id;
     });
-    const standard = def.derive('standard', (read) => read.get(style) === 'new-york-v4' && read.get(appearance) === 'default');
-    const ghostActive = def.derive('ghostActive', (read) => read.get(appearance) === 'ghost' && (read.get(hovered) || read.get(pressed)));
-    def.rule({ when: () => true, style: tw('flex w-fit items-center justify-between whitespace-nowrap outline-none select-none') });
-    def.rule({ when: (read) => read.get(standard), style: tw('gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow]') });
-    def.rule({ when: (read) => read.get(appearance) === 'ghost', style: tw('gap-2 rounded-md border border-transparent bg-transparent px-3 py-2 text-sm shadow-none transition-[color,box-shadow]') });
-    def.rule({ when: (read) => read.get(style) === 'new-york-v4' && read.get(size) === 'default', style: tw('h-9') });
-    def.rule({ when: (read) => read.get(style) === 'new-york-v4' && read.get(size) === 'sm', style: tw('h-8') });
+    const standard = def.derive(
+      'standard',
+      (read) => read.get(style) === 'new-york-v4' && read.get(appearance) === 'default'
+    );
+    const ghostActive = def.derive(
+      'ghostActive',
+      (read) => read.get(appearance) === 'ghost' && (read.get(hovered) || read.get(pressed))
+    );
+    def.rule({
+      when: () => true,
+      style: tw(
+        'flex w-fit items-center justify-between whitespace-nowrap outline-none select-none'
+      ),
+    });
+    def.rule({
+      when: (read) => read.get(standard),
+      style: tw(
+        'gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow]'
+      ),
+    });
+    def.rule({
+      when: (read) => read.get(appearance) === 'ghost',
+      style: tw(
+        'gap-2 rounded-md border border-transparent bg-transparent px-3 py-2 text-sm shadow-none transition-[color,box-shadow]'
+      ),
+    });
+    def.rule({
+      when: (read) => read.get(style) === 'new-york-v4' && read.get(size) === 'default',
+      style: tw('h-9'),
+    });
+    def.rule({
+      when: (read) => read.get(style) === 'new-york-v4' && read.get(size) === 'sm',
+      style: tw('h-8'),
+    });
     for (const id of SELECT_TRANSLUCENT_STYLES) {
       def.rule({ when: (read) => read.get(style) === id, style: tw(SELECT_TRIGGER_SURFACE[id]) });
       for (const variant of ['default', 'sm'] as const)
-        def.rule({ when: (read) => read.get(style) === id && read.get(size) === variant, style: tw(SELECT_TRIGGER_SIZE[id][variant]) });
+        def.rule({
+          when: (read) => read.get(style) === id && read.get(size) === variant,
+          style: tw(SELECT_TRIGGER_SIZE[id][variant]),
+        });
       const radius = SELECT_TRIGGER_SM_RADIUS[id];
-      if (radius) def.rule({ when: (read) => read.get(style) === id && read.get(size) === 'sm', style: radius });
+      if (radius)
+        def.rule({
+          when: (read) => read.get(style) === id && read.get(size) === 'sm',
+          style: radius,
+        });
       const { dark, darkHover } = SELECT_TRIGGER_SURFACE_BG[id];
-      if (dark) def.rule({ when: (read) => read.get(style) === id && read.get(scheme) === 'dark', style: dark });
-      if (darkHover) def.rule({ when: (read) => read.get(style) === id && read.get(scheme) === 'dark' && read.get(hovered), style: darkHover });
-      def.rule({ when: (read) => read.get(style) === id && read.get(focusVisible), style: tw(SELECT_TRIGGER_FOCUS[id]) });
+      if (dark)
+        def.rule({
+          when: (read) => read.get(style) === id && read.get(scheme) === 'dark',
+          style: dark,
+        });
+      if (darkHover)
+        def.rule({
+          when: (read) =>
+            read.get(style) === id && read.get(scheme) === 'dark' && read.get(hovered),
+          style: darkHover,
+        });
+      def.rule({
+        when: (read) => read.get(style) === id && read.get(focusVisible),
+        style: tw(SELECT_TRIGGER_FOCUS[id]),
+      });
     }
-    def.rule({ when: (read) => read.get(placeholder) && !read.get(ghostActive), style: tw('text-muted-foreground') });
-    def.rule({ when: (read) => read.get(standard) && read.get(scheme) === 'dark', style: tw('bg-input/30') });
-    def.rule({ when: (read) => read.get(standard) && read.get(scheme) === 'dark' && read.get(hovered), style: tw('bg-input/50') });
-    def.rule({ when: (read) => read.get(style) === 'new-york-v4' && read.get(focusVisible), style: tw('border-ring ring-3 ring-ring/50') });
-    def.rule({ when: (read) => read.get(ghostActive), style: tw('bg-accent text-accent-foreground') });
+    def.rule({
+      when: (read) => read.get(placeholder) && !read.get(ghostActive),
+      style: tw('text-muted-foreground'),
+    });
+    def.rule({
+      when: (read) => read.get(standard) && read.get(scheme) === 'dark',
+      style: tw('bg-input/30'),
+    });
+    def.rule({
+      when: (read) => read.get(standard) && read.get(scheme) === 'dark' && read.get(hovered),
+      style: tw('bg-input/50'),
+    });
+    def.rule({
+      when: (read) => read.get(style) === 'new-york-v4' && read.get(focusVisible),
+      style: tw('border-ring ring-3 ring-ring/50'),
+    });
+    def.rule({
+      when: (read) => read.get(ghostActive),
+      style: tw('bg-accent text-accent-foreground'),
+    });
     def.rule({ when: (read) => read.get(disabled), style: tw('cursor-not-allowed opacity-50') });
     return (r) => r.el('div', {}, [r.slot(), renderChevron(r, r.get(style))]);
   },

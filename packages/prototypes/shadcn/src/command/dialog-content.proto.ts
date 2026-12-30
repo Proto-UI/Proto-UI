@@ -1,5 +1,5 @@
 import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import { baseFact } from "../combobox/base-facts";
+import { baseFact } from '../combobox/base-facts';
 import {
   asDialogContent,
   type DialogContentProps,
@@ -46,24 +46,27 @@ export default definePrototype({
     dialog.asTransition.configure({ enterDuration: 200, leaveDuration: 200, interrupt: 'reverse' });
     const style = setupCommandStyle(def);
     const presentation = setupCommandPresentation(def);
-    const open = baseFact(def, "open", dialog.stateHandles.open);
-    const scheme = def.meta.preference("preference.colorScheme");
-    const motion = def.meta.preference("preference.reducedMotion");
-    def.rule({ when: () => true, style: tw(
+    const open = baseFact(def, 'open', dialog.stateHandles.open);
+    const scheme = def.meta.preference('preference.colorScheme');
+    const motion = def.meta.preference('preference.reducedMotion');
+    def.rule({
+      when: () => true,
+      style: tw(
         'fixed left-[var(--proto-ui-available-region-center-x,50%)] grid min-w-0 w-full -translate-x-1/2 overflow-hidden p-0 outline-none transition-none'
-      ) });
+      ),
+    });
     // P-SHADCN-COMMAND-DIALOG-PROFILE, P-SHADCN-COMMAND-DIALOG-GEOMETRY
     def.rule({
       when: (read) => read.get(style) === 'new-york-v4' && read.get(presentation) === 'default',
       style: tw(
-            'top-[var(--proto-ui-available-region-center-y,50%)] -translate-y-1/2 max-w-[min(32rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))] max-h-[calc(var(--proto-ui-available-region-height,100%)_-_2rem)] gap-4 rounded-lg border border-border bg-background text-foreground shadow-lg duration-200'
-          ),
+        'top-[var(--proto-ui-available-region-center-y,50%)] -translate-y-1/2 max-w-[min(32rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))] max-h-[calc(var(--proto-ui-available-region-height,100%)_-_2rem)] gap-4 rounded-lg border border-border bg-background text-foreground shadow-lg duration-200'
+      ),
     });
     def.rule({
       when: (read) => read.get(style) === 'rhea' && read.get(presentation) === 'default',
       style: tw(
-            'top-[calc(var(--proto-ui-available-region-center-y,50vh)_-_var(--proto-ui-available-region-height,100vh)/6)] translate-y-0 max-w-[min(28rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))] max-h-[calc(var(--proto-ui-available-region-height,100vh)*2/3_-_1rem)] gap-6 rounded-[var(--pui-radius-3xl)] bg-popover text-popover-foreground text-sm shadow-xl ring-1 duration-100'
-          ),
+        'top-[calc(var(--proto-ui-available-region-center-y,50vh)_-_var(--proto-ui-available-region-height,100vh)/6)] translate-y-0 max-w-[min(28rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))] max-h-[calc(var(--proto-ui-available-region-height,100vh)*2/3_-_1rem)] gap-6 rounded-[var(--pui-radius-3xl)] bg-popover text-popover-foreground text-sm shadow-xl ring-1 duration-100'
+      ),
     });
     for (const [profile, recipe] of MODERN_DIALOG_PROFILES) {
       def.rule({
@@ -73,11 +76,17 @@ export default definePrototype({
     }
     for (const profile of ['rhea', 'luma'] as const) {
       def.rule({
-        when: (read) => read.get(style) === profile && read.get(presentation) === 'default' && read.get(scheme) !== 'dark',
+        when: (read) =>
+          read.get(style) === profile &&
+          read.get(presentation) === 'default' &&
+          read.get(scheme) !== 'dark',
         style: tw('ring-foreground/5'),
       });
       def.rule({
-        when: (read) => read.get(style) === profile && read.get(presentation) === 'default' && read.get(scheme) === 'dark',
+        when: (read) =>
+          read.get(style) === profile &&
+          read.get(presentation) === 'default' &&
+          read.get(scheme) === 'dark',
         style: tw('ring-foreground/10'),
       });
     }
@@ -86,8 +95,8 @@ export default definePrototype({
     def.rule({
       when: (read) => read.get(presentation) === 'menu',
       style: tw(
-            'top-[calc(var(--proto-ui-available-region-center-y,50vh)_-_var(--proto-ui-available-region-height,100vh)*0.35)] translate-y-0 max-w-[min(32rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))] max-h-[calc(var(--proto-ui-available-region-height,100vh)*0.85_-_1rem)] gap-0 rounded-xl border-0 bg-popover text-popover-foreground text-sm shadow-2xl ring-4 ring-border/80'
-          ),
+        'top-[calc(var(--proto-ui-available-region-center-y,50vh)_-_var(--proto-ui-available-region-height,100vh)*0.35)] translate-y-0 max-w-[min(32rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))] max-h-[calc(var(--proto-ui-available-region-height,100vh)*0.85_-_1rem)] gap-0 rounded-xl border-0 bg-popover text-popover-foreground text-sm shadow-2xl ring-4 ring-border/80'
+      ),
     });
     // Durations remain selected by the same public style profile and consumer.
     for (const profile of MODERN_STYLE_IDS) {
@@ -102,13 +111,11 @@ export default definePrototype({
     });
     // P-SHADCN-COMMAND-DIALOG-MOTION: do not rely on a timer to suppress CSS motion.
     def.rule({
-      when: (read) =>
-        read.get(open) && read.get(motion) === 'no-preference',
+      when: (read) => read.get(open) && read.get(motion) === 'no-preference',
       style: tw('animate-in fade-in-0 zoom-in-95'),
     });
     def.rule({
-      when: (read) =>
-        !read.get(open) && read.get(motion) === 'no-preference',
+      when: (read) => !read.get(open) && read.get(motion) === 'no-preference',
       style: tw('animate-out fade-out-0 zoom-out-95'),
     });
     return (r) => r.slot();

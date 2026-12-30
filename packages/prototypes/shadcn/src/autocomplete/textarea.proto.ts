@@ -1,5 +1,5 @@
 import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import { baseFact } from "../combobox/base-facts";
+import { baseFact } from '../combobox/base-facts';
 import {
   asAutocompleteTextarea,
   type AutocompleteTextareaExposes,
@@ -15,12 +15,14 @@ export type { AutocompleteTextareaExposes };
 const editor = definePrototype({
   name: 'shadcn-autocomplete-textarea',
   setup(def) {
-    const motion = def.meta.preference("preference.reducedMotion");
+    const motion = def.meta.preference('preference.reducedMotion');
     const behavior = asAutocompleteTextarea();
-    const disabled = baseFact(def, "disabled", behavior.getState!("disabled")!);
-    const focusVisible = baseFact(def, "focusVisible", behavior.getState!("focusVisible")!);
-    const props = def.props.define({ invalid: { default: false, type: 'boolean', empty: 'fallback' } });
-    setupSearchInputPaint(def, { disabled, focusVisible, invalid: props.invalid }, "multiline");
+    const disabled = baseFact(def, 'disabled', behavior.getState!('disabled')!);
+    const focusVisible = baseFact(def, 'focusVisible', behavior.getState!('focusVisible')!);
+    const props = def.props.define({
+      invalid: { default: false, type: 'boolean', empty: 'fallback' },
+    });
+    setupSearchInputPaint(def, { disabled, focusVisible, invalid: props.invalid }, 'multiline');
     def.rule({
       when: (read) => read.get(props.invalid) === true,
       style: tw('border-destructive ring-destructive/20'),
@@ -30,7 +32,7 @@ const editor = definePrototype({
       style: tw('border-destructive ring-3 ring-destructive/30'),
     });
     def.rule({
-      when: (read) => read.get(motion) !== "no-preference",
+      when: (read) => read.get(motion) !== 'no-preference',
       style: tw('transition-none'),
     });
     return () => null;

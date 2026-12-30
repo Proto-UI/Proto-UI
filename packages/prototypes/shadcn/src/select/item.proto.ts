@@ -1,5 +1,5 @@
-import { setupShadcnStyleSelection04 } from "../style-scope/authoring";
-import { baseFact } from "./visual-authoring";
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+import { baseFact } from './visual-authoring';
 import { type ShadcnStyleId } from '../style-scope';
 import { definePrototype, tw, type Prototype, type Renderer } from '@proto.ui/core/authoring';
 import { asSelectItem } from '@proto.ui/prototypes-base/select';
@@ -10,11 +10,7 @@ import {
   SELECT_TRANSLUCENT_STYLES,
 } from './recipes';
 
-function renderCheck(
-  renderer: Renderer,
-  selected: boolean,
-  profile: ShadcnStyleId
-) {
+function renderCheck(renderer: Renderer, selected: boolean, profile: ShadcnStyleId) {
   const px = profile === 'mira' || profile === 'sera' ? 14 : 16;
   return renderer.el(
     'span',
@@ -22,20 +18,22 @@ function renderCheck(
       style: SELECT_ITEM_INDICATOR_STYLE[profile],
     },
     selected
-      ? [renderer.svg.root(
-          {
-            viewBox: '0 0 24 24',
-            'aria-hidden': 'true',
-            width: px,
-            height: px,
-            fill: 'none',
-            stroke: 'currentColor',
-            strokeWidth: 2,
-            strokeLinecap: 'round',
-            strokeLinejoin: 'round',
-          },
-          renderer.svg.path({ d: 'm20 6-11 11-5-5' })
-        )]
+      ? [
+          renderer.svg.root(
+            {
+              viewBox: '0 0 24 24',
+              'aria-hidden': 'true',
+              width: px,
+              height: px,
+              fill: 'none',
+              stroke: 'currentColor',
+              strokeWidth: 2,
+              strokeLinecap: 'round',
+              strokeLinejoin: 'round',
+            },
+            renderer.svg.path({ d: 'm20 6-11 11-5-5' })
+          ),
+        ]
       : []
   );
 }
@@ -43,21 +41,27 @@ function renderCheck(
 const selectItem = definePrototype({
   name: 'shadcn-select-item',
   setup(def) {
-    const style = setupShadcnStyleSelection04(def, "new-york-v4");
+    const style = setupShadcnStyleSelection04(def, 'new-york-v4');
     // P-SHADCN-SELECT-ITEM-BASE-INHERITANCE,
     // P-SHADCN-SELECT-ITEM-CURRENT-BASE-DEVIATIONS
     const state = asSelectItem().stateHandles;
     if (!state) throw new Error('[shadcn-select-item] Select Item must project option states.');
-    const disabled = baseFact(def, "disabled", state.disabled);
-    const focused = baseFact(def, "focused", state.focused);
-    const focusVisible = baseFact(def, "focusVisible", state.focusVisible);
-    const pressed = baseFact(def, "pressed", state.pressed);
-    const active = baseFact(def, "active", state.active);
-    const selected = baseFact(def, "selected", state.selected, true);
-    const highlighted = def.derive("highlighted", (read) => read.get(active) || read.get(focused) || read.get(focusVisible));
+    const disabled = baseFact(def, 'disabled', state.disabled);
+    const focused = baseFact(def, 'focused', state.focused);
+    const focusVisible = baseFact(def, 'focusVisible', state.focusVisible);
+    const pressed = baseFact(def, 'pressed', state.pressed);
+    const active = baseFact(def, 'active', state.active);
+    const selected = baseFact(def, 'selected', state.selected, true);
+    const highlighted = def.derive(
+      'highlighted',
+      (read) => read.get(active) || read.get(focused) || read.get(focusVisible)
+    );
 
     // P-SHADCN-SELECT-ITEM-CURRENT-VISUAL-SURFACE
-    def.rule({ when: () => true, style: tw('relative flex w-full cursor-default items-center outline-none select-none') });
+    def.rule({
+      when: () => true,
+      style: tw('relative flex w-full cursor-default items-center outline-none select-none'),
+    });
     def.rule({
       when: (w) => w.get(style) === 'new-york-v4',
       // The row reserves its inline-end space for the check indicator with
@@ -73,12 +77,11 @@ const selectItem = definePrototype({
     // Base pointer.move hands off Focus/active directly; hovered alone must not
     // leave a second painted row behind after keyboard navigation moves focus.
     def.rule({
-      when: (w) =>
-        w.get(style) === "new-york-v4" && w.get(highlighted),
+      when: (w) => w.get(style) === 'new-york-v4' && w.get(highlighted),
       style: tw('bg-accent text-accent-foreground'),
     });
     def.rule({
-      when: (w) => w.get(style) === "new-york-v4" && w.get(pressed),
+      when: (w) => w.get(style) === 'new-york-v4' && w.get(pressed),
       style: tw('bg-accent/80'),
     });
     def.rule({
@@ -87,12 +90,11 @@ const selectItem = definePrototype({
     });
 
     def.rule({
-      when: (w) =>
-        w.get(style) !== "new-york-v4" && w.get(highlighted),
+      when: (w) => w.get(style) !== 'new-york-v4' && w.get(highlighted),
       style: tw('bg-foreground/10 text-accent-foreground'),
     });
     // P-SHADCN-SELECT-ITEM-SELECTED-INDICATOR
-    return (r) => r.el("div", {}, [r.slot(), renderCheck(r, r.get(selected), r.get(style))]);
+    return (r) => r.el('div', {}, [r.slot(), renderCheck(r, r.get(selected), r.get(style))]);
   },
 }) as Prototype<ShadcnSelectItemProps, ShadcnSelectItemExposes>;
 
