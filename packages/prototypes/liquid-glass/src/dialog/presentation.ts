@@ -12,15 +12,15 @@ export const useGlassWhile = defineHook<{ material?: 'auto' | 'opaque' }, {}, {}
   },
 });
 
-type DialogPhase = ReturnType<typeof asDialogContent>['asTransition']['transitionState'];
+type PanelPhase = ReturnType<typeof asDialogContent>['asTransition']['transitionState'];
 
-export const useDialogMotion = defineHook<
+export const usePanelMotion = defineHook<
   {},
   {},
   {},
-  { open: State<boolean>; phase: DialogPhase; enter: string; leave: string }
+  { open: State<boolean>; phase: PanelPhase; enter: string; leave?: string }
 >({
-  name: 'liquid-glass-dialog-motion',
+  name: 'liquid-glass-panel-motion',
   setup(def, { open, phase, enter, leave }) {
     def.rule({
       when: (w) =>
@@ -31,6 +31,7 @@ export const useDialogMotion = defineHook<
         ),
       intent: (i) => i.feedback.style.use(tw(enter)),
     });
+    if (!leave) return;
     def.rule({
       when: (w) =>
         w.all(

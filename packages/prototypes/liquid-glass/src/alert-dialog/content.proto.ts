@@ -4,7 +4,7 @@ import {
   type AlertDialogContentExposes,
 } from '@proto.ui/prototypes-base/alert-dialog';
 import type { LiquidGlassAlertDialogContentProps } from './types';
-import { useDialogMotion, useGlassWhile } from '../dialog/presentation';
+import { usePanelMotion, useGlassWhile } from '../dialog/presentation';
 import { asHeldDialog } from '../held-panel.proto';
 import { EDGE, PANEL, PANEL_FINE } from '../overlay-surface';
 
@@ -46,7 +46,7 @@ const content = definePrototype({
     def.view.material({ source: { kind: 'in-app-backdrop' } });
     useGlassWhile(behavior.stateHandles.open);
     behavior.asTransition.configure({ enterDuration: 200, leaveDuration: 150 });
-    useDialogMotion({
+    usePanelMotion({
       open: behavior.stateHandles.open,
       phase: behavior.asTransition.transitionState,
       enter: 'animate-in fade-in-0 zoom-in-95 duration-200',
