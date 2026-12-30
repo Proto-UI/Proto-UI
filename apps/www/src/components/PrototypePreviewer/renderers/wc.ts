@@ -258,7 +258,8 @@ export async function renderDemoWc(
 ): Promise<DemoRenderResult> {
   const { host, demo } = opt;
   const material = !!findPreviewMaterialProvider(host);
-  const { ids, deferred } = planPreviewWc(demo.root, material);
+  const { ids, deferred } = planPreviewWc(demo.root, material, opt.engine === 'adapter');
+  childCompositions.set(host, { material, adapter: opt.engine === 'adapter' });
   // Compiled WC chunks stay in the load stage; WC adapter preparation is the
   // adapt stage and element creation reports the render stage.
   const hasAdaptStage = ids.size > 0;

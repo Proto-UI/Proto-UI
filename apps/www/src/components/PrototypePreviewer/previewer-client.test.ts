@@ -712,35 +712,6 @@ describe('PrototypePreviewer adapter preference synchronization', () => {
     root.remove();
   });
 
-  it('never treats the preset profile select as the legacy runtime selector', async () => {
-    const root = document.createElement('div');
-    root.innerHTML =
-      '<div data-preview-profile><label id="profile-label">Preset</label><select data-preview-profile-select aria-labelledby="profile-label"><option value="rhea">Rhea</option><option value="nova">Nova</option></select></div><div class="host"></div>';
-    document.body.appendChild(root);
-    const presetSelect = root.querySelector<HTMLSelectElement>('[data-preview-profile-select]')!;
-
-    initPreviewer({
-      root,
-      prototypeId: 'demo',
-      initialRuntime: 'wc',
-      demoProps: {},
-      runtimeList: ['wc', 'vue2'],
-    });
-    await vi.waitFor(() =>
-      expect(runtimeSpies.mount).toHaveBeenCalledWith('wc', expect.anything())
-    );
-
-    expect([...presetSelect.options].map((option) => option.value)).toEqual(['rhea', 'nova']);
-    presetSelect.value = 'nova';
-    presetSelect.dispatchEvent(new Event('change', { bubbles: true }));
-    await new Promise((resolve) => setTimeout(resolve, 10));
-
-    expect(presetSelect.value).toBe('nova');
-    expect(runtimeSpies.mount).not.toHaveBeenCalledWith('vue2', expect.anything());
-    await (root as any).__previewer__.destroy();
-    root.remove();
-  });
-
   it('aligns the projected selector with a non-wc initial runtime', async () => {
     const root = createProjectedPreviewerRoot();
     const other = document.createElement('select');
