@@ -1,58 +1,454 @@
-import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
-import type { ProtoEventPayload } from '@proto.ui/types';
-import { asAccessible, asFocusable, asTrigger, asControlLabel } from '@proto.ui/hooks';
+import {
+  asAccessible,
+  asControlLabel,
+  asFocusable,
+  asTrigger,
+  delay,
+  type ActionContext,
+  type Definition,
+  type TemplateNode,
+  type FocusRequestOptions,
+  type Presence,
+  type PressCommitFacts,
+  type ReadHandle,
+  type Renderer,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
 import { asOptionalFieldControl } from './control-binding.proto';
-import { createChoiceFieldReport } from './choice-report';
-import { FIELD_CONTEXT, FIELD_LABEL_PAIR } from './shared';
+import { FIELD_LABEL_PAIR } from './shared';
 import { CHECKBOX_CONTEXT, CHECKBOX_FAMILY } from '../checkbox/shared';
-import type {
-  CheckboxRootAsHookContract,
-  CheckboxRootExposes,
-  CheckboxRootProps,
-} from '../checkbox/types';
 
-export type CheckboxRootSetupOptions = Readonly<{ fieldBinding?: boolean }>;
-/** One semantic owner. Field registration is an explicit definition-time composition. */
-export function setupCheckboxRoot(
-  def: DefHandle<CheckboxRootProps, CheckboxRootExposes>,
-  options: CheckboxRootSetupOptions = {}
-): void {
-  const binding = options.fieldBinding ? asOptionalFieldControl() : null;
+type Binding = {
+  state: {
+    fieldDisabled: StateHandle<boolean>;
+    fieldReadOnly: StateHandle<boolean>;
+    fieldRequired: StateHandle<boolean>;
+    invalid: StateHandle<boolean>;
+    pending: StateHandle<boolean>;
+  };
+  authoringState?: Binding['state'];
+  fieldContext: unknown;
+  report: (
+    next: {
+      value: boolean;
+      focused?: boolean;
+      composing?: boolean;
+      reason?: 'sync' | 'change' | 'blur';
+    },
+    run?: ActionContext
+  ) => boolean;
+  readPolicy?: (run: ActionContext) => {
+    disabled: boolean;
+    readOnly: boolean;
+    required: boolean;
+  };
+};
+
+export type CheckboxHookResult = {
+  readonly checked: ReadHandle<boolean>;
+  readonly indeterminate: ReadHandle<boolean>;
+  readonly disabled: ReadHandle<boolean>;
+  readonly readOnly: ReadHandle<boolean>;
+  readonly required: ReadHandle<boolean>;
+  readonly hovered: StateHandle<boolean>;
+  readonly pressed: StateHandle<boolean>;
+  readonly render: (renderer: Renderer) => TemplateNode | null;
+};
+
+export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
+  const binding = asOptionalFieldControl() as unknown as Binding;
+  const bindingState = binding.authoringState ?? binding.state;
   const accessible = asAccessible();
   def.anatomy.claim(CHECKBOX_FAMILY, { role: 'root' });
   asTrigger();
-  def.props.define({
-    checked: { type: 'boolean', empty: 'fallback' },
-    defaultChecked: { type: 'boolean', empty: 'fallback' },
-    disabled: { type: 'boolean', empty: 'fallback' },
-    readOnly: { type: 'boolean', empty: 'fallback' },
-    required: { type: 'boolean', empty: 'fallback' },
-    indeterminate: { type: 'boolean', empty: 'fallback' },
-    defaultIndeterminate: { type: 'boolean', empty: 'fallback' },
+
+  const props = def.props.define({
+    checked: { type: 'boolean', optional: true },
+    defaultChecked: { type: 'boolean', default: false, empty: 'fallback' },
+    indeterminate: { type: 'boolean', optional: true },
+    defaultIndeterminate: { type: 'boolean', default: false, empty: 'fallback' },
   });
-  def.props.setDefaults({
-    defaultChecked: false,
-    disabled: false,
-    readOnly: false,
-    required: false,
-    defaultIndeterminate: false,
+
+  const checkedLocal = def.state.define<boolean>('__authoring_checkboxChecked', {
+    initialize: (read) => {
+      const c = read.get(props.checked) as Presence<boolean>;
+      return c.kind === 'present' ? c.value : Boolean(read.get(props.defaultChecked));
+    },
   });
-  const checked = def.state.bool('checked', false);
-  const disabled = def.state.bool('disabled', false);
-  const readOnly = def.state.bool('readOnly', false);
-  // P-BASE-CHECKBOX-REQUIRED: one owned fact for the public control and a11y.
-  const required = def.state.bool('required', false);
-  // P-BASE-CHECKBOX-POINTER-HOVER
-  const hovered = def.state.bool('hovered', false);
-  const pressed = def.state.bool('pressed', false);
-  const indeterminate = def.state.bool('indeterminate', false);
-  const checkedA11y = def.state.string('checkedA11y', 'false', {
-    options: ['true', 'false', 'mixed'],
+  const indeterminateLocal = def.state.define<boolean>('__authoring_checkboxIndeterminate', {
+    initialize: (read) => {
+      const i = read.get(props.indeterminate) as Presence<boolean>;
+      return i.kind === 'present' ? i.value : Boolean(read.get(props.defaultIndeterminate));
+    },
   });
-  const focusable = asFocusable<CheckboxRootProps>();
-  focusable.configure({ disabled: false });
-  const focused = focusable.focused,
-    focusVisible = focusable.focusVisible;
+  let checkedOwnerEpoch = 0;
+  let ownerTracking = false;
+  let lastObservedChecked = false;
+  const checked = def.derive<boolean>('checked', (read) => {
+    const c = read.get(props.checked) as Presence<boolean>;
+    const next = c.kind === 'present' ? Boolean(c.value) : Boolean(read.get(checkedLocal));
+    if (ownerTracking && c.kind === 'present' && next !== lastObservedChecked) checkedOwnerEpoch++;
+    lastObservedChecked = next;
+    return next;
+  });
+  const indeterminate = def.derive<boolean>('indeterminate', (read) => {
+    const i = read.get(props.indeterminate) as Presence<boolean>;
+    return i.kind === 'present' ? i.value : read.get(indeterminateLocal);
+  });
+  // 外层 hook 只能捕获自己声明的状态，保留 Checkbox 消费者使用的三个公开名称。
+  const disabled = def.derive('disabled', (read) => read.get(bindingState.fieldDisabled));
+  const readOnly = def.derive('readOnly', (read) => read.get(bindingState.fieldReadOnly));
+  const required = def.derive('required', (read) => read.get(bindingState.fieldRequired));
+  const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
+  const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
+  const checkedA11y = def.derive<'true' | 'false' | 'mixed'>('checkedA11y', (read) =>
+    read.get(indeterminate) ? 'mixed' : read.get(checked) ? 'true' : 'false'
+  );
+  const stageSignal = def.state.define<number>('__authoring_checkboxStage', {
+    initialize: () => 0,
+  });
+  const reportSignal = def.state.define<number>('__authoring_checkboxReportSignal', {
+    initialize: () => 0,
+  });
+
+  const focusable = asFocusable();
+  focusable.configure({ disabled });
+
+  accessible.role('checkbox');
+  accessible.nameFromContent();
+  accessible.state('checked', checkedA11y);
+
+  const checkedChange = def.expose.event<{ checked: boolean; indeterminate: boolean }>(
+    'checkedChange'
+  );
+  const indeterminateChange = def.expose.event<{ indeterminate: boolean }>('indeterminateChange');
+
+  def.context.provide(CHECKBOX_CONTEXT, (read) => ({
+    checked: read.get(checked),
+    indeterminate: read.get(indeterminate),
+    disabled: read.get(disabled),
+  }));
+
+  let active = false;
+  let mounted = false;
+  let viewEpoch = 0;
+  let operationEpoch = 0;
+  let controlledChecked = false;
+  let controlledIndeterminate = false;
+  let initialChecked = false;
+  let initialIndeterminate = false;
+  let lastPolicyDisabled = false;
+  let lastPolicyReadOnly = false;
+  const stageQueue: Array<(run: ActionContext) => void> = [];
+
+  const stageDrain = def.action('checkboxStageDrain', (run) => {
+    const next = stageQueue.shift();
+    if (next) next(run);
+  });
+  def.observe(stageSignal, stageDrain);
+  const stage = (run: ActionContext, next: (run: ActionContext) => void) => {
+    stageQueue.push(next);
+    run.set(stageSignal, (run.get(stageSignal) as number) + 1);
+  };
+
+  const isCurrent = (view: number, operation: number) =>
+    active && viewEpoch === view && operationEpoch === operation;
+
+  const readOnlyOf = (run: ActionContext) => run.get(readOnly);
+
+  const reportField = (run: ActionContext, reason: 'sync' | 'change' | 'blur' = 'sync') => {
+    if (active)
+      binding.report(
+        {
+          value: Boolean(run.get(checked)),
+          focused: Boolean(run.get(focusable.focused)),
+          composing: false,
+          reason,
+        },
+        run
+      );
+  };
+
+  const available = (run: ActionContext) => {
+    if (!active || !mounted || !binding.fieldContext) return false;
+    const consumed = run.get(binding.fieldContext as never) as { kind?: string } | null | undefined;
+    return consumed?.kind === 'some';
+  };
+
+  let reportEpoch = 0;
+  let pendingReportEpoch = -1;
+  let pendingReportBefore: boolean | undefined;
+  const processReport = def.action('checkboxFieldReport', (run) => {
+    const epoch = pendingReportEpoch;
+    pendingReportEpoch = -1;
+    if (epoch !== reportEpoch || !available(run)) return;
+    const initial = pendingReportBefore;
+    pendingReportBefore = undefined;
+    if (!available(run)) return;
+    reportField(run, Boolean(run.get(checked)) !== initial ? 'change' : 'sync');
+  });
+  def.observe(reportSignal, processReport);
+  const reportTask = def.task<[number], void>(
+    'checkboxFieldReportTask',
+    { policy: 'latest', lifetime: 'view' },
+    async (task, epoch) => {
+      const waited = await task.await(delay, 0);
+      if (waited.kind !== 'ok') return;
+      pendingReportEpoch = epoch;
+      task.set(reportSignal, (task.get(reportSignal) as number) + 1);
+    }
+  );
+  const cancelReports = () => {
+    reportEpoch++;
+    pendingReportBefore = undefined;
+    pendingReportEpoch = -1;
+  };
+  const scheduleReports = (run: ActionContext, initial: boolean) => {
+    if (!available(run)) return;
+    pendingReportBefore ??= initial;
+    const epoch = ++reportEpoch;
+    run.start(reportTask, epoch);
+  };
+
+  const syncPolicyIn = (run: ActionContext) => {
+    if (!active) return;
+    const nextDisabled = Boolean(run.get(disabled));
+    const nextReadOnly = Boolean(run.get(readOnly));
+    if (nextDisabled !== lastPolicyDisabled || nextReadOnly !== lastPolicyReadOnly) {
+      operationEpoch++;
+      cancelReports();
+    }
+    lastPolicyDisabled = nextDisabled;
+    lastPolicyReadOnly = nextReadOnly;
+    const view = viewEpoch;
+    const operation = operationEpoch;
+    if (nextDisabled || nextReadOnly) {
+      run.set(pressed, false);
+      if (!isCurrent(view, operation)) return;
+    }
+    if (nextDisabled) run.set(hovered, false);
+    if (isCurrent(view, operation)) reportField(run, 'sync');
+  };
+  const syncPolicyAction = def.action('checkboxSyncPolicy', (run) => syncPolicyIn(run));
+
+  const syncOwnerIn = (run: ActionContext) => {
+    if (!active) return;
+    const c = run.get(props.checked) as Presence<boolean>;
+    const i = run.get(props.indeterminate) as Presence<boolean>;
+    const nextControlledChecked = c.kind === 'present';
+    const nextControlledIndeterminate = i.kind === 'present';
+    if (nextControlledChecked) run.set(checkedLocal, c.value);
+    controlledChecked = nextControlledChecked;
+    if (nextControlledIndeterminate) {
+      run.set(indeterminateLocal, Boolean(i.value));
+    }
+    controlledIndeterminate = nextControlledIndeterminate;
+    reportField(run, 'sync');
+  };
+  const syncOwnerAction = def.action('checkboxSyncOwner', (run) => syncOwnerIn(run));
+
+  const startActivate = (run: ActionContext, key?: string) => {
+    if (!active || !mounted) return;
+    const view = viewEpoch;
+    const operation = ++operationEpoch;
+    const live = () => active && mounted && viewEpoch === view && operationEpoch === operation;
+    run.set(pressed, false);
+    stage(run, (r1) => {
+      if (!live() || r1.get(disabled) || readOnlyOf(r1) || key === 'Enter') return;
+      const before = Boolean(r1.get(checked));
+      const owner = checkedOwnerEpoch;
+      const mixed = Boolean(r1.get(indeterminate));
+      const continueAfterMixed = (r: ActionContext) => {
+        if (!live() || r.get(disabled) || readOnlyOf(r)) return;
+        if (mixed && checkedOwnerEpoch !== owner) {
+          reportField(r, 'sync');
+          if (live()) scheduleReports(r, before);
+          return;
+        }
+        const next = !before;
+        if (!controlledChecked) r.set(checkedLocal, next);
+        stage(r, (rEmit) => {
+          if (!live()) return;
+          rEmit.emit(checkedChange, {
+            checked: next,
+            indeterminate: mixed ? false : Boolean(rEmit.get(indeterminate)),
+          });
+          stage(rEmit, (rAfter) => {
+            if (!live()) return;
+            reportField(rAfter, 'sync');
+            if (live()) scheduleReports(rAfter, before);
+          });
+        });
+      };
+      if (mixed) {
+        if (!controlledIndeterminate) r1.set(indeterminateLocal, false);
+        stage(r1, (rMixed) => {
+          if (!live() || rMixed.get(disabled) || readOnlyOf(rMixed)) return;
+          rMixed.emit(indeterminateChange, { indeterminate: false });
+          stage(rMixed, (rAfterMixed) => continueAfterMixed(rAfterMixed));
+        });
+      } else {
+        continueAfterMixed(r1);
+      }
+    });
+  };
+
+  const activateAction = def.action<[], void>('checkboxActivate', (run) => {
+    startActivate(run);
+  });
+  const pressCommitAction = def.action<[PressCommitFacts], void>(
+    'checkboxPressCommit',
+    (run, facts) => {
+      startActivate(run, facts?.key);
+    }
+  );
+
+  const resetAction = def.action<[], boolean>('resetValue', (run) => {
+    if (!active || !mounted) return false;
+    const view = viewEpoch;
+    const operation = ++operationEpoch;
+    const owner = checkedOwnerEpoch;
+    const live = () =>
+      active &&
+      mounted &&
+      viewEpoch === view &&
+      operationEpoch === operation &&
+      checkedOwnerEpoch === owner;
+    cancelReports();
+    run.set(pressed, false);
+    stage(run, (r1) => {
+      if (!live()) return;
+      if (!controlledChecked) r1.set(checkedLocal, initialChecked);
+      stage(r1, (r2) => {
+        if (!live()) return;
+        if (!controlledIndeterminate) r2.set(indeterminateLocal, initialIndeterminate);
+        stage(r2, (r3) => {
+          if (!live()) return;
+          reportField(r3, 'sync');
+          if (!live()) return;
+          if (controlledIndeterminate) {
+            r3.emit(indeterminateChange, { indeterminate: initialIndeterminate });
+            stage(r3, (r4) => {
+              if (!live()) return;
+              if (controlledChecked)
+                r4.emit(checkedChange, {
+                  checked: initialChecked,
+                  indeterminate: initialIndeterminate,
+                });
+            });
+          } else if (controlledChecked) {
+            r3.emit(checkedChange, {
+              checked: initialChecked,
+              indeterminate: initialIndeterminate,
+            });
+          }
+        });
+      });
+    });
+    return true;
+  });
+
+  const retireLocal = () => {
+    cancelReports();
+    operationEpoch++;
+    viewEpoch++;
+    mounted = false;
+    active = false;
+    stageQueue.length = 0;
+  };
+
+  const initAction = def.action('checkboxInit', (run) => {
+    active = true;
+    mounted = false;
+    const c = run.get(props.checked) as Presence<boolean>;
+    const i = run.get(props.indeterminate) as Presence<boolean>;
+    controlledChecked = c.kind === 'present';
+    controlledIndeterminate = i.kind === 'present';
+    initialChecked =
+      c.kind === 'present' ? Boolean(c.value) : Boolean(run.get(props.defaultChecked));
+    initialIndeterminate =
+      i.kind === 'present' ? Boolean(i.value) : Boolean(run.get(props.defaultIndeterminate));
+    lastPolicyDisabled = false;
+    lastPolicyReadOnly = false;
+    lastObservedChecked = initialChecked;
+    ownerTracking = true;
+    run.set(checkedLocal, initialChecked);
+    run.set(indeterminateLocal, initialIndeterminate);
+    syncPolicyIn(run);
+  });
+  const mountedAction = def.action('checkboxMounted', (run) => {
+    active = true;
+    mounted = true;
+    syncOwnerIn(run);
+    if (!active) return;
+    syncPolicyIn(run);
+  });
+  const unmountedAction = def.action('checkboxUnmounted', (run) => {
+    retireLocal();
+    run.set(hovered, false);
+    run.set(pressed, false);
+  });
+  const disposeAction = def.action('checkboxDispose', () => {
+    retireLocal();
+  });
+
+  const focusSelfAction = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
+    if (run.get(disabled)) return;
+    if (options !== undefined) run.focusSelf(options);
+    else run.focusSelf();
+  });
+
+  const focusReportAction = def.action('checkboxFocusReport', (run) => {
+    if (!active) return;
+    reportField(run, Boolean(run.get(focusable.focused)) ? 'sync' : 'blur');
+  });
+
+  def.observe(
+    [bindingState.fieldDisabled, bindingState.fieldReadOnly, bindingState.fieldRequired],
+    syncPolicyAction
+  );
+  def.observe(focusable.focused, focusReportAction);
+  def.observe([props.checked, props.indeterminate], syncOwnerAction);
+
+  def.lifecycle.onCreated(initAction);
+  def.lifecycle.onMounted(mountedAction);
+  def.lifecycle.onUnmounted(unmountedAction);
+  def.lifecycle.onBeforeDispose(disposeAction);
+
+  def.event.on('press.commit', pressCommitAction);
+  asControlLabel().target(activateAction, FIELD_LABEL_PAIR);
+  def.event.onGlobal(
+    'key.down',
+    def.action('checkboxKeyDown', () => {}),
+    {
+      preventDefault: (read, event) =>
+        !read.get(bindingState.fieldDisabled) && read.get(focusable.focused) && event.key === ' ',
+    }
+  );
+  def.event.on(
+    'pointer.enter',
+    def.action('checkboxPointerEnter', (run) => {
+      if (!run.get(disabled)) run.set(hovered, true);
+    })
+  );
+  const leaveAction = def.action('checkboxPointerLeave', (run) => {
+    run.set(hovered, false);
+    if (active) run.set(pressed, false);
+  });
+  def.event.on('pointer.leave', leaveAction);
+  def.event.on('pointer.cancel', leaveAction);
+  def.event.on('press.cancel', leaveAction);
+  def.event.on(
+    'pointer.down',
+    def.action('checkboxPointerDown', (run) => {
+      if (!run.get(disabled) && !readOnlyOf(run)) run.set(pressed, true);
+    })
+  );
+  def.event.on(
+    'pointer.up',
+    def.action('checkboxPointerUp', (run) => run.set(pressed, false))
+  );
+
   def.expose.state('checked', checked);
   def.expose.state('disabled', disabled);
   def.expose.state('readOnly', readOnly);
@@ -60,258 +456,20 @@ export function setupCheckboxRoot(
   def.expose.state('hovered', hovered);
   def.expose.state('pressed', pressed);
   def.expose.state('indeterminate', indeterminate);
-  def.expose.state('focused', focused);
-  def.expose.state('focusVisible', focusVisible);
-  def.expose.method('focusSelf', (options) => {
-    if (!disabled.get()) focusable.focusSelf(options);
-  });
-  def.expose.event('checkedChange', { payload: 'json' });
-  def.expose.event('indeterminateChange', { payload: 'json' });
-  accessible.role('checkbox');
-  accessible.nameFromContent();
-  accessible.state('checked', checkedA11y);
-  accessible.state('disabled', disabled);
-  accessible.state('readOnly', readOnly);
-  accessible.state('required', required);
-  accessible.action('activate', { event: 'checkedChange' });
-  const initialCheckboxContext = { checked: false, indeterminate: false, disabled: false };
-  def.context.provide(CHECKBOX_CONTEXT, initialCheckboxContext as never);
+  def.expose.state('focused', focusable.focused);
+  def.expose.state('focusVisible', focusable.focusVisible);
+  def.expose.action('focusSelf', focusSelfAction);
+  def.expose.action('resetValue', resetAction);
+  accessible.action('activate', activateAction);
 
-  let currentRun: RunHandle<CheckboxRootProps> | null = null;
-  let mounted = false,
-    viewEpoch = 0,
-    operationEpoch = 0;
-  let checkedOwnerEpoch = 0;
-  let controlledChecked = false,
-    controlledIndeterminate = false;
-  let initialChecked = false,
-    initialIndeterminate = false;
-  const isCurrent = (run: RunHandle<CheckboxRootProps>, view: number, operation: number) =>
-    currentRun === run && viewEpoch === view && operationEpoch === operation;
-  const reportField = (reason: 'sync' | 'change' | 'blur' = 'sync') => {
-    if (binding !== null && currentRun !== null)
-      binding.report({ value: checked.get(), focused: focused.get(), composing: false, reason });
+  return {
+    checked,
+    indeterminate,
+    disabled,
+    readOnly,
+    required,
+    hovered,
+    pressed,
+    render: (renderer) => renderer.el('div', {}, [renderer.slot()]),
   };
-  const reports = createChoiceFieldReport(
-    () =>
-      binding !== null &&
-      currentRun !== null &&
-      mounted === true &&
-      currentRun.context.tryRead(FIELD_CONTEXT) !== null,
-    () => checked.get(),
-    reportField
-  );
-  const publish = (run: RunHandle<CheckboxRootProps>) => {
-    const view = viewEpoch,
-      operation = operationEpoch;
-    if (currentRun !== run) return false;
-    checkedA11y.set(
-      indeterminate.get() ? 'mixed' : checked.get() ? 'true' : 'false',
-      'reason: checkbox canonical checked'
-    );
-    if (!isCurrent(run, view, operation)) return false;
-    const nextCheckboxContext = {
-      checked: checked.get(),
-      indeterminate: indeterminate.get(),
-      disabled: disabled.get(),
-    };
-    run.context.update(CHECKBOX_CONTEXT, nextCheckboxContext as never);
-    return isCurrent(run, view, operation);
-  };
-  const syncPolicy = (run: RunHandle<CheckboxRootProps>) => {
-    if (currentRun !== run) return;
-    const p = run.props.get();
-    const nextDisabled = binding !== null ? binding.state.fieldDisabled.get() : p.disabled === true;
-    const nextReadOnly = binding !== null ? binding.state.fieldReadOnly.get() : p.readOnly === true;
-    if (nextDisabled !== disabled.get() || nextReadOnly !== readOnly.get()) {
-      operationEpoch++;
-      reports.cancel();
-    }
-    const view = viewEpoch,
-      operation = operationEpoch;
-    disabled.set(nextDisabled, 'reason: checkbox effective disabled');
-    if (!isCurrent(run, view, operation)) return;
-    readOnly.set(nextReadOnly, 'reason: checkbox effective readonly');
-    if (!isCurrent(run, view, operation)) return;
-    required.set(
-      binding !== null ? binding.state.fieldRequired.get() : p.required === true,
-      'reason: checkbox effective required'
-    );
-    if (!isCurrent(run, view, operation)) return;
-    focusable.setDisabled(nextDisabled);
-    if (!isCurrent(run, view, operation)) return;
-    if (nextDisabled || nextReadOnly) {
-      pressed.set(false, 'reason: checkbox edit policy retired press');
-      if (!isCurrent(run, view, operation)) return;
-    }
-    if (nextDisabled) hovered.set(false, 'reason: checkbox disabled hover');
-    if (isCurrent(run, view, operation) && publish(run)) reportField();
-  };
-  const syncOwner = (run: RunHandle<CheckboxRootProps>) => {
-    if (currentRun !== run) return;
-    const view = viewEpoch,
-      operation = operationEpoch,
-      p = run.props.get();
-    controlledChecked = run.props.isProvided('checked');
-    controlledIndeterminate = run.props.isProvided('indeterminate');
-    if (controlledChecked) {
-      if (!!p.checked !== checked.get()) checkedOwnerEpoch++;
-      checked.set(!!p.checked, 'reason: checkbox controlled checked');
-    }
-    if (!isCurrent(run, view, operation)) return;
-    if (controlledIndeterminate)
-      indeterminate.set(!!p.indeterminate, 'reason: checkbox controlled mixed');
-    if (isCurrent(run, view, operation) && publish(run)) reportField();
-  };
-  def.lifecycle.onCreated((run) => {
-    currentRun = run;
-    controlledChecked = run.props.isProvided('checked');
-    controlledIndeterminate = run.props.isProvided('indeterminate');
-    initialChecked = controlledChecked
-      ? !!run.props.get().checked
-      : !!run.props.get().defaultChecked;
-    initialIndeterminate = controlledIndeterminate
-      ? !!run.props.get().indeterminate
-      : !!run.props.get().defaultIndeterminate;
-    checked.set(initialChecked, 'reason: checkbox initial canonical checked');
-    indeterminate.set(initialIndeterminate, 'reason: checkbox initial canonical mixed');
-    syncPolicy(run);
-  });
-  def.lifecycle.onMounted((run) => {
-    currentRun = run;
-    mounted = true;
-    syncOwner(run);
-    syncPolicy(run);
-  });
-  const retire = () => {
-    reports.cancel();
-    operationEpoch++;
-    viewEpoch++;
-    mounted = false;
-    currentRun = null;
-  };
-  def.lifecycle.onUnmounted(() => {
-    retire();
-    hovered.set(false, 'reason: checkbox unmounted => hovered');
-    pressed.set(false, 'reason: checkbox unmounted => pressed');
-  });
-  def.lifecycle.onBeforeDispose(retire);
-  def.props.watch(['checked', 'indeterminate'], syncOwner);
-  def.props.watch(['disabled', 'readOnly', 'required'], syncPolicy);
-  if (binding !== null) {
-    for (const state of [
-      binding.state.fieldDisabled,
-      binding.state.fieldReadOnly,
-      binding.state.fieldRequired,
-    ])
-      state.watch(() => {
-        if (currentRun !== null) syncPolicy(currentRun);
-      });
-    focused.watch((_run, event) => {
-      if (event.type === 'next') reportField(event.next ? 'sync' : 'blur');
-    });
-  }
-
-  const activate = (
-    run: RunHandle<CheckboxRootProps>,
-    ownerCurrent: () => boolean = () => true,
-    key?: string
-  ) => {
-    if (mounted === false || currentRun !== run) return;
-    const view = viewEpoch,
-      operation = ++operationEpoch;
-    const live = () => isCurrent(run, view, operation) && ownerCurrent();
-    pressed.set(false, 'reason: checkbox press complete');
-    if (!live() || disabled.get() || readOnly.get() || key === 'Enter') return;
-    const before = checked.get(),
-      owner = checkedOwnerEpoch,
-      mixed = indeterminate.get();
-    if (mixed) {
-      if (!controlledIndeterminate)
-        indeterminate.set(false, 'reason: checkbox activation clears mixed');
-      if (!live()) return;
-      run.expose.emit('indeterminateChange', { indeterminate: false });
-      if (!live() || disabled.get() || readOnly.get()) return;
-      // A newer checked owner decision retires the old activation's checked stage.
-      // Confirming only mixed=false still allows the original boolean request.
-      if (checkedOwnerEpoch !== owner) {
-        if (!publish(run)) return;
-        reportField();
-        if (live()) reports.schedule(before);
-        return;
-      }
-    }
-    const next = !before;
-    if (!controlledChecked) checked.set(next, 'reason: checkbox accepted checked');
-    if (!live() || !publish(run) || !live()) return;
-    run.expose.emit('checkedChange', {
-      checked: next,
-      indeterminate: mixed ? false : indeterminate.get(),
-    });
-    if (!live() || !publish(run)) return;
-    reportField();
-    if (live()) reports.schedule(before);
-  };
-  def.event.on('press.commit', (run, event) => activate(run, undefined, event?.key));
-  asControlLabel().target<CheckboxRootProps>(
-    (run, request) => {
-      if (mounted === false || currentRun !== run || disabled.get() || !request.isCurrent()) return;
-      const view = viewEpoch,
-        operation = operationEpoch;
-      const live = () => isCurrent(run, view, operation) && request.isCurrent();
-      focusable.focusSelf({ reason: request.source === 'pointer' ? 'pointer' : 'programmatic' });
-      if (!live() || readOnly.get()) return;
-      // activate starts a new operation; the label lease remains independently checked.
-      activate(run, () => request.isCurrent());
-    },
-    options.fieldBinding ? FIELD_LABEL_PAIR : undefined
-  );
-  def.expose.method('resetValue', () => {
-    const run = currentRun;
-    if (run === null || mounted === false) return false;
-    const view = viewEpoch,
-      operation = ++operationEpoch,
-      owner = checkedOwnerEpoch;
-    const live = () => isCurrent(run, view, operation) && checkedOwnerEpoch === owner;
-    reports.cancel();
-    pressed.set(false, 'reason: checkbox reset retires press');
-    if (!live()) return true;
-    if (!controlledChecked) checked.set(initialChecked, 'reason: checkbox reset canonical checked');
-    if (!live()) return true;
-    if (!controlledIndeterminate)
-      indeterminate.set(initialIndeterminate, 'reason: checkbox reset canonical mixed');
-    if (!live() || !publish(run) || !live()) return true;
-    reportField();
-    if (!live()) return true;
-    if (controlledIndeterminate)
-      run.expose.emit('indeterminateChange', { indeterminate: initialIndeterminate });
-    if (!live()) return true;
-    if (controlledChecked)
-      run.expose.emit('checkedChange', {
-        checked: initialChecked,
-        indeterminate: initialIndeterminate,
-      });
-    return true;
-  });
-  def.event.onGlobal('key.down', (_run, event) => {
-    if (!disabled.get() && focused.get() && event?.key === ' ')
-      event.control.requestDefaultActionPrevention({
-        reason: 'checkbox.space-activation',
-        source: 'base-checkbox',
-      });
-  });
-  def.event.on('pointer.enter', () => {
-    if (!disabled.get()) hovered.set(true, 'reason: checkbox pointer hover');
-  });
-  const leave = () => {
-    hovered.set(false, 'reason: checkbox pointer left');
-    if (currentRun !== null) pressed.set(false, 'reason: checkbox pointer retired');
-  };
-  def.event.on('pointer.leave', leave);
-  def.event.on('pointer.cancel', leave);
-  def.event.on('press.cancel', leave);
-  def.event.on('pointer.down', () => {
-    if (!disabled.get() && !readOnly.get()) pressed.set(true, 'reason: checkbox pointer press');
-  });
-  def.event.on('pointer.up', () => pressed.set(false, 'reason: checkbox pointer release'));
 }

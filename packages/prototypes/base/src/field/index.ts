@@ -13,6 +13,9 @@ import type {
   FieldValidityAsHookContract,
   FieldValidityExposes,
   FieldValidityProps,
+  FieldRootProps,
+  FieldRootExposes,
+  FieldRootAsHookContract,
 } from './types';
 import type { AsHookCaller, Prototype } from '@proto.ui/core';
 import fieldDescriptionProto, {
@@ -22,8 +25,34 @@ import fieldDescriptionProto, {
 export * from './types';
 export { FIELD_FAMILY, FIELD_CONTEXT, FIELD_LABEL_PAIR } from './shared';
 export { asFieldControl, asOptionalFieldControl } from './control-binding.proto';
-export { default as fieldRoot, asFieldRoot } from './root.proto';
-export { default as fieldControl, asFieldTextControl } from './control.proto';
+import fieldRootProto, { asFieldRoot as asFieldRootProto } from './root.proto';
+export const asFieldRoot: AsHookCaller<FieldRootProps, FieldRootExposes, FieldRootAsHookContract> =
+  asFieldRootProto as unknown as AsHookCaller<
+    FieldRootProps,
+    FieldRootExposes,
+    FieldRootAsHookContract
+  >;
+export const fieldRoot: Prototype<FieldRootProps, FieldRootExposes> =
+  fieldRootProto as unknown as Prototype<FieldRootProps, FieldRootExposes>;
+import fieldControlProto, { asFieldTextControl as asFieldTextControlProto } from './control.proto';
+import fieldTextareaProto, {
+  asFieldTextarea as asFieldTextareaProto,
+  type FieldTextareaProps,
+  type FieldTextareaExposes,
+  type FieldTextareaAsHookContract,
+} from './textarea.proto';
+import type { FieldControlProps, FieldControlExposes, FieldControlAsHookContract } from './types';
+export const asFieldTextControl: AsHookCaller<
+  FieldControlProps,
+  FieldControlExposes,
+  FieldControlAsHookContract
+> = asFieldTextControlProto as unknown as AsHookCaller<
+  FieldControlProps,
+  FieldControlExposes,
+  FieldControlAsHookContract
+>;
+export const fieldControl: Prototype<FieldControlProps, FieldControlExposes> =
+  fieldControlProto as unknown as Prototype<FieldControlProps, FieldControlExposes>;
 export const fieldLabel: Prototype<FieldLabelProps, FieldLabelExposes> =
   fieldLabelProto as Prototype<FieldLabelProps, FieldLabelExposes>;
 export const asFieldLabel: AsHookCaller<
@@ -65,7 +94,17 @@ export const asFieldValidity: AsHookCaller<
 export const fieldValidity: Prototype<FieldValidityProps, FieldValidityExposes> =
   fieldValidityProto as Prototype<FieldValidityProps, FieldValidityExposes>;
 
-export { default as fieldTextarea, asFieldTextarea } from './textarea.proto';
+export const asFieldTextarea: AsHookCaller<
+  FieldTextareaProps,
+  FieldTextareaExposes,
+  FieldTextareaAsHookContract
+> = asFieldTextareaProto as unknown as AsHookCaller<
+  FieldTextareaProps,
+  FieldTextareaExposes,
+  FieldTextareaAsHookContract
+>;
+export const fieldTextarea: Prototype<FieldTextareaProps, FieldTextareaExposes> =
+  fieldTextareaProto as unknown as Prototype<FieldTextareaProps, FieldTextareaExposes>;
 export type {
   FieldTextareaProps,
   FieldTextareaExposes,
@@ -79,20 +118,68 @@ export type {
   FieldSelectTriggerAsHookContract,
 } from './select-trigger.proto';
 
-export { default as fieldSwitch, asFieldSwitch } from './switch.proto';
+import fieldSwitchProto, { asFieldSwitch as asFieldSwitchProto } from './switch.proto';
+import type {
+  FieldSwitchProps,
+  FieldSwitchExposes,
+  FieldSwitchAsHookContract,
+} from './switch.proto';
+export const asFieldSwitch: AsHookCaller<
+  FieldSwitchProps,
+  FieldSwitchExposes,
+  FieldSwitchAsHookContract
+> = asFieldSwitchProto as unknown as AsHookCaller<
+  FieldSwitchProps,
+  FieldSwitchExposes,
+  FieldSwitchAsHookContract
+>;
+export const fieldSwitch: Prototype<FieldSwitchProps, FieldSwitchExposes> =
+  fieldSwitchProto as unknown as Prototype<FieldSwitchProps, FieldSwitchExposes>;
 export type {
   FieldSwitchProps,
   FieldSwitchExposes,
   FieldSwitchAsHookContract,
 } from './switch.proto';
 
-export { default as fieldCheckbox, asFieldCheckbox } from './checkbox.proto';
+import fieldCheckboxProto, { asFieldCheckbox as asFieldCheckboxProto } from './checkbox.proto';
+import type {
+  FieldCheckboxProps,
+  FieldCheckboxExposes,
+  FieldCheckboxAsHookContract,
+} from './checkbox.proto';
+export const asFieldCheckbox: AsHookCaller<
+  FieldCheckboxProps,
+  FieldCheckboxExposes,
+  FieldCheckboxAsHookContract
+> = asFieldCheckboxProto as unknown as AsHookCaller<
+  FieldCheckboxProps,
+  FieldCheckboxExposes,
+  FieldCheckboxAsHookContract
+>;
+export const fieldCheckbox: Prototype<FieldCheckboxProps, FieldCheckboxExposes> =
+  fieldCheckboxProto as unknown as Prototype<FieldCheckboxProps, FieldCheckboxExposes>;
 export type {
   FieldCheckboxProps,
   FieldCheckboxExposes,
   FieldCheckboxAsHookContract,
 } from './checkbox.proto';
-export { default as fieldRadioGroup, asFieldRadioGroup } from './radio-group.proto';
+import fieldRadioGroupProto, {
+  asFieldRadioGroup as asFieldRadioGroupProto,
+  type FieldRadioGroupAsHookContract,
+  type FieldRadioGroupExposes,
+  type FieldRadioGroupProps,
+} from './radio-group.proto';
+export const asFieldRadioGroup: AsHookCaller<
+  FieldRadioGroupProps,
+  FieldRadioGroupExposes,
+  FieldRadioGroupAsHookContract
+> = asFieldRadioGroupProto as unknown as AsHookCaller<
+  FieldRadioGroupProps,
+  FieldRadioGroupExposes,
+  FieldRadioGroupAsHookContract
+>;
+export const fieldRadioGroup: Prototype<FieldRadioGroupProps, FieldRadioGroupExposes> =
+  fieldRadioGroupProto as unknown as Prototype<FieldRadioGroupProps, FieldRadioGroupExposes>;
 export type {
   FieldRadioGroupProps,
   FieldRadioGroupExposes,

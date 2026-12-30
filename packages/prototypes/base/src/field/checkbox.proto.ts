@@ -1,11 +1,13 @@
-import { defineAsHook, definePrototype, type ExposeState } from '@proto.ui/core';
-import { setupCheckboxRoot } from './checkbox-legacy';
+import { defineAsHook, type AsHook } from '@proto.ui/core/authoring';
+import type { ExposeState } from '@proto.ui/core';
+import { setupCheckboxRoot, type CheckboxHookResult } from './checkbox-legacy';
 import type {
   CheckboxRootProps,
   CheckboxRootExposes,
   CheckboxRootAsHookContract,
 } from '../checkbox/types';
 import type { FieldControlBindingProps, FieldControlBindingHandles } from './types';
+
 export type FieldCheckboxProps = CheckboxRootProps & FieldControlBindingProps;
 export type FieldCheckboxExposes = CheckboxRootExposes & {
   invalid: ExposeState<boolean>;
@@ -14,15 +16,20 @@ export type FieldCheckboxExposes = CheckboxRootExposes & {
 export type FieldCheckboxAsHookContract = CheckboxRootAsHookContract & {
   asHooks: { 'as-optional-field-control': FieldControlBindingHandles };
 };
-export const asFieldCheckbox = defineAsHook<
-  FieldCheckboxProps,
-  FieldCheckboxExposes,
-  FieldCheckboxAsHookContract
->({
+
+export const asFieldCheckbox: AsHook<CheckboxHookResult> = defineAsHook<CheckboxHookResult>({
   name: 'as-field-checkbox',
-  setup: (def) => setupCheckboxRoot(def, { fieldBinding: true }),
+  setup: setupCheckboxRoot,
+  projectHandle(captured) {
+    return captured as unknown as CheckboxHookResult;
+  },
 });
-export default definePrototype<FieldCheckboxProps, FieldCheckboxExposes>({
+
+// 复位回调必须同步读到受控更新，卸载期间的嵌套复位也必须立即返回 false。
+export default {
   name: 'base-field-checkbox',
-  setup: (def) => setupCheckboxRoot(def, { fieldBinding: true }),
-});
+  modules: asFieldCheckbox.modules,
+  setup() {
+    return asFieldCheckbox().render;
+  },
+};

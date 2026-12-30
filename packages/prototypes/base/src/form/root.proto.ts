@@ -1,54 +1,139 @@
 import {
+  asAccessible,
   defineAsHook,
   definePrototype,
-  type DefHandle,
-  type RunHandle,
-  type AnatomyPartView,
-  type RendererHandle,
-} from '@proto.ui/core';
-import { asAccessible } from '@proto.ui/hooks';
+  type ActionContext,
+  type AsHook,
+  type Definition,
+  type KeyFacts,
+  type PartView,
+  type Renderer,
+  type StateHandle,
+  type TemplateNode,
+} from '@proto.ui/core/authoring';
 import { FORM_CONTEXT, FORM_FAMILY, type FormFieldSnapshot } from './shared';
-import type { FormRootProps, FormRootExposes, FormRootAsHookContract, FormValues } from './types';
-function setup(def: DefHandle<FormRootProps, FormRootExposes>) {
+import type { FormValues } from './types';
+
+type FormOp = (run: ActionContext) => unknown;
+type FieldEntry = { part: PartView<{}>; snapshot: FormFieldSnapshot };
+
+function setupFormRoot(def: Definition) {
   def.anatomy.claim(FORM_FAMILY, { role: 'root' });
-  def.props.define({
-    disabled: { type: 'boolean', empty: 'fallback' },
-    ariaLabel: { type: 'string', empty: 'fallback' },
+  const props = def.props.define({
+    disabled: { type: 'boolean', default: false, empty: 'fallback' },
+    ariaLabel: { type: 'string', default: '', empty: 'fallback' },
   });
-  def.props.setDefaults({ disabled: false, ariaLabel: '' });
-  const disabled = def.state.bool('disabled', false),
-    pending = def.state.bool('pending', false),
-    submitted = def.state.bool('submitted', false),
-    label = def.state.string('label', '');
-  def.expose.state('disabled', disabled);
-  def.expose.state('pending', pending);
-  def.expose.state('submitted', submitted);
-  for (const e of ['submit', 'invalid', 'reset'] as const) def.expose.event(e, { payload: 'json' });
+  const disabledState = def.state.define<boolean>('disabled', { initialize: () => false });
+  const pendingState = def.state.define<boolean>('pending', { initialize: () => false });
+  const submittedState = def.state.define<boolean>('submitted', { initialize: () => false });
+  const labelState = def.state.define<string>('label', { initialize: () => '' });
+  def.expose.state('disabled', disabledState);
+  def.expose.state('pending', pendingState);
+  def.expose.state('submitted', submittedState);
+  const submitEvent = def.expose.event<{ values: FormValues; submissionId: number }>('submit');
+  const invalidEvent = def.expose.event<{ names: string[] }>('invalid');
+  const resetEvent = def.expose.event<{}>('reset');
   const a = asAccessible();
   a.role('form');
-  a.name(label);
-  a.state('busy', pending);
-  a.state('disabled', disabled);
-  def.context.provide(FORM_CONTEXT, { disabled: false, pending: false, submitted: false });
-  let run: RunHandle<FormRootProps> | null = null,
-    viewEpoch = 0,
-    sequence = 0,
-    cancellation = 0,
-    waiting: { id: number; key: string } | null = null,
-    validating = false;
-  const parts = () => run?.anatomy.order.partsOf(FORM_FAMILY, 'field') ?? [];
-  const read = (p: AnatomyPartView): FormFieldSnapshot | null => {
-    const fn = p.getExpose('__formField');
-    return typeof fn === 'function' ? fn() : null;
+  a.name(labelState);
+  a.state('busy', pendingState);
+  a.state('disabled', disabledState);
+  def.context.provide(FORM_CONTEXT, (read) => ({
+    disabled: read.get(disabledState),
+    pending: read.get(pendingState),
+    submitted: read.get(submittedState),
+  }));
+
+  let runtimeActive = false;
+  let mounted = false;
+  let viewEpoch = 0;
+  let sequence = 0;
+  let cancellation = 0;
+  let waiting: { id: number; key: string } | null = null;
+  let validating = false;
+  let disabledVal = false;
+  let pendingVal = false;
+  let submittedVal = false;
+  let labelVal = '';
+  let invokeRun: (() => unknown) | null = null;
+  const opQueue: FormOp[] = [];
+  const stageSignal = def.state.define<number>('__authoring_formStage', {
+    initialize: () => 0,
+  });
+  const stageQueue: Array<(run: ActionContext) => void> = [];
+  const stageDrain = def.action('formStageDrain', (run) => {
+    const next = stageQueue.shift();
+    if (next) next(run);
+  });
+  def.observe(stageSignal, stageDrain);
+  const stage = (run: ActionContext, next: (run: ActionContext) => void) => {
+    stageQueue.push(next);
+    run.set(stageSignal, (run.get(stageSignal) as number) + 1);
   };
-  const entries = () =>
-    parts()
+
+  const syncIntoRun = (run: ActionContext) => {
+    run.set(disabledState, disabledVal);
+    run.set(pendingState, pendingVal);
+    run.set(submittedState, submittedVal);
+    run.set(labelState, labelVal);
+  };
+
+  const runner = def.action('__formRun', (run) => {
+    const op = opQueue.shift();
+    if (!op) return undefined;
+    return op(run);
+  });
+  def.expose.action('__formRun', runner);
+
+  const runAction = (op: FormOp): { queued: boolean; value?: unknown } => {
+    if (!invokeRun) return { queued: false, value: undefined };
+    opQueue.push((run) => ({ __formResult: true, value: op(run) }));
+    let result: any;
+    try {
+      result = invokeRun();
+    } catch (error) {
+      if (error instanceof Error && error.message === '[Authoring] expired action segment')
+        return { queued: false };
+      throw error;
+    }
+    if (result && result.__formResult) return { queued: false, value: result.value };
+    if (result && result.status === 'queued') return { queued: true };
+    if (result && result.status === 'effect-failed') {
+      const errors = result.errors ?? [];
+      if (errors.length === 1) throw errors[0];
+      throw new AggregateError(errors, 'Form Root action failed.');
+    }
+    if (result && result.status === 'disposed') return { queued: false };
+    if (result && typeof result === 'object' && result.status === 'committed')
+      return { queued: false, value: result.value };
+    return { queued: false, value: result };
+  };
+
+  const partsFrom = (run: ActionContext): FieldEntry['part'][] => {
+    try {
+      const parts = run.anatomy.order.partsOf(FORM_FAMILY, 'field');
+      const result: FieldEntry['part'][] = [];
+      for (let i = 0; i < parts.length; i += 1) result.push(parts.at(i));
+      return result;
+    } catch (error) {
+      if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') return [];
+      throw error;
+    }
+  };
+  const read = (part: FieldEntry['part']): FormFieldSnapshot | null => {
+    try {
+      const fn = part.getExpose('__formField');
+      return typeof fn === 'function' ? (fn as () => FormFieldSnapshot)() : null;
+    } catch (error) {
+      if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') return null;
+      throw error;
+    }
+  };
+  const entriesFrom = (run: ActionContext): FieldEntry[] =>
+    partsFrom(run)
       .map((part) => ({ part, snapshot: read(part) }))
-      .filter(
-        (x): x is { part: AnatomyPartView; snapshot: FormFieldSnapshot } =>
-          !!x.snapshot && !x.snapshot.disabled
-      );
-  const valuesFrom = (snapshot: ReturnType<typeof entries>): FormValues => {
+      .filter((x): x is FieldEntry => !!x.snapshot && !x.snapshot.disabled);
+  const valuesFrom = (snapshot: FieldEntry[]): FormValues => {
     const result: FormValues = Object.create(null);
     for (const { snapshot: s } of snapshot) {
       if (!s.name || !s.available) continue;
@@ -62,37 +147,27 @@ function setup(def: DefHandle<FormRootProps, FormRootExposes>) {
     }
     return result;
   };
-  const values = (): FormValues => valuesFrom(entries());
-  const publish = () => {
-    if (run)
-      run.context.update(FORM_CONTEXT, {
-        disabled: disabled.get(),
-        pending: pending.get(),
-        submitted: submitted.get(),
-      });
-  };
-  const cancel = () => {
-    const current = run,
-      epoch = viewEpoch;
+  const valuesFromRun = (run: ActionContext): FormValues => valuesFrom(entriesFrom(run));
+
+  const cancelLocal = () => {
     cancellation++;
-    const generation = cancellation;
     waiting = null;
-    pending.set(false, 'reason: form submission canceled');
-    if (run !== current || viewEpoch !== epoch || cancellation !== generation) return;
-    publish();
+    pendingVal = false;
   };
-  const finish = () => {
-    if (!run || !waiting || validating) return;
-    const snapshot = entries();
-    let validatedValues: Record<string, unknown>;
+  const finish = (run: ActionContext) => {
+    if (!runtimeActive || !waiting || validating) return;
+    const snapshot = entriesFrom(run);
+    let validatedValues: FormValues;
     try {
       validatedValues = valuesFrom(snapshot);
     } catch (error) {
-      cancel();
+      cancelLocal();
+      syncIntoRun(run);
       throw error;
     }
     if (JSON.stringify(validatedValues) !== waiting.key) {
-      cancel();
+      cancelLocal();
+      syncIntoRun(run);
       return;
     }
     if (snapshot.some((x) => x.snapshot.validity.pending)) return;
@@ -103,68 +178,202 @@ function setup(def: DefHandle<FormRootProps, FormRootExposes>) {
         x.snapshot.validity.invalid
     );
     const id = waiting.id;
-    const current = run;
+    const epoch = viewEpoch;
     const generation = cancellation;
-    const ownsCompletion = () => run === current && cancellation === generation && sequence === id;
+    const invalidFocus =
+      invalid.length > 0
+        ? (invalid[0].part.getExpose('focusControl') as (() => void) | undefined)
+        : undefined;
+    const completion = { id, epoch, generation, validatedValues, invalid };
+    const ownsCompletion = () =>
+      runtimeActive && viewEpoch === epoch && cancellation === generation && sequence === id;
     waiting = null;
-    pending.set(false, 'reason: form validation completed');
-    if (!ownsCompletion()) return;
-    publish();
-    if (!ownsCompletion()) return;
-    if (invalid.length) {
-      run.expose.emit('invalid', { names: invalid.map((x) => x.snapshot.name) });
+    pendingVal = false;
+    syncIntoRun(run);
+    stage(run, (r1) => {
       if (!ownsCompletion()) return;
-      const focus = invalid[0].part.getExpose('focusControl');
-      if (typeof focus === 'function') focus();
-      return;
-    }
-    submitted.set(true, 'reason: form validated submit');
-    if (!ownsCompletion()) return;
-    publish();
-    if (!ownsCompletion()) return;
-    current.expose.emit('submit', { values: validatedValues, submissionId: id });
+      if (completion.invalid.length) {
+        r1.emit(invalidEvent, {
+          names: completion.invalid.map((x) => x.snapshot.name),
+        });
+        if (!ownsCompletion()) return;
+        if (typeof invalidFocus === 'function') invalidFocus();
+        return;
+      }
+      submittedVal = true;
+      syncIntoRun(r1);
+      stage(r1, (r2) => {
+        if (!ownsCompletion()) return;
+        r2.emit(submitEvent, {
+          values: completion.validatedValues,
+          submissionId: completion.id,
+        });
+      });
+    });
   };
-  def.expose.method('__fieldChanged', finish);
-  def.expose.method('getValues', values);
-  def.expose.method('cancelSubmit', cancel);
-  const requestSubmit = () => {
-    if (!run || disabled.get()) return false;
-    const current = run,
-      epoch = viewEpoch,
-      generation = cancellation + 1;
+
+  const requestSubmitIn = (run: ActionContext): boolean => {
+    if (!runtimeActive || disabledVal) return false;
+    const epoch = viewEpoch;
+    const generation = cancellation + 1;
     let id = sequence;
     const isCurrent = () =>
-      run === current && viewEpoch === epoch && cancellation === generation && sequence === id;
-    cancel();
+      runtimeActive && viewEpoch === epoch && cancellation === generation && sequence === id;
+    cancelLocal();
+    syncIntoRun(run);
     if (!isCurrent()) return true;
-    submitted.set(false, 'reason: form new submission');
+    submittedVal = false;
+    syncIntoRun(run);
     if (!isCurrent()) return true;
     id = ++sequence;
-    waiting = { id, key: JSON.stringify(values()) };
-    pending.set(true, 'reason: form validating');
+    waiting = { id, key: JSON.stringify(valuesFromRun(run)) };
+    pendingVal = true;
+    syncIntoRun(run);
     if (!isCurrent()) return true;
-    publish();
-    if (!isCurrent()) return true;
-    validating = true;
-    try {
-      for (const part of parts()) {
-        const snapshot = read(part);
-        if (snapshot?.disabled) continue;
-        const validate = part.getExpose('validate');
-        if (typeof validate === 'function') validate('manual');
-        if (!isCurrent()) return true;
+    stage(run, (r1) => {
+      if (!isCurrent()) return;
+      validating = true;
+      try {
+        for (const part of partsFrom(r1)) {
+          const snapshot = read(part);
+          if (snapshot?.disabled) continue;
+          const validate = part.getExpose('validate');
+          if (typeof validate === 'function') (validate as (reason: string) => void)('manual');
+          if (!isCurrent()) return;
+        }
+      } catch (error) {
+        if (isCurrent()) {
+          cancelLocal();
+          syncIntoRun(r1);
+        }
+        throw error;
+      } finally {
+        validating = false;
       }
-    } catch (error) {
-      if (isCurrent()) cancel();
-      throw error;
-    } finally {
-      validating = false;
-    }
-    finish();
+      finish(r1);
+    });
     return true;
   };
-  def.expose.method('requestSubmit', requestSubmit);
-  def.event.onGlobal('key.down', (_run, event) => {
+
+  const requestSubmit = (): boolean => runAction(requestSubmitIn).value === true;
+  const cancelSubmit = (): void => {
+    runAction((run) => {
+      cancelLocal();
+      syncIntoRun(run);
+    });
+  };
+  const resetValidation = (): void => {
+    runAction((run) => {
+      const epoch = viewEpoch;
+      const isCurrent = () => runtimeActive && viewEpoch === epoch;
+      cancelLocal();
+      syncIntoRun(run);
+      if (!isCurrent()) return;
+      for (const part of partsFrom(run)) {
+        const reset = part.getExpose('resetValidation');
+        if (typeof reset === 'function') (reset as () => void)();
+        if (!isCurrent()) return;
+      }
+      submittedVal = false;
+      syncIntoRun(run);
+    });
+  };
+  const requestReset = (): boolean => {
+    const result = runAction((run) => {
+      if (!runtimeActive) return false;
+      const epoch = viewEpoch;
+      const isCurrent = () => runtimeActive && viewEpoch === epoch;
+      cancelLocal();
+      syncIntoRun(run);
+      if (!isCurrent()) return false;
+      validating = true;
+      let complete = true;
+      try {
+        for (const part of partsFrom(run)) {
+          const reset = part.getExpose('__formReset');
+          if (typeof reset !== 'function' || (reset as () => boolean)() !== true) complete = false;
+          if (!isCurrent()) return false;
+        }
+      } finally {
+        validating = false;
+      }
+      submittedVal = false;
+      syncIntoRun(run);
+      if (!isCurrent()) return false;
+      run.emit(resetEvent, {});
+      return complete;
+    });
+    return result.value === true;
+  };
+  const getValues = (): FormValues => {
+    if (!runtimeActive) return Object.create(null) as FormValues;
+    const result = runAction((run) => valuesFromRun(run));
+    return (result.value as FormValues | undefined) ?? (Object.create(null) as FormValues);
+  };
+  const fieldChanged = (): void => {
+    if (validating || !runtimeActive) return;
+    runAction((run) => {
+      finish(run);
+    });
+  };
+
+  const syncProps = def.action('syncFormProps', (run) => {
+    disabledVal = run.get(props.disabled) === true;
+    labelVal = run.get(props.ariaLabel);
+    if (disabledVal) cancelLocal();
+    syncIntoRun(run);
+  });
+  const created = def.action('formRootCreated', (run) => {
+    runtimeActive = true;
+    viewEpoch++;
+    const rootParts = run.anatomy.order.partsOf(FORM_FAMILY, 'root');
+    if (rootParts.length === 1) {
+      const runFn = rootParts.at(0).getExpose('__formRun');
+      if (typeof runFn === 'function') invokeRun = runFn as () => unknown;
+    }
+    disabledVal = run.get(props.disabled) === true;
+    labelVal = run.get(props.ariaLabel);
+    if (disabledVal) cancelLocal();
+    syncIntoRun(run);
+  });
+  const mountedAction = def.action('formRootMounted', (run) => {
+    viewEpoch++;
+    mounted = true;
+    disabledVal = run.get(props.disabled) === true;
+    labelVal = run.get(props.ariaLabel);
+    if (disabledVal) cancelLocal();
+    syncIntoRun(run);
+  });
+  const retireUnmounted = def.action('formRootUnmounted', (run) => {
+    viewEpoch++;
+    mounted = false;
+    cancelLocal();
+    stageQueue.length = 0;
+    syncIntoRun(run);
+  });
+  const retireDisposed = def.action('formRootDisposed', (run) => {
+    viewEpoch++;
+    mounted = false;
+    cancelLocal();
+    runtimeActive = false;
+    stageQueue.length = 0;
+    syncIntoRun(run);
+  });
+  const fieldsChanged = def.action('formFieldsChanged', (run) => {
+    if (waiting) {
+      cancelLocal();
+      syncIntoRun(run);
+    }
+  });
+
+  def.expose.value('__fieldChanged', fieldChanged);
+  def.expose.value('getValues', getValues);
+  def.expose.value('cancelSubmit', cancelSubmit);
+  def.expose.value('requestSubmit', requestSubmit);
+  def.expose.value('resetValidation', resetValidation);
+  def.expose.value('requestReset', requestReset);
+
+  const onKeyDown = def.action<[KeyFacts], void>('formKeyDown', (run, event) => {
     if (
       event.key !== 'Enter' ||
       event.repeat ||
@@ -172,83 +381,55 @@ function setup(def: DefHandle<FormRootProps, FormRootExposes>) {
       event.ctrlKey ||
       event.metaKey ||
       event.shiftKey ||
-      disabled.get()
+      disabledVal
     )
       return;
-    if (!entries().some(({ snapshot }) => snapshot.available && snapshot.implicitSubmit)) return;
-    event.control.requestDefaultActionPrevention({
-      reason: 'form.implicit-submit',
-      source: 'base-form-root',
-    });
-    requestSubmit();
+    if (!entriesFrom(run).some(({ snapshot }) => snapshot.available && snapshot.implicitSubmit))
+      return;
+    requestSubmitIn(run);
   });
-  def.expose.method('resetValidation', () => {
-    const current = run,
-      epoch = viewEpoch;
-    const isCurrent = () => run === current && viewEpoch === epoch;
-    cancel();
-    if (!isCurrent()) return;
-    for (const part of parts()) {
-      const reset = part.getExpose('resetValidation');
-      if (typeof reset === 'function') reset();
-      if (!isCurrent()) return;
-    }
-    submitted.set(false, 'reason: form reset validation');
-    if (!isCurrent()) return;
-    publish();
+  def.event.onGlobal('key.down', onKeyDown, {
+    preventDefault: (readState, event) =>
+      !readState.get(disabledState) &&
+      event.key === 'Enter' &&
+      !event.repeat &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey,
   });
-  def.expose.method('requestReset', () => {
-    if (!run) return false;
-    const current = run,
-      epoch = viewEpoch;
-    const isCurrent = () => run === current && viewEpoch === epoch;
-    cancel();
-    if (!isCurrent()) return false;
-    validating = true;
-    let complete = true;
-    try {
-      for (const part of parts()) {
-        const reset = part.getExpose('__formReset');
-        if (typeof reset !== 'function' || reset() !== true) complete = false;
-        if (!isCurrent()) return false;
-      }
-    } finally {
-      validating = false;
-    }
-    submitted.set(false, 'reason: form reset');
-    if (!isCurrent()) return false;
-    publish();
-    if (!isCurrent()) return false;
-    current.expose.emit('reset', {});
-    return complete;
-  });
-  const sync = (current: RunHandle<FormRootProps>) => {
-    run = current;
-    disabled.set(!!run.props.get().disabled, 'reason: form disabled');
-    label.set(run.props.get().ariaLabel ?? '', 'reason: form name');
-    if (disabled.get()) cancel();
-    publish();
+
+  def.observe([props.disabled, props.ariaLabel], syncProps);
+  def.lifecycle.onCreated(created);
+  def.lifecycle.onMounted(mountedAction);
+  def.lifecycle.onUnmounted(retireUnmounted);
+  def.lifecycle.onBeforeDispose(retireDisposed);
+  def.anatomy.subscribeParts(FORM_FAMILY, 'field', fieldsChanged);
+
+  return {
+    disabled: disabledState,
+    pending: pendingState,
+    submitted: submittedState,
+    render: (renderer: Renderer) => renderer.slot(),
   };
-  def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted((run) => {
-    viewEpoch++;
-    sync(run);
-  });
-  def.props.watchAll(sync);
-  const retireView = () => {
-    viewEpoch++;
-    run = null;
-    cancel();
-  };
-  def.lifecycle.onUnmounted(retireView);
-  def.lifecycle.onBeforeDispose(retireView);
-  def.anatomy.subscribeParts(FORM_FAMILY, 'field', () => {
-    if (waiting) cancel();
-  });
-  return (r: RendererHandle<any>) => r.slot();
 }
-export const asFormRoot = defineAsHook<FormRootProps, FormRootExposes, FormRootAsHookContract>({
+
+type FormRootHookResult = {
+  disabled: StateHandle<boolean>;
+  pending: StateHandle<boolean>;
+  submitted: StateHandle<boolean>;
+  render: (renderer: Renderer) => TemplateNode | null;
+};
+
+export const asFormRoot: AsHook<FormRootHookResult> = defineAsHook<FormRootHookResult>({
   name: 'as-form-root',
-  setup,
+  setup: setupFormRoot,
 });
-export default definePrototype({ name: 'base-form-root', setup });
+
+export default definePrototype({
+  name: 'base-form-root',
+  setup(def) {
+    const result = setupFormRoot(def);
+    return result.render;
+  },
+});
