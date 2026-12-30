@@ -1,4 +1,4 @@
-import type { ActionContext, AnatomyFamily, createContextKey } from '@proto.ui/core/authoring';
+import type { ActionContext, AnatomyFamily, ContextKey } from '@proto.ui/core/authoring';
 import type {
   AsHookCaller,
   ExposeEvent,
@@ -200,8 +200,8 @@ export type MenuSubContentAsHookContract = {
 export type MenuExtensionsConfig<ParentCtx extends Record<string, any>> = {
   slug: string;
   family: AnatomyFamily<any>;
-  parentContext: ReturnType<typeof createContextKey<ParentCtx>>;
-  panelContext?: ReturnType<typeof createContextKey<{ value: string; open: boolean }>>;
+  parentContext: ContextKey<ParentCtx>;
+  panelContext?: ContextKey<{ value: string; open: boolean }>;
   isParentOpen: (ctx: ParentCtx, panel: { value: string; open: boolean } | null) => boolean;
   isParentDisabled: (ctx: ParentCtx) => boolean;
   requestParentClose: (
@@ -219,7 +219,7 @@ export type MenuExtensionsProtocol = {
   groupScopeFamily: AnatomyFamily<any>;
   radioGroupFamily: AnatomyFamily<any>;
   subFamily: AnatomyFamily<any>;
-  subContext: ReturnType<typeof createContextKey<MenuSubContext>>;
+  subContext: ContextKey<MenuSubContext>;
   groupHook: AsHookCaller<MenuGroupProps, MenuGroupExposes, MenuGroupAsHookContract>;
   labelHook: AsHookCaller<MenuLabelProps, MenuLabelExposes, MenuLabelAsHookContract>;
   separatorHook: AsHookCaller<

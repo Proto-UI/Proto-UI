@@ -56,7 +56,7 @@ export function createDropdownRootId(): string {
 }
 
 export function createDropdownContentId(rootId: string): string {
-  return `${rootId || 'pui-dropdown'}-content`;
+  return `${rootId === "" ? 'pui-dropdown' : rootId}-content`;
 }
 
 export const DROPDOWN_CONTEXT = createContextKey<DropdownContextValue>('base-dropdown');

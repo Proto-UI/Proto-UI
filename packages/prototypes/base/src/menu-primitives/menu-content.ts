@@ -98,13 +98,13 @@ export function menuPanel(
   });
   def.view.focusScope({ entry: 'manual', restore: 'none' });
   const presence = defineAsHook({
-    name: "asTransition",
+    name: 'asTransition',
     setup: (owner) => menuPresence(owner, open),
     projectHandle(captured, installed) {
       return {
         ...installed,
-        transitionState: captured.getState?.("transitionState"),
-        isPresent: captured.getState?.("isPresent"),
+        transitionState: captured.getState?.('transitionState'),
+        isPresent: captured.getState?.('isPresent'),
       };
     },
   })();
@@ -128,7 +128,7 @@ function setupMenuContent(def: Definition, menu: ActionMenu) {
   asAccessible().id(id);
   const dismiss = (run: ActionContext, reason: string) => {
     const ctx = run.context.tryRead(menu.context);
-    if (ctx?.open && !ctx.disabled)
+    if (ctx?.open === true && !ctx.disabled)
       requestMenu(run, menu.family, {
         open: false,
         reason,
@@ -143,7 +143,7 @@ function setupMenuContent(def: Definition, menu: ActionMenu) {
     outside: true,
   });
   const rows = (run: ActionContext) =>
-    parts(run, menu.family, 'item').filter((part) => !invoke<string>(part, '__subOwnerId'));
+    parts(run, menu.family, 'item').filter((part) => (invoke<string>(part, "__subOwnerId") ?? "") === "");
   const entries = (run: ActionContext) =>
     rows(run).map((part) => ({
       part,
@@ -151,10 +151,10 @@ function setupMenuContent(def: Definition, menu: ActionMenu) {
     }));
   useTypeaheadNavigation({
     isEnabled: (run) =>
-      run.get(open) && !run.context.tryRead(menu.context)?.disabled && rows(run).some(focused),
+      run.get(open) && run.context.tryRead(menu.context)?.disabled !== true && rows(run).some(focused),
     getEntries: entries,
     getCurrentIndex: (_run, items) => items.findIndex((item) => focused(item.part)),
-    getText: (item) => item.meta?.textValue || item.meta?.value || '',
+    getText: ({meta}) => meta === undefined ? "" : meta.textValue === "" ? meta.value : meta.textValue,
     onMatch: (_run, item) => invoke(item.part, 'focusSelf', { reason: 'keyboard' }),
   });
   function enter(run: ActionContext, ctx: MenuFacts) {
@@ -171,16 +171,16 @@ function setupMenuContent(def: Definition, menu: ActionMenu) {
         : entry === 'active-or-first'
           ? ctx.activeValue
           : '';
-    const row = value && entries(run).find((item) => item.meta?.value === value);
-    if (row) invoke(row.part, 'focusSelf', options);
+    const row = value === "" ? undefined : entries(run).find((item) => item.meta?.value === value);
+    if (row !== undefined) invoke(row.part, 'focusSelf', options);
     else roving.focusFirst(options);
   }
   let version = -1;
   const sync = (run: ActionContext, mount = false) => {
     const ctx = run.context.tryRead(menu.context);
     const wasOpen = run.get(open);
-    run.set(open, !!ctx?.open);
-    if (!ctx) return;
+    run.set(open, ctx?.open === true);
+    if (ctx === null) return;
     const changed = version !== (ctx.inputAnchorVersion ?? 0);
     version = ctx.inputAnchorVersion ?? 0;
     if (ctx.open) {

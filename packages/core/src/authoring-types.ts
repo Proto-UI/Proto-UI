@@ -624,7 +624,9 @@ export type WindowSample = Stamped<{
   keys: readonly string[];
   available: boolean;
 }>;
-export type PresenceSample = Stamped<{ phase: 'absent' | 'preparing' | 'mounting' | 'present' | 'unmounting' }>;
+export type PresenceSample = Stamped<{
+  phase: 'absent' | 'preparing' | 'mounting' | 'present' | 'unmounting';
+}>;
 export type PresenceInterrupt = 'reverse' | 'wait' | 'immediate';
 
 export interface PresenceOwnerHandle {

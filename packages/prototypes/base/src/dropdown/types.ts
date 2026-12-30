@@ -1,4 +1,4 @@
-import type { useOpenState } from '../tools/use-open-state';
+import type { OpenStateHandles } from '../tools/use-open-state';
 import type {
   ObservedStateHandle,
   BorrowedStateHandle,
@@ -52,7 +52,7 @@ export type DropdownRootExposes = {
 export type DropdownRootStateHandles = { open: State<boolean> };
 export type DropdownRootAsHookContract = {
   state: { collectionCount: State<number> };
-  asHooks: { useOpenState: ReturnType<typeof useOpenState> };
+  asHooks: { useOpenState: OpenStateHandles };
 };
 
 export interface DropdownTriggerProps {

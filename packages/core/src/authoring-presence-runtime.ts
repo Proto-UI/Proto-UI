@@ -190,11 +190,12 @@ export function createPresence(
     capturePreparation() {
       const attempt = preparation;
       if (!attempt) return null;
-      return () => guard(() => {
-        if (preparation !== attempt || attempt.ready) return;
-        attempt.ready = true;
-        startEntry();
-      });
+      return () =>
+        guard(() => {
+          if (preparation !== attempt || attempt.ready) return;
+          attempt.ready = true;
+          startEntry();
+        });
     },
     complete() {
       if (preparation) return;
@@ -209,7 +210,8 @@ export function createPresence(
       leaveDuration?: number;
       interrupt?: PresenceInterrupt;
     }) {
-      if (patch.coldEntryPreparation !== undefined) coldEntryPreparation = patch.coldEntryPreparation;
+      if (patch.coldEntryPreparation !== undefined)
+        coldEntryPreparation = patch.coldEntryPreparation;
       if (typeof patch.enterDuration === 'number') enterDuration = patch.enterDuration;
       if (typeof patch.leaveDuration === 'number') leaveDuration = patch.leaveDuration;
       if (patch.interrupt !== undefined) interrupt = patch.interrupt;

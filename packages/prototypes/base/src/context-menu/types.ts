@@ -1,4 +1,4 @@
-import type { useOpenState } from '../tools/use-open-state';
+import type { OpenStateHandles } from '../tools/use-open-state';
 import type {
   ObservedStateHandle,
   BorrowedStateHandle,
@@ -45,7 +45,7 @@ export type ContextMenuRootStateHandles = { open: State<boolean> };
 export type ContextMenuRootAsHookContract = {
   state: { collectionCount: State<number> };
   asHooks: {
-    useOpenState: ReturnType<typeof useOpenState>;
+    useOpenState: OpenStateHandles;
   };
 };
 

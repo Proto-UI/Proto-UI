@@ -33,11 +33,15 @@ export function menuPresence(def: Definition, open: ReadHandle<boolean>) {
   const ensureSetup = () => {
     if (installed) throw new Error('[asTransition] configuration requires setup');
   };
-  def.lifecycle.onCreated(def.action('sealTransition', () => { installed = true; }));
+  def.lifecycle.onCreated(
+    def.action('sealTransition', () => {
+      installed = true;
+    })
+  );
 
   // 初始来源只采样一次。持续绑定则由同一实例的上下文订阅驱动。
   function binding() {
-    let source: {context: object; field: string} | undefined;
+    let source: { context: object; field: string } | undefined;
     let readField: ((read: ReadContext) => boolean) | undefined;
     const bind: TransitionInitialOpenBinding = (next) => {
       ensureSetup();
@@ -65,8 +69,14 @@ export function menuPresence(def: Definition, open: ReadHandle<boolean>) {
     return initialSource.read(read) ?? false;
   };
   const seed = def.state.define<boolean>('initialPresence', { initialize: ownInitial });
-  def.observe(open, def.action('retireInitialPresence', (run) => run.set(seed, false)));
-  const target = def.derive('transitionTarget', read => openSource.read(read) ?? (read.get(open) || read.get(seed)));
+  def.observe(
+    open,
+    def.action('retireInitialPresence', (run) => run.set(seed, false))
+  );
+  const target = def.derive(
+    'transitionTarget',
+    (read) => openSource.read(read) ?? (read.get(open) || read.get(seed))
+  );
   const transitionState = def.state.define<TransitionState>('transitionState', {
     initialize: () => 'closed',
   });
@@ -75,7 +85,9 @@ export function menuPresence(def: Definition, open: ReadHandle<boolean>) {
     initialize: (read) => {
       const appear = read.get(props.appear);
       const animate = appear.kind === 'present' ? appear.value : defaults.appear === true;
-      return read.get(target) && !animate && (read.get(seed) || (defaults.enterDuration ?? 0) === 0);
+      return (
+        read.get(target) && !animate && (read.get(seed) || (defaults.enterDuration ?? 0) === 0)
+      );
     },
   });
   const beforeEnter = def.expose.event<void>('beforeEnter');
@@ -85,7 +97,12 @@ export function menuPresence(def: Definition, open: ReadHandle<boolean>) {
   function milliseconds(read: ReadContext, entering: boolean) {
     const input = read.get(entering ? props.enterDuration : props.leaveDuration);
     const fallback = entering ? defaults.enterDuration : defaults.leaveDuration;
-    const ms = input.kind === 'present' ? input.value : typeof fallback === 'number' ? fallback : (fallback?.get() ?? 0);
+    const ms =
+      input.kind === 'present'
+        ? input.value
+        : typeof fallback === 'number'
+          ? fallback
+          : (fallback?.get() ?? 0);
     return ms > 0 ? ms : 0;
   }
   const duration = def.derive('phaseDuration', (read) => {
@@ -109,10 +126,20 @@ export function menuPresence(def: Definition, open: ReadHandle<boolean>) {
     interrupt,
     onSample: def.action('phaseChanged', (run, sample: PresenceSample) => {
       const phase = sample.phase;
-      const next = phase === 'mounting' ? 'entering' : phase === 'present' ? 'entered' : phase === 'unmounting' ? 'leaving' : phase === 'preparing' ? 'preparing' : 'closed';
+      const next =
+        phase === 'mounting'
+          ? 'entering'
+          : phase === 'present'
+            ? 'entered'
+            : phase === 'unmounting'
+              ? 'leaving'
+              : phase === 'preparing'
+                ? 'preparing'
+                : 'closed';
       const previous = run.get(transitionState);
       if (previous === next) return;
-      const silent = run.get(initial) || next === 'preparing' || (previous === 'preparing' && next === 'closed');
+      const silent =
+        run.get(initial) || next === 'preparing' || (previous === 'preparing' && next === 'closed');
       if (next !== 'entering' && next !== 'preparing') run.set(initial, false);
       shown = next !== 'closed';
       run.set(isPresent, shown);
@@ -120,26 +147,40 @@ export function menuPresence(def: Definition, open: ReadHandle<boolean>) {
       if (retained !== undefined) view.setPresent(retained || shown);
       const policy = defaults.completion;
       if (policy !== undefined && policy !== 'timer') {
-        if (awaiting && (next === "closed" || next === "entered")) {
+        if (awaiting && (next === 'closed' || next === 'entered')) {
           awaiting = false;
-          owner.settle("deadline");
+          owner.settle('deadline');
         }
         awaiting = next === 'entering' || next === 'leaving';
         const durationMs = awaiting ? milliseconds(run, next === 'entering') : 0;
         revision += 1;
         owner.publish({
-          revision, phase: next, attempt: awaiting ? {ownerEpoch: 1, phaseAttempt: revision} : null,
-          completion: 'presentation', durationMs, timeoutMs: policy.timeoutMs,
+          revision,
+          phase: next,
+          attempt: awaiting ? { ownerEpoch: 1, phaseAttempt: revision } : null,
+          completion: 'presentation',
+          durationMs,
+          timeoutMs: policy.timeoutMs,
         });
         if (awaiting && (durationMs === 0 || durationMs >= policy.timeoutMs)) {
           owner.settle(durationMs === 0 ? 'zero-duration' : 'invalid-policy');
         }
       }
-      if (!silent) run.emit(next === 'entering' ? beforeEnter : next === 'entered' ? afterEnter : next === 'leaving' ? beforeLeave : afterLeave, undefined);
+      if (!silent)
+        run.emit(
+          next === 'entering'
+            ? beforeEnter
+            : next === 'entered'
+              ? afterEnter
+              : next === 'leaving'
+                ? beforeLeave
+                : afterLeave,
+          undefined
+        );
     }),
   });
   const owner = view.owner();
-  owner.onCompletionRequest(({receipt}) => {
+  owner.onCompletionRequest(({ receipt }) => {
     if (awaiting && owner.isCurrent(receipt)) {
       awaiting = false;
       view.controls.complete();
@@ -148,11 +189,25 @@ export function menuPresence(def: Definition, open: ReadHandle<boolean>) {
   const configure = (config: TransitionConfig) => {
     ensureSetup();
     const policy = config.completion;
-    if (policy !== undefined && policy !== 'timer' && !(policy.timeoutMs > 0 && policy.timeoutMs < Infinity)) throw new Error('[asTransition] invalid completion timeout');
-    if (config.enterDuration !== undefined && !(config.enterDuration >= 0 && config.enterDuration < Infinity)) throw new Error('[asTransition] invalid enter duration');
-    if (typeof config.leaveDuration === 'number' && !(config.leaveDuration >= 0 && config.leaveDuration < Infinity)) throw new Error('[asTransition] invalid leave duration');
-    defaults = {...defaults, ...config};
-    if (config.coldEntryPreparation !== undefined) view.configure({coldEntryPreparation: config.coldEntryPreparation});
+    if (
+      policy !== undefined &&
+      policy !== 'timer' &&
+      !(policy.timeoutMs > 0 && policy.timeoutMs < Infinity)
+    )
+      throw new Error('[asTransition] invalid completion timeout');
+    if (
+      config.enterDuration !== undefined &&
+      !(config.enterDuration >= 0 && config.enterDuration < Infinity)
+    )
+      throw new Error('[asTransition] invalid enter duration');
+    if (
+      typeof config.leaveDuration === 'number' &&
+      !(config.leaveDuration >= 0 && config.leaveDuration < Infinity)
+    )
+      throw new Error('[asTransition] invalid leave duration');
+    defaults = { ...defaults, ...config };
+    if (config.coldEntryPreparation !== undefined)
+      view.configure({ coldEntryPreparation: config.coldEntryPreparation });
   };
   const retainClosedView = (keep: boolean) => {
     retained = keep;
@@ -165,19 +220,51 @@ export function menuPresence(def: Definition, open: ReadHandle<boolean>) {
   def.expose.action('leave', def.action('leave', controls.leave));
   def.expose.action('complete', def.action('complete', controls.complete));
   def.expose.query('getPresentationOwner', () => owner.ref);
-  def.expose.action('configurePresentation', def.action('configurePresentation', (_run, config: TransitionConfig) => configure(config)));
-  def.expose.action('bindInitialOpen', def.action("bindInitialOpen", (_run, source: TransitionInitialOpenSource<Record<string, boolean>>) => initialSource.bind(source)));
-  def.expose.action('bindOpenContext', def.action("bindOpenContext", (_run, source: TransitionInitialOpenSource<Record<string, boolean>>) => openSource.bind(source)));
-  def.expose.action('retainClosedView', def.action('retainClosedView', (_run, keep: boolean) => retainClosedView(keep)));
+  def.expose.action(
+    'configurePresentation',
+    def.action('configurePresentation', (_run, config: TransitionConfig) => configure(config))
+  );
+  def.expose.action(
+    'bindInitialOpen',
+    def.action(
+      'bindInitialOpen',
+      (_run, source: TransitionInitialOpenSource<Record<string, boolean>>) =>
+        initialSource.bind(source)
+    )
+  );
+  def.expose.action(
+    'bindOpenContext',
+    def.action(
+      'bindOpenContext',
+      (_run, source: TransitionInitialOpenSource<Record<string, boolean>>) =>
+        openSource.bind(source)
+    )
+  );
+  def.expose.action(
+    'retainClosedView',
+    def.action('retainClosedView', (_run, keep: boolean) => retainClosedView(keep))
+  );
   def.expose.query('capturePreparation', controls.capturePreparation);
   def.expose.value('controls', controls);
-  def.lifecycle.onUnmounted(def.action('clearPresence', (run) => {
-    awaiting = false;
-    shown = false;
-    run.set(initial, false);
-    run.set(transitionState, 'closed');
-    run.set(isPresent, false);
-  }));
+  def.lifecycle.onUnmounted(
+    def.action('clearPresence', (run) => {
+      awaiting = false;
+      shown = false;
+      run.set(initial, false);
+      run.set(transitionState, 'closed');
+      run.set(isPresent, false);
+    })
+  );
   def.rule({ when: (read) => !read.get(target) && !read.get(isPresent), style: tw('hidden') });
-  return {transitionState, isPresent, presentHandle: isPresent, controls, configure, presentationOwner: owner.ref, bindInitialOpen: initialSource.bind, bindOpenContext: openSource.bind, retainClosedView};
+  return {
+    transitionState,
+    isPresent,
+    presentHandle: isPresent,
+    controls,
+    configure,
+    presentationOwner: owner.ref,
+    bindInitialOpen: initialSource.bind,
+    bindOpenContext: openSource.bind,
+    retainClosedView,
+  };
 }

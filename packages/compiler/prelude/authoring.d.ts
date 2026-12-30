@@ -570,7 +570,9 @@ export type WindowSample = Stamped<{
   keys: readonly string[];
   available: boolean;
 }>;
-export type PresenceSample = Stamped<{ phase: 'absent' | 'preparing' | 'mounting' | 'present' | 'unmounting' }>;
+export type PresenceSample = Stamped<{
+  phase: 'absent' | 'preparing' | 'mounting' | 'present' | 'unmounting';
+}>;
 export type PresenceInterrupt = 'reverse' | 'wait' | 'immediate';
 type PresentationEasing = readonly [number, number, number, number];
 type AffineLength = Readonly<{ px: number; rootText: number; ownBox: number }>;

@@ -1,6 +1,6 @@
 import type {
   AnatomyFamily,
-  createContextKey,
+  ContextKey,
   Definition,
   ActionContext,
   PointerFacts,
@@ -19,8 +19,8 @@ export type MenuRadioGroupContext = {
 export type MenuExtensionsEnv<ParentCtx extends Record<string, any>> = Readonly<{
   slug: string;
   family: AnatomyFamily<any>;
-  parentContext: ReturnType<typeof createContextKey<ParentCtx>>;
-  panelContext?: ReturnType<typeof createContextKey<{ value: string; open: boolean }>>;
+  parentContext: ContextKey<ParentCtx>;
+  panelContext?: ContextKey<{ value: string; open: boolean }>;
   isParentOpen: (ctx: ParentCtx, panel: { value: string; open: boolean } | null) => boolean;
   isParentDisabled: (ctx: ParentCtx) => boolean;
   requestParentClose: (
@@ -34,9 +34,9 @@ export type MenuExtensionsEnv<ParentCtx extends Record<string, any>> = Readonly<
   parentHandlesSubmenuArrowLeft: boolean;
   groupScopeFamily: AnatomyFamily<any>;
   radioGroupFamily: AnatomyFamily<any>;
-  radioGroupContext: ReturnType<typeof createContextKey<MenuRadioGroupContext>>;
+  radioGroupContext: ContextKey<MenuRadioGroupContext>;
   subFamily: AnatomyFamily<any>;
-  subContext: ReturnType<typeof createContextKey<MenuSubContext>>;
+  subContext: ContextKey<MenuSubContext>;
   nextSubSequence: () => number;
   requestSubOpen: (
     run: ActionContext,
@@ -49,11 +49,11 @@ export type MenuExtensionsEnv<ParentCtx extends Record<string, any>> = Readonly<
 
 export function menuLevel<P extends object>(def: Definition, env: MenuExtensionsEnv<P>) {
   const parent = def.context.consumeOptional(env.parentContext);
-  const panel = env.panelContext && def.context.consumeOptional(env.panelContext);
+  const panel = env.panelContext === undefined ? undefined : def.context.consumeOptional(env.panelContext);
   const sub = def.context.consumeOptional(env.subContext);
   const baseOpen = def.derive('parentMenuOpen', (read) => {
     const ctx = read.get(parent),
-      surface = panel && read.get(panel);
+      surface = panel === undefined ? undefined : read.get(panel);
     return (
       ctx.kind === 'some' &&
       env.isParentOpen(ctx.value as P, surface?.kind === 'some' ? surface.value : null)
@@ -108,7 +108,7 @@ export function extensionItem<P extends object>(
     'unavailable',
     (read) =>
       read.get(level.disabled) ||
-      !!(groupDisabled && read.get(groupDisabled)) ||
+      (groupDisabled !== undefined && read.get(groupDisabled)) ||
       read.get(command.disabledInput)
   );
   const sync = def.action('syncItem', (run) => {
@@ -137,10 +137,10 @@ export function extensionItem<P extends object>(
   def.expose.action(
     '__menuItem',
     def.action('readRow', (run) => ({
-      menuValue: env.panelContext ? (run.context.tryRead(env.panelContext)?.value ?? '') : '',
+      menuValue: env.panelContext !== undefined ? (run.context.tryRead(env.panelContext)?.value ?? '') : '',
       disabled: run.get(command.disabled),
-      text: run.get(props.textValue) || run.get(props.value),
-      inSub: !!owner(run),
+      text: run.get(props.textValue) === "" ? run.get(props.value) : run.get(props.textValue),
+      inSub: owner(run) !== "",
       isSubTrigger,
     }))
   );

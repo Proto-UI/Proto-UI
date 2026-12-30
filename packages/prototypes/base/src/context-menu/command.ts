@@ -38,7 +38,7 @@ export function setupContextMenuTrigger(def: Definition) {
   const sync = def.action('syncTrigger', (run) =>
     run.set(
       command.disabled,
-      run.get(command.disabledInput) || !!run.context.tryRead(CONTEXT_MENU_CONTEXT)?.disabled
+      run.get(command.disabledInput) || run.context.tryRead(CONTEXT_MENU_CONTEXT)?.disabled === true
     )
   );
   def.observe([context, command.disabledInput], sync);

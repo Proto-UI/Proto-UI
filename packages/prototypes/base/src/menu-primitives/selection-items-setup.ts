@@ -3,6 +3,7 @@ import {
   type ActionContext,
   type Definition,
   type PressCommitFacts,
+  type ReadHandle,
 } from '@proto.ui/core/authoring';
 import { extensionItem, menuLevel, type MenuExtensionsEnv } from './extensions-item-helpers';
 import type { MenuExtensionFocusReason } from './extensions-types';
@@ -49,7 +50,7 @@ type Selection = { value: string; reason: MenuExtensionFocusReason };
 function selectItem<P extends object>(
   def: Definition,
   env: MenuExtensionsEnv<P>,
-  item: ReturnType<typeof extensionItem>,
+  item: { disabled: ReadHandle<boolean>; open: ReadHandle<boolean>; value: ReadHandle<string> },
   commit: (run: ActionContext, selection: Selection) => void
 ) {
   const props = def.props.define({
@@ -63,7 +64,7 @@ function selectItem<P extends object>(
       if (run.get(item.disabled) || !run.get(item.open)) return;
       const selection: Selection = {
         value: run.get(item.value),
-        reason: event.key ? 'keyboard' : 'pointer',
+        reason: event.key !== "" ? 'keyboard' : 'pointer',
       };
       commit(run, selection);
       run.emit(select, selection);
@@ -172,7 +173,7 @@ export function setupMenuRadioGroup<P extends object>(def: Definition, env: Menu
   def.expose.action(
     'requestValue',
     def.action('requestValue', (run, next: string, reason: string = 'programmatic') => {
-      if (!live || run.get(disabled) || !next) return false;
+      if (!live || run.get(disabled) || next === "") return false;
       if (run.get(props.value).kind === 'omitted') run.set(value, next);
       run.emit(change, { value: next, reason });
       return true;
@@ -193,7 +194,7 @@ export function setupMenuRadioItem<P extends object>(def: Definition, env: MenuE
   const checked = def.state.define<boolean>('checked', { initialize: () => false });
   const sync = def.action('syncRadio', (run) => {
     const value = run.get(item.value);
-    run.set(checked, !!value && run.context.tryRead(env.radioGroupContext)?.value === value);
+    run.set(checked, value !== "" && run.context.tryRead(env.radioGroupContext)?.value === value);
   });
   def.observe([group, item.value], sync);
   def.lifecycle.onCreated(sync);
