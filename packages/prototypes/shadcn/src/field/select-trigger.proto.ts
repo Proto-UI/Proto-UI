@@ -14,8 +14,8 @@ export default definePrototype<ShadcnFieldSelectTriggerProps, ShadcnFieldSelectT
   modules: asFieldSelectTrigger.modules,
   setup(def) {
     const trigger = asFieldSelectTrigger();
-    if (!trigger.stateHandles?.invalid)
+    if (!trigger.stateHandles || !trigger.invalid)
       throw new Error('[shadcn-field-select-trigger] Missing Base/Field facts');
-    return setupSelectTriggerVisual(def, trigger.stateHandles, trigger.stateHandles.invalid);
+    return setupSelectTriggerVisual(def, trigger.stateHandles, trigger.invalid);
   },
 });

@@ -20,8 +20,8 @@ export default definePrototype<
   modules: asFieldSelectTrigger.modules,
   setup(def) {
     const trigger = asFieldSelectTrigger();
-    if (!trigger.stateHandles?.invalid)
+    if (!trigger.stateHandles || !trigger.invalid)
       throw new Error('[liquid-glass-field-select-trigger] Required Base/Field facts are missing.');
-    return setupSelectTriggerVisual(def, trigger.stateHandles, trigger.stateHandles.invalid);
+    return setupSelectTriggerVisual(def, trigger.stateHandles, trigger.invalid);
   },
 });

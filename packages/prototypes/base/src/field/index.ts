@@ -14,7 +14,8 @@ import type {
   FieldValidityExposes,
   FieldValidityProps,
 } from './types';
-import type { AsHookCaller, Prototype } from '@proto.ui/core';
+import type { AsHookCaller, AsHookResult, Prototype } from '@proto.ui/core';
+import type { FieldControlBindingHandles } from './types';
 import fieldDescriptionProto, {
   asFieldDescription as asFieldDescriptionProto,
 } from './description.proto';
@@ -85,7 +86,10 @@ export const fieldSelectTrigger = selectTriggerProto as Prototype<
 export const asFieldSelectTrigger = selectTriggerHook as unknown as AsHookCaller<
   FieldSelectTriggerProps,
   FieldSelectTriggerExposes,
-  FieldSelectTriggerAsHookContract
+  FieldSelectTriggerAsHookContract,
+  AsHookResult<FieldSelectTriggerProps, FieldSelectTriggerAsHookContract> & {
+    invalid: FieldControlBindingHandles['state']['invalid'];
+  }
 >;
 export type {
   FieldSelectTriggerProps,
