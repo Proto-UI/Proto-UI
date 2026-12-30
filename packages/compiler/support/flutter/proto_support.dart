@@ -14,7 +14,10 @@ import 'package:flutter/gestures.dart'
         PointerDownEvent,
         PointerMoveEvent,
         PointerUpEvent,
-        kPrimaryButton;
+        kDoubleTapTimeout,
+        kPrecisePointerPanSlop,
+        kPrimaryButton,
+        kTouchSlop;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/services.dart'
