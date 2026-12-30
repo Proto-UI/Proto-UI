@@ -292,24 +292,30 @@ function record(rule: TokenRule, theme: Readonly<Record<string, string>>): Nativ
   return { order: rule.order, set };
 }
 
-/** Longhands that a GPUI element has no property for. */
-const WITHOUT_GPUI = [
-  'letterSpacing',
-  'rotate',
-  'scaleX',
-  'scaleY',
-  'translateX',
-  'translateY',
-  ...SIDES.map((side) => `border${side}Color`),
-];
+/** Longhands that the support code of a target cannot draw. */
+const UNDRAWN = {
+  flutter: { name: 'Flutter', longhands: [] },
+  gpui: {
+    name: 'GPUI',
+    longhands: [
+      'letterSpacing',
+      'rotate',
+      'scaleX',
+      'scaleY',
+      'translateX',
+      'translateY',
+      ...SIDES.map((side) => `border${side}Color`),
+    ],
+  },
+} satisfies Record<string, { name: string; longhands: readonly string[] }>;
 
 /** The styles that a target can draw, with a reason for each token that it cannot. */
-export function stylesFor(target: 'flutter' | 'gpui', styles: NativeStyles): NativeStyles {
-  if (target === 'flutter') return styles;
+export function stylesFor(target: keyof typeof UNDRAWN, styles: NativeStyles): NativeStyles {
+  const { name, longhands } = UNDRAWN[target];
   const rejected = new Map(styles.rejected);
   for (const [token, { set }] of Object.entries(styles.dark)) {
-    const missing = WITHOUT_GPUI.find((name) => name in set);
-    if (missing) rejected.set(token, `GPUI has no ${missing} on an element.`);
+    const missing = longhands.find((longhand) => longhand in set);
+    if (missing) rejected.set(token, `${name} has no ${missing} on an element.`);
   }
   const kept = (table: NativeStyleTable) =>
     Object.fromEntries(Object.entries(table).filter(([token]) => !rejected.has(token)));
