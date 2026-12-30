@@ -116,7 +116,10 @@ export const asDrawerHandle: AsHook<Handle> = defineAsHook<Handle>({
             roots.at(0).call('requestFromCommand', false, 'handle.dismiss', 'keyboard');
         } else {
           const panels = run.anatomy.order.partsOf(DRAWER_FAMILY, 'content');
-          if (panels.length) panels.at(0).call('requestSnapPoint', next, 'keyboard');
+          if (panels.length === 0) return;
+          // requestSnapPoint 是布局 hook 已有的同步方法。
+          const request = panels.at(0).getExpose('requestSnapPoint');
+          if (typeof request === 'function') request(next, 'keyboard');
         }
       }),
       { preventDefault: handlesKey }

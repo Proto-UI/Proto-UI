@@ -42,7 +42,10 @@ export function createDialogPartId(
 export function requestDialogOpen(
   run: {
     context: {
-      update(key: typeof dialogOwner, change: (prev: DialogContextValue) => DialogContextValue): void;
+      update(
+        key: typeof dialogOwner,
+        change: (prev: DialogContextValue) => DialogContextValue
+      ): void;
     };
   },
   nextOpen: boolean,

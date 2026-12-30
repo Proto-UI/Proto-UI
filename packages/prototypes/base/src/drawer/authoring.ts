@@ -9,7 +9,7 @@ export const DRAWER_FAMILY = createAnatomyFamily('base-drawer', {
     root: { actions: { requestFromCommand: ['boolean', 'string', 'string'] } },
     trigger: {},
     mask: {},
-    content: { actions: { requestSnapPoint: ['number', 'string'] } },
+    content: {},
     title: {},
     description: {},
     header: {},
