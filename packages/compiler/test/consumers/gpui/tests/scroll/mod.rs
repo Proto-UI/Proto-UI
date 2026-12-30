@@ -459,10 +459,22 @@ fn both_axes_report_their_facts_and_take_the_scroll_keys(cx: &mut TestAppContext
         assert_approx(facts.y(), 40.0 / 240.0, "y after a key");
         assert!(facts.scrolling() && facts.xBefore() && facts.yBefore());
     });
-    // The surface comes to rest when no move follows.
-    ui.executor().advance_clock(std::time::Duration::from_millis(121));
-    ui.run_until_parked();
-    assert!(!scroll.read_with(&ui, |view, _| view.projection().scrolling()));
+    let after = |ui: &mut gpui::VisualTestContext, millis| {
+        ui.executor().advance_clock(std::time::Duration::from_millis(millis));
+        ui.run_until_parked();
+        scroll.read_with(ui, |view, _| view.projection().scrolling())
+    };
+    // It ends 120 ms after the last move, however soon that followed the one before.
+    assert!(after(&mut ui, 1));
+    ui.simulate_keystrokes("down");
+    assert!(after(&mut ui, 119));
+    assert!(!after(&mut ui, 2));
+    // A move that no frame has shown when the time is up starts the wait again.
+    ui.simulate_keystrokes("up");
+    handle.set_offset(point(px(-40.0), px(-50.0)));
+    assert!(after(&mut ui, 121));
+    assert!(!after(&mut ui, 121));
+    handle.set_offset(point(px(-40.0), px(-40.0)));
 
     ui.simulate_keystrokes("pagedown");
     assert_eq!(handle.offset().y, px(-110.0));

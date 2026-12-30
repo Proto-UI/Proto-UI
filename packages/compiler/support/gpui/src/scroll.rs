@@ -6,7 +6,7 @@ use std::{
     cell::{Cell, RefCell},
     panic::Location,
     rc::Rc,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 /// How long the offset rests before `scrolling` ends. The Web host waits as long.
@@ -122,8 +122,8 @@ struct State {
     last_facts: Option<SurfaceFacts>,
     last_point: Option<Point<Pixels>>,
     scrolling: bool,
-    /// Counts the moves of the surface, so the end of a scroll can tell a rest from a pause.
-    moves: u64,
+    /// When the surface last moved. A scroll ends this long after it, not after its first move.
+    moved_at: Option<Instant>,
 }
 
 impl State {
@@ -151,7 +151,7 @@ impl State {
             last_facts: None,
             last_point: None,
             scrolling: false,
-            moves: 0,
+            moved_at: None,
         }
     }
 
@@ -443,17 +443,17 @@ impl ProtoScrollHandle {
 /// What a scroll element reports to its component.
 trait Report: Sized + 'static {
     /// The report when it changed since the last one, and whether the offset was moved.
-    fn observe(scroll: &ProtoScrollHandle, generation: u64) -> (Option<Self>, bool);
+    fn observe(scroll: &ProtoScrollHandle, generation: u64, now: Instant) -> (Option<Self>, bool);
 }
 
 impl Report for ScrollSample {
-    fn observe(scroll: &ProtoScrollHandle, generation: u64) -> (Option<Self>, bool) {
+    fn observe(scroll: &ProtoScrollHandle, generation: u64, _: Instant) -> (Option<Self>, bool) {
         scroll.observe(generation)
     }
 }
 
 impl Report for SurfaceFacts {
-    fn observe(scroll: &ProtoScrollHandle, generation: u64) -> (Option<Self>, bool) {
+    fn observe(scroll: &ProtoScrollHandle, generation: u64, now: Instant) -> (Option<Self>, bool) {
         if !scroll.is_live(generation) {
             return (None, false);
         }
@@ -462,7 +462,7 @@ impl Report for SurfaceFacts {
         let view = state.scroll.bounds().size;
         if state.last_point.is_some_and(|last| last != offset) {
             state.scrolling = true;
-            state.moves += 1;
+            state.moved_at = Some(now);
         }
         state.last_point = Some(offset);
         let facts = SurfaceFacts {
@@ -495,7 +495,7 @@ fn report<T: 'static, R: Report>(
         return;
     };
     let was_scrolling = scroll.state.borrow().scrolling;
-    let (sample, moved) = R::observe(scroll, generation);
+    let (sample, moved) = R::observe(scroll, generation, app.background_executor().now());
     let started = !was_scrolling && scroll.state.borrow().scrolling;
     if !moved && !started && (sample.is_none() || on_report.is_none()) {
         return;
@@ -511,22 +511,31 @@ fn report<T: 'static, R: Report>(
             let scroll = scroll.clone();
             cx.spawn(async move |owner, cx| {
                 loop {
-                    let seen = scroll.state.borrow().moves;
-                    cx.background_executor().timer(SCROLL_END).await;
+                    let moved_at = scroll.state.borrow().moved_at;
+                    let now = cx.background_executor().now();
+                    let rested = moved_at.map_or(SCROLL_END, |at| now.saturating_duration_since(at));
+                    if rested < SCROLL_END {
+                        cx.background_executor().timer(SCROLL_END - rested).await;
+                    }
                     if !scroll.is_live(generation) {
                         return;
                     }
-                    if scroll.state.borrow().moves == seen {
-                        break;
+                    if scroll.state.borrow().moved_at != moved_at {
+                        continue;
+                    }
+                    scroll.state.borrow_mut().scrolling = false;
+                    let updated = owner.update(cx, |view, cx| {
+                        let now = cx.background_executor().now();
+                        let (sample, _) = R::observe(&scroll, generation, now);
+                        if let (Some(on_report), Some(sample)) = (on_report, sample) {
+                            on_report(view, cx, sample);
+                        }
+                    });
+                    // The last look can find a move that no frame has shown yet.
+                    if updated.is_err() || !scroll.state.borrow().scrolling {
+                        return;
                     }
                 }
-                scroll.state.borrow_mut().scrolling = false;
-                let _ = owner.update(cx, |view, cx| {
-                    let (sample, _) = R::observe(&scroll, generation);
-                    if let (Some(on_report), Some(sample)) = (on_report, sample) {
-                        on_report(view, cx, sample);
-                    }
-                });
             })
             .detach();
         }
