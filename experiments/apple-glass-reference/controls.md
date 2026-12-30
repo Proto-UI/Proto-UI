@@ -620,6 +620,29 @@ Later the same change was filmed at a tenth of its speed, with a second pair of 
 
 So the sheet still slides, and the menu still grows out of the button. In 16 runs of the menu the scale misses by 0.039 once and by at most 0.025 otherwise. The setting "prefer cross-fade transitions" was not switched on.
 
+### Notification banner
+
+Capture set `sheets`, iPhone 16e with iOS 26.2: `motion-banners.mp4` (60 frames per second) and `motion-banners.log`. The system draws the banner in another process, so there are no layer values; the numbers below are the edges of the banner in the film, at 3 px per pt. Times count from the first frame in which the way of the spring starts.
+
+| Part | Apple | Toast before | Toast now |
+| --- | --- | --- | --- |
+| Place at rest | 8 from both sides, 40 from the top, 374 wide | 368 wide | 368 wide |
+| Height with one and two lines of text | 65.7 and 78.3 | 82 and 102 | 60 and 78 without an icon |
+| Insets | 14 to the icon, 12 to the text above and below | 16 and 14 | 14 and 12 |
+| Icon | 38 x 38, centred on the card, 12 before the text | 16, at the first line | 16, centred, 12 before the text |
+| Title | 15/18 semibold | 14/20 semibold | 15/18 semibold |
+| Text | 15/18, full label colour, no gap to the title | 14/20, secondary colour | 15/18, full label colour |
+| Stem of the title and of the text | 1.67 and 1.29 |  | 1.90 and 1.31 with Inter; the system font on a device of Apple |
+| Length of "the banner to be shown" | 162 |  | 166.7 with Inter |
+| Enters | from beyond the edge, narrow (187 of 374 in the first readable frame), full height, blurred at first | 92 % of its size, fades in | from beyond the edge, 0.3 of its width, full height |
+| Spring | 10.7 past its place and 14 past its width once, 0.6 and 0.7 past on the way back: response 0.60, damping 0.68 | CSS curve of 380 ms | 0.60 / 0.68 |
+| Leaves for the next one | up and smaller, blurred, about 100 ms |  | the next one covers it |
+| Pull of 30 away from its edge in 1 s | moves 10 | follows 1 : 1 | gives in less and less |
+
+Beside the film with the same picture behind it, Toast is 6.8 past its place where Apple is 9 to 11, and its width is 1 to 6 pt behind or before Apple's from 450 ms on. Apple's width comes later than its way (359 of 374 when the way is already past its end), here one spring leads both.
+
+The film shows no pile: the notifications on the lock screen were taken away before the test came there. The step of 12, the 6 % per card and the springs of the pile (0.42 / 0.86) are ours. The blur of the first frames is missing here.
+
 ### Optical centring
 
 The capitals of a button label are centred in the capsule within 0.2 pt. With the shipped Inter ours are centred too, except at a height of 28 px, where they sit up to 0.4 px high. A first comparison showed 1 pt, but that picture was drawn with a substitute font. Compare the capitals, not the line box, and check which font the picture was drawn with.

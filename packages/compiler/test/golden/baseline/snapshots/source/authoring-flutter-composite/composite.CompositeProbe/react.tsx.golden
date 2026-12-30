@@ -190,9 +190,6 @@ const CompositeProbe = forwardRef<CompositeProbeHandle, CompositeProbeProps>((pr
         return dispatchAction($owner, $inputs => {
             let current_2: Data5 = currentRef.current;
             let lastOutcome_2: Data8 = lastOutcomeRef.current;
-            let pendingEffect: [
-                Data12
-            ] | undefined;
             const gate_2 = $inputs.gate;
             if (gate_2.kind === "present") {
                 if (gate_2.value === "locked") {
@@ -211,11 +208,11 @@ const CompositeProbe = forwardRef<CompositeProbeHandle, CompositeProbeProps>((pr
                     break;
                 }
             }
-            pendingEffect = [summary($inputs.leftNum, $inputs.leftText, current_2, lastOutcome_2)];
+            const operand = summary($inputs.leftNum, $inputs.leftText, current_2, lastOutcome_2);
             set_current(currentRef.current = current_2);
             set_lastOutcome(lastOutcomeRef.current = lastOutcome_2);
-            return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                $inputs.$signal_changed?.(pendingEffect![0]);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_changed?.(operand);
             });
         });
     }

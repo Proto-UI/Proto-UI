@@ -439,18 +439,16 @@ mod __pui_generated {
             }
             let mut pending_1 = p::PendingWrite::new(&self.field_1);
             let mut pending_0 = p::PendingWrite::new(&self.field_0);
-            let mut effect_1: Option<(AuthoringTransitionData0,)> = None;
-            let mut effect_2: Option<(f64,)> = None;
             if pending_0.read().as_str() == "closed" {
                 return ActionOutcome::Committed;
             }
-            let local_3: f64 = *pending_1.read() + 1.0;
-            pending_1.write(local_3);
+            let local_1: f64 = *pending_1.read() + 1.0;
+            pending_1.write(local_1);
             pending_0.write(String::from("leaving"));
-            effect_1 = Some((AuthoringTransitionData0 {
-                generation: local_3,
-            },));
-            effect_2 = Some((local_3,));
+            let local_2: AuthoringTransitionData0 = AuthoringTransitionData0 {
+                generation: local_1,
+            };
+            let local_3: f64 = local_1;
             let mut changed = false;
             if let Some(next) = pending_1.finish() {
                 changed |= p::diff_f64(self.field_1, next);
@@ -465,18 +463,14 @@ mod __pui_generated {
                 self.__pui_refresh(false, cx);
                 cx.notify();
             }
-            if let Some(prepared_4) = effect_1.take() {
-                cx.emit(AuthoringTransitionSignal::beforeLeave(prepared_4.0));
-            }
-            if let Some(prepared_5) = effect_2.take() {
-                let start_arg_6 = prepared_5.0;
-                let start_arg_7 = String::from("leave");
-                {
-                    let start = move |owner: &mut Self, cx: &mut Cx<Self>| {
-                        owner.__pui_task_3_entry(cx, start_arg_6, start_arg_7)
-                    };
-                    self.owned_task_0.defer(cx, start);
-                }
+            cx.emit(AuthoringTransitionSignal::beforeLeave(local_2));
+            let start_arg_4 = local_3;
+            let start_arg_5 = String::from("leave");
+            {
+                let start = move |owner: &mut Self, cx: &mut Cx<Self>| {
+                    owner.__pui_task_3_entry(cx, start_arg_4, start_arg_5)
+                };
+                self.owned_task_0.defer(cx, start);
             }
             self.publication.mark(cx, true, Self::__pui_resume);
             ActionOutcome::Committed
@@ -547,29 +541,23 @@ mod __pui_generated {
             if self.retired {
                 return ActionOutcome::Disposed;
             }
-            let mut effect_1: Option<(AuthoringTransitionData0,)> = None;
-            let mut effect_2: Option<(f64,)> = None;
             if !self.props.appear {
                 return ActionOutcome::Committed;
             }
-            let local_3: f64 = self.field_1;
-            effect_1 = Some((AuthoringTransitionData0 {
-                generation: local_3,
-            },));
-            effect_2 = Some((local_3,));
+            let local_1: f64 = self.field_1;
+            let local_2: AuthoringTransitionData0 = AuthoringTransitionData0 {
+                generation: local_1,
+            };
+            let local_3: f64 = local_1;
             p::begin_delivery(cx);
-            if let Some(prepared_4) = effect_1.take() {
-                cx.emit(AuthoringTransitionSignal::beforeEnter(prepared_4.0));
-            }
-            if let Some(prepared_5) = effect_2.take() {
-                let start_arg_6 = prepared_5.0;
-                let start_arg_7 = String::from("enter");
-                {
-                    let start = move |owner: &mut Self, cx: &mut Cx<Self>| {
-                        owner.__pui_task_3_entry(cx, start_arg_6, start_arg_7)
-                    };
-                    self.owned_task_0.defer(cx, start);
-                }
+            cx.emit(AuthoringTransitionSignal::beforeEnter(local_2));
+            let start_arg_4 = local_3;
+            let start_arg_5 = String::from("enter");
+            {
+                let start = move |owner: &mut Self, cx: &mut Cx<Self>| {
+                    owner.__pui_task_3_entry(cx, start_arg_4, start_arg_5)
+                };
+                self.owned_task_0.defer(cx, start);
             }
             self.publication.mark(cx, true, Self::__pui_resume);
             ActionOutcome::Committed

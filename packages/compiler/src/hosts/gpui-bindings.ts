@@ -91,6 +91,7 @@ export const gpuiManagesFocus = (root: boolean, caps: GpuiCapabilities): boolean
   root &&
   Boolean(
     caps.focusDisabled ||
+    caps.focusParticipates ||
     caps.focusPublish ||
     caps.focusHeld ||
     caps.rovingMember ||
@@ -254,6 +255,7 @@ interface GpuiCapabilities {
   readonly focusHeld: boolean;
   /** While this value holds, the root is neither a tab stop nor focusable. */
   readonly focusDisabled: string | undefined;
+  readonly focusParticipates: string | undefined;
   /** The action that receives each focus change. */
   readonly focusPublish: string | undefined;
   /** The declared preferences and the action that receives them. */
@@ -426,6 +428,7 @@ export function resolveGpuiCapabilities(
     focus: focusHeld || Boolean(textControlCap) || info.realizations.has('focus'),
     focusHeld,
     focusDisabled,
+    focusParticipates: capInput(focus, 'participates'),
     focusPublish: focus?.meta?.publish,
     focusCommand: focus?.meta?.command,
     focusBlurCommand: focus?.meta?.blurCommand,
@@ -1572,10 +1575,14 @@ export function applyGpuiPreChildCapabilities(
       );
   }
   const tabIndex = rPath('tab_index');
+  // Out of the tab order, a root still takes the focus from a press or a command.
+  const participates =
+    root && caps.focusParticipates ? b.value(caps.focusParticipates, 'self').e : undefined;
   // A negative index leaves the tab order. GPUI would only sort it first.
+  const ordered = rBin('>=', tabIndex, { kind: 'int', value: 0 });
   const tabStop = (on: Expr): Expr =>
-    rMethod(rMethod(on, 'tab_index', [tabIndex]), 'tab_stop', [
-      rBin('>=', tabIndex, { kind: 'int', value: 0 }),
+    rMethod(el.tabIndex ? rMethod(on, 'tab_index', [tabIndex]) : on, 'tab_stop', [
+      !participates ? ordered : el.tabIndex ? rBin('&&', ordered, participates) : participates,
     ]);
   if (el.tabIndex)
     lines.push({
@@ -1589,7 +1596,9 @@ export function applyGpuiPreChildCapabilities(
     const handle = rField(self, 'focus_handle');
     const focusable = setNode(
       rMethod(node, 'track_focus', [
-        rBorrow(managed && el.tabIndex ? tabStop(rMethod(handle, 'clone')) : handle),
+        rBorrow(
+          managed && (el.tabIndex || participates) ? tabStop(rMethod(handle, 'clone')) : handle
+        ),
       ])
     );
     lines.push(

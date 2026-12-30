@@ -25,8 +25,8 @@ criteria:
       zh-CN: '使用可收缩逻辑布局和可读换行标签。Content 仅为无材质 portal/lifetime/frame，Surface 独占 popup 绘制与完整不透明 fallback，Viewport 是唯一 scrollport。保留 Base focus、disabled、anchor/available 边界和 ItemText 身份，不引入固定内容高度或物理文字对齐。'
   - id: 'P-LIQUID-GLASS-SELECT-CONTENT-PORTAL-FRAME'
     text:
-      en: 'Content preserves asSelectContent portal, collision, focus, dismissal and presence, lies over its Trigger by default, and stays for 700 ms after closing so that Surface can go back into the Trigger. It declares no material slot, candidate, opaque fallback or popup chrome. Surface is the sole popup paint/material owner and Viewport alone scrolls; no inactive competing Content slot remains. Intent and synthetic-DOM cases do not prove optical paint or native positioning.'
-      zh-CN: 'Content 保留 asSelectContent portal、collision、focus、dismissal 与 presence，默认覆盖 Trigger，关闭后保留 700 ms 供 Surface 收回 Trigger，不声明 material slot、candidate、不透明 fallback 或 popup chrome。Surface 独占 popup 绘制/材质，Viewport 唯一负责滚动；Content 不保留竞争性的 inactive slot。意图及 synthetic DOM 测试不证明光学绘制或原生定位。'
+      en: 'Content preserves asSelectContent portal, collision, focus, dismissal and presence, lies over its Trigger by default (with a mouse the chosen row lies on the control, position auto), and stays for 700 ms after closing so that Surface can go back into the Trigger. It declares no material slot, candidate, opaque fallback or popup chrome. Surface is the sole popup paint/material owner and Viewport alone scrolls; no inactive competing Content slot remains. Intent and synthetic-DOM cases do not prove optical paint or native positioning.'
+      zh-CN: 'Content 保留 asSelectContent portal、collision、focus、dismissal 与 presence，默认覆盖 Trigger（使用鼠标时由选中行覆盖控件，position 为 auto），关闭后保留 700 ms 供 Surface 收回 Trigger，不声明 material slot、candidate、不透明 fallback 或 popup chrome。Surface 独占 popup 绘制/材质，Viewport 唯一负责滚动；Content 不保留竞争性的 inactive slot。意图及 synthetic DOM 测试不证明光学绘制或原生定位。'
 openQuestions:
   - id: P-LIQUID-GLASS-SELECT-CONTENT-Q-ADMISSION
     question:

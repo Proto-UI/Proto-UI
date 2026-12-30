@@ -35,6 +35,15 @@ export type RootMotionValues = Readonly<{
   hoverLight?: number;
   /** 1 while the root stands in the box of its anchor, 0 at its own place. */
   fromAnchor?: number;
+  /** Painted place from the own one, in CSS px. */
+  offsetX?: number;
+  offsetY?: number;
+  /** The same in sizes of the root. Both add up. */
+  slideX?: number;
+  slideY?: number;
+  /** Above 0 while a hand moves the root along that axis: it is there at once, and its speed stays. */
+  followX?: number;
+  followY?: number;
   /** Opacity of the root, from 0 to 1. It moves with reduced motion too. */
   opacity?: number;
   response: number;

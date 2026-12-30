@@ -229,9 +229,6 @@ class Toggle extends HTMLElement {
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner_2, $inputs_2 => {
                 let active_3: boolean = active;
-                let pendingEffect: [
-                    boolean
-                ] | undefined;
                 if ($inputs_2.disabled) {
                     return;
                 }
@@ -239,11 +236,11 @@ class Toggle extends HTMLElement {
                 if ($inputs_2.active.kind === "omitted") {
                     active_3 = next;
                 }
-                pendingEffect = [next];
+                const operand = next;
                 if (!Object.is(active, active = active_3))
                     $invalidate_2();
-                return sendSignals($owner_2, pendingEffect === undefined ? undefined : () => {
-                    $host_2.dispatchEvent(new ($host_2.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("request", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner_2, () => {
+                    $host_2.dispatchEvent(new ($host_2.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("request", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }
