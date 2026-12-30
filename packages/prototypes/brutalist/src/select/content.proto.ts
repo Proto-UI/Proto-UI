@@ -9,27 +9,7 @@ const selectContent = definePrototype({
   setup(def) {
     // P-BRUTALIST-SELECT-CONTENT-BASE-INHERITANCE: inherit Base Select Content open/transitionState/side states once.
     const select = asSelectContent();
-    def.props.define({
-      position: {
-        type: 'enum',
-        empty: 'fallback',
-        options: ['popper', 'item-aligned'],
-        default: 'popper',
-      },
-      side: {
-        type: 'enum',
-        empty: 'fallback',
-        options: ['top', 'right', 'bottom', 'left'],
-        default: 'bottom',
-      },
-      align: {
-        type: 'enum',
-        empty: 'fallback',
-        options: ['start', 'center', 'end'],
-        default: 'center',
-      },
-    });
-    // P-BRUTALIST-SELECT-CONTENT-DEFAULTS: keep Base defaults: sideOffset: 4, align: 'center'.
+    // P-BRUTALIST-SELECT-CONTENT-DEFAULTS: keep Base defaults: position: 'popper', side: 'bottom', sideOffset: 4, align: 'center'.
     // P-BRUTALIST-SELECT-CONTENT-TRANSITION: enter 150ms / leave 100ms; side slide + fade zoom enter/leave.
     select.asTransition.configure({ enterDuration: 150, leaveDuration: 100, interrupt: 'reverse' });
     const { open } = select.stateHandles;
