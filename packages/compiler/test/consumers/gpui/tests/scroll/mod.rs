@@ -9,7 +9,7 @@ use gpui::{
     div, point, prelude::*, px, AnyView, PlatformInput, ScrollDelta, ScrollEvent,
     StyleRefinement, TestAppContext, Window,
 };
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::{Cell, RefCell}, rc::Rc};
 
 struct Surface {
     views: Vec<AnyView>,
@@ -279,6 +279,105 @@ fn horizontal_position_uses_x_axis_and_samples_viewport_ratio(cx: &mut TestAppCo
         assert_eq!((generation, revision), (1.0, 1.0));
         assert_approx(position, 0.25, "horizontal quarter position");
         assert_approx(ratio, 0.25, "horizontal viewport ratio after position");
+        assert_eq!((at_start, at_end), (false, false));
+    }
+}
+
+#[gpui::test]
+fn hidden_ancestor_keeps_position_request_pending_until_prepaint(cx: &mut TestAppContext) {
+    let scroll = cx.new(|_| {
+        ScrollBox::new(ScrollBoxProps {
+            position: 0.5,
+            preserveAnchor: true,
+        })
+        .with_style_projection(|_, style: &mut StyleRefinement| {
+            style.size.width = Some(px(100.0).into());
+            style.size.height = Some(px(60.0).into());
+        })
+        .with_content(|_, _| div().h(px(240.0)).into_any_element())
+    });
+    let samples = Rc::new(RefCell::new(Vec::<ScrollBoxData0>::new()));
+    let log = samples.clone();
+    let _sub = cx.update(|app| {
+        app.subscribe(&scroll, move |_, event: &ScrollBoxSignal, _| {
+            let ScrollBoxSignal::sampled(sample) = event;
+            log.borrow_mut().push(sample.clone());
+        })
+    });
+
+    let window = cx.add_window(|_, _| Surface {
+        views: vec![scroll.clone().into()],
+        hidden: true,
+    });
+    cx.run_until_parked();
+    assert!(
+        samples.borrow().is_empty(),
+        "hidden layout must not consume the pending position request"
+    );
+
+    window
+        .update(cx, |surface, _, cx| {
+            surface.hidden = false;
+            cx.notify();
+        })
+        .unwrap();
+    cx.run_until_parked();
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 1);
+        let (generation, revision, position, ratio, at_start, at_end) = vertical_facts(&trace[0]);
+        assert_eq!((generation, revision), (1.0, 0.0));
+        assert_approx(position, 0.5, "pending position applies once laid out");
+        assert_approx(ratio, 0.25, "viewport ratio after reveal");
+        assert_eq!((at_start, at_end), (false, false));
+    }
+}
+
+#[gpui::test]
+fn appending_below_the_viewport_does_not_trigger_anchor_compensation(cx: &mut TestAppContext) {
+    let extent = Rc::new(Cell::new(240.0_f32));
+    let content_extent = extent.clone();
+    let scroll = cx.new(|_| {
+        ScrollBox::new(ScrollBoxProps {
+            position: 0.5,
+            preserveAnchor: true,
+        })
+        .with_style_projection(|_, style: &mut StyleRefinement| {
+            style.size.width = Some(px(100.0).into());
+            style.size.height = Some(px(60.0).into());
+        })
+        .with_content(move |_, _| div().h(px(content_extent.get())).into_any_element())
+    });
+    let samples = Rc::new(RefCell::new(Vec::<ScrollBoxData0>::new()));
+    let log = samples.clone();
+    let _sub = cx.update(|app| {
+        app.subscribe(&scroll, move |_, event: &ScrollBoxSignal, _| {
+            let ScrollBoxSignal::sampled(sample) = event;
+            log.borrow_mut().push(sample.clone());
+        })
+    });
+
+    let _window = cx.add_window(|_, _| Surface {
+        views: vec![scroll.clone().into()],
+        hidden: false,
+    });
+    cx.run_until_parked();
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 1);
+        assert_approx(vertical_facts(&trace[0]).2, 0.5, "initial half position");
+    }
+
+    extent.set(340.0);
+    scroll.update(cx, |_, cx| cx.notify());
+    cx.run_until_parked();
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 2);
+        let (generation, revision, position, ratio, at_start, at_end) = vertical_facts(&trace[1]);
+        assert_eq!((generation, revision), (1.0, 0.0));
+        assert_approx(position, 90.0 / 280.0, "append below keeps offset");
+        assert_approx(ratio, 60.0 / 340.0, "viewport ratio after append");
         assert_eq!((at_start, at_end), (false, false));
     }
 }

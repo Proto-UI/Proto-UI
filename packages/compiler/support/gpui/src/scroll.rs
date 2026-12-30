@@ -3,7 +3,7 @@
 //! component's logical lifetime or scheduling Proto actions directly.
 use gpui::{accesskit as ak, *};
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     panic::Location,
     rc::Rc,
 };
@@ -76,6 +76,9 @@ struct State {
     requested_position: Option<f64>,
     last_range: Option<f64>,
     last_offset: Option<f64>,
+    last_viewport: Option<f64>,
+    last_children: Option<usize>,
+    last_head: Option<(f64, f64)>,
     last_sample: Option<ScrollSample>,
 }
 
@@ -97,6 +100,9 @@ impl State {
             requested_position: None,
             last_range: None,
             last_offset: None,
+            last_viewport: None,
+            last_children: None,
+            last_head: None,
             last_sample: None,
         }
     }
@@ -107,6 +113,9 @@ impl State {
         self.requested_position = None;
         self.last_range = None;
         self.last_offset = None;
+        self.last_viewport = None;
+        self.last_children = None;
+        self.last_head = None;
         self.last_sample = None;
     }
 }
@@ -165,6 +174,9 @@ fn dispose_state(state: &mut State) {
     state.requested_position = None;
     state.last_range = None;
     state.last_offset = None;
+    state.last_viewport = None;
+    state.last_children = None;
+    state.last_head = None;
     state.last_sample = None;
 }
 
@@ -223,6 +235,22 @@ impl ProtoScrollHandle {
         };
         let mut moved = false;
 
+        // GPUI exposes the scroll root's direct child bounds, not child identities. Use the
+        // first child's axis bounds and the direct child count as head-growth evidence: a
+        // prepend inserts a direct child at the head, while an append or a viewport resize
+        // leaves the head bounds in place (or changes the viewport).
+        let head_bounds = scroll.bounds_for_item(0).map(|bounds| match axis {
+            ScrollAxis::Vertical => (
+                bounds.origin.y.as_f32() as f64,
+                bounds.size.height.as_f32() as f64,
+            ),
+            ScrollAxis::Horizontal => (
+                bounds.origin.x.as_f32() as f64,
+                bounds.size.width.as_f32() as f64,
+            ),
+        });
+        let children = scroll.children_count();
+
         let config = state.config;
         if let Some(position) = config.position {
             if position.is_finite() && state.requested_position.map(|p| p.to_bits()) != Some(position.to_bits()) {
@@ -235,11 +263,27 @@ impl ProtoScrollHandle {
         }
 
         if !moved && config.preserve_anchor {
-            if let (Some(previous_range), Some(previous_offset)) =
-                (state.last_range, state.last_offset)
+            if let (Some(previous_range), Some(previous_offset), Some(previous_viewport)) =
+                (state.last_range, state.last_offset, state.last_viewport)
             {
                 let grew = range > previous_range + f64::EPSILON;
-                if grew && previous_offset > 1.0 && previous_offset < previous_range - 1.0 {
+                let viewport_unchanged = (viewport - previous_viewport).abs() <= 1e-3;
+                let offset_unchanged = (offset - previous_offset).abs() <= 1e-3;
+                let head_changed = matches!(
+                    (state.last_head, head_bounds),
+                    (Some((previous_start, previous_size)), Some((start, size)))
+                        if (start - previous_start).abs() > 1e-3
+                            || (size - previous_size).abs() > 1e-3
+                );
+                let head_growth = state.last_children.is_some_and(|count| children > count)
+                    && head_changed;
+                if grew
+                    && viewport_unchanged
+                    && offset_unchanged
+                    && head_growth
+                    && previous_offset > 1.0
+                    && previous_offset < previous_range - 1.0
+                {
                     offset = (offset + (range - previous_range)).clamp(0.0, range);
                     moved = true;
                 }
@@ -255,6 +299,9 @@ impl ProtoScrollHandle {
         }
         state.last_range = Some(range);
         state.last_offset = Some(offset);
+        state.last_viewport = Some(viewport);
+        state.last_children = Some(children);
+        state.last_head = head_bounds;
 
         let position = if range > 0.0 {
             clamp_ratio(offset / range)
@@ -311,6 +358,25 @@ pub fn view_scroll<T: 'static, E: IntoElement>(
         owner,
         owner_id,
         on_sample,
+        settled: false,
+    }
+}
+
+/// The same for a sample that looks up parts, which the frame places after its layout.
+pub fn view_scroll_with_parts<T: 'static, E: IntoElement>(
+    element: E,
+    scroll: ProtoScrollHandle,
+    owner: WeakEntity<T>,
+    owner_id: EntityId,
+    on_sample: Option<fn(&mut T, &mut Context<T>, ScrollSample)>,
+) -> impl IntoElement {
+    ScrollElement {
+        element: element.into_element(),
+        scroll,
+        owner,
+        owner_id,
+        on_sample,
+        settled: true,
     }
 }
 
@@ -320,10 +386,12 @@ struct ScrollElement<T: 'static, E> {
     owner: WeakEntity<T>,
     owner_id: EntityId,
     on_sample: Option<fn(&mut T, &mut Context<T>, ScrollSample)>,
+    /// Whether samples wait until the parts of the frame are in order.
+    settled: bool,
 }
 
 impl<T: 'static, E: Element> Element for ScrollElement<T, E> {
-    type RequestLayoutState = E::RequestLayoutState;
+    type RequestLayoutState = (E::RequestLayoutState, Rc<Cell<bool>>);
     type PrepaintState = E::PrepaintState;
 
     fn id(&self) -> Option<ElementId> {
@@ -383,8 +451,12 @@ impl<T: 'static, E: Element> Element for ScrollElement<T, E> {
         let scroll = self.scroll.clone();
         let owner = self.owner.clone();
         let on_sample = self.on_sample;
+        let prepainted = Rc::new(Cell::new(false));
+        let reached_prepaint = prepainted.clone();
         let sample = move |_: &mut Window, app: &mut App| {
-            if !scroll.is_live(generation) {
+            // A hidden ancestor runs request_layout but skips prepaint and paint. Keep the
+            // position request pending until the scroll handle has real geometry.
+            if !reached_prepaint.get() || !scroll.is_live(generation) {
                 return;
             }
             let Some(owner_entity) = owner.upgrade() else {
@@ -406,8 +478,14 @@ impl<T: 'static, E: Element> Element for ScrollElement<T, E> {
                 }
             });
         };
-        window.defer(app, sample);
-        self.element.request_layout(id, inspector, window, app)
+        if self.settled {
+            // The parts settle in callbacks that prepaint has yet to defer.
+            window.defer(app, move |window, app| window.defer(app, sample));
+        } else {
+            window.defer(app, sample);
+        }
+        let (layout_id, inner) = self.element.request_layout(id, inspector, window, app);
+        (layout_id, (inner, prepainted))
     }
 
     fn prepaint(
@@ -419,8 +497,9 @@ impl<T: 'static, E: Element> Element for ScrollElement<T, E> {
         window: &mut Window,
         app: &mut App,
     ) -> Self::PrepaintState {
+        layout.1.set(true);
         self.element
-            .prepaint(id, inspector, bounds, layout, window, app)
+            .prepaint(id, inspector, bounds, &mut layout.0, window, app)
     }
 
     fn paint(
@@ -433,8 +512,9 @@ impl<T: 'static, E: Element> Element for ScrollElement<T, E> {
         window: &mut Window,
         app: &mut App,
     ) {
+        layout.1.set(true);
         self.element
-            .paint(id, inspector, bounds, layout, prepaint, window, app);
+            .paint(id, inspector, bounds, &mut layout.0, prepaint, window, app);
         let scroll = self.scroll.clone();
         let owner = self.owner.clone();
         let on_sample = self.on_sample;

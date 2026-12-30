@@ -923,14 +923,17 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       ]);
     }
     if (caps.scroll) {
-      wrapped = rCall('p::scroll::view_scroll', [
+      const { callback } = caps.scroll;
+      const wrap =
+        callback && b.info.partActions.has(callback)
+          ? 'view_scroll_with_parts'
+          : 'view_scroll';
+      wrapped = rCall(`p::scroll::${wrap}`, [
         wrapped,
         rMethod(rField(selfPath, 'scroll'), 'handle'),
         rMethod(cx, 'weak_entity'),
         rMethod(cx, 'entity_id'),
-        caps.scroll.callback
-          ? rCall('Some', [rPath('Self::__pui_scroll_sample')])
-          : rPath('None'),
+        callback ? rCall('Some', [rPath('Self::__pui_scroll_sample')]) : rPath('None'),
       ]);
     }
     return wrapped;
