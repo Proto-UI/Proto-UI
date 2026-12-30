@@ -1,4 +1,4 @@
-import { drawArrow, type ArrowOptions } from './surface-arrow';
+import { arrowRoom, drawArrow, type ArrowOptions } from './surface-arrow';
 import type { LayoutFrame, ViewStamp } from './view-geometry';
 
 export type OverlayPlacement = 'top' | 'right' | 'bottom' | 'left';
@@ -29,13 +29,17 @@ export interface PositionOptions extends ArrowOptions {
 const OPPOSITE = { top: 'bottom', right: 'left', bottom: 'top', left: 'right' } as const;
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max));
 
-/** The size without a transform, such as the scale of an entrance. A close box keeps its fraction. */
+/**
+ * The size without a transform, such as the scale of an entrance, and without the arrow. A close box
+ * keeps its fraction.
+ */
 function layoutSize(root: HTMLElement, box: { width: number; height: number }) {
   const size = (drawn: number, laidOut: number) =>
     laidOut && Math.abs(drawn - laidOut) >= 1 ? laidOut : drawn;
+  const room = arrowRoom(root);
   return {
-    width: size(box.width, root.offsetWidth),
-    height: size(box.height, root.offsetHeight),
+    width: size(box.width, root.offsetWidth) - room.width,
+    height: size(box.height, root.offsetHeight) - room.height,
   };
 }
 
@@ -111,12 +115,13 @@ export function measurePosition(
     }
     return changed;
   };
+  const room = arrowRoom(root);
   if (
     project({
       'anchor-width': `${a.width}px`,
       'anchor-height': `${a.height}px`,
-      'available-width': `${availableWidth}px`,
-      'available-height': `${availableHeight}px`,
+      'available-width': `${availableWidth + room.width}px`,
+      'available-height': `${availableHeight + room.height}px`,
     })
   )
     own = layoutSize(root, root.getBoundingClientRect());

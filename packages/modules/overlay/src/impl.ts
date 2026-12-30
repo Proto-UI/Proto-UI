@@ -92,6 +92,7 @@ const CONFIG_PATCH_FIELDS = [
   'anchorHeight',
   'arrowWidth',
   'arrowHeight',
+  'arrowRadius',
   'arrowPadding',
   'entry',
   'restore',
@@ -847,6 +848,7 @@ export class OverlayModuleImpl extends ModuleBase {
       'anchorHeight',
       'arrowWidth',
       'arrowHeight',
+      'arrowRadius',
       'arrowPadding',
     ] as const) {
       const value = patch[field];
@@ -980,6 +982,7 @@ export class OverlayModuleImpl extends ModuleBase {
           ? {
               arrowWidth: this.config.arrowWidth,
               arrowHeight: this.config.arrowHeight,
+              arrowRadius: this.config.arrowRadius,
               arrowPadding: this.config.arrowPadding,
             }
           : {}),
