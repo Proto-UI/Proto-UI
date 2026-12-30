@@ -18,7 +18,7 @@ criteria:
   - id: P-LIQUID-GLASS-TABS-INDICATOR-LENS
     text:
       en: >-
-        In a List with variant=bar the Indicator lies under the labels at the place that Base gives it, 94 by 54 CSS pixels with the flat translucent fill of the selected tab. While the List is held, and for 170 ms after a tap, it is lifted: it grows to 116 by 73.5 on the screen and turns into the thin lens, which grows out of the translucent fill and turns back into it. It slides after a choice and is about 0.1 s behind the finger in a drag. material=opaque keeps the fill. Reduced motion stops growth, stretch and slide. Labels are not bent.
+        In a List with variant=bar the Indicator lies under the labels at the place that Base gives it, 94 by 54 CSS pixels with the flat translucent fill of the selected tab. While the List is held, and for 170 ms after a tap, it is lifted: it grows to 116 by 73.5 on the screen and turns into the thin lens, which grows out of the translucent fill and turns back into it. It slides after a choice and is about 0.1 s behind the finger in a drag. material=opaque keeps the fill. Reduced motion stops growth, stretch and slide. The lens bends the labels at its edge; they are blue inside it and black outside, white in dark.
 
 
       zh-CN: >-
@@ -47,6 +47,9 @@ sources:
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: The held lens bends and colours the labels over it.
   - version: 0.4.0-alpha.0
     change: refined
     summary: The Indicator is the mark and the held lens of a tab bar.

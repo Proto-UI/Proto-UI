@@ -20,6 +20,11 @@ export type MaterialCandidate =
        * still on the way there.
        */
       minify?: Readonly<{ x: number; y: number; rest: number }>;
+      /**
+       * The lens also bends what its siblings paint over it. Inside its outline they take the text
+       * colour of the lens, outside that of the parent. One with a picture stays as it is.
+       */
+      labels?: 'bend';
       deformation?: Readonly<{ kind: 'press'; phase: 'rest' | 'pressed'; contact?: 'pointer' }>;
     }>
   | Readonly<{ intent: 'adaptive-blur'; tone?: 'system' | 'light' | 'dark' }>;
@@ -81,12 +86,13 @@ export function snapshotMaterialCandidate(value: unknown): MaterialCandidate {
   const result = record(
     value,
     ['intent'],
-    ['variant', 'deformation', 'tone', 'tint', 'fade', 'minify', 'thickness']
+    ['variant', 'deformation', 'tone', 'tint', 'fade', 'minify', 'thickness', 'labels']
   );
   if (result?.intent === 'liquid-glass') {
     choice(result, 'tone', []);
     choice(result, 'variant', ['regular', 'clear', 'frosted', 'lens']);
     choice(result, 'thickness', result.variant === 'lens' ? ['thin'] : []);
+    choice(result, 'labels', result.variant === 'lens' ? ['bend'] : []);
     choice(result, 'tint', ['style-fill']);
     if (Object.hasOwn(result, 'deformation')) {
       const press = record(result.deformation, ['kind', 'phase'], ['contact']);
