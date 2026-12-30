@@ -21,7 +21,7 @@ const prototype = definePrototype({
   setup(def) {
     const inherited = asRadioGroupItem();
     const state = inherited.stateHandles;
-    if (state === undefined) {
+    if (typeof state === 'undefined') {
       throw new Error(
         '[brutalist-radio-group-item] asRadioGroupItem must project Item state handles.'
       );

@@ -19,7 +19,8 @@ const prototype = definePrototype({
     });
     const state = inherited.stateHandles!;
     const binding = inherited.getAsHookHandle?.('as-field-control');
-    if (binding === undefined) throw new Error('[field-control] Base Field binding handle required.');
+    if (typeof binding === 'undefined')
+      throw new Error('[field-control] Base Field binding handle required.');
     useBaseVisual((base) => {
       base.rule({
         when: (w) => w.state(state.focusVisible).eq(true),

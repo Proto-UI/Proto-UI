@@ -13,7 +13,8 @@ const prototype = definePrototype({
     const textarea = asFieldTextarea();
     const binding = textarea.getAsHookHandle!('as-optional-field-control');
     const state = textarea.stateHandles;
-    if (state === undefined || binding === undefined) throw new Error('[brutalist-field-textarea] Missing Base/Field facts.');
+    if (typeof state === 'undefined' || typeof binding === 'undefined')
+      throw new Error('[brutalist-field-textarea] Missing Base/Field facts.');
     useBaseVisual((base) => setupTextareaVisual(base, state, binding.state.invalid));
     return () => null;
   },

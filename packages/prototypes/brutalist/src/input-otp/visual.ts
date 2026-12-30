@@ -31,10 +31,9 @@ export const useOtpInputVisual = defineHook<
   setup(def) {
     const invalid = def.state.bool('brutalistOtpInputInvalid', false);
     const sync = (run: RunHandle<InputOtpInputProps>) => {
-      const next = Boolean(
-        run.context.tryRead(BRUTALIST_INPUT_OTP_VISUAL)?.invalid === true ||
-        run.context.tryRead(FIELD_CONTEXT)?.invalid === true
-      );
+      const next =
+        Boolean(run.context.tryRead(BRUTALIST_INPUT_OTP_VISUAL)?.invalid) ||
+        Boolean(run.context.tryRead(FIELD_CONTEXT)?.invalid);
       if (invalid.get() !== next) invalid.set(next, 'reason: Brutalist OTP input invalid');
     };
     def.context.trySubscribe(BRUTALIST_INPUT_OTP_VISUAL, sync);
@@ -57,11 +56,11 @@ export const useOtpSlotVisual = defineHook<
       const visual = run.context.tryRead(BRUTALIST_INPUT_OTP_VISUAL);
       const field = run.context.tryRead(FIELD_CONTEXT);
       invalid.set(
-        run.props.get().invalid === true || visual?.invalid === true || field?.invalid === true,
+        Boolean(run.props.get().invalid) || Boolean(visual?.invalid) || Boolean(field?.invalid),
         'reason: Brutalist OTP slot invalid'
       );
       disabled.set(
-        run.context.read(INPUT_OTP_CONTEXT).disabled || visual?.disabled === true,
+        run.context.read(INPUT_OTP_CONTEXT).disabled || Boolean(visual?.disabled),
         'reason: Brutalist OTP slot disabled'
       );
     };
@@ -86,8 +85,8 @@ export const useOtpRootVisual = defineHook<BrutalistInputOtpRootProps, {}, {}, S
     const syncVisual = (run: RunHandle<BrutalistInputOtpRootProps>) => {
       const p = run.props.get();
       const field = run.context.tryRead(FIELD_CONTEXT);
-      const disabled = p.disabled === true || field?.disabled === true || rootDisabled.get();
-      const invalid = p.invalid === true || field?.invalid === true;
+      const disabled = Boolean(p.disabled) || Boolean(field?.disabled) || rootDisabled.get();
+      const invalid = Boolean(p.invalid) || Boolean(field?.invalid);
       const prev = run.context.read(BRUTALIST_INPUT_OTP_VISUAL);
       if (prev.disabled !== disabled || prev.invalid !== invalid) {
         run.context.update(BRUTALIST_INPUT_OTP_VISUAL, { disabled, invalid });

@@ -1,5 +1,4 @@
-import { defineHook, type DefHandle, type ObservedStateHandle } from '@proto.ui/core';
-import { tw } from '@proto.ui/core';
+import { defineHook, tw, type DefHandle, type ObservedStateHandle } from '@proto.ui/core';
 import { tw as authoringTw, type Definition } from '@proto.ui/core/authoring';
 import { asFieldSwitch } from '@proto.ui/prototypes-base/field';
 import { asSwitchRoot, type SwitchRootStateHandles } from '@proto.ui/prototypes-base/switch';
@@ -41,7 +40,7 @@ export const useSwitchFacts = defineHook<
 export function setupFieldSwitchVisual(def: Definition) {
   const control = asFieldSwitch();
   const binding = control.getAsHookHandle!('as-optional-field-control');
-  if (control.stateHandles === undefined || binding === undefined)
+  if (typeof control.stateHandles === 'undefined' || typeof binding === 'undefined')
     throw new Error('[brutalist-field-switch] Missing Base/Field facts.');
   setupSwitchRootVisual(def, control.stateHandles, binding.state.invalid);
 }
@@ -65,7 +64,10 @@ export function setupSwitchRootVisual(
     when: (read) => read.get(motion) === 'no-preference',
     style: authoringTw(BRUTALIST_ACTION_MOTION_TOKENS),
   });
-  def.rule({ when: (read) => read.get(motion) !== 'no-preference', style: authoringTw('transition-none') });
+  def.rule({
+    when: (read) => read.get(motion) !== 'no-preference',
+    style: authoringTw('transition-none'),
+  });
   def.rule({ when: (read) => read.get(size) === 'sm', style: authoringTw('h-5 w-9') });
   useBaseVisual((base) => setupTrack(base, switchState, invalid));
 }
@@ -79,7 +81,11 @@ function setupTrack(
   // is not the zero-padding Root content interval. Reject this extension
   // until one declared range can drive both input and direct presentation.
   def.props.define({
-    draggable: { type: 'boolean', empty: 'fallback', validator: (value: boolean) => value === false },
+    draggable: {
+      type: 'boolean',
+      empty: 'fallback',
+      validator: (value: boolean) => value === false,
+    },
   });
   def.props.setDefaults({ draggable: false });
   const { checked, disabled, focusVisible, hovered, pressed } = switchState;
@@ -111,7 +117,7 @@ function setupTrack(
     when: (w) => w.state(disabled).eq(true),
     intent: (i) => i.feedback.style.use(tw(BRUTALIST_DISABLED_TOKENS)),
   });
-  if (invalid !== undefined)
+  if (typeof invalid !== 'undefined')
     def.rule({
       when: (w) => w.state(invalid).eq(true),
       intent: (i) => i.feedback.style.use(tw('border-destructive')),

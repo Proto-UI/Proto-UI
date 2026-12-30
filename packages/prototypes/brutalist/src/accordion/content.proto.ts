@@ -15,9 +15,11 @@ const useDisclosure = defineBaseVisual<
 >('brutalist-accordion-disclosure', (def, transition) => {
   asAccordionContent().bindPresence(transition);
   def.props.watch(['keepMounted'], (run) =>
-    transition.retainClosedView(run.props.get().keepMounted === true)
+    transition.retainClosedView(Boolean(run.props.get().keepMounted))
   );
-  def.lifecycle.onCreated((run) => transition.retainClosedView(run.props.get().keepMounted === true));
+  def.lifecycle.onCreated((run) =>
+    transition.retainClosedView(Boolean(run.props.get().keepMounted))
+  );
   def.feedback.style.presence({
     owner: transition.presentationOwner,
     closed: { blockSize: 0 },

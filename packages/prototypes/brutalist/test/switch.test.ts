@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WebComponentAdapterElement } from '@proto.ui/adapter-web-component';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { styleContains } from '../../test-utils/style';
+import { fieldSwitch } from '../src/field';
 import { switchRoot, switchThumb } from '../src/switch';
 
 type SwitchRootElement = WebComponentAdapterElement<typeof switchRoot>;
@@ -9,6 +10,7 @@ type SwitchThumbElement = WebComponentAdapterElement<typeof switchThumb>;
 
 AdaptToWebComponent(switchRoot);
 AdaptToWebComponent(switchThumb);
+AdaptToWebComponent(fieldSwitch);
 
 async function flush(): Promise<void> {
   for (let index = 0; index < 4; index += 1) await Promise.resolve();
@@ -49,6 +51,34 @@ describe('prototypes/brutalist: switch', () => {
     expect(root.hasAttribute('data-checked')).toBe(true);
     expect(thumb.hasAttribute('data-checked')).toBe(true);
   });
+
+  it.each([switchRoot.name, fieldSwitch.name])(
+    'tracks size changes and remounts under %s without changing the checked value',
+    async (name) => {
+      const root = document.createElement(name);
+      const thumb = document.createElement(switchThumb.name) as SwitchThumbElement;
+      const changed = vi.fn();
+      root.addEventListener('checkedChange', changed);
+      setElementProps(root, { size: 'sm', defaultChecked: true });
+      root.append(thumb);
+      document.body.append(root);
+      await flush();
+      expect(styleContains(thumb, 'size-3')).toBe(true);
+      setElementProps(root, { size: 'default' });
+      await flush();
+      expect(styleContains(thumb, 'size-4')).toBe(true);
+      expect(styleContains(thumb, 'size-3')).toBe(false);
+      thumb.remove();
+      await flush();
+      setElementProps(root, { size: 'sm' });
+      root.append(thumb);
+      await flush();
+      expect(styleContains(thumb, 'size-3')).toBe(true);
+      expect(styleContains(thumb, 'size-4')).toBe(false);
+      expect(thumb.getExposes().isChecked()).toBe(true);
+      expect(changed).not.toHaveBeenCalled();
+    }
+  );
 
   it('keeps fixed Root padding while Thumb owns checked travel', async () => {
     // T-BRUTALIST-SWITCH-0001-CASE-2

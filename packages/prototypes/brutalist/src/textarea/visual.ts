@@ -17,8 +17,7 @@ export function setupTextareaVisual(
     )
   );
   def.rule({
-    when: (w) =>
-      w.all(w.meta('colorScheme').eq('dark'), w.state(invalid).eq(false)),
+    when: (w) => w.all(w.meta('colorScheme').eq('dark'), w.state(invalid).eq(false)),
     intent: (i) => i.feedback.style.use(tw('border-foreground')),
   });
   def.rule({
@@ -29,9 +28,8 @@ export function setupTextareaVisual(
     when: (w) => w.state(state.disabled).eq(true),
     intent: (i) => i.feedback.style.use(tw('cursor-not-allowed opacity-50')),
   });
-    def.rule({
-      when: (w) => w.state(invalid).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw('border-2 border-destructive ring-2 ring-destructive/20')),
-    });
+  def.rule({
+    when: (w) => w.state(invalid).eq(true),
+    intent: (i) => i.feedback.style.use(tw('border-2 border-destructive ring-2 ring-destructive/20')),
+  });
 }

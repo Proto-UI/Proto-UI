@@ -7,7 +7,7 @@ const prototype = definePrototype({
   name: 'brutalist-switch-root',
   setup(def) {
     const control = useSwitchFacts(def);
-    if (control.stateHandles === undefined)
+    if (typeof control.stateHandles === 'undefined')
       throw new Error('[brutalist-switch-root] Missing Base Switch facts.');
     setupSwitchRootVisual(def, control.stateHandles);
     return (r) => r.el('div', {}, [r.slot()]);

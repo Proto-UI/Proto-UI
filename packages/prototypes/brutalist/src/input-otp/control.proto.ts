@@ -18,7 +18,7 @@ const prototype = definePrototype({
     useBaseVisual((base) => {
       base.rule({
         when: (w) =>
-          binding !== undefined
+          typeof binding !== 'undefined'
             ? w.all(
                 w.state(inherited.stateHandles!.focusVisible).eq(true),
                 w.state(binding.state.invalid).eq(false)
@@ -27,7 +27,7 @@ const prototype = definePrototype({
         intent: (i) =>
           i.feedback.style.use(tw(`${BRUTALIST_FOCUS_TOKENS} forced-colors-focus-outline`)),
       });
-      if (binding !== undefined) {
+      if (typeof binding !== 'undefined') {
         base.rule({
           when: (w) => w.state(binding.state.invalid).eq(true),
           intent: (i) => i.feedback.style.use(tw('border-destructive text-destructive-ink')),

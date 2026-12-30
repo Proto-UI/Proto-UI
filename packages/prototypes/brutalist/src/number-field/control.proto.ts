@@ -25,7 +25,7 @@ const prototype = definePrototype({
         intent: (i) =>
           i.feedback.style.use(tw(BRUTALIST_FOCUS_TOKENS, 'forced-colors-focus-outline')),
       });
-      if (binding !== undefined) {
+      if (typeof binding !== 'undefined') {
         base.rule({
           when: (w) => w.state(binding.state.invalid).eq(true),
           intent: (i) => i.feedback.style.use(tw('border-destructive ring-2 ring-destructive/40')),
