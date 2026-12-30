@@ -543,7 +543,9 @@ export function setupSearchRoot(def: Definition, env: SearchFamilyEnv) {
     );
     def.expose.method(
       'clearValues',
-      def.action('clearValues', (run, reason: string = 'programmatic') => remove(run, '', reason, true))
+      def.action('clearValues', (run, reason: string = 'programmatic') =>
+        remove(run, '', reason, true)
+      )
     );
     def.expose.method(
       'toggleValue',

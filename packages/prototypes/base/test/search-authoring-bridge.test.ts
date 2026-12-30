@@ -2,7 +2,12 @@ import { expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { definePrototype as defineLegacyPrototype } from '@proto.ui/core';
 import { definePrototype } from '@proto.ui/core/authoring';
-import { asComboboxContent, asComboboxInput, asComboboxItem, asComboboxRoot } from '../src/combobox';
+import {
+  asComboboxContent,
+  asComboboxInput,
+  asComboboxItem,
+  asComboboxRoot,
+} from '../src/combobox';
 
 it('让旧版根和内容包装器与 0.4 输入、选项共享受控值和状态句柄', async () => {
   const root = defineLegacyPrototype({
@@ -26,7 +31,10 @@ it('让旧版根和内容包装器与 0.4 输入、选项共享受控值和状�
     name: 'bridge-search-input',
     setup(def) {
       const editor = asComboboxInput();
-      def.expose.state('editing', def.derive('editing', (read) => read.get(editor.composing)));
+      def.expose.state(
+        'editing',
+        def.derive('editing', (read) => read.get(editor.composing))
+      );
       return (r) => r.nativeControl();
     },
   });
@@ -34,7 +42,10 @@ it('让旧版根和内容包装器与 0.4 输入、选项共享受控值和状�
     name: 'bridge-search-item',
     setup(def) {
       const option = asComboboxItem();
-      def.expose.state('chosen', def.derive('chosen', (read) => read.get(option.selected)));
+      def.expose.state(
+        'chosen',
+        def.derive('chosen', (read) => read.get(option.selected))
+      );
       return (r) => r.el('div', {}, [r.slot()]);
     },
   });
@@ -46,7 +57,9 @@ it('让旧版根和内容包装器与 0.4 输入、选项共享受控值和状�
     getExposes(): { chosen: { get(): boolean } };
   };
   const requests: string[] = [];
-  host.addEventListener('valueChange', (event) => requests.push((event as CustomEvent).detail.value));
+  host.addEventListener('valueChange', (event) =>
+    requests.push((event as CustomEvent).detail.value)
+  );
   setElementProps(host, { value: '', defaultOpen: true });
   setElementProps(option, { value: 'pear', textValue: 'Pear' });
   panel.append(option);
