@@ -391,6 +391,8 @@ struct Inner {
     on_edit: Option<EditCallback>,
     owner_notify: Option<NotifyCallback>,
     blur_sub: Option<(AnyWindowHandle, Subscription)>,
+    /// How an editor that goes away reaches the window it was shown in.
+    app: Option<AsyncApp>,
     last_lines: Vec<LaidOutLine>,
     last_line_height: Pixels,
     last_bounds: Option<Bounds<Pixels>>,
@@ -556,6 +558,7 @@ impl Inner {
             on_edit: None,
             owner_notify: None,
             blur_sub: None,
+            app: None,
             last_lines: Vec::new(),
             last_line_height: px(20.0),
             last_bounds: None,
@@ -1468,14 +1471,9 @@ impl ProtoTextControl {
             }
             cx.defer_in(window, move |view, _window, cx| on_blur(view, cx));
         });
-        // A closed dialog takes its editor away before the blur is heard.
-        cx.on_release_in(window, move |_, window, _| {
-            if leaves_keyboard(editor) {
-                window.dismiss_virtual_keyboard();
-            }
-        })
-        .detach();
-        self.inner.borrow_mut().blur_sub = Some((shown_in, sub));
+        let mut inner = self.inner.borrow_mut();
+        inner.blur_sub = Some((shown_in, sub));
+        inner.app = Some(cx.to_async());
     }
 
     /// Produce blur events (`compositionEnd` if composing, `change` if dirty).
@@ -1888,7 +1886,24 @@ impl ProtoTextControl {
         inner.pending_text = None;
         inner.on_edit = None;
         inner.owner_notify = None;
-        inner.blur_sub = None;
+        let shown_in = inner.blur_sub.take().map(|(window, _)| window);
+        let app = inner.app.take();
+        drop(inner);
+        // A closed dialog takes its editor away before the blur is heard. The entity can live on.
+        if !leaves_keyboard(self.entity.entity_id()) {
+            return;
+        }
+        let (Some(window), Some(app)) = (shown_in, app) else {
+            return;
+        };
+        app.spawn(async move |cx| {
+            let _ = window.update(cx, |_, window, _| {
+                if KEYBOARD_FOR.get().is_none() {
+                    window.dismiss_virtual_keyboard();
+                }
+            });
+        })
+        .detach();
     }
 }
 
