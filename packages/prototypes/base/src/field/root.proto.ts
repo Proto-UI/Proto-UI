@@ -828,6 +828,7 @@ function setupFieldRoot(def: Definition) {
     readOnly: readOnlyState,
     required: requiredState,
     render: (renderer: { slot(): unknown }) => renderer.slot(),
+    __syncRevision: syncRevisionState,
     __rawMethods: {
       validate,
       getValidity,
@@ -863,19 +864,8 @@ function setup(def: Definition) {
 export const asFieldRoot: AsHook<FieldRootHookResult> = defineAsHook<FieldRootHookResult>({
   name: 'as-field-root',
   setup,
-  projectHandle(
-    captured,
-    result: { __rawMethods?: Record<string, unknown> } | null = null
-  ) {
-    return {
-      stateHandles: captured.stateHandles,
-      getState: captured.getState,
-      getMethod: (key: string) =>
-        captured.getMethod?.(key) ??
-        (result?.__rawMethods as Record<string, unknown> | undefined)?.[key],
-      getAsHookHandle: captured.getAsHookHandle,
-      render: (renderer: Renderer) => renderer.slot(),
-    } as FieldRootHookResult;
+  projectHandle(captured) {
+    return captured as unknown as FieldRootHookResult;
   },
 });
 

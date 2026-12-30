@@ -3,6 +3,7 @@ import {
   definePrototype,
   type AsHook,
   type Definition,
+  type StateHandle,
 } from '@proto.ui/core/authoring';
 import { asFieldRoot, type FieldRootHookResult } from '../field/root.proto';
 import { FIELD_CONTEXT, copyFieldValue } from '../field/shared';
@@ -27,6 +28,8 @@ function setupFormField(def: Definition) {
   const inherited = asFieldRoot();
   const inheritedRaw = (inherited as unknown as { __rawMethods?: FieldRootRaw }).__rawMethods;
   if (!inheritedRaw) throw new Error('[form-field] Field Root raw methods required.');
+  const syncRevision = (inherited as unknown as { __syncRevision?: StateHandle<number> })
+    .__syncRevision;
   def.anatomy.claim(FORM_FAMILY, { role: 'field' });
   const props = def.props.define({
     name: { type: 'string', default: '', empty: 'fallback' },
@@ -99,6 +102,7 @@ function setupFormField(def: Definition) {
       inherited.readOnly,
       inherited.required,
       props.name,
+      ...(syncRevision ? [syncRevision] : []),
     ],
     notifyAction
   );
@@ -122,13 +126,7 @@ export const asFormField: AsHook<ReturnType<typeof setupFormField>> = defineAsHo
   name: 'as-form-field',
   setup: setupFormField,
   projectHandle(captured) {
-    return {
-      stateHandles: captured.stateHandles,
-      getState: captured.getState,
-      getMethod: captured.getMethod,
-      getAsHookHandle: captured.getAsHookHandle,
-      render: (renderer: { slot(): unknown }) => renderer.slot(),
-    } as ReturnType<typeof setupFormField>;
+    return captured as unknown as ReturnType<typeof setupFormField>;
   },
 });
 

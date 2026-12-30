@@ -305,6 +305,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   };
   return {
     state: { fieldDisabled, fieldReadOnly, fieldRequired, invalid, pending },
+    authoringState: { fieldDisabled, fieldReadOnly, fieldRequired, invalid, pending },
     fieldContext: context,
     fieldDisabled,
     fieldReadOnly,
