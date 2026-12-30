@@ -451,14 +451,23 @@ class _StyledBox extends StatelessWidget {
     if (padding != EdgeInsets.zero) box = Padding(padding: padding, child: box);
     if (decoration.paints)
       box = DecoratedBox(decoration: decoration, child: box);
-    final width = _size('width'), height = _size('height');
+    (double, double) sized(String name, String capital) {
+      final least = _px(style['min$capital']);
+      final most = _size('max$capital') ?? double.infinity;
+      final own = _size(name);
+      final low = math.max(least, own == null ? 0.0 : math.min(own, most));
+      return (low, own == null ? math.max(least, most) : low);
+    }
+
+    final (minWidth, maxWidth) = sized('width', 'Width');
+    final (minHeight, maxHeight) = sized('height', 'Height');
     box = ConstrainedBox(
       constraints: BoxConstraints(
-        minWidth: math.max(width ?? 0, _px(style['minWidth'])),
-        maxWidth: width ?? _size('maxWidth') ?? double.infinity,
-        minHeight: math.max(height ?? 0, _px(style['minHeight'])),
-        maxHeight: height ?? _size('maxHeight') ?? double.infinity,
-      ).normalize(),
+        minWidth: minWidth,
+        maxWidth: maxWidth,
+        minHeight: minHeight,
+        maxHeight: maxHeight,
+      ),
       child: box,
     );
     final margin = _edges('margin');
@@ -644,7 +653,7 @@ class _StylePainter extends BoxPainter {
     if (border == EdgeInsets.zero) return;
     final colors = [
       for (final side in const ['Top', 'Right', 'Bottom', 'Left'])
-        of._or('border${side}Color', 'borderColor'),
+        of._or('border${side}Color'),
     ];
     if (colors.every((color) => color == colors.first)) {
       canvas.drawDRRect(box, padding, Paint()..color = colors.first);
