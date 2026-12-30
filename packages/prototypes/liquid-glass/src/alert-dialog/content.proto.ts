@@ -35,7 +35,9 @@ const content = definePrototype({
     const profile = def.meta.preference('preference.controlProfile');
     def.rule({
       when: (read) => read.get(profile) === 'fine',
-      style: tw(`${PANEL_FINE} gap-4 max-w-[min(260px,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]`),
+      style: tw(
+        `${PANEL_FINE} gap-4 max-w-[min(260px,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]`
+      ),
     });
     const contrast = def.meta.preference('preference.contrast');
     const forcedColors = def.meta.preference('preference.forcedColors');
@@ -49,8 +51,8 @@ const content = definePrototype({
     usePanelMotion({
       open: behavior.stateHandles.open,
       phase: behavior.asTransition.transitionState,
-      enter: 'animate-in fade-in-0 zoom-in-95 duration-200',
-      leave: 'animate-out fade-out-0 zoom-out-95 duration-150',
+      enter: tw('animate-in fade-in-0 zoom-in-95 duration-200'),
+      leave: tw('animate-out fade-out-0 zoom-out-95 duration-150'),
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },

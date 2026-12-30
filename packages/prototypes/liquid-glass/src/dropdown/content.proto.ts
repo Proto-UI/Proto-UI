@@ -30,7 +30,7 @@ const dropdownContent = definePrototype({
     usePanelMotion({
       open: stateHandles.open,
       phase: asTransition.transitionState,
-      enter: 'animate-in fade-in-0 zoom-in-95 duration-150',
+      enter: tw('animate-in fade-in-0 zoom-in-95 duration-150'),
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },

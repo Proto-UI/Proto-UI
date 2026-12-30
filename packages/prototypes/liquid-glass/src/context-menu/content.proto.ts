@@ -24,8 +24,8 @@ const contextMenuContent = definePrototype({
     usePanelMotion({
       open: stateHandles.open,
       phase: asTransition.transitionState,
-      enter: 'animate-in fade-in-0 zoom-in-95 duration-150',
-      leave: 'animate-out fade-out-0 zoom-out-95 duration-100',
+      enter: tw('animate-in fade-in-0 zoom-in-95 duration-150'),
+      leave: tw('animate-out fade-out-0 zoom-out-95 duration-100'),
     });
     const motion = def.meta.preference('preference.reducedMotion');
     def.rule({ when: (read) => read.get(motion) === 'reduce', style: tw('transition-none') });

@@ -17,7 +17,9 @@ const drawerContent = definePrototype({
     });
     def.rule({
       when: () => true,
-      style: tw('rounded-[38px] bg-background text-foreground px-4 pb-4 flex flex-col gap-4 outline-none'),
+      style: tw(
+        'rounded-[38px] bg-background text-foreground px-4 pb-4 flex flex-col gap-4 outline-none'
+      ),
     });
     behavior.asTransition.configure(sheetTiming);
     useSheetMotion(behavior);

@@ -45,8 +45,8 @@ const content = definePrototype({
     usePanelMotion({
       open: behavior.stateHandles.open,
       phase: behavior.asTransition.transitionState,
-      enter: 'animate-in fade-in-0 zoom-in-95',
-      leave: 'animate-out fade-out-0 zoom-out-95',
+      enter: tw('animate-in fade-in-0 zoom-in-95'),
+      leave: tw('animate-out fade-out-0 zoom-out-95'),
     });
     const motion = def.meta.preference('preference.reducedMotion');
     def.rule({ when: (read) => read.get(motion) === 'reduce', style: tw('transition-none') });

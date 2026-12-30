@@ -8,7 +8,12 @@ import { setupMenuRow } from '../menu-row';
 import { MENU_ROW_ACTIVE } from '../overlay-surface';
 
 // 与 CheckboxItem、RadioItem、SubTrigger 共用行样式和 Base 的焦点、按压状态。
-export const useMenuRow = defineHook<StyledMenuItemProps, Record<string, unknown>, {}, StyledMenuItemStates>({
+export const useMenuRow = defineHook<
+  StyledMenuItemProps,
+  Record<string, unknown>,
+  {},
+  StyledMenuItemStates
+>({
   name: 'liquid-glass-menu-row',
   setup(def, { disabled, focused, focusVisible, hovered, pressed }) {
     setupMenuRow(def, { disabled, focused, focusVisible, hovered, pressed }, false);

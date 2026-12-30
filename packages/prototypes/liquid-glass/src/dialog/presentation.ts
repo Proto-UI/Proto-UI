@@ -1,5 +1,6 @@
-import { defineHook, tw, type State } from '@proto.ui/core';
-import type { asDialogContent } from '@proto.ui/prototypes-base/dialog';
+import { defineHook, type State } from '@proto.ui/core';
+import type { StyleTokens } from '@proto.ui/core/authoring';
+import type { TransitionState } from '@proto.ui/prototypes-base/transition';
 
 // Base 仍提供 Core 借用状态。直接订阅同一个打开状态和过渡阶段，避免另建计时器。
 export const useGlassWhile = defineHook<{ material?: 'auto' | 'opaque' }, {}, {}, State<boolean>>({
@@ -12,14 +13,14 @@ export const useGlassWhile = defineHook<{ material?: 'auto' | 'opaque' }, {}, {}
   },
 });
 
-type PanelPhase = ReturnType<typeof asDialogContent>['asTransition']['transitionState'];
+type PanelMotion = {
+  open: State<boolean>;
+  phase: State<TransitionState>;
+  enter: StyleTokens;
+  leave?: StyleTokens;
+};
 
-export const usePanelMotion = defineHook<
-  {},
-  {},
-  {},
-  { open: State<boolean>; phase: PanelPhase; enter: string; leave?: string }
->({
+export const usePanelMotion = defineHook<{}, {}, {}, PanelMotion>({
   name: 'liquid-glass-panel-motion',
   setup(def, { open, phase, enter, leave }) {
     def.rule({
@@ -29,7 +30,7 @@ export const usePanelMotion = defineHook<
           w.state(phase).eq('entering'),
           w.meta('preference.reducedMotion').eq('no-preference')
         ),
-      intent: (i) => i.feedback.style.use(tw(enter)),
+      intent: (i) => i.feedback.style.use(enter),
     });
     if (!leave) return;
     def.rule({
@@ -39,7 +40,7 @@ export const usePanelMotion = defineHook<
           w.state(phase).eq('leaving'),
           w.meta('preference.reducedMotion').eq('no-preference')
         ),
-      intent: (i) => i.feedback.style.use(tw(leave)),
+      intent: (i) => i.feedback.style.use(leave),
     });
   },
 });
