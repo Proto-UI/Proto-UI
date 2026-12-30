@@ -3,8 +3,13 @@ import {
   definePrototype,
   type ActionContext,
   type AsHook,
+  type Presence,
+  type PropHandle,
+  type StateHandle,
 } from '@proto.ui/core/authoring';
+import { createBehaviorInstaller } from '../behaviors/behavior-installer';
 import { defineOpenChange } from '../dialog/open-change';
+import { setupOpenState } from '../tools/use-open-state';
 import { useDrawerAdmission } from './admission';
 import { DRAWER_FAMILY } from './authoring';
 import {
@@ -13,24 +18,11 @@ import {
   type DrawerOpenFocusReason,
 } from './shared';
 
-// 固定字段只声明一次，保留组合宿主观察 open 的子 hook 边界。
-const useDrawerOpenState = defineAsHook({
-  name: 'useOpenState',
-  setup(def) {
-    const props = def.props.define({
-      open: { type: 'boolean', optional: true, empty: 'fallback' },
-      defaultOpen: { type: 'boolean', default: false, empty: 'fallback' },
-    });
-    const open = def.state.define<boolean>('open', {
-      initialize: (read) => {
-        const input = read.get(props.open);
-        return input.kind === 'present' ? input.value : read.get(props.defaultOpen);
-      },
-    });
-    def.expose.state('open', open);
-    return { open, input: props.open };
-  },
-});
+// 子级持有 open，Root 在发布 Context 时处理受控同步和重入请求。
+const installOpenState = createBehaviorInstaller<{
+  open: StateHandle<boolean>;
+  input: PropHandle<Presence<boolean>>;
+}>('useOpenState');
 
 export const asDrawerRoot: AsHook<void> = defineAsHook({
   name: 'as-drawer-root',
@@ -40,7 +32,11 @@ export const asDrawerRoot: AsHook<void> = defineAsHook({
       disabled: { type: 'boolean', default: false, empty: 'fallback' },
       a11yLabel: { type: 'string', default: '', empty: 'fallback' },
     });
-    const { open, input } = useDrawerOpenState();
+    const { open, input } = installOpenState((child) => {
+      const state = setupOpenState(child);
+      child.expose.state('open', state.open);
+      return state;
+    });
     const initial = def.state.define<DrawerContextValue>('initialContext', {
       initialize: (read) => ({
         rootId: '',
