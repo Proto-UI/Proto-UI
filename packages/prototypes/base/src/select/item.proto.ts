@@ -1,6 +1,7 @@
 import {
   asAccessible,
   asFocusable,
+  asTrigger,
   defineAsHook,
   definePrototype,
   text,
@@ -85,6 +86,7 @@ function setupSelectItem(def: Definition) {
   });
   const viewActive = def.state.define<boolean>('viewActive', { initialize: () => false });
 
+  asTrigger();
   const focus = asFocusable();
   focus.configure({ disabled });
   focus.roving({ selected, active });

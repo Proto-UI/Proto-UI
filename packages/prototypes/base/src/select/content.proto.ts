@@ -41,6 +41,7 @@ function setupSelectContent(def: Definition) {
   const isPresent = def.state.define<boolean>('isPresent',{initialize:()=>false});
   const mounted = def.state.define<boolean>('selectMounted',{initialize:()=>false});
   const cancelled = def.state.define<boolean>('entryCancelled',{initialize:()=>false});
+  const restoreAfterAbort=def.state.define<boolean>('restoreAfterAbort',{initialize:()=>false});
   const automaticTarget=def.state.define<string>("automaticTarget",{initialize:()=>""});
   const entryTick = def.state.define<number>('selectEntryTick',{initialize:()=>0});
   const beforeEnter = def.expose.event<void>('beforeEnter');
@@ -148,7 +149,7 @@ function setupSelectContent(def: Definition) {
       if(wasVisible && blocked && run.get(connected) && run.get(context).kind==="some"){
         const items=run.anatomy.order.partsOf(SELECT_FAMILY,'item');
         const active=items.indexOfState('liveValue',ctx.activeValue);
-        if(items.indexOfState('focused',true)>=0 || (active>=0 && items.at(active).get('disabled') && ctx.focusHandoff===ctx.focusHandoffBaseline && ctx.focusHandoff>0))returnFocus(run);
+        run.set(restoreAfterAbort,items.indexOfState('focused',true)>=0 || (active>=0 && items.at(active).get('disabled') && ctx.focusHandoff===ctx.focusHandoffBaseline && ctx.focusHandoff>0));
         const roots=run.anatomy.order.partsOf(SELECT_FAMILY,'root');
         if(roots.length===1)roots.at(0).call('__retireFocusHandoff',ctx.focusHandoff,ctx.rootId,ctx.open,ctx.value);
       }
@@ -226,7 +227,7 @@ function setupSelectContent(def: Definition) {
       const items=run.anatomy.order.partsOf(SELECT_FAMILY,"item");
       const index=items.indexOfId(target);
       if(index>=0 && (items.at(index).get("focused") ||
-        (items.at(index).get("disabled") && ctx.activeValue===items.at(index).get("liveValue")))){
+        (items.at(index).get("disabled") && ctx.activeValue===ctx.value))){
         const roots=run.anatomy.order.partsOf(SELECT_FAMILY,"root");
         if(roots.length===1)roots.at(0).call("__retireFocusHandoff",ctx.focusHandoff,ctx.rootId,ctx.open,ctx.value);
       }
@@ -240,7 +241,12 @@ function setupSelectContent(def: Definition) {
     run.set(layerReady,run.get(visible));
     if(run.get(visible)){alignment.reconcile(run,false);present(run);return;}
     const ctx=run.get(context);
-    if(ctx.kind==="none"||ctx.value.open)return;
+    if(ctx.kind==="none")return;
+    if(ctx.value.open){
+      if(run.get(restoreAfterAbort))returnFocus(run);
+      run.set(restoreAfterAbort,false);
+      return;
+    }
     if(ctx.value.requestReason==="escape"||ctx.value.requestReason==="item.select")returnFocus(run);
   }));
   def.observe([context,props.position,props.overAnchor,profile],sync);
