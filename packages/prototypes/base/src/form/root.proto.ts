@@ -319,7 +319,7 @@ function setupFormRoot(def: Definition) {
 
   const syncProps = def.action('syncFormProps', (run) => {
     disabledVal = run.get(props.disabled) === true;
-    labelVal = run.get(props.ariaLabel) ?? '';
+    labelVal = run.get(props.ariaLabel);
     if (disabledVal) cancelLocal();
     syncIntoRun(run);
   });
@@ -332,7 +332,7 @@ function setupFormRoot(def: Definition) {
       if (typeof runFn === 'function') invokeRun = runFn as () => unknown;
     }
     disabledVal = run.get(props.disabled) === true;
-    labelVal = run.get(props.ariaLabel) ?? '';
+    labelVal = run.get(props.ariaLabel);
     if (disabledVal) cancelLocal();
     syncIntoRun(run);
   });
@@ -340,7 +340,7 @@ function setupFormRoot(def: Definition) {
     viewEpoch++;
     mounted = true;
     disabledVal = run.get(props.disabled) === true;
-    labelVal = run.get(props.ariaLabel) ?? '';
+    labelVal = run.get(props.ariaLabel);
     if (disabledVal) cancelLocal();
     syncIntoRun(run);
   });

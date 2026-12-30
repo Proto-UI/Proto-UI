@@ -74,16 +74,17 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   const bindingState = binding ? (binding.authoringState ?? binding.state) : null;
   const accessible = asAccessible();
   def.anatomy.claim(RADIO_GROUP_FAMILY, { role: 'root' });
-  const propsSpec: Record<string, unknown> = {
+  const props = def.props.define({
     value: { type: 'string', optional: true },
     defaultValue: { type: 'string', default: '', empty: 'fallback' },
     a11yLabel: { type: 'string', default: '', empty: 'fallback' },
-  };
-  if (!binding) {
-    propsSpec.disabled = { type: 'boolean', default: false, empty: 'fallback' };
-    propsSpec.readOnly = { type: 'boolean', default: false, empty: 'fallback' };
-  }
-  const props = def.props.define(propsSpec as never) as Record<string, any>;
+  });
+  const localPolicy = binding
+    ? null
+    : def.props.define({
+        disabled: { type: 'boolean', default: false, empty: 'fallback' },
+        readOnly: { type: 'boolean', default: false, empty: 'fallback' },
+      });
   const value = def.state.define<string>('value', { initialize: () => '' });
   const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
   const readOnly = def.state.define<boolean>('readOnly', { initialize: () => false });
@@ -177,8 +178,8 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
           readOnly: run.get(bindingState!.fieldReadOnly),
         }
       : {
-          disabled: run.get(props.disabled) as unknown as boolean,
-          readOnly: run.get(props.readOnly) as unknown as boolean,
+          disabled: run.get(localPolicy!.disabled),
+          readOnly: run.get(localPolicy!.readOnly),
         };
 
   const available = (run: ActionContext) => {
@@ -386,7 +387,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     if (!live(view, operation)) return;
     run.set(readOnly, nextReadOnly);
     if (!live(view, operation)) return;
-    run.set(a11yLabel, (run.get(props.a11yLabel) as unknown as string | undefined) ?? '');
+    run.set(a11yLabel, run.get(props.a11yLabel));
     if (live(view, operation) && publish(run)) {
       reportField(run, 'sync');
       if (policyChanged && live(view, operation)) sampleFocus(run, 'sync');
@@ -397,9 +398,9 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     if (!active) return;
     const view = viewEpoch;
     const operation = operationEpoch;
-    const provided = run.get(props.value) as { kind: 'present' | 'omitted'; value?: string };
+    const provided = run.get(props.value);
     if (provided.kind === 'present') {
-      const next = provided.value ?? '';
+      const next = provided.value;
       if (next !== run.get(value)) valueOwnerEpoch++;
       run.set(value, next);
     }
@@ -409,11 +410,8 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   const initAction = def.action('initRadioGroupRootAction', (run) => {
     active = true;
     mounted = false;
-    const provided = run.get(props.value) as { kind: 'present' | 'omitted'; value?: string };
-    initialValue =
-      provided.kind === 'present'
-        ? (provided.value ?? '')
-        : ((run.get(props.defaultValue) as unknown as string | undefined) ?? '');
+    const provided = run.get(props.value);
+    initialValue = provided.kind === 'present' ? provided.value : run.get(props.defaultValue);
     run.set(value, initialValue);
     registerCoordinator(run);
     syncPolicyIn(run);
@@ -524,7 +522,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   def.observe([props.value], syncOwnerAction);
   if (binding)
     def.observe([bindingState!.fieldDisabled, bindingState!.fieldReadOnly], syncPolicyAction);
-  else def.observe([props.disabled, props.readOnly], syncPolicyAction);
+  else if (localPolicy) def.observe([localPolicy.disabled, localPolicy.readOnly], syncPolicyAction);
   def.observe([props.a11yLabel], syncPolicyAction);
 
   return {

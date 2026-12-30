@@ -5,7 +5,6 @@ import {
   definePrototype,
   delay,
   type ActionContext,
-  type AsHook,
   type TemplateNode,
   type Definition,
   type Renderer,
@@ -207,7 +206,7 @@ function setupCheckboxGroupRoot(def: Definition) {
     run.set(disabled, disabledVal);
     run.set(readOnly, readOnlyVal);
     if (disabledVal || readOnlyVal) cancelChangeReport();
-    const labelVal = run.get(props.ariaLabel) ?? '';
+    const labelVal = run.get(props.ariaLabel);
     run.set(label, labelVal);
     const allItems = readItems(run);
     const enabled = allItems.filter((i) => !i.disabled);

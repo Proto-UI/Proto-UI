@@ -43,21 +43,20 @@ function setupFormField(def: Definition) {
     notifyFormFieldChanged(run);
   });
   const nameSync = def.action('formFieldNameSync', (run) => {
-    nameValue = run.get(props.name) ?? '';
+    nameValue = run.get(props.name);
   });
   const created = def.action('formFieldCreated', (run) => {
     runtimeActive = true;
-    nameValue = run.get(props.name) ?? '';
-    void run;
+    nameValue = run.get(props.name);
   });
   const mountedAction = def.action('formFieldMounted', (run) => {
     runtimeActive = true;
     mounted = true;
-    nameValue = run.get(props.name) ?? '';
+    nameValue = run.get(props.name);
     notifyFormFieldChanged(run);
   });
   const updatedAction = def.action('formFieldUpdated', (run) => {
-    nameValue = run.get(props.name) ?? '';
+    nameValue = run.get(props.name);
     notifyFormFieldChanged(run);
   });
   const retired = def.action('formFieldRetired', () => {

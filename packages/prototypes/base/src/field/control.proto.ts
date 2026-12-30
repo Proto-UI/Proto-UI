@@ -91,32 +91,28 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
     inputMode: { type: 'enum', options: INPUT_MODES, default: '', empty: 'fallback' },
     enterKeyHint: { type: 'enum', options: ENTER_KEY_HINTS, default: '', empty: 'fallback' },
     ariaLabel: { type: 'string', default: '', empty: 'fallback' },
-  }) as unknown as Record<string, StateHandle<unknown>>;
+  });
 
   const creationControlled = def.state.define<boolean>('__authoring_controlledMode', {
-    initialize: (read) => (read.get(props.value) as { kind: string }).kind === 'present',
+    initialize: (read) => read.get(props.value).kind === 'present',
   });
   const initialValue = def.state.define<string>('__authoring_initialValue', {
     initialize: (read) => {
-      const controlled = read.get(props.value) as { kind: 'present' | 'omitted'; value?: string };
-      return controlled.kind === 'present'
-        ? (controlled.value ?? '')
-        : ((read.get(props.defaultValue) as string | undefined) ?? '');
+      const controlled = read.get(props.value);
+      return controlled.kind === 'present' ? controlled.value : read.get(props.defaultValue);
     },
   });
   const value = def.state.define<string>('value', {
     initialize: (read) => {
-      const controlled = read.get(props.value) as { kind: 'present' | 'omitted'; value?: string };
-      return controlled.kind === 'present'
-        ? (controlled.value ?? '')
-        : ((read.get(props.defaultValue) as string | undefined) ?? '');
+      const controlled = read.get(props.value);
+      return controlled.kind === 'present' ? controlled.value : read.get(props.defaultValue);
     },
   });
   const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
   const readOnly = def.state.define<boolean>('readOnly', { initialize: () => false });
   const composing = def.state.define<boolean>('composing', { initialize: () => false });
   const ariaLabel = def.state.define<string>('inputAriaLabel', {
-    initialize: (read) => (read.get(props.ariaLabel) as string | undefined) ?? '',
+    initialize: (read) => read.get(props.ariaLabel),
   });
   const minLength = def.state.define<number>('__authoring_minLength', { initialize: () => -1 });
   const maxLength = def.state.define<number>('__authoring_maxLength', { initialize: () => -1 });
@@ -223,7 +219,7 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
     edit: number
   ) => {
     if (!isCurrent(epoch, edit)) return;
-    const currentValueProp = run.get(props.value) as { kind: string };
+    const currentValueProp = run.get(props.value);
     const nextValue = run.get(value) as string;
     const nextFocused = run.get(focusable.focused) as boolean;
     const nextComposing = run.get(composing) as boolean;
@@ -360,7 +356,7 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
     controlledReports.cancel();
     const controlled = run.get(creationControlled) as boolean;
     const changed = !controlled;
-    const currentValueProp = run.get(props.value) as { kind: string };
+    const currentValueProp = run.get(props.value);
     if (!changed && currentValueProp.kind === 'present') {
       run.emit(
         valueChange,
@@ -471,12 +467,12 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
     run.set(readOnly, nextReadOnly);
     run.set(requiredState, policy.required);
     run.set(focusDisabled, nextDisabled);
-    run.set(ariaLabel, (run.get(props.ariaLabel) as string | undefined) ?? '');
+    run.set(ariaLabel, run.get(props.ariaLabel));
     run.set(minLength, nextMin);
     run.set(maxLength, nextMax);
     if (run.get(creationControlled) as boolean) {
-      const provided = run.get(props.value) as { kind: 'present' | 'omitted'; value?: string };
-      if (provided.kind === 'present') run.set(value, provided.value ?? '');
+      const provided = run.get(props.value);
+      if (provided.kind === 'present') run.set(value, provided.value);
     }
     jsValue = run.get(value) as string;
     jsComposing = run.get(composing) as boolean;

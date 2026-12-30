@@ -12,7 +12,6 @@ import {
   type Definition,
   type TemplateNode,
   type FocusRequestOptions,
-  type Presence,
   type ReadHandle,
   type Renderer,
   type StateHandle,
@@ -84,12 +83,12 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
     defaultChecked: { type: 'boolean', default: false, empty: 'fallback' },
     draggable: { type: 'boolean', default: true, empty: 'fallback' },
     direction: { type: 'enum', options: ['ltr', 'rtl'], default: 'ltr', empty: 'fallback' },
-  }) as unknown as Record<string, StateHandle<unknown>>;
+  });
 
   const checkedLocal = def.state.define<boolean>('__authoring_switchChecked', {
     initialize: (read) => {
-      const c = read.get(props.checked) as Presence<boolean>;
-      return c.kind === 'present' ? c.value : Boolean(read.get(props.defaultChecked));
+      const c = read.get(props.checked);
+      return c.kind === 'present' ? c.value : read.get(props.defaultChecked);
     },
   });
   let ownerTracking = false;
@@ -100,7 +99,7 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
   let interactionEpoch = 0;
   let intentEpoch = 0;
   const checked = def.derive<boolean>('checked', (read) => {
-    const c = read.get(props.checked) as Presence<boolean>;
+    const c = read.get(props.checked);
     const controlledNow = c.kind === 'present';
     const next = controlledNow ? Boolean(c.value) : Boolean(read.get(checkedLocal));
     if (
@@ -126,10 +125,10 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
   });
   const dragging = def.state.define<boolean>('dragging', { initialize: () => false });
   const draggable = def.state.define<boolean>('draggable', {
-    initialize: (read) => Boolean(read.get(props.draggable)),
+    initialize: (read) => read.get(props.draggable),
   });
   const direction = def.state.define<'ltr' | 'rtl'>('direction', {
-    initialize: (read) => (read.get(props.direction) as 'ltr' | 'rtl') ?? 'ltr',
+    initialize: (read) => read.get(props.direction),
   });
   const axisEpoch = def.state.define<number>('__authoring_switchAxisEpoch', {
     initialize: () => 0,
@@ -234,8 +233,8 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
     if (!run.get(dragging)) run.set(percentage, run.get(checked) ? 100 : 0);
   };
   const syncAxisIn = (run: ActionContext) => {
-    run.set(draggable, Boolean(run.get(props.draggable)));
-    run.set(direction, ((run.get(props.direction) as 'ltr' | 'rtl') ?? 'ltr') as 'ltr' | 'rtl');
+    run.set(draggable, run.get(props.draggable));
+    run.set(direction, run.get(props.direction));
   };
   const invalidatePreviewIn = (run: ActionContext, rearm = true) => {
     interactionEpoch++;
@@ -277,7 +276,7 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
     if (!active) return;
     const transitioned = ownerPropTransitions !== handledPropTransitions;
     handledPropTransitions = ownerPropTransitions;
-    const c = run.get(props.checked) as Presence<boolean>;
+    const c = run.get(props.checked);
     const nextControlled = c.kind === 'present';
     const prevControlled = controlled;
     let changed = nextControlled !== prevControlled || transitioned;
@@ -479,10 +478,9 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
     active = true;
     mounted = false;
     live = true;
-    const c = run.get(props.checked) as Presence<boolean>;
+    const c = run.get(props.checked);
     controlled = c.kind === 'present';
-    initialChecked =
-      c.kind === 'present' ? Boolean(c.value) : Boolean(run.get(props.defaultChecked));
+    initialChecked = c.kind === 'present' ? c.value : run.get(props.defaultChecked);
     knownChecked = initialChecked;
     lastDisabled = false;
     lastControlledChecked = controlled;
@@ -636,10 +634,10 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
   def.lifecycle.onUnmounted(unmountedAction);
   def.lifecycle.onBeforeDispose(disposeAction);
 
-  def.observe([props.checked] as never, syncPropsAction);
+  def.observe([props.checked], syncPropsAction);
   def.observe(bindingState.fieldDisabled, syncDisabledAction);
   def.observe(bindingState.fieldReadOnly, readOnlyWatchAction);
-  def.observe([props.draggable, props.direction] as never, syncInteractionPropsAction);
+  def.observe([props.draggable, props.direction], syncInteractionPropsAction);
   def.observe(focusable.focused, focusReportAction);
 
   def.expose.state('checked', checked);

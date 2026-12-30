@@ -94,7 +94,7 @@ function setupRadioGroupItem(def: Definition) {
     const effectiveDisabled = groupValue.disabled || ownDisabled;
     const nextChecked = groupValue.selectedItemId === instanceId;
     const current = !effectiveDisabled && groupValue.currentItemId === instanceId;
-    itemValue = (run.get(props.value) as string | undefined) ?? '';
+    itemValue = run.get(props.value);
     itemDisabled = ownDisabled;
     run.set(disabled, effectiveDisabled);
     run.set(checked, nextChecked);
@@ -155,7 +155,7 @@ function setupRadioGroupItem(def: Definition) {
 
   const requestSelection = (run: ActionContext, epoch = viewEpoch): boolean => {
     if (!active || viewEpoch !== epoch) return false;
-    const ownValue = (run.get(props.value) as string | undefined) ?? '';
+    const ownValue = run.get(props.value);
     const accepted = requestRadioGroupValue(run, ownValue);
     if (accepted && active && viewEpoch === epoch) run.emit(select, { value: ownValue });
     return accepted;

@@ -79,7 +79,7 @@ export function setupTextareaRoot(
   const binding = options.fieldBinding ? (asOptionalFieldControl() as unknown as Binding) : null;
   const bindingState = binding ? (binding.authoringState ?? binding.state) : null;
   const accessible = asAccessible();
-  const propsSpec: Record<string, unknown> = {
+  const props = def.props.define({
     value: { type: 'string', optional: true },
     defaultValue: { type: 'string', default: '', empty: 'fallback' },
     placeholder: { type: 'string', default: '', empty: 'fallback' },
@@ -92,47 +92,41 @@ export function setupTextareaRoot(
     ariaLabel: { type: 'string', default: '', empty: 'fallback' },
     labelledBy: { type: 'string', default: '', empty: 'fallback' },
     describedBy: { type: 'string', default: '', empty: 'fallback' },
-  };
-  if (!binding) {
-    propsSpec.disabled = { type: 'boolean', default: false, empty: 'fallback' };
-    propsSpec.readOnly = { type: 'boolean', default: false, empty: 'fallback' };
-    propsSpec.required = { type: 'boolean', default: false, empty: 'fallback' };
-  }
-  const props = def.props.define(propsSpec as never) as unknown as Record<
-    string,
-    StateHandle<unknown>
-  >;
+  });
+  const localPolicy = binding
+    ? null
+    : def.props.define({
+        disabled: { type: 'boolean', default: false, empty: 'fallback' },
+        readOnly: { type: 'boolean', default: false, empty: 'fallback' },
+        required: { type: 'boolean', default: false, empty: 'fallback' },
+      });
 
   const creationControlled = def.state.define<boolean>('__authoring_controlledMode', {
-    initialize: (read) => (read.get(props.value) as { kind: string }).kind === 'present',
+    initialize: (read) => read.get(props.value).kind === 'present',
   });
   const initialValue = def.state.define<string>('__authoring_initialValue', {
     initialize: (read) => {
-      const controlled = read.get(props.value) as { kind: 'present' | 'omitted'; value?: string };
-      return controlled.kind === 'present'
-        ? (controlled.value ?? '')
-        : ((read.get(props.defaultValue) as string | undefined) ?? '');
+      const controlled = read.get(props.value);
+      return controlled.kind === 'present' ? controlled.value : read.get(props.defaultValue);
     },
   });
   const value = def.state.define<string>('value', {
     initialize: (read) => {
-      const controlled = read.get(props.value) as { kind: 'present' | 'omitted'; value?: string };
-      return controlled.kind === 'present'
-        ? (controlled.value ?? '')
-        : ((read.get(props.defaultValue) as string | undefined) ?? '');
+      const controlled = read.get(props.value);
+      return controlled.kind === 'present' ? controlled.value : read.get(props.defaultValue);
     },
   });
   const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
   const readOnly = def.state.define<boolean>('readOnly', { initialize: () => false });
   const composing = def.state.define<boolean>('composing', { initialize: () => false });
   const ariaLabel = def.state.define<string>('textareaAriaLabel', {
-    initialize: (read) => (read.get(props.ariaLabel) as string | undefined) ?? '',
+    initialize: (read) => read.get(props.ariaLabel),
   });
   const labelledBy = def.state.define<string>('textareaLabelledBy', {
-    initialize: (read) => (read.get(props.labelledBy) as string | undefined) ?? '',
+    initialize: (read) => read.get(props.labelledBy),
   });
   const describedBy = def.state.define<string>('textareaDescribedBy', {
-    initialize: (read) => (read.get(props.describedBy) as string | undefined) ?? '',
+    initialize: (read) => read.get(props.describedBy),
   });
   const requiredState = def.state.define<boolean>('__authoring_required', {
     initialize: () => false,
@@ -197,9 +191,9 @@ export function setupTextareaRoot(
   const readPolicy = (run: ActionContext) => {
     if (binding) return binding.readPolicy(run);
     return {
-      disabled: Boolean(run.get(props.disabled)),
-      readOnly: Boolean(run.get(props.readOnly)),
-      required: Boolean(run.get(props.required)),
+      disabled: run.get(localPolicy!.disabled),
+      readOnly: run.get(localPolicy!.readOnly),
+      required: run.get(localPolicy!.required),
     };
   };
 
@@ -478,12 +472,12 @@ export function setupTextareaRoot(
     run.set(readOnly, nextReadOnly);
     run.set(requiredState, nextRequired);
     run.set(focusDisabled, nextDisabled);
-    run.set(ariaLabel, (run.get(props.ariaLabel) as string | undefined) ?? '');
-    run.set(labelledBy, (run.get(props.labelledBy) as string | undefined) ?? '');
-    run.set(describedBy, (run.get(props.describedBy) as string | undefined) ?? '');
+    run.set(ariaLabel, run.get(props.ariaLabel));
+    run.set(labelledBy, run.get(props.labelledBy));
+    run.set(describedBy, run.get(props.describedBy));
     if (run.get(creationControlled) as boolean) {
-      const provided = run.get(props.value) as { kind: 'present' | 'omitted'; value?: string };
-      if (provided.kind === 'present') run.set(value, provided.value ?? '');
+      const provided = run.get(props.value);
+      if (provided.kind === 'present') run.set(value, provided.value);
     }
     jsValue = run.get(value) as string;
     jsComposing = run.get(composing) as boolean;
@@ -493,15 +487,27 @@ export function setupTextareaRoot(
   };
   const syncAction = def.action('syncFieldTextarea', (run) => syncIn(run, true));
 
-  const observedProps = Object.values(props);
-  def.observe(observedProps as never, syncAction);
-  if (binding)
+  def.observe(
+    [
+      props.value,
+      props.defaultValue,
+      props.placeholder,
+      props.rows,
+      props.name,
+      props.autoComplete,
+      props.minLength,
+      props.maxLength,
+      props.wrap,
+      props.ariaLabel,
+      props.labelledBy,
+      props.describedBy,
+      ...(localPolicy ? [localPolicy.disabled, localPolicy.readOnly, localPolicy.required] : []),
+    ],
+    syncAction
+  );
+  if (bindingState)
     def.observe(
-      [
-        bindingState!.fieldDisabled,
-        bindingState!.fieldReadOnly,
-        bindingState!.fieldRequired,
-      ] as never,
+      [bindingState.fieldDisabled, bindingState.fieldReadOnly, bindingState.fieldRequired],
       syncAction
     );
   def.lifecycle.onCreated(
