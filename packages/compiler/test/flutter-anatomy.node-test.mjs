@@ -96,7 +96,7 @@ void main() {
 const PICKER = `import { asAccessible, asFocusable, createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
 export const PICKER_FAMILY = createAnatomyFamily('test-picker', {
   roles: {
-    root: { actions: { pick: ['string'] } },
+    root: { actions: { pick: ['string'], note: ['string'] } },
     item: {
       states: { label: 'string', disabled: 'boolean', seen: 'number' },
       actions: { mark: ['number'] },
