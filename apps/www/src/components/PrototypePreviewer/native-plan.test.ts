@@ -22,3 +22,50 @@ it('leaves out a demo with a token that the renderer of the target does not draw
   expect(Object.keys(gpui).sort()).toEqual(['scale-95', 'w-fit']);
   expect(gpui['scale-95']).toMatch(/^scale-95: GPUI does not draw /);
 });
+
+it('leaves out a demo whose absolute box belongs to a box around its parent', () => {
+  const nested = (outer: string, inner: string, child = 'absolute right-0') => ({
+    kind: 'box',
+    className: outer,
+    children: [{ kind: 'box', className: inner, children: [{ kind: 'box', className: child }] }],
+  });
+  const demos = Object.entries({
+    parent: nested('p-2', 'relative'),
+    far: nested('relative', 'p-2'),
+    unplaced: nested('relative', 'p-2', 'absolute'),
+  });
+  for (const target of ['flutter', 'gpui']) {
+    const plans = planDemos(
+      target,
+      new Map(demos.map(([id, root]) => [id, { id, file: '', spec: { root } }])),
+      new Map()
+    );
+    expect([...plans.reasons.keys()]).toEqual(['far']);
+    expect(plans.reasons.get('far')).toMatch(/^absolute: /);
+  }
+});
+
+it('puts a part with a span as its root on a line', () => {
+  const part = (tokens: string[]) => ({
+    id: 'part',
+    tokens,
+    component: {
+      props: [],
+      signals: [],
+      capabilities: [],
+      behaviors: [],
+      components: [],
+      view: { kind: 'element', tag: 'span', children: [] },
+    },
+    flutter: { construction: {} },
+  });
+  const tokensOf = (tokens: string[]) => {
+    const root = { kind: 'box', children: [{ kind: 'proto', prototypeId: 'part' }] };
+    const spec = { root };
+    const demos = new Map([['demo', { id: 'demo', file: '', spec }]]);
+    const { demos: planned } = planDemos('flutter', demos, new Map([['part', part(tokens)]]));
+    return planned[0].root.children[0].children[0].tokens;
+  };
+  expect(tokensOf(['p-2'])).toEqual(['~inline']);
+  expect(tokensOf(['flex'])).toEqual([]);
+});

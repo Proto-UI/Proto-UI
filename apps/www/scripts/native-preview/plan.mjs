@@ -143,7 +143,12 @@ function planNode(node, context) {
   context.used.add(part);
   // A part without tokens has no box of its own that could take the classes.
   const styled = part.tokens.length > 0;
-  const tokens = siteTokens(node.rootTag, node.className);
+  const displayed = part.tokens.some((token) =>
+    context.rule(token)?.declarations.some(([property]) => property === 'display')
+  );
+  // The root element is inline when it is a span and the part gives it no other display.
+  const tag = displayed ? undefined : (node.rootTag ?? component.view.tag);
+  const tokens = siteTokens(tag, node.className);
   return {
     kind: 'part',
     id: node.prototypeId,
@@ -158,6 +163,7 @@ function planNode(node, context) {
     material: component.capabilities.some(({ kind }) => kind === 'material'),
     props,
     listens: Boolean(component.connections?.length),
+    own: part.tokens,
     children,
     signals: component.signals.map(({ name, type }) => ({ name, type: shape(component, type) })),
   };
@@ -196,6 +202,28 @@ function excluded(node, table) {
   return node.children?.map((child) => excluded(child, table)).find(Boolean);
 }
 
+/**
+ * A token that places its box by the nearest positioned box when that is not the parent. A native
+ * container places only its own children.
+ */
+function misplaced(node, table, parent) {
+  const tokens = [...(node.tokens ?? []), ...(node.own ?? [])];
+  const longhand = (name, test) => tokens.find((token) => test(table[token].set[name]));
+  const isSet = (value) => Array.isArray(value);
+  const absolute = longhand('position', (value) => value === 'absolute');
+  const placed =
+    ['top', 'right', 'bottom', 'left'].some((name) => longhand(name, isSet)) ||
+    ['width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight'].some((name) =>
+      longhand(name, (value) => isSet(value) && value[1] !== 0)
+    );
+  if (absolute && placed && !parent) return absolute;
+  // A node without tokens has no box, so what is around it stays the parent.
+  const positioned = tokens.length
+    ? Boolean(longhand('position', (value) => value === 'relative' || value === 'absolute'))
+    : parent;
+  return node.children?.map((child) => misplaced(child, table, positioned)).find(Boolean);
+}
+
 /** The plans of `demos` for one target, the parts and styles they use, and the reasons of the rest. */
 export function planDemos(target, demos, parts) {
   const rule = createRules([
@@ -208,7 +236,15 @@ export function planDemos(target, demos, parts) {
   const reasons = new Map();
   const planned = [];
   for (const { id, file, spec } of demos.values()) {
-    const context = { target, parts, setup: spec.setup, texts: {}, props: {}, used: new Set() };
+    const context = {
+      target,
+      parts,
+      rule,
+      setup: spec.setup,
+      texts: {},
+      props: {},
+      used: new Set(),
+    };
     try {
       const root = planNode({ kind: 'box', className: STAGE, children: [spec.root] }, context);
       if (spec.setup) checkSetup(spec, context);
@@ -253,6 +289,14 @@ export function planDemos(target, demos, parts) {
         reasons.set(
           demo.id,
           `${untouched.replace('~', '')}: GPUI cannot take the input of a part away.`
+        );
+        return false;
+      }
+      const astray = !token && !located && misplaced(demo.root, all.light, false);
+      if (astray) {
+        reasons.set(
+          demo.id,
+          `${astray.replace('~', '')}: a native box is placed in its parent, which has no position here.`
         );
         return false;
       }

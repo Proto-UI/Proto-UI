@@ -506,9 +506,20 @@ pub fn accessible_required<E: Element>(el: E, required: bool) -> impl Element {
 pub fn accessible_busy<E: Element>(el: E, busy: bool) -> impl Element {
     flag(el, busy, ak::Node::set_busy)
 }
-/// Hides the element and everything below it from assistive technology alone.
+/// Hides the element and everything below it from assistive technology alone. The element needs an id
+/// and a role: GPUI makes no accessibility node without them, and its content would stay readable.
 pub fn accessible_hidden<E: Element>(el: E, hidden: bool) -> impl Element {
     flag(el, hidden, ak::Node::set_hidden)
+}
+/// A box of a page around compiled parts, with `role="status"` and `aria-hidden` of HTML.
+pub fn page_box(el: Div, id: impl Into<ElementId>, status: bool, hidden: bool) -> impl Element {
+    let el = el.id(id);
+    let el = match (hidden, status) {
+        (true, _) => el.role(ak::Role::Group),
+        (false, true) => el.role(ak::Role::Status),
+        (false, false) => el,
+    };
+    accessible_hidden(el, hidden)
 }
 /// Announces a change anywhere in the element as one whole.
 pub fn accessible_atomic<E: Element>(el: E, atomic: bool) -> impl Element {

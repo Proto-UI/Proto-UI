@@ -144,6 +144,10 @@ const records = <String, dynamic>{
   'fixed': {'order': 0, 'set': {'width': [64, 0], 'height': [50, 0]}},
   'full': {'order': 0, 'set': {'width': [0, 1], 'height': [50, 0]}},
   'narrow': {'order': 0, 'set': {'maxWidth': [30, 0], 'maxHeight': [20, 0]}},
+  'grows': {
+    'order': 0,
+    'set': {'flexGrow': 1, 'width': [10, 0], 'maxWidth': [20, 0], 'marginLeft': [5, 0], 'marginRight': [5, 0]},
+  },
   'moved': {'order': 0, 'set': {'translateX': [16, 0], 'scaleX': 0.5, 'scaleY': 0.5}},
   'transition-all': {'order': 0, 'set': <String, dynamic>{}},
   'transition-opacity': {'order': 0, 'set': <String, dynamic>{}},
@@ -250,6 +254,16 @@ void main() {
       ),
     );
     expect(tester.getSize(find.byType(TokenStyle).last), const Size(10, 20));
+  });
+
+  testWidgets('an item grows up to its maximum, without its margins', (tester) async {
+    await tester.pumpWidget(
+      app(
+        const ['row'],
+        child: const ProtoFlow(children: [TokenStyle(tokens: ['grows'], child: SizedBox())]),
+      ),
+    );
+    expect(tester.getSize(find.byType(TokenStyle).last).width, 20);
   });
 
   testWidgets('the box in front takes the press', (tester) async {

@@ -826,10 +826,10 @@ class RenderProtoFlow extends RenderBox
     double factor(_Item item) => grow
         ? (item.style['flexGrow'] as num? ?? 0).toDouble()
         : (item.style['flexShrink'] as num? ?? 1) * base[item]!;
+    double around(_Item item) =>
+        axis == 'Width' ? item.margin.horizontal : item.margin.vertical;
     double low(_Item item) {
-      final edge = axis == 'Width'
-          ? item.margin.horizontal
-          : item.margin.vertical;
+      final edge = around(item);
       final stated = resolveLength(item.style['min$axis'], room);
       if (stated != null) return stated + edge;
       if (axis == 'Height' || (item.box?._clips ?? false)) return 0;
@@ -860,7 +860,7 @@ class RenderProtoFlow extends RenderBox
         final most = resolveLength(item.style['max$axis'], room);
         final kept = math.max(
           least,
-          most == null ? next : math.min(next, most),
+          most == null ? next : math.min(next, most + around(item)),
         );
         item.main = kept;
         if ((kept - next).abs() > 0.01) {

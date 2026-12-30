@@ -163,6 +163,8 @@ export default definePrototype({
 });`)
     );
   assert.match(icon('50%'), /g::div\(\)\s*\.w\(g::relative\(0\.5\)\)\s*\.h\(g::relative\(0\.5\)\)/);
+  // The drawing fills that box. With its own share it would have a quarter of the size.
+  assert.match(icon('50%'), /\.attr\("width", "100%"\)\s*\.attr\("height", "100%"\)/);
   assert.doesNotMatch(icon('16'), /g::relative/);
 });
 

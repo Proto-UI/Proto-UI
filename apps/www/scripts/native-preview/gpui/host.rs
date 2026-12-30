@@ -1,7 +1,7 @@
 //! What a generated demo calls, and what the page of the frame calls.
 use gpui::*;
 use proto_ui_gpui_support::{
-    glass,
+    glass, page_box,
     style::{Cascade, Record},
 };
 use std::{
@@ -47,6 +47,8 @@ pub struct Host {
     values: RefCell<HashMap<String, js_sys::Object>>,
     setters: RefCell<HashMap<&'static str, Setter>>,
     reports: RefCell<Vec<Report>>,
+    /// How many boxes there are, so that each has an id of its own.
+    boxes: Cell<usize>,
 }
 
 impl Host {
@@ -61,6 +63,7 @@ impl Host {
             values: RefCell::default(),
             setters: RefCell::default(),
             reports: RefCell::default(),
+            boxes: Cell::default(),
         })
     }
 
@@ -172,6 +175,7 @@ pub fn boxed(
     hidden: bool,
 ) -> Node {
     let resolve = host.tokens();
+    let id = host.boxes.replace(host.boxes.get() + 1);
     Rc::new(move |window, cx| {
         let mut element = div();
         for token in tokens {
@@ -179,15 +183,7 @@ pub fn boxed(
         }
         shrink(element.style());
         let children: Vec<_> = children.iter().map(|child| child(window, cx)).collect();
-        let element = element.children(children);
-        if live && !hidden {
-            element
-                .id("status")
-                .role(accesskit::Role::Status)
-                .into_any_element()
-        } else {
-            element.into_any_element()
-        }
+        page_box(element.children(children), ("box", id), live, hidden).into_any_element()
     })
 }
 
