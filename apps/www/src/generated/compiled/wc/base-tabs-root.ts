@@ -344,9 +344,6 @@ class BaseTabsRoot extends HTMLElement {
                 let pendingControlledActive_2: string = pendingControlledActive;
                 let activeValue_2: string = activeValue;
                 let value_3: string = value;
-                let pendingEffect: [
-                    Data1
-                ] | undefined;
                 if (requested === "") {
                     return;
                 }
@@ -374,7 +371,7 @@ class BaseTabsRoot extends HTMLElement {
                 if ($inputs.value.kind === "omitted") {
                     value_3 = requested;
                 }
-                pendingEffect = [Object.freeze({ value: requested })];
+                const operand = Object.freeze({ value: requested });
                 const provided = activeValue;
                 const provided_2 = value;
                 if (!Object.is(pendingDefaultValue, pendingDefaultValue = pendingDefaultValue_2))
@@ -389,8 +386,8 @@ class BaseTabsRoot extends HTMLElement {
                 const changed_2 = !(provided_2 === value);
                 if (changed || changed_2)
                     $host.#provider0.publish();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("valueChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("valueChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }

@@ -1,33 +1,44 @@
-import type { ProjectionFamilyId } from './PrototypePreviewer/projection-families';
-
 /**
- * Shared underline (`variant="line"`) tab list surface style for both
- * PrototypePreviewer and CodeExample across all four library families.
- *
- * Keeps horizontal overflow strictly on the x-axis (`overflowY: 'hidden'`) and
- * reserves bottom padding on Shadcn so its `bottom: -5px; h-0.5` active bar
- * fits completely inside the scrollport (`scrollHeight <= clientHeight`).
+ * The one row of underlined tabs on the site: above a preview, above an example and in the bar of a
+ * code block. Every library takes its own `underline` look. Only the measures are set here, so the
+ * first label starts where the text of the page starts and the line is as wide as its label.
  */
-export function underlineTabsListSurfaceStyle(family: ProjectionFamilyId): Record<string, string> {
+export const UNDERLINE_TABS_PROPS = { appearance: 'underline', variant: 'line' } as const;
+
+export function underlineTabsListSurfaceStyle(bar = false): Record<string, string> {
   return {
     maxWidth: '100%',
+    height: bar ? '100%' : '2.25rem',
+    gap: bar ? '1rem' : '1.25rem',
+    // Room for the focus ring of the first and last tab.
+    paddingInline: '3px',
+    marginInline: '-3px',
     overflowX: 'auto',
     overflowY: 'hidden',
     flexWrap: 'nowrap',
     justifyContent: 'flex-start',
-    ...(family === 'shadcn'
-      ? {
-          height: 'auto',
-          paddingTop: '0.25rem',
-          paddingBottom: '0.5rem',
-          paddingInline: '0.1875rem',
-          gap: '0.375rem',
-        }
-      : {}),
+    ...(bar ? { width: 'auto' } : {}),
   };
 }
 
-export const UNDERLINE_TAB_TRIGGER_SURFACE_STYLE: Readonly<Record<string, string>> = {
-  flex: 'none',
-  whiteSpace: 'nowrap',
+export function underlineTabTriggerSurfaceStyle(bar = false): Record<string, string> {
+  return {
+    flex: 'none',
+    whiteSpace: 'nowrap',
+    height: '100%',
+    // As much above the label as the line takes below it.
+    paddingTop: '2px',
+    paddingBottom: '0',
+    fontSize: bar ? 'inherit' : '0.875rem',
+    lineHeight: '1.25rem',
+    outlineOffset: '-1px',
+  };
+}
+
+/** What stands under the tabs has its own box. */
+export const TAB_PANEL_SURFACE_STYLE: Readonly<Record<string, string>> = {
+  margin: '0',
+  padding: '0',
+  minWidth: '0',
+  minHeight: '0',
 };

@@ -95,11 +95,13 @@ it('shows glass in every frame while a part opens, moves, changes its theme and 
       // What is on the screen, asked after each frame is painted.
       const painted: Array<{ picture: string; color: string; state: string; theme: string }> = [];
       let step = '';
+      const layer = () => host.querySelector<HTMLCanvasElement>('[data-pui-glass-layer]');
       const look = () => {
         const css = getComputedStyle(host);
         if (css.display === 'none') return;
         painted.push({
-          picture: css.backgroundImage,
+          // The glass is a canvas under the label, drawn in the frame that shows it.
+          picture: layer()?.toDataURL() ?? '',
           color: css.backgroundColor,
           theme: document.documentElement.className,
           state: `${step}: ${host.dataset.materialQuality} ${host.dataset.materialReason}`,
@@ -139,9 +141,6 @@ it('shows glass in every frame while a part opens, moves, changes its theme and 
           states.add(`${host.dataset.materialQuality} ${host.dataset.materialReason}`);
         }
         await rest();
-        const image = new Image();
-        image.src = /url\("(.*)"\)/.exec(host.style.backgroundImage)?.[1] ?? '';
-        await image.decode().catch(() => {});
         const drawn = paints();
         await new Promise((done) => setTimeout(done, 300));
         const later = paints() - drawn;
@@ -149,7 +148,7 @@ it('shows glass in every frame while a part opens, moves, changes its theme and 
           states: [...states],
           drawn: drawn - before,
           later,
-          size: [image.width, image.height],
+          size: [layer()?.width ?? 0, layer()?.height ?? 0],
         };
       };
       const steps = {} as Record<string, () => void>;
@@ -195,7 +194,7 @@ it('shows glass in every frame while a part opens, moves, changes its theme and 
       return { moves, painted, end: host.dataset.materialQuality };
     });
     const frames = seen.painted;
-    const without = frames.filter(({ picture }) => !picture.startsWith('url('));
+    const without = frames.filter(({ picture }) => !picture);
     console.info('[motion]', JSON.stringify(seen.moves), frames.length, without.length);
     expect(frames.length).toBeGreaterThan(20);
     expect([...new Set(without.map(({ state }) => state))]).toEqual([]);

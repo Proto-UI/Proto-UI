@@ -1,7 +1,7 @@
 ---
 import output from '../generated/cli-init.generated.json';
 import StaticCodeBlock from './StaticCodeBlock.astro';
-import CodePanel from './PrototypePreviewer/CodePanel.astro';
+import CodeBlock from './code/CodeBlock.astro';
 
 const zh = Astro.url.pathname.startsWith('/zh-cn/');
 const rawFiles = output.entries.filter((entry) => entry.kind === 'file');
@@ -20,7 +20,6 @@ const emptyDirectories = output.entries
   )
   .map((entry) => entry.path);
 const sourceCommand = 'node apps/www/scripts/generate-cli-init-docs.mjs';
-const shortName = (filePath: string) => filePath.split('/').at(-1) ?? filePath;
 ---
 
 <section data-cli-init-output data-cli-version={output.cli.version}>
@@ -32,83 +31,29 @@ const shortName = (filePath: string) => filePath.split('/').at(-1) ?? filePath;
     }
   </p>
 
-  <div class="cli-init-files" data-cli-generated-files data-cli-init-tabs>
-    <div class="cli-init-files__strip" data-code-toolbar>
-      <nav
-        class="cli-init-files__tabs"
-        role="tablist"
-        aria-label={zh ? 'CLI 生成的文件' : 'CLI generated files'}
-        data-cli-file-tabs
-      >
-        {
-          files.map((file, index) => (
-            <a
-              id={`cli-init-generated-file-tab-${index}`}
-              href={`#cli-init-generated-file-panel-${index}`}
-              data-cli-file-tab
-              data-cli-file-path={file.path}
-              data-code-file-path={file.path}
-              aria-controls={`cli-init-generated-file-panel-${index}`}
-              role="tab"
-              aria-selected={index === 0 ? 'true' : 'false'}
-              tabindex={index === 0 ? 0 : -1}
-              data-cli-file-selected={index === 0 ? 'true' : undefined}
-              title={file.path}
-            >
-              {shortName(file.path)}
-            </a>
-          ))
-        }
-      </nav>
-    </div>
+  <CodeBlock
+    files={files.map((file) => ({
+      name: file.path,
+      code: file.content ?? '',
+      lang: file.path.endsWith('.json') ? 'json' : 'css',
+    }))}
+    label={zh ? 'CLI 生成的文件' : 'CLI generated files'}
+    visible={20}
+  />
 
-    {
-      files.map((file, index) => {
-        const lineCount = (file.content ?? '').split('\n').length;
-        return (
-          <section
-            id={`cli-init-generated-file-panel-${index}`}
-            class="cli-init-files__panel"
-            role="region"
-            data-cli-file-panel
-            data-cli-file-path={file.path}
-            aria-labelledby={`cli-init-generated-file-tab-${index}`}
-            hidden={index !== 0}
-          >
-            <CodePanel
-              id={`cli-init-generated-code-${index}`}
-              fileIndex={index}
-              panelRole="region"
-              framed={true}
-              collapsible={lineCount > 24}
-              title={file.path}
-              scrollableTitle
-              presentation="docs"
-              scrollLimit={lineCount > 300 ? 'file' : 'unbounded'}
-              lineNumbers={true}
-              copyLabel={`${zh ? '复制' : 'Copy'} ${file.path}`}
-              code={file.content}
-              lang={file.path.endsWith('.json') ? 'json' : 'css'}
-            />
-          </section>
-        );
-      })
-    }
-
-    {
-      emptyDirectories.length > 0 && (
-        <p class="cli-init-files__empty-dirs" data-cli-empty-dirs>
-          <span>{zh ? '同时创建的空目录：' : 'Empty directories created: '}</span>
-          {emptyDirectories.map((dir, index) => (
-            <>
-              <code data-code-directory-path={dir}>{dir}/</code>
-              {index < emptyDirectories.length - 1 && (zh ? '、' : ', ')}
-            </>
-          ))}
-        </p>
-      )
-    }
-  </div>
+  {
+    emptyDirectories.length > 0 && (
+      <p data-cli-empty-dirs>
+        <span>{zh ? '同时创建的空目录：' : 'Empty directories created: '}</span>
+        {emptyDirectories.map((dir, index) => (
+          <>
+            <code data-code-directory-path={dir}>{dir}/</code>
+            {index < emptyDirectories.length - 1 && (zh ? '、' : ', ')}
+          </>
+        ))}
+      </p>
+    )
+  }
 
   <details data-cli-provenance>
     <summary>{zh ? '输出生成方式' : 'How this output is generated'}</summary>
@@ -122,99 +67,9 @@ const shortName = (filePath: string) => filePath.split('/').at(-1) ?? filePath;
     <StaticCodeBlock
       code={sourceCommand}
       title={zh ? '构建并提取' : 'Build and extract'}
-      icon="terminal"
       lang="bash"
       copyLabel={zh ? '复制生成命令' : 'Copy generation command'}
     />
     <p>CLI {output.cli.version} · SHA-256 {output.cli.sourceTreeHash}</p>
   </details>
 </section>
-
-<noscript
-  set:html={'<style>@layer base { [data-cli-init-tabs] [data-cli-file-panel][hidden] { display:block!important; } } [data-cli-init-tabs] [data-cli-file-panel] { margin-block:1rem; }</style>'}
-/>
-
-<script>
-  import { initCliInitTabs } from './cli-init-tabs-client';
-
-  initCliInitTabs(document);
-  document.addEventListener('astro:page-load', () => {
-    initCliInitTabs(document);
-  });
-</script>
-
-<style>
-  .cli-init-files {
-    margin-block: 1rem;
-    min-width: 0;
-    max-width: 100%;
-  }
-  .cli-init-files__strip {
-    width: fit-content;
-    max-width: 100%;
-    min-height: 0;
-    overflow-x: visible;
-    padding: 3px;
-    border-radius: 0.625rem;
-    background: var(--color-muted);
-  }
-  .cli-init-files__tabs {
-    display: flex;
-    width: 100%;
-    min-width: 0;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0;
-  }
-  .cli-init-files__tabs a {
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 100%;
-    border: 0;
-    border-radius: 0.5rem;
-    display: inline-flex;
-    align-items: center;
-    padding: 0.25rem 0.75rem;
-    background: transparent;
-    color: var(--color-muted-foreground);
-    font-family: var(--font-sans);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    line-height: 1.125rem;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    cursor: pointer;
-    text-decoration: none;
-  }
-  .cli-init-files__tabs a[aria-selected='true'] {
-    background: var(--color-background);
-    color: var(--color-foreground);
-    font-weight: 500;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
-  }
-  .cli-init-files__panel {
-    margin-top: 0.5rem;
-    min-width: 0;
-    max-width: 100%;
-  }
-  .cli-init-files__panel[hidden] {
-    display: none;
-  }
-  .cli-init-files__panel > :global(figure) {
-    margin: 0;
-  }
-  .cli-init-files__empty-dirs {
-    margin: 0.75rem 0 0;
-    font-size: 0.8125rem;
-    color: var(--color-muted-foreground);
-  }
-  summary {
-    cursor: pointer;
-    overflow-wrap: anywhere;
-    padding-block: 0.5rem;
-  }
-  details > :not(summary) {
-    margin-block: 0.5rem;
-  }
-</style>

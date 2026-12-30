@@ -710,17 +710,14 @@ class LiquidGlassTabsIndicator extends HTMLElement {
         function rise(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let lifted_2: boolean = lifted;
-                let pendingEffect: [
-                ] | undefined;
                 if (!bar($inputs.$ctx_2()) || !moved || held) {
                     return;
                 }
                 lifted_2 = true;
-                pendingEffect = [];
                 if (!Object.is(lifted, lifted = lifted_2))
                     $invalidate();
                 $publishMotion();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                return sendSignals($owner, () => {
                     $letGoTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => letGo($view_2, $task_2), observeNativeTask);
                 });
             });
@@ -764,7 +761,7 @@ class LiquidGlassTabsIndicator extends HTMLElement {
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
                 if ($materialInputs.current[1]) {
-                    $candidates.push({ intent: "liquid-glass", variant: "lens", thickness: "thin", fade: { in: { response: 0.28, damping: 0.96 }, out: { response: 0.26, damping: 0.98 } } });
+                    $candidates.push({ intent: "liquid-glass", variant: "lens", thickness: "thin", minify: { x: 0.96, y: 0.888, rest: 0.8103448275862069 }, fade: { in: { response: 0.28, damping: 0.96 }, out: { response: 0.26, damping: 0.98 } } });
                 }
                 return $candidates;
             }, undefined, $inputs.preferenceSource, $inputs.materialProvider);

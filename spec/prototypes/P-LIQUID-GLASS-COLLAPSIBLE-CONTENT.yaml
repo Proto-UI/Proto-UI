@@ -8,8 +8,8 @@ lifecycleRationale:
   zh-CN: 实现投影保留 draft，等待精确源码 native browser evidence、独立审查与明确稳定准入；Base draft 依赖仍是 draft。
 summary: liquid-glass presentation over independent Base Collapsible content.
 statement:
-  zh-CN: liquid-glass content 直接消费 asCollapsibleContent，完整保留 Base content 协议。不复合第二个 Button、Toggle、Accordion 或 Overlay owner；只增加体系表现与公开源码入口。 当前只是不透明表面；显式自实现光学材质与 adaptive native blur 属于不同共享意图，此处均未完成且不能互相替换。
-  en: The liquid-glass content directly consumes asCollapsibleContent and retains the full Base content protocol. No second Button, Toggle, Accordion or Overlay owner is composed. This projection adds only family presentation and public source entries. The current surface is opaque only. Explicit self-implemented optical material and adaptive native blur are different shared intents; neither is implemented here or interchangeable.
+  zh-CN: Liquid Glass Content 直接消费 asCollapsibleContent，保留 Base 的挂载与隐藏规则。展开的内容缩进显示，粗指针下在内容上方绘制分隔线。Content 没有独立的背景或材质。
+  en: The Liquid Glass Content uses asCollapsibleContent for view presence and visibility. Expanded content is indented, with a divider above it for coarse pointers. Content has no background or material of its own.
 criteria:
   - id: P-LIQUID-GLASS-COLLAPSIBLE-CONTENT-BASE-INHERITANCE
     text:

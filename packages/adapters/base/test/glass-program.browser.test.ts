@@ -478,3 +478,82 @@ it('preserves fine lines inside a held lens without splitting their sharp edges 
     await browser.close();
   }
 }, 120_000);
+
+it('draws a box that is given as distances like the box itself, with its shadow around it', async () => {
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/material/glass-program.ts', import.meta.url))],
+    bundle: true,
+    write: false,
+    globalName: 'glass',
+    target: 'es2022',
+  });
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<!doctype html><body></body>');
+    await page.addScriptTag({ content: outputFiles[0]!.text });
+    const seen = await page.evaluate(
+      ({ bytes, wide, high }) => {
+        const program = (window as any).glass.acquireGlassProgram(document, () => {});
+        const pixels = Uint8Array.from(atob(bytes), (char) => char.charCodeAt(0));
+        const source = { width: wide, height: high, pixels, revision: 1 };
+        const box = { x: 20, y: 20, width: 160, height: 100 };
+        const area = { x: 0, y: 0, width: 200, height: 140 };
+        const radius = 30;
+        const draw = ({ x, y, width, height }: typeof area, more: object) => {
+          let data!: Uint8ClampedArray;
+          const bounds = [(2 * x) / wide, (2 * y) / high, (2 * width) / wide, (2 * height) / high];
+          const frame = { variant: 'regular', scheme: 'light', radius, dpr: 2, source };
+          program.render(
+            { ...frame, width, height, bounds, ...more },
+            (drawn: HTMLCanvasElement) => {
+              const copy = document.createElement('canvas');
+              [copy.width, copy.height] = [drawn.width, drawn.height];
+              const context = copy.getContext('2d')!;
+              context.drawImage(drawn, 0, 0);
+              data = context.getImageData(0, 0, copy.width, copy.height).data;
+            }
+          );
+          return (px: number, py: number) => {
+            const at = 4 * (4 * py * width + 2 * px);
+            return [...data.slice(at, at + 4)];
+          };
+        };
+        const [columns, rows, step] = [101, 71, 2];
+        const values = new Float32Array(columns * rows);
+        for (let row = 0; row < rows; row++)
+          for (let column = 0; column < columns; column++) {
+            const across = Math.abs(column * step - 100) - (80 - radius);
+            const down = Math.abs(row * step - 70) - (50 - radius);
+            values[row * columns + column] =
+              Math.hypot(Math.max(across, 0), Math.max(down, 0)) +
+              Math.min(Math.max(across, down), 0) -
+              radius;
+          }
+        const plain = draw(box, {});
+        const shadow = { shape: '', color: [0, 0, 0], alpha: 0.2 };
+        const melted = draw(area, {
+          melt: { values, columns, rows, step, shadow, rest: 100, body: [100, 70, 160, 100] },
+        });
+        let [total, count] = [0, 0];
+        for (let y = 3; y < 97; y += 5)
+          for (let x = 3; x < 157; x += 5) {
+            const [one, other] = [plain(x, y), melted(x + 20, y + 20)];
+            if (one[3] !== 255) continue;
+            one.forEach((channel, i) => (total += Math.abs(channel - other[i]!)));
+            count += 4;
+          }
+        return { mean: total / count, below: melted(100, 128)[3]!, far: melted(2, 2)[3]! };
+      },
+      {
+        bytes: Buffer.from(scene.pixels).toString('base64'),
+        wide: scene.width,
+        high: scene.height,
+      }
+    );
+    expect(seen.mean).toBeLessThan(2);
+    expect(seen.below).toBeGreaterThan(Math.max(8, seen.far));
+  } finally {
+    await browser.close();
+  }
+}, 60_000);

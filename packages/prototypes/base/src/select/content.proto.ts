@@ -25,23 +25,25 @@ function projectSelectContentHandle(
   const open = result.getState?.('open');
   const asTransition = result.getAsHookHandle?.('asTransition');
   const alignmentFull = result.getState?.('alignmentFull');
-  if (!open || !asTransition || !alignmentFull) {
+  const placedBy = result.getState?.('placedBy');
+  if (!open || !asTransition || !alignmentFull || !placedBy) {
     throw new Error('[as-select-content] missing captured Select or Transition handles.');
   }
-  return { stateHandles: { open, alignmentFull }, asTransition };
+  return { stateHandles: { open, alignmentFull, placedBy }, asTransition };
 }
 
 function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExposes>): void {
   const accessible = asAccessible();
   def.anatomy.claim(SELECT_FAMILY, { role: 'content' });
   def.props.define({
-    position: { type: 'enum', empty: 'fallback', options: ['popper', 'item-aligned'] },
+    position: { type: 'enum', empty: 'fallback', options: ['popper', 'item-aligned', 'auto'] },
     side: { type: 'enum', empty: 'fallback', options: ['top', 'right', 'bottom', 'left'] },
     align: { type: 'enum', empty: 'fallback', options: ['start', 'center', 'end'] },
     sideOffset: { type: 'number', empty: 'fallback' },
     alignOffset: { type: 'number', empty: 'fallback' },
     avoidCollisions: { type: 'boolean', empty: 'fallback' },
     collisionPadding: { type: 'number', empty: 'fallback' },
+    overAnchor: { type: 'boolean', empty: 'fallback' },
   });
   def.props.setDefaults({
     position: 'popper',
@@ -51,6 +53,7 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
     alignOffset: 0,
     avoidCollisions: true,
     collisionPadding: 10,
+    overAnchor: false,
   });
 
   const contentId = def.state.string('selectContentId', '');
@@ -97,6 +100,8 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
   def.expose.state('open', open);
 
   const alignmentFull = def.state.bool('alignmentFull', false);
+  const placedBy = def.state.string('placedBy', 'popper');
+  def.expose.state('placedBy', placedBy);
   const alignmentHidden = def.state.bool('alignmentHidden', true);
   const alignmentDiagnostic = def.state.string('alignmentDiagnostic', '');
   def.expose.state('alignmentDiagnostic', alignmentDiagnostic);
@@ -186,7 +191,7 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
     onMatch: (run, entry: NavigationEntry) =>
       entry.focusSelf?.({
         reason: 'keyboard',
-        preventScroll: run.props.get().position === 'item-aligned',
+        preventScroll: placedBy.get() === 'item-aligned',
       }),
   });
 
@@ -222,7 +227,7 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
       // Popper has no alignment-owned scroll request. Let the host reveal its
       // selected/boundary option; item-aligned already positions that row and
       // must keep the scroll offset established by its geometry lease.
-      preventScroll: run.props.get().position === 'item-aligned',
+      preventScroll: placedBy.get() === 'item-aligned',
       reason: ctx.requestFocusReason ?? ('programmatic' as const),
     };
     const selected = focusValue(run, ctx.value, options, current);
@@ -317,6 +322,7 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
       alignOffset: props.alignOffset,
       avoidCollisions: props.avoidCollisions,
       collisionPadding: props.collisionPadding,
+      overAnchor: props.overAnchor,
       strategy: 'fixed',
       collisionBoundary: 'clippingAncestors',
     });
@@ -334,8 +340,19 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
   };
 
   def.props.watch(
-    ['side', 'align', 'sideOffset', 'alignOffset', 'avoidCollisions', 'collisionPadding'],
-    (run) => syncPosition(run)
+    [
+      'side',
+      'align',
+      'sideOffset',
+      'alignOffset',
+      'avoidCollisions',
+      'collisionPadding',
+      'overAnchor',
+    ],
+    (run) => {
+      syncPosition(run);
+      reportPlacement(run);
+    }
   );
 
   let entryActive = false;
@@ -349,6 +366,14 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
       latest.rootId === ctx.rootId &&
       (latest.collectionRevision ?? 0) === (ctx.collectionRevision ?? 0)
     );
+  };
+  const reportPlacement = (run: RunHandle<SelectContentProps>) => {
+    const overTrigger = placedBy.get() === 'item-aligned' || !!run.props.get().overAnchor;
+    if (!!readContext(run)?.overTrigger === overTrigger) return;
+    run.context.update(SELECT_CONTEXT, (latest: SelectContextValue) => ({
+      ...latest,
+      overTrigger,
+    }));
   };
   const applyPresentation = (
     run: RunHandle<SelectContentProps>,
@@ -467,6 +492,7 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
       if (!controller) return;
       const phase = controller.getPhase();
       alignmentFull.set(controller.getSurfacePaint(), 'reason: select composition');
+      placedBy.set(controller.getMode(run), 'reason: select placement');
       if (ownerDisposed || alignment !== controller || controller.getPhase() !== phase) return;
       const wasHidden = alignmentHidden.get();
       alignmentHidden.set(
@@ -491,6 +517,8 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
       applyPresentation(run, ctx, 'select.alignment-admission');
       if ((phase === 'legacy' || phase === 'popper') && ctx.open)
         transition.controls.capturePreparation()?.();
+      if (!ownerDisposed && alignment === controller && controller.getPhase() === phase)
+        reportPlacement(run);
     },
     applied(_run, row, current, admission) {
       if (!current()) return false;
@@ -539,6 +567,9 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
       alignment?.deliver();
   });
   def.props.watch(['position'], (run) => alignment?.reconcile(run));
+  def.meta?.subscribe(['preference.controlProfile'], () => {
+    if (activeRun) alignment?.reconcile(activeRun);
+  });
   const syncTriggerAnchor = (trigger: AnatomyPartView | null) => {
     if (trigger) overlay.registerAnchorPart(trigger);
     else overlay.registerAnchor(null);

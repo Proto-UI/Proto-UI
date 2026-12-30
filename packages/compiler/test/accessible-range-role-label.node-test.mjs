@@ -877,8 +877,8 @@ test('non-web targets: Flutter and GPUI map value ranges natively and fail close
     );
   }
 
-  // A role that changes must stay within the roles that GPUI can report without a content name.
-  const statusOr = (other) =>
+  // A role that changes to one that takes its name from its content needs an authored name.
+  const statusOr = (other, name = '') =>
     produce(
       `
       import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
@@ -888,7 +888,9 @@ test('non-web targets: Flutter and GPUI map value ranges natively and fail close
           const props = def.props.define({
             role: { type: 'enum', options: ['status', '${other}'], default: 'status' },
           });
-          asAccessible().role(props.role);
+          const accessible = asAccessible();
+          accessible.role(props.role);
+          ${name}
           return (r) => r.el('div', {}, ['Part']);
         },
       });
@@ -896,6 +898,7 @@ test('non-web targets: Flutter and GPUI map value ranges natively and fail close
       'GpuiRole'
     );
   assert.match(emitGpui(statusOr('alert')), /g::Role::Alert/);
+  assert.match(emitGpui(statusOr('button', `accessible.name('Save');`)), /g::Role::Button/);
   assert.throws(
     () => emitGpui(statusOr('button')),
     (error) => error.code === 'host-lowering' && /a role that changes/.test(error.message)

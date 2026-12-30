@@ -100,6 +100,27 @@ The numbers wait for the output range of the new colour transform. Executor A ca
 
 The limit bounds a path that copies the source to the CPU, checks each alpha, reads the result back and encodes a PNG per part and frame. Executor A copies nothing. Executor B uploads the shape plus its blur radius: about 0.44 million pixels for 240 × 120 at scale 3, against 2.1 million for the scene. The device's largest texture is then the only bound.
 
+## How a picture reaches the screen (2026-12-30)
+
+Until now each picture was read back from WebGL, encoded as PNG, decoded and set as the background of the part. The next picture waited for that. Glass now draws onto a canvas under the content of its part, in the same frame. Nothing is read back.
+
+Three moving panels of 360 × 86, _measured_:
+
+| Machine | PNG background | Canvas layer |
+| --- | --- | --- |
+| Hosted Mac, Chrome 159 with Metal | 15 updates per second, 40.1 ms script per frame | 42 updates per second, 0.5 ms |
+| Container without a graphics card, scale 2 | 12 updates per second, 47.6 ms | 56 updates per second, 15.3 ms |
+
+Rules of the layer:
+
+- It has the lowest level, so content with a negative level stays above it. The picture has the edge of the shape already, so nothing clips it again.
+- A framework that sets new text drops it. An observer puts it back before the next paint.
+- `position` and `isolation` are lent to the part, not owned: a positioned panel may write its own at any time.
+- A part that scrolls, cuts inside a border or takes no children keeps the PNG background.
+- Web Components treat it as their own visual node, never as slot content.
+
+The shader is one program for each kind of glass, and the blur reads two texels with one sample. Both leave the pixels within 2 of 255.
+
 ## Portable interface
 
 The record that every executor takes, and the facts it returns, are in [the grammar note](2026-12-24-liquid-glass-grammar.md).

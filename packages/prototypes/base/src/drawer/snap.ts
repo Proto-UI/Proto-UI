@@ -16,6 +16,7 @@ import {
 } from './shared';
 import type { DrawerContentProps, DrawerContentExposes } from './types';
 import { drawerExtentModel } from './extent-model';
+import { coast } from '../tools';
 export { drawerExtentModel } from './extent-model';
 
 function nearest(points: readonly number[], value: number): number {
@@ -314,13 +315,15 @@ export function setupDrawerSnap(
       typeof configured === 'number' && Number.isFinite(configured)
         ? Math.max(0, Math.min(ceiling, configured))
         : Math.min(ceiling, 0.25);
-    if (run.props.get().dragDismissible !== false && next < threshold) {
+    // The speed at release decides with the place: a short flick goes on to where it would rest.
+    const rest = coast(next, sample.velocity && sample.velocity * (intrinsic ? 1 : start));
+    if (run.props.get().dragDismissible !== false && rest < threshold) {
       // 请求会同步触发 Root、Handle 和视图回调，必须先保留预览。
       retainingDismissal = true;
       requestDrawerOpen(run, false, 'drag.dismiss', 'pointer');
       if (!isCurrent() || !readRootContext(run)?.open) return;
       retainingDismissal = false;
-    } else if (!intrinsic) request(next, 'drag.snap');
+    } else if (!intrinsic) request(rest, 'drag.snap');
     if (!isCurrent()) return;
     cancel(isCurrent);
   });

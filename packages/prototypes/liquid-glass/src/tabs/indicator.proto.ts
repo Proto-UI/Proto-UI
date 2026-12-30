@@ -65,7 +65,7 @@ export default definePrototype({
       when: (read) => read.get(bar) && read.get(direction) === 'rtl',
       style: tw('left-auto right-[calc(4px_+_(100%_-_16px)_*_var(--pui-offset)_/_100)]'),
     });
-    // The lens fades out of an opaque fill.
+    // What it falls back to when the glass is refused. The lens grows out of the fill above.
     def.rule({
       when: (read) => read.get(bar) && read.get(lifted),
       style: tw('bg-bar-selected text-foreground'),
@@ -118,7 +118,14 @@ export default definePrototype({
         const own = read.get(list);
         return read.get(lifted) && own.kind === 'some' && own.value.material === 'auto';
       },
-      material: { intent: 'liquid-glass', variant: 'lens', thickness: 'thin', fade: FADE },
+      material: {
+        intent: 'liquid-glass',
+        variant: 'lens',
+        thickness: 'thin',
+        // Fitted to Apple's held bar over a picture with hard edges, light and dark.
+        minify: { x: 0.96, y: 0.888, rest: 94 / 116 },
+        fade: FADE,
+      },
     });
 
     return (r) => r.el('div', {}, [r.slot()]);
