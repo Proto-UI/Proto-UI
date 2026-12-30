@@ -42,15 +42,22 @@ const switchThumb = definePrototype({
     const attached = def.state.define<boolean>('visualRootAttached', { initialize: () => false });
     const syncParts = (run: ActionContext, roots: OrderedParts<{}>) => {
       run.set(attached, roots.length === 1);
-      const next = run.get(visual);
-      if (roots.length === 1 && next.kind === 'some') {
-        const rootId = roots.at(0).id();
-        if (rootId !== '' && next.value.rootId === rootId) {
-          run.set(size, next.value.size);
-          return;
-        }
+      if (roots.length !== 1) {
+        run.set(size, 'default');
+        return;
       }
-      run.set(size, 'default');
+      const readSize = roots.at(0).getExpose<() => BrutalistSwitchSize | { status: 'queued' }>(
+        'getVisualSize'
+      );
+      if (typeof readSize !== 'function') {
+        run.set(size, 'default');
+        return;
+      }
+      const current = readSize();
+      // Root 正在发布 Context 时，重入的 action 排队，尺寸已随 Context 提交。
+      const next = run.get(visual);
+      if (typeof current === 'string') run.set(size, current === 'sm' ? 'sm' : 'default');
+      else run.set(size, next.kind === 'some' ? next.value.size : 'default');
     };
     const sync = def.action('syncVisualSize', (run) => {
       if (run.get(attached)) syncParts(run, run.anatomy.order.partsOf(SWITCH_FAMILY, 'root'));

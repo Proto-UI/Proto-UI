@@ -2,7 +2,7 @@ import { defineHook, type DefHandle, type ObservedStateHandle } from '@proto.ui/
 import { tw } from '@proto.ui/core';
 import { tw as authoringTw, type Definition } from '@proto.ui/core/authoring';
 import { asFieldSwitch } from '@proto.ui/prototypes-base/field';
-import { asSwitchRoot, SWITCH_FAMILY, type SwitchRootStateHandles } from '@proto.ui/prototypes-base/switch';
+import { asSwitchRoot, type SwitchRootStateHandles } from '@proto.ui/prototypes-base/switch';
 import { useBaseVisual } from '../field/base-projection';
 import {
   BRUTALIST_ACTION_MOTION_TOKENS,
@@ -54,16 +54,7 @@ export function setupSwitchRootVisual(
   const { size } = def.props.define({
     size: { type: 'enum', options: ['default', 'sm'], default: 'default', empty: 'fallback' },
   });
-  const rootId = def.state.define<string>('switchVisualRootId', { initialize: () => '' });
-  const syncRootId = def.action('syncVisualRootId', (run) => {
-    run.set(rootId, run.anatomy.order.idOfSelf(SWITCH_FAMILY));
-  });
-  def.lifecycle.onMounted(syncRootId);
-  def.lifecycle.onUpdated(syncRootId);
-  def.context.provide(BRUTALIST_SWITCH_VISUAL, (read) => ({
-    rootId: read.get(rootId),
-    size: read.get(size),
-  }));
+  def.context.provide(BRUTALIST_SWITCH_VISUAL, (read) => ({ size: read.get(size) }));
   def.expose.action(
     'getVisualSize',
     def.action('getVisualSize', (run) => run.get(size))
