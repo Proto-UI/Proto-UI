@@ -43,6 +43,7 @@ export const BROWSER_SUITES = Object.freeze([
   'packages/adapters/base/test/content-lens.browser.test.ts',
   'packages/adapters/base/test/glass-layer.browser.test.ts',
   'packages/adapters/base/test/glass-program.browser.test.ts',
+  'packages/adapters/base/test/lens-labels.browser.test.ts',
   'packages/adapters/base/test/web-material-flat-boxes.browser.test.ts',
   'packages/adapters/base/test/web-material-motion.browser.test.ts',
   'packages/adapters/web-component/test/focus-entry-potential-dependencies.browser.test.ts',
