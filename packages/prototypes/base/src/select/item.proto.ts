@@ -191,8 +191,11 @@ function setupSelectItem(def: Definition) {
     const consumed = run.get(context);
     run.set(disabled,run.get(props.disabled) || (consumed.kind === "some" && consumed.value.disabled));
     syncSnapshotEntry(run);
-    notifyRootRefresh(run);
   });
+  // 旧包装层也须先发布这一行的新事实，Root 才能读取整个集合。
+  def.observe(snapshotEntry,def.action("publishItemSnapshot",run=>{
+    if(run.get(viewActive) && run.get(context).kind==="some")notifyRootRefresh(run);
+  }));
   def.observe([props.value, props.textValue, props.disabled], itemPropsChanged);
 
   const syncFocus = def.action('itemSyncFocus', (run) => {

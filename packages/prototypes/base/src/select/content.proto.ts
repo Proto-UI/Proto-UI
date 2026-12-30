@@ -56,6 +56,11 @@ function setupSelectContent(def: Definition) {
   def.expose.state('transitionState',transitionState);
   def.expose.state('isPresent',isPresent);
 
+  const retryTick=def.state.define<number>("retryTick",{initialize:()=>0});
+  const retry=def.task<[],void>("retryEntry",{policy:"latest",lifetime:"view"},async task=>{
+    const waited=await task.await(delay,0);
+    if(waited.kind==="ok")task.set(retryTick,task.get(retryTick)+1);
+  });
   const entry = def.task<[],void>('selectEntry',{policy:'latest',lifetime:'view'},async task=>{
     const waited = await task.await(delay,0);
     if(waited.kind === 'ok') task.set(entryTick,task.get(entryTick)+1);
@@ -63,35 +68,52 @@ function setupSelectContent(def: Definition) {
   const cancelEntry = def.action('__cancelPendingEntry',run=>{
     if(!run.get(open))return;
     run.set(cancelled,true);
-    run.cancel(entry);
+    run.cancel(entry);run.cancel(retry);
   });
   def.expose.action('__cancelPendingEntry',cancelEntry);
   const focusEntry = def.action('focusEntry',run=>{
-    const ctx = readContext(run);
-    if(!hasContext(ctx) || !ctx.open || run.get(cancelled) || !run.get(ready) || ctx.focusHandoff > ctx.focusHandoffBaseline)return;
+    const current=run.get(context);
+    if(current.kind==="none")return;
+    const ctx=current.value;
+    if(!ctx.open || run.get(cancelled) || !run.get(ready) || ctx.focusHandoff > ctx.focusHandoffBaseline)return;
     const items = run.anatomy.order.partsOf(SELECT_FAMILY,'item').where('disabled',false);
     if(items.length===0)return;
     const selected = ctx.value === '' ? -1 : items.indexOfState('liveValue',ctx.value);
     const index = selected >= 0 ? selected : ctx.requestEntry === 'selected-or-last' ? items.length-1 : 0;
     const reason = ctx.requestFocusReason;
     run.set(automaticTarget,items.at(index).id());
+    if(run.get(placedBy)==="popper")run.start(retry);
     items.at(index).focusSelf({reason:reason==='keyboard'?'keyboard':reason==='pointer'?'pointer':'programmatic',preventScroll:run.get(placedBy)==='item-aligned'});
   });
   def.observe(entryTick,focusEntry);
+  def.observe(retryTick,def.action("retryAutomaticFocus",run=>{
+    const target=run.get(automaticTarget);
+    if(target===""||!run.get(ready)||run.get(cancelled))return;
+    const ctx=run.get(context);
+    if(ctx.kind==="none"||!ctx.value.open||ctx.value.focusHandoff>ctx.value.focusHandoffBaseline)return;
+    const items=run.anatomy.order.partsOf(SELECT_FAMILY,"item");
+    const index=items.indexOfId(target);
+    if(index<0||items.at(index).get("focused")||items.at(index).get("disabled"))return;
+    const reason=ctx.value.requestFocusReason;
+    items.at(index).focusSelf({reason:reason==="keyboard"?"keyboard":reason==="pointer"?"pointer":"programmatic",preventScroll:false});
+  }));
   const returnFocus = (run:ActionContext, reason:string) => {
     const triggers = run.anatomy.order.partsOf(SELECT_FAMILY,'trigger');
     if(triggers.length===1)triggers.at(0).focusSelf({reason:reason==='keyboard'?'keyboard':reason==='pointer'?'pointer':'programmatic'});
   };
   const reportPlacement = (run:ActionContext) => {
-    const ctx=readContext(run);
+    const consumed=run.get(context);
+    if(consumed.kind==="none")return;
+    const ctx=consumed.value;
     const over=run.get(placedBy)==='item-aligned'||run.get(props.overAnchor);
-    if(!hasContext(ctx) || ctx.overTrigger===over)return;
+    if(ctx.overTrigger===over)return;
     const roots=run.anatomy.order.partsOf(SELECT_FAMILY,'root');
     if(roots.length===1)roots.at(0).call('__reportPlacement',over);
   };
   const present = (run:ActionContext, controller:SelectAlignmentController<ActionContext>)=>{
-    const ctx=readContext(run);
-    if(!hasContext(ctx))return;
+    const consumed=run.get(context);
+    if(consumed.kind==="none")return;
+    const ctx=consumed.value;
     const phase=controller.getPhase();
     const blocked=phase==='structure-invalid'||phase==='unsupported-selection'||phase==='geometry-unavailable';
     const show=ctx.open && !blocked;
@@ -105,7 +127,7 @@ function setupSelectContent(def: Definition) {
       if(!admitted && !controller.retainsPendingFocusScope())run.set(transitionState,'preparing');
       if(admitted && !wasReady && phase!=='valid' && run.get(mounted) && !run.get(cancelled))run.start(entry);
     }else{
-      run.cancel(entry);
+      run.cancel(entry);run.cancel(retry);
       if(wasVisible && blocked){
         if(run.anatomy.order.partsOf(SELECT_FAMILY,'item').indexOfState('focused',true)>=0)returnFocus(run,'programmatic');
         const roots=run.anatomy.order.partsOf(SELECT_FAMILY,'root');
@@ -139,8 +161,10 @@ function setupSelectContent(def: Definition) {
   def.view.overlay({open:visible,family:SELECT_FAMILY,trigger:'trigger',portal:true});
   def.view.positioning({placement:props.side,align:props.align,sideOffset:props.sideOffset,alignOffset:props.alignOffset,avoidCollisions:props.avoidCollisions,collisionPadding:props.collisionPadding,overAnchor:props.overAnchor,strategy:'fixed',targetAlignment:aligned});
   const dismiss = def.action<[DismissReason],void>('dismiss',(run,reason)=>{
-    const ctx=readContext(run);
-    if(!hasContext(ctx)||!ctx.open||(ctx.disabled && reason==='outside.press'))return;
+    const consumed=run.get(context);
+    if(consumed.kind==="none")return;
+    const ctx=consumed.value;
+    if(!ctx.open||(ctx.disabled && reason==='outside.press'))return;
     requestSelectOpen(run,false,reason,reason==='escape'?'keyboard':'pointer','');
   });
   def.view.boundary({closeOnEscape:true,closeOnOutsidePress:true,closeOnFocusOutside:false,onDismiss:dismiss});
@@ -191,8 +215,9 @@ function setupSelectContent(def: Definition) {
   def.expose.action('complete',def.action('complete',()=>presence.controls.complete()));
   const configure=presence.configure;
   const sync = def.action('syncSelectContent',run=>{
-    const ctx=readContext(run);
-    if(!hasContext(ctx))return;
+    const consumed=run.get(context);
+    if(consumed.kind==="none")return;
+    const ctx=consumed.value;
     run.set(contentId,createSelectContentId(ctx.rootId));
     run.set(open,ctx.open);
     const target=run.get(automaticTarget);
@@ -212,7 +237,9 @@ function setupSelectContent(def: Definition) {
   });
   def.observe([context,visible,props.position,props.overAnchor,profile],sync);
   def.lifecycle.onCreated(sync);
-  const changed=def.action('selectPartsChanged',run=>alignment.structureChanged(run));
+  const changed=def.action("selectPartsChanged",run=>{
+    if(hasContext(run.context.tryRead(SELECT_CONTEXT)))alignment.structureChanged(run);
+  });
   def.anatomy.subscribeParts(SELECT_FAMILY,'surface',changed);
   def.anatomy.subscribeParts(SELECT_FAMILY,'viewport',changed);
   def.anatomy.subscribeParts(SELECT_FAMILY,'item',changed);

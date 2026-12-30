@@ -732,19 +732,10 @@ function setupSelectRoot(def: Definition) {
   });
   def.observe(props.value, syncControlledValue);
 
-  const parsePartIdentity = (id: string, candidate: number): number => {
-    if (candidate > 4096) return 0;
-    if (id === 'pui-part-' + text.fromNumber(candidate)) return candidate;
-    return parsePartIdentity(id, candidate + 1);
-  };
-  const created = def.action('created', (run) => {
-    const parsed = parsePartIdentity(run.anatomy.order.idOfSelf(SELECT_FAMILY), 1);
-    if (parsed > 0) {
-      run.set(rootId, 'pui-select-' + text.fromNumber(parsed));
-      return;
-    }
-    const stamp = run.now();
-    run.set(rootId, 'pui-select-' + text.fromNumber(stamp - (stamp % 1)));
+  const created = def.action("created", run=>{
+    const id=run.anatomy.order.idOfSelf(SELECT_FAMILY);
+    const suffix=text.sliceUtf16(id,0,9)==="pui-part-" ? text.sliceUtf16(id,9,text.utf16Length(id)) : id;
+    run.set(rootId,"pui-select-"+suffix);
   });
   def.lifecycle.onCreated(created);
 
@@ -955,16 +946,19 @@ function setupSelectRoot(def: Definition) {
   def.expose.action('close', close);
   def.expose.action('toggle', toggle);
   def.expose.action('getCollectionCount', getCollectionCount);
-  const readCollectionItems = def.action<[], RootRecord[]>("getCollectionItems", (run) => {
-    const items = run.anatomy.order.partsOf(SELECT_FAMILY, "item");
-    let records: RootRecord[] = [];
-    for (let index = 0; index < items.length; index += 1) {
-      const item = items.at(index);
-      records = [...records, {value: item.get("effectiveValue"), textValue: item.get("effectiveTextValue"), disabled: item.get("effectiveDisabled"), index, total: items.length, first: index === 0, last: index === items.length - 1}];
-    }
-    return records;
+  const itemAt=def.action<[number],RootRecord>("collectionItemAt",(run,index)=>{
+    const items=run.anatomy.order.partsOf(SELECT_FAMILY,"item");
+    const item=items.at(index);
+    return {value:item.get("effectiveValue"),textValue:item.get("effectiveTextValue"),disabled:item.get("effectiveDisabled"),index,total:items.length,first:index===0,last:index===items.length-1};
   });
-  def.expose.action("getCollectionItems", readCollectionItems);
+  def.expose.action("__collectionItemAt",itemAt);
+  // 旧 Collection 消费者在同一次同步读取中取得有序的记录列表。
+  def.expose.value("getCollectionItems",function(this:{getCollectionCount():number;__collectionItemAt(index:number):RootRecord}){
+    const total=this.getCollectionCount();
+    let result:RootRecord[]=[];
+    for(let i=0;i<total;i+=1)result=[...result,this.__collectionItemAt(i)];
+    return result;
+  });
 
   return { open, value, textValue };
 }
