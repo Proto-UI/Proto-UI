@@ -44,18 +44,25 @@ async function measurePreview() {
           page.on('pageerror', (error) => console.error(error));
           await page.addInitScript(() => {
             document.addEventListener('previewer:mounted', (event) => {
-              if (event.target.dataset.demoId === 'demo-base-button' && event.detail.runtime === 'wc') {
+              if (
+                event.target.dataset.demoId === 'demo-base-button' &&
+                event.detail.runtime === 'wc'
+              ) {
                 performance.mark('base-button-wc-mounted');
               }
             });
           });
           const response = await page.goto(url, { waitUntil: 'commit' });
           assert.equal(response?.status(), 200);
-          await page.waitForFunction(() => performance.getEntriesByName('base-button-wc-mounted').length > 0);
-          samples.push(await page.evaluate(() => ({
-            responseStartMs: performance.getEntriesByType('navigation')[0].responseStart,
-            mountedMs: performance.getEntriesByName('base-button-wc-mounted')[0].startTime,
-          })));
+          await page.waitForFunction(
+            () => performance.getEntriesByName('base-button-wc-mounted').length > 0
+          );
+          samples.push(
+            await page.evaluate(() => ({
+              responseStartMs: performance.getEntriesByType('navigation')[0].responseStart,
+              mountedMs: performance.getEntriesByName('base-button-wc-mounted')[0].startTime,
+            }))
+          );
         } finally {
           await context.close();
         }
@@ -69,8 +76,10 @@ async function measurePreview() {
   }
 }
 
-if (run('style', 'scripts/generate-cli-init-docs.mjs', '--website-styles') &&
-    run('tokens', 'scripts/generate-website-prototype-tokens.mjs')) {
+if (
+  run('style', 'scripts/generate-cli-init-docs.mjs', '--website-styles') &&
+  run('tokens', 'scripts/generate-website-prototype-tokens.mjs')
+) {
   const cssBytes = statSync(new URL('src/styles/proto-ui-tokens.generated.css', site)).size;
   assert.ok(cssBytes > 0);
   report({ cssBytes });
