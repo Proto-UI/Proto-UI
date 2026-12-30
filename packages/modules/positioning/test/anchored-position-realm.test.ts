@@ -3,6 +3,18 @@ import { expect, it } from 'vitest';
 import { measurePosition } from '../src/web/anchored-position';
 import type { LayoutFrame } from '../src/web/view-geometry';
 
+const fakeStyle = () => {
+  const variables: Record<string, string> = {};
+  return {
+    position: '',
+    left: '',
+    top: '',
+    variables,
+    getPropertyValue: (name: string) => variables[name] ?? '',
+    setProperty: (name: string, value: string) => void (variables[name] = value),
+  };
+};
+
 // Migrated from #2320: geometry must use the owning document's DOM realm.
 it('positions against a foreign offset parent and tolerates a viewless document', () => {
   class ForeignHTMLElement {
@@ -27,7 +39,10 @@ it('positions against a foreign offset parent and tolerates a viewless document'
   const root = {
     ownerDocument: doc,
     offsetParent: new ForeignHTMLElement(),
-    style: { position: '', left: '', top: '' },
+    style: fakeStyle(),
+    offsetWidth: 50,
+    offsetHeight: 20,
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 50, height: 20 }),
   };
   const frame = {
     root,
@@ -47,12 +62,22 @@ it('positions against a foreign offset parent and tolerates a viewless document'
   } as const;
   const result = measurePosition(frame as unknown as LayoutFrame, undefined, options);
   expect(result).toMatchObject({ x: 108, y: 111, anchored: true });
-  expect(root.style).toEqual({ position: 'absolute', left: '108px', top: '111px' });
+  expect(root.style).toMatchObject({ position: 'absolute', left: '108px', top: '111px' });
+  expect(root.style.variables).toEqual({
+    '--proto-ui-anchor-width': '0px',
+    '--proto-ui-anchor-height': '0px',
+    '--proto-ui-available-width': '800px',
+    '--proto-ui-available-height': '426px',
+    '--proto-ui-transform-origin': '0px 0%',
+  });
 
   const viewlessRoot = {
     ownerDocument: { ...doc, defaultView: null },
     offsetParent: null,
-    style: { position: '', left: '', top: '' },
+    style: fakeStyle(),
+    offsetWidth: 50,
+    offsetHeight: 20,
+    getBoundingClientRect: root.getBoundingClientRect,
   };
   const viewless = measurePosition(
     { ...frame, root: viewlessRoot } as unknown as LayoutFrame,

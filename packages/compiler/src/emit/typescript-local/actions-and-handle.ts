@@ -10,6 +10,7 @@ import {
   property,
   propertyName,
   withOrigin,
+  literalNode,
 } from '../typescript-ast.ts';
 import {
   tsBlock as block,
@@ -90,7 +91,16 @@ function bindActionParameters(
         )
       );
     }
-    return param(name, typeOf(item.type));
+    return item.default
+      ? f.createParameterDeclaration(
+          undefined,
+          undefined,
+          name,
+          undefined,
+          typeOf(item.type),
+          literalNode(item.default)
+        )
+      : param(name, typeOf(item.type));
   });
 }
 
@@ -227,7 +237,18 @@ function emitActionFunction(
           propertyName(action.name),
           undefined,
           undefined,
-          params,
+          // A declaration without a body names what the caller may omit.
+          params.map((item) =>
+            item.initializer
+              ? f.createParameterDeclaration(
+                  undefined,
+                  undefined,
+                  item.name,
+                  f.createToken(ts.SyntaxKind.QuestionToken),
+                  item.type
+                )
+              : item
+          ),
           dispatchType
         )
       );

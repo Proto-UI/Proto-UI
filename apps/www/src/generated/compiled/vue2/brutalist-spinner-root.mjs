@@ -3,6 +3,7 @@
 import{prevProp,readFallbackEnum,retainInputs,vue2Inputs}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const Vue=runtime;
 return Vue.extend({name:"BrutalistSpinnerRoot",props:{size:null},data(){const $vm=this,$frame=vue2Inputs(Vue,$vm,"size"),$admitInputs=retainInputs(
 $prev=>({size:readFallbackEnum($frame.has("size"),$frame.value.size,prevProp($prev,"size"),"md",["sm","md","lg"])}));return $vm.$options.
-render=h=>{const $renderInputs=$admitInputs();return h("div",{class:["inline-block shrink-0 rounded-full border-2 border-[transparen\
-t_currentColor_currentColor_currentColor] bg-transparent animate-spin will-change-transform",$renderInputs.size==="sm"?"h-4 w-4":$renderInputs.
-size==="md"?"h-6 w-6":$renderInputs.size==="lg"?"h-8 w-8":""].filter(Boolean).join(" "),attrs:{"aria-hidden":"true"}},[])},{}}})}export{bind as default};
+render=h=>{const $renderInputs=$admitInputs();return h("div",{attrs:{"data-pui-style":["inline-block shrink-0 rounded-full border-2 \
+border-[transparent_currentColor_currentColor_currentColor] bg-transparent animate-spin will-change-transform",$renderInputs.size===
+"sm"?"h-4 w-4":$renderInputs.size==="md"?"h-6 w-6":$renderInputs.size==="lg"?"h-8 w-8":""].filter(Boolean).join(" "),"aria-hidden":"\
+true"}},[])},{}}})}export{bind as default};

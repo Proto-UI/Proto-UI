@@ -97,7 +97,7 @@ stateCell_2.value["st_value:6"]},get disabled(){return $owner.read(),stateCell_2
 read(),stateCell_2.value["st_readOnly:11"]},get composing(){return $owner.read(),stateCell_2.value["st_composing:13"]},get focused(){
 return $owner.read(),stateCell.value["st_focused:15"]},get focusVisible(){return $owner.read(),stateCell.value["st_focusVisible:16"]},
 resetValue(value2){return $owner.active()?$nativeControl.resetValue(value2):!1},focusSelf(options){$focusTarget.focusSelf(options)},
-blurSelf(){$focusTarget.blurSelf()}}),()=>{const $renderInputs=$owner.read();return h("textarea",{ref:$bindView,class:mergeTwTokensV0(
+blurSelf(){$focusTarget.blurSelf()}}),()=>{const $renderInputs=$owner.read();return h("textarea",{ref:$bindView,"data-pui-style":mergeTwTokensV0(
 ["inline-block","box-border","w-[220px]","max-w-full","mb-[10px]","rounded-[4px]","border","border-[#ccc]","bg-white","px-[6px]","py\
 -[4px]","font-sans","text-[14px]","font-normal","leading-[20px]","text-[#555]","placeholder:text-muted-foreground","align-middle","s\
 hadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]","outline-none","transition-[border,box-shadow]","duration-200","ease-linear","h-auto","min-\

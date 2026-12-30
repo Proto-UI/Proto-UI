@@ -50,7 +50,7 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
       expect(pureBox.ids.size).toBe(0);
     });
 
-    it('keeps grouped trigger sources while omitting compiled glyphs', async () => {
+    it('loads no sources for a compiled demo and groups the triggers of a mixed one', async () => {
       const slot = {
         kind: 'box' as const,
         ref: 'actions',
@@ -60,21 +60,35 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
       expect(standalone.compiledOnly).toBe(true);
       expect([...standalone.ids]).toEqual([]);
 
-      const observed = await previewSources(
-        { kind: 'proto', prototypeId: 'brutalist-tooltip-trigger', children: [slot] },
-        runtime
-      );
-      expect([...observed.ids]).toEqual(['brutalist-tooltip-trigger']);
-
-      const grouped = await previewSources(
-        { kind: 'proto', prototypeId: 'brutalist-dialog-close', children: [slot] },
-        runtime
-      );
+      // A demo is drawn whole by the compiler, or its grouped triggers share one Adapter owner.
+      const inside = (prototypeId: string, ...others: string[]) =>
+        previewSources(
+          {
+            kind: 'box',
+            children: [
+              { kind: 'proto', prototypeId, children: [slot] },
+              ...others.map((id) => ({ kind: 'proto' as const, prototypeId: id })),
+            ],
+          },
+          runtime
+        );
+      for (const part of ['brutalist-tooltip-trigger', 'brutalist-dialog-close']) {
+        const whole = await inside(part);
+        expect(whole.compiledOnly).toBe(true);
+        expect([...whole.ids]).toEqual([]);
+      }
+      const observed = await inside('brutalist-tooltip-trigger', 'not-compiled');
+      expect([...observed.ids]).toEqual(['brutalist-tooltip-trigger', 'not-compiled']);
+      const grouped = await inside('brutalist-dialog-close', 'not-compiled');
       expect(grouped.compiledOnly).toBe(false);
-      expect([...grouped.ids]).toEqual(['brutalist-dialog-close', 'brutalist-button']);
+      expect([...grouped.ids]).toEqual([
+        'brutalist-dialog-close',
+        'brutalist-button',
+        'not-compiled',
+      ]);
     });
 
-    it('exposes compound backgrounds through native class selectors', async () => {
+    it('names compound backgrounds that the site can draw', async () => {
       const host = document.createElement('div');
       document.body.append(host);
       const entries = Object.entries(duostrapButtonRestFill);
@@ -99,7 +113,7 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
       );
       for (const [variant, fill] of entries) {
         const button = host.querySelector(`[data-demo-ref="${variant}"]`)!;
-        expect(button.classList.contains(fill)).toBe(true);
+        expect(button.getAttribute('data-pui-style')?.split(' ')).toContain(fill);
         for (const recipe of [
           duostrapButtonRestFill,
           duostrapButtonInteractiveFill,

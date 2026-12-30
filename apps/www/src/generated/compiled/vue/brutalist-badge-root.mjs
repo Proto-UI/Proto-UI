@@ -4,7 +4,7 @@ import{hasVueProp,prevProp,readFallbackEnum,retainInputs}from"@proto.ui/compiler
 getCurrentInstance,h}=runtime;return defineComponent({name:"BrutalistBadgeRoot",props:{tone:{type:null,default:void 0}},setup(props,{
 slots:$slots}){const $vueInst=getCurrentInstance(),$admitInputs=retainInputs($prev=>({tone:readFallbackEnum(hasVueProp($vueInst?.vnode.
 props,"tone"),props.tone,prevProp($prev,"tone"),"accent",["accent","info","danger"])}));return()=>{const $renderInputs=$admitInputs();
-return h("div",{class:["inline-flex w-fit shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-base border-2 border-\
-black px-2.5 py-0.5 font-sans font-medium text-xs",$renderInputs.tone==="accent"?"bg-canary text-canary-foreground":$renderInputs.tone===
-"info"?"bg-sky text-sky-foreground":$renderInputs.tone==="danger"?"bg-coral text-coral-foreground":""].filter(Boolean).join(" ")},[...$slots.
-default?.()??[]])}}})}export{bind as default};
+return h("div",{"data-pui-style":["inline-flex w-fit shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-base borde\
+r-2 border-black px-2.5 py-0.5 font-sans font-medium text-xs",$renderInputs.tone==="accent"?"bg-canary text-canary-foreground":$renderInputs.
+tone==="info"?"bg-sky text-sky-foreground":$renderInputs.tone==="danger"?"bg-coral text-coral-foreground":""].filter(Boolean).join("\
+ ")},[...$slots.default?.()??[]])}}})}export{bind as default};

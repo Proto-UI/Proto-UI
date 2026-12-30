@@ -25,7 +25,7 @@ $inputs.source,$inputs.a11yMode,$inputs.alternativeText),previousStatus,status})
 sendSignals($owner,pendingEffect===void 0?void 0:$inputs2=>{$inputs2.$signal_loadingStatusChange?.(pendingEffect[0])})})):disposed}const $handle=useRef(
 null);return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get source(){const $inputs=$owner.read();return source(
 $inputs.source,$inputs.a11yMode,$inputs.alternativeText)},get loadingStatus(){return $owner.read(),loadingStatusRef.current},get fit(){
-return $owner.read().fit}}),[$owner],createElement("img",{...props.previewRoot,ref:$bindView,className:[["block max-w-full h-auto",$tw.
-get($published.radius)??""].filter(Boolean).join(" "),props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,
-"LiquidGlassImageRoot.styleProjection")?.(Object.freeze({source:source($published.source,$published.a11yMode,$published.alternativeText),
+return $owner.read().fit}}),[$owner],createElement("img",{...props.previewRoot,ref:$bindView,"data-pui-style":["block max-w-full h-a\
+uto",$tw.get($published.radius)??""].filter(Boolean).join(" "),className:props.className,style:readCallback(props.styleProjection,"L\
+iquidGlassImageRoot.styleProjection")?.(Object.freeze({source:source($published.source,$published.a11yMode,$published.alternativeText),
 loadingStatus,fit:$published.fit}))}))})}export{bind as default};
