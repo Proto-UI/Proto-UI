@@ -16,7 +16,7 @@ export function setupMask<T>(
   key: ContextKey<T>,
   isOpen: (owner: T) => boolean
 ): MaskBehavior {
-  const context = consumeProvider(def.context, key, false);
+  const context = consumeProvider(def.context, key);
   // P-BASE-DIALOG-MASK-PASSTHROUGH
   const props = def.props.define({
     passthrough: { type: 'boolean', default: false, empty: 'fallback' },

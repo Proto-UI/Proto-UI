@@ -1463,8 +1463,7 @@ function createAuthoringOwner(
     key: ContextKey<T>,
     optional: boolean,
     op: string,
-    self = false,
-    required = false
+    self = false
   ): ConsumedContext<T> {
     ensureSetup(op);
     assertContextKey(key, op);
@@ -1476,16 +1475,21 @@ function createAuthoringOwner(
       const next = readConsumed(key, optional, run, self);
       observeDelivery(dispatch(() => publish(new Map([[field, next]]), [])));
     };
-    const off = !self
-      ? def.context.trySubscribeAncestor(key, update)
-      : required
-        ? def.context.subscribe(key, update)
-        : def.context.trySubscribe(key, update);
+    const off = self
+      ? def.context.subscribe(key, update)
+      : def.context.trySubscribeAncestor(key, update);
     if (typeof off === 'function') disposers.push(off);
     return field;
   }
-  function readConsumed(key: HostKey, optional: boolean, run: RunHandle<PropsBaseType>, self: boolean) {
-    const next = providedContextValue(self ? run.context.tryReadProvider(key) : run.context.tryReadAncestor(key));
+  function readConsumed(
+    key: HostKey,
+    optional: boolean,
+    run: RunHandle<PropsBaseType>,
+    self: boolean
+  ) {
+    const next = providedContextValue(
+      self ? run.context.tryReadProvider(key) : run.context.tryReadAncestor(key)
+    );
     if (optional)
       return next === CONTEXT_MISSING
         ? OPTION_NONE
@@ -2881,8 +2885,8 @@ function createAuthoringOwner(
       },
     },
   };
-  providerConsumers.set(definition.context, <T>(key: ContextKey<T>, required: boolean) =>
-    consumeContext(key, true, 'context.consumeProvider', true, required) as ConsumedContext<Option<T>>
+  providerConsumers.set(definition.context, <T>(key: ContextKey<T>) =>
+    consumeContext(key, true, 'context.consumeProvider', true) as ConsumedContext<Option<T>>
   );
   const owner: Installation = {
     def: definition,

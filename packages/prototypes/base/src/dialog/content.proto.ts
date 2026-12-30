@@ -21,7 +21,7 @@ export const asDialogContent: AsHook<DialogContentHandles> = defineAsHook<Dialog
     setupContentAccessibility(
       def,
       DIALOG_FAMILY,
-      consumeProvider(def.context, DIALOG_CONTEXT, true),
+      consumeProvider(def.context, DIALOG_CONTEXT),
       (id) => createDialogPartId(id, 'content'),
       '[base-dialog-content] Alert Dialog requires a Dialog Description containing its primary message.'
     );
