@@ -19,7 +19,10 @@ export const Placed = definePrototype({
       y: props.y,
       sideOffset: 10,
       collisionPadding: 4,
+      arrowWidth: 20,
+      arrowHeight: 10,
+      arrowPadding: 6,
     });
-    return (view) => view.el('div', { style: tw('panel') }, [view.slot()]);
+    return (view) => view.el('div', { style: tw('bg-popover border border-border') }, [view.slot()]);
   },
 });

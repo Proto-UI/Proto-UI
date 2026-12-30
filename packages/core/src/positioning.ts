@@ -31,6 +31,10 @@ export type AnchoredPositionConfig = Readonly<{
   /** With `y`, a point of the viewport that takes the place of the anchor. */
   x?: number;
   y?: number;
+  /** An arrow of the box, on its edge towards the anchor. */
+  arrowWidth?: number;
+  arrowHeight?: number;
+  arrowPadding?: number;
 }>;
 
 export type AnchoredPositionSnapshot = Readonly<{

@@ -116,6 +116,9 @@ const CAPABILITY_ROWS = {
       alignOffset: 'number',
       avoidCollisions: 'bool',
       collisionPadding: 'number',
+      arrowWidth: 'number',
+      arrowHeight: 'number',
+      arrowPadding: 'number',
     },
     policies: {
       placement: ['top', 'right', 'bottom', 'left'],

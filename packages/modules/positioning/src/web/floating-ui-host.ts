@@ -1,4 +1,5 @@
 import { webAnchors } from '@proto.ui/module-base';
+import { drawArrow } from './surface-arrow';
 import { composedParent, observeAnchorMotion } from './anchor-motion';
 import {
   createTargetAlignmentLease,
@@ -317,15 +318,22 @@ function middlewareFor(
   );
   middleware.push({
     name: 'growthOrigin',
-    fn({ x, y, placement, rects: { reference, floating } }) {
+    fn({ x, y, placement, elements, rects: { reference, floating } }) {
       if (!isCurrent()) return {};
       const { side } = fromPlacement(placement);
+      const vertical = side === 'top' || side === 'bottom';
+      drawArrow(
+        elements.floating,
+        side,
+        vertical ? reference.x + reference.width / 2 - x : reference.y + reference.height / 2 - y,
+        vertical ? floating.width : floating.height,
+        config.overAnchor ? {} : config
+      );
       const along = (start: number, size: number, own: number, room: number) =>
         `${Math.min(room, Math.max(0, start + size / 2 - own))}px`;
-      const origin =
-        side === 'top' || side === 'bottom'
-          ? `${along(reference.x, reference.width, x, floating.width)} ${side === 'top' ? '100%' : '0%'}`
-          : `${side === 'left' ? '100%' : '0%'} ${along(reference.y, reference.height, y, floating.height)}`;
+      const origin = vertical
+        ? `${along(reference.x, reference.width, x, floating.width)} ${side === 'top' ? '100%' : '0%'}`
+        : `${side === 'left' ? '100%' : '0%'} ${along(reference.y, reference.height, y, floating.height)}`;
       projected.write('--proto-ui-transform-origin', origin);
       return {};
     },

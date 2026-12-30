@@ -108,7 +108,7 @@ Input on GPUI differs from the Web targets in these ways:
 - **Forgotten presses.** A press is forgotten when its root is disabled or its window becomes inactive. GPUI keeps a scroll offset with the press, so a root that both takes presses and scrolls goes back to the top. A disabled button gives up the focus, with or without `asFocusable`.
 - **Reduced motion.** GPUI does not read its switch from the platform. An app that never sets it reports `no-preference`.
 - **Axis gestures.** `def.view.axis` tracks primary mouse-down, window-capture move, and release against painted GPUI bounds across all three axis modes, directional activation, and extent-change cancellation. [GPUI axis consumer](../../packages/compiler/test/consumers/gpui/tests/view_axis/mod.rs)
-- **Positioning.** `view.positioning` with `x` and `y` places the surface in prepaint by the rule of the Web, with side, alignment, offsets and collisions. An anchor part, `onSample` and `targetAlignment` are refused. The available size is not published, so a surface that must scroll needs its own height.
+- **Positioning.** `view.positioning` with `x` and `y` places the surface in prepaint by the rule of the Web, with side, alignment, offsets, collisions and an arrow in the colours of the surface. An anchor part, `onSample` and `targetAlignment` are refused. The available size is not published, so a surface that must scroll needs its own height.
 - **Axis limits.** Anatomy region options (`family`, `inputRole`, `geometryRole`, `travelRole`) and multi-touch pointer-ID leases remain rejected fail-closed on GPUI.
 
 ## Observers

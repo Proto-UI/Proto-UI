@@ -1,3 +1,4 @@
+import { drawArrow, type ArrowOptions } from './surface-arrow';
 import type { LayoutFrame, ViewStamp } from './view-geometry';
 
 export type OverlayPlacement = 'top' | 'right' | 'bottom' | 'left';
@@ -11,7 +12,7 @@ export interface PositionSample extends ViewStamp {
   readonly availableHeight: number;
   readonly anchored: boolean;
 }
-export interface PositionOptions {
+export interface PositionOptions extends ArrowOptions {
   placement?: OverlayPlacement;
   align?: OverlayAlign;
   strategy?: 'fixed' | 'absolute';
@@ -69,6 +70,7 @@ export function measurePosition(
         ? anchor.getBoundingClientRect()
         : undefined;
   if (!a || ![a.left, a.top, sideOffset, alignOffset, padding].every(Number.isFinite)) {
+    drawArrow(root, placement, 0, 0, {});
     return {
       generation,
       revision,
@@ -139,6 +141,13 @@ export function measurePosition(
       ? `${origin(a.left, a.width, x, own.width)} ${placement === 'top' ? '100%' : '0%'}`
       : `${placement === 'left' ? '100%' : '0%'} ${origin(a.top, a.height, y, own.height)}`,
   });
+  drawArrow(
+    root,
+    placement,
+    vertical ? a.left + a.width / 2 - x : a.top + a.height / 2 - y,
+    vertical ? own.width : own.height,
+    options
+  );
   root.style.position = strategy;
   if (strategy === 'absolute') {
     const parent = root.offsetParent;

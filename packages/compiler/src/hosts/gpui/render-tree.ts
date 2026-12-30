@@ -54,6 +54,7 @@ import {
   gpuiPositioned,
   gpuiPreferenceStmts,
   gpuiRovingConfigExpr,
+  gpuiSurfaceStmts,
   pressCommitBinding,
   wrapGpuiElement,
   gpuiHasTransition,
@@ -605,7 +606,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       };
       lines.push(setNode(rMethod(node, 'on_key_down', [rMethod(cx, 'listener', [listener])])));
     }
-    lines.push(...applyGpuiPostChildCapabilities(b, root, caps));
+    lines.push(...applyGpuiPostChildCapabilities(b, root, caps), ...gpuiSurfaceStmts(root, caps));
     if (root && caps.media) {
       lines.push(
         setNode(

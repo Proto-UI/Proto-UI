@@ -61,8 +61,9 @@ pub struct Position {
 }
 
 impl Position {
-    /// The top left corner of a surface of size `own`, or nothing while a number is not finite.
-    pub fn place(&self, own: Size<Pixels>, window: Size<Pixels>) -> Option<Point<Pixels>> {
+    /// The top left corner of a surface of size `own` and its resolved side, or nothing while a
+    /// number is not finite.
+    pub fn place(&self, own: Size<Pixels>, window: Size<Pixels>) -> Option<(Point<Pixels>, Side)> {
         let padding = self.collision_padding.max(0.);
         let numbers = [self.x, self.y, self.side_offset, self.align_offset, padding];
         if !numbers.iter().all(|n| n.is_finite()) {
@@ -115,21 +116,146 @@ impl Position {
             ),
             Side::Right => (self.x + self.side_offset, along(self.y, height, room_y)),
         };
-        Some(point(px(x as f32), px(y as f32)))
+        Some((point(px(x as f32), px(y as f32)), side))
+    }
+}
+
+/// The arrow of a surface, on its edge towards the anchor.
+#[derive(Clone, Copy)]
+pub struct Arrow {
+    pub width: f64,
+    pub height: f64,
+    /// The least distance from the arrow to the ends of the edge.
+    pub padding: f64,
+    pub surface: Surface,
+    /// Whether the surface is drawn after the rest of the window.
+    pub deferred: bool,
+}
+
+/// The colours of a surface, which its arrow continues.
+#[derive(Clone, Copy)]
+pub struct Surface {
+    fill: Option<Background>,
+    border: Option<Hsla>,
+    /// Top, right, bottom and left.
+    widths: [Option<AbsoluteLength>; 4],
+}
+
+impl Surface {
+    pub fn of(style: &StyleRefinement) -> Self {
+        let shown = style.visibility != Some(Visibility::Hidden);
+        let edges = &style.border_widths;
+        Self {
+            fill: style
+                .background
+                .as_ref()
+                .and_then(Fill::color)
+                .filter(|_| shown),
+            border: style.border_color.filter(|_| shown),
+            widths: [edges.top, edges.right, edges.bottom, edges.left],
+        }
+    }
+}
+
+/// The two shapes of an arrow in the window: its inside, and its sides, which continue the border.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ArrowShape {
+    pub fill: Vec<Point<Pixels>>,
+    pub border: Vec<Point<Pixels>>,
+}
+
+impl Arrow {
+    /// The shape for a surface at `bounds`, or nothing where the arrow has no room on the edge.
+    pub fn shape(
+        &self,
+        position: &Position,
+        side: Side,
+        bounds: Bounds<Pixels>,
+        rem: Pixels,
+    ) -> Option<ArrowShape> {
+        let vertical = matches!(side, Side::Top | Side::Bottom);
+        let (anchor, start, edge) = if vertical {
+            (position.x, bounds.left(), bounds.size.width)
+        } else {
+            (position.y, bounds.top(), bounds.size.height)
+        };
+        let at = anchor - start.as_f32() as f64;
+        let (middle, height) = (self.width / 2., self.height);
+        let reach = middle + self.padding.max(0.);
+        let room = at >= reach && at <= edge.as_f32() as f64 - reach;
+        if !(middle > 0. && height > 0. && room) {
+            return None;
+        }
+        let width = self.surface.widths[match side {
+            Side::Bottom => 0,
+            Side::Left => 1,
+            Side::Top => 2,
+            Side::Right => 3,
+        }];
+        let border = width.map_or(0., |width| width.to_pixels(rem).as_f32() as f64);
+        // A point is given by its distance from the middle and from the content of the surface.
+        let depth = height + border;
+        let tip = depth - border * 1f64.hypot(height / middle);
+        let half = |out: f64| (tip - out) * middle / height;
+        let draw = |points: &[(f64, f64)]| {
+            points
+                .iter()
+                .map(|&(along, out)| {
+                    let along = px((anchor + along) as f32);
+                    let out = px((out - border) as f32);
+                    match side {
+                        Side::Bottom => point(along, bounds.top() - out),
+                        Side::Top => point(along, bounds.bottom() + out),
+                        Side::Right => point(bounds.left() - out, along),
+                        Side::Left => point(bounds.right() + out, along),
+                    }
+                })
+                .collect()
+        };
+        Some(ArrowShape {
+            fill: draw(&[(0., tip), (half(0.), 0.), (-half(0.), 0.)]),
+            border: draw(&[
+                (0., depth),
+                (middle, border),
+                (half(border), border),
+                (0., tip),
+                (-half(border), border),
+                (-middle, border),
+            ]),
+        })
+    }
+
+    fn paint(&self, shape: &ArrowShape, window: &mut Window) {
+        let mut draw = |points: &[Point<Pixels>], color: Option<Background>| {
+            let Some(color) = color else { return };
+            let mut path = PathBuilder::fill();
+            path.add_polygon(points, true);
+            if let Ok(path) = path.build() {
+                window.paint_path(path, color);
+            }
+        };
+        draw(&shape.fill, self.surface.fill);
+        draw(&shape.border, self.surface.border.map(Into::into));
     }
 }
 
 /// `element`, which its layout leaves out of the flow, at its place in the window.
-pub fn positioned(element: impl IntoElement, position: Position) -> impl IntoElement {
+pub fn positioned(
+    element: impl IntoElement,
+    position: Position,
+    arrow: Option<Arrow>,
+) -> impl IntoElement {
     Positioned {
         element: element.into_any_element(),
         position,
+        arrow,
     }
 }
 
 struct Positioned {
     element: AnyElement,
     position: Position,
+    arrow: Option<Arrow>,
 }
 
 impl IntoElement for Positioned {
@@ -141,7 +267,8 @@ impl IntoElement for Positioned {
 
 impl Element for Positioned {
     type RequestLayoutState = ();
-    type PrepaintState = ();
+    /// The arrow that this element paints itself.
+    type PrepaintState = Option<(Arrow, ArrowShape)>;
 
     fn id(&self) -> Option<ElementId> {
         None
@@ -169,10 +296,24 @@ impl Element for Positioned {
         _: &mut (),
         window: &mut Window,
         app: &mut App,
-    ) {
+    ) -> Self::PrepaintState {
         let place = self.position.place(bounds.size, window.viewport_size());
-        let offset = place.unwrap_or(bounds.origin) - bounds.origin;
-        window.with_element_offset(offset, |window| self.element.prepaint(window, app));
+        let origin = place.map_or(bounds.origin, |(origin, _)| origin);
+        window.with_element_offset(origin - bounds.origin, |window| {
+            self.element.prepaint(window, app)
+        });
+        let (arrow, (_, side)) = self.arrow.zip(place)?;
+        let bounds = Bounds::new(origin, bounds.size);
+        let shape = arrow.shape(&self.position, side, bounds, window.rem_size())?;
+        if !arrow.deferred {
+            return Some((arrow, shape));
+        }
+        // The surface waits for its turn, so its arrow waits behind it.
+        let draw = move |_, _, window: &mut Window, _: &mut App| arrow.paint(&shape, window);
+        let mut drawing = canvas(|_, _, _| (), draw).into_any_element();
+        drawing.layout_as_root(AvailableSpace::min_size(), window, app);
+        window.defer_draw(drawing, origin, 0, None);
+        None
     }
 
     fn paint(
@@ -181,10 +322,13 @@ impl Element for Positioned {
         _: Option<&InspectorElementId>,
         _: Bounds<Pixels>,
         _: &mut (),
-        _: &mut (),
+        arrow: &mut Self::PrepaintState,
         window: &mut Window,
         app: &mut App,
     ) {
         self.element.paint(window, app);
+        if let Some((arrow, shape)) = arrow {
+            arrow.paint(shape, window);
+        }
     }
 }

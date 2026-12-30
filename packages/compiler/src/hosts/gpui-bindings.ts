@@ -706,6 +706,19 @@ export function gpuiAxisOptionsExpr(b: RustBody, caps: GpuiCapabilities, at: 'se
   };
 }
 
+/** The colours that the arrow of a positioned root continues, once its style is final. */
+export function gpuiSurfaceStmts(root: boolean, caps: GpuiCapabilities): Stmt[] {
+  if (!root || !capInput(caps.positioning, 'arrowWidth')) return [];
+  const style = rMethod(node, 'style');
+  return [
+    {
+      kind: 'let',
+      pat: rIdent('__pui_surface'),
+      init: rCall('p::positioning::Surface::of', [style]),
+    },
+  ];
+}
+
 /** A positioned view at its place in the window. The defaults are those of the Web. */
 export function gpuiPositioned(b: RustBody, caps: GpuiCapabilities, view: Expr): Expr {
   const use = caps.positioning;
@@ -743,6 +756,24 @@ export function gpuiPositioned(b: RustBody, caps: GpuiCapabilities, view: Expr):
         { name: 'collision_padding', value: input('collisionPadding', zero) },
       ],
     },
+    capInput(use, 'arrowWidth')
+      ? rCall('Some', [
+          {
+            kind: 'struct',
+            path: path('p::positioning::Arrow'),
+            fields: [
+              { name: 'width', value: input('arrowWidth', zero) },
+              { name: 'height', value: input('arrowHeight', zero) },
+              { name: 'padding', value: input('arrowPadding', zero) },
+              { name: 'surface', value: rPath('__pui_surface') },
+              {
+                name: 'deferred',
+                value: caps.overlay?.portal ? b.value(caps.overlay.portal, 'self').e : rBool(false),
+              },
+            ],
+          },
+        ])
+      : rPath('None'),
   ]);
 }
 
