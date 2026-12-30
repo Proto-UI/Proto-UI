@@ -13,6 +13,15 @@ import {
 export type MorphPainter = {
   readonly element: HTMLElement;
   paint(field: MorphField, shape: MorphShape): void;
+  /**
+   * The value of `filter` that bends and blurs the content of the root, or nothing. A place of the
+   * layer is `at` plus `scale` times a place of the root.
+   */
+  bend?(
+    field: MorphField,
+    shape: MorphShape,
+    at: Readonly<{ x: number; y: number }>
+  ): string | null;
   release(): void;
 };
 export type MorphStage = Readonly<{ root: Element; rest: Box; area: Omit<Box, 'radius'> }>;
@@ -139,6 +148,10 @@ export function openAnchorMorph(
       x: shape.panel.x + shape.panel.width / 2,
       y: shape.panel.y + shape.panel.height / 2,
     };
+    const bent = painter.bend?.(field, shape, {
+      x: middle.x - (shape.scale * rest.width) / 2,
+      y: middle.y - (shape.scale * rest.height) / 2,
+    });
     // The outline in px of the root at rest, which the scale then makes smaller.
     const cut = meltOutline(field, middle)
       .map(
@@ -151,8 +164,8 @@ export function openAnchorMorph(
       translate: `${short(middle.x - rest.x - rest.width / 2)}px ${short(middle.y - rest.y - rest.height / 2)}px`,
       scale: String(shape.scale),
       transformOrigin: '50% 50%',
-      opacity: String(share),
-      filter: shape.haze > 0.05 ? `blur(${short(shape.haze)}px)` : 'none',
+      opacity: String(short(shape.ink)),
+      filter: bent ?? (shape.haze > 0.05 ? `blur(${short(shape.haze)}px)` : 'none'),
       clipPath: `polygon(${cut})`,
       backgroundColor: 'transparent',
       backgroundImage: 'none',

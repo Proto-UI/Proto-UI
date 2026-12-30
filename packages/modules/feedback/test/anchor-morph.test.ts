@@ -31,6 +31,20 @@ const CLOSING = [
   [400, 10, 10, 431],
 ] as const;
 
+/** ms and width of the band that bends the rows. */
+const BEND = [
+  [0, 20],
+  [33, 28.5],
+  [67, 41.9],
+  [100, 46.9],
+  [133, 41.5],
+  [167, 33],
+  [200, 25],
+  [250, 15],
+  [300, 9],
+  [400, 2.7],
+] as const;
+
 const middle = (box: Box) => box.y + box.height / 2;
 
 describe('the way of a panel out of its control', () => {
@@ -51,6 +65,24 @@ describe('the way of a panel out of its control', () => {
       expect(Math.max(Math.abs(width!), Math.abs(height!))).toBeLessThanOrEqual(3);
       expect(Math.abs(y!)).toBeLessThanOrEqual(open ? 5 : 9);
     }
+  });
+
+  it('bends the rows most while the panel grows, and not at rest or while it closes', () => {
+    const morph = createAnchorMorph();
+    morph.turn(true);
+    let now = 0;
+    for (const [ms, width] of BEND) {
+      for (; now < ms; now++) morph.advance(OPEN, 0.001);
+      expect(Math.abs(morph.shape(MENU, CONTROL).bend - width)).toBeLessThan(3);
+    }
+    for (let i = 0; i < 600; i++) morph.advance(OPEN, 0.001);
+    expect(morph.shape(MENU, CONTROL)).toMatchObject({
+      bend: expect.closeTo(0, 1),
+      ink: expect.closeTo(1, 3),
+    });
+    morph.turn(false);
+    for (let i = 0; i < 100; i++) morph.advance(CLOSE, 0.001);
+    expect(morph.shape(MENU, CONTROL).bend).toBeLessThan(0.5);
   });
 
   it('turns round from where it is, and ends at rest', () => {

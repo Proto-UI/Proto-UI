@@ -16,6 +16,10 @@ export type MorphShape = Readonly<{
   soft: number;
   /** Blur of the content in px of the panel at rest. */
   haze: number;
+  /** Opacity of the content. */
+  ink: number;
+  /** Width of the band at the edge in which the glass bends the content, in px. */
+  bend: number;
 }>;
 
 /** Share of the shorter side of the control that the panel starts with. */
@@ -24,6 +28,11 @@ const DROP = 0.45;
 const LEFT = 0.25;
 const SOFT = 20;
 const HAZE = 12;
+/** Blur of the content on the screen as it opens. It is still seen after the panel has its size. */
+const FRESH = 8;
+const MOST_HAZE = 8;
+/** The band that bends, for the drop and for the panel, while the outline is still fresh. */
+const BEND = [20, 109] as const;
 /** Speed of the closing panel away from the control, in ways between both per second. */
 const KICK = 10.8;
 /** Springs of the parts of the movement. Shares multiply the spring of the panel itself. */
@@ -47,6 +56,9 @@ export function createAnchorMorph() {
   /** What is left of a calm spring since the last turn, from 1 to 0. */
   let calm = STILL;
   let soft = STILL;
+  /** What is left of the bend of the content. Only opening bends it. */
+  let bend = STILL;
+  let fresh = STILL;
   let round: SpringState = { position: 1, velocity: 0 };
 
   return {
@@ -54,13 +66,19 @@ export function createAnchorMorph() {
     settle(next: boolean): void {
       open = next;
       size = place = content = width = { position: next ? 1 : 0, velocity: 0 };
-      swing = calm = soft = STILL;
+      swing = calm = soft = bend = fresh = STILL;
       round = { position: next ? 0 : 1, velocity: 0 };
     },
     turn(next: boolean): void {
       if (next === open) return;
       open = next;
       calm = { position: 1, velocity: 0 };
+      if (next) {
+        // A panel that turns round on its way has less of the way left to blur and to bend.
+        const left = 1 - clamp(size.position);
+        fresh = { position: left, velocity: 0 };
+        bend = { position: Math.max(bend.position, left ** 3), velocity: 0 };
+      }
       if (!next)
         swing = {
           position: place.position - size.position,
@@ -95,6 +113,8 @@ export function createAnchorMorph() {
       width = advanceSpring(width, to, own, seconds);
       const slow = { response: (open ? 1 : 0.82) * spring.response, damping: 1 };
       calm = advanceSpring(calm, 0, slow, seconds);
+      bend = advanceSpring(bend, 0, { response: 1.32 * spring.response, damping: 1 }, seconds);
+      fresh = advanceSpring(fresh, 0, { response: 0.84 * spring.response, damping: 1 }, seconds);
       soft = advanceSpring(
         soft,
         1 - Math.exp(-calm.position / (open ? 0.034 : 0.32)),
@@ -144,10 +164,15 @@ export function createAnchorMorph() {
       const left = covered ? LEFT : 0;
       const tall = Math.max(0, anchor.height * mix(1, left, p));
       const wide = Math.max(0, mix(anchor.width, left * anchor.height, width.position));
+      const inner = Math.max(0.02, mix((DROP * low) / panel.width, 1, content.position));
       return {
-        scale: Math.max(0.02, mix((DROP * low) / panel.width, 1, content.position)),
+        scale: inner,
         soft: SOFT * clamp(soft.position),
-        haze: HAZE * clamp(1 - p),
+        haze: open
+          ? Math.min(MOST_HAZE, (FRESH * clamp(fresh.position)) / inner)
+          : HAZE * clamp(1 - p),
+        ink: clamp(p) * (1 - 0.35 * clamp(bend.position)),
+        bend: mix(...BEND, clamp(p)) * clamp(bend.position),
         panel: around(
           middleX(anchor) + way.x * place.position,
           middleY(anchor) + way.y * place.position,
