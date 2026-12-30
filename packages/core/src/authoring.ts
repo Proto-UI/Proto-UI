@@ -1343,7 +1343,7 @@ function createAuthoringOwner(
         // 旧同步请求先交付状态，再允许成功的请求通知调用方。两个阶段各自完整交付。
         if (legacyRequest) {
           const published = publish(writes, [], result);
-          if (published.status !== 'committed') return published;
+          if (!alive || published.status !== 'committed') return published;
           return publish(new Map(), effects, result, false, shouldEmit);
         }
         return publish(writes, effects, result, false, shouldEmit);

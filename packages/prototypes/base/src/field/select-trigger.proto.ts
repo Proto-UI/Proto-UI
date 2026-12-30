@@ -23,6 +23,10 @@ function setupFieldSelectTrigger(def:Definition){
   const fieldRequired=def.state.define<boolean>('fieldRequired',{initialize:()=>false});
   const fieldReadOnly=def.state.define<boolean>('fieldReadOnly',{initialize:()=>false});
   const fieldDisabled=def.state.define<boolean>('fieldDisabled',{initialize:()=>false});
+  const policyDisabled=def.state.define<boolean>('policyDisabled',{initialize:()=>false});
+  const policyReadOnly=def.state.define<boolean>('policyReadOnly',{initialize:()=>false});
+  const policyRequired=def.state.define<boolean>('policyRequired',{initialize:()=>false});
+  const composing=def.state.define<boolean>('fieldComposing',{initialize:()=>false});
   const errorKey=def.derive<string>('fieldErrorKey',read=>read.get(invalid)?'error':'');
   const active=def.state.define<boolean>('fieldActive',{initialize:()=>false});
   const initialValue=def.state.define<string>('initialValue',{initialize:()=>''});
@@ -43,9 +47,9 @@ function setupFieldSelectTrigger(def:Definition){
   def.expose.state('fieldRequired',fieldRequired);
   def.expose.value('__fieldLease',{});
   const snapshot=(run:ReadContext)=>({
-    value:run.get(trigger.fieldValue),initialValue:run.get(initialValue),focused:run.get(trigger.focused),composing:false,
-    disabled:run.get(trigger.localDisabled)||run.get(trigger.controlDisabled),
-    readOnly:run.get(props.readOnly)||run.get(trigger.controlReadOnly), required:run.get(props.required),active:run.get(active),
+    value:run.get(trigger.fieldReportValue),initialValue:run.get(initialValue),focused:run.get(trigger.fieldReportFocused),composing:run.get(composing),
+    disabled:run.get(policyDisabled)||run.get(trigger.localDisabled)||run.get(trigger.controlDisabled),
+    readOnly:run.get(policyReadOnly)||run.get(props.readOnly)||run.get(trigger.controlReadOnly), required:run.get(policyRequired)||run.get(props.required),active:run.get(active),
   });
   def.expose.state("__fieldSnapshot",def.derive("fieldSnapshot",snapshot));
   const notify=(run:ActionContext,reason:string)=>{
@@ -67,12 +71,18 @@ function setupFieldSelectTrigger(def:Definition){
     run.set(trigger.fieldReadOnly,readOnly);
     if(local.active)notify(run,run.get(trigger.fieldReportReason));
   });
-  def.observe([context,props.readOnly,props.required,trigger.fieldReportTick,trigger.localDisabled],sync);
+  def.observe([context,props.readOnly,props.required,trigger.fieldReportTick,trigger.localDisabled,policyDisabled,policyReadOnly,policyRequired],sync);
+  def.expose.action('__fieldSetPolicy',def.action<[{disabled:boolean;readOnly:boolean;required:boolean}],boolean>('setFieldPolicy',(run,policy)=>{
+    run.set(policyDisabled,policy.disabled===true);
+    run.set(policyReadOnly,policy.readOnly===true);
+    run.set(policyRequired,policy.required===true);
+    return true;
+  }));
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(def.action('mountControl',run=>{
     run.set(initialValue,run.get(trigger.fieldValue));run.set(active,true);notify(run,'sync');
   }));
-  def.lifecycle.onUnmounted(def.action('unmountControl',run=>{run.set(active,false);notify(run,'sync');}));
+  def.lifecycle.onUnmounted(def.action('unmountControl',run=>{run.set(active,false);run.set(composing,false);notify(run,'sync');}));
   const reported=def.state.define<number>('fieldReported',{initialize:()=>0});
   const change=def.task<[],void>('reportChange',{policy:'parallel',lifetime:'view'},async task=>{
     const waited=await task.await(delay,0);
@@ -80,13 +90,26 @@ function setupFieldSelectTrigger(def:Definition){
   });
   def.observe(trigger.fieldChangeRequests,def.action('scheduleChange',run=>{if(run.get(active))run.start(change);}));
   def.observe(reported,def.action('notifyChange',run=>{if(run.get(active)&&!run.get(fieldDisabled)&&!run.get(fieldReadOnly))notify(run,'change');}));
-  def.expose.action('reportField',def.action<[ {reason:string} ],boolean>('reportField',(run,report)=>{if(!run.get(active))return false;notify(run,report.reason);return true;}));
+  def.expose.action('reportField',def.action<[{value:string;reason:string;focused:boolean;composing:boolean}],boolean>('reportField',(run,report)=>{
+    if(!run.get(active))return false;
+    const reason=report.reason==='input'||report.reason==='change'||report.reason==='blur'||report.reason==='compositionend'?report.reason:'sync';
+    if((reason==='input'||reason==='change'||reason==='compositionend')&&(run.get(fieldDisabled)||run.get(fieldReadOnly))){
+      if(reason==='compositionend'&&report.composing===false)run.set(composing,false);
+      return false;
+    }
+    run.set(trigger.fieldReportValue,report.value);
+    if(report.focused===true||report.focused===false)run.set(trigger.fieldReportFocused,report.focused);
+    if(report.composing===true||report.composing===false)run.set(composing,report.composing);
+    run.set(trigger.fieldReportReason,reason);
+    run.set(trigger.fieldReportTick,run.get(trigger.fieldReportTick)+1);
+    return true;
+  }));
   return { ...trigger, invalid,pending,fieldRequired };
 }
 export const asFieldSelectTrigger=defineAsHook({
   name:'as-field-select-trigger',setup:setupFieldSelectTrigger,
   projectHandle(captured,result){
-    const binding={state:captured.stateHandles,report:captured.getMethod?.('reportField'),setPolicy:captured.getMethod?.('__applyFieldPolicy')};
+    const binding={state:captured.stateHandles,report:captured.getMethod?.('reportField'),setPolicy:captured.getMethod?.('__fieldSetPolicy')};
     return {...result,getAsHookHandle:(name:string)=>name==='as-optional-field-control'?binding:captured.getAsHookHandle?.(name)};
   },
 });

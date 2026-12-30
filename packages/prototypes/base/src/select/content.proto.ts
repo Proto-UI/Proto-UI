@@ -211,7 +211,15 @@ function setupSelectContent(def: Definition) {
     if(next==='leaving')run.emit(beforeLeave,undefined);
     if(next==='closed')run.emit(afterLeave,undefined);
   });
-  const presence=def.view.presence({present:ready,mode:'transition',duration,onSample:sample});
+  const interrupt=def.derive<'reverse'|'wait'|'immediate'>('selectInterrupt',read=>{
+    const choice=read.get(props.interrupt);
+    return choice.kind==='present'?choice.value:'reverse';
+  });
+  const presence=def.view.presence({present:ready,mode:'transition',duration,interrupt,onSample:sample});
+  def.expose.action('enter',def.action('enter',()=>presence.controls.enter()));
+  def.expose.action('leave',def.action('leave',()=>presence.controls.leave()));
+  def.expose.value('getPresentationOwner',()=>presence.owner().ref);
+  def.expose.value('configurePresentation',presence.configure);
   def.expose.value('controls',presence.controls);
   def.expose.action('complete',def.action('complete',()=>presence.controls.complete()));
   const configure=presence.configure;
@@ -268,13 +276,13 @@ function setupSelectContent(def: Definition) {
   def.lifecycle.onUnmounted(def.action('unmountSelectContent',run=>{run.set(mounted,false);alignment.unmounted(run);}));
   def.rule({when:read=>read.get(visible)&&!read.get(ready),style:tw('invisible pointer-events-none')});
   def.rule({when:read=>!read.get(visible)&&!read.get(isPresent),style:tw('hidden')});
-  return { open,alignmentFull,placedBy,transitionState,isPresent,asTransition:{configure,controls:presence.controls} };
+  return { open,alignmentFull,placedBy,transitionState,isPresent,asTransition:{configure,controls:presence.controls,owner:presence.owner} };
 }
 
 export const asSelectContent = defineAsHook({
   name:'as-select-content',setup:setupSelectContent,
   projectHandle(captured,result){
-    return {...result,asTransition:{...result.asTransition,transitionState:captured.getState?.("transitionState"),isPresent:captured.getState?.("isPresent")}};
+    return {...result,asTransition:{...result.asTransition,presentationOwner:result.asTransition.owner().ref,transitionState:captured.getState?.("transitionState"),isPresent:captured.getState?.("isPresent")}};
   },
 });
 
