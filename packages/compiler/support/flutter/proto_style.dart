@@ -529,7 +529,11 @@ class _StyleDecoration extends Decoration {
       style['background'] != null ||
       border != EdgeInsets.zero ||
       style['shadow'] != null ||
-      style['ringWidth'] != null;
+      _ring;
+
+  /// The tokens of a ring draw it. A token that only states its offset draws nothing.
+  bool get _ring =>
+      style['ringWidth'] != null || style.containsKey('ringFallback');
 
   Color _or(String name, [String? fallback]) =>
       _color(style[name] ?? style[fallback]) ?? current;
@@ -539,7 +543,7 @@ class _StyleDecoration extends Decoration {
     final ring = px(style['ringWidth']);
     final offset = px(style['ringOffsetWidth']);
     final inset = style['ringInset'] == 1;
-    if (offset > 0)
+    if (_ring && offset > 0)
       yield (
         false,
         Offset.zero,

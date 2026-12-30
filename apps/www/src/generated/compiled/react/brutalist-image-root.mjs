@@ -22,16 +22,16 @@ loadingStatus),[$preferences]=useState(()=>colorSchemeObserver());useLayoutEffec
 preferenceSource]);const[$nativeControl]=useState(()=>createImageView());useLayoutEffect(()=>{$nativeControl.update({src:$published.
 source,alt:$published.alternativeText,decorative:decorative($published.a11yMode),fit:$published.fit})},[$published.source,$published.
 alternativeText,decorative($published.a11yMode),$published.fit]);function handleStatus(status){return $owner.active()?(readText(status,
-"BrutalistImageRoot.handleStatus.status"),dispatchAction($owner,$inputs=>{let loadingStatus_2=loadingStatusRef.current,pendingEffect;
-const previousStatus=loadingStatus_2;if(previousStatus!==status)return loadingStatus_2=status,pendingEffect=[Object.freeze({source:source(
-$inputs.source,$inputs.a11yMode,$inputs.alternativeText),previousStatus,status})],set_loadingStatus(loadingStatusRef.current=loadingStatus_2),
-sendSignals($owner,pendingEffect===void 0?void 0:$inputs2=>{$inputs2.$signal_loadingStatusChange?.(pendingEffect[0])})})):disposed}function publishPreferences(value0){
-if(!$owner.active())return disposed;readText(value0,"BrutalistImageRoot.publishPreferences.value0");const $run=()=>(set_preference_colorScheme(
-preference_colorSchemeRef.current=value0),committed);return deferAction?deferAction($owner,$run):$run()}const $handle=useRef(null);return useRetainedHandle(
-$owner,ref,()=>$handle.current??=Object.freeze({get source(){const $inputs=$owner.read();return source($inputs.source,$inputs.a11yMode,
-$inputs.alternativeText)},get loadingStatus(){return $owner.read(),loadingStatusRef.current},get fit(){return $owner.read().fit}}),[
-$owner],createElement("img",{...props.previewRoot,ref:$bindView,"data-pui-style":mergeTwTokensV0(["block","max-w-full","h-auto","rou\
-nded-base","border-2","border-black","shadow-[4px_4px_0_0_#000]",...preference_colorScheme==="dark"?["border-foreground","shadow-[4p\
-x_4px_0_0_var(--pui-foreground)]"]:[]]).tokens.join(" "),className:props.className,style:readCallback(props.styleProjection,"Brutali\
-stImageRoot.styleProjection")?.(Object.freeze({source:source($published.source,$published.a11yMode,$published.alternativeText),loadingStatus,
+"BrutalistImageRoot.handleStatus.status"),dispatchAction($owner,$inputs=>{let loadingStatus_2=loadingStatusRef.current;const previousStatus=loadingStatus_2;
+if(previousStatus===status)return;loadingStatus_2=status;const operand=Object.freeze({source:source($inputs.source,$inputs.a11yMode,
+$inputs.alternativeText),previousStatus,status});return set_loadingStatus(loadingStatusRef.current=loadingStatus_2),sendSignals($owner,
+$inputs2=>{$inputs2.$signal_loadingStatusChange?.(operand)})})):disposed}function publishPreferences(value0){if(!$owner.active())return disposed;
+readText(value0,"BrutalistImageRoot.publishPreferences.value0");const $run=()=>(set_preference_colorScheme(preference_colorSchemeRef.
+current=value0),committed);return deferAction?deferAction($owner,$run):$run()}const $handle=useRef(null);return useRetainedHandle($owner,
+ref,()=>$handle.current??=Object.freeze({get source(){const $inputs=$owner.read();return source($inputs.source,$inputs.a11yMode,$inputs.
+alternativeText)},get loadingStatus(){return $owner.read(),loadingStatusRef.current},get fit(){return $owner.read().fit}}),[$owner],
+createElement("img",{...props.previewRoot,ref:$bindView,"data-pui-style":mergeTwTokensV0(["block","max-w-full","h-auto","rounded-bas\
+e","border-2","border-black","shadow-[4px_4px_0_0_#000]",...preference_colorScheme==="dark"?["border-foreground","shadow-[4px_4px_0_\
+0_var(--pui-foreground)]"]:[]]).tokens.join(" "),className:props.className,style:readCallback(props.styleProjection,"BrutalistImageR\
+oot.styleProjection")?.(Object.freeze({source:source($published.source,$published.a11yMode,$published.alternativeText),loadingStatus,
 fit:$published.fit}))}))})}export{bind as default};

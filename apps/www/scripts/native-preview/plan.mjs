@@ -3,6 +3,7 @@ import {
   lowerNativeStyles,
   nativeStyleDiagnostics,
   stylesFor,
+  hasOwnText,
 } from '@proto.ui/compiler/native-style';
 import { createRules, nativeThemes, pageTokens, siteToken, themeFonts } from './styles.mjs';
 import { createBridge } from './bridge.ts';
@@ -179,6 +180,7 @@ function planNode(node, context) {
     material: component.capabilities.some(({ kind }) => kind === 'material'),
     props,
     listens: Boolean(component.connections?.length),
+    writes: hasOwnText(component),
     own: part.tokens,
     children: container ? children.map(blockify) : children,
     signals: component.signals.map(({ name, type }) => ({ name, type: shape(component, type) })),
@@ -210,19 +212,56 @@ function checkSetup(spec, { texts, props }) {
   }
 }
 
-/** A class that takes the pointer away from a part with listeners at or inside its element. */
-function excluded(node, table) {
-  const listens = (at) => at.listens || at.children?.some(listens);
+/**
+ * A class that takes the pointer away from a part with listeners. The listeners of a part are around
+ * its style on Flutter, so there only a box around the part can do it. GPUI cannot do it at all.
+ */
+function excluded(node, table, target) {
+  const listens = (at) => at.listens || (target === 'gpui' && at.children?.some(listens));
   const own = node.tokens?.find((token) => table[token].set.pointerEvents === 'none');
   if (own && listens(node)) return own;
-  return node.children?.map((child) => excluded(child, table)).find(Boolean);
+  return node.children?.map((child) => excluded(child, table, target)).find(Boolean);
+}
+
+/**
+ * A class that moves or scales a box which another token transforms too. A class of the site sets
+ * `translate` and `scale`, around the `transform` of a part, and a native box has one of each.
+ */
+function transformedTwice(node, table) {
+  const having = (tokens = [], ...names) =>
+    tokens.find((token) => names.some((name) => name in table[token].set));
+  const moves = having(node.tokens, 'translateX', 'translateY');
+  const scales = having(node.tokens, 'scaleX', 'scaleY');
+  if (
+    moves &&
+    (having(node.tokens, 'rotate') || having(node.own, 'rotate', 'translateX', 'translateY'))
+  )
+    return moves;
+  if (scales && having(node.own, 'translateX', 'translateY', 'scaleX', 'scaleY')) return scales;
+  return node.children?.map((child) => transformedTwice(child, table)).find(Boolean);
+}
+
+/** A token that changes the letters of a text which a part inside it writes by itself. */
+function rewritten(node, table, target) {
+  const find = (at, name, around) => {
+    const last =
+      (at.tokens ?? [])
+        .filter((token) => name in table[token].set)
+        .sort((a, b) => table[a].order - table[b].order)
+        .at(-1) ?? around;
+    if (last && at.writes && !['none', '0,0'].includes(`${table[last].set[name]}`)) return last;
+    return at.children?.map((child) => find(child, name, last)).find(Boolean);
+  };
+  return (
+    find(node, 'textTransform') ?? (target === 'gpui' ? find(node, 'letterSpacing') : undefined)
+  );
 }
 
 /**
  * A token that places its box by the nearest positioned box when that is not the parent. A native
  * container places only its own children.
  */
-function misplaced(node, table, parent) {
+function misplaced(node, table, target, parent = false) {
   const tokens = [...(node.tokens ?? []), ...(node.own ?? [])];
   const longhand = (name, test) => tokens.find((token) => test(table[token].set[name]));
   const isSet = (value) => Array.isArray(value);
@@ -237,7 +276,7 @@ function misplaced(node, table, parent) {
   const positioned = tokens.length
     ? Boolean(longhand('position', (value) => value === 'relative' || value === 'absolute'))
     : parent;
-  return node.children?.map((child) => misplaced(child, table, positioned)).find(Boolean);
+  return node.children?.map((child) => misplaced(child, table, target, positioned)).find(Boolean);
 }
 
 const TEXT =
@@ -344,23 +383,23 @@ export function planDemos(target, demos, parts) {
       const [located] = [...demo.used].flatMap(({ component }) =>
         nativeStyleDiagnostics(component, all, target)
       );
-      if (target === 'gpui' && !token && !located)
-        for (const [check, reason] of [
-          [excluded, 'GPUI cannot take the input of a part away.'],
-          [outOfLine, 'GPUI draws an inline box only as the one text of a block.'],
-          [movedTwice, 'GPUI cannot move a box that has a place of its own.'],
-        ]) {
-          const found = check(demo.root, all.light);
-          if (!found) continue;
-          reasons.set(demo.id, `${found.replace('~', '')}: ${reason}`);
-          return false;
-        }
-      const astray = !token && !located && misplaced(demo.root, all.light, false);
-      if (astray) {
-        reasons.set(
-          demo.id,
-          `${astray.replace('~', '')}: a native box is placed in its parent, which has no position here.`
-        );
+      const own = 'letters of the own text of a part.';
+      const checks = [
+        [excluded, 'a native target cannot take the input of this part away.'],
+        [rewritten, `${target === 'gpui' ? 'GPUI' : 'Flutter'} does not change the ${own}`],
+        [transformedTwice, 'a native box has one transform, and another token states it too.'],
+        [misplaced, 'a native box is placed in its parent, which has no position here.'],
+        ...(target === 'gpui'
+          ? [
+              [outOfLine, 'GPUI draws an inline box only as the one text of a block.'],
+              [movedTwice, 'GPUI cannot move a box that has a place of its own.'],
+            ]
+          : []),
+      ];
+      for (const [check, reason] of token || located ? [] : checks) {
+        const found = check(demo.root, all.light, target);
+        if (!found) continue;
+        reasons.set(demo.id, `${found.replace('~', '')}: ${reason}`);
         return false;
       }
       if (!token && !located) return true;

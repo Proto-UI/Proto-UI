@@ -4,7 +4,7 @@
  * `hosts/gpui.ts`) consume these tables so admitted and lowered sets cannot drift.
  */
 import type { CapabilityKind } from '../capabilities.ts';
-import { lookupDataType, type DataType, type ValueType } from '../ir.ts';
+import { lookupDataType, type Behavior, type DataType, type ValueType } from '../ir.ts';
 
 /** Capability realizations supported by the native GPUI Rust backend. */
 export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<CapabilityKind>([
@@ -25,6 +25,8 @@ export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<Capability
   'material',
   'material-rule',
   'text-control',
+  'image-view',
+  'file-picker',
 ]);
 
 /** Expression capability operations with a native GPUI Rust binding. */
@@ -44,6 +46,10 @@ export const GPUI_CAP_OPS: ReadonlySet<string> = new Set([
   'list.concat',
   'list.retain',
   'list.withoutAll',
+  'list.indexOf',
+  'list.children',
+  'list.ancestors',
+  'list.preorder',
   'clock.now',
 ]);
 
@@ -194,5 +200,26 @@ export function isGpuiTextEditFactsRecord(types: readonly DataType[], type: Valu
     isGpuiOptionOf(types, byName.get('selection')!, (inner) =>
       isGpuiTextSelectionRecord(types, inner)
     )
+  );
+}
+
+export function isGpuiMediaCallback(
+  types: readonly DataType[],
+  kind: 'image-view' | 'file-picker',
+  fn: Behavior,
+  serialized: boolean
+): boolean {
+  if (fn.params.length !== 1 || (serialized && fn.binding.type !== 'unit')) return false;
+  const type = fn.params[0]!.type;
+  if (kind === 'image-view') return type === 'text';
+  const record = lookupDataType(types, type);
+  if (record?.kind !== 'record' || record.fields.length !== 3) return false;
+  const fields = new Map(record.fields.map((field) => [field.name, field.type]));
+  const names = fields.get('names');
+  return (
+    fields.get('count') === 'number' &&
+    fields.get('totalBytes') === 'number' &&
+    names !== undefined &&
+    lookupDataType(types, names)?.kind === 'text-list'
   );
 }

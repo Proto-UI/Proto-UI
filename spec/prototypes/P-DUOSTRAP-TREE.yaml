@@ -24,6 +24,9 @@ criteria:
   - id: P-DUOSTRAP-TREE-BOUNDARY
     text:
       en: Exact-head browser, native, assistive-technology and Compiler evidence plus independent review remain open; the package is private and source-only. Catalog presence is a draft relation, not acceptance.
+  - id: P-DUOSTRAP-TREE-ROWS
+    text:
+      en: The Root is an inset well and rows are 28px high. The caret lies in a column at the start of the row, and names of one level start at the same place with or without a caret. The chosen row is white on the link colour, its caret too.
 dependsOn:
   contracts:
     - C-AS-HOOK-0001
@@ -36,6 +39,10 @@ verifies:
     - T-DUOSTRAP-HISTORICAL-OVERLAYS-0001
 sources:
   - path: packages/prototypes/duostrap/src/tree/
+  - path: packages/prototypes/duostrap/src/tree/group.proto.ts
+  - path: packages/prototypes/duostrap/src/tree/item.proto.ts
+  - path: packages/prototypes/duostrap/src/tree/root.proto.ts
+  - path: packages/prototypes/duostrap/src/tree/toggle.proto.ts
   - path: packages/prototypes/duostrap/src/tree/index.ts
   - path: https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/less/variables.less
     label: Pinned historical design reference
@@ -43,6 +50,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Duostrap Tree projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Specify the rows. The Toggle draws its own arrow on the row and has no size.
 tags:
   - prototype
   - duostrap

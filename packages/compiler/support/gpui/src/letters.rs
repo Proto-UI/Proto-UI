@@ -5,7 +5,7 @@
 //! letters, and [`text`] reads them. A text without either of them is a plain GPUI text.
 use crate::style::Stated;
 use gpui::*;
-use std::{cell::Cell, sync::Arc};
+use std::{cell::Cell, rc::Rc, sync::Arc};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum Case {
@@ -85,13 +85,6 @@ pub fn within(
 type Build = Box<dyn FnOnce(&mut Window, &mut App) -> (AnyElement, Letters)>;
 pub struct Within(Option<Build>);
 
-impl IntoElement for Within {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl Element for Within {
     type RequestLayoutState = AnyElement;
     type PrepaintState = ();
@@ -143,7 +136,7 @@ impl Element for Within {
 
 /// The text style of a block around one inline box.
 pub struct Strut {
-    system: Arc<WindowTextSystem>,
+    system: Rc<WindowTextSystem>,
     style: TextStyle,
     rem: Pixels,
 }
@@ -205,13 +198,6 @@ pub struct Spaced {
     line_height: Pixels,
     wraps: bool,
     align: TextAlign,
-}
-
-impl IntoElement for Text {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
 }
 
 impl Element for Text {

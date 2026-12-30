@@ -191,6 +191,15 @@ function toOklab([r, g, b]: Linear): readonly [number, number, number] {
 const part = (text: string, whole = 1) =>
   text.endsWith('%') ? (Number.parseFloat(text) / 100) * whole : Number(text);
 
+const TURN: Readonly<Record<string, number>> = { deg: 360, grad: 400, rad: 2 * Math.PI, turn: 1 };
+
+/** A hue in radians, or `NaN` for a text that is no angle. */
+function hue(text: string): number {
+  const [, value, unit = 'deg'] =
+    /^([-+]?[\d.]+(?:e[-+]?\d+)?)(deg|grad|rad|turn)?$/.exec(text) ?? [];
+  return (Number(value) / TURN[unit]!) * 2 * Math.PI;
+}
+
 function linear(text: string): Linear | undefined {
   const value = text.trim().toLowerCase();
   if (value === 'transparent') return [0, 0, 0, 0];
@@ -226,8 +235,8 @@ function linear(text: string): Linear | undefined {
           : name === 'oklch'
             ? fromOklab(
                 part(a),
-                part(b, 0.4) * Math.cos((Number.parseFloat(c) * Math.PI) / 180),
-                part(b, 0.4) * Math.sin((Number.parseFloat(c) * Math.PI) / 180),
+                part(b, 0.4) * Math.cos(hue(c)),
+                part(b, 0.4) * Math.sin(hue(c)),
                 alpha
               )
             : undefined;

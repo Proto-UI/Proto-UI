@@ -1,7 +1,7 @@
 /** Which analysed components the TypeScript printers lower. Portable validation and target
  * selection run first, so only the combinations these printers lack are decided here. */
 import { CAPABILITY_REGISTRY, isNativeControl, type CapabilityKind } from '../capabilities.ts';
-import { hasTsOperation } from '../emit/typescript-ast.ts';
+import { hasTsOperation, LIST_SUPPORT } from '../emit/typescript-ast.ts';
 import {
   hasSlot,
   inputShape,
@@ -491,6 +491,7 @@ const FOCUS_SCOPE_OPS = new Set(
 
 const loweredOp = (op: string): boolean =>
   hasTsOperation(op) ||
+  Object.hasOwn(LIST_SUPPORT, op) ||
   ANATOMY_OPS.has(op) ||
   FOCUS_ROVING_OPS.has(op) ||
   PRESENCE_OPS.has(op) ||

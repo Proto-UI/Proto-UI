@@ -37,7 +37,12 @@ pub type Record = (&'static str, i64, f32, &'static [(&'static str, Value)]);
 /// The cascade of the tokens of one element. Each longhand keeps the value of the greatest position,
 /// and of the last token among equal ones.
 #[derive(Default)]
-pub struct Cascade(RefCell<HashMap<&'static str, i64>>, Cell<Stated>);
+pub struct Cascade {
+    orders: RefCell<HashMap<&'static str, i64>>,
+    stated: Cell<Stated>,
+    /// The colour of a ring offset. It waits for a token that draws the ring.
+    offset: Cell<Option<Value>>,
+}
 
 /// What the tokens of an element state that a GPUI style has no place for. The caller gives the
 /// letters to the content of the element, and fills its padding box.
@@ -118,10 +123,11 @@ impl Cascade {
         let Ok(at) = table.binary_search_by_key(&token, |record| record.0) else {
             panic!("no native style record for {token:?}");
         };
-        let mut orders = self.0.borrow_mut();
+        let mut orders = self.orders.borrow_mut();
         if *style == StyleRefinement::default() {
             orders.clear();
-            self.1.take();
+            self.stated.take();
+            self.offset.take();
         }
         let (_, order, from, longhands) = table[at];
         if viewport < from {
@@ -136,21 +142,29 @@ impl Cascade {
             };
             if !stated && orders.get(name).is_none_or(|set| *set <= order) {
                 orders.insert(name, order);
-                let mut stated = self.1.get();
+                let mut stated = self.stated.get();
                 if stated.take(name, value) {
-                    self.1.set(stated);
+                    self.stated.set(stated);
                     // The style is not empty any more, so the next token is of the same element.
                     style.visibility = Some(Visibility::Visible);
+                } else if matches!(name, "ringOffsetColor" | "ringOffsetFallback") {
+                    self.offset.set(Some(value));
+                    ring(style);
                 } else {
                     set(name, value, style);
                 }
+            }
+        }
+        if orders.contains_key("ringWidth") || orders.contains_key("ringFallback") {
+            if let Some(color) = self.offset.take() {
+                tint(&mut ring(style)[0], color);
             }
         }
     }
 
     /// What the tokens of the last element state beyond its style.
     pub fn stated(&self) -> Stated {
-        self.1.get()
+        self.stated.get()
     }
 }
 
@@ -378,7 +392,6 @@ fn set(name: &str, value: Value, style: &mut StyleRefinement) {
             let layers = ring(style);
             layers[1].spread_radius = layers[0].spread_radius + value.px();
         }
-        "ringOffsetColor" | "ringOffsetFallback" => tint(&mut ring(style)[0], value),
         "ringColor" | "ringFallback" => tint(&mut ring(style)[1], value),
         // The offset stays outside the box.
         "ringInset" => ring(style)[1].inset = value.number() == 1.,
@@ -513,6 +526,23 @@ mod tests {
         );
         let layers = style.box_shadow.unwrap();
         assert_eq!((layers[0].inset, layers[1].inset), (false, true));
+        // The offset shows only with a ring, whichever comes first.
+        const OFFSET: Record = (
+            "ring-offset-black",
+            1,
+            0.,
+            &[("ringOffsetColor", Value::Number(4278190080.))],
+        );
+        let offset = |tokens: &[&str]| {
+            let (cascade, mut style) = (Cascade::default(), StyleRefinement::default());
+            for token in tokens {
+                cascade.apply(&[TABLE[0], OFFSET], 390., token, &mut style);
+            }
+            style.box_shadow.unwrap()[0].color
+        };
+        assert_eq!(offset(&["ring-offset-black"]), transparent_black());
+        assert_eq!(offset(&["ring-offset-black", "ring-2"]), argb(0xff000000));
+        assert_eq!(offset(&["ring-2", "ring-offset-black"]), argb(0xff000000));
     }
 
     /// The order in which generated code styles a root and a `span` inside it.

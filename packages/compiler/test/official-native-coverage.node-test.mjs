@@ -137,6 +137,7 @@ const both = [
 const gpui = [
   ...both,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/image/root`,
     `${library}/slider/label`,
     `${library}/slider/indicator`,
     `${library}/slider/value`,
@@ -480,6 +481,10 @@ const targets = {
       ],
     },
     compiles: [
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/tree/group`,
+        `${library}/tree/toggle`,
+      ]),
       ...searchGroups,
       ...both,
       ...checkboxGroupParts,
@@ -637,6 +642,9 @@ const targets = {
       ]),
     ],
     warns: [
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/tree/group labelledBy`
+      ),
       ...searchGroups.map((id) => `${id} labelledBy`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/input/root labelledBy`,
@@ -718,7 +726,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 720;
+const partCount = 740;
 const withoutIR = [
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',

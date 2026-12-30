@@ -22,6 +22,8 @@ it('leaves out a demo with a token that the renderer of the target does not draw
   const gpui = reasonsOf('gpui', [...common, ...layout, 'scale-95', 'w-fit']);
   expect(Object.keys(gpui).sort()).toEqual(['scale-95', 'w-fit']);
   expect(gpui['scale-95']).toMatch(/^scale-95: GPUI does not draw /);
+  const transforms = ['translate-x-4 rotate-90', 'translate-x-4 scale-95', 'rotate-90'];
+  expect(Object.keys(reasonsOf('flutter', transforms))).toEqual([transforms[0]]);
 });
 
 it('leaves out a demo whose absolute box belongs to a box around its parent', () => {
@@ -69,6 +71,69 @@ it('puts a part with a span as its root on a line', () => {
   };
   expect(tokensOf(['p-2'])).toEqual(['~inline']);
   expect(tokensOf(['flex'])).toEqual([]);
+});
+
+it('leaves out a part with listeners whose own class takes the pointer away', () => {
+  const listener = {
+    id: 'part',
+    tokens: [],
+    component: {
+      props: [],
+      signals: [],
+      capabilities: [],
+      behaviors: [],
+      components: [],
+      connections: [{}],
+      view: { kind: 'element', tag: 'div', children: [] },
+    },
+    flutter: { construction: {} },
+    gpui: { construction: {} },
+  };
+  const none = 'pointer-events-none';
+  const part = { kind: 'proto', prototypeId: 'part' };
+  const roots = {
+    own: { kind: 'box', children: [{ ...part, className: none }] },
+    around: { kind: 'box', className: none, children: [part] },
+  };
+  const demos = new Map(
+    Object.entries(roots).map(([id, root]) => [id, { id, file: '', spec: { root } }])
+  );
+  const left = (target: string) => [
+    ...planDemos(target, demos, new Map([['part', listener]])).reasons.keys(),
+  ];
+  expect(left('flutter')).toEqual(['own']);
+  expect(left('gpui')).toEqual(['own', 'around']);
+});
+
+it('leaves out a part that writes its own text inside a box that changes the letters', () => {
+  const writer = {
+    id: 'part',
+    tokens: [],
+    component: {
+      props: [],
+      signals: [],
+      capabilities: [],
+      behaviors: [],
+      components: [],
+      view: { kind: 'element', tag: 'div', children: [{ kind: 'text', value: 'x' }] },
+    },
+    flutter: { construction: {} },
+  };
+  const boxes = (inner: string) => ({
+    kind: 'box',
+    className: 'uppercase',
+    children: [
+      { kind: 'box', className: inner, children: [{ kind: 'proto', prototypeId: 'part' }] },
+    ],
+  });
+  const demos = new Map(
+    Object.entries({ upper: boxes('p-2'), plain: boxes('normal-case') }).map(([id, root]) => [
+      id,
+      { id, file: '', spec: { root } },
+    ])
+  );
+  const { reasons } = planDemos('flutter', demos, new Map([['part', writer]]));
+  expect([...reasons.keys()]).toEqual(['upper']);
 });
 
 it('takes the first font of a theme that the engines carry, by its whole name', () => {

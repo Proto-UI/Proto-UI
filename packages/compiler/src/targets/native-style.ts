@@ -168,9 +168,9 @@ function composedInput(name: string, value: string): [string, NativeStyleValue] 
     case '--pui-ring-offset-width':
       return ['ringOffsetWidth', pixels(name, value)];
     case '--pui-ring-color':
-      return ['ringColor', parseColor(value) ?? INHERITED_COLOR];
+      return ['ringColor', color(name, value)];
     case '--pui-ring-offset-color':
-      return ['ringOffsetColor', parseColor(value) ?? INHERITED_COLOR];
+      return ['ringOffsetColor', color(name, value)];
     case '--pui-ring-inset':
       return ['ringInset', value === 'inset' ? 1 : 0];
     case '--pui-shadow':
@@ -367,6 +367,14 @@ function longhands(property: string, value: string): [string, NativeStyleValue][
   }
 }
 
+/** A value with the variables of the theme in it. */
+function themed(property: string, authored: string, theme: Readonly<Record<string, string>>) {
+  const value = substitute(authored, theme);
+  if (value === undefined)
+    throw new Unsupported(`${property}: ${authored} names a variable that the theme has not.`);
+  return value;
+}
+
 function record(rule: TokenRule, theme: Readonly<Record<string, string>>): NativeStyle {
   const set: Record<string, NativeStyleValue> = {};
   for (const [property, authored] of rule.declarations) {
@@ -379,14 +387,12 @@ function record(rule: TokenRule, theme: Readonly<Record<string, string>>): Nativ
         property === '--pui-ring-shadow'
           ? ['ringFallback', 'var(--pui-ring)']
           : ['ringOffsetFallback', 'var(--pui-background)'];
-      set[name!] = parseColor(substitute(fallback!, theme) ?? '') ?? INHERITED_COLOR;
+      set[name!] = color(property, themed(property, fallback!, theme));
       continue;
     }
     // Read by an animation only, which has a property of its own.
     if (property.startsWith('--pui-animation-')) continue;
-    const value = substitute(authored, theme);
-    if (value === undefined)
-      throw new Unsupported(`${property}: ${authored} names a variable that the theme has not.`);
+    const value = themed(property, authored, theme);
     if (property === 'box-shadow') {
       set.shadow = shadows(property, value);
     } else if (property.startsWith('--')) {
@@ -470,6 +476,8 @@ const DRAWN: Readonly<
       fixedFlow?: true;
       /** Listeners and focus are outside the styled box, so they stay when it is not displayed. */
       keepsHiddenInput?: true;
+      /** Generated code draws the text of a part as it is written. */
+      fixedCase?: true;
       /** The sides of a border have colors of their own, so `border-color` competes with each. */
       sideColors?: true;
       /** The caller draws these for the root and the content of a slot. The part has no code for
@@ -487,6 +495,7 @@ const DRAWN: Readonly<
     name: 'Flutter',
     fixedFlow: true,
     keepsHiddenInput: true,
+    fixedCase: true,
     sideColors: true,
     draws: {
       ...COMMON,
@@ -515,10 +524,8 @@ const DRAWN: Readonly<
       gridSpan: any,
       justifyItems: any,
       aspectRatio: any,
-      ...each(
-        ['width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight'],
-        either(oneOf('auto', 'content'), isLength)
-      ),
+      ...each(['width', 'height'], either(oneOf('auto', 'content'), isLength)),
+      ...each(['minWidth', 'minHeight', 'maxWidth', 'maxHeight'], either(oneOf('auto'), isLength)),
       ...each(['top', 'right', 'bottom', 'left'], either(oneOf('auto'), isLength)),
       ...sides('margin', either(oneOf('auto'), inPixels)),
       borderColor: any,
@@ -724,10 +731,14 @@ const isPlaced = (style: NativeStyle | undefined): boolean =>
   (style.set.position === 'absolute' ||
     ['top', 'right', 'bottom', 'left'].some((side) => isLength(style.set[side] ?? null)));
 
-function hasOwnText(node: ViewNode | RootView): boolean {
-  if (node.kind === 'text') return true;
-  if (node.kind === 'view-choice') return [...node.whenTrue, ...node.whenFalse].some(hasOwnText);
-  return node.kind === 'element' && node.children.some(hasOwnText);
+/** Whether a component writes text by itself, and not only through its slot. */
+export function hasOwnText(ir: ComponentIR): boolean {
+  const writes = (node: ViewNode | RootView): boolean =>
+    node.kind === 'text' ||
+    (node.kind === 'view-choice'
+      ? [...node.whenTrue, ...node.whenFalse].some(writes)
+      : node.kind === 'element' && node.children.some(writes));
+  return componentBodies(ir).some((body) => writes(body.view));
 }
 
 const styleOf = ({ inputs }: ComponentBody['capabilities'][number]) =>
@@ -783,7 +794,7 @@ export function nativeStyleDiagnostics(
     out.push(new ComponentIRDiagnostic('style-token', source, `${token}: ${reason}`, [ir.id]));
   }
   if (!target) return out;
-  const { name, fixedFlow, keepsHiddenInput, byCaller, movesByInset } = DRAWN[target];
+  const { name, fixedFlow, keepsHiddenInput, fixedCase, byCaller, movesByInset } = DRAWN[target];
   const refuse = (
     body: ComponentBody,
     fns: ReadonlySet<string | undefined>,
@@ -800,7 +811,16 @@ export function nativeStyleDiagnostics(
             );
         }
   };
+  // Letters go down from one part to the parts in it.
+  const written = hasOwnText(ir);
   for (const body of componentBodies(ir)) {
+    if (fixedCase && written)
+      refuse(
+        body,
+        new Set(body.behaviors.map(({ binding }) => binding.id)),
+        (longhand, value) => longhand === 'textTransform' && value !== 'none',
+        `${name} does not change the letters of a part's own text.`
+      );
     // Both targets put the listeners outside the styled box, so its hit test does not stop them.
     refuse(
       body,
@@ -830,7 +850,7 @@ export function nativeStyleDiagnostics(
           groups.some((group) => group[longhand]?.(value));
       refuse(body, inner, has(byCaller.box, byCaller.text), reason);
       refuse(body, roots, has({ display: oneOf('inline') }), reason);
-      if (hasOwnText(body.view)) refuse(body, roots, has(byCaller.text), reason);
+      if (written) refuse(body, roots, has(byCaller.text), reason);
     }
     if (movesByInset) {
       const placed = body.behaviors.some((fn) =>

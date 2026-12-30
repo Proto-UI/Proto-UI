@@ -368,7 +368,7 @@ The held segment and the held tab are a thinner glass than the knobs. The number
 | Shift at the edge | 0.486 of the shorter side | 8.3 pt | 21 pt |
 | Colour inside | lifted by 0.098, gain 0.87 | lifted by 0.005, gain 0.961 | lifted by 0.04, gain 0.935 |
 | Light lost inside the edge | 11 % | 7.6 % | none |
-| Dark side of the rim | yes | none | none |
+| Rim line | one light and one dark side | as clear glass | as clear glass |
 | What it shows | slider full size, switch 0.88 wide and 0.77 high | 0.965 wide and 0.81 high | 0.96 wide and 0.888 high |
 
 **The colours are seven rays**, k = −3 to 3, not three. Ray k reads at `x + k·f·sx·y` and `y + k·f·sy·x` from the middle of the lens. For the tab sx is 0.059 and sy 0.014, for the segment 0.041 and 0.
@@ -379,7 +379,9 @@ Red takes 0.04, 0.04, 0.03, 0.35, 0.13, 0.20 and 0.22 of the rays, blue the same
 
 Over a white page the upper edge goes from the page's 253 through 248, 239 and 231 to 228, in levels of 255 and steps of a third of a point. The formula of the knob gave 173, 6, 92 and 177 there. Inside, the page shows as a strip above and below the track.
 
-Still different: the lines near the two round ends, and the glass bends the labels, which here lie above it.
+**The rim line** is lit on both sides, brightest top left and bottom right, and gone at the other two corners. At 1630 ms the rule of clear glass gives it without a new number. In dark, over the inside of the lens, the round ends are 36 to 100 levels brighter in Apple's film and 35 to 86 in ours, in light 9 to 37 and 4 to 29. Ours was lit from bottom right only. Read from the tab; the segment uses the same rule.
+
+Still different: faint curved lines inside the two round ends.
 
 After the finger lifts, the slider knob does not stop at once:
 
@@ -428,10 +430,13 @@ A touched tab bar lifts its selected part to clear glass, and this lens moves to
 - The mark at rest changes the bar by about 23 levels in light and 31 in dark, also where the bar is dark. A flat fill cannot do that. Ours is 9 % black and 18 % white, within 8 levels.
 - The lens grows out of the translucent mark and turns back into it.
 - The blue of the selected tab is (0, 110, 229) in light and (67, 210, 252) in dark. Over a plain page it was #007ef5 and #1bacff, so it depends on what lies behind.
-- **Labels under the lens**: blue inside its outline, black or white outside. At its edge they come from further in, over the outer 13.2 pt and by up to 13 pt: `13 · (1 − (1 − t^1.6)^(1/1.6))`, with `t` from 0 to 1 at the edge. This is fitted to the red of the frames at 880 and 1813 ms; the squared error of the coverage falls from 0.206 with the bend of the thick lens to 0.027.
-- Bent labels are blurred by about 0.8 pt. Red and green fit the same bend within 0.5 pt, so the colours at their edges, 10 % apart in ours, are by eye. The labels end with the bar: its own edge mirrors none of them.
+- **Labels under the lens**: blue inside its outline, black or white outside. At its round ends they come from further in, over the outer 12.9 pt and by up to 15.7 pt: `15.7 · (1 − (1 − t^1.62)^(1/1.62))`, with `t` from 0 to 1 at the edge. This is fitted to the icons and letters at both ends of the frames at 900 and 1830 ms, light and dark; the squared error of the coverage is 0.049 without a bend, 0.041 with that of the page, 0.021 with our earlier 13 pt and 0.017 now.
+- The ends of the lens keep this shape while it grows. Ours drew the bend for the resting mark and stretched it with the lens, which took the arc off the star. At equal places of the lens the mean error at the ends is now 12.9 to 13.7 levels; it was 13.1 to 14.8.
+- Their colours part as those of the page do, sideways in proportion to the height above the middle. Ours draws one ray for each colour, at the middle of its share of the seven: 0.057 of the height for red and blue.
+- They are blurred by 0.5 pt in ours. That is by eye: less gives stepped edges, and the 0.8 pt of an earlier fit hid the colours. In the letter T at 1830 ms the spread of the colour is 14 to 20 levels in Apple's film, 6 to 18 in ours and was 3 to 13. The mean error fell from 17 and 18 to 15 and 17 at the right end, but rose from 22 and 20 to 26 and 23 at the left, where the bent T has another shape.
+- The labels end with the bar: its own edge mirrors none of them.
 - Ours draws a label that the lens touches 1.16 times as large and shrinks its part outside again, so the letters inside stay sharp.
-- **Still different**: the light on a held bar lifts black icons from 19 to 38 in Apple's film, and black labels from 0 to 62 in ours.
+- The light on a held bar lifts black icons from 18 to 30 levels in Apple's film and from 0 to 27 in ours.
 - At both ends our lens is up to 4 pt further in, and it does not take over the speed at the release.
 
 ### Light
@@ -468,7 +473,8 @@ spot  = 0.37 - 0.15 * (base / 255)^2
 - The light is part of the body: the place under the finger moves outwards as the button grows. Nine places agree within 0.5 pt.
 - The strength follows the longer side: 1 up to 82 pt, 0.30 at 154 pt, 0.295 at 240 pt. Between them we interpolate, which is a guess.
 - Once the finger is about 68 pt from the pressed point, the diameter goes to 4 times and the strength to half. They do not go back when the finger returns. This was measured on bars, a menu and a sheet: about 1.6 times after 0.15 s and 3.8 times after 0.45 s. A spring of 0.5 s that begins 0.08 s late gives both values. The delay rests on these two values alone.
-- In the light look the label drops to 75 % opacity at once and returns after the release. With 17 % white in it, it fits black and white labels within about 7 levels. In the dark look the label does not change.
+- In the light look the label drops to 75 % opacity under a full spot, at once, and returns after the release. With 17 % white in it, it fits black and white labels within about 7 levels. In the dark look the label does not change.
+- Both follow the strength of the spot. A black label over white (set `magnet`, run 52746851778) rises to 97 on a button of 82 pt and to 36 on one of 240 pt. With the finger 100 pt away it falls to about 50 and 19. A row of a menu of 250 pt goes from 8 to 37, then to about 22.
 
 `packages/core/src/touch.ts` holds all of these numbers and marks each as measured, fitted or guessed.
 
@@ -663,14 +669,20 @@ Capture set `sheets`, iPhone 16e with iOS 26.2: `motion-banners.mp4` (60 frames 
 | Text | 15/18, full label colour, no gap to the title | 14/20, secondary colour | 15/18, full label colour |
 | Stem of the title and of the text | 1.67 and 1.29 |  | 1.90 and 1.31 with Inter; the system font on a device of Apple |
 | Length of "the banner to be shown" | 162 |  | 166.7 with Inter |
-| Enters | from beyond the edge, narrow (187 of 374 in the first readable frame), full height, blurred at first | 92 % of its size, fades in | from beyond the edge, 0.3 of its width, full height |
+| Enters | from beyond the edge, narrow, full height, blurred | 92 % of its size, fades in | from beyond the edge, 0.46 of its width, full height, blurred |
 | Spring | 10.7 past its place and 14 past its width once, 0.6 and 0.7 past on the way back: response 0.60, damping 0.68 | CSS curve of 380 ms | 0.60 / 0.68 |
+| Width | the same spring, about 90 ms later: 0.74 of 374 at 228 ms, 0.85 at 278, 0.93 at 325, 0.97 at 351, 1.01 at 403, 1.02 at 621 | with the size | 0.73, 0.84, 0.93, 0.97, 1.00, 1.02 at the same times |
+| Blur | standard deviation about 0.065 of the way that is left: 6 at 87 pt, 1.25 at 21 pt, 0.25 at 5 pt | none | 8.5 beyond the edge, with the spring of the place |
 | Leaves for the next one | up and smaller, blurred, about 100 ms |  | the next one covers it |
 | Pull of 30 away from its edge in 1 s | moves 10 | follows 1 : 1 | gives in less and less |
 
-Beside the film with the same picture behind it, Toast is 6.8 past its place where Apple is 9 to 11, and its width is 1 to 6 pt behind or before Apple's from 450 ms on. Apple's width comes later than its way (359 of 374 when the way is already past its end), here one spring leads both.
+The place and width of the banner were fitted to 17 frames of one entrance (message 7). Its first 228 ms show no banner. With the spring of the place, a wait of 90 ms and a start at 0.46 the width is off by 0.005 on average and 0.010 at most, no worse than with a spring of its own that is fitted freely. Without a wait, a slower spring (0.75 / 0.70) is off by 0.007, so the wait is the likely reading, not a proven one. An earlier table gave 187 of 374 for the first frame. That was the length of the dark part of a blurred text; the outline of the card is 277.
 
-The film shows no pile: the notifications on the lock screen were taken away before the test came there. The step of 12, the 6 % per card and the springs of the pile (0.42 / 0.86) are ours. The blur of the first frames is missing here.
+Beside the film with the same picture behind it, Toast is 6.8 past its place where Apple is 9 to 11. Apple's card is also up to 6 % higher on its way, ours keeps its height. When a banner leaves for the next one, Apple blurs it more than on its way in (5 at 32 pt); ours has the same blur both ways.
+
+The blur costs nothing that can be measured: with two cards in the pile, a frame of the first 250 ms runs 3.5 ms of script with and without it, and the gaps between frames are the same (medians 138 to 176 ms with blur, 139 to 163 ms without, software WebGL).
+
+The film shows no pile: the notifications on the lock screen were taken away before the test came there. The step of 12, the 6 % per card and the springs of the pile (0.42 / 0.86) are ours.
 
 ### Optical centring
 

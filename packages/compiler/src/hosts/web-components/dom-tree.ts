@@ -20,6 +20,7 @@ import {
   NAMED,
   SVG_NAMESPACE,
   WITHDRAWABLE,
+  mayBeAbsent,
   type Attributes,
   arrow,
   assign,
@@ -235,7 +236,11 @@ export function lowerDomView(
     const constant = key === 'role' || key === 'data-pui-a11y-actions';
     if (key === 'hidden' || key === 'inert')
       patch.push(stmt(call(member(node, 'toggleAttribute'), [attribute, value])));
-    else if (WITHDRAWABLE.has(key) || (NAMED.has(key) && !ts.isStringLiteral(value))) {
+    else if (
+      WITHDRAWABLE.has(key) ||
+      (key === 'aria-expanded' && mayBeAbsent(value)) ||
+      (NAMED.has(key) && !ts.isStringLiteral(value))
+    ) {
       const next = names.take('$aria');
       patch.push(
         variable(next, value),

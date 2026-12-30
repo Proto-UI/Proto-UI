@@ -1,6 +1,6 @@
 ---
 title: 'Switch'
-description: '用于在开启与关闭之间切换的双态开关组件，支持多种尺寸、表单组合、RTL 与可选拖动。'
+description: '用于在开启与关闭之间切换的双态开关组件，支持多种尺寸、表单组合、RTL 与拖动。'
 ---
 
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
@@ -10,7 +10,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Switch 用于在开启与关闭两种状态之间切换，支持键盘操作、多种尺寸与风格预设、Field 选项卡片组合、RTL 方向镜像以及可选的指针拖动。本页示例使用 **Shadcn Rhea** 风格。
+Switch 用于在开启与关闭两种状态之间切换，支持键盘操作、多种尺寸与风格预设、Field 选项卡片组合、RTL 方向镜像以及指针拖动。本页示例使用 **Shadcn Rhea** 风格。
 
 ## 预览
 
@@ -104,7 +104,7 @@ Switch 用于在开启与关闭两种状态之间切换，支持键盘操作、�
 
 ### 组合模式与拖动
 
-按住滑块即可拖动：滑块跟随指针移动，松开时提交一次变更请求；`draggable={false}` 可关闭拖动。下方综合示例展示受控、只读、禁用、嵌套链接隔离以及 LTR / RTL 拖动组合。
+按住滑块即可拖动：滑块跟随指针移动，越过中点时轨道变色，松开时提交一次变更请求；`draggable={false}` 可关闭拖动。下方综合示例展示受控、只读、禁用、嵌套链接隔离以及 LTR / RTL 拖动组合。
 
 <PrototypePreviewer
   demoId="demo-shadcn-switch-compositions"

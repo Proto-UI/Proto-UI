@@ -1,19 +1,31 @@
+import { LIQUID_GLASS_OPTICS as K } from './liquid-glass-optics.generated';
+
 const SVG = 'http://www.w3.org/2000/svg';
 /** Room around a label for what the lens moves, in px. */
 const PAD = 48;
 // Fitted to the held lens of Apple's tab bar, 73.4 pt high, which bends its labels less than the
 // page: over which part of the height, how far, and with which curve.
-const ZONE = 0.18;
-const REACH = 0.177;
-const CURVE = 1.6;
+const ZONE = 0.175;
+const REACH = 0.214;
+const CURVE = 1.62;
 /** The blur of what is bent, as a share of the height. */
-const SOFT = 0.011;
-/** How much further red comes from, and blue less far. */
-const SPLIT = 0.1;
+const SOFT = 0.007;
+// The glass parts the light into seven rays. The middle of the red ones is as far on one side as that
+// of the blue ones on the other; green lies between them.
+const RED = [1, 2, 3, 4, 5, 6, 7].reduce(
+  (sum, ray) => sum + (ray - 4) * K[`lensThinRed${ray as 1}`],
+  0
+);
+const SPLIT = [RED * K.lensThinSplitAcrossB, RED * K.lensThinSplitAlongB] as const;
+const SPLIT_FADE = K.lensThinSplitFadeB / K.lensThinSideB;
+/** The largest shift in the maps, as a share of the height. */
+const MOST = REACH + SPLIT[0] / 2;
 /** Rows of the map. It is scaled to the lens. */
 const ROWS = 220;
 let made = 0;
-type Maps = Readonly<{ bend: string; shrink: string }>;
+/** One map in three pieces. Only the middle stretches, so the ends keep their shape. */
+type Pieces = Readonly<{ middle: string; left: string; right: string }>;
+type Maps = Readonly<{ bends: readonly Pieces[]; corner: number; shrink: string }>;
 
 export type LabelBend = Readonly<{
   /** The lens as it is shown, in px of the window, and the radius of its corners. */
@@ -36,10 +48,10 @@ export const isBentLabel = (element: Element): boolean => bent.has(element);
 
 /**
  * Where the lens gets each place from. Red and green are the shift. Blue is 0 beside the lens, a half
- * where it bends and full where it does not; between the
- * two the soft picture turns into the sharp one.
+ * where it bends and full where it does not; between the two the soft picture turns into the sharp
+ * one. `ray` is 1 for red, 0 for green and -1 for blue light.
  */
-function drawMap(document: Document, aspect: number, corner: number): string | null {
+function drawMap(document: Document, aspect: number, corner: number, ray: number): Pieces | null {
   const canvas = document.createElement('canvas');
   const [width, height] = [Math.round(ROWS * aspect), ROWS];
   [canvas.width, canvas.height] = [width, height];
@@ -48,24 +60,41 @@ function drawMap(document: Document, aspect: number, corner: number): string | n
   const picture = context.createImageData(width, height);
   const radius = Math.min(corner * height, width / 2, height / 2);
   const zone = ZONE * height;
+  const look = (x: number, y: number) => {
+    const across = Math.max(Math.abs(x) - (width / 2 - radius), 0);
+    const down = Math.max(Math.abs(y) - (height / 2 - radius), 0);
+    const far = Math.hypot(across, down);
+    const depth =
+      far > 0 ? radius - far : Math.min(width / 2 - Math.abs(x), height / 2 - Math.abs(y));
+    const near = Math.min(1, Math.max(0, 1 - depth / zone));
+    const pull = far > 0 ? (REACH * (1 - (1 - near ** CURVE) ** (1 / CURVE))) / far : 0;
+    return { depth, x: -Math.sign(x) * across * pull, y: -Math.sign(y) * down * pull };
+  };
   for (let row = 0, at = 0; row < height; row++)
     for (let column = 0; column < width; column++, at += 4) {
       const [x, y] = [column + 0.5 - width / 2, row + 0.5 - height / 2];
-      const across = Math.max(Math.abs(x) - (width / 2 - radius), 0);
-      const down = Math.max(Math.abs(y) - (height / 2 - radius), 0);
-      const far = Math.hypot(across, down);
-      const depth =
-        far > 0 ? radius - far : Math.min(width / 2 - Math.abs(x), height / 2 - Math.abs(y));
-      const near = Math.min(1, Math.max(0, 1 - depth / zone));
-      const pull = far > 0 ? (1 - (1 - near ** CURVE) ** (1 / CURVE)) / far : 0;
-      picture.data[at] = 128 - 127 * Math.sign(x) * across * pull;
-      picture.data[at + 1] = 128 - 127 * Math.sign(y) * down * pull;
+      const { depth } = look(x, y);
+      const part =
+        ray * Math.min(1, Math.max(0, 2 - (2 * Math.max(depth, 0)) / (SPLIT_FADE * height)));
+      const [aside, along] = [part * SPLIT[0] * y, part * SPLIT[1] * x];
+      const from = look(x + aside, y + along);
+      picture.data[at] = 128 + (127 * (from.x + aside / height)) / MOST;
+      picture.data[at + 1] = 128 + (127 * (from.y + along / height)) / MOST;
       const inside = Math.min(1, Math.max(0, depth + 0.5));
       picture.data[at + 2] = 127.5 * (inside + Math.min(1, Math.max(0, 5 * (depth / zone - 0.8))));
       picture.data[at + 3] = 255;
     }
-  context.putImageData(picture, 0, 0);
-  return canvas.toDataURL();
+  const end = Math.round(radius);
+  const piece = (x: number, wide: number) => {
+    canvas.width = Math.max(1, wide);
+    context.putImageData(picture, -x, 0);
+    return canvas.toDataURL();
+  };
+  return {
+    middle: piece(end, width - 2 * end),
+    left: piece(0, end),
+    right: piece(width - end, end),
+  };
 }
 
 /** Moves each place away from the middle in proportion: the picture gets smaller. */
@@ -87,7 +116,7 @@ function drawShrink(document: Document): string | null {
 }
 
 /** The filter of one label. Only its numbers change while the lens moves. */
-function createLabelFilter(document: Document, holder: Element, { bend: url, shrink }: Maps) {
+function createLabelFilter(document: Document, holder: Element, { bends, corner, shrink }: Maps) {
   const add = (parent: Element, name: string, values: Record<string, string | number> = {}) => {
     const node = parent.appendChild(document.createElementNS(SVG, name));
     for (const key in values) node.setAttribute(key, String(values[key]));
@@ -108,11 +137,21 @@ function createLabelFilter(document: Document, holder: Element, { bend: url, shr
     'color-interpolation-filters': 'sRGB',
   });
   add(filter, 'feFlood', { 'flood-color': 'rgb(128 128 0)', result: 'even' });
-  const image = add(filter, 'feImage', { preserveAspectRatio: 'none', href: url, result: 'image' });
-  const merge = add(filter, 'feMerge', { result: 'map' });
-  for (const name of ['even', 'image']) add(merge, 'feMergeNode', { in: name });
+  // The ends lie over the middle, which goes on a little under them, so no seam shows.
+  const images = (['middle', 'left', 'right'] as const).map((part) =>
+    bends.map((pieces, channel) => {
+      const image = add(filter, 'feImage', { preserveAspectRatio: 'none', href: pieces[part] });
+      image.setAttribute('result', `${part}${channel}`);
+      return image;
+    })
+  );
+  for (const channel of bends.keys()) {
+    const merge = add(filter, 'feMerge', { result: `map${channel}` });
+    for (const name of ['even', `middle${channel}`, `left${channel}`, `right${channel}`])
+      add(merge, 'feMergeNode', { in: name });
+  }
   add(filter, 'feColorMatrix', {
-    in: 'map',
+    in: 'map1',
     values: '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1 0 0',
     result: 'place',
   });
@@ -124,19 +163,19 @@ function createLabelFilter(document: Document, holder: Element, { bend: url, shr
     add(pick, 'feFuncA', { type: 'table', tableValues });
   }
   const soft = add(filter, 'feGaussianBlur', { in: 'SourceGraphic', result: 'soft' });
-  // Each channel is its own picture of the label, a little further or less far away.
-  const rays = [1 + SPLIT, 1, 1 - SPLIT].map((far, channel) => {
+  // Each channel is its own picture of the label, from its own map.
+  const rays = bends.map((_, channel) => {
     // Half of 255 is no whole number, so the colour for no shift is a little too bright.
     const level = add(filter, 'feOffset', { in: 'soft', result: `level${channel}` });
     const shift = add(filter, 'feDisplacementMap', {
       in: `level${channel}`,
-      in2: 'map',
+      in2: `map${channel}`,
       xChannelSelector: 'R',
       yChannelSelector: 'G',
       result: `ray${channel}`,
     });
     const paint = add(filter, 'feColorMatrix', { in: `ray${channel}`, result: `paint${channel}` });
-    return { far, level, shift, paint };
+    return { level, shift, paint };
   });
   const sum = { operator: 'arithmetic', k1: 0, k2: 1, k3: 1, k4: 0 };
   add(filter, 'feComposite', { ...sum, in: 'paint0', in2: 'paint1', result: 'two' });
@@ -184,11 +223,17 @@ function createLabelFilter(document: Document, holder: Element, { bend: url, shr
         width: box.width / scale + 2 * PAD,
         height: box.height / scale + 2 * PAD,
       });
-      set(image, {
-        x: (lens.x - box.x) / scale,
-        y: (lens.y - box.y) / scale,
-        width: lens.width / scale,
-        height: lens.height / scale,
+      const [left, width] = [(lens.x - box.x) / scale, lens.width / scale];
+      const end = Math.min(corner * lens.height, lens.width / 2) / scale;
+      const under = Math.min(1, end);
+      const rows = { y: (lens.y - box.y) / scale, height: lens.height / scale };
+      const columns = [
+        { x: left + end - under, width: width - 2 * (end - under) },
+        { x: left, width: end },
+        { x: left + width - end, width: end },
+      ];
+      images.forEach((parts, at) => {
+        for (const image of parts) set(image, { ...columns[at]!, ...rows });
       });
       const parent = label.parentElement!.getBoundingClientRect();
       set(room, {
@@ -198,9 +243,9 @@ function createLabelFilter(document: Document, holder: Element, { bend: url, shr
         height: parent.height / scale,
       });
       set(soft, { stdDeviation: ((SOFT * lens.height) / scale) * share });
-      const [width, height] = [box.width / scale, box.height / scale];
-      const half = Math.max(width, height) / 2 + PAD;
-      set(middle, { x: width / 2 - half, y: height / 2 - half, width: 2 * half, height: 2 * half });
+      const [across, down] = [box.width / scale, box.height / scale];
+      const half = Math.max(across, down) / 2 + PAD;
+      set(middle, { x: across / 2 - half, y: down / 2 - half, width: 2 * half, height: 2 * half });
       const less = (half * (bend.grow - 1) * share * 255) / 127;
       const even = (128 / 255 - 0.5) * less;
       set(fine, {
@@ -208,9 +253,9 @@ function createLabelFilter(document: Document, holder: Element, { bend: url, shr
       });
       set(back, { dx: even, dy: even });
       set(small, { scale: less });
-      const most = ((REACH * lens.height) / scale) * share;
-      for (const { far, level, shift } of rays) {
-        const reach = (most * far * 255) / 127;
+      const most = ((MOST * lens.height) / scale) * share;
+      for (const { level, shift } of rays) {
+        const reach = (most * 255) / 127;
         const off = (128 / 255 - 0.5) * reach;
         set(level, { dx: off, dy: off });
         set(shift, { scale: reach });
@@ -281,12 +326,15 @@ export function createLensLabels(
     last = bend;
     const { lens, radius } = bend;
     if (maps === null) {
-      const url = drawMap(document, lens.width / lens.height, radius / lens.height);
+      const corner = Math.min(radius, lens.width / 2, lens.height / 2) / lens.height;
+      const bends = [1, 0, -1].map((ray) =>
+        drawMap(document, lens.width / lens.height, radius / lens.height, ray)
+      ) as Pieces[];
       const shrink = drawShrink(document);
-      if (!url || !shrink) return;
+      if (!bends.every(Boolean) || !shrink) return;
       maps = false;
       host.append(holder);
-      const ready = [url, shrink].map((src) => {
+      const ready = [...bends.flatMap((pieces) => Object.values(pieces)), shrink].map((src) => {
         const picture = new window.Image();
         picture.src = src;
         return picture.decode();
@@ -294,7 +342,7 @@ export function createLensLabels(
       // Until the maps are there the labels look as their style says.
       Promise.all(ready).then(
         () => {
-          maps = { bend: url, shrink };
+          maps = { bends, corner, shrink };
           if (last) update(last);
         },
         () => {}

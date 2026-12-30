@@ -590,6 +590,17 @@ export function admitFlutter(
         [body.id]
       );
     const focusCap = capabilityOf(body.capabilities, 'focus');
+    const participates = focusCap?.inputs.find((input) => input.name === 'participates');
+    if (
+      participates &&
+      focusCap?.inputs.some((input) => input.name === 'selected' || input.name === 'active')
+    )
+      reject(
+        'host-lowering',
+        participates.source,
+        'Flutter: the roving group alone decides which member is in the tab order.',
+        [body.id, participates.fn]
+      );
     const focusCommand =
       typeof focusCap?.meta?.command === 'string' ? focusCap.meta.command : undefined;
     const blurCommand =

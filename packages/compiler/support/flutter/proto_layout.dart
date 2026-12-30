@@ -43,6 +43,7 @@ BoxConstraints _sizing(
   Size available,
   BoxConstraints given, {
   bool stretch = false,
+  double margin = 0,
 }) {
   double low(String name, double room) =>
       math.max(0, resolveLength(style[name], room) ?? 0);
@@ -56,7 +57,7 @@ BoxConstraints _sizing(
   final height = resolveLength(style['height'], available.height);
   final filled =
       stretch && style['width'] != 'content' && available.width.isFinite
-      ? available.width
+      ? math.max(0.0, available.width - margin)
       : null;
   final ratio = (style['aspectRatio'] as num?)?.toDouble();
   final w =
@@ -155,6 +156,14 @@ class RenderProtoBox extends RenderShiftedBox {
         double.infinity;
     return (own ?? content() + insets).clamp(low, math.max(low, high));
   }
+
+  /// The least size that the content needs, whatever this box states for itself.
+  double _content(String axis, double width) => axis == 'Width'
+      ? _inner.horizontal + child!.getMinIntrinsicWidth(double.infinity)
+      : _inner.vertical +
+            child!.getMaxIntrinsicHeight(
+              math.max(0, width - _inner.horizontal),
+            );
 
   @override
   double computeMinIntrinsicWidth(double height) =>
@@ -307,9 +316,22 @@ class _Item {
       box == null || (style['display'] as String? ?? '').startsWith('inline');
   bool auto(String edge) => style['margin$edge'] == 'auto';
 
-  double main = 0;
+  /// The part of [free] room before the item when an auto margin takes it, or null without one.
+  double? push(String start, String end, double free) => auto(start)
+      ? math.max(0, free) / (auto(end) ? 2 : 1)
+      : auto(end)
+      ? 0
+      : null;
+
+  /// The sizes along a flex container, with the margin: before the free room is shared, the least
+  /// that is left, and the used one.
+  double base = 0, least = 0, main = 0;
   Offset at = Offset.zero;
   Size get size => margin.inflateSize(child.size);
+
+  /// The room that a container of this width leaves inside the margins.
+  BoxConstraints within(double width) =>
+      BoxConstraints(maxWidth: math.max(0, width - margin.horizontal));
 
   /// Flutter does not tell the parent of a tight box when the content of the box grows later. The
   /// slack keeps the box open, and [_heightOf] reads it as one height.
@@ -550,12 +572,30 @@ class RenderProtoFlow extends RenderBox
     // Without an inset the box stays where the flow would put a lone item.
     item.at = Offset(
       left != null
-          ? outer.left + left
+          ? outer.left +
+                left +
+                (right == null
+                    ? 0
+                    : item.push(
+                            'Left',
+                            'Right',
+                            outer.width - left - right - own.width,
+                          ) ??
+                          0)
           : right != null
           ? outer.right - right - own.width
           : 0,
       top != null
-          ? outer.top + top
+          ? outer.top +
+                top +
+                (bottom == null
+                    ? 0
+                    : item.push(
+                            'Top',
+                            'Bottom',
+                            outer.height - top - bottom - own.height,
+                          ) ??
+                          0)
           : bottom != null
           ? outer.bottom - bottom - own.height
           : 0,
@@ -584,25 +624,23 @@ class RenderProtoFlow extends RenderBox
         continue;
       }
       index++;
-      final room = Size(
-        math.max(0, width - item.margin.horizontal),
-        _heightOf(constraints),
-      );
       item.layout(
         _sizing(
           item.style,
-          room,
-          BoxConstraints(maxWidth: room.width),
+          Size(width, _heightOf(constraints)),
+          item.within(width),
           stretch: true,
+          margin: item.margin.horizontal,
         ),
       );
-      // The margins of neighbours share their space.
-      y += math.max(last, item.margin.top) - item.margin.top;
+      // The margins of neighbours share their space, and a negative one takes from it.
+      final top = item.margin.top;
+      final between =
+          math.max(0.0, math.max(last, top)) +
+          math.min(0.0, math.min(last, top));
+      y += between - top;
       final free = width - item.size.width;
-      final x = item.auto('Left')
-          ? (item.auto('Right') ? free / 2 : free)
-          : 0.0;
-      item.at = Offset(math.max(0, x), y);
+      item.at = Offset(item.push('Left', 'Right', free) ?? 0, y);
       y += item.size.height - item.margin.bottom;
       last = item.margin.bottom;
     }
@@ -612,15 +650,15 @@ class RenderProtoFlow extends RenderBox
   double _layoutInline(List<_Item> items, double width, double top) {
     final alone = items.length == 1 && items.single.box == null;
     for (final item in items) {
-      final room = Size(
-        math.max(0, width - item.margin.horizontal),
-        double.infinity,
-      );
       item.layout(
         alone && width.isFinite
             // A text aligns its own lines.
             ? BoxConstraints.tightFor(width: width)
-            : _sizing(item.style, room, BoxConstraints(maxWidth: room.width)),
+            : _sizing(
+                item.style,
+                Size(width, double.infinity),
+                item.within(width),
+              ),
       );
     }
     final align = switch (_style['textAlign']) {
@@ -654,7 +692,7 @@ class RenderProtoFlow extends RenderBox
   double _layoutFlex(List<_Item> items, double width) {
     final column = _column;
     final height = _heightOf(constraints);
-    final room = column ? height : width;
+    var room = column ? height : width;
     final gap = column ? _rowGap : _columnGap;
     double along(EdgeInsets edges) =>
         column ? edges.vertical : edges.horizontal;
@@ -663,7 +701,10 @@ class RenderProtoFlow extends RenderBox
     double mainOf(Size size) => column ? size.height : size.width;
     double crossOf(Size size) => column ? size.width : size.height;
     final axis = column ? 'Height' : 'Width';
+    final before = column ? 'Left' : 'Top', after = column ? 'Right' : 'Bottom';
     String align(_Item item) {
+      // An auto margin takes the room that the alignment would share.
+      if (item.auto(before) || item.auto(after)) return 'flex-start';
       final own = item.style['alignSelf'];
       return own == null || own == 'auto'
           ? _style['alignItems'] as String? ?? 'stretch'
@@ -671,17 +712,12 @@ class RenderProtoFlow extends RenderBox
     }
 
     BoxConstraints crossways(_Item item, {double? main, double? cross}) {
-      final available = Size(
-        math.max(0, width - item.margin.horizontal),
-        height.isFinite
-            ? math.max(0, height - item.margin.vertical)
-            : double.infinity,
-      );
       var own = _sizing(
         item.style,
-        available,
-        BoxConstraints(maxWidth: available.width),
+        Size(width, height),
+        item.within(width),
         stretch: column && align(item) == 'stretch' && width.isFinite,
+        margin: item.margin.horizontal,
       );
       if (main != null) {
         final fixed = math.max(0.0, main - along(item.margin));
@@ -722,10 +758,14 @@ class RenderProtoFlow extends RenderBox
           base = item.child.size.width;
         }
       }
-      final low = resolveLength(item.style['min$axis'], room) ?? 0;
-      final high =
-          resolveLength(item.style['max$axis'], room) ?? double.infinity;
-      item.main = base.clamp(low, math.max(low, high)) + along(item.margin);
+      final edge = along(item.margin);
+      item.base = base + edge;
+      item.least = _least(item, room, width, axis);
+      final most = resolveLength(item.style['max$axis'], room);
+      item.main = math.max(
+        item.least,
+        most == null ? item.base : math.min(item.base, most + edge),
+      );
     }
 
     final lines = <List<_Item>>[];
@@ -745,9 +785,24 @@ class RenderProtoFlow extends RenderBox
     );
     final lineGap = column ? _columnGap : _rowGap;
     final limit = column ? width : height;
-    var cross = 0.0, longest = 0.0;
+    // Without a height of its own, a column still has the free room of its minimum.
+    if (column && !room.isFinite && lines.isNotEmpty) {
+      final content =
+          lines.single.fold(0.0, (sum, item) => sum + item.main) +
+          gap * (lines.single.length - 1);
+      if (content < constraints.minHeight) room = constraints.minHeight;
+    }
+    var longest = 0.0;
+    final sizes = <(double, double)>[];
     for (final line in lines) {
-      if (room.isFinite) _share(line, room - gap * (line.length - 1), axis);
+      if (room.isFinite) {
+        _share(
+          line,
+          room - gap * (line.length - 1),
+          column ? height : width,
+          axis,
+        );
+      }
       var thick = 0.0, base = 0.0;
       for (final item in line) {
         item.layout(crossways(item, main: item.main));
@@ -761,7 +816,23 @@ class RenderProtoFlow extends RenderBox
             : 0.0;
         thick = math.max(thick, down + crossOf(item.size));
       }
-      if (lines.length == 1 && limit.isFinite) thick = limit;
+      sizes.add((thick, base));
+    }
+    // The lines share the rest of the height, or of the minimum when there is no height.
+    final target = limit.isFinite ? limit : constraints.minHeight;
+    final rest =
+        target -
+        sizes.fold(0.0, (sum, size) => sum + size.$1) -
+        lineGap * (sizes.length - 1);
+    final extra = sizes.length != 1
+        ? math.max(0.0, rest) / math.max(1, sizes.length)
+        : limit.isFinite
+        ? rest
+        : constraints.constrainHeight(sizes.single.$1) - sizes.single.$1;
+    var cross = 0.0;
+    for (final (index, line) in lines.indexed) {
+      final (content, base) = sizes[index];
+      final thick = content + extra;
       for (final item in line) {
         if (align(item) == 'stretch' && crossOf(item.size) != thick) {
           item.layout(crossways(item, main: item.main, cross: thick));
@@ -798,16 +869,14 @@ class RenderProtoFlow extends RenderBox
       for (final item in reverse ? line.reversed : line) {
         if (item.auto(starts)) at += each;
         final left = thick - crossOf(item.size);
-        final sideStart = item.auto(column ? 'Left' : 'Top');
-        final sideEnd = item.auto(column ? 'Right' : 'Bottom');
-        final down = sideStart || sideEnd
-            ? (sideStart ? (sideEnd ? left / 2 : left) : 0.0)
-            : switch (align(item)) {
-                'center' => left / 2,
-                'flex-end' => left,
-                'baseline' when !column => base - _baseline(item),
-                _ => 0.0,
-              };
+        final down =
+            item.push(before, after, left) ??
+            switch (align(item)) {
+              'center' => left / 2,
+              'flex-end' => left,
+              'baseline' when !column => base - _baseline(item),
+              _ => 0.0,
+            };
         item.at = column ? Offset(cross + down, at) : Offset(at, cross + down);
         at += mainOf(item.size) + gap + between;
         if (item.auto(ends)) at += each;
@@ -817,58 +886,80 @@ class RenderProtoFlow extends RenderBox
     return column ? longest : math.max(0, cross - lineGap);
   }
 
+  /// The least size of an item with its margin. Without a stated minimum that is its content, or
+  /// its stated size when that is less.
+  double _least(_Item item, double whole, double width, String axis) {
+    final edge = axis == 'Width'
+        ? item.margin.horizontal
+        : item.margin.vertical;
+    final own = resolveLength(item.style['min$axis'], whole);
+    if (own != null) return own + edge;
+    if (item.box?._clips ?? false) return edge;
+    final size = resolveLength(item.style[axis.toLowerCase()], whole);
+    final most = resolveLength(item.style['max$axis'], whole);
+    final content =
+        item.box?._content(axis, width) ??
+        (axis == 'Width'
+            ? item.child.getMinIntrinsicWidth(double.infinity)
+            : item.child.getMaxIntrinsicHeight(width));
+    return edge +
+        math.min(
+          content,
+          math.min(size ?? double.infinity, most ?? double.infinity),
+        );
+  }
+
   /// Gives the free room of a line to the items that grow, or takes the missing room from those
-  /// that shrink. An item that reaches a limit keeps it, and the others share again.
-  void _share(List<_Item> line, double room, String axis) {
-    final base = {for (final item in line) item: item.main};
-    final open = line.toSet();
-    final grow = base.values.fold(0.0, (a, b) => a + b) < room;
-    double factor(_Item item) => grow
-        ? (item.style['flexGrow'] as num? ?? 0).toDouble()
-        : (item.style['flexShrink'] as num? ?? 1) * base[item]!;
-    double around(_Item item) =>
+  /// that shrink, as CSS does it: an item that reaches a limit keeps it, and the others share
+  /// again. A limit in percent is a share of the `whole` container, with its gaps.
+  void _share(List<_Item> line, double room, double whole, String axis) {
+    final grow = line.fold(0.0, (sum, item) => sum + item.main) < room;
+    double edge(_Item item) =>
         axis == 'Width' ? item.margin.horizontal : item.margin.vertical;
-    double low(_Item item) {
-      final edge = around(item);
-      final stated = resolveLength(item.style['min$axis'], room);
-      if (stated != null) return stated + edge;
-      if (axis == 'Height' || (item.box?._clips ?? false)) return 0;
-      // `min-width: auto` keeps the longest word.
-      return math.min(
-        base[item]!,
-        item.child.getMinIntrinsicWidth(double.infinity) + edge,
-      );
+    double factor(_Item item) =>
+        (item.style[grow ? 'flexGrow' : 'flexShrink'] as num? ?? (grow ? 0 : 1))
+            .toDouble();
+    // Shrinking takes from the content, so padding does not count.
+    double weight(_Item item) {
+      if (grow) return factor(item);
+      final box = item.box?._inner ?? EdgeInsets.zero;
+      final inner = axis == 'Width' ? box.horizontal : box.vertical;
+      return factor(item) * math.max(0, item.base - edge(item) - inner);
     }
 
+    final open = {
+      for (final item in line)
+        if (factor(item) > 0 &&
+            (grow ? item.base <= item.main : item.base >= item.main))
+          item,
+    };
+    double left() => line.fold(
+      room,
+      (rest, item) => rest - (open.contains(item) ? item.base : item.main),
+    );
+    final first = left();
     while (open.isNotEmpty) {
-      final fixed = line
-          .where((item) => !open.contains(item))
-          .fold(0.0, (sum, item) => sum + item.main);
-      final free =
-          room - fixed - open.fold(0.0, (sum, item) => sum + base[item]!);
       final factors = open.fold(0.0, (sum, item) => sum + factor(item));
-      if (factors == 0 || (grow ? free <= 0 : free >= 0)) {
-        for (final item in open) {
-          item.main = base[item]!;
-        }
-        return;
+      var free = left();
+      // Factors below one together share only that part of the room.
+      if (factors < 1 && (first * factors).abs() < free.abs()) {
+        free = first * factors;
       }
-      var stopped = false;
-      for (final item in open.toList()) {
-        final next = base[item]! + free * factor(item) / factors;
-        final least = low(item);
-        final most = resolveLength(item.style['max$axis'], room);
-        final kept = math.max(
-          least,
-          most == null ? next : math.min(next, most + around(item)),
+      final weights = open.fold(0.0, (sum, item) => sum + weight(item));
+      final missed = <_Item, double>{};
+      for (final item in open) {
+        final next =
+            item.base + (weights == 0 ? 0 : free * weight(item) / weights);
+        final most = resolveLength(item.style['max$axis'], whole);
+        item.main = math.max(
+          item.least,
+          most == null ? next : math.min(next, most + edge(item)),
         );
-        item.main = kept;
-        if ((kept - next).abs() > 0.01) {
-          open.remove(item);
-          stopped = true;
-        }
+        missed[item] = item.main - next;
       }
-      if (!stopped) return;
+      final total = missed.values.fold(0.0, (sum, miss) => sum + miss);
+      if (total.abs() < 0.001) return;
+      open.removeWhere((item) => missed[item]! * total > 0);
     }
   }
 
@@ -893,39 +984,59 @@ class RenderProtoFlow extends RenderBox
     final weight = shares.fold(0.0, (sum, track) => sum + px(track.first));
     final widths = [
       for (final (index, track) in tracks.indexed)
-        track.length == 1 ? rest * px(track.first) / weight : fixed[index],
+        track.length == 1
+            // Weights below one together leave a part of the room.
+            ? rest * px(track.first) / math.max(1, weight)
+            : fixed[index],
     ];
     double left(int column) =>
         widths.take(column).fold(0.0, (a, b) => a + b) + gap * column;
 
-    var y = 0.0, column = 0, tall = 0.0;
-    final row = <(_Item, int, int)>[];
+    var column = 0, tall = 0.0;
+    var row = <(_Item, int, int)>[];
+    final rows = <(double, List<(_Item, int, int)>)>[];
     void close() {
+      rows.add((tall, row));
+      row = [];
+      column = 0;
+      tall = 0;
+    }
+
+    void place(List<(_Item, int, int)> row, double y, double tall) {
       for (final (item, start, span) in row) {
         final align =
             item.style['alignSelf'] ?? _style['alignItems'] ?? 'stretch';
         final height = item.style['height'];
-        if (align == 'stretch' && (height == null || height == 'auto')) {
+        final stretched =
+            align == 'stretch' &&
+            !item.auto('Top') &&
+            !item.auto('Bottom') &&
+            (height == null || height == 'auto');
+        // A share of the row has a size only now.
+        final shares = [
+          height,
+          item.style['minHeight'],
+          item.style['maxHeight'],
+        ].any((length) => fraction(length) != 0);
+        if (stretched || shares) {
           final cell = left(start + span) - gap - left(start);
+          final own = _cell(item, cell, tall);
           item.layout(
-            _cell(item, cell).tighten(height: tall - item.margin.vertical),
+            stretched ? own.tighten(height: tall - item.margin.vertical) : own,
           );
         }
         final free = tall - item.size.height;
         item.at = Offset(
           item.at.dx,
           y +
-              switch (align) {
-                'center' => free / 2,
-                'flex-end' => free,
-                _ => 0.0,
-              },
+              (item.push('Top', 'Bottom', free) ??
+                  switch (align) {
+                    'center' => free / 2,
+                    'flex-end' => free,
+                    _ => 0.0,
+                  }),
         );
       }
-      y += tall + _rowGap;
-      row.clear();
-      column = 0;
-      tall = 0;
     }
 
     for (final item in items) {
@@ -940,13 +1051,12 @@ class RenderProtoFlow extends RenderBox
       final free = cell - item.size.width;
       item.at = Offset(
         left(column) +
-            (item.auto('Left')
-                ? (item.auto('Right') ? free / 2 : free)
-                : switch (_style['justifyItems']) {
-                    'center' => free / 2,
-                    'flex-end' => free,
-                    _ => 0,
-                  }),
+            (item.push('Left', 'Right', free) ??
+                switch (_style['justifyItems']) {
+                  'center' => free / 2,
+                  'flex-end' => free,
+                  _ => 0,
+                }),
         0,
       );
       tall = math.max(tall, item.size.height);
@@ -954,21 +1064,35 @@ class RenderProtoFlow extends RenderBox
       column += span;
     }
     if (row.isNotEmpty) close();
+    // The rows share the rest of the height, or of the minimum when there is no height.
+    final height = _heightOf(constraints);
+    final free =
+        (height.isFinite ? height : constraints.minHeight) -
+        rows.fold(0.0, (sum, row) => sum + row.$1) -
+        _rowGap * (rows.length - 1);
+    final extra = math.max(0.0, free) / math.max(1, rows.length);
+    var y = 0.0;
+    for (final (tall, row) in rows) {
+      place(row, y, tall + extra);
+      y += tall + extra + _rowGap;
+    }
     return math.max(0, y - _rowGap);
   }
 
-  BoxConstraints _cell(_Item item, double width) {
-    final room = Size(
-      math.max(0, width - item.margin.horizontal),
-      double.infinity,
-    );
-    return _sizing(
-      item.style,
-      room,
-      BoxConstraints(maxWidth: room.width),
-      stretch: (_style['justifyItems'] ?? 'stretch') == 'stretch',
-    );
-  }
+  BoxConstraints _cell(
+    _Item item,
+    double width, [
+    double height = double.infinity,
+  ]) => _sizing(
+    item.style,
+    Size(width, height),
+    item.within(width),
+    stretch:
+        (_style['justifyItems'] ?? 'stretch') == 'stretch' &&
+        !item.auto('Left') &&
+        !item.auto('Right'),
+    margin: item.margin.horizontal,
+  );
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>

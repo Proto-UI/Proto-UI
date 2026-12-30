@@ -30,3 +30,6 @@ export const SWITCH_VISUAL = SWITCH_VISUAL_04 as unknown as LegacyContextKey<Swi
 export function normalizeSwitchSize(value: string): ShadcnSwitchSize {
   return value === 'sm' ? 'sm' : 'default';
 }
+
+/** From this percentage of the travel the Switch shows its checked colours. */
+export const SHOWN_ON = 50;

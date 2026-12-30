@@ -39,7 +39,9 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 ### Layering & Interaction Semantics
 
-- **Neutral content layer & concentric radii**: Because Tree presents scrollable/hierarchical content rather than floating chrome, it intentionally stays material-neutral (no glass-on-glass) while aligning outer container corners (`rounded-2xl` with `p-2`) concentrically with inner item rows (`rounded-lg`) and capsule disclosure toggles (`rounded-full`).
+- **One line per row**: Put `Item` and its `Toggle` side by side in one flex row without a gap. The Toggle draws its own arrow on the row, so names of one level start at the same place with or without an arrow. The content of a `Toggle` is only its accessible name.
+- **Two forms**: With a touch profile the tree is a card of rows of 52px with lines between them and the arrow at the end, like an outline in an iOS list. With a mouse profile it is a macOS outline: rows of 24px on the page itself with the arrow before the name.
+- **No glass**: A tree is content, so it has no material of its own and does not cover the glass above it.
 - **Accessibility & contrast**: Focus uses an inset ring with `forced-colors` outline fallback; disabled rows switch to semantic muted ink rather than washing out opacity so contrast stays legible under opaque and high-contrast preferences.
 - **Keyboard & RTL**: Up/Down, `Home`/`End`, and first-letter typeahead move focus in visual order; `direction="rtl"` mirrors group indent guides and swaps Left/Right arrow keys.
 
@@ -104,7 +106,6 @@ Set `direction="rtl"` on `Root` to mirror group guides and horizontal arrow navi
     { name: 'Item.disabled', type: 'boolean', default: 'false' },
     { name: 'Group.nodeKey', type: 'string', default: "''" },
     { name: 'Toggle.nodeKey', type: 'string', default: "''" },
-    { name: 'Toggle.size', type: "'default' | 'icon'", default: 'default' },
     { name: 'Toggle.disabled', type: 'boolean', default: 'false' },
   ]}
 />
@@ -125,9 +126,9 @@ Set `direction="rtl"` on `Root` to mirror group guides and horizontal arrow navi
       description: 'Emitted when branch expansion changes are requested',
     },
     {
-      name: 'getTree',
-      type: '() => TreeEntry[]',
-      description: 'Returns the current validated tree snapshot',
+      name: 'getKeys',
+      type: '() => string[]',
+      description: 'Every key, parents before their children. Empty while the hierarchy is invalid',
     },
     {
       name: 'getExpandedKeys',
