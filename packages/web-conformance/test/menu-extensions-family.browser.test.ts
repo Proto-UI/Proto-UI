@@ -205,6 +205,69 @@ const focused = (target: Locator) =>
     .poll(() => target.evaluateAll(([node]) => node === document.activeElement), { timeout: 5_000 })
     .toBe(true);
 
+// TEMPORARY DIAGNOSTIC (swarm-c60): dump the live focus/expansion state when a
+// focus expectation fails. Remove before the final commit.
+const dumpFocus = async (page: Page, label: string) => {
+  try {
+    const dump = await page.evaluate(() => {
+      const active = document.activeElement as HTMLElement | null;
+      const nodes = Array.from(document.querySelectorAll('*'));
+      const describe = (node: Element) => ({
+        tag: node.tagName.toLowerCase(),
+        text: (node.textContent ?? '').slice(0, 18),
+        role: node.getAttribute('role'),
+        expandedAttr: node.getAttribute('aria-expanded'),
+        exposedFocused: read(node, 'focused'),
+        exposedExpanded: read(node, 'expanded'),
+        exposedOpen: read(node, 'open'),
+        isActive: node === active,
+        connected: node.isConnected,
+        rovingOwner: node
+          .closest('[data-pui-focus-roving]')
+          ?.tagName.toLowerCase() ?? null,
+        isRovingMember: node.hasAttribute('data-pui-focus-roving-member'),
+        tabIndex: (node as HTMLElement).tabIndex,
+        hidden: (node as HTMLElement).hidden,
+        display: getComputedStyle(node).display,
+        parentTag: node.parentElement?.tagName.toLowerCase() ?? null,
+      });
+      function read(node: Element, key: string) {
+        try {
+          const exposes = (node as any).getExposes?.() ?? {};
+          const value = exposes[key];
+          return typeof value?.get === 'function' ? value.get() : undefined;
+        } catch {
+          return 'ERR';
+        }
+      }
+      return {
+        active: active
+          ? {
+              tag: active.tagName.toLowerCase(),
+              text: (active.textContent ?? '').slice(0, 18),
+              role: active.getAttribute('role'),
+            }
+          : null,
+        nodes: nodes
+          .filter((node) => typeof (node as any).getExposes === 'function')
+          .map(describe),
+      };
+    });
+    console.error(`[focus-diagnostic] ${label} ${JSON.stringify(dump)}`);
+  } catch (error) {
+    console.error(`[focus-diagnostic] ${label} failed: ${String(error)}`);
+  }
+};
+
+const focusedAt = async (target: Locator, page: Page, label: string) => {
+  try {
+    await focused(target);
+  } catch (error) {
+    await dumpFocus(page, label);
+    throw error;
+  }
+};
+
 describe.each(families)('%s Dropdown extensions', (family) => {
   const browserTest = browserTestFor(family, () => scriptA);
 
@@ -235,7 +298,7 @@ describe.each(families)('%s Dropdown extensions', (family) => {
       ).toBe('mixed');
 
       await page.keyboard.press('ArrowRight');
-      await focused(checkbox);
+      await focusedAt(checkbox, page, `dropdown ${family} first ArrowRight`);
       expect(await exports.getAttribute('aria-expanded')).toBe('true');
       expect(await exportContent.getAttribute('role')).toBe('menu');
       const exportId = await exportContent.getAttribute('id');
@@ -278,7 +341,7 @@ describe.each(families)('%s Dropdown extensions', (family) => {
       expect(await share.getAttribute('aria-expanded')).toBe('true');
 
       await page.keyboard.press('ArrowRight');
-      await focused(checkbox);
+      await focusedAt(checkbox, page, `dropdown ${family} reopen export submenu`);
       await print.hover();
       await expect.poll(() => print.getAttribute('aria-expanded'), { timeout: 5_000 }).toBe('true');
       expect(await exports.getAttribute('aria-expanded')).toBe('false');
@@ -304,7 +367,7 @@ describe.each(families)('%s Dropdown extensions', (family) => {
       await page.mouse.click(5, 400);
       await share.focus();
       await page.keyboard.press('ArrowDown');
-      await focused(exports);
+      await focusedAt(exports, page, `dropdown ${family} reopen via ArrowDown`);
       await page.keyboard.press('Escape');
       await shareContent.waitFor({ state: 'hidden', timeout: 5_000 });
     },
@@ -449,7 +512,7 @@ describe.each(families)('%s Menubar extensions', (family) => {
 
       for (const closeKey of ['ArrowLeft', 'Escape']) {
         await page.keyboard.press('ArrowRight');
-        await focused(item('Doc 1'));
+        await focusedAt(item('Doc 1'), page, `menubar ${family} ArrowRight before ${closeKey}`);
         expect(await recent.getAttribute('aria-expanded')).toBe('true');
         expect(await submenu.getAttribute('role')).toBe('menu');
         const submenuId = await submenu.getAttribute('id');
