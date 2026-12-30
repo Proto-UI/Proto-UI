@@ -5,7 +5,7 @@ import type {
   MessageScrollerViewportExposes,
 } from '@proto.ui/prototypes-base/message-scroller';
 import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import { asScrollAreaViewport } from '@proto.ui/prototypes-base/scroll-area/viewport/proto';
+import { useViewportFocus } from './viewport-focus';
 import {
   asMessageScrollerRoot,
   asMessageScrollerViewport,
@@ -37,11 +37,7 @@ export const messageScrollerViewport = definePrototype({
         'relative h-full w-full min-h-0 min-w-0 max-w-full overflow-y-auto overscroll-contain rounded-none text-foreground font-sans font-medium outline-none'
       ),
     });
-    const { focusVisible } = asScrollAreaViewport();
-    def.rule({
-      when: (read) => read.get(focusVisible),
-      style: tw('outline-none ring-2 ring-ring ring-inset forced-colors-focus-outline'),
-    });
+    useViewportFocus();
     return (r) => r.slot();
   },
 }) as unknown as Prototype<MessageScrollerViewportProps, MessageScrollerViewportExposes>;

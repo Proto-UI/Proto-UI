@@ -7,7 +7,7 @@ import type {
   VirtualListContentExposes,
 } from '@proto.ui/prototypes-base/virtual-list';
 import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import { asScrollAreaViewport } from '@proto.ui/prototypes-base/scroll-area/viewport/proto';
+import { useViewportFocus } from '../message-scroller/viewport-focus';
 import { asVirtualListRoot, asVirtualListViewport } from '@proto.ui/prototypes-base/virtual-list';
 import virtualListContentProto from './content.proto';
 import { BRUTALIST_PANEL_TOKENS } from '../style';
@@ -30,17 +30,13 @@ export const virtualListViewport = definePrototype({
   name: 'brutalist-virtual-list-viewport',
   setup(def) {
     asVirtualListViewport();
-    const { focusVisible } = asScrollAreaViewport();
     def.rule({
       when: () => true,
       style: tw(
         'min-w-0 max-w-full min-h-0 overflow-auto rounded-none text-foreground font-sans font-medium outline-none'
       ),
     });
-    def.rule({
-      when: (read) => read.get(focusVisible),
-      style: tw('outline-none ring-2 ring-ring ring-inset forced-colors-focus-outline'),
-    });
+    useViewportFocus();
     return (r) => r.slot();
   },
 }) as unknown as Prototype<VirtualListViewportProps, VirtualListViewportExposes>;

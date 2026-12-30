@@ -1,9 +1,7 @@
 import {
   BRUTALIST_ACTION_MOTION_TOKENS,
   BRUTALIST_FOCUS_TOKENS,
-  BRUTALIST_MOTION_HIT_TOKENS,
   BRUTALIST_PANEL_TOKENS,
-  BRUTALIST_PRESS_TOKENS,
 } from '../style';
 import type {
   TreeRootProps,
@@ -16,6 +14,7 @@ import type {
   TreeToggleExposes,
 } from '@proto.ui/prototypes-base/tree';
 import { defineAsHook, definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { useToggleFeedback } from './toggle-feedback';
 import { baseState } from '../transition/base-state';
 import { asTreeRoot, asTreeItem, asTreeGroup, asTreeToggle } from '@proto.ui/prototypes-base/tree';
 export type * from '@proto.ui/prototypes-base/tree';
@@ -128,7 +127,7 @@ const asTreeTogglePaint = defineAsHook({
       },
     });
     const toggle = asTreeToggle();
-    const { focusVisible, disabled, pressed } = toggle.getAsHookHandle!('as-button')!;
+    const button = toggle.getAsHookHandle!('as-button')!;
     def.rule({
       when: () => true,
       style: tw(
@@ -152,19 +151,7 @@ const asTreeTogglePaint = defineAsHook({
       when: (w) => w.get(size) === 'icon',
       style: tw('h-7 w-7 p-0'),
     });
-    def.rule({
-      when: (w) => w.get(focusVisible),
-      style: tw(`${BRUTALIST_FOCUS_TOKENS} forced-colors-focus-outline`),
-    });
-    def.rule({
-      when: (w) => w.get(disabled),
-      style: tw('opacity-50 cursor-default shadow-none'),
-    });
-    // Presentation consumes the existing owner; no second interaction hook.
-    def.rule({
-      when: (w) => w.get(pressed) && !w.get(disabled),
-      style: tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`),
-    });
+    useToggleFeedback(button.stateHandles!);
   },
 });
 
