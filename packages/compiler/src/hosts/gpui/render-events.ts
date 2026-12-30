@@ -22,6 +22,7 @@ import {
   gpuiClosure as closure,
   gpuiReportFailure as report,
   gpuiRootPresses,
+  gpuiScrollConfigExpr,
   gpuiMediaConfigExpr,
   gpuiTextControlConfigExpr,
 } from '../gpui-bindings.ts';
@@ -365,6 +366,60 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
         { stmts: sampleStmts }
       )
     );
+  }
+  if (caps.scroll) {
+    methods.push(
+      fn('__pui_publish_scroll', [selfRef()], undefined, {
+        stmts: [
+          stmt(
+            rMethod(rField(selfPath, 'scroll'), 'publish', [
+              gpuiScrollConfigExpr(b, caps, 'self'),
+            ])
+          ),
+        ],
+      })
+    );
+    if (caps.scroll.callback) {
+      const cbFn = body.behaviors.find((f) => f.binding.id === caps.scroll!.callback)!;
+      const sampleStmts: Stmt[] = [...(scoped ? [retiredGuard()] : [])];
+      let args: Expr[] = [];
+      if (cbFn.params.length === 1) {
+        const paramType = cbFn.params[0]!.type;
+        const index = b.types.index(paramType);
+        const record = b.types.record(paramType);
+        const members = b.types.members[index]!;
+        const rustField: Readonly<Record<string, string>> = {
+          generation: 'generation',
+          revision: 'revision',
+          position: 'position',
+          viewportRatio: 'viewport_ratio',
+          atStart: 'at_start',
+          atEnd: 'at_end',
+        };
+        sampleStmts.push({
+          kind: 'let',
+          pat: rIdent('sample'),
+          init: {
+            kind: 'struct',
+            path: path(b.types.names[index]!),
+            fields: record.fields.map((field, j) => ({
+              name: members[j]!,
+              value: rField(rPath('sample'), rustField[field.name]!),
+            })),
+          },
+        });
+        args = [rPath('sample')];
+      }
+      sampleStmts.push(dispatchEntry(ctx, caps.scroll.callback, args, selfPath));
+      methods.push(
+        fn(
+          '__pui_scroll_sample',
+          [selfRef(true), param('cx', cxType), param('sample', rType('p::scroll::ScrollSample'))],
+          undefined,
+          { stmts: sampleStmts }
+        )
+      );
+    }
   }
   if (caps.media) {
     const media = caps.media;
