@@ -39,8 +39,6 @@ const APPROVED_DEMONSTRATION_ENTRY_FACADES = new Set([
   // mounts each isolated React/Vue/Vue2 Adapter runtime to compare style
   // projection across hosts.
   'apps/www/src/pages/en/test/style-isolation.astro?astro&type=script&index=0&lang.ts',
-  // Exact native test entries retain the existing lazy renderer owner.
-  'apps/www/src/pages/en/test/liquid-glass-portal.astro?astro&type=script&index=0&lang.ts',
   ...REVIEWED_SINGLE_HOST_DEMONSTRATIONS.keys(),
 ]);
 // Sitewide runtime consumers are admitted as exact entry/owner pairs, never

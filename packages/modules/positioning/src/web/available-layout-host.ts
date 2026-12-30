@@ -1,4 +1,5 @@
 import { webMotionScales } from '@proto.ui/module-base';
+import { parentOf, screenElement, screenOrigin } from './screen-element';
 import { acquireWebTranslation } from './translation-composition';
 import type { AvailableLayoutFrame, AvailableSpaceRect } from '@proto.ui/core';
 import { resolveAvailableExtent } from '../available-layout';
@@ -93,8 +94,10 @@ export function createWebAvailableLayout(target: HTMLElement) {
     }
     const computed = view.getComputedStyle(target);
     // 只认可 RootMotion 仍在目标自身持有的等比缩放。样式表同值不能替代已撤销的写入。
+    // 坐标从最近的屏幕元素算起，它外面的变换不影响这里。
+    const screen = screenElement(target);
     let element: Element | null = target;
-    while (element) {
+    while (element && element !== screen) {
       const style = view.getComputedStyle(element);
       const effect = (name: string) => {
         const token = style.getPropertyValue(name);
@@ -125,9 +128,7 @@ export function createWebAvailableLayout(target: HTMLElement) {
         hide('unsupported-transform');
         return;
       }
-      const root = element.getRootNode();
-      element =
-        element.parentElement ?? (root && 'host' in root ? (root as ShadowRoot).host : null);
+      element = parentOf(element);
     }
     const metric = (name: string) => {
       const token = computed.getPropertyValue(name);
@@ -204,16 +205,19 @@ export function createWebAvailableLayout(target: HTMLElement) {
       )
         return;
       const box = target.getBoundingClientRect();
+      const origin = screenOrigin(target);
+      const left = rect.x + origin.x;
+      const top = rect.y + origin.y;
       const scale = Number(webMotionScales.get(target) ?? 1);
       const span = (horizontal ? box.width : box.height) / scale;
       const visible =
         value.edge === 'bottom'
-          ? rect.y + rect.height - box.top
+          ? top + rect.height - box.top
           : value.edge === 'top'
-            ? box.bottom - rect.y
+            ? box.bottom - top
             : value.edge === 'right'
-              ? rect.x + rect.width - box.left
-              : box.right - rect.x;
+              ? left + rect.width - box.left
+              : box.right - left;
       const progress = intrinsic ? visible / span - (scale - 1) / 2 : span / bounds.cap;
       return Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : undefined;
     };

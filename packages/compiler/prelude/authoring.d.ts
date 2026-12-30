@@ -649,6 +649,7 @@ export type MaterialCandidate =
   | {
       intent: 'liquid-glass';
       variant?: 'regular' | 'clear' | 'lens';
+      thickness?: 'thin';
       tint?: 'style-fill';
       fade?: Record<'in' | 'out', { response: number; damping: number }>;
       minify?: { x: number; y: number; rest: number };

@@ -9,7 +9,7 @@ cases:
   - id: T-WEB-PORTAL-DESTINATION-0001-CASE-SELECTION
     title: Nearest bounded scene with actual destination eligibility
     covers: [HC-OVERLAY-PORTAL-0001-SCENE]
-    expectation: Default body, nested registrations, disconnected and foreign-document targets, cycles, destination outside scene and actual clipping or fixed-coordinate transforms are independently exercised; invalid nearest scene cannot leak to a different one.
+    expectation: Default body, nested registrations, disconnected and foreign-document targets, cycles, destination outside scene and actual clipping or fixed-coordinate transforms are independently exercised; a scope registered as a screen must have paint containment and is then checked only up to the scope; invalid nearest scene cannot leak to a different one.
   - id: T-WEB-PORTAL-DESTINATION-0001-CASE-INLINE-SIZE
     title: Private document-scoped inline-size engine capability
     covers: [HC-OVERLAY-PORTAL-0001-INLINE-SIZE, HC-OVERLAY-PORTAL-0001-SCENE]
@@ -66,7 +66,7 @@ implementations:
   - id: web-portal-native-content
     kind: adapter-test
     status: needs-review
-    path: apps/www/test/docs/demo-liquid-glass-portal.browser.test.ts
+    path: apps/www/test/docs/preview-stage.browser.test.ts
     required: true
     consumesCases:
       [T-WEB-PORTAL-DESTINATION-0001-CASE-NATIVE, T-WEB-PORTAL-DESTINATION-0001-CASE-INLINE-SIZE]

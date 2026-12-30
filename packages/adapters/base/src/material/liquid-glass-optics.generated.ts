@@ -21,6 +21,10 @@ export const LIQUID_GLASS_OPTICS = {
   cornerSinkAt: 0.885,
   /** of the radius: how far it reaches to both sides of that place */
   cornerSinkWidth: 0.424,
+  /** of the radius: the `border-radius` that draws the outline of the system with corner-shape */
+  cornerCssBox: 1.37,
+  /** the number of its `superellipse()`; off by 0.5 % of the radius */
+  cornerCssShape: 1.55,
   /** large regular glass only: weight of the direction to the centre beside the inward direction */
   lensPull: 0.9,
   /** of the shorter side */
@@ -73,6 +77,14 @@ export const LIQUID_GLASS_OPTICS = {
   lensRimDarkGain: 1.5872,
   /** gain of its luma */
   lensRimDarkLuma: -1.1966,
+  /** thin lens, of the shorter side: width of the band that bends */
+  lensThinZone: 0.163,
+  /** thin lens, of the shorter side: shift at the edge */
+  lensThinReach: 0.267,
+  /** thin lens: gain of the backdrop, without a lift */
+  lensThinGain: 0.975,
+  /** thin lens: share of the light lost inside the edge */
+  lensThinInner: 0.065,
   /** strength of the grey under the lens */
   lensShadow: 0.2078,
   /** level */

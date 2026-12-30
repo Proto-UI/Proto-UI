@@ -6,6 +6,7 @@ import {
 } from '@proto.ui/prototypes-base/menubar';
 import { asHeldMenu } from '../held-panel.proto';
 import { pointerForm } from '../control-profile';
+import { setupMenuPanel } from '../menu-row';
 import { EDGE, MENU, MENU_FINE } from '../overlay-surface';
 
 export type MenubarContentProps = BaseMenubarContentProps & {
@@ -23,6 +24,7 @@ export default definePrototype<MenubarContentProps, MenubarContentExposes>({
     def.props.setDefaults({ material: 'auto' });
     const behavior = asMenubarContent();
     asHeldMenu();
+    setupMenuPanel(def);
     def.feedback.style.use(
       tw(
         MENU,

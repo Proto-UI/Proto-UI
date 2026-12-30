@@ -1,11 +1,13 @@
 import { observePreviewerRemoval } from './previewer-removal';
 import { createPreviewProfile } from './preview-profile';
+import { createPreviewSettings } from './preview-settings';
 import { createRuntimeTabs, type RuntimeTabsFocusLease } from './runtime-tabs';
 // src/next-www/src/components/PrototypePreviewer/previewer-client.ts
 import { loadPrototype, loadPrototypes } from './preview-prototype-loader';
 import { loadDemo } from './demo-modules';
 import { renderDemo } from './demo-renderer';
 import type { DemoSpec } from './demo-types';
+import { collectPrototypeIds } from './demo-types';
 import { previewSources } from './preview-sources';
 import { createRuntimePreviewSurface } from './runtime-preview-surface';
 import { runtimePreviewFamily } from '../site-library-family';
@@ -111,9 +113,7 @@ export function initPreviewer(options: PreviewerOptions) {
   // mounted demo or the preset profile toolbar are independent consumers.
   const nativeSelect = selectRoot
     ? null
-    : root.querySelector<HTMLSelectElement>(
-        'select:not([data-preview-profile-select]):not(.host, .host *)'
-      );
+    : root.querySelector<HTMLSelectElement>('select:not(.host, .host *)');
 
   const readSelectValue = () =>
     selectRoot ? selectValue(selectRoot) : (nativeSelect?.value ?? initialRuntime);
@@ -154,7 +154,7 @@ export function initPreviewer(options: PreviewerOptions) {
       ? createRuntimeTabs({
           mount: tabsMount,
           panel: previewPanel,
-          profileMount: profile?.mount,
+          aside: root.querySelector<HTMLElement>('[data-preview-engine]') ?? undefined,
           family: runtimePreviewFamily(root),
           runtimes: targets,
           value: selectedInitialRuntime,
@@ -182,6 +182,10 @@ export function initPreviewer(options: PreviewerOptions) {
           },
         })
       : null;
+  const settings = createPreviewSettings(root, runtimePreviewFamily(root), () => {
+    if (requestedRuntime ?? currentDemo)
+      void switchTo(requestedRuntime ?? currentDemo!.id, { force: true });
+  });
   const nativeSelectUsesPagePreference = Boolean(nativeSelect?.closest('[data-adapter-select]'));
 
   let currentDemo: { id: string; destroy: () => Promise<void> | void } | null = null;
@@ -318,7 +322,6 @@ export function initPreviewer(options: PreviewerOptions) {
     pre.style.overflow = 'auto';
     container.appendChild(pre);
     host.appendChild(container);
-    host.style.removeProperty('min-height');
     finishStartup();
     console.error(err);
     dispatch('error', { error: err });
@@ -353,6 +356,7 @@ export function initPreviewer(options: PreviewerOptions) {
     requestedRuntime = runtime;
     // Native scenes own their startup status and do not need the web recipe.
     const native = isNativeTarget(runtime);
+    settings.setNative(native);
     if (native) progress.done(version);
     const myVersion = ++version;
     // Invalidate a runtime that is still awaiting its loader before this
@@ -392,8 +396,6 @@ export function initPreviewer(options: PreviewerOptions) {
       const previous = currentDemo;
       currentDemo = null;
       if (previous) {
-        const previousHeight = host.getBoundingClientRect().height;
-        if (previousHeight > 0) host.style.minHeight = `${Math.ceil(previousHeight)}px`;
         await previous.destroy();
       } else host.replaceChildren();
       if (destroyed || myVersion !== version) return;
@@ -409,7 +411,6 @@ export function initPreviewer(options: PreviewerOptions) {
         await mountNativeFrame(host, runtime, nativeNames[runtime], component, owner.signal);
         if (owner.signal.aborted) return;
         finishStartup();
-        host.style.removeProperty('min-height');
         currentDemo = { id, destroy: () => owner.abort() };
       } else {
         let demo: DemoSpec;
@@ -423,18 +424,27 @@ export function initPreviewer(options: PreviewerOptions) {
         let family = runtimePreviewFamily(root);
         const profiled = profile?.prepare(demo);
         progressTheme = resolveProjectionThemeSurfaceStyle(family, root);
+        const demoParts = new Set<string>();
+        collectPrototypeIds(demo.root, demoParts);
         const surface = createRuntimePreviewSurface(
           profiled?.demo ?? demo,
           family,
           progressTheme,
           runtime
         );
-        const { ids, compiledOnly } = await previewSources(surface.demo.root, runtime);
+        const { engine } = settings;
+        const { ids, compiledOnly } = await previewSources(
+          surface.demo.root,
+          runtime,
+          engine === 'adapter'
+        );
         if (destroyed || myVersion !== version) return;
         const stagePlan = compiledOnly
           ? (['load', 'render'] as const)
           : (['load', 'adapt', 'render'] as const);
         progress.update(myVersion, { plan: stagePlan, stage: 'load' });
+        // Loading below consumes the set. The shell of the page is not a part of the demo.
+        const adapterParts = [...ids].filter((id) => demoParts.has(id));
         if (!demoId && prototypeId && ids.has(prototypeId)) {
           await ensurePrototypeLoaded();
           if (destroyed || myVersion !== version) return;
@@ -446,6 +456,7 @@ export function initPreviewer(options: PreviewerOptions) {
         let maxStageRank = 0;
         const result = await renderDemo({
           runtime,
+          engine,
           demo: surface.demo,
           host,
           isCurrent: () => !destroyed && myVersion === version,
@@ -509,7 +520,6 @@ export function initPreviewer(options: PreviewerOptions) {
           return;
         }
         finishStartup();
-        host.style.removeProperty('min-height');
         currentDemo = { id, destroy: result.destroy };
         activeSurface = surface;
         // A live input may have changed while setAppearance was pending. Its
@@ -537,6 +547,7 @@ export function initPreviewer(options: PreviewerOptions) {
         }
         stopFamilyObserver = () => familyObserver.disconnect();
         profiled?.commit();
+        settings.report(adapterParts);
         void sourcePanel?.select(runtime);
       }
       committed = true;
@@ -663,6 +674,7 @@ export function initPreviewer(options: PreviewerOptions) {
       sourcePanel?.cancel();
       nativeOwner?.abort();
       profile?.dispose();
+      settings.dispose();
       releaseHostMount(host);
       document.removeEventListener('proto-adapter:change', onAdapterChange);
       if (selectRoot && !usesSharedAdapterSelect) {
@@ -676,7 +688,6 @@ export function initPreviewer(options: PreviewerOptions) {
         try {
           await previous?.destroy();
         } finally {
-          host.style.removeProperty('min-height');
           host.replaceChildren();
           finishStartup();
           runtimeTabs?.dispose();

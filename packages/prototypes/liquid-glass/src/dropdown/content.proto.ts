@@ -6,6 +6,7 @@ import {
 } from '@proto.ui/prototypes-base/dropdown';
 import { asHeldMenu } from '../held-panel.proto';
 import { pointerForm } from '../control-profile';
+import { setupMenuPanel } from '../menu-row';
 import { EDGE, MENU, MENU_FINE } from '../overlay-surface';
 
 export interface DropdownContentProps extends BaseDropdownContentProps {
@@ -23,6 +24,7 @@ export default definePrototype<DropdownContentProps, DropdownContentExposes>({
     def.props.setDefaults({ material: 'auto' });
     const behavior = asDropdownContent();
     asHeldMenu();
+    setupMenuPanel(def);
     // Keep the existing entry animation within Base's finite perceptual phase.
     // A forwards-filled identity transform must not survive into optical rest.
     behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 0 });

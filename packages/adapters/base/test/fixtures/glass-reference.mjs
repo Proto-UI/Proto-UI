@@ -56,11 +56,13 @@ export function reference({
   width,
   height,
   radius,
+  continuous,
   scale,
   scheme,
   variant,
   tint,
   view,
+  thin,
 }) {
   const side = Math.min(width, height);
   const sizes = measures(variant, side);
@@ -81,7 +83,7 @@ export function reference({
       return top * (1 - (row - r)) + low * (row - r);
     });
   };
-  const outline = variant === 'lens' ? lensEdge : edgeOf;
+  const outline = variant === 'lens' || continuous ? lensEdge : edgeOf;
   const edge = (left, top) => outline({ width, height, radius }, { x: left, y: top });
 
   const margin = optics.constants['small-margin'][0] * side;
@@ -130,7 +132,10 @@ export function reference({
       depths[row * columns + column] = depth;
       if (variant === 'lens') {
         const at = (image) => (dx, dy) => sample(image, x + width / 2 + dx, y + height / 2 + dy);
-        const seen = lens({ width, height, radius }, place, at(raw), at(local), view);
+        const seen = lens({ width, height, radius }, place, at(raw), at(local), {
+          view,
+          thin,
+        });
         colours.set(seen, 3 * (row * columns + column));
         continue;
       }
