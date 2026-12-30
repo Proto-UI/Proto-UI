@@ -47,7 +47,9 @@ export const resizableRoot = definePrototype({
     });
     def.rule({
       when: (w) => w.get(variant) === 'default',
-      style: tw('rounded-base border-2 border-black bg-secondary-background shadow-[4px_4px_0_0_#000]'),
+      style: tw(
+        'rounded-base border-2 border-black bg-secondary-background shadow-[4px_4px_0_0_#000]'
+      ),
     });
     return (r) => r.slot();
   },
@@ -132,25 +134,27 @@ export const resizableHandle = definePrototype({
                   'z-10 flex shrink-0 h-5 w-3.5 items-center justify-center rounded-base border-2 border-black bg-main text-main-foreground select-none'
                 ),
           },
-          [r.el('span', { style: tw('block size-2.5') }, [
-            r.svg.root(
-              {
-                viewBox: '0 0 24 24',
-                width: '100%',
-                height: '100%',
-                'aria-hidden': 'true',
-                fill: 'none',
-                stroke: 'currentColor',
-                strokeWidth: 2,
-                strokeLinecap: 'round',
-              },
-              r.svg.path({
-                d: vertical
-                  ? 'M8 9h.01M12 9h.01M16 9h.01M8 15h.01M12 15h.01M16 15h.01'
-                  : 'M9 8h.01M9 12h.01M9 16h.01M15 8h.01M15 12h.01M15 16h.01',
-              })
-            ),
-          ])]
+          [
+            r.el('span', { style: tw('block size-2.5') }, [
+              r.svg.root(
+                {
+                  viewBox: '0 0 24 24',
+                  width: '100%',
+                  height: '100%',
+                  'aria-hidden': 'true',
+                  fill: 'none',
+                  stroke: 'currentColor',
+                  strokeWidth: 2,
+                  strokeLinecap: 'round',
+                },
+                r.svg.path({
+                  d: vertical
+                    ? 'M8 9h.01M12 9h.01M16 9h.01M8 15h.01M12 15h.01M16 15h.01'
+                    : 'M9 8h.01M9 12h.01M9 16h.01M15 8h.01M15 12h.01M15 16h.01',
+                })
+              ),
+            ]),
+          ]
         ),
         r.slot(),
       ]);

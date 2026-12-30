@@ -1,7 +1,11 @@
 import type { SliderValuesPartExposes } from '@proto.ui/prototypes-base/slider';
 import type { SliderValuesPartProps } from '@proto.ui/prototypes-base/slider';
 import { definePrototype, tw, type ContextKey, type Prototype } from '@proto.ui/core/authoring';
-import { asSliderValuesValue, SLIDER_VALUES_CONTEXT, type SliderValuesContext } from '@proto.ui/prototypes-base/slider';
+import {
+  asSliderValuesValue,
+  SLIDER_VALUES_CONTEXT,
+  type SliderValuesContext,
+} from '@proto.ui/prototypes-base/slider';
 export default definePrototype({
   name: 'brutalist-slider-values-value',
   setup(def) {

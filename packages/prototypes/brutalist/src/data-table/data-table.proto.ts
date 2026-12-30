@@ -184,7 +184,9 @@ export const dataTableCaption = definePrototype({
     asDataTableCaption();
     def.rule({
       when: () => true,
-      style: tw('table-caption mt-3 px-2 py-1 text-left text-sm font-heading font-bold text-foreground'),
+      style: tw(
+        'table-caption mt-3 px-2 py-1 text-left text-sm font-heading font-bold text-foreground'
+      ),
     });
     return (r) => r.slot();
   },

@@ -62,11 +62,26 @@ export default definePrototype({
       when: (read) => read.get(type) === 'default',
       style: tw('bg-background text-foreground'),
     });
-    def.rule({ when: (read) => read.get(type) === 'success', style: tw('bg-mint text-mint-foreground') });
-    def.rule({ when: (read) => read.get(type) === 'info', style: tw('bg-sky text-sky-foreground') });
-    def.rule({ when: (read) => read.get(type) === 'warning', style: tw('bg-canary text-canary-foreground') });
-    def.rule({ when: (read) => read.get(type) === 'error', style: tw('bg-coral text-coral-foreground') });
-    def.rule({ when: (read) => read.get(type) === 'loading', style: tw('bg-lavender text-lavender-foreground') });
+    def.rule({
+      when: (read) => read.get(type) === 'success',
+      style: tw('bg-mint text-mint-foreground'),
+    });
+    def.rule({
+      when: (read) => read.get(type) === 'info',
+      style: tw('bg-sky text-sky-foreground'),
+    });
+    def.rule({
+      when: (read) => read.get(type) === 'warning',
+      style: tw('bg-canary text-canary-foreground'),
+    });
+    def.rule({
+      when: (read) => read.get(type) === 'error',
+      style: tw('bg-coral text-coral-foreground'),
+    });
+    def.rule({
+      when: (read) => read.get(type) === 'loading',
+      style: tw('bg-lavender text-lavender-foreground'),
+    });
     def.rule({ when: (read) => read.get(bottom), style: tw('bottom-0 origin-top') });
     def.rule({ when: (read) => !read.get(bottom), style: tw('top-0 origin-bottom') });
     def.rule({
@@ -83,7 +98,8 @@ export default definePrototype({
       style: tw('pointer-events-auto visible opacity-100'),
     });
     def.rule({
-      when: (read) => read.get(open) && read.get(phase) === 'entering' && read.get(motion) !== 'reduce',
+      when: (read) =>
+        read.get(open) && read.get(phase) === 'entering' && read.get(motion) !== 'reduce',
       style: tw('animate-in fade-in-0 duration-200'),
     });
     def.rule({
