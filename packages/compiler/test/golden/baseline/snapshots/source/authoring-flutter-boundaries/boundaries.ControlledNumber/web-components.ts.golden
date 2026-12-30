@@ -134,21 +134,18 @@ class ControlledNumber extends HTMLElement {
             readNumber(next, "ControlledNumber.change.next");
             return dispatchAction($owner, $inputs => {
                 let local_2: number = local;
-                let pendingEffect: [
-                    number
-                ] | undefined;
                 if ($inputs.value.kind === "omitted") {
                     local_2 = next;
                 }
-                pendingEffect = [next];
+                const operand = next;
                 const previous = local;
                 if (!Object.is(local, local = local_2))
                     $invalidate();
                 const changed_2 = !Object.is(previous, local);
                 if (changed_2)
                     observeCallback(changed());
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("request", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("request", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }

@@ -609,17 +609,16 @@ mod __pui_generated {
 
         fn __pui_action_5(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
             let mut pending_0 = p::PendingWrite::new(&self.field_0);
-            let mut effect_1: Option<(bool,)> = None;
-            let local_2: bool = !*pending_0.read();
+            let local_1: bool = !*pending_0.read();
             if if (&self.props.active).is_some() {
                 "present"
             } else {
                 "omitted"
             } == "omitted"
             {
-                pending_0.write(local_2);
+                pending_0.write(local_1);
             }
-            effect_1 = Some((local_2,));
+            let local_2: bool = local_1;
             let mut changed = false;
             if let Some(next) = pending_0.finish() {
                 changed |= self.field_0 != next;
@@ -640,9 +639,7 @@ mod __pui_generated {
             if changed {
                 cx.notify();
             }
-            if let Some(prepared_3) = effect_1.take() {
-                cx.emit(OwnershipButtonSignal::request(prepared_3.0));
-            }
+            cx.emit(OwnershipButtonSignal::request(local_2));
             self.publication.mark(cx, true, Self::__pui_resume);
             ActionOutcome::Committed
         }
@@ -695,11 +692,9 @@ mod __pui_generated {
 
         fn __pui_action_16(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
             let mut pending_1 = p::PendingWrite::new(&self.field_1);
-            let mut effect_1: Option<()> = None;
             if self.props.disabled {
                 pending_1.write(false);
             }
-            effect_1 = Some(());
             let mut changed = false;
             if let Some(next) = pending_1.finish() {
                 changed |= self.field_1 != next;
@@ -709,9 +704,7 @@ mod __pui_generated {
             if changed {
                 cx.notify();
             }
-            if let Some(prepared_2) = effect_1.take() {
-                cx.emit(OwnershipButtonSignal::entry(String::from("disabled")));
-            }
+            cx.emit(OwnershipButtonSignal::entry(String::from("disabled")));
             self.publication.mark(cx, true, Self::__pui_resume);
             ActionOutcome::Committed
         }
