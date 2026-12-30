@@ -270,7 +270,7 @@ fn set(name: &str, value: Value, style: &mut StyleRefinement) {
             }
         }
         // An element without a listener lets every press through, and a disabled part ignores them.
-        // `nativeStyleDiagnostics` rejects `none` on a part that is enabled and has listeners.
+        // `nativeStyleDiagnostics` refuses `none` on a part that is enabled and has listeners.
         "pointerEvents" => {}
         _ => panic!("GPUI has no style property for {name}"),
     }

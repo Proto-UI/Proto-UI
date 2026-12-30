@@ -18,6 +18,13 @@ const css = {
   'dark:fill': { declarations: [['background-color', '#fff']], variants: ['dark'], order: 1 },
   'hover:fill': { declarations: [['background-color', '#fff']], variants: ['hover'] },
   turn: { declarations: [['rotate', '45deg']] },
+  row: {
+    declarations: [
+      ['display', 'flex'],
+      ['column-gap', '8px'],
+    ],
+  },
+  middle: { declarations: [['justify-content', 'center']] },
   through: { declarations: [['pointer-events', 'none']] },
   grid: { declarations: [['display', 'grid']] },
 };
@@ -64,12 +71,16 @@ export default definePrototype({
   assert.match(source.slice(found[0].source.start, found[0].source.end), /nothing/);
 });
 
-test('GPUI takes `pointer-events: none` only where no listener would run', () => {
-  const styles = stylesFor('gpui', lower('p-2', 'through'));
-  assert.equal(styles.rejected.size, 0);
-  const found = (when, listens = true) =>
-    nativeStyleDiagnostics(
-      compile(`import { asAccessible, definePrototype, tw } from '@proto.ui/core/authoring';
+for (const [target, name] of [
+  ['gpui', 'GPUI'],
+  ['flutter', 'Flutter'],
+])
+  test(`${name} takes \`pointer-events: none\` only where no listener would run`, () => {
+    const styles = stylesFor(target, lower('p-2', 'through'));
+    assert.equal(styles.rejected.size, 0);
+    const found = (when, listens = true) =>
+      nativeStyleDiagnostics(
+        compile(`import { asAccessible, definePrototype, tw } from '@proto.ui/core/authoring';
 export default definePrototype({
   name: 'native-style',
   setup(def) {
@@ -82,13 +93,33 @@ export default definePrototype({
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });`),
-      styles,
-      'gpui'
+        styles,
+        target
+      ).map(({ message }) => message);
+    assert.deepEqual(found('read.get(disabled)'), []);
+    assert.deepEqual(found('true', false), []);
+    assert.match(found('true').join(), new RegExp(`through: ${name} cannot take an enabled part`));
+    assert.match(found('read.get(pressed)').join(), /through/);
+  });
+
+test('Flutter refuses the flow of a part that holds its own elements', () => {
+  const found = (target, children, style = 'p-2 row') =>
+    nativeStyleDiagnostics(
+      compile(`import { definePrototype, tw } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'native-style',
+  setup() {
+    return (r) => r.el('div', { style: tw('${style}') }, [${children}]);
+  },
+});`),
+      stylesFor(target, lower('p-2', 'row', 'middle')),
+      target
     ).map(({ message }) => message);
-  assert.deepEqual(found('read.get(disabled)'), []);
-  assert.deepEqual(found('true', false), []);
-  assert.match(found('true').join(), /through: GPUI cannot take an enabled part/);
-  assert.match(found('read.get(pressed)').join(), /through/);
+  const two = "r.el('span', {}, ['A']), r.el('span', {}, ['B'])";
+  assert.match(found('flutter', two).join(), /row: Flutter does not lay out the elements/);
+  assert.match(found('flutter', "r.el('span', {}, ['A'])", 'middle').join(), /middle/);
+  assert.deepEqual(found('flutter', 'r.slot()', 'row middle'), []);
+  assert.deepEqual(found('gpui', two), []);
 });
 
 function compile(source) {

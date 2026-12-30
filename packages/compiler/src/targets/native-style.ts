@@ -12,6 +12,7 @@ import {
   walkStmts,
   type ComponentBody,
   type ComponentIR,
+  type ViewNode,
 } from '../ir.ts';
 import { evaluateLength, parseColor, splitTop, substitute } from './native-style-values.ts';
 import { ComponentIRDiagnostic } from './validate.ts';
@@ -364,13 +365,14 @@ const DRAWN: Readonly<
     {
       name: string;
       draws: Readonly<Record<string, Draws>>;
-      /** The listeners of an element run although its style says `pointer-events: none`. */
-      keepsListeners?: true;
+      /** Generated code gives several children a fixed column or row, and reads no style for it. */
+      fixedFlow?: true;
     }
   >
 > = {
   flutter: {
     name: 'Flutter',
+    fixedFlow: true,
     draws: {
       ...COMMON,
       display: oneOf('block', 'flex', 'inline-flex', 'none'),
@@ -404,7 +406,6 @@ const DRAWN: Readonly<
   },
   gpui: {
     name: 'GPUI',
-    keepsListeners: true,
     draws: {
       ...COMMON,
       display: oneOf('block', 'flex', 'inline-flex', 'none'),
@@ -431,7 +432,6 @@ const DRAWN: Readonly<
       lineHeight: inOneUnit,
       ...each(['overflowX', 'overflowY'], any),
       cursor: any,
-      // See `keepsListeners`.
       pointerEvents: any,
     },
   },
@@ -543,6 +543,46 @@ function interactiveStyles(body: ComponentBody): ReadonlySet<string> {
   );
 }
 
+const ALIGNMENT: ReadonlySet<string> = new Set(['justifyContent', 'alignItems']);
+const FLOW: ReadonlySet<string> = new Set([
+  ...ALIGNMENT,
+  'flexDirection',
+  'flexWrap',
+  'rowGap',
+  'columnGap',
+]);
+
+/**
+ * The style functions of the elements that hold several children, and of those that hold one of
+ * their own. The caller lays out the content of a slot, so an element with only a slot is in neither.
+ */
+function flowStyles(body: ComponentBody) {
+  const several = new Set<string | undefined>();
+  const single = new Set<string | undefined>();
+  const place = (children: readonly ViewNode[], styles: readonly (string | undefined)[]): void => {
+    const [only] = children;
+    if (children.length === 1 && only?.kind === 'view-choice') {
+      place(only.whenTrue, styles);
+      place(only.whenFalse, styles);
+    } else if (children.length > 1) styles.forEach((fn) => several.add(fn));
+    else if (only && only.kind !== 'slot') styles.forEach((fn) => single.add(fn));
+  };
+  const visit = (node: ViewNode, styles: readonly (string | undefined)[] = []): void => {
+    if (node.kind === 'view-choice')
+      for (const child of [...node.whenTrue, ...node.whenFalse]) visit(child);
+    if (node.kind !== 'element') return;
+    place(node.children, [...styles, node.style]);
+    node.children.forEach((child) => visit(child));
+  };
+  visit(
+    body.view,
+    body.capabilities
+      .filter(({ kind }) => kind === 'style-rule')
+      .map(({ inputs }) => inputs.find(({ name }) => name === 'style')?.fn)
+  );
+  return { several, single };
+}
+
 /**
  * One located diagnostic for each token of a component that has no record. With `target`, also for
  * one that the target cannot draw at its place.
@@ -560,24 +600,43 @@ export function nativeStyleDiagnostics(
     seen.add(token);
     out.push(new ComponentIRDiagnostic('style-token', source, `${token}: ${reason}`, [ir.id]));
   }
-  const renderer = target && DRAWN[target];
-  if (!renderer?.keepsListeners) return out;
-  const none = (token: string) =>
-    [light, dark].some((table) => table?.[token]?.set.pointerEvents === 'none');
-  for (const body of componentBodies(ir)) {
-    const interactive = interactiveStyles(body);
+  if (!target) return out;
+  const { name, fixedFlow } = DRAWN[target];
+  const refuse = (
+    body: ComponentBody,
+    fns: ReadonlySet<string | undefined>,
+    undrawn: (longhand: string, value: NativeStyleValue) => boolean,
+    reason: string
+  ) => {
     for (const fn of body.behaviors)
-      if (interactive.has(fn.binding.id))
-        for (const { token, source } of behaviorTokens(fn.body))
-          if (none(token))
+      if (fns.has(fn.binding.id))
+        for (const { token, source } of behaviorTokens(fn.body)) {
+          const sets = [light, dark].flatMap((table) => Object.entries(table?.[token]?.set ?? {}));
+          if (sets.some(([longhand, value]) => undrawn(longhand, value)))
             out.push(
-              new ComponentIRDiagnostic(
-                'style-token',
-                source,
-                `${token}: ${renderer.name} cannot take an enabled part out of the hit test.`,
-                [ir.id]
-              )
+              new ComponentIRDiagnostic('style-token', source, `${token}: ${reason}`, [ir.id])
             );
+        }
+  };
+  for (const body of componentBodies(ir)) {
+    // Both targets put the listeners outside the styled box, so its hit test does not stop them.
+    refuse(
+      body,
+      interactiveStyles(body),
+      (longhand, value) => longhand === 'pointerEvents' && value === 'none',
+      `${name} cannot take an enabled part out of the hit test.`
+    );
+    if (!fixedFlow) continue;
+    const { several, single } = flowStyles(body);
+    const reason = `${name} does not lay out the elements inside a part with it.`;
+    refuse(
+      body,
+      several,
+      (longhand, value) =>
+        FLOW.has(longhand) || (longhand === 'display' && value !== 'block' && value !== 'none'),
+      reason
+    );
+    refuse(body, single, (longhand) => ALIGNMENT.has(longhand), reason);
   }
   return out;
 }
