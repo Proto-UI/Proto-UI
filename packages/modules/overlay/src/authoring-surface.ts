@@ -263,7 +263,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     get alignmentHost() {
       return open && mounted ? overlay : undefined;
     },
-    positioning(options: Options<"positioning">) {
+    positioning(options: Options<'positioning'>) {
       measuresTarget = options.targetAlignment !== undefined;
       overlay.configure({
         anchored: true,
@@ -275,8 +275,8 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         'align',
         'sideOffset',
         'alignOffset',
-        "avoidCollisions",
-        "overAnchor",
+        'avoidCollisions',
+        'overAnchor',
         'collisionPadding',
         'x',
         'y',

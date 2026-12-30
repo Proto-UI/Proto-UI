@@ -1,4 +1,4 @@
-import { selectAlignmentIndex, SELECT_ALIGNMENT_CONSTRAINTS } from "./alignment-selection";
+import { selectAlignmentIndex, SELECT_ALIGNMENT_CONSTRAINTS } from './alignment-selection';
 /** 只转交调用方的部件引用，选择策略无需读取宿主或调用部件方法。 */
 export type SelectAlignmentEdge = Readonly<{
   side: 'top' | 'right' | 'bottom' | 'left';
@@ -26,7 +26,6 @@ export type SelectAlignmentInput<Part extends object> = Readonly<{
 }> &
   (Readonly<{ mode: 'popper'; edge: SelectAlignmentEdge }> | Readonly<{ mode: 'item-aligned' }>);
 
-
 type Unresolved = Readonly<{
   kind: 'unresolved';
   reason:
@@ -48,11 +47,20 @@ export function resolveSelectAlignment<Part extends object>(input: SelectAlignme
   if (input.mode === 'popper') return Object.freeze({ kind: 'edge', config: input.edge });
   if (input.phase === 'unsettled') return unresolved('unsettled');
   const { records, committed, reference } = input;
-  const decision = selectAlignmentIndex(records.map(record=>record.value), records.findIndex(record=>!record.disabled),committed.kind==="value"?committed.value:"",committed.kind==="value",input.phase==="initial-settled");
-  if(decision.kind!=="candidate")return unresolved(decision.kind);
+  const decision = selectAlignmentIndex(
+    records.map((record) => record.value),
+    records.findIndex((record) => !record.disabled),
+    committed.kind === 'value' ? committed.value : '',
+    committed.kind === 'value',
+    input.phase === 'initial-settled'
+  );
+  if (decision.kind !== 'candidate') return unresolved(decision.kind);
   const targets: Part[] = [];
-  for(const record of records){if(!record.row)return unresolved("missing-row");targets.push(record.row);}
-  const index=decision.index;
+  for (const record of records) {
+    if (!record.row) return unresolved('missing-row');
+    targets.push(record.row);
+  }
+  const index = decision.index;
   const candidate = records[index]!;
   if (candidate.disabled) return unresolved('disabled-selected-compatibility');
   if (!candidate.text) return unresolved('missing-text');
@@ -80,7 +88,7 @@ export function resolveSelectAlignment<Part extends object>(input: SelectAlignme
       inlineTarget: candidate.text,
       atStart: index === 0,
       atEnd: index === records.length - 1,
-      constraints: Object.freeze({...SELECT_ALIGNMENT_CONSTRAINTS}),
+      constraints: Object.freeze({ ...SELECT_ALIGNMENT_CONSTRAINTS }),
       ...placement,
     }),
   });

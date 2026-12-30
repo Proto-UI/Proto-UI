@@ -56,9 +56,11 @@ function setupSelectRoot(def: Definition) {
   });
 
   const field = def.context.consumeOptional(FIELD_CONTEXT);
-  const overTrigger = def.state.define<boolean>("overTrigger", { initialize: () => false });
-  const reportPlacement = def.action<[boolean], void>("__reportPlacement", (run, next) => run.set(overTrigger, next));
-  def.expose.action("__reportPlacement", reportPlacement);
+  const overTrigger = def.state.define<boolean>('overTrigger', { initialize: () => false });
+  const reportPlacement = def.action<[boolean], void>('__reportPlacement', (run, next) =>
+    run.set(overTrigger, next)
+  );
+  def.expose.action('__reportPlacement', reportPlacement);
   const rootId = def.state.define<string>('rootId', { initialize: () => '' });
   const collectionRevision = def.state.define<number>('collectionRevision', {
     initialize: () => 0,
@@ -718,7 +720,7 @@ function setupSelectRoot(def: Definition) {
     run.set(value, nextValue);
     run.set(textValue, resolveTextValue(run, nextValue));
     if (nextValue !== previousValue) {
-      run.set(focusHandoffBaseline,run.get(focusHandoff));
+      run.set(focusHandoffBaseline, run.get(focusHandoff));
       const token = nearestPendingFrameToken(run);
       if (token !== 0) {
         setFramePendingToken(run, token, false);
@@ -732,10 +734,11 @@ function setupSelectRoot(def: Definition) {
   });
   def.observe(props.value, syncControlledValue);
 
-  const created = def.action("created", run=>{
-    const id=run.anatomy.order.idOfSelf(SELECT_FAMILY);
-    const suffix=text.sliceUtf16(id,0,9)==="pui-part-" ? text.sliceUtf16(id,9,text.utf16Length(id)) : id;
-    run.set(rootId,"pui-select-"+suffix);
+  const created = def.action('created', (run) => {
+    const id = run.anatomy.order.idOfSelf(SELECT_FAMILY);
+    const suffix =
+      text.sliceUtf16(id, 0, 9) === 'pui-part-' ? text.sliceUtf16(id, 9, text.utf16Length(id)) : id;
+    run.set(rootId, 'pui-select-' + suffix);
   });
   def.lifecycle.onCreated(created);
 
@@ -857,7 +860,7 @@ function setupSelectRoot(def: Definition) {
     if (!run.get(open) && !run.get(pendingOpen)) return;
     run.set(focusHandoff, run.get(focusHandoff) + 1);
   });
-  def.view.boundary({onFocusOutside:__recordFocusHandoff});
+  def.view.boundary({ onFocusOutside: __recordFocusHandoff });
   const __retireFocusHandoff = def.action<[number, string, boolean, string], void>(
     '__retireFocusHandoff',
     (run, handoff, expectedRootId, expectedOpen, expectedValue) => {
@@ -928,8 +931,8 @@ function setupSelectRoot(def: Definition) {
   def.expose.state('pendingOpen', pendingOpen);
   def.expose.state('rootId', rootId);
   def.expose.state('count', count);
-  def.expose.action('requestOpen', requestOpen, {legacyRequest:true});
-  def.expose.action('requestValue', requestValue, {legacyRequest:true});
+  def.expose.action('requestOpen', requestOpen, { legacyRequest: true });
+  def.expose.action('requestValue', requestValue, { legacyRequest: true });
   def.expose.action('commit', commit);
   def.expose.action('__requestOpen', __requestOpen);
   def.expose.action('__requestValue', __requestValue);
@@ -942,23 +945,37 @@ function setupSelectRoot(def: Definition) {
   def.expose.action('__flushEvents', flushEvents);
   def.expose.action('__afterValueEvent', afterValueEvent);
   def.expose.action('__refreshSelectedText', refresh);
-  def.expose.action('openDropdown', openDropdown, {legacyRequest:true});
-  def.expose.action('close', close, {legacyRequest:true});
-  def.expose.action('toggle', toggle, {legacyRequest:true});
+  def.expose.action('openDropdown', openDropdown, { legacyRequest: true });
+  def.expose.action('close', close, { legacyRequest: true });
+  def.expose.action('toggle', toggle, { legacyRequest: true });
   def.expose.action('getCollectionCount', getCollectionCount);
-  const itemAt=def.action<[number],RootRecord>("collectionItemAt",(run,index)=>{
-    const items=run.anatomy.order.partsOf(SELECT_FAMILY,"item");
-    const item=items.at(index);
-    return {value:item.get("effectiveValue"),textValue:item.get("effectiveTextValue"),disabled:item.get("effectiveDisabled"),index,total:items.length,first:index===0,last:index===items.length-1};
+  const itemAt = def.action<[number], RootRecord>('collectionItemAt', (run, index) => {
+    const items = run.anatomy.order.partsOf(SELECT_FAMILY, 'item');
+    const item = items.at(index);
+    return {
+      value: item.get('effectiveValue'),
+      textValue: item.get('effectiveTextValue'),
+      disabled: item.get('effectiveDisabled'),
+      index,
+      total: items.length,
+      first: index === 0,
+      last: index === items.length - 1,
+    };
   });
-  def.expose.action("__collectionItemAt",itemAt);
+  def.expose.action('__collectionItemAt', itemAt);
   // 旧 Collection 消费者在同一次同步读取中取得有序的记录列表。
-  def.expose.value("getCollectionItems",function(this:{getCollectionCount():number;__collectionItemAt(index:number):RootRecord}){
-    const total=this.getCollectionCount();
-    let result:RootRecord[]=[];
-    for(let i=0;i<total;i+=1)result=[...result,this.__collectionItemAt(i)];
-    return result;
-  });
+  def.expose.value(
+    'getCollectionItems',
+    function (this: {
+      getCollectionCount(): number;
+      __collectionItemAt(index: number): RootRecord;
+    }) {
+      const total = this.getCollectionCount();
+      let result: RootRecord[] = [];
+      for (let i = 0; i < total; i += 1) result = [...result, this.__collectionItemAt(i)];
+      return result;
+    }
+  );
 
   return { open, value, textValue };
 }
@@ -976,7 +993,7 @@ const selectRoot = definePrototype({
   name: 'base-select-root',
   setup() {
     asSelectRoot();
-    return (r) => r.el("div", {}, [r.slot()]);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

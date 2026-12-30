@@ -1133,7 +1133,11 @@ class FocusModuleImpl extends ModuleBase {
       if (!current()) return 'rejected';
       if (applied === false) {
         // 原生焦点已到达又在回调内交给别处，后续就绪信号不能重放这次请求。
-        if (!syncFacts && this.hostFocusTargetGeneration !== beforeFocus && !this.currentHostFocusTarget) {
+        if (
+          !syncFacts &&
+          this.hostFocusTargetGeneration !== beforeFocus &&
+          !this.currentHostFocusTarget
+        ) {
           this.clearPendingFocus();
           return 'rejected';
         }

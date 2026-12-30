@@ -2764,7 +2764,11 @@ function createAuthoringOwner(
         exposedCommands.add(command);
         def.expose.method(name, (...args: unknown[]) => (alive ? invoke(...args) : undefined));
       },
-      action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>, options?: { legacyRequest: true }) {
+      action<A extends readonly unknown[], R>(
+        name: string,
+        action: ActionHandle<A, R>,
+        options?: { legacyRequest: true }
+      ) {
         claimExposeName(name);
         const legacyRequest = options?.legacyRequest === true;
         actions.get(action);
@@ -2772,14 +2776,16 @@ function createAuthoringOwner(
           const captured = snapshot(args) as A;
           const generation = viewGeneration;
           const result = dispatch(() => {
-            if (!requestNames?.has(name)) return runSegment(undefined, action, captured, viewGeneration, legacyRequest);
+            if (!requestNames?.has(name))
+              return runSegment(undefined, action, captured, viewGeneration, legacyRequest);
             if (generation !== viewGeneration) return { status: 'disposed' };
             const outcome = runSegment(undefined, action, captured);
             return outcome.status === 'committed' && (!alive || generation !== viewGeneration)
               ? { status: 'disposed' }
               : outcome;
           });
-          if (legacyRequest && result.status === 'effect-failed') throwLegacyDeliveryError(result.errors);
+          if (legacyRequest && result.status === 'effect-failed')
+            throwLegacyDeliveryError(result.errors);
           // Disposal during delivery retires later work, but the action already committed.
           if (result.status !== 'committed') return result;
           return result.value !== undefined ? result.value : result;

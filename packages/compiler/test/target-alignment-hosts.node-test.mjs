@@ -82,10 +82,16 @@ test('committed target alignment replaces and withdraws a portal lease', async (
 test('alignment on a roving overlay keeps inline anchoring independent of size matching', () => {
   for (const size of [false, true]) {
     const result = authoredSource(source, 'Alignment', 'default', (text) =>
-      text.replace('def.view.positioning({', `def.view.focusRoving({navigation:'arrow',orientation:'vertical',entry:'manual'});
-        def.view.positioning({ overAnchor: true,`)
-        .replace('sizeMatch: { reference, targets: rows },',
-          `inlineStart: 'target', ${size ? 'sizeMatch: { reference, targets: rows },' : ''}`)
+      text
+        .replace(
+          'def.view.positioning({',
+          `def.view.focusRoving({navigation:'arrow',orientation:'vertical',entry:'manual'});
+        def.view.positioning({ overAnchor: true,`
+        )
+        .replace(
+          'sizeMatch: { reference, targets: rows },',
+          `inlineStart: 'target', ${size ? 'sizeMatch: { reference, targets: rows },' : ''}`
+        )
     );
     assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
     for (const [host, emit] of Object.entries(emitters)) {

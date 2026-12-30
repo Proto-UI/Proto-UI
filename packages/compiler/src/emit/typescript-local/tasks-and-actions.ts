@@ -192,7 +192,7 @@ export function emitOwnedTasks(
                             ),
                           ]
                         : []),
-                      ...(offset < args.length ? [property("inlineStart", args[offset]!)] : []),
+                      ...(offset < args.length ? [property('inlineStart', args[offset]!)] : []),
                     ],
                     true
                   )

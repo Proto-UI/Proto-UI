@@ -502,7 +502,7 @@ export type TargetAlignmentRequest = Readonly<{
   inlineTarget: PartView<{}>;
   atStart: boolean;
   atEnd: boolean;
-  inlineStart?: "target";
+  inlineStart?: 'target';
   constraints: TargetAlignmentConstraints;
   sizeMatch?: Readonly<{ reference: PartView<{}>; targets: OrderedParts<{}> }>;
 }>;
@@ -1124,7 +1124,11 @@ export interface ExposeDefinition {
   ): void;
   state<T>(name: string, handle: ReadHandle<T>): void;
   /** The legacy Runtime projects a synchronous request and reports subscriber errors to its caller. */
-  action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>, options?: {legacyRequest:true}): void;
+  action<A extends readonly unknown[], R>(
+    name: string,
+    action: ActionHandle<A, R>,
+    options?: { legacyRequest: true }
+  ): void;
   value<T>(name: string, value: T): void;
   event<T>(name: string): EventHandle<T>;
   controlled<T>(

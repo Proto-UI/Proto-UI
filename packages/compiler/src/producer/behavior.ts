@@ -289,7 +289,11 @@ function focusRequest(env: BehaviorEnv, argument?: ts.Expression): IR.Expr[] {
 /** Keep opaque leases out of ordinary data snapshots. The IR carries typed operands. */
 function alignmentArguments(env: BehaviorEnv, node: ts.Expression): IR.Expr[] {
   if (unwrap(node).kind === SK.NullKeyword) return [];
-  function fields(value: ts.Expression, names: readonly string[], optional: readonly string[] = []) {
+  function fields(
+    value: ts.Expression,
+    names: readonly string[],
+    optional: readonly string[] = []
+  ) {
     const obj = unwrap(value);
     if (!ts.isObjectLiteralExpression(obj))
       fail('producer/positioning', value, 'Expected an inline target alignment object.');
@@ -306,16 +310,15 @@ function alignmentArguments(env: BehaviorEnv, node: ts.Expression): IR.Expr[] {
       result.get(key) ?? fail('producer/positioning', obj, `Missing ${key}.`);
     return { get, optional: (key: string) => result.get(key) };
   }
-  const request = fields(node, [...alignmentFields, 'constraints'], ["sizeMatch", "inlineStart"]);
+  const request = fields(node, [...alignmentFields, 'constraints'], ['sizeMatch', 'inlineStart']);
   const constraints = fields(request.get('constraints'), alignmentConstraints);
   const values = [
     ...alignmentFields.map(request.get),
     ...alignmentConstraints.map(constraints.get),
   ];
-  const size = request.optional("sizeMatch");
-  const inline = request.optional("inlineStart");
-  if (size)
-    values.push(...alignmentSize.map(fields(size, alignmentSize).get));
+  const size = request.optional('sizeMatch');
+  const inline = request.optional('inlineStart');
+  if (size) values.push(...alignmentSize.map(fields(size, alignmentSize).get));
   if (inline) values.push(inline);
   return values.map((value) => lowerExpr(env, value).expr);
 }

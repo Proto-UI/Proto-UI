@@ -6,7 +6,7 @@ import {
 
 export const FIELD_FAMILY = createAnatomyFamily('base-field', {
   roles: {
-    root: {actions:{__fieldNotify:["string"]}},
+    root: { actions: { __fieldNotify: ['string'] } },
     control: {},
     label: {},
     description: {},
