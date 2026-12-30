@@ -656,9 +656,11 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           : []
       );
     if (association) lines.push(...association.stmts);
-    // 只有首项可选时才需要跟踪。两个分支在编译期各占独立序号，运行时只记录实际绘制的子项。
     const first = children[0];
-    const trackHead = root && caps.scroll?.preserveAnchor && first &&
+    const trackHead =
+      root &&
+      caps.scroll?.preserveAnchor &&
+      first &&
       ('choice' in first || (first.multi && children.length > 1));
     if (trackHead) {
       lines.push({ kind: 'let', pat: rIdent('__pui_scroll', true), init: scrollHandle });
