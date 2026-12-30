@@ -1,0 +1,180 @@
+import { tw, type Definition, type ReadHandle } from '@proto.ui/core/authoring';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+import { SHADCN_STYLE_IDS } from '../style-scope/ids';
+import { SWITCH_VISUAL_04, normalizeSwitchSize } from './visual';
+import { createSwitchHitLease } from './hit-lease';
+import {
+  PROFILE_CHECKED_BORDER,
+  PROFILE_FOCUS,
+  PROFILE_SIZE,
+  PROFILE_SURFACE,
+  PROFILE_UNCHECKED_BG,
+  PROFILE_UNCHECKED_BORDER,
+  PROFILE_UNCHECKED_DARK_BG,
+  SWITCH_HIT_REGION,
+  SWITCH_PROJECTED_STYLES,
+} from './profiles';
+import type { ShadcnSwitchSize } from './types';
+
+/**
+ * 0.4 paint and hit projection only; checked, activation and Field validity
+ * retain their Base owners. Field composition stays on the 0.3 `root-visual`
+ * projection until the Base Field Switch hook reaches 0.4 Authoring.
+ */
+export function setupSwitchRootVisual04(
+  def: Definition,
+  state: {
+    readonly checked: ReadHandle<boolean>;
+    readonly disabled: ReadHandle<boolean>;
+    readonly focusVisible: ReadHandle<boolean>;
+    readonly direction: ReadHandle<'ltr' | 'rtl'>;
+  }
+) {
+  const style = setupShadcnStyleSelection04(def, 'new-york-v4', {
+    supportedStyles: SWITCH_PROJECTED_STYLES,
+  });
+  const reducedMotion = def.meta.preference('preference.reducedMotion');
+  const colorScheme = def.meta.preference('preference.colorScheme');
+  const props = def.props.define({
+    // `empty: 'fallback'` keeps the 0.3 contract: an unusable size resolves to
+    // the declared default instead of rejecting the host value.
+    size: {
+      type: 'enum',
+      options: ['default', 'sm'],
+      default: 'default',
+      empty: 'fallback',
+    },
+  });
+  const size = def.derive<ShadcnSwitchSize>('switchVisualSize', (read) =>
+    normalizeSwitchSize(read.get(props.size))
+  );
+
+  // Family visual capability; consumed only through the actual Switch-domain Root.
+  def.expose.action(
+    'getVisualSize',
+    def.action('readVisualSize', (run) => run.get(size))
+  );
+  def.expose.action(
+    'getVisualStyle',
+    def.action('readVisualStyle', (run) => run.get(style))
+  );
+  def.context.provide(SWITCH_VISUAL_04, (read) => ({
+    size: read.get(size),
+    style: read.get(style),
+  }));
+
+  // The declared participation is the family default; only Rhea acquires the
+  // bounded owner-relative self-region extension on top of it.
+  const hit = def.view.hitParticipation({ mode: 'participating', role: 'content' });
+  let mounted = false;
+  let rheaSelected = false;
+  const hitLease = createSwitchHitLease(
+    () => mounted && rheaSelected,
+    () => hit.registerSelfRegion(SWITCH_HIT_REGION)
+  );
+  const releaseHitLease = def.action('releaseSwitchHitLease', () => {
+    mounted = false;
+    hitLease.release();
+  });
+  const sync = def.action('syncSwitchVisual', (run) => {
+    rheaSelected = run.get(style) === 'rhea';
+    hitLease.sync();
+  });
+  def.observe([props.size, style], sync);
+  def.lifecycle.onCreated(sync);
+  def.lifecycle.onMounted(
+    def.action('acquireSwitchHitLease', (run) => {
+      mounted = true;
+      rheaSelected = run.get(style) === 'rhea';
+      hitLease.sync();
+    })
+  );
+  def.lifecycle.onUnmounted(releaseHitLease);
+  def.lifecycle.onBeforeDispose(releaseHitLease);
+  def.lifecycle.onUpdated(sync);
+
+  def.rule({
+    when: () => true,
+    style: tw(
+      'peer relative inline-flex shrink-0 items-center p-0 outline-none select-none transition-all duration-150 ease-in-out'
+    ),
+  });
+  def.rule({
+    when: (read) => read.get(reducedMotion) === 'reduce',
+    style: tw('transition-none'),
+  });
+  // Ordinary and draggable paint share the Base Root's canonical direction.
+  // Fix the flex origin explicitly so document direction cannot reverse it again.
+  def.rule({
+    when: (read) => read.get(state.direction) === 'ltr',
+    style: tw('direction-ltr'),
+  });
+  def.rule({
+    when: (read) => read.get(state.direction) === 'rtl',
+    style: tw('direction-rtl'),
+  });
+  for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
+    const profile = SHADCN_STYLE_IDS[i]!;
+    def.rule({ when: (read) => read.get(style) === profile, style: tw(PROFILE_SURFACE[profile]) });
+    def.rule({
+      when: (read) => read.get(style) === profile && read.get(size) === 'default',
+      style: tw(PROFILE_SIZE[`${profile}-default`]),
+    });
+    def.rule({
+      when: (read) => read.get(style) === profile && read.get(size) === 'sm',
+      style: tw(PROFILE_SIZE[`${profile}-sm`]),
+    });
+    // Unchecked track tint; guards mirror the upstream data-unchecked variant so
+    // the checked fill always wins the same semantic group.
+    def.rule({
+      when: (read) =>
+        read.get(style) === profile && !read.get(state.checked) && read.get(colorScheme) !== 'dark',
+      style: tw(PROFILE_UNCHECKED_BG[profile]),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(style) === profile && read.get(colorScheme) === 'dark' && !read.get(state.checked),
+      style: tw(PROFILE_UNCHECKED_DARK_BG[profile]),
+    });
+    const uncheckedBorder = PROFILE_UNCHECKED_BORDER[profile];
+    if (uncheckedBorder) {
+      def.rule({
+        when: (read) => read.get(style) === profile && !read.get(state.checked),
+        style: tw(uncheckedBorder),
+      });
+    }
+    def.rule({
+      when: (read) => read.get(style) === profile && read.get(state.checked),
+      style: tw('bg-primary'),
+    });
+    if (PROFILE_CHECKED_BORDER[profile]) {
+      def.rule({
+        when: (read) =>
+          read.get(style) === profile &&
+          read.get(state.checked) &&
+          !read.get(state.focusVisible),
+        style: tw('border-primary'),
+      });
+    }
+    // Disabled affordance is the shared component-level treatment carried by
+    // the retained baseline; the modern recipes state no disabled tokens.
+    def.rule({
+      when: (read) => read.get(style) === profile && read.get(state.disabled),
+      style: tw('cursor-not-allowed opacity-50'),
+    });
+    def.rule({
+      when: (read) => read.get(style) === profile && read.get(state.focusVisible),
+      style: tw(PROFILE_FOCUS[profile]),
+    });
+  }
+  // The retained New York baseline alone suppresses pointer events while
+  // disabled; other profiles keep the recipe surface without it.
+  def.rule({
+    when: (read) => read.get(style) === 'new-york-v4' && read.get(state.disabled),
+    style: tw('pointer-events-none'),
+  });
+  // Retained gaps: upstream group-has-[:focus-visible]/field-label ring/border
+  // clears inside a wrapping FieldLabel composition have no Proto host-ancestor
+  // selector; the wrapped-label ring contract remains an acceptance gap.
+  return style;
+}
