@@ -258,6 +258,8 @@ function bindDocument(
   /** The style with the glass, and the one before or after it. */
   let glassTokens: readonly string[] = [];
   let restTokens: readonly string[] = [];
+  /** The last picture kept its glass although the style of this moment has no opaque fill. */
+  let borrowed = false;
   /** Since when the picture stays although the part could not be drawn now. */
   let held: number | null = null;
   let holding: number | undefined;
@@ -360,9 +362,10 @@ function bindDocument(
     const inactive = host.matches(':disabled, [aria-disabled="true"]');
     const contrast = inactive ? 1 : tinted ? 3 : 4.5;
     const read = (of: readonly string[]) => resolveMaterialStyle(of, palette.colors, contrast);
-    // The rest style need not carry a label once the glass is gone, so it may be see-through.
+    // The rest style may be see-through. It comes just before the glass is given up, or after it.
+    borrowed = !!painted && !plain.fill && !leaving;
     const plain = read(tokens);
-    const resolved = leaving && !plain.fill ? read(glassTokens) : plain;
+    const resolved = painted && !plain.fill ? read(glassTokens) : plain;
     const { fill, foreground } = resolved;
     if (
       resolved.provenance !== 'post-patch-complete' ||
@@ -957,12 +960,16 @@ function bindDocument(
       if (!current()) return;
       const [before] = last?.material.candidates ?? [];
       const lit = frame.material.candidates.length > 0;
-      if (lit) glassTokens = frame.style.tokens;
-      else
-        // The style can arrive just before the glass that it belongs to. Nobody has seen it then.
-        queueMicrotask(() => {
-          if (last === frame) restTokens = frame.style.tokens;
-        });
+      // The style can arrive just before the glass that it belongs to, or before the glass goes.
+      // Nobody has seen it then.
+      queueMicrotask(() => {
+        if (last !== frame) return;
+        if (!lit) restTokens = frame.style.tokens;
+        else {
+          glassTokens = frame.style.tokens;
+          if (borrowed) refresh();
+        }
+      });
       if (lit) leaving = null;
       else if (painted && before?.intent === 'liquid-glass' && before.fade) leaving = before;
       last = frame;
