@@ -120,7 +120,7 @@ The project build prints one more module for each Context key or anatomy family 
 
 ### Scroll and other geometry
 
-`def.view.scroll` measures the viewport and applies a normalized position. GPUI binds single-axis vertical or horizontal scroll to a native `ScrollHandle`, reports revision-bound scroll samples, applies `preserveAnchor` when content grows, and restarts revision on remount; dual-axis scroll and `def.view.window` stay source-bound diagnostics. [GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/scroll/mod.rs)
+`def.view.scroll` measures the viewport and applies a normalized position. GPUI binds single-axis scroll to `ScrollHandle` with samples, `preserveAnchor`, and remount reset; dual-axis and window stay diagnostics. [GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/scroll/mod.rs)
 
 ### Caller-rendered window rows
 

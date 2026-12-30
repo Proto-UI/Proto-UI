@@ -84,7 +84,14 @@ A part names nothing in a frame that reuses its cached view, because GPUI leaves
 
 ## Scroll
 
-`def.view.scroll` 在 GPUI 上支持单轴 `vertical` 和 `horizontal`。根元素用原生 `ScrollHandle` 跟踪滚动，`position` 归一化到可滚动范围，`preserveAnchor` 在内容增长时保持非边缘位置。每次提交渲染时发布配置，滚动或布局变化后报告 `generation`、`revision`、`position`、`viewportRatio`、`atStart`、`atEnd` 样本；视图卸载后保留位置，重新挂载时 generation 递增且 revision 从 0 开始。双轴 `mode: 'both'` 报告源码绑定的 `host-lowering` 诊断；`def.view.window` 仍因缺少带 key 的视口物化器而被拒绝。[原生消费端测试](../../packages/compiler/test/consumers/gpui/tests/scroll/mod.rs)
+`def.view.scroll` 在 GPUI 上支持单轴垂直和水平滚动。
+
+- 根元素用原生 `ScrollHandle` 跟踪滚动，`position` 归一化到可滚动范围，`preserveAnchor` 在内容增长时保持非边缘位置。
+- 每次提交渲染时发布配置，滚动或布局变化后报告 generation、revision、position、viewport ratio 及首尾标记样本。
+- 视图卸载后保留位置，重新挂载时 generation 递增且 revision 从 0 开始。
+- 双轴 `mode: 'both'` 与 `def.view.window` 仍报告源码绑定的 `host-lowering` 诊断。
+
+[原生消费端测试](../../packages/compiler/test/consumers/gpui/tests/scroll/mod.rs)
 
 ## Types with one text value
 
