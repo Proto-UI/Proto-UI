@@ -258,6 +258,20 @@ const parts = {
     steps: [
       { props: image({ fit: 'cover' }), has: ['border-black', 'block'], is: { fit: 'cover' } },
       { ...decoded, state: { loadingStatus: 'loaded' } },
+      { ...darkClass, has: ['border-foreground', 'shadow-[4px_4px_0_0_var(--pui-foreground)]'] },
+      {
+        ...noDarkClass,
+        has: ['border-black'],
+        lacks: ['border-foreground', 'shadow-[4px_4px_0_0_var(--pui-foreground)]'],
+      },
+      {
+        ...preferring({ 'prefers-color-scheme': 'dark' }),
+        has: ['border-foreground', 'shadow-[4px_4px_0_0_var(--pui-foreground)]'],
+      },
+      {
+        ...preferring({ 'prefers-color-scheme': 'light' }),
+        lacks: ['border-foreground', 'shadow-[4px_4px_0_0_var(--pui-foreground)]'],
+      },
     ],
   },
   'shadcn/button/button': text({
@@ -848,6 +862,32 @@ const compositions = {
       { at: 'Indicator', state: { indeterminate: true, checked: false } },
       { ...space, is: { 'aria-checked': 'true' } },
       { at: 'Indicator', state: { indeterminate: false, checked: true } },
+    ],
+  },
+  'brutalist/checkbox': {
+    uses: { Root: 'brutalist/checkbox/root', Indicator: 'brutalist/checkbox/indicator' },
+    tree: node('Root', { defaultIndeterminate: true }, [node('Indicator', {}, ['Mark'])]),
+    find: { Root: '[role="checkbox"]', Indicator: '[role="checkbox"] div' },
+    steps: [
+      {
+        has: ['h-5', 'w-5', 'border-2', 'border-border', 'bg-main', 'text-main-foreground'],
+        is: { 'aria-checked': 'mixed', role: 'checkbox' },
+      },
+      {
+        at: 'Indicator',
+        has: ['size-4', 'opacity-100', 'text-main-foreground'],
+        lacks: ['p-0.5', 'opacity-0'],
+        state: { indeterminate: true, checked: false },
+      },
+      { ...space, has: ['bg-main', 'text-main-foreground'], is: { 'aria-checked': 'true' } },
+      { at: 'Indicator', state: { indeterminate: false, checked: true } },
+      { ...space, is: { 'aria-checked': 'false' }, lacks: ['bg-main', 'text-main-foreground'] },
+      {
+        at: 'Indicator',
+        has: ['opacity-0'],
+        lacks: ['opacity-100'],
+        state: { indeterminate: false, checked: false },
+      },
     ],
   },
   'shadcn/collapsible': collapsible('shadcn', {
