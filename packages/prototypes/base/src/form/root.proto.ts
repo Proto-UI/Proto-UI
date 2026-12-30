@@ -172,7 +172,7 @@ function setupFormRoot(def: Definition) {
     waiting = null;
     pendingVal = false;
   };
-  const finish = (run: ActionContext) => {
+  const finish = (run: ActionContext, afterCommit = stage) => {
     if (!runtimeActive || !waiting || validating) return;
     const snapshot = entriesFrom(run);
     let validatedValues: FormValues;
@@ -208,20 +208,20 @@ function setupFormRoot(def: Definition) {
     waiting = null;
     pendingVal = false;
     syncIntoRun(run);
-    stage(run, (r1) => {
+    afterCommit(run, (r1) => {
       if (!ownsCompletion()) return;
       if (completion.invalid.length) {
         r1.emit(invalidEvent, {
           names: completion.invalid.map((x) => x.snapshot.name),
         });
-        stage(r1, () => {
+        afterCommit(r1, () => {
           if (ownsCompletion() && typeof invalidFocus === 'function') invalidFocus();
         });
         return;
       }
       submittedVal = true;
       syncIntoRun(r1);
-      stage(r1, (r2) => {
+      afterCommit(r1, (r2) => {
         if (!ownsCompletion()) return;
         r2.emit(submitEvent, {
           values: completion.validatedValues,
@@ -231,7 +231,7 @@ function setupFormRoot(def: Definition) {
     });
   };
 
-  const requestSubmitIn = (run: ActionContext): boolean => {
+  const requestSubmitIn = (run: ActionContext, afterCommit = stage): boolean => {
     if (!runtimeActive || !mounted || disabledVal) return false;
     const epoch = viewEpoch;
     const generation = cancellation + 1;
@@ -241,14 +241,14 @@ function setupFormRoot(def: Definition) {
     cancelLocal();
     syncIntoRun(run);
     // 先发布上次请求的取消，监听器可能在此期间替换本次请求或重新挂载。
-    stage(run, (next) => {
+    afterCommit(run, (next) => {
       if (!isCurrent()) return;
       submittedVal = false;
       id = ++sequence;
       waiting = { id, key: JSON.stringify(valuesFromRun(next)) };
       pendingVal = true;
       syncIntoRun(next);
-      stage(next, validateFields);
+      afterCommit(next, validateFields);
     });
     function validateFields(r1: ActionContext) {
       if (!isCurrent()) return;
@@ -270,12 +270,31 @@ function setupFormRoot(def: Definition) {
       } finally {
         validating = false;
       }
-      finish(r1);
+      finish(r1, afterCommit);
     }
     return true;
   };
 
-  const requestSubmit = (): boolean => mounted && runAction(requestSubmitIn).value === true;
+  const requestSubmit = (): boolean => {
+    if (!mounted || disabledVal) return false;
+    // 每次公开调用独立推进提交阶段，嵌套请求的通知须在监听器返回前完成。
+    let accepted = false;
+    let synchronous = true;
+    const afterCommit: typeof stage = (run, action) => {
+      if (synchronous) next = action;
+      else stage(run, action);
+    };
+    let next: FormOp | undefined = (run) => {
+      accepted = requestSubmitIn(run, afterCommit);
+    };
+    while (next && runtimeActive) {
+      const current: FormOp = next;
+      next = undefined;
+      runAction(current);
+    }
+    synchronous = false;
+    return accepted;
+  };
   const cancelSubmit = (): void => {
     runAction((run) => {
       cancelLocal();

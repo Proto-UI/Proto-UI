@@ -146,8 +146,16 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     return result === true || (result as { status?: string })?.status === 'queued';
   };
 
-  const performReport = (run: ActionContext, normalized: FieldControlReport): boolean => {
-    const reason = normalized.reason ?? 'sync';
+  const performReport = (run: ActionContext, data: FieldControlReport): boolean => {
+    // 缺省字段在执行时继承上一份报告，不读取原型链上的同名属性。
+    const normalized = {
+      initialValue: data.value,
+      focused: report.focused,
+      composing: report.composing,
+      reason: 'sync',
+      ...data,
+    };
+    const reason = normalized.reason;
     if (
       (currentDisabled || currentReadOnly) &&
       (reason === 'input' || reason === 'change' || reason === 'compositionend')
@@ -167,15 +175,11 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     }
     report = {
       value: copyFieldValue(normalized.value),
-      initialValue: hasInitial
-        ? report.initialValue
-        : copyFieldValue(
-            normalized.initialValue === undefined ? normalized.value : normalized.initialValue
-          ),
-      focused: normalized.focused ?? report.focused,
+      initialValue: hasInitial ? report.initialValue : copyFieldValue(normalized.initialValue),
+      focused: normalized.focused,
       // A Context sync can reenter while unmount notifications drain. Its old
       // editor fact cannot restart composition on an inactive control lease.
-      composing: active && (normalized.composing ?? report.composing),
+      composing: active && normalized.composing,
     };
     hasInitial = true;
     notify(run, reason);
