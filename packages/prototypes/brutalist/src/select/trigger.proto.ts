@@ -88,7 +88,7 @@ const selectTrigger = definePrototype({
       when: (read) => read.get(appearance) === 'elevated',
       style: tw('shadow-[4px_4px_0_0_#000]'),
     });
-    useBaseVisual<BrutalistSelectTriggerProps, BrutalistSelectTriggerExposes>((base) => {
+    useBaseVisual((base) => {
       base.rule({
         when: (w) => w.all(w.prop('appearance').eq('elevated'), w.state(hovered).eq(true)),
         intent: (i) =>

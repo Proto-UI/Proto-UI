@@ -42,7 +42,7 @@ const selectContent = definePrototype({
         `relative z-50 flex flex-col gap-0.5 w-[var(--proto-ui-anchor-width)] min-w-[var(--proto-ui-anchor-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto p-1.5 outline-none transition-none duration-150 ${BRUTALIST_CONTROL_TOKENS}`
       ),
     });
-    useBaseVisual<BrutalistSelectContentProps, BrutalistSelectContentExposes>((base) => {
+    useBaseVisual((base) => {
       // P-BRUTALIST-SELECT-CONTENT-TRANSITION (enter/leave fade + zoom + side slide).
       base.rule({
         when: (w) =>

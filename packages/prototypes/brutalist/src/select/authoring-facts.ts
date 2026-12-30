@@ -3,16 +3,16 @@ import { tw, type Definition, type ReadHandle } from '@proto.ui/core/authoring';
 import { BRUTALIST_ACTION_MOTION_TOKENS, BRUTALIST_FLAT_MOTION_TOKENS } from '../style';
 
 // 与 Base 公开状态一样，状态驱动的样式需要保留预设选择器。
-const baseVisual = defineHook<{}, {}, {}, (def: DefHandle<{}>) => void>({
+// 在调用点声明规则，CLI 才能同时追踪 Base 句柄和样式选择器。
+export const useBaseVisual = defineHook<
+  Record<string, any>,
+  Record<string, any>,
+  {},
+  (def: DefHandle<Record<string, any>, Record<string, any>>) => void
+>({
   name: 'brutalist-base-visual',
   setup: (def, paint) => paint(def),
 });
-
-export function useBaseVisual<P extends object = {}, E = {}>(
-  paint: (def: DefHandle<P, E>) => void
-): void {
-  baseVisual(paint as (def: DefHandle<{}>) => void);
-}
 
 // Base 的 0.3 hook 只把状态作为借用句柄交出，0.4 的渲染器无法从它们读取依赖。
 // 这里保留 Base 为唯一写入方，在视图更新时把当前值采样到 0.4 状态，
