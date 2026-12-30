@@ -223,9 +223,12 @@ impl Motion {
             self.axes.iter_mut().for_each(Axis::settle);
         }
         let size = self.size.get();
-        let moving = !(self.axes[0].rests(size.width.into())
-            && self.axes[1].rests(size.height.into())
-            && self.fade.rests(self.fade_target, FADE_AT_REST, 1.));
+        // Nobody sees where a root that has faded out still goes, and it must not flash back.
+        let gone = self.fade_target == 0. && self.fade.position <= FADE_AT_REST.position;
+        let moving = !gone
+            && !(self.axes[0].rests(size.width.into())
+                && self.axes[1].rests(size.height.into())
+                && self.fade.rests(self.fade_target, FADE_AT_REST, 1.));
         if moving {
             self.last = Some(now);
         } else {
@@ -479,5 +482,26 @@ mod tests {
         assert!(!motion.go(away, true, after(start, 2000)));
         motion.frame(false).fade(&mut style);
         assert_eq!(style.opacity, Some(0.));
+    }
+
+    #[test]
+    fn a_root_that_has_faded_out_is_done_however_far_it_still_swings() {
+        let start = Instant::now();
+        let loose = MotionTarget {
+            damping: 0.5,
+            ..SHEET
+        };
+        let mut motion = Motion::new(loose, start);
+        let away = MotionTarget {
+            offset: [100., 0.],
+            opacity: 0.,
+            ..loose
+        };
+        assert!(motion.go(away, false, start));
+        assert!(motion.go(away, false, after(start, 80)));
+        for ms in (200..1000).step_by(40) {
+            assert!(!motion.go(away, false, after(start, ms)));
+            assert_eq!(motion.frame(false).opacity, 0.);
+        }
     }
 }
