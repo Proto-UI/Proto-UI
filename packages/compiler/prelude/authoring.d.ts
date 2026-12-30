@@ -29,6 +29,7 @@ export interface TextOperations {
   utf16Length(value: string): number;
   sliceUtf16(value: string, start: number, end: number): string;
   trim(value: string): string;
+  lowercase(value: string): string;
   fold(value: string): string;
   contains(value: string, query: string): boolean;
   fromNumber(value: number): string;

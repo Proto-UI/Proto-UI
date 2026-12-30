@@ -926,6 +926,8 @@ test('external Rust consumer renders and interacts with generated views in headl
   const { scrollBox, horizontalScroll } = authoredScrollSources();
   const scrollRows = authoredSource(presentationFile, 'ScrollRows', 'ScrollRows');
   assert.equal(scrollRows.status, 'produced', JSON.stringify(scrollRows.diagnostics));
+  const dualScroll = authoredSource(presentationFile, 'DualScroll', 'DualScroll');
+  assert.equal(dualScroll.status, 'produced', JSON.stringify(dualScroll.diagnostics));
   writeFileSync(
     join(crate, 'tests', 'equals_parity', 'cases.rs'),
     equalsCases([
@@ -1152,6 +1154,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['scroll_box', scrollBox.component],
     ['scroll_rows', scrollRows.component],
     ['horizontal_scroll', horizontalScroll.component],
+    ['dual_scroll', dualScroll.component],
     ['selection_control', controlledSelection()],
     ['dynamic_selection', dynamicSelection()],
     ['failure_reader', failureReader, keyedFileBinding],
@@ -1661,6 +1664,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test scroll::appending_below_the_viewport_does_not_trigger_anchor_compensation \.\.\. ok\r?$/m,
     /^test scroll::vertical_position_revision_preserve_anchor_and_detach_remount_generation \.\.\. ok\r?$/m,
     /^test scroll::user_scroll_event_updates_offset_and_emits_a_position_sample \.\.\. ok\r?$/m,
+    /^test scroll::both_axes_report_their_facts_and_take_the_scroll_keys \.\.\. ok\r?$/m,
     /^test scroll::horizontal_position_uses_x_axis_and_samples_viewport_ratio \.\.\. ok\r?$/m,
     /^test list_detail_edit::workspace_list_detail_tabs_and_leave_during_pending_request \.\.\. ok\r?$/m,
     /^test list_detail_edit::record_editor_validation_failure_recovery_retry_and_retire_cancel \.\.\. ok\r?$/m,

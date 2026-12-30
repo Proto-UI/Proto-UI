@@ -293,7 +293,7 @@ describe('generated Previewer WC registry', () => {
       'base-checkbox-indicator',
       'shadcn-input-shell',
       'shadcn-style-scope',
-      'liquid-glass-toggle',
+      'liquid-glass-input-root',
       'base-field-checkbox',
       'shadcn-command-input-wrapper',
       'base-dialog-close',
@@ -321,9 +321,7 @@ describe('generated Previewer WC registry', () => {
     expect(previewPrototypeIds(nested, 'wc')).toEqual(
       new Set(['shadcn-dialog-trigger', 'shadcn-button'])
     );
-    expect(previewPrototypeIds(slot(['liquid-glass-toggle']), 'wc')).toEqual(
-      new Set(['liquid-glass-toggle'])
-    );
+    expect(previewPrototypeIds(slot(['liquid-glass-toggle']), 'wc')).toEqual(new Set());
   });
 
   it('开放插槽只预取可能需要 Adapter 的源码，编辑器构造器按需准备', () => {

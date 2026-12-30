@@ -97,6 +97,13 @@ export function setupPopoverContent(
   });
   def.observe(open, handBack);
 
+  // A framework can attach the title before the content. The subscription reports only what follows.
+  def.lifecycle.onCreated(
+    def.action('seekTitle', (run) => {
+      if (run.get(popover).kind === 'none') return;
+      run.set(hasTitle, run.anatomy.order.partsOf(POPOVER_FAMILY, 'title').length > 0);
+    })
+  );
   def.anatomy.subscribeParts(POPOVER_FAMILY, 'title', (run, titles) =>
     run.set(hasTitle, titles.length > 0)
   );

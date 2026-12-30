@@ -34,6 +34,10 @@ criteria:
     text:
       zh-CN: Same-domain part 的 mounted/unmounted membership 变化必须直接可观察，即使 portal 等宿主投射使该 part 不位于 anatomy root 的物理 DOM subtree 中。
       en: Mounted/unmounted membership changes of same-domain parts must be directly observable even when host projection such as a portal places the part outside the anatomy root's physical DOM subtree.
+  - id: C-ANATOMY-ORDER-0003-F
+    text:
+      zh-CN: 订阅者进入 domain 之后、其 view 尚未挂载期间发生的 membership 或顺序变化，必须在 view 挂载后通知一次；宿主先挂载子部件或稍后才显示 view，都不得使该变化丢失。
+      en: A membership or order change that happens after the subscriber entered the domain and before its view attaches must be reported once when the view attaches. A host that attaches the children first, or shows the view later, must not lose it.
 sources:
   - path: packages/core/src/handles.ts
   - path: packages/modules/anatomy/src/impl.ts
@@ -45,6 +49,9 @@ dependsOn:
     - C-ANATOMY-ORDER-0001
     - C-ANATOMY-ORDER-0002
 revisions:
+  - version: 0.4.0-alpha.0
+    change: clarified
+    summary: Required the subscription of a view that attaches later to report what changed in the meantime.
   - version: 0.3.0-alpha.0
     change: clarified
     summary: Applied the existing universal setup-only cancellation boundary to the returned author unsubscribe function.
