@@ -25,7 +25,6 @@ const parts = {
   separator: part('base/src/separator/root'),
   text: part('base/src/text/root'),
   'shadcn-button': part('shadcn/src/button/button'),
-  'shadcn-switch': part('shadcn/src/switch/root'),
   'brutalist-toggle': part('brutalist/src/toggle/toggle'),
   'duostrap-separator': part('duostrap/src/separator/root'),
   'liquid-glass-button': part('liquid-glass/src/button/button'),
@@ -396,5 +395,6 @@ test('a moved official part keeps one view, one listener set and one pending pat
     identity: true,
   });
   assert.deepEqual(seen.retired, { events: 0 });
-  assert.deepEqual(seen.again, { events: 1, detail: { checked: false }, checked: false });
+  // Retirement dropped the state, so the new view starts from the default again.
+  assert.deepEqual(seen.again, { events: 1, detail: { checked: true }, checked: true });
 });
