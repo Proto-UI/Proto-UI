@@ -130,7 +130,7 @@ test('GPUI rejects event realizations it does not implement', () => {
   }
   const supported = localComponent();
   supported.connections = [{ event: 'press.commit', fn: 'noop', source: supported.source }];
-  assert.match(emitGpui(supported), /node\.on_click\(/);
+  assert.match(emitGpui(supported), /node = p::on_press\(/);
   for (const [event, listener] of [
     ['key.up', 'on_key_up'],
     ['pointer.down', 'on_any_mouse_down'],
