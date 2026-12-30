@@ -17,7 +17,7 @@ const prototype = definePrototype({
     if (!control.stateHandles || !binding)
       throw new Error('[brutalist-field-switch] Missing Base/Field facts.');
     setupSwitchRootVisual(def, control.stateHandles, binding.state.invalid);
-    return control.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

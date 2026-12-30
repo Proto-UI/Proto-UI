@@ -1,16 +1,18 @@
-import { definePrototype } from '@proto.ui/core';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { projectBase } from '../field/base-projection';
 import { asSwitchRoot } from '@proto.ui/prototypes-base/switch';
 import type { BrutalistSwitchRootProps, BrutalistSwitchRootExposes } from './types';
-import { setupSwitchRootVisual } from './root-visual';
+import { setupSwitchRootVisual, useSwitchFacts } from './root-visual';
 
-export default definePrototype<BrutalistSwitchRootProps, BrutalistSwitchRootExposes>({
+const prototype = definePrototype({
   name: 'brutalist-switch-root',
-  modules: asSwitchRoot.modules,
   setup(def) {
-    const control = asSwitchRoot();
+    const control = useSwitchFacts();
     if (!control.stateHandles)
       throw new Error('[brutalist-switch-root] Missing Base Switch facts.');
     setupSwitchRootVisual(def, control.stateHandles);
-    return control.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default projectBase<BrutalistSwitchRootProps, BrutalistSwitchRootExposes>(prototype, asSwitchRoot.modules);

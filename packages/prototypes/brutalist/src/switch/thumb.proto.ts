@@ -1,7 +1,8 @@
-import { definePrototype, tw, type AnatomyPartView, type RunHandle } from '@proto.ui/core';
-import { asSwitchThumb, SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
-import type { BrutalistSwitchThumbExposes, BrutalistSwitchThumbProps } from './types';
-import { BRUTALIST_SWITCH_VISUAL, normalizeBrutalistSwitchSize } from './visual';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { defineBaseVisual, projectBase } from '../field/base-projection';
+import { SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
+import type { BrutalistSwitchThumbExposes, BrutalistSwitchThumbProps, BrutalistSwitchThumbStateHandles } from './types';
+import { BRUTALIST_SWITCH_VISUAL, normalizeBrutalistSwitchSize, useThumbFacts, type AnatomyPartView, type RunHandle } from './visual';
 
 // Paper-cut square-ish thumb: rounded-base white paper tab with its own 2px hard
 // shadow. Physical placement keeps identical 6px end insets even in an RTL
@@ -21,20 +22,10 @@ const THUMB_TOKENS = [
   'translate-x-0',
 ].join(' ');
 
-const switchThumb = definePrototype<BrutalistSwitchThumbProps, BrutalistSwitchThumbExposes>({
-  // P-BRUTALIST-SWITCH-THUMB-ENTRY
-  name: 'brutalist-switch-thumb',
-  setup(def) {
-    // P-BRUTALIST-SWITCH-THUMB-BASE-INHERITANCE
-    const inherited = asSwitchThumb();
-    const switchState = inherited.stateHandles;
-    if (!switchState) {
-      throw new Error(
-        '[brutalist-switch-thumb] asSwitchThumb must project Switch thumb state handles.'
-      );
-    }
-    // Base Switch thumb only projects checked/disabled. Press feedback remains on Root.
-    const { checked } = switchState;
+// Anatomy 的实际 Root 和常驻 translate 动效依赖 Core 的部件视图。
+const useThumbMotion = defineBaseVisual<BrutalistSwitchThumbProps, BrutalistSwitchThumbExposes, [BrutalistSwitchThumbStateHandles['checked']]>(
+  'brutalist-switch-thumb-motion',
+  (def, checked) => {
     const size = def.state.enum('switchVisualSize', 'default', { options: ['default', 'sm'] });
     let mounted = false;
     let rootAvailable = false;
@@ -71,7 +62,6 @@ const switchThumb = definePrototype<BrutalistSwitchThumbProps, BrutalistSwitchTh
       durationMs: 150,
       easing: [0.4, 0, 0.2, 1],
     });
-    def.feedback.style.use(tw(THUMB_TOKENS));
     def.rule({
       when: (w) => w.state(size).eq('default'),
       intent: (i) => i.feedback.style.use(tw('size-4')),
@@ -89,8 +79,18 @@ const switchThumb = definePrototype<BrutalistSwitchThumbProps, BrutalistSwitchTh
       when: (w) => w.all(w.state(checked).eq(true), w.state(size).eq('sm')),
       intent: (i) => i.feedback.style.use(tw('translate-x-3')),
     });
-    return inherited.render;
+  }
+);
+
+const switchThumb = definePrototype({
+  name: 'brutalist-switch-thumb',
+  setup(def) {
+    const { stateHandles } = useThumbFacts();
+    if (!stateHandles) throw new Error('[brutalist-switch-thumb] Missing Base Switch facts.');
+    def.rule({ when: () => true, style: tw(THUMB_TOKENS) });
+    useThumbMotion(stateHandles.checked);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
-export default switchThumb;
+export default projectBase<BrutalistSwitchThumbProps, BrutalistSwitchThumbExposes>(switchThumb);

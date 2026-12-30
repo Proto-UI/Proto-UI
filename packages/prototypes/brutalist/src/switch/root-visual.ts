@@ -7,7 +7,11 @@ import {
   BRUTALIST_MOTION_HIT_TOKENS,
   BRUTALIST_PRESS_TOKENS,
 } from '../style';
-import { setupBrutalistActionMotion } from '../motion';
+import { defineHook } from '@proto.ui/core';
+import { asSwitchRoot } from '@proto.ui/prototypes-base/switch';
+import { type Definition } from '@proto.ui/core/authoring';
+import { defineBaseVisual } from '../field/base-projection';
+import { BRUTALIST_ACTION_MOTION_TOKENS } from '../style';
 import type { BrutalistSwitchRootProps, BrutalistSwitchRootExposes } from './types';
 import { BRUTALIST_SWITCH_VISUAL, normalizeBrutalistSwitchSize } from './visual';
 
@@ -34,7 +38,25 @@ const ROOT_BASE_TOKENS = [
   'shadow-[4px_4px_0_0_#000]',
 ].join(' ');
 
-export function setupSwitchRootVisual(
+// 保留公开状态选择器，Field 和独立 Switch 共用同一组视觉规则。
+export const useSwitchFacts = defineHook<BrutalistSwitchRootProps, BrutalistSwitchRootExposes, { state: SwitchRootStateHandles }>({
+  name: 'brutalist-switch-facts',
+  setup() { asSwitchRoot(); },
+});
+
+export function setupSwitchRootVisual(def: Definition, switchState: SwitchRootStateHandles, invalid?: ObservedStateHandle<boolean, any>) {
+  const { size } = def.props.define({
+    size: { type: 'enum', options: ['default', 'sm'], default: 'default', empty: 'fallback' },
+  });
+  const motion = def.meta.preference('preference.reducedMotion');
+  def.rule({ when: () => true, style: tw(ROOT_BASE_TOKENS) });
+  def.rule({ when: (read) => read.get(motion) === 'no-preference', style: tw(BRUTALIST_ACTION_MOTION_TOKENS) });
+  def.rule({ when: (read) => read.get(motion) !== 'no-preference', style: tw('transition-none') });
+  def.rule({ when: (read) => read.get(size) === 'sm', style: tw('h-5 w-9') });
+  useTrack(switchState, invalid);
+}
+
+const useTrack = defineBaseVisual('brutalist-switch-track', function (
   def: DefHandle<BrutalistSwitchRootProps, BrutalistSwitchRootExposes>,
   switchState: SwitchRootStateHandles,
   invalid?: ObservedStateHandle<boolean, any>
@@ -44,9 +66,7 @@ export function setupSwitchRootVisual(
   // until one declared range can drive both input and direct presentation.
   def.props.define({
     draggable: { type: 'boolean', empty: 'fallback', validator: (value) => value === false },
-    size: { type: 'enum', options: ['default', 'sm'], empty: 'fallback' },
   });
-  def.props.setDefaults({ size: 'default' });
   const size = def.state.enum('switchVisualSize', 'default', { options: ['default', 'sm'] });
   def.expose.method('getVisualSize', () => size.get());
   def.context.provide(BRUTALIST_SWITCH_VISUAL, { size: 'default' });
@@ -63,13 +83,6 @@ export function setupSwitchRootVisual(
 
   const { checked, disabled, focusVisible, hovered, pressed } = switchState;
 
-  def.feedback.style.use(tw(ROOT_BASE_TOKENS));
-  setupBrutalistActionMotion(def);
-
-  def.rule({
-    when: (w) => w.state(size).eq('sm'),
-    intent: (i) => i.feedback.style.use(tw('h-5 w-9')),
-  });
   // P-BRUTALIST-SWITCH-CHECKED-PAIR-INVARIANT — checked swaps fill only, never padding
   def.rule({
     when: (w) => w.state(checked).eq(true),
@@ -104,4 +117,4 @@ export function setupSwitchRootVisual(
       when: (w) => w.state(invalid).eq(true),
       intent: (i) => i.feedback.style.use(tw('border-destructive')),
     });
-}
+});

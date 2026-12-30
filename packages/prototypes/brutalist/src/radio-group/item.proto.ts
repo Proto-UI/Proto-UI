@@ -1,9 +1,8 @@
 import { projectBase, useBaseStyles } from '../field/base-projection';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asRadioGroupItem } from '@proto.ui/prototypes-base/radio-group';
-import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
+import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FLAT_MOTION_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
 import type { BrutalistRadioGroupItemExposes, BrutalistRadioGroupItemProps } from './types';
-import { BRUTALIST_FLAT_MOTION_TOKENS } from '../style';
 
 // Source: neobrutalism-components radio-group.tsx@3306a802 RadioPrimitive.Root.
 // The pinned item is a 16px circular 2px-bordered control; checked changes only

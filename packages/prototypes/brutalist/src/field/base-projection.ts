@@ -1,4 +1,5 @@
 import { defineHook, type DefHandle, type Prototype, type RuleSpec } from '@proto.ui/core';
+import type { StyleTokens } from '@proto.ui/core/authoring';
 
 // 仅对仍依赖 Core 句柄的共享视觉函数及常驻动效使用。
 export function defineBaseVisual<P extends object, E, Args extends unknown[]>(
@@ -11,14 +12,13 @@ export function defineBaseVisual<P extends object, E, Args extends unknown[]>(
   });
   return (...args: Args) => useVisual(args);
 }
-import type { StyleTokens } from '@proto.ui/core/authoring';
 
 // 0.3 的 Base hook 无法参与 Authoring 的模块探测。保留原对象，让 Adapter 仍能识别它。
 export function projectBase<P extends object, E>(
   prototype: Prototype,
   modules?: Prototype['modules']
 ): Prototype<P, E> {
-  if (modules?.length) prototype.modules = modules;
+  if (modules?.length) prototype.modules = [...new Set([...(prototype.modules ?? []), ...modules])];
   return prototype as Prototype<P, E>;
 }
 
