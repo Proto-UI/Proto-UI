@@ -21,12 +21,11 @@ import type { ToggleGroupRootHookResult } from './types';
 
 const ROOT_ORIENTATIONS = ['horizontal', 'vertical'] as const;
 
-/** The item nearest to a place between 0 and `last`. */
-function nearest(place: number, last: number): number {
-  let at = 0;
-  for (let next = 1; next <= last; next++) if (place >= next - 0.5) at = next;
-  return at;
-}
+const within = (place: number, last: number): number =>
+  place < 0 ? 0 : place > last ? last : place;
+/** The item nearest to a place in the group. */
+const nearest = (place: number, last: number): number =>
+  within(place, last) + 0.5 - ((within(place, last) + 0.5) % 1);
 
 function syncReconciledParts(
   run: ActionContext,
@@ -105,6 +104,7 @@ export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
       /** The item under the finger when a drag began, and -1 for none. */
       const pressedAt = def.state.define<number>('pressedAt', { initialize: () => -1 });
       const axisEpoch = def.state.define<number>('axisEpoch', { initialize: () => 0 });
+      const requested = def.state.define<boolean>('requested', { initialize: () => false });
       const label = def.state.define<string>('label', {
         initialize: (read) => read.get(props.a11yLabel),
       });
@@ -161,35 +161,34 @@ export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
       });
 
       const valueChange = def.expose.event<{ value: readonly string[] }>('valueChange');
-      const toggle = (run: ActionContext, itemValue: string): boolean => {
-        if (run.get(props.disabled) || run.get(props.readOnly)) return false;
-        if (itemValue === '') return false;
+      /** Asks for one item and says in `requested` whether the group has asked for a new value. */
+      const toggle = (run: ActionContext, itemValue: string) => {
+        run.set(requested, false);
+        if (run.get(props.disabled) || run.get(props.readOnly)) return;
+        if (itemValue === '') return;
         const matches = run.anatomy.order
           .partsOf(TOGGLE_GROUP_FAMILY, 'item')
           .where('value', itemValue);
-        if (matches.length !== 1 || matches.at(0).get('disabled')) return false;
+        if (matches.length !== 1 || matches.at(0).get('disabled')) return;
         const previous = list.copy(run.get(value));
         const rule = run.get(props.disallowEmptySelection);
         const keeps = rule.kind === 'present' ? rule.value : run.get(keepsSelectionByDefault);
-        if (keeps && !run.get(props.multiple) && containsString(previous, itemValue)) {
-          run.set(current, matches.at(0).id());
-          run.set(currentExplicit, true);
-          return false;
-        }
+        run.set(current, matches.at(0).id());
+        run.set(currentExplicit, true);
+        if (keeps && !run.get(props.multiple) && containsString(previous, itemValue)) return;
         const next = containsString(previous, itemValue)
           ? list.without(previous, itemValue)
           : run.get(props.multiple)
             ? list.append(previous, itemValue)
             : [itemValue];
         if (run.get(props.value).kind === 'omitted') run.set(value, next);
-        run.set(current, matches.at(0).id());
-        run.set(currentExplicit, true);
+        run.set(requested, true);
         run.emit(valueChange, { value: next });
-        return true;
       };
-      const requestToggle = def.action<[string], boolean>('requestToggle', (run, itemValue) =>
-        toggle(run, itemValue)
-      );
+      const requestToggle = def.action<[string], boolean>('requestToggle', (run, itemValue) => {
+        toggle(run, itemValue);
+        return run.get(requested);
+      });
 
       // P-BASE-TOGGLE-GROUP-DRAG: a hand on the selected item takes its mark along.
       const onAxis = def.action<[AxisSample], void>('onAxis', (run, sample) => {
@@ -214,7 +213,7 @@ export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
         }
         const place = from + (vertical ? sample.totalY : sample.totalX) * last;
         const held = run.get(dragging);
-        if (held) run.set(dragPlace, place < 0 ? 0 : place > last ? last : place);
+        if (held) run.set(dragPlace, within(place, last));
         if (sample.phase !== 'end') return;
         // Without the mark in hand, only the item that was pressed can be chosen, as by a tap.
         const target = held ? nearest(place, last) : under === run.get(pressedAt) ? under : -1;

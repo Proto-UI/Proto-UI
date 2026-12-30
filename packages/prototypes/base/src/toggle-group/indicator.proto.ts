@@ -4,21 +4,18 @@ import {
   definePrototype,
   type ActionContext,
   type AsHook,
-  type OrderedParts,
 } from '@proto.ui/core/authoring';
 import {
   TOGGLE_GROUP_CONTEXT,
   TOGGLE_GROUP_FAMILY,
   type ToggleGroupDirection,
-  type ToggleGroupFamily,
   type ToggleGroupOrientation,
 } from './shared';
 import type { ToggleGroupIndicatorHookResult } from './types';
 
 /**
  * Says where the one selected item is, in percent of the group, for items of equal size. In a drag it
- * says where the hand has taken the mark. It draws
- * nothing, takes no input and owns no value.
+ * says where the hand has taken the mark. It draws nothing, takes no input and owns no value.
  */
 export const asToggleGroupIndicator: AsHook<ToggleGroupIndicatorHookResult> =
   defineAsHook<ToggleGroupIndicatorHookResult>({
@@ -38,63 +35,46 @@ export const asToggleGroupIndicator: AsHook<ToggleGroupIndicatorHookResult> =
       const dragging = def.state.define<boolean>('dragging', { initialize: () => false });
       const context = def.context.consumeOptional(TOGGLE_GROUP_CONTEXT);
 
-      const indexOf = (
-        items: OrderedParts<ToggleGroupFamily['item']>,
-        value: readonly string[]
-      ): number => {
-        const selected = items.whereIn('value', value);
-        return selected.length === 1
-          ? items.indexOfState('value', selected.at(0).get('value'))
-          : -1;
-      };
-      const put = (run: ActionContext, items: OrderedParts<ToggleGroupFamily['item']>) => {
+      const put = (run: ActionContext) => {
         const group = run.get(context);
         if (group.kind !== 'some') return;
-        const index = indexOf(items, group.value.value);
-        if (index < 0) return;
-        const place = group.value.dragging ? group.value.dragPlace : index;
+        const items = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item');
+        const selected = items.whereIn('value', group.value.value);
+        if (selected.length !== 1) return;
+        const place = group.value.dragging
+          ? group.value.dragPlace
+          : items.indexOfState('value', selected.at(0).get('value'));
         run.set(extent, 100 / items.length);
         run.set(offset, (100 * place) / items.length);
       };
-      const place = (
-        run: ActionContext,
-        items: OrderedParts<ToggleGroupFamily['item']>,
-        chosen: boolean
-      ) => {
+      const place = (run: ActionContext, chosen: boolean) => {
         const group = run.get(context);
         if (group.kind !== 'some') return;
-        // Without items there is nowhere to go, also while the group is taken away.
-        if (items.length === 0) {
-          run.set(placed, false);
-          return;
-        }
-        const index = indexOf(items, group.value.value);
+        const one =
+          run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item').whereIn('value', group.value.value)
+            .length === 1;
         run.set(orientation, group.value.orientation);
         run.set(direction, group.value.direction);
         // Its first place, and a new one after items came or went, is no way that it goes.
-        const goes = chosen && index >= 0 && run.get(placed) && !group.value.dragging;
+        const goes = one && run.get(placed) && !group.value.dragging && chosen;
         const turns = goes !== run.get(moved) || group.value.dragging !== run.get(dragging);
         run.set(moved, goes);
         run.set(dragging, group.value.dragging);
-        run.set(placed, index >= 0);
+        run.set(placed, one);
         // The skin has to know how the mark goes before it learns where to. `arrive` tells it that.
-        if (!turns) put(run, items);
+        if (!turns) put(run);
       };
-      const arrive = def.action('arrive', (run) =>
-        put(run, run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item'))
-      );
+      const arrive = def.action('arrive', (run) => put(run));
       def.observe([moved, dragging], arrive);
-      const follow = def.action('followSelection', (run) =>
-        place(run, run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item'), true)
-      );
+      const follow = def.action('followSelection', (run) => place(run, true));
       def.observe(context, follow);
-      const settle = def.action('settle', (run) =>
-        place(run, run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item'), false)
-      );
+      const settle = def.action('settle', (run) => place(run, false));
       def.lifecycle.onCreated(settle);
-      def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', (run, items) =>
-        place(run, items, false)
-      );
+      def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', (run, items) => {
+        // Without items there is nowhere to go, also while the group is taken away.
+        if (items.length === 0) run.set(placed, false);
+        else place(run, false);
+      });
 
       asAccessible().tree({ hidden: true });
 
