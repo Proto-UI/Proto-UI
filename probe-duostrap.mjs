@@ -41,3 +41,32 @@ for (const rel of [
     console.log('  PDIAG', d.code, d.category, d.location ? `${path.relative(prototypes, d.location.file)}:${d.location.line}:${d.location.column}` : '<no-loc>', d.message);
   }
 }
+
+for (const rel of [
+  'base/src/field/root.proto.ts',
+  'base/src/form/root.proto.ts',
+  'base/src/input-otp/root.proto.ts',
+  'base/src/radio-group/root.proto.ts',
+  'base/src/checkbox-group/root.proto.ts',
+  'base/src/transition/as-transition.proto.ts',
+  'base/src/field/control.proto.ts',
+  'base/src/number-field/root.proto.ts',
+]) {
+  const invalid = diags.filter((d) => d.category === 'source-invalid' && d.location && path.relative(prototypes, d.location.file).replaceAll(path.sep, '/') === rel);
+  console.log('BASE-FAMILY', rel, 'SOURCE-INVALID', invalid.length);
+  for (const d of invalid.slice(0, 3)) console.log(' ', d.code, `${d.location.line}:${d.location.column}`, d.message);
+}
+
+const { trustedRuntimeSources } = await import('./packages/compiler/src/frontend/types.ts');
+const target = path.join(root, 'packages/prototypes/duostrap/src/field/root.proto.ts');
+const isolated = createProtoProgram({ rootNames: [target], project: path.join(root, 'tsconfig.json') });
+for (const sf of isolated.getSourceFiles()) {
+  const name = path.resolve(sf.fileName);
+  if (name !== path.resolve(target) && !name.endsWith('proto.d.ts') && !name.endsWith('authoring.d.ts')) trustedRuntimeSources.add(sf);
+}
+const isolatedAnalysis = analyzeProtoProgram(isolated);
+console.log('ISOLATED ANALYSIS DIAGS', isolatedAnalysis.diagnostics.length);
+for (const d of isolatedAnalysis.diagnostics.slice(0, 10)) console.log('  IDIAG', d.code, d.category, d.location ? `${path.relative(prototypes, d.location.file)}:${d.location.line}:${d.location.column}` : '<no-loc>', d.message);
+const isolatedProduced = produceComponentIR(isolated, { fileName: target, publicName: 'Part' });
+console.log('ISOLATED PRODUCE', isolatedProduced.status, 'DIAGS', isolatedProduced.diagnostics?.length ?? 0);
+for (const d of (isolatedProduced.diagnostics ?? []).slice(0, 20)) console.log('  IPDIAG', d.code, d.category, d.location ? `${path.relative(prototypes, d.location.file)}:${d.location.line}:${d.location.column}` : '<no-loc>', d.message);
