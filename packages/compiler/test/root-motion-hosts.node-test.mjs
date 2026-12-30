@@ -316,7 +316,7 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
     });
 });
 
-test('Flutter paints the root and GPUI reports the omitted motion', () => {
+test('Flutter paints the size of the root and GPUI reports it', () => {
   const warnings = [];
   const options = { onWarning: (warning) => warnings.push(warning) };
   const part = component(BY_FACTOR);
@@ -327,7 +327,38 @@ test('Flutter paints the root and GPUI reports the omitted motion', () => {
     warnings.map(({ code, category }) => [code, category]),
     [['host-unexpressed', 'host-limit']]
   );
-  assert.match(warnings[0].message, /without its motion/);
+  assert.match(warnings[0].message, /without its scale/);
+});
+
+test('GPUI leads the place and the opacity, and content leaves when they rest', () => {
+  const warnings = [];
+  const emit = (mode) =>
+    emitGpui(
+      component(
+        `{ scale: 1, slideY: def.derive('away', (read) => (read.get(held) ? 0 : 1)),
+           opacity: 1, response: 0.3, damping: 1 }`,
+        'false',
+        `def.view.presence({ present: held, mode: '${mode}', until: 'motion' });`
+      ),
+      { onWarning: (warning) => warnings.push(warning) }
+    );
+  assert.match(emit('transition'), /\|\| __pui_motion\.moving\(\)/);
+  assert.doesNotMatch(emit('immediate'), /__pui_motion\.moving\(\)/);
+  assert.deepEqual(warnings, []);
+});
+
+test('GPUI has no clock for a leave of its own duration', () => {
+  assert.throws(
+    () =>
+      emitGpui(
+        component(
+          undefined,
+          'true',
+          `def.view.presence({ present: held, mode: 'transition', duration: 200 });`
+        )
+      ),
+    /presence/
+  );
 });
 
 test('Flutter reports just the omitted velocity stretch and keeps the size spring', () => {

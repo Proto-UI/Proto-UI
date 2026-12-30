@@ -523,15 +523,19 @@ class BaseTabsIndicator extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             this.#hostRoot.classes("");
-            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseTabsIndicator.styleProjection")?.(Object.freeze({
-                value: value,
-                activeValue: activeValue,
-                orientation: orientation,
-                offset: offset,
-                extent: extent,
-                placed: placed,
-                dragging: dragging
-            })));
+            this.#hostRoot.styles({
+                ...readCallback(this.#in_styleProjection, "BaseTabsIndicator.styleProjection")?.(Object.freeze({
+                    value: value,
+                    activeValue: activeValue,
+                    orientation: orientation,
+                    offset: offset,
+                    extent: extent,
+                    placed: placed,
+                    dragging: dragging
+                })),
+                "--pui-offset": String(offset),
+                "--pui-extent": String(extent)
+            });
         };
         return this.#view = {
             root: this,

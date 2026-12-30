@@ -9,6 +9,7 @@ import {
 } from './site-native-controls';
 import { BrutalistSurfaceRoot } from '../generated/compiled/wc/brutalist-surface-root';
 import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
+import { styleTokens } from '../../test/helpers/style-tokens';
 vi.mock('./PrototypePreviewer/projection-theme', () => ({
   resolveProjectionThemeSurfaceStyle: (family: string) => ({
     '--pui-foreground': family === 'brutalist' ? '#111' : '#222',
@@ -43,10 +44,9 @@ it.each(['shadcn', 'brutalist'] as const)(
     releases.push(release);
     await settle();
     const shape = (element: HTMLElement) =>
-      element
-        .querySelector('[data-site-link-content]')!
-        .className.split(/\s+/)
-        .filter((token) => token.startsWith('rounded-'));
+      styleTokens(element.querySelector('[data-site-link-content]')!).filter((token) =>
+        token.startsWith('rounded-')
+      );
     for (const event of ['pointerenter', 'pointerleave', 'pointerenter']) {
       summary.dispatchEvent(new Event(event));
       link.dispatchEvent(new Event(event));
@@ -77,8 +77,7 @@ it('gives the Hero pill its own presentation while preserving ordinary text link
   await settle();
   for (const link of [pill, prose]) link.dispatchEvent(new Event('pointerenter'));
   await settle();
-  const tokens = (link: Element) =>
-    link.querySelector('[data-site-link-text]')!.className.split(/\s+/);
+  const tokens = (link: Element) => styleTokens(link.querySelector('[data-site-link-text]'));
   expect(tokens(pill)).not.toContain('underline');
   expect(tokens(prose)).toContain('underline');
   expect(pill.contains(label)).toBe(true);
@@ -98,12 +97,12 @@ describe('website native anchor composition', () => {
       const surface = link.querySelector('wc-site-shadcn-text, wc-site-brutalist-text')!;
       expect(link.dataset.siteLinkAppearance).toBe('nav');
       link.setAttribute('aria-current', 'page');
-      await vi.waitFor(() => expect(surface.className.split(/\s+/)).toContain('font-semibold'));
-      expect(surface.className.split(/\s+/)).not.toContain('underline');
-      expect(surface.className.split(/\s+/)).toContain('font-semibold');
+      await vi.waitFor(() => expect(styleTokens(surface)).toContain('font-semibold'));
+      expect(styleTokens(surface)).not.toContain('underline');
+      expect(styleTokens(surface)).toContain('font-semibold');
       link.removeAttribute('aria-current');
-      await vi.waitFor(() => expect(surface.className.split(/\s+/)).not.toContain('font-semibold'));
-      expect(surface.className.split(/\s+/)).not.toContain('underline');
+      await vi.waitFor(() => expect(styleTokens(surface)).not.toContain('font-semibold'));
+      expect(styleTokens(surface)).not.toContain('underline');
       expect(link.getAttribute('href')).toBe('/docs/');
       expect(surface.hasAttribute('tabindex')).toBe(false);
     }
@@ -132,10 +131,10 @@ describe('website native anchor composition', () => {
     expect(link.hasAttribute('data-slot')).toBe(false);
     link.dispatchEvent(new Event('pointerenter'));
     await settle();
-    expect(surface.className.split(/\s+/)).toContain('translate-x-0.5');
+    expect(styleTokens(surface)).toContain('translate-x-0.5');
     link.dispatchEvent(new Event('pointerleave'));
     await settle();
-    expect(surface.className.split(/\s+/)).not.toContain('translate-x-0.5');
+    expect(styleTokens(surface)).not.toContain('translate-x-0.5');
     link.focus();
     document.documentElement.dataset.siteLibraryFamily = 'shadcn';
     await new Promise((resolve) => setTimeout(resolve, 0));

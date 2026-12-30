@@ -9,6 +9,7 @@ import { ShadcnButton } from '../../generated/compiled/wc/shadcn-button';
 import { mountShadowSplitAcceptance } from './shadow-split-acceptance';
 import { mountShadowSplitMotion } from './shadow-split-motion';
 import { mountShadowSplitTabs } from './shadow-split-tabs';
+import { styleTokens } from '../../../test/helpers/style-tokens';
 
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 const fixture = (html: string) => {
@@ -59,13 +60,13 @@ describe('shadow split consumers', () => {
     await click('inline');
     await click('class');
     expect(root.style.backgroundColor).toBe('rgb(100, 80, 210)');
-    expect(root.classList.contains('s1-consumer-paint')).toBe(true);
+    expect(styleTokens(root).includes('s1-consumer-paint')).toBe(true);
     expect(badge.style.backgroundColor).toBe('rgb(100, 80, 210)');
-    expect(badge.classList.contains('s1-consumer-paint')).toBe(true);
+    expect(styleTokens(badge).includes('s1-consumer-paint')).toBe(true);
     await click('inline');
     await click('class');
     expect(badge.style.backgroundColor).toBe('');
-    expect(badge.classList.contains('s1-consumer-paint')).toBe(false);
+    expect(styleTokens(badge).includes('s1-consumer-paint')).toBe(false);
     await click('move');
     expect(light.dataset.generation).toBe('1');
     await click('disconnect');

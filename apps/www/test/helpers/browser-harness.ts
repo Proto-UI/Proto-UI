@@ -672,6 +672,8 @@ export async function choosePreviewRuntime(
   runtime: RuntimeId
 ): Promise<void> {
   const trigger = runtimeSelectTrigger(previewer);
+  // A preview starts when a reader comes near it.
+  await previewer.scrollIntoViewIfNeeded();
   // Wait for hydration through the declared shell. A Tabs marker prohibits the
   // legacy branch even while no usable tab exists. Strict locators reject ambiguity.
   await trigger.waitFor({ state: 'visible' });

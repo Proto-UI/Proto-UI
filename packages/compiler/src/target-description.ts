@@ -12,8 +12,6 @@ import { FLUTTER_ROLES } from './ir/flutter-roles.ts';
 type Missing = {
   readonly role: 'unsupported';
   readonly reason: string;
-  /** The part works without it, so it compiles with a warning. */
-  readonly optional?: true;
 };
 type Implementation =
   | { readonly role: 'native' }
@@ -46,7 +44,6 @@ const native = { role: 'native' } as const;
 const translated = (reason: string) => ({ role: 'translated', reason }) as const;
 const emulated = (reason: string) => ({ role: 'emulated', reason }) as const;
 const missing = (reason: string): Missing => ({ role: 'unsupported', reason });
-const omitted = (reason: string): Missing => ({ role: 'unsupported', reason, optional: true });
 
 export const DOM_CONTROLS = {
   'text-control': {
@@ -70,6 +67,8 @@ export const DOM_CONTROLS = {
     inputType: 'file',
   },
 } as const satisfies Record<NativeControlKind, Implementation & DomControlRealization>;
+
+const GPUI_KEEPS_SIZE = 'GPUI paints the root at the size of its layout.';
 
 const web = {
   ...DOM_CONTROLS,
@@ -182,15 +181,37 @@ const gpui = {
     roots: ['element'],
   },
   window: missing('There is no keyed viewport materializer.'),
-  // Content that stays for an exit transition needs a retained element, which GPUI does not have.
-  presence: { ...native, inputs: ['present'], modes: ['immediate'], callback: 'none' },
+  // Content can stay while the springs of the root still move. An exit of its own duration has no
+  // clock here.
+  presence: {
+    ...native,
+    inputs: ['present'],
+    modes: ['transition', 'immediate'],
+    policies: { until: ['motion'] },
+    callback: 'none',
+  },
   material: {
     ...translated('Paint measured glass from the background that the application states.'),
     roots: ['element', 'native-control'],
     metadata: ['material'],
     callback: 'none',
   },
-  motion: omitted('The size does not change.'),
+  // GPUI paints an element where it is told and at the opacity it is told, but not at another size.
+  motion: {
+    ...translated('Lead the place and the opacity of the root with springs.'),
+    unexpressed: [
+      { input: 'scale', reason: GPUI_KEEPS_SIZE, neutral: 1 },
+      { input: 'grow', reason: GPUI_KEEPS_SIZE },
+      { input: 'growAcross', reason: GPUI_KEEPS_SIZE },
+      { input: 'sizeDelay', reason: GPUI_KEEPS_SIZE },
+      { input: 'stretch', reason: GPUI_KEEPS_SIZE },
+      { input: 'pull', reason: 'GPUI keeps a held root in place.' },
+      { input: 'light', reason: 'GPUI keeps the fill of a held root.' },
+      { input: 'hoverLight', reason: 'GPUI keeps the fill under the pointer.' },
+      { input: 'fromAnchor', reason: 'GPUI shows a panel at its own place.' },
+      { input: 'blur', reason: 'GPUI keeps the root sharp while it moves.' },
+    ],
+  },
   hitParticipation: missing('There is no declarative hit participation binding.'),
   'text-control': {
     ...native,

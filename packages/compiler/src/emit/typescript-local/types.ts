@@ -106,6 +106,12 @@ export interface LocalHostContext extends DeclarationContext {
   providesInputs?: boolean;
   readonly hasFallback: boolean;
   trustedHostTypes: boolean;
+  /**
+   * The host may draw the root as a child of its element. Style tokens are an attribute, so the
+   * class of that root belongs to the caller. A drawing keeps the class on its element, which is
+   * the box that takes part in the layout.
+   */
+  callerClass: boolean;
 }
 
 /** Public input declaration already resolved by the language compiler. */
