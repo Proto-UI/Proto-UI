@@ -1863,25 +1863,20 @@ function walk(
     // State deliberately has no Web selector prefix. Collect the actual use,
     // including handles reached from imported module constants.
     for (const token of usedTokens) tokens.add(token);
-    if (rootInventory) {
-      const sourceFile = node.getSourceFile();
-      const position = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile));
-      const context = isInsideRuleCall(node) ? 'rule' : 'setup';
-      for (const token of usedTokens) {
-        rootInventory.occurrences.push(
-          Object.freeze({
-            token,
-            path: rootInventory.sourcePath,
-            line: position.line + 1,
-            column: position.character + 1,
-            context,
-          })
-        );
-      }
-    }
+    if (rootInventory)
+      recordRootTokens(rootInventory, node, usedTokens, isInsideRuleCall(node) ? 'rule' : 'setup');
   }
 
   if (ts.isCallExpression(node) && isPropertyNamed(node.expression, 'rule')) {
+    // The 0.4 form of a rule carries its style itself instead of an intent.
+    const style = ruleProperty(node, 'style');
+    if (rootInventory && style)
+      recordRootTokens(
+        rootInventory,
+        style,
+        new Set(resolveExpression(style, scope).strings.flatMap(splitTokens)),
+        'rule'
+      );
     collectRuleVariantTokens(node, scope, tokens, exposures, rootInventory?.nonTemplateTokens);
   }
 
@@ -2961,6 +2956,35 @@ function isFeedbackStyleTwCall(node: ts.Node): boolean {
       (ancestor) => ts.isCallExpression(ancestor) && isFeedbackStyleUseCall(ancestor)
     )
   );
+}
+
+function recordRootTokens(
+  inventory: WalkInventory,
+  node: ts.Node,
+  tokens: Iterable<string>,
+  context: RootStyleTokenOccurrence['context']
+): void {
+  const sourceFile = node.getSourceFile();
+  const position = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile));
+  for (const token of tokens)
+    inventory.occurrences.push(
+      Object.freeze({
+        token,
+        path: inventory.sourcePath,
+        line: position.line + 1,
+        column: position.character + 1,
+        context,
+      })
+    );
+}
+
+function ruleProperty(rule: ts.CallExpression, name: string): ts.Expression | undefined {
+  const config = rule.arguments[0];
+  if (!config || !ts.isObjectLiteralExpression(config)) return undefined;
+  const property = config.properties.find(
+    (prop) => ts.isPropertyAssignment(prop) && getPropertyName(prop.name) === name
+  );
+  return property && ts.isPropertyAssignment(property) ? property.initializer : undefined;
 }
 
 function isInsideRuleCall(node: ts.Node): boolean {

@@ -63,10 +63,15 @@ it.each([0, 1])(
         const sample = () => {
           for (const part of parts) {
             const css = getComputedStyle(part);
+            const glass = part.querySelector<HTMLCanvasElement>(':scope > [data-pui-glass-layer]');
             if (
               part.getAttribute('data-material-quality') !== 'self-optical' ||
               css.boxShadow === 'none' ||
-              css.backgroundImage === 'none'
+              !glass ||
+              glass.style.visibility === 'hidden' ||
+              // An empty canvas has a size too.
+              !glass.getContext('2d')!.getImageData(glass.width >> 1, glass.height >> 1, 1, 1)
+                .data[3]
             )
               missing.push(`${part.textContent} ${part.getAttribute('data-material-reason')}`);
           }
@@ -195,10 +200,14 @@ it('keeps glass shadows intact when dragging across sibling text, SVG icons, opa
       const sample = () => {
         for (const part of glassButtons) {
           const css = getComputedStyle(part);
+          const glass = part.querySelector<HTMLCanvasElement>(':scope > [data-pui-glass-layer]');
           if (
             part.getAttribute('data-material-quality') !== 'self-optical' ||
             css.boxShadow === 'none' ||
-            css.backgroundImage === 'none'
+            !glass ||
+            glass.style.visibility === 'hidden' ||
+            // An empty canvas has a size too.
+            !glass.getContext('2d')!.getImageData(glass.width >> 1, glass.height >> 1, 1, 1).data[3]
           )
             dropped.push(`${part.id}:${part.getAttribute('data-material-reason')}`);
         }
@@ -258,7 +267,8 @@ it('keeps glass shadows intact when dragging across sibling text, SVG icons, opa
 
     expect(await missing.jsonValue()).toEqual([]);
 
-    // Real layout overlap across wrappers still triggers source-overlapping-content.
+    // Real layout overlap across wrappers still triggers source-overlapping-content, for the glass
+    // that has the other one behind it.
     const wb = (await page.locator('#wrapA').boundingBox())!;
     await page.mouse.move(wb.x + wb.width / 2, wb.y + wb.height / 2);
     await page.mouse.down();
@@ -266,7 +276,8 @@ it('keeps glass shadows intact when dragging across sibling text, SVG icons, opa
     await page.locator('#wrapB').evaluate((el) => {
       (el as HTMLElement).parentElement!.style.marginLeft = '-16px';
     });
-    await page.waitForSelector('#wrapA[data-material-reason="source-overlapping-content"]');
+    await page.waitForSelector('#wrapB[data-material-reason="source-overlapping-content"]');
+    expect(await page.locator('#wrapA').getAttribute('data-material-reason')).toBe('rendered');
     await page.mouse.up();
   } finally {
     await browser.close();

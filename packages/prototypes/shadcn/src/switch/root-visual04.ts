@@ -30,7 +30,8 @@ import type { ShadcnSwitchSize } from './types';
 export function setupSwitchRootVisual04(
   def: Definition,
   state: {
-    readonly checked: ReadHandle<boolean>;
+    /** The colour of the track; the value itself stays with Base. */
+    readonly shownOn: ReadHandle<boolean>;
     readonly disabled: ReadHandle<boolean>;
     readonly focusVisible: ReadHandle<boolean>;
     readonly direction: ReadHandle<'ltr' | 'rtl'>;
@@ -143,31 +144,29 @@ export function setupSwitchRootVisual04(
     // the checked fill always wins the same semantic group.
     def.rule({
       when: (read) =>
-        read.get(style) === profile && !read.get(state.checked) && read.get(colorScheme) !== 'dark',
+        read.get(style) === profile && !read.get(state.shownOn) && read.get(colorScheme) !== 'dark',
       style: tw(PROFILE_UNCHECKED_BG[profile]),
     });
     def.rule({
       when: (read) =>
-        read.get(style) === profile && read.get(colorScheme) === 'dark' && !read.get(state.checked),
+        read.get(style) === profile && read.get(colorScheme) === 'dark' && !read.get(state.shownOn),
       style: tw(PROFILE_UNCHECKED_DARK_BG[profile]),
     });
     const uncheckedBorder = PROFILE_UNCHECKED_BORDER[profile];
     if (typeof uncheckedBorder === 'string') {
       def.rule({
-        when: (read) => read.get(style) === profile && !read.get(state.checked),
+        when: (read) => read.get(style) === profile && !read.get(state.shownOn),
         style: tw(uncheckedBorder),
       });
     }
     def.rule({
-      when: (read) => read.get(style) === profile && read.get(state.checked),
+      when: (read) => read.get(style) === profile && read.get(state.shownOn),
       style: tw('bg-primary'),
     });
     if (PROFILE_CHECKED_BORDER[profile]) {
       def.rule({
         when: (read) =>
-          read.get(style) === profile &&
-          read.get(state.checked) &&
-          !read.get(state.focusVisible),
+          read.get(style) === profile && read.get(state.shownOn) && !read.get(state.focusVisible),
         style: tw('border-primary'),
       });
     }
