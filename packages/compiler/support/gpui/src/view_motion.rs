@@ -165,8 +165,8 @@ struct Motion {
     axes: [Axis; 2],
     fade: State,
     fade_target: f64,
-    /// When the springs last advanced, while they move.
-    last: Option<Instant>,
+    /// When the springs last advanced and what they are, while they move.
+    last: Option<(Instant, Spring)>,
     /// The size of the root in the last frame that drew it.
     size: Rc<Cell<Size<Pixels>>>,
 }
@@ -206,13 +206,13 @@ impl Motion {
             response: target.response,
             damping: target.damping,
         };
-        // The way up to now belongs to the target that was there until now.
-        if let (Some(last), true) = (self.last, spring.valid()) {
+        // The way up to now belongs to the target and the spring that were there until now.
+        if let Some((last, until_now)) = self.last {
             let seconds = now.saturating_duration_since(last).as_secs_f64();
             self.axes
                 .iter_mut()
-                .for_each(|axis| axis.advance(spring, seconds));
-            self.fade = self.fade.advance(self.fade_target, spring, seconds);
+                .for_each(|axis| axis.advance(until_now, seconds));
+            self.fade = self.fade.advance(self.fade_target, until_now, seconds);
         }
         self.aim(target, now);
         if !spring.valid() {
@@ -230,7 +230,7 @@ impl Motion {
                 && self.axes[1].rests(size.height.into())
                 && self.fade.rests(self.fade_target, FADE_AT_REST, 1.));
         if moving {
-            self.last = Some(now);
+            self.last = Some((now, spring));
         } else {
             self.settle();
         }
@@ -503,5 +503,26 @@ mod tests {
             assert!(!motion.go(away, false, after(start, ms)));
             assert_eq!(motion.frame(false).opacity, 0.);
         }
+    }
+
+    #[test]
+    fn another_spring_leads_on_from_where_the_last_one_led() {
+        let start = Instant::now();
+        let slow = MotionTarget {
+            offset: [100., 0.],
+            response: 0.6,
+            ..SHEET
+        };
+        let quick = MotionTarget {
+            response: 0.1,
+            ..slow
+        };
+        let at = |next| {
+            let mut motion = Motion::new(SHEET, start);
+            motion.go(slow, false, start);
+            motion.go(next, false, after(start, 100));
+            motion.axes[0].state[0]
+        };
+        assert_eq!(at(quick), at(slow));
     }
 }
