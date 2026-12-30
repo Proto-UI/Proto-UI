@@ -104,15 +104,15 @@ export function lowerCheckedEquality(
   left: ts.Expression,
   right: ts.Expression
 ): ts.Expression {
-  // Inlining can leave two disjoint literals. Fold their strict equality before
-  // TypeScript checks the comparison, keeping NaN and signed zero semantics.
+  // TypeScript rejects disjoint literal comparisons after inlining. Keep the
+  // ordinary equality emission for matching literals, including signed zero.
   if (expr.left.kind === 'lit' && expr.right.kind === 'lit') {
     const a = expr.left.value;
     const b = expr.right.value;
-    if (a.kind === 'number' && b.kind === 'number')
-      return bitsToNumber(a.bits) === bitsToNumber(b.bits) ? f.createTrue() : f.createFalse();
-    if ((a.kind === 'text' && b.kind === 'text') || (a.kind === 'bool' && b.kind === 'bool'))
-      return a.value === b.value ? f.createTrue() : f.createFalse();
+    if (a.kind === 'number' && b.kind === 'number' && bitsToNumber(a.bits) !== bitsToNumber(b.bits))
+      return f.createFalse();
+    if (a.kind === 'text' && b.kind === 'text' && a.value !== b.value) return f.createFalse();
+    if (a.kind === 'bool' && b.kind === 'bool' && a.value !== b.value) return f.createFalse();
   }
   const tag =
     expr.left.kind === 'tag' ? expr.left : expr.right.kind === 'tag' ? expr.right : undefined;
