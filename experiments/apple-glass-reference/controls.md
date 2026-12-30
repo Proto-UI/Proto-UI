@@ -375,6 +375,8 @@ A touched tab bar lifts its selected part to clear glass, and this lens moves to
 - **The area does not stay the same here**: when the lens is long and flat, it loses area, up to 12 %. At 1.14 of the width it has 0.77 of the height, where the rule expects 0.88. When it is short and tall, the area stays within 3 %.
 - **Stretch on a tap**: no formula. The width goes from 0.85 to 1.21 and the height from 0.71 to 1.11, and two taps in the same direction begin with opposite signs. The simulator lost up to 0.2 s of frames at the start of a tap.
 
+**Ours.** Place, size, fade, delay in a drag and the growth of the labels follow the table. Three things differ: the labels lie above the lens, so its edge does not bend them; the place is a share of the free length, so at both ends the lens is up to 4 pt further in; the speed at the release is not taken over.
+
 ### Light
 
 Apple describes three effects of light that our model does not have yet ([Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/)):
