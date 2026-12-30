@@ -812,6 +812,7 @@ function bindDocument(
     settle();
     if (painted?.key === admission.key) return;
     const { look, colors, key, shape, fill } = admission;
+    const known = painted?.colors === colors;
     painted = { look, colors, key };
     cover = { position: 0, velocity: 0 };
     bend = null;
@@ -822,11 +823,15 @@ function bindDocument(
     own('backdrop-filter', liveGlassFilter(document, shape));
     own('background-image', 'none');
     own('background-color', 'transparent');
-    // Nobody can say what colour is behind the part, so its shadow is that over a middle grey.
+    // Nobody can say what colour is behind the part, so its shadow is that over a middle grey, or the
+    // one that it had when a script could still see the backdrop.
     const small = Math.min(shape.width, shape.height) < K.turnSide;
-    const { shadow: cast, line } = shape.frosted
-      ? frostedShadow(shape.scheme)
-      : { shadow: regularShadow(shape.scheme, small ? 0.5 : [128, 128, 128]), line: 0 };
+    const even = frostedShadow(shape.scheme);
+    const cast = shape.frosted
+      ? even.shadow
+      : ((known ? shadow : null) ?? regularShadow(shape.scheme, small ? 0.5 : [128, 128, 128]));
+    const line = shape.frosted ? even.line : 0;
+    shadow = cast;
     const shadows = [...RINGS, shadowCss(cast, cast.alpha.toFixed(4))];
     if (line) shadows.push(`0 0 0 1px rgb(0 0 0 / ${line})`);
     own('box-shadow', shadows.join(', '));
