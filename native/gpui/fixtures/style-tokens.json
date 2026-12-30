@@ -3837,9 +3837,6 @@
       "transition-duration": "350ms",
       "transition-timing-function": "cubic-bezier(0.22, 1, 0.36, 1)"
     },
-    "transition-[translate,width,height]": {
-      "transition-property": "translate, width, height"
-    },
     "transition-[width]": {
       "transition-property": "width",
       "transition-duration": "150ms",
@@ -5375,7 +5372,6 @@
     "transition-[right]",
     "transition-[top]",
     "transition-[transform,opacity,height,visibility]",
-    "transition-[translate,width,height]",
     "transition-[width]",
     "transition-all",
     "transition-colors",
