@@ -68,6 +68,12 @@ it('hands style and candidates to a host that paints by itself, and lets go of t
   ]);
   expect(root.getAttribute('style')).toBeNull();
 
+  surface.commitStyle('');
+  candidates = [];
+  landed();
+  expect(first.frames.at(-1)).toEqual({ tokens: [], slot, candidates: [] });
+  surface.commitStyle('bg-card');
+
   surface.update(undefined, second.provider);
   expect(first.release).toHaveBeenCalledTimes(1);
   expect(second.frames).toHaveLength(1);
