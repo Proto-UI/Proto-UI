@@ -243,12 +243,21 @@ export function buildHandleDecls(ctx: FlutterBodyContext): {
     });
   }
   for (const a of lowered.actions) {
-    const exposed = claim(a.name, body.actions.find((x) => x.name === a.name)!.fn);
+    const action = body.actions.find((x) => x.name === a.name)!.fn;
+    const exposed = claim(a.name, action);
+    const defaults = body.behaviors.find((b) => b.binding.id === action)!.params;
+    // Dart takes optional parameters only at the end. A default before a required
+    // parameter stays required, so the public order is the authored one.
+    const optionalFrom = defaults.findLastIndex((p) => !p.default) + 1;
+    const optional = a.params
+      .slice(optionalFrom)
+      .map((p, i) => ({ ...p, default: lowered.literal(defaults[optionalFrom + i]!.default!) }));
     handleMembers.push({
       kind: 'method',
       ret: a.ret,
       ...exposed,
-      params: a.params,
+      params: a.params.slice(0, optionalFrom),
+      ...(optional.length ? { optionalParams: optional } : {}),
       body: [
         actionGuard,
         {

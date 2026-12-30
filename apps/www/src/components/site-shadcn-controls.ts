@@ -3,11 +3,12 @@ import { deferUntilFirstPreviewPaint } from './docs-preview-startup';
 import { headerButtonProps, headerIconButtonLayout } from './site-header-control-recipes';
 import { bindSiteSelectDismissal } from './site-select-dismissal';
 import {
+  isSiteLibraryFamily,
   siteButtonTag,
   siteControlTags,
-  type PreviewControlFamily,
   type SiteLibraryFamily,
 } from './site-library-family';
+import type { Prototype } from '@proto.ui/core';
 import { mapSiteButtonProps } from './site-button-props';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { ShadcnButton } from '../generated/compiled/wc/shadcn-button';
@@ -115,16 +116,9 @@ function siteButtonElement(Base: new () => CompiledSiteButton) {
   };
 }
 
-function buttonControlFamily(element: HTMLElement): PreviewControlFamily {
-  const tag = element.localName.replace(/^wc-site-/, 'wc-');
-  if (tag.startsWith('wc-liquid-glass-')) return 'liquid-glass';
-  if (tag.startsWith('wc-duostrap-')) return 'duostrap';
-  return tag.startsWith('wc-brutalist-') ? 'brutalist' : 'shadcn';
-}
-
 function siteControlFamily(element: HTMLElement): SiteLibraryFamily {
-  if (element.localName.startsWith('wc-duostrap-')) return 'duostrap';
-  return element.localName.startsWith('wc-brutalist-') ? 'brutalist' : 'shadcn';
+  const family = /^wc-(?:site-)?(.+)-(?:button|select-root)$/.exec(element.localName)?.[1];
+  return isSiteLibraryFamily(family) ? family : 'shadcn';
 }
 
 function resolveSelectContent(
@@ -196,8 +190,13 @@ function closeSelectAfterValueChange(root: SiteSelectRoot): void {
 }
 
 export function registerSiteSelects(family?: SiteLibraryFamily): void {
-  for (const [tagName, prototype] of siteSelectProjections) {
-    if (family && !tagName.startsWith(`wc-${family}-`)) continue;
+  defineSelects(
+    siteSelectProjections.filter(([tagName]) => !family || tagName.startsWith(`wc-${family}-`))
+  );
+}
+
+function defineSelects(parts: readonly (readonly [string, Prototype<any, any>])[]): void {
+  for (const [tagName, prototype] of parts) {
     if (customElements.get(tagName)) continue;
     // Staged Group, ItemText, Viewport and Duostrap Surface request the compiled
     // Base_selectDomain. Adapter Root/Content/Item cannot supply it across a portal.
@@ -288,7 +287,7 @@ function headerSurfaceStyle(element: HTMLElement, kind: 'root' | 'trigger' | 'va
 
 function initializeButton(button: CompiledSiteButton): void {
   if (initializedButtons.has(button)) return;
-  const family = buttonControlFamily(button);
+  const family = siteControlFamily(button);
   button.dataset.siteControlFamily = family;
   const props: Record<string, unknown> = mapSiteButtonProps(
     family,
@@ -541,13 +540,24 @@ export function initSiteControls(root: ParentNode = document): void {
 }
 
 function initSiteSelects(root: ParentNode): void {
-  for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
+  for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const) {
     const selector = `wc-${family}-select-root[data-site-select-root]`;
     const self = root instanceof HTMLElement && root.matches(selector);
     if (!self && !root.querySelector(selector)) continue;
+    const initialize = () => {
+      if (self) initializeSelect(root);
+      root.querySelectorAll<SiteSelectRoot>(selector).forEach(initializeSelect);
+    };
+    if (family === 'liquid-glass') {
+      // Only the pages of this library pay for its Select. The native links stay usable meanwhile.
+      void import('./site-liquid-glass-select').then(({ liquidGlassSelectParts }) => {
+        defineSelects(liquidGlassSelectParts);
+        initialize();
+      });
+      continue;
+    }
     registerSiteSelects(family);
-    if (self) initializeSelect(root);
-    root.querySelectorAll<SiteSelectRoot>(selector).forEach(initializeSelect);
+    initialize();
   }
 }
 

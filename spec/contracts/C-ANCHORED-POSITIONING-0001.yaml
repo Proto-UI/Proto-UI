@@ -54,6 +54,10 @@ criteria:
     text:
       en: 'A surface that a frame has shown must move to its new place when its resolved side or alignment changes. The move starts from the place and speed drawn now, is kept relative to the anchor, and leaves scrolling followed without lag. A surface that no frame has shown, a new anchor, and reduced or unknown motion preference take the resolved place at once. After a change of side the host returns to the configured side only when it fits with additional room. The side-change glide may request frames only while the surface moves or until it was first shown.'
       zh-CN: '已由某一帧显示过的浮层在 resolved side 或 align 变化时必须移动到新位置。移动从当前绘制的位置与速度开始，相对 anchor 保持，滚动跟随不得滞后。尚未被任何帧显示的浮层、更换 anchor、以及减弱动效或未知动效偏好时，必须直接取用 resolved 位置。换侧之后，仅当配置侧在额外余量下也能容纳时才返回。换侧滑动只允许在移动期间或首次显示之前请求动画帧。'
+  - id: C-ANCHORED-POSITIONING-0001-OVER-ANCHOR
+    text:
+      en: 'With overAnchor the surface lies over its anchor: both share the edge away from the side, and sideOffset does not count. When avoidCollisions is enabled, the surface opens to the opposite side if that has more room, instead of the flip in C-ANCHORED-POSITIONING-0001-C. Alignment, shift, available size and the reported side stay as they are.'
+      zh-CN: '启用 overAnchor 时浮层覆盖 anchor：两者共用远离 side 的那条边，sideOffset 不参与计算。avoidCollisions 启用时，若对侧空间更大则向对侧展开，取代 C-ANCHORED-POSITIONING-0001-C 的 flip。对齐、shift、可用尺寸与返回的 side 不变。'
 sources:
   - path: packages/core/src/positioning.ts
   - path: packages/modules/positioning/src/impl.ts
@@ -68,6 +72,9 @@ verifies:
   tests:
     - T-ANCHORED-POSITIONING-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Add overAnchor, a surface that lies over its anchor and opens to the side with more room.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Follow anchor motion each frame in both placement policies and stop sampling after settlement.

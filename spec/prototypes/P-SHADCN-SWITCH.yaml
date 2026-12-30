@@ -64,8 +64,8 @@ criteria:
           since: 0.3.0-alpha.1
   - id: P-SHADCN-SWITCH-STATE-DRIVEN-STYLES
     text:
-      en: Checked projects bg-primary. Unchecked uses bg-input, or bg-input/80 in dark colorScheme. Inherited focusVisible projects border-ring ring-3 ring-ring/50 without an added ring offset; disabled retains pointer-events-none opacity-50 and adds cursor-not-allowed. State and metadata are inherited only; hover and press retain Base behavior without adding source-absent visual effects.
-      zh-CN: checked 投射 bg-primary；unchecked 为 bg-input，dark colorScheme下为 bg-input/80。继承 focusVisible 投射 border-ring ring-3 ring-ring/50，不增加 ring offset；disabled 保留 pointer-events-none opacity-50 并加 cursor-not-allowed。仅消费继承状态与metadata；hover/press 保留 Base 行为，不增加源码没有的视觉效果。
+      en: 'The inherited percentage selects the track colour: from 50 the checked colour, below it the unchecked one, so the colour turns while the knob is dragged and before the value is committed. Checked projects bg-primary. Unchecked uses bg-input, or bg-input/80 in dark colorScheme. Inherited focusVisible projects border-ring ring-3 ring-ring/50 without an added ring offset; disabled retains pointer-events-none opacity-50 and adds cursor-not-allowed. State and metadata are inherited only; hover and press retain Base behavior without adding source-absent visual effects. The Field Switch composition selects the colour by the committed value.'
+      zh-CN: 轨道颜色由继承的 percentage 决定：达到 50 用 checked 颜色，低于 50 用 unchecked 颜色，因此拖动中、提交前颜色就会变化。checked 投射 bg-primary；unchecked 为 bg-input，dark colorScheme下为 bg-input/80。继承 focusVisible 投射 border-ring ring-3 ring-ring/50，不增加 ring offset；disabled 保留 pointer-events-none opacity-50 并加 cursor-not-allowed。仅消费继承状态与metadata；hover/press 保留 Base 行为，不增加源码没有的视觉效果。Field Switch 组合仍按已提交的值取色。
     dependsOn:
       contracts: [C-RULE-WHEN-0002, C-RULE-INTENT-FEEDBACK-STYLE-0001]
     references:
@@ -215,4 +215,7 @@ revisions:
   - version: 0.3.0-alpha.2
     change: revised
     summary: Apply canonical Root direction to ordinary as well as draggable presentation, preventing inherited RTL layout from moving the settled Thumb outside its track.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The track colour follows the half of the travel that the knob is in, also during a drag.
 tags: [prototype, shadcn, switch, root, upstream-derived, delta, compatibility, visual]

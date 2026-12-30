@@ -344,9 +344,6 @@ class BrutalistToggle extends HTMLElement {
             return dispatchAction($owner, $inputs => {
                 let pressed_2: boolean = pressed;
                 let active_3: boolean = active;
-                let pendingEffect: [
-                    Data1
-                ] | undefined;
                 if (disabled) {
                     return;
                 }
@@ -355,13 +352,13 @@ class BrutalistToggle extends HTMLElement {
                 if ($inputs.active.kind === "omitted") {
                     active_3 = next;
                 }
-                pendingEffect = [Object.freeze({ active: next })];
+                const operand = Object.freeze({ active: next });
                 if (!Object.is(pressed, pressed = pressed_2))
                     $invalidate();
                 if (!Object.is(active, active = active_3))
                     $invalidate();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("activeChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("activeChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }

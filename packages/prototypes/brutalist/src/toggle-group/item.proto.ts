@@ -15,20 +15,46 @@ import type {
 } from './types';
 import { TOGGLE_GROUP_VISUAL_CONTEXT } from './visual';
 
-const VARIANTS = ['default', 'outline'] as const;
 const SIZES = ['default', 'sm', 'lg'] as const;
 
-const SIZE_TOKENS: Record<BrutalistToggleGroupSize, string> = {
-  default: 'h-10 min-w-10 px-3 text-sm',
-  sm: 'h-9 min-w-9 px-2.5 text-[0.8rem]',
-  lg: 'h-11 min-w-11 px-4 text-sm',
+type Look = 'bar' | 'tray' | 'keys';
+
+/** With its frame, a group is as high as a Button: 40, 36 and 44 px. */
+const SIZE_TOKENS: Record<Look, Record<BrutalistToggleGroupSize, string>> = {
+  bar: {
+    default: 'h-9 min-w-9 px-3 text-sm',
+    sm: 'h-8 min-w-8 px-2.5 text-[0.8125rem]',
+    lg: 'h-10 min-w-10 px-4 text-sm',
+  },
+  tray: {
+    default: 'h-8 min-w-8 px-2.5 text-sm',
+    sm: 'h-7 min-w-7 px-2 text-[0.8125rem]',
+    lg: 'h-9 min-w-9 px-3.5 text-sm',
+  },
+  keys: {
+    default: 'h-10 min-w-10 px-3 text-sm',
+    sm: 'h-9 min-w-9 px-2.5 text-[0.8125rem]',
+    lg: 'h-11 min-w-11 px-4 text-sm',
+  },
 };
+const LOOK_TOKENS: Record<Look, string> = {
+  bar: 'border-0 rounded-none bg-transparent',
+  tray: 'border-2 border-transparent rounded-[3px] bg-transparent',
+  keys: 'border-2 border-black rounded-base bg-secondary-background shadow-[2px_2px_0_0_#000]',
+};
+const LOOKS = ['bar', 'tray', 'keys'] as const;
+const AXES = ['horizontal', 'vertical'] as const;
+const START_TOKENS = { horizontal: 'rounded-l-[3px]', vertical: 'rounded-t-[3px]' } as const;
+const END_TOKENS = { horizontal: 'rounded-r-[3px]', vertical: 'rounded-b-[3px]' } as const;
+const LINE_TOKENS = {
+  horizontal: 'border-l-2 border-black',
+  vertical: 'border-t-2 border-black',
+} as const;
 
 export default definePrototype({
   name: 'brutalist-toggle-group-item',
   setup(def) {
     const props = def.props.define({
-      variant: { type: 'enum', options: VARIANTS, optional: true },
       size: { type: 'enum', options: SIZES, optional: true },
     });
     const { active, disabled, focused, focusVisible } = asToggleGroupItem();
@@ -49,8 +75,8 @@ export default definePrototype({
     const axis = def.state.define<string>('brutalistToggleGroupAxis', {
       initialize: () => 'horizontal',
     });
-    const resolvedVariant = def.state.define<string>('brutalistToggleGroupVariant', {
-      initialize: () => 'default',
+    const outlined = def.state.define<boolean>('brutalistToggleGroupOutlined', {
+      initialize: () => false,
     });
     const resolvedSize = def.state.define<string>('brutalistToggleGroupSize', {
       initialize: () => 'default',
@@ -59,18 +85,14 @@ export default definePrototype({
       initialize: () => false,
     });
 
+    const look = def.derive<Look>('brutalistToggleGroupLook', (read) =>
+      read.get(joined) ? 'bar' : read.get(outlined) ? 'keys' : 'tray'
+    );
+
     const applyVisual = (run: ActionContext) => {
       const consumed = run.get(visual);
       run.set(axis, consumed.kind === 'some' ? consumed.value.orientation : 'horizontal');
-      const ownVariant = run.get(props.variant);
-      run.set(
-        resolvedVariant,
-        ownVariant.kind === 'present'
-          ? ownVariant.value
-          : consumed.kind === 'some'
-            ? consumed.value.variant
-            : 'default'
-      );
+      run.set(outlined, consumed.kind === 'some' && consumed.value.variant === 'outline');
       const ownSize = run.get(props.size);
       run.set(
         resolvedSize,
@@ -119,7 +141,7 @@ export default definePrototype({
       }
       syncOrder(run, parts.length);
     });
-    def.observe([visual, props.variant, props.size], syncVisual);
+    def.observe([visual, props.size], syncVisual);
     def.lifecycle.onCreated(syncVisual);
     def.lifecycle.onUnmounted(withdrawEdges);
     def.lifecycle.onUnmounted(clearPointer);
@@ -137,68 +159,54 @@ export default definePrototype({
     def.rule({
       when: () => true,
       style: tw(
-        'relative rounded-base border-2 border-black bg-secondary-background text-foreground inline-flex min-w-0 items-center justify-center gap-1 font-heading font-bold whitespace-nowrap select-none cursor-pointer outline-none'
+        'relative inline-flex min-w-0 items-center justify-center gap-1.5 text-foreground font-sans font-medium whitespace-nowrap select-none cursor-pointer outline-none'
       ),
     });
     def.rule({
       when: (read) => read.get(reducedMotion) === 'no-preference',
       style: tw(BRUTALIST_FLAT_MOTION_TOKENS),
     });
-    for (let i = 0; i < SIZES.length; i++) {
-      const size = SIZES[i]!;
+    for (let i = 0; i < LOOKS.length; i++) {
+      const kind = LOOKS[i]!;
       def.rule({
-        when: (read) => read.get(resolvedSize) === size,
-        style: tw(SIZE_TOKENS[size]),
+        when: (read) => read.get(look) === kind,
+        style: tw(LOOK_TOKENS[kind]),
+      });
+      for (let j = 0; j < SIZES.length; j++) {
+        const size = SIZES[j]!;
+        def.rule({
+          when: (read) => read.get(look) === kind && read.get(resolvedSize) === size,
+          style: tw(SIZE_TOKENS[kind][size]),
+        });
+      }
+    }
+    // In a bar a line parts two choices, and the outer corners follow the inside of the frame.
+    for (let i = 0; i < AXES.length; i++) {
+      const side = AXES[i]!;
+      def.rule({
+        when: (read) => read.get(joined) && read.get(axis) === side && read.get(first),
+        style: tw(START_TOKENS[side]),
+      });
+      def.rule({
+        when: (read) => read.get(joined) && read.get(axis) === side && read.get(last),
+        style: tw(END_TOKENS[side]),
+      });
+      def.rule({
+        when: (read) => read.get(joined) && read.get(axis) === side && read.get(hasPrevious),
+        style: tw(LINE_TOKENS[side]),
       });
     }
     def.rule({
-      when: (read) =>
-        read.get(resolvedVariant) === 'default' &&
-        !read.get(joined) &&
-        !read.get(active) &&
-        !read.get(hovered),
-      style: tw('border-transparent bg-secondary-background'),
-    });
-    def.rule({
-      when: (read) =>
-        read.get(resolvedVariant) === 'outline' && !read.get(active) && !read.get(hovered),
-      style: tw('border-black bg-background'),
-    });
-    def.rule({
-      when: (read) => read.get(joined),
-      style: tw('rounded-none border-black'),
-    });
-    def.rule({
-      when: (read) => read.get(joined) && read.get(first) && read.get(axis) === 'horizontal',
-      style: tw('rounded-l-[5px]'),
-    });
-    def.rule({
-      when: (read) => read.get(joined) && read.get(last) && read.get(axis) === 'horizontal',
-      style: tw('rounded-r-[5px]'),
-    });
-    def.rule({
-      when: (read) => read.get(joined) && read.get(first) && read.get(axis) === 'vertical',
-      style: tw('rounded-t-[5px]'),
-    });
-    def.rule({
-      when: (read) => read.get(joined) && read.get(last) && read.get(axis) === 'vertical',
-      style: tw('rounded-b-[5px]'),
-    });
-    def.rule({
-      when: (read) => read.get(joined) && read.get(hasPrevious) && read.get(axis) === 'horizontal',
-      style: tw('ml-[-2px]'),
-    });
-    def.rule({
-      when: (read) => read.get(joined) && read.get(hasPrevious) && read.get(axis) === 'vertical',
-      style: tw('mt-[-2px]'),
-    });
-    def.rule({
       when: (read) => read.get(hovered) && !read.get(active) && !read.get(disabled),
-      style: tw('border-black bg-main/20 text-foreground z-10'),
+      style: tw('bg-main/20'),
     });
     def.rule({
       when: (read) => read.get(active),
-      style: tw('border-black bg-main text-main-foreground shadow-[inset_0_0_0_2px_#000] z-10'),
+      style: tw('bg-main text-main-foreground'),
+    });
+    def.rule({
+      when: (read) => read.get(active) && read.get(look) === 'tray',
+      style: tw('border-black'),
     });
     def.rule({
       when: (read) => read.get(focused),

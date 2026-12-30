@@ -91,7 +91,8 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
     cleanup ||
     hasGeometry ||
     hasAxis ||
-    hasTextControl;
+    hasTextControl ||
+    Boolean(caps.media);
 
   const preflight = (span: SourceSpan | undefined): Stmt[] => [
     ...b.requirements.map((req) =>
@@ -157,6 +158,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
     ...(hasGeometry ? [stmt(rMethod(rField(selfPath, 'view_geometry'), 'dispose'))] : []),
     ...(hasAxis ? [stmt(rMethod(rField(selfPath, 'view_axis'), 'dispose'))] : []),
     ...(hasTextControl ? [stmt(rMethod(rField(selfPath, 'text_control'), 'dispose'))] : []),
+    ...(caps.media ? [stmt(rMethod(rField(selfPath, 'media'), 'dispose', [app]))] : []),
     ...b.tasks.map((t) =>
       stmt(rMethod(rField(selfPath, `owned_task_${t.index}`), 'retire', [app]))
     ),
@@ -529,6 +531,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
               ...(hasTextControl
                 ? [stmt(rMethod(rField(selfPath, 'text_control'), 'dispose'))]
                 : []),
+              ...(caps.media ? [stmt(rMethod(rField(selfPath, 'media'), 'dispose', [cx]))] : []),
               ...b.tasks.map((t) =>
                 stmt(rMethod(rField(selfPath, `owned_task_${t.index}`), 'retire', [cx]))
               ),

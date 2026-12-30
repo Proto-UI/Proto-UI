@@ -3,12 +3,10 @@ import {
   SPLIT_SURFACE_ATTR,
   SYSTEM_REDUCED_MOTION_MEDIA_QUERY,
   buildSplitHostSelector,
-  hasMotionReduceVariant,
   isHitEnvelopeToken,
   isReducedMotionTransition,
   isStaticPlaceholderColorToken,
   isStaticSelectionToken,
-  splitVariants,
   type CssRule,
 } from './selectors.js';
 
@@ -132,12 +130,12 @@ export function renderShadowSplitCss(rules: readonly CssRule[], surfaceCss: stri
     surfaceCss,
     '@layer proto-ui {'
   );
-  const isSurfacePseudoOnly = (token: string) =>
-    isStaticSelectionToken(token) ||
-    isStaticPlaceholderColorToken(token) ||
-    isHitEnvelopeToken(token);
+  const isSurfacePseudoOnly = (rule: CssRule) =>
+    isStaticSelectionToken(rule) ||
+    isStaticPlaceholderColorToken(rule.token) ||
+    isHitEnvelopeToken(rule);
   const emitSplitHostRule = (targetLines: string[], rule: CssRule) => {
-    const selector = buildSplitHostSelector(rule.token);
+    const selector = buildSplitHostSelector(rule);
     // Empty-declaration markers still need a compiled membership receipt.
     // This non-paint property does not introduce group/peer selector semantics.
     const hostDeclarations = rule.css.length
@@ -147,7 +145,7 @@ export function renderShadowSplitCss(rules: readonly CssRule[], surfaceCss: stri
     // Keep its transparent outline on the surface (forced-colors fallback),
     // not on both boxes; a ring alone never authorizes removing the UA outline.
     // Reuse the token selector so rule conditions and revocation stay atomic.
-    if (splitVariants(rule.token).at(-1) === 'outline-none') {
+    if (rule.utility === 'outline-none') {
       hostDeclarations.push('outline: none;');
     }
     if (hostDeclarations.length) {
@@ -173,7 +171,7 @@ export function renderShadowSplitCss(rules: readonly CssRule[], surfaceCss: stri
         'split'
       );
     }
-    if (splitVariants(rule.token).at(-1) === 'hidden') {
+    if (rule.utility === 'hidden') {
       pushCssRule(
         targetLines,
         `${selector}:host([data-pui-split-text-control])`,
@@ -188,31 +186,23 @@ export function renderShadowSplitCss(rules: readonly CssRule[], surfaceCss: stri
     // placeholder, hit-envelope ::before) paint inner pseudo-elements, not
     // the Root box or its sizing/geometry contributions. motion-reduce:*
     // host rules are emitted inside @media (prefers-reduced-motion: reduce).
-    if (isSurfacePseudoOnly(rule.token) || hasMotionReduceVariant(rule.token)) continue;
+    if (isSurfacePseudoOnly(rule) || rule.motionReduce) continue;
     emitSplitHostRule(lines, rule);
   }
   // The split host owns geometry; its preference override must follow the
   // host's ordinary declarations. The inner surface is handled separately.
   const motionReduceHostLines: string[] = [];
   for (const rule of rules) {
-    if (hasMotionReduceVariant(rule.token) && !isSurfacePseudoOnly(rule.token)) {
+    if (rule.motionReduce && !isSurfacePseudoOnly(rule)) {
       emitSplitHostRule(motionReduceHostLines, rule);
     }
   }
-  const motionRules = rules.filter(
-    (rule) => !hasMotionReduceVariant(rule.token) && isReducedMotionTransition(rule)
-  );
+  const motionRules = rules.filter((rule) => !rule.motionReduce && isReducedMotionTransition(rule));
   if (motionReduceHostLines.length > 0 || motionRules.length > 0) {
     lines.push(`@media ${SYSTEM_REDUCED_MOTION_MEDIA_QUERY} {`);
     lines.push(...motionReduceHostLines);
     for (const rule of motionRules)
-      pushCssRule(
-        lines,
-        buildSplitHostSelector(rule.token),
-        ['transition-property: none;'],
-        1,
-        'split'
-      );
+      pushCssRule(lines, buildSplitHostSelector(rule), ['transition-property: none;'], 1, 'split');
     lines.push('}');
   }
   lines.push('}', '');

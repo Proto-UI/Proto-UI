@@ -648,10 +648,12 @@ export type MaterialSourceRequest = Ro<
 export type MaterialCandidate =
   | {
       intent: 'liquid-glass';
-      variant?: 'regular' | 'clear' | 'lens';
+      variant?: 'regular' | 'clear' | 'frosted' | 'lens';
+      thickness?: 'thin';
       tint?: 'style-fill';
       fade?: Record<'in' | 'out', { response: number; damping: number }>;
       minify?: { x: number; y: number; rest: number };
+      labels?: { grow: number };
       deformation?: { kind: 'press'; phase: 'rest' | 'pressed'; contact?: 'pointer' };
     }
   | { intent: 'adaptive-blur'; tone?: 'system' | 'light' | 'dark' };
@@ -867,6 +869,15 @@ export interface ViewDefinition {
       opacity?: NumIn;
       stretch?: NumIn;
       hoverLight?: NumIn;
+      fromAnchor?: NumIn;
+      offsetX?: NumIn;
+      offsetY?: NumIn;
+      slideX?: NumIn;
+      slideY?: NumIn;
+      followX?: NumIn;
+      followY?: NumIn;
+      sizeDelay?: NumIn;
+      blur?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */
@@ -1243,7 +1254,11 @@ export interface Definition {
   ): TaskHandle<Args, Out>;
 }
 
-export interface Prototype extends Identity<'prototype'> {}
+export interface Prototype<Props = unknown, Exposes = unknown> extends Identity<'prototype'> {
+  readonly name: string;
+  // 公开入口可投影为 Core 的原型类型，作者代码不能直接调用宿主 setup。
+  readonly setup: unknown;
+}
 export interface TemplateNode extends Identity<'template-node'> {}
 export interface SvgNode extends TemplateNode {
   readonly svgNode: unique symbol;

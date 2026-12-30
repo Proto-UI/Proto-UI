@@ -494,6 +494,11 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
                 ),
               ]
             : []),
+          ...(caps.media?.kind === 'file-picker' && caps.media.meta?.reset
+            ? [pubFn(rustName(caps.media.meta.reset), [selfRef(true)], undefined, {
+                stmts: [stmt(rMethod(rField(owner, 'media'), 'reset', [ctxField]))],
+              })]
+            : []),
           ...(caps.textControl?.resetCommand
             ? [
                 pubFn(

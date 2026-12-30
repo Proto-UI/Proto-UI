@@ -89,7 +89,16 @@ export function initInputsAndContexts(ctx: LowerBodyContext): void {
   for (const input of ir.props) {
     const { inner, presence, domain } = inputShape(ir, input);
     if (input.controlMode) controlledNames.set(input.id, input.name);
-    const type = input.options ? f.createUnionTypeNode(input.options.map(textType)) : typeOf(inner);
+    const shared = input.options && ctx.sharedFunctions?.get(input.options);
+    const choices = shared && id(imports.add(shared.specifier, shared.exportName));
+    const type = choices
+      ? f.createIndexedAccessTypeNode(
+          f.createTypeQueryNode(choices),
+          f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword)
+        )
+      : input.options
+        ? f.createUnionTypeNode(input.options.map(textType))
+        : typeOf(inner);
     const raw = host.input({
       name: input.name,
       domain,
@@ -121,7 +130,8 @@ export function initInputsAndContexts(ctx: LowerBodyContext): void {
         ? (host.hasFallbackInput?.(input.name) ?? host.hasOwnInput?.(input.name))
         : host.hasOwnInput?.(input.name),
       readValue,
-      prevInput
+      prevInput,
+      choices
     );
     inputs.push(variable(name, value));
     inputReads.set(input.id, value);

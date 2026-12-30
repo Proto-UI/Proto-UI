@@ -39,8 +39,6 @@ const APPROVED_DEMONSTRATION_ENTRY_FACADES = new Set([
   // mounts each isolated React/Vue/Vue2 Adapter runtime to compare style
   // projection across hosts.
   'apps/www/src/pages/en/test/style-isolation.astro?astro&type=script&index=0&lang.ts',
-  // Exact native test entries retain the existing lazy renderer owner.
-  'apps/www/src/pages/en/test/liquid-glass-portal.astro?astro&type=script&index=0&lang.ts',
   ...REVIEWED_SINGLE_HOST_DEMONSTRATIONS.keys(),
 ]);
 // Sitewide runtime consumers are admitted as exact entry/owner pairs, never
@@ -61,10 +59,6 @@ const REVIEWED_SITE_RUNTIME_OWNERS = new Map([
   [
     'apps/www/src/components/override/Search.astro?astro&type=script&index=0&lang.ts',
     'apps/www/src/components/site-search-commands.ts',
-  ],
-  [
-    'apps/www/src/components/SiteCopyBootstrap.astro?astro&type=script&index=0&lang.ts',
-    'apps/www/src/components/site-copy-client.ts',
   ],
   [
     'apps/www/src/components/SiteTypographyBootstrap.astro?astro&type=script&index=0&lang.ts',
@@ -229,7 +223,6 @@ const REVIEWED_WEBSITE_CONTROL_STATIC_ADAPTER_MODULES = new Set([
 // Exact entry/owner pairs whose reviewed runtime owner and renderer are reached
 // through the entry's complete (static plus dynamic) chunk closure.
 const REVIEWED_DYNAMIC_SITE_RUNTIME_OWNERS = new Set([
-  'apps/www/src/components/SiteCopyBootstrap.astro?astro&type=script&index=0&lang.ts',
   'apps/www/src/components/SiteTypographyBootstrap.astro?astro&type=script&index=0&lang.ts',
 ]);
 

@@ -453,6 +453,18 @@ function tryBuildSwitchTable(
 
 /** Structure an ordered list of entries into factored guards and mutually-exclusive chains while preserving exact order. */
 function structureEntries(entries: readonly RawStyleEntry[]): StylePlanNode[] {
+  if (
+    entries.length >= 3 &&
+    entries.every((entry) => entry.tokens && entry.when?.kind === 'bin' && entry.when.op === 'eq')
+  ) {
+    const branches: StyleExclusiveBranch[] = entries.map((entry) => ({
+      test: entry.when,
+      body: [{ kind: 'static', tokens: entry.tokens! }],
+    }));
+    const switchOn = tryBuildSwitchTable(branches);
+    if (switchOn) return [{ kind: 'exclusive', branches, switchOn }];
+  }
+
   // Step 1: Factor maximal contiguous runs that share a common top-level conjunct atom.
   interface IntermediateItem {
     readonly dnf: Dnf;

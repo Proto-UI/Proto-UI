@@ -1,31 +1,17 @@
 ---
-import type { CodeFileIcon } from './code-file-icon';
-import CodePanel, {
-  type CodeLang,
-  type HighlightLinesInput,
-} from './PrototypePreviewer/CodePanel.astro';
+import CodeBlock from './code/CodeBlock.astro';
+import type { CodeLang, HighlightLinesInput } from './PrototypePreviewer/code-highlight';
 interface Props {
   id?: string;
   code: string;
   title: string;
   lang?: CodeLang;
   highlightLines?: HighlightLinesInput;
-  icon?: 'terminal' | 'folder-tree' | CodeFileIcon;
-  copyLabel: string;
+  copyLabel?: string;
 }
-const { id, code, title, lang = 'text', highlightLines, icon, copyLabel } = Astro.props;
+const { title, code, lang = 'text', highlightLines, ...rest } = Astro.props;
+// A command has no file. Its title tells a screen reader what it is for.
+const name = lang === 'bash' ? undefined : title;
 ---
 
-<CodePanel
-  id={id}
-  code={code}
-  lang={lang}
-  highlightLines={highlightLines}
-  title={title}
-  titleIcon={icon}
-  copyLabel={copyLabel}
-  presentation="docs"
-  lineNumbers={lang !== 'bash' && lang !== 'text'}
-  collapsible={false}
-  panelRole="region"
-/>
+<CodeBlock files={[{ name, code, lang, highlightLines }]} label={title} {...rest} />

@@ -161,6 +161,26 @@ test('Flutter exposes a blur command through the focus node with disposal guard'
   assert.match(dart, /void blur\(\)[\s\S]*?if \(!_state\.mounted[\s\S]*?\.unfocus\(\)/);
 });
 
+test('Flutter keeps the authored parameter order when a default stands before a required parameter', () => {
+  const component = createParts([], {
+    'base/parameter-order-probe': `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({
+        name: 'parameter-order-probe',
+        setup(def) {
+          const total = def.state.define<number>('total', { initialize: () => 0 });
+          def.expose.action('early', def.action('early', (run, step: number = 1, by: number) => run.set(total, step + by)));
+          def.expose.action('late', def.action('late', (run, by: number, step: number = 1) => run.set(total, step + by)));
+          return (r) => r.el('div', {}, ['Text']);
+        },
+      });
+    `,
+  });
+  const dart = emitFlutter(component('base/parameter-order-probe'));
+  assert.match(dart, /> early\(double step, double by\)/);
+  assert.match(dart, /> late\(double by, \[double step = 1(?:\.0)?\]\)/);
+});
+
 test('Flutter keeps extern diagnostics distinct from missing native lowering', () => {
   assert.throws(
     () => emitFlutter(capturedPair()),
