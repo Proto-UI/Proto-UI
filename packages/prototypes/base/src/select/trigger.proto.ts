@@ -21,7 +21,7 @@ import {
   SELECT_FAMILY,
 } from './shared';
 
-type SelectTriggerHookResult = {
+export type SelectTriggerHookResult = {
   disabled: StateHandle<boolean>;
   hovered: StateHandle<boolean>;
   focused: StateHandle<boolean>;

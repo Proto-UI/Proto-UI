@@ -7,10 +7,11 @@ import {
   type ActionContext,
   type ReadContext,
   type Definition,
+  type StateHandle,
 } from '@proto.ui/core/authoring';
 import type { ExposeState } from '@proto.ui/core';
 import { FIELD_CONTEXT, FIELD_FAMILY, FIELD_LABEL_PAIR } from './authoring';
-import { asFieldSelectTriggerCore } from '../select/trigger.proto';
+import { asFieldSelectTriggerCore, type SelectTriggerHookResult } from '../select/trigger.proto';
 import type {
   SelectTriggerProps,
   SelectTriggerExposes,
@@ -26,7 +27,13 @@ export type FieldSelectTriggerAsHookContract = SelectTriggerAsHookContract & {
   asHooks: { 'as-optional-field-control': FieldControlBindingHandles };
 };
 
-function setupFieldSelectTrigger(def: Definition) {
+type FieldSelectTriggerHookResult = SelectTriggerHookResult & {
+  invalid: StateHandle<boolean>;
+  pending: StateHandle<boolean>;
+  fieldRequired: StateHandle<boolean>;
+};
+
+function setupFieldSelectTrigger(def: Definition): FieldSelectTriggerHookResult {
   def.anatomy.claim(FIELD_FAMILY, { role: 'control' });
   const trigger = asFieldSelectTriggerCore();
   const props = def.props.define({
@@ -216,10 +223,10 @@ export const asFieldSelectTrigger = defineAsHook({
       setPolicy: captured.getMethod?.('__fieldSetPolicy'),
     };
     return {
-      invalid: captured.stateHandles.invalid,
+      invalid: captured.stateHandles!.invalid,
       getAsHookHandle: (name: string) =>
         name === 'as-optional-field-control' ? binding : captured.getAsHookHandle?.(name),
-    } as unknown as ReturnType<typeof setupFieldSelectTrigger>;
+    } as unknown as FieldSelectTriggerHookResult;
   },
 });
 export default definePrototype({
