@@ -58,6 +58,44 @@ describe('prototypes/base: useOpenState', () => {
     expect(exposes.open.get()).toBe(false);
   });
 
+  it('保留自定义名称、首次安装的请求回调和同一实例的捕获身份', async () => {
+    const requests: [boolean, string][] = [];
+    const proto = definePrototype({
+      name: 'test-open-state-names',
+      setup() {
+        const names = {
+          prop: 'expanded',
+          defaultProp: 'defaultExpanded',
+          disabledProp: 'inactive',
+          stateKey: 'expanded',
+          exposeStateKey: 'shown',
+          exposeOpenMethodKey: 'show',
+          exposeCloseMethodKey: 'hide',
+          exposeToggleMethodKey: 'flip',
+        };
+        const first = useOpenState({
+          ...names,
+          requestOpen: (_run, next, reason) => requests.push([next, reason]),
+        });
+        expect(useOpenState(names)).toBe(first);
+        expect(useOpenState()).toBe(first);
+      },
+    });
+    const ctx = createHost({ defaultExpanded: true });
+    const { session } = executeWithHost(proto, ctx.host);
+    const exposes = ctx.getExposes()!;
+    exposes.flip('toggle');
+    exposes.show('open');
+    exposes.hide('close');
+    expect(requests).toEqual([
+      [false, 'toggle'],
+      [true, 'open'],
+      [false, 'close'],
+    ]);
+    expect(exposes.shown.get()).toBe(true);
+    await session.dispose();
+  });
+
   it('supports controlled sync from props updates', () => {
     const P: Prototype = definePrototype({
       name: 'x-as-open-state-0200',

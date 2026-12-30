@@ -1,10 +1,10 @@
 import type { DefHandle } from '@proto.ui/core';
 import {
-  setupInteractiveCommand,
+  projectInteractiveCommand,
   type CommandSubstrateProps,
   type InteractiveCommandOptions,
   type InteractiveCommandSubstrate,
-} from '../behaviors/command-substrate';
+} from '../behaviors/command-projection';
 
 export type ContextMenuCommand = Omit<InteractiveCommandSubstrate, 'resetInteraction'>;
 
@@ -14,7 +14,7 @@ export function setupContextMenuCommand(
   reasonPrefix: string,
   options?: InteractiveCommandOptions
 ): ContextMenuCommand {
-  const { resetInteraction: _unused, ...command } = setupInteractiveCommand(
+  const { resetInteraction: _unused, ...command } = projectInteractiveCommand(
     def,
     reasonPrefix,
     options
