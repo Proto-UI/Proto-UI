@@ -3,6 +3,7 @@
 //! A record holds resolved longhands, so this file knows no token name. The build reports a token
 //! or a longhand that GPUI cannot express, and the generated table then leaves it out.
 use gpui::*;
+use std::{cell::RefCell, collections::HashMap};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Value {
@@ -25,19 +26,35 @@ pub struct Shadow {
     pub color: u32,
 }
 
-/// A token and its longhands. A table is sorted by token.
-pub type Record = (&'static str, &'static [(&'static str, Value)]);
+/// A token, its position in the cascade and its longhands. A table is sorted by token.
+pub type Record = (&'static str, i64, &'static [(&'static str, Value)]);
 
-/// Adds the longhands of `token`. Tokens of one element come in order, and a later one wins.
-///
-/// # Panics
-/// When the table has no such token, because the build did not see it.
-pub fn apply(table: &[Record], token: &str, style: &mut StyleRefinement) {
-    let Ok(at) = table.binary_search_by_key(&token, |record| record.0) else {
-        panic!("no native style record for {token:?}");
-    };
-    for &(name, value) in table[at].1 {
-        set(name, value, style);
+/// The cascade of the tokens of one element. Each longhand keeps the value of the greatest position,
+/// and of the last token among equal ones.
+#[derive(Default)]
+pub struct Cascade(RefCell<HashMap<&'static str, i64>>);
+
+impl Cascade {
+    /// Adds the longhands of `token`. A style that is still empty starts a new element, so one
+    /// cascade serves elements that take their tokens one after the other.
+    ///
+    /// # Panics
+    /// When the table has no such token, because the build did not see it.
+    pub fn apply(&self, table: &[Record], token: &str, style: &mut StyleRefinement) {
+        let Ok(at) = table.binary_search_by_key(&token, |record| record.0) else {
+            panic!("no native style record for {token:?}");
+        };
+        let mut orders = self.0.borrow_mut();
+        if *style == StyleRefinement::default() {
+            orders.clear();
+        }
+        let (_, order, longhands) = table[at];
+        for &(name, value) in longhands {
+            if orders.get(name).is_none_or(|set| *set <= order) {
+                orders.insert(name, order);
+                set(name, value, style);
+            }
+        }
     }
 }
 

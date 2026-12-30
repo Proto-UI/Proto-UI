@@ -158,6 +158,11 @@ try {
       })
     );
   }
+  // The demo is a column in the middle of the frame: the button, a gap of 8px and a text of 22px.
+  const press = async (frame) => {
+    const { width, height } = await frame.boundingBox();
+    await frame.click({ position: { x: width / 2, y: (height - 8 - 22) / 2 } });
+  };
   // Both routes use the same engine files. Open the second component in
   // this context to exercise reuse without giving a warm load a cold label.
   downloads.clear();
@@ -184,7 +189,7 @@ try {
     await page.evaluate(() => (window.nativeSignals.length = 0));
     // The demo counts on its own text, so the picture changes with each activation.
     const before = await frame.screenshot();
-    await frame.click();
+    await press(frame);
     assert.equal((await signals(1)).name, 'click');
     await page.keyboard.press('Space');
     await signals(2);
@@ -193,7 +198,7 @@ try {
     await material.waitFor({ state: 'detached' });
     await panel.locator('[data-preview-setting="glassLevel"][value=""]').click();
     await material.waitFor({ state: 'attached' });
-    await frame.click();
+    await press(frame);
     await signals(3);
     await tab('wc').click();
     await frame.waitFor({ state: 'detached' });

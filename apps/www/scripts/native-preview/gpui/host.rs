@@ -2,7 +2,7 @@
 use gpui::*;
 use proto_ui_gpui_support::{
     glass,
-    style::{self, Record},
+    style::{Cascade, Record},
 };
 use std::{
     cell::{Cell, RefCell},
@@ -61,7 +61,8 @@ impl Host {
     /// The style resolver of the compiled parts.
     pub fn tokens(&self) -> impl Fn(&str, &mut StyleRefinement) + 'static {
         let ((light, dark), scheme) = (self.styles, self.dark.clone());
-        move |token, style| style::apply(if scheme.get() { dark } else { light }, token, style)
+        let cascade = Cascade::default();
+        move |token, style| cascade.apply(if scheme.get() { dark } else { light }, token, style)
     }
 
     pub fn set_text(&self, name: &str, text: impl Into<SharedString>) {
