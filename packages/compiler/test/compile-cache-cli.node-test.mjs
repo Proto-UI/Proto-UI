@@ -531,7 +531,7 @@ test('setup timeouts are not persisted in the cache', async (t) => {
 export default definePrototype({ name: 'slow-cache', setup() {
   let total = 0;
   for (let i = 0; i < 4000000; i++) total += i;
-  return view => view.el('div', {}, [String(total)]);
+  return view => view.el('div', {}, ['slow']);
 }});
 `
   );
