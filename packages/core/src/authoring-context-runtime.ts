@@ -46,8 +46,12 @@ export function createContextSubscriptionTracker() {
     track(key: HostKey): void {
       declared.add(key);
     },
-    actionContext(runtime: () => ContextRuntimeBridge, check: () => void): ActionContextContext {
-      return createActionContextContext(runtime, (key) => declared.has(key), check);
+    actionContext(
+      runtime: () => ContextRuntimeBridge,
+      check: () => void,
+      local?: LocalUpdates
+    ): ActionContextContext {
+      return createActionContextContext(runtime, (key) => declared.has(key), check, local);
     },
   };
 }
@@ -70,41 +74,54 @@ function rawRead(bridge: ContextRuntimeBridge, key: HostKey): JsonObject | null 
   return bridge.read(key);
 }
 
+type LocalUpdates = {
+  owns(key: HostKey): boolean;
+  writes: Map<HostKey, unknown>;
+};
+
 export function createActionContextContext(
   bridge: () => ContextRuntimeBridge,
   declared: (key: HostKey) => boolean,
-  check: () => void
+  check: () => void,
+  local?: LocalUpdates
 ): ActionContextContext {
   const requireKey = (key: HostKey) => {
     if (!declared(key)) throw new TypeError('[Authoring] context key is not declared');
   };
-  const readValue = (raw: JsonObject | null): unknown =>
-    raw === null ? CONTEXT_MISSING : providedContextValue(raw);
+  const readValue = (key: HostKey, optional: boolean): unknown => {
+    if (local?.writes.has(key)) return local.writes.get(key);
+    const raw = optional ? rawTryRead(bridge(), key) : rawRead(bridge(), key);
+    return raw === null ? CONTEXT_MISSING : providedContextValue(raw);
+  };
   return {
     read<T>(key: ContextKey<T>): T {
       check();
       requireKey(key);
-      const value = readValue(rawRead(bridge(), key));
+      const value = readValue(key, false);
       if (value === CONTEXT_MISSING) throw new Error('[Authoring] required Context unavailable');
       return value as T;
     },
     tryRead<T>(key: ContextKey<T>): T | null {
       check();
       requireKey(key);
-      const value = readValue(rawTryRead(bridge(), key));
+      const value = readValue(key, true);
       return value === CONTEXT_MISSING ? null : (value as T);
     },
     update<T>(key: ContextKey<T>, next: T | ((prev: T) => T)): void {
       check();
       requireKey(key);
-      const current = bridge();
-      const prev = readValue(rawRead(current, key));
+      const prev = readValue(key, false);
       if (prev === CONTEXT_MISSING) throw new Error('[Authoring] required Context unavailable');
       const resolved = snapshot(
         typeof next === 'function' ? (next as (prev: T) => T)(prev as T) : next
       );
       if (resolved === undefined)
         throw new TypeError('[Authoring] context update value cannot be undefined');
+      if (local?.owns(key)) {
+        local.writes.set(key, resolved);
+        return;
+      }
+      const current = bridge();
       const wrapped = wrapProvidedContext(resolved);
       if (typeof current.updateProvider === 'function') current.updateProvider(key, wrapped);
       else current.update(key, wrapped);
@@ -112,14 +129,18 @@ export function createActionContextContext(
     tryUpdate<T>(key: ContextKey<T>, next: T | ((prev: T) => T)): boolean {
       check();
       requireKey(key);
-      const current = bridge();
-      const prev = readValue(rawTryRead(current, key));
+      const prev = readValue(key, true);
       if (prev === CONTEXT_MISSING) return false;
       const resolved = snapshot(
         typeof next === 'function' ? (next as (prev: T) => T)(prev as T) : next
       );
       if (resolved === undefined)
         throw new TypeError('[Authoring] context update value cannot be undefined');
+      if (local?.owns(key)) {
+        local.writes.set(key, resolved);
+        return true;
+      }
+      const current = bridge();
       const wrapped = wrapProvidedContext(resolved);
       if (typeof current.tryUpdateProvider === 'function')
         return current.tryUpdateProvider(key, wrapped);

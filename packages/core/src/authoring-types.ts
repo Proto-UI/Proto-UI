@@ -748,6 +748,14 @@ export interface ViewDefinition {
     open: BoolIn;
     portal?: BoolIn;
     container?: StrIn;
+    modal?: boolean;
+    layerRole?: string;
+    availableSpace?: boolean;
+    availableLayout?: {
+      edge: 'top' | 'right' | 'bottom' | 'left';
+      extent: 'intrinsic' | 'fraction';
+      fraction?: number;
+    };
     family?: AnatomyFamily<R>;
     trigger?: keyof R & string;
     anchor?: keyof R & string;
@@ -815,7 +823,7 @@ export interface ViewDefinition {
     reverse?: BoolIn;
     direction?: InputVal<'ltr' | 'rtl'>;
     activation?: 'immediate' | 'directional';
-    contactBasis?: 'preserve-start' | 'cancel-on-extent-change';
+    contactBasis?: InputVal<'preserve-start' | 'cancel-on-extent-change'>;
     family?: AnatomyFamily<R>;
     inputRole?: keyof R & string;
     geometryRole?: keyof R & string;
@@ -1061,7 +1069,13 @@ export interface Accessible {
     family: AnatomyFamily<R>,
     declaration: { key: string | ReadHandle<string> }
   ): void;
-  state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>): void;
+  state<K extends AccessibleStateKey>(
+    key: K,
+    value: AccessibleStateHandle<K>,
+    options?: K extends 'valueMin' | 'valueMax' | 'valueNow' | 'valueText' | 'orientation'
+      ? { when: ReadHandle<boolean> }
+      : never
+  ): void;
   relation<R extends PartRoles>(
     key: A11yRelationKey,
     spec: {
