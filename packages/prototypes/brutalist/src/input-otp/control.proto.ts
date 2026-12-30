@@ -1,4 +1,5 @@
-import { projectBase, useBaseVisual } from '../field/base-projection';
+import { projectTextControl } from '../field/text-control';
+import { useBaseVisual } from '../field/base-projection';
 import type {
   InputOtpControlExposes,
   InputOtpInputProps,
@@ -54,7 +55,7 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<InputOtpInputProps, InputOtpControlExposes>(
+export default projectTextControl<InputOtpInputProps, InputOtpControlExposes>(
   prototype,
   asInputOtpControl.modules
 );

@@ -1,4 +1,5 @@
-import { projectBase, useBaseVisual } from '../field/base-projection';
+import { projectTextControl } from '../field/text-control';
+import { useBaseVisual } from '../field/base-projection';
 import type { InputOtpInputExposes, InputOtpInputProps } from '@proto.ui/prototypes-base/input-otp';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asInputOtpInput } from '@proto.ui/prototypes-base/input-otp';
@@ -41,7 +42,7 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<InputOtpInputProps, InputOtpInputExposes>(
+export default projectTextControl<InputOtpInputProps, InputOtpInputExposes>(
   prototype,
   asInputOtpInput.modules
 );

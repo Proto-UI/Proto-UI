@@ -17,25 +17,8 @@ import { BRUTALIST_SWITCH_VISUAL } from './visual';
 // Paper-cut rocker slot: 24x48 rounded-base track on a 4px hard shadow.
 // Hover half-presses the track and press bottoms it out along the shadow axis,
 // while the paper Thumb remains the only checked-motion source.
-const ROOT_BASE_TOKENS = [
-  'peer',
-  'inline-flex',
-  'relative',
-  'h-6',
-  'w-12',
-  'shrink-0',
-  'items-center',
-  'rounded-base',
-  'border-2',
-  'border-black',
-  'bg-secondary-background',
-  'p-0',
-  'outline-none',
-  'select-none',
-  'font-sans',
-  'font-medium',
-  'shadow-[4px_4px_0_0_#000]',
-].join(' ');
+const ROOT_BASE_TOKENS =
+  'peer inline-flex relative h-6 w-12 shrink-0 items-center rounded-base border-2 border-black bg-secondary-background p-0 outline-none select-none font-sans font-medium shadow-[4px_4px_0_0_#000]';
 
 // 保留公开状态选择器，Field 和独立 Switch 共用同一组视觉规则。
 export const useSwitchFacts = defineHook<

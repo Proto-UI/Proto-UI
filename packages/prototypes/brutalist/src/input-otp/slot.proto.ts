@@ -1,4 +1,4 @@
-import { projectBase, useBaseVisual } from '../field/base-projection';
+import { type Prototype, useBaseVisual } from '../field/base-projection';
 import type { InputOtpSlotExposes } from '@proto.ui/prototypes-base/input-otp';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asInputOtpSlot } from '@proto.ui/prototypes-base/input-otp';
@@ -49,7 +49,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<BrutalistInputOtpSlotProps, InputOtpSlotExposes>(
-  prototype,
-  asInputOtpSlot.modules
-);
+export default prototype as Prototype<BrutalistInputOtpSlotProps, InputOtpSlotExposes>;

@@ -1,4 +1,4 @@
-import { projectBase, useBaseVisual } from '../field/base-projection';
+import { type Prototype, useBaseVisual } from '../field/base-projection';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asRadioGroupItem } from '@proto.ui/prototypes-base/radio-group';
 import {
@@ -12,23 +12,8 @@ import type { BrutalistRadioGroupItemExposes, BrutalistRadioGroupItemProps } fro
 // The pinned item is a 16px circular 2px-bordered control; checked changes only
 // the indicator dot, never the item fill or border. Dark mode switches ink and
 // ring color to foreground so the dot and outline remain legible on dark surfaces.
-const ITEM_SURFACE_TOKENS = [
-  'inline-flex',
-  'aspect-square',
-  'size-4',
-  'shrink-0',
-  'items-center',
-  'justify-center',
-  'rounded-full',
-  'border-2',
-  'border-border',
-  'bg-transparent',
-  'text-black',
-  'cursor-pointer',
-  'outline-none',
-  'select-none',
-  'transition-none',
-].join(' ');
+const ITEM_SURFACE_TOKENS =
+  'inline-flex aspect-square size-4 shrink-0 items-center justify-center rounded-full border-2 border-border bg-transparent text-black cursor-pointer outline-none select-none transition-none';
 
 const prototype = definePrototype({
   name: 'brutalist-radio-group-item',
@@ -68,7 +53,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<BrutalistRadioGroupItemProps, BrutalistRadioGroupItemExposes>(
-  prototype,
-  asRadioGroupItem.modules
-);
+export default prototype as Prototype<BrutalistRadioGroupItemProps, BrutalistRadioGroupItemExposes>;

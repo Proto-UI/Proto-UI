@@ -1,4 +1,4 @@
-import { projectBase } from '../field/base-projection';
+import type { Prototype } from '../field/base-projection';
 import type {
   CheckboxGroupRootProps,
   CheckboxGroupRootExposes,
@@ -31,4 +31,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<BrutalistCheckboxGroupRootProps, CheckboxGroupRootExposes>(prototype);
+export default prototype as Prototype<BrutalistCheckboxGroupRootProps, CheckboxGroupRootExposes>;

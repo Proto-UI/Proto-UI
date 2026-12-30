@@ -1,4 +1,4 @@
-import { projectBase } from '../field/base-projection';
+import type { Prototype } from '../field/base-projection';
 import type {
   NumberFieldLabelExposes,
   NumberFieldPartProps,
@@ -17,7 +17,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<NumberFieldPartProps, NumberFieldLabelExposes>(
-  prototype,
-  asNumberFieldLabel.modules
-);
+export default prototype as Prototype<NumberFieldPartProps, NumberFieldLabelExposes>;

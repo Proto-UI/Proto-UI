@@ -1,4 +1,4 @@
-import { projectBase, useBaseVisual } from './base-projection';
+import { type Prototype, useBaseVisual } from './base-projection';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import {
   asFieldRoot,
@@ -50,7 +50,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<BrutalistFieldRootProps, FieldRootExposes>(
-  prototype,
-  asFieldRoot.modules
-);
+export default prototype as Prototype<BrutalistFieldRootProps, FieldRootExposes>;

@@ -1,4 +1,4 @@
-import { projectBase } from '../field/base-projection';
+import type { Prototype } from '../field/base-projection';
 import type {
   NumberFieldRootProps,
   NumberFieldRootExposes,
@@ -17,7 +17,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<NumberFieldRootProps, NumberFieldRootExposes>(
-  prototype,
-  asNumberFieldRoot.modules
-);
+export default prototype as Prototype<NumberFieldRootProps, NumberFieldRootExposes>;

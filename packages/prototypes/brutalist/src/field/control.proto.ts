@@ -1,4 +1,5 @@
-import { projectBase, useBaseVisual } from './base-projection';
+import { projectTextControl } from './text-control';
+import { useBaseVisual } from './base-projection';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import {
   asFieldTextControl,
@@ -44,7 +45,7 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<FieldControlProps, FieldControlExposes>(
+export default projectTextControl<FieldControlProps, FieldControlExposes>(
   prototype,
   asFieldTextControl.modules
 );

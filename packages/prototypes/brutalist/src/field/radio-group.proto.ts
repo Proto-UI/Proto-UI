@@ -1,4 +1,4 @@
-import { projectBase } from './base-projection';
+import type { Prototype } from './base-projection';
 import { definePrototype } from '@proto.ui/core/authoring';
 import {
   asFieldRadioGroup,
@@ -22,6 +22,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<BrutalistFieldRadioGroupProps, BrutalistFieldRadioGroupExposes>(
-  prototype
-);
+export default prototype as Prototype<BrutalistFieldRadioGroupProps, BrutalistFieldRadioGroupExposes>;

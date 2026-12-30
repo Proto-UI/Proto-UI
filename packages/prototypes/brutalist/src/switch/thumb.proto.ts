@@ -5,7 +5,7 @@ import {
   type OrderedParts,
 } from '@proto.ui/core/authoring';
 import { asSwitchThumb, SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
-import { projectBase, useBaseVisual } from '../field/base-projection';
+import { type Prototype, useBaseVisual } from '../field/base-projection';
 import type {
   BrutalistSwitchThumbExposes,
   BrutalistSwitchThumbProps,
@@ -16,20 +16,8 @@ import { BRUTALIST_SWITCH_VISUAL, normalizeBrutalistSwitchSize } from './visual'
 // Paper-cut square-ish thumb: rounded-base white paper tab with its own 2px hard
 // shadow. Physical placement keeps identical 6px end insets even in an RTL
 // parent; only Thumb transform moves, and the Root never shifts padding.
-const THUMB_TOKENS = [
-  'pointer-events-none',
-  'absolute',
-  'left-1',
-  'top-1/2',
-  '-translate-y-1/2',
-  'block',
-  'rounded-base',
-  'border-2',
-  'border-black',
-  'bg-white',
-  'shadow-[2px_2px_0_0_#000]',
-  'translate-x-0',
-].join(' ');
+const THUMB_TOKENS =
+  'pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 block rounded-base border-2 border-black bg-white shadow-[2px_2px_0_0_#000] translate-x-0';
 
 // 常驻 translate 曲线需要 Core 的反馈接口，尺寸和选中位置由 Authoring 决定。
 function useThumbMotion() {
@@ -84,11 +72,8 @@ const switchThumb = definePrototype({
     );
     useThumbMotion();
     def.rule({ when: () => true, style: tw(THUMB_TOKENS) });
-    // 默认行提供选中位移，小尺寸覆盖它并保留相同的两端间距。
-    for (const [variant, dimensions, travel] of [
-      ['default', 'size-4', 'translate-x-5'],
-      ['sm', 'size-3', 'translate-x-3'],
-    ] as const) {
+    // 小尺寸覆盖默认选中位移，保留相同的两端间距。
+    const declareSize = (variant: BrutalistSwitchSize, dimensions: string, travel: string) => {
       def.rule({ when: (read) => read.get(size) === variant, style: tw(dimensions) });
       if (variant === 'default') {
         def.rule({ when: (read) => read.get(checked), style: tw(travel) });
@@ -98,9 +83,11 @@ const switchThumb = definePrototype({
           style: tw(travel),
         });
       }
-    }
+    };
+    declareSize('default', 'size-4', 'translate-x-5');
+    declareSize('sm', 'size-3', 'translate-x-3');
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
-export default projectBase<BrutalistSwitchThumbProps, BrutalistSwitchThumbExposes>(switchThumb);
+export default switchThumb as Prototype<BrutalistSwitchThumbProps, BrutalistSwitchThumbExposes>;

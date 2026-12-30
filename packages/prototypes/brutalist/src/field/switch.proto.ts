@@ -1,7 +1,6 @@
-import { projectBase } from './base-projection';
+import type { Prototype } from './base-projection';
 import { definePrototype } from '@proto.ui/core/authoring';
 import {
-  asFieldSwitch,
   type FieldSwitchProps,
   type FieldSwitchExposes,
 } from '@proto.ui/prototypes-base/field';
@@ -17,7 +16,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<BrutalistFieldSwitchProps, BrutalistFieldSwitchExposes>(
-  prototype,
-  asFieldSwitch.modules
-);
+export default prototype as Prototype<BrutalistFieldSwitchProps, BrutalistFieldSwitchExposes>;

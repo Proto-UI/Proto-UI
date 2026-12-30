@@ -1,4 +1,4 @@
-import { projectBase } from '../field/base-projection';
+import type { Prototype } from '../field/base-projection';
 import { definePrototype } from '@proto.ui/core/authoring';
 import { asRadioGroupRoot } from '@proto.ui/prototypes-base/radio-group';
 import type { BrutalistRadioGroupRootProps, BrutalistRadioGroupRootExposes } from './types';
@@ -12,4 +12,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<BrutalistRadioGroupRootProps, BrutalistRadioGroupRootExposes>(prototype);
+export default prototype as Prototype<BrutalistRadioGroupRootProps, BrutalistRadioGroupRootExposes>;

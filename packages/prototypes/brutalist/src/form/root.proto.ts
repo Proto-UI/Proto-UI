@@ -1,4 +1,4 @@
-import { projectBase } from '../field/base-projection';
+import type { Prototype } from '../field/base-projection';
 import type { FormRootProps, FormRootExposes } from '@proto.ui/prototypes-base/form';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asFormRoot } from '@proto.ui/prototypes-base/form';
@@ -15,4 +15,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<FormRootProps, FormRootExposes>(prototype, asFormRoot.modules);
+export default prototype as Prototype<FormRootProps, FormRootExposes>;

@@ -1,5 +1,5 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { defineBaseVisual, projectBase } from '../field/base-projection';
+import { defineBaseVisual, type Prototype } from '../field/base-projection';
 import { asTransition, type TransitionHandles } from '@proto.ui/prototypes-base/transition';
 import {
   asAccordionContent,
@@ -60,4 +60,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<AccordionContentProps, AccordionContentExposes>(prototype);
+export default prototype as Prototype<AccordionContentProps, AccordionContentExposes>;

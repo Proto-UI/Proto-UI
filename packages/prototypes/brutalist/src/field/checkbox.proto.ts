@@ -1,4 +1,4 @@
-import { projectBase, useBaseVisual } from './base-projection';
+import { type Prototype, useBaseVisual } from './base-projection';
 import { definePrototype } from '@proto.ui/core/authoring';
 import {
   asFieldCheckbox,
@@ -22,4 +22,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<BrutalistFieldCheckboxProps, BrutalistFieldCheckboxExposes>(prototype);
+export default prototype as Prototype<BrutalistFieldCheckboxProps, BrutalistFieldCheckboxExposes>;

@@ -1,6 +1,5 @@
 import { definePrototype } from '@proto.ui/core/authoring';
-import { projectBase } from '../field/base-projection';
-import { asSwitchRoot } from '@proto.ui/prototypes-base/switch';
+import type { Prototype } from '../field/base-projection';
 import type { BrutalistSwitchRootProps, BrutalistSwitchRootExposes } from './types';
 import { setupSwitchRootVisual, useSwitchFacts } from './root-visual';
 
@@ -15,7 +14,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<BrutalistSwitchRootProps, BrutalistSwitchRootExposes>(
-  prototype,
-  asSwitchRoot.modules
-);
+export default prototype as Prototype<BrutalistSwitchRootProps, BrutalistSwitchRootExposes>;

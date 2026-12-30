@@ -1,6 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asInputOtpRoot, type InputOtpRootExposes } from '@proto.ui/prototypes-base/input-otp';
-import { projectBase, useBaseVisual } from '../field/base-projection';
+import { type Prototype, useBaseVisual } from '../field/base-projection';
 import { BRUTALIST_DISABLED_TOKENS } from '../style';
 import { useOtpRootVisual, type BrutalistInputOtpRootProps } from './visual';
 
@@ -26,7 +26,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<BrutalistInputOtpRootProps, InputOtpRootExposes>(
-  prototype,
-  asInputOtpRoot.modules
-);
+export default prototype as Prototype<BrutalistInputOtpRootProps, InputOtpRootExposes>;

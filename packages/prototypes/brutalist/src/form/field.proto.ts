@@ -1,4 +1,4 @@
-import { projectBase, useBaseVisual } from '../field/base-projection';
+import { type Prototype, useBaseVisual } from '../field/base-projection';
 import type { FormFieldProps, FormFieldExposes } from '@proto.ui/prototypes-base/form';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asFormField } from '@proto.ui/prototypes-base/form';
@@ -24,4 +24,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<FormFieldProps, FormFieldExposes>(prototype, asFormField.modules);
+export default prototype as Prototype<FormFieldProps, FormFieldExposes>;

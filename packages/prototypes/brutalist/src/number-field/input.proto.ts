@@ -1,4 +1,5 @@
-import { projectBase, useBaseVisual } from '../field/base-projection';
+import { projectTextControl } from '../field/text-control';
+import { useBaseVisual } from '../field/base-projection';
 import type {
   NumberFieldInputExposes,
   NumberFieldPartProps,
@@ -36,7 +37,7 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<NumberFieldPartProps, NumberFieldInputExposes>(
+export default projectTextControl<NumberFieldPartProps, NumberFieldInputExposes>(
   prototype,
   asNumberFieldInput.modules
 );
