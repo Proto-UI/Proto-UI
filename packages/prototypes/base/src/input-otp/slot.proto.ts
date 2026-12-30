@@ -2,6 +2,7 @@ import {
   asAccessible,
   defineAsHook,
   definePrototype,
+  text,
   type AsHook,
   type Definition,
   type StateHandle,
@@ -39,7 +40,7 @@ function setup(def: Definition) {
   const sync = def.action('syncSlot', (run) => {
     const c = run.get(context);
     const index = run.get(props.index);
-    const nextCharacter = c.value[index] ?? '';
+    const nextCharacter = text.sliceUtf16(c.value, index, index + 1);
     run.set(character, nextCharacter);
     run.set(filled, nextCharacter !== '');
     const selection = c.selection;
@@ -51,7 +52,7 @@ function setup(def: Definition) {
         index < c.length &&
         selection !== null &&
         (selection.start === selection.end
-          ? index === Math.min(selection.start, c.length - 1)
+          ? index === (selection.start < c.length ? selection.start : c.length - 1)
           : index >= selection.start && index < selection.end)
     );
   });
@@ -66,18 +67,14 @@ export const asInputOtpSlot: AsHook<InputOtpSlotHookResult> =
     name: 'as-input-otp-slot',
     setup,
     projectHandle(captured, result) {
-      const character = captured.getState?.('character') as
-        | {
-            get(): string;
-            watch(callback: (run: { update(): void }, event: { type: string }) => void): void;
-          }
-        | undefined;
-      if (character) {
-        character.watch((run, event) => {
-          if (event.type === 'next') run.update();
-        });
-      }
-      return { ...result, render: () => (character ? character.get() : '') };
+      const character = captured.getState?.('character') as {
+        get(): string;
+        watch(callback: (run: { update(): void }, event: { type: string }) => void): void;
+      };
+      character.watch((run, event) => {
+        if (event.type === 'next') run.update();
+      });
+      return { ...result, render: () => character.get() };
     },
   });
 

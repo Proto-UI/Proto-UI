@@ -54,12 +54,8 @@ function setup(def: Definition) {
   def.observe(context, sync);
   def.lifecycle.onCreated(sync);
   const cancelRun = (run: ActionContext) => {
-    try {
-      const roots = run.anatomy.order.partsOf(NUMBER_FIELD_FAMILY, 'root');
-      if (roots.length > 0) roots.at(0).call('cancelScrub');
-    } catch (error) {
-      if ((error as { code?: string })?.code !== 'ANATOMY_CLAIM_INVALID') throw error;
-    }
+    const roots = run.anatomy.order.partsOf(NUMBER_FIELD_FAMILY, 'root');
+    if (roots.length > 0) roots.at(0).call('cancelScrub');
   };
   const cancelActive = def.action('cancelActive', (run) => {
     cancelRun(run);
@@ -69,23 +65,14 @@ function setup(def: Definition) {
       cancelRun(run);
       return;
     }
+    const roots = run.anatomy.order.partsOf(NUMBER_FIELD_FAMILY, 'root');
     if (sample.phase === 'start') {
-      try {
-        const roots = run.anatomy.order.partsOf(NUMBER_FIELD_FAMILY, 'root');
-        if (roots.length > 0) roots.at(0).call('beginScrub');
-      } catch (error) {
-        if ((error as { code?: string })?.code !== 'ANATOMY_CLAIM_INVALID') throw error;
-      }
+      if (roots.length > 0) roots.at(0).call('beginScrub');
       return;
     }
-    try {
-      const roots = run.anatomy.order.partsOf(NUMBER_FIELD_FAMILY, 'root');
-      if (roots.length === 0) return;
-      roots.at(0).call('scrubBy', sample.totalX);
-      if (sample.phase === 'end') roots.at(0).call('endScrub');
-    } catch (error) {
-      if ((error as { code?: string })?.code !== 'ANATOMY_CLAIM_INVALID') throw error;
-    }
+    if (roots.length === 0) return;
+    roots.at(0).call('scrubBy', sample.totalX);
+    if (sample.phase === 'end') roots.at(0).call('endScrub');
   });
   def.view.axis({
     mode: 'horizontal',
