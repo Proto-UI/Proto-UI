@@ -83,6 +83,8 @@ export const THEME = {
     'switch-on-disabled': '#99e3ac',
     'segmented': 'rgb(128 128 136 / 0.13)',
     'segmented-selected': '#ffffff',
+    // 9 % and 18 % of the foreground over the bar, which the held lens needs as an opaque colour.
+    'bar-selected': '#e8e8e8',
   },
   'dark': {
     'muted-foreground': '#aeaeb2',
@@ -112,7 +114,7 @@ export const THEME = {
     'destructive-glass': '#ff525a',
     'primary-ink': '#5cb8ff',
     'primary-strong': '#5cb8ff',
-    'primary-bar': '#1bacff',
+    'primary-bar': '#38c4ff',
     'destructive-strong': '#ff6165',
     'strong-foreground': '#000000',
     'fill': 'rgb(255 255 255 / 0.11)',
@@ -138,6 +140,7 @@ export const THEME = {
     'segmented': 'rgb(118 118 131 / 0.24)',
     // Apple's 47 % of #c1c1cc over its track on black. A lens needs an opaque fill.
     'segmented-selected': '#6a6a70',
+    'bar-selected': '#434345',
   },
 } as const;
 

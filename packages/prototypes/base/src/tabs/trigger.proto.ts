@@ -93,6 +93,19 @@ export const asTabsTrigger: AsHook<TabsTriggerHookResult> = defineAsHook<TabsTri
     });
     def.observe(focus.focused, onFocus);
 
+    const underHand = def.derive('underHand', (read) => {
+      const hold = read.get(hand);
+      return (
+        hold.kind === 'some' && hold.value.over !== '' && hold.value.over === read.get(props.value)
+      );
+    });
+    const marked = def.derive('marked', (read) => {
+      const hold = read.get(hand);
+      return hold.kind === 'some' && hold.value.over !== ''
+        ? read.get(underHand)
+        : read.get(selected);
+    });
+
     const accessible = asAccessible();
     accessible.part(TABS_FAMILY, { key: relationshipKey });
     accessible.role('tab');
@@ -164,6 +177,8 @@ export const asTabsTrigger: AsHook<TabsTriggerHookResult> = defineAsHook<TabsTri
       focusVisible: focus.focusVisible,
       pressed,
       selected,
+      marked,
+      underHand,
       focusSelf: focus.focusSelf,
       click,
     };

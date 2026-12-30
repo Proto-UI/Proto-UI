@@ -259,6 +259,7 @@ const targets = {
       'liquid-glass/select/surface motion',
       'liquid-glass/slider/thumb motion',
       'liquid-glass/switch/thumb motion',
+      'liquid-glass/tabs/indicator motion',
       'liquid-glass/tabs/list motion',
       'liquid-glass/toggle/toggle motion',
       'liquid-glass/toggle-group/indicator motion',
@@ -360,6 +361,7 @@ const targets = {
       'liquid-glass/select/surface motion',
       'liquid-glass/slider/thumb motion',
       'liquid-glass/switch/thumb motion',
+      'liquid-glass/tabs/indicator motion',
       'liquid-glass/tabs/list motion',
       'liquid-glass/toggle/toggle motion',
       'liquid-glass/toggle-group/indicator motion',
@@ -448,9 +450,7 @@ const targets = {
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/group`),
       'duostrap/collapsible/content',
       'base/toggle-group/indicator',
-      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/tabs/indicator`
-      ),
+      ...['base', 'duostrap', 'shadcn'].map((library) => `${library}/tabs/indicator`),
     ],
   },
   flutter: {
@@ -539,9 +539,7 @@ const targets = {
       ...['base', 'brutalist', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/collapsible/content`
       ),
-      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/tabs/indicator`
-      ),
+      ...['base', 'duostrap', 'shadcn'].map((library) => `${library}/tabs/indicator`),
       'base/switch/root',
       'base/switch/thumb',
       'base/native-file-input/root',
@@ -688,7 +686,11 @@ const targets = {
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/select/group labelledBy`
       ),
-      ...['liquid-glass/dropdown/trigger hasPopup', 'liquid-glass/tabs/list orientation'],
+      ...[
+        'liquid-glass/dropdown/trigger hasPopup',
+        'liquid-glass/tabs/indicator stretch',
+        'liquid-glass/tabs/list orientation',
+      ],
       ...['base', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/accordion/content labelledBy`
       ),
@@ -716,11 +718,15 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 719;
+const partCount = 720;
 const withoutIR = [
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
   'shadcn/style-scope/root',
+  // Dynamically acquires its Rhea-only hit-region extension through
+  // `hitParticipation.registerSelfRegion`; the producer has no general dynamic
+  // self-region capability yet (see shadcn/src/switch/root-visual04.ts).
+  'shadcn/switch/root',
 ].sort();
 const withUnresolvedNames = [
   'duostrap/src/form/action-visual.ts',
