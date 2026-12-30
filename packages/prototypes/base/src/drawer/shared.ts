@@ -46,22 +46,12 @@ export function requestDrawerOpen(
   expectedRootId?: string
 ): boolean {
   try {
-    let requested = false;
-    run.context.update(DRAWER_CONTEXT, (prev: DrawerContextValue) => {
-      if (expectedRootId !== undefined && prev.rootId !== expectedRootId) return prev;
-      requested = true;
-      return {
-        ...prev,
-        open: prev.controlled ? prev.open : nextOpen,
-        openFocusReason: nextOpen ? focusReason : null,
-        returnFocusReason: nextOpen ? null : focusReason,
-        requestedOpen: nextOpen,
-        requestReason: reason,
-        requestFocusReason: focusReason,
-        requestVersion: prev.requestVersion + 1,
-      };
-    });
-    return requested;
+    const root = run.anatomy.partsOf(DRAWER_FAMILY, 'root')[0];
+    const request = root?.getExpose('requestFromCommand');
+    if (typeof request !== 'function') return false;
+    if (focusReason === 'programmatic') request(nextOpen, reason, focusReason);
+    else request(nextOpen, reason, focusReason, expectedRootId ?? run.context.read(DRAWER_CONTEXT).rootId);
+    return true;
   } catch (error) {
     if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
     throw error;

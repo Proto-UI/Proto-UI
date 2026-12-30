@@ -93,12 +93,14 @@ export const asDialogRoot: AsHook<DialogRoot> = defineAsHook<DialogRoot>({
     ) => {
       const current = run.context.read(DIALOG_CONTEXT);
       if (owner === undefined ? current.disabled : owner !== current.rootId) return;
-      if (!current.controlled) {
-        run.set(open, next);
-        run.set(focusVersion, current.requestVersion + 1);
+      if (!requestDialogOpen(run, next, reason, source, owner)) return;
+      // 同步通知 Content 时可能已收到更新的请求，提交最新的 owner 值。
+      const latest = run.context.read(DIALOG_CONTEXT);
+      if (!latest.controlled) {
+        run.set(open, latest.open);
+        run.set(focusVersion, latest.requestVersion);
       }
       run.emit(openChange, { open: next, reason, focusReason: source });
-      requestDialogOpen(run, next, reason, source, owner);
     };
     // P-BASE-DIALOG-OPEN-EXPOSE
     def.expose.state('open', open);

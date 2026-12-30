@@ -11,7 +11,8 @@ import type {
   DrawerTitleExposes,
   DrawerTitleProps,
 } from './types';
-import drawerRoot from './root.proto';
+import drawerRootProto, { asDrawerRoot as asDrawerRootProto } from './root.proto';
+import type { DrawerRootProps, DrawerRootExposes, DrawerRootAsHookContract } from './types';
 import { asDrawerAcceptedSide as captureDrawerSide } from './accepted-side.proto';
 import { observeDrawerSide } from './side-observation';
 import type { DrawerAcceptedSideObservation } from './types';
@@ -65,7 +66,12 @@ export type {
 export type { DrawerContextValue } from './shared';
 
 export { DRAWER_CONTEXT, DRAWER_FAMILY } from './shared';
-export { asDrawerRoot, default as drawerRoot } from './root.proto';
+export const asDrawerRoot = asDrawerRootProto as unknown as AsHookCaller<
+  DrawerRootProps,
+  DrawerRootExposes,
+  DrawerRootAsHookContract
+>;
+export const drawerRoot = drawerRootProto as Prototype<DrawerRootProps, DrawerRootExposes>;
 export const asDrawerTrigger: AsHookCaller<
   DrawerTriggerProps,
   DrawerTriggerExposes,
