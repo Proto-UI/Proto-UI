@@ -95,9 +95,10 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
     const i = read.get(props.indeterminate) as Presence<boolean>;
     return i.kind === 'present' ? i.value : read.get(indeterminateLocal);
   });
-  const disabled = bindingState.fieldDisabled;
-  const readOnly = bindingState.fieldReadOnly;
-  const required = bindingState.fieldRequired;
+  // 外层 hook 只能捕获自己声明的状态，保留 Checkbox 消费者使用的三个公开名称。
+  const disabled = def.derive('disabled', (read) => read.get(bindingState.fieldDisabled));
+  const readOnly = def.derive('readOnly', (read) => read.get(bindingState.fieldReadOnly));
+  const required = def.derive('required', (read) => read.get(bindingState.fieldRequired));
   const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
   const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
   const checkedA11y = def.derive<'true' | 'false' | 'mixed'>('checkedA11y', (read) =>
@@ -136,7 +137,6 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
   let controlledIndeterminate = false;
   let initialChecked = false;
   let initialIndeterminate = false;
-  let knownChecked = false;
   let lastPolicyDisabled = false;
   let lastPolicyReadOnly = false;
   const stageQueue: Array<(run: ActionContext) => void> = [];
@@ -237,13 +237,7 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
     const i = run.get(props.indeterminate) as Presence<boolean>;
     const nextControlledChecked = c.kind === 'present';
     const nextControlledIndeterminate = i.kind === 'present';
-    if (nextControlledChecked) {
-      const observed = Boolean(c.value);
-      knownChecked = observed;
-      run.set(checkedLocal, observed);
-    } else {
-      knownChecked = Boolean(run.get(checkedLocal));
-    }
+    if (nextControlledChecked) run.set(checkedLocal, c.value);
     controlledChecked = nextControlledChecked;
     if (nextControlledIndeterminate) {
       run.set(indeterminateLocal, Boolean(i.value));
@@ -272,10 +266,7 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
           return;
         }
         const next = !before;
-        if (!controlledChecked) {
-          r.set(checkedLocal, next);
-          knownChecked = next;
-        }
+        if (!controlledChecked) r.set(checkedLocal, next);
         stage(r, (rEmit) => {
           if (!live()) return;
           rEmit.emit(checkedChange, {
@@ -327,10 +318,7 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
     run.set(pressed, false);
     stage(run, (r1) => {
       if (!live()) return;
-      if (!controlledChecked) {
-        r1.set(checkedLocal, initialChecked);
-        knownChecked = initialChecked;
-      }
+      if (!controlledChecked) r1.set(checkedLocal, initialChecked);
       stage(r1, (r2) => {
         if (!live()) return;
         if (!controlledIndeterminate) r2.set(indeterminateLocal, initialIndeterminate);
@@ -380,7 +368,6 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
       c.kind === 'present' ? Boolean(c.value) : Boolean(run.get(props.defaultChecked));
     initialIndeterminate =
       i.kind === 'present' ? Boolean(i.value) : Boolean(run.get(props.defaultIndeterminate));
-    knownChecked = initialChecked;
     lastPolicyDisabled = false;
     lastPolicyReadOnly = false;
     lastObservedChecked = initialChecked;
@@ -416,7 +403,10 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
     reportField(run, Boolean(run.get(focusable.focused)) ? 'sync' : 'blur');
   });
 
-  def.observe([disabled, readOnly, required], syncPolicyAction);
+  def.observe(
+    [bindingState.fieldDisabled, bindingState.fieldReadOnly, bindingState.fieldRequired],
+    syncPolicyAction
+  );
   def.observe(focusable.focused, focusReportAction);
   def.observe([props.checked, props.indeterminate], syncOwnerAction);
 
@@ -432,7 +422,7 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
     def.action('checkboxKeyDown', () => {}),
     {
       preventDefault: (read, event) =>
-        !read.get(disabled) && read.get(focusable.focused) && event.key === ' ',
+        !read.get(bindingState.fieldDisabled) && read.get(focusable.focused) && event.key === ' ',
     }
   );
   def.event.on(
