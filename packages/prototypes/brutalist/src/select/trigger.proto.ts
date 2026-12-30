@@ -13,20 +13,22 @@ function renderChevron(renderer: Pick<Renderer, 'svg' | 'el'>) {
   return renderer.el(
     'span',
     { style: tw('pointer-events-none flex shrink-0 items-center') },
-    renderer.svg.root(
-      {
-        viewBox: '0 0 24 24',
-        'aria-hidden': 'true',
-        width: 16,
-        height: 16,
-        fill: 'none',
-        stroke: 'currentColor',
-        strokeWidth: 2,
-        strokeLinecap: 'round',
-        strokeLinejoin: 'round',
-      },
-      renderer.svg.path({ d: 'm6 9 6 6 6-6' })
-    )
+    [
+      renderer.svg.root(
+        {
+          viewBox: '0 0 24 24',
+          'aria-hidden': 'true',
+          width: 16,
+          height: 16,
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 2,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        },
+        renderer.svg.path({ d: 'm6 9 6 6 6-6' })
+      ),
+    ]
   );
 }
 

@@ -9,26 +9,30 @@ function renderCheck(renderer: Pick<Renderer, 'svg' | 'el'>, selected: boolean) 
     {
       style: tw('pointer-events-none absolute right-2 flex size-3.5 items-center justify-center'),
     },
-    selected
-      ? renderer.el(
-          'span',
-          { style: tw('flex size-4 shrink-0 items-center justify-center') },
-          renderer.svg.root(
-            {
-              viewBox: '0 0 24 24',
-              'aria-hidden': 'true',
-              width: 16,
-              height: 16,
-              fill: 'none',
-              stroke: 'currentColor',
-              strokeWidth: 2,
-              strokeLinecap: 'round',
-              strokeLinejoin: 'round',
-            },
-            renderer.svg.path({ d: 'm20 6-11 11-5-5' })
+    [
+      selected
+        ? renderer.el(
+            'span',
+            { style: tw('flex size-4 shrink-0 items-center justify-center') },
+            [
+              renderer.svg.root(
+                {
+                  viewBox: '0 0 24 24',
+                  'aria-hidden': 'true',
+                  width: 16,
+                  height: 16,
+                  fill: 'none',
+                  stroke: 'currentColor',
+                  strokeWidth: 2,
+                  strokeLinecap: 'round',
+                  strokeLinejoin: 'round',
+                },
+                renderer.svg.path({ d: 'm20 6-11 11-5-5' })
+              ),
+            ]
           )
-        )
-      : null
+        : null,
+    ]
   );
 }
 
