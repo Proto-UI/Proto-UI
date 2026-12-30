@@ -448,7 +448,6 @@ function buildRuntimeMap(runtime: RuntimeId): Record<string, string> {
     'demo-shadcn-switch-compositions': fieldSwitchSnippet('shadcn', runtime, {
       label: 'Draggable switch',
       description: 'Hold and drag the thumb across the track, then release to toggle.',
-      switchProps: runtime === 'wc' ? 'draggable' : 'draggable',
     }),
 
     'demo-brutalist-switch': heroRowSnippet('brutalist', runtime),
@@ -491,9 +490,7 @@ function buildRuntimeMap(runtime: RuntimeId): Record<string, string> {
       label: 'المشاركة عبر الأجهزة',
       description: 'يتم مشاركة التركيز عبر الأجهزة، ويتم إيقاف تشغيله عند مغادرة التطبيق.',
       switchProps:
-        runtime === 'wc'
-          ? 'direction="rtl" draggable default-checked'
-          : 'direction="rtl" draggable defaultChecked',
+        runtime === 'wc' ? 'direction="rtl" default-checked' : 'direction="rtl" defaultChecked',
     }),
 
     'demo-liquid-glass-switch': heroRowSnippet('liquid-glass', runtime),
@@ -515,9 +512,7 @@ function buildRuntimeMap(runtime: RuntimeId): Record<string, string> {
       label: 'المشاركة عبر الأجهزة',
       description: 'يتم مشاركة التركيز عبر الأجهزة، ويتم إيقاف تشغيله عند مغادرة التطبيق.',
       switchProps:
-        runtime === 'wc'
-          ? 'direction="rtl" draggable default-checked'
-          : 'direction="rtl" draggable defaultChecked',
+        runtime === 'wc' ? 'direction="rtl" default-checked' : 'direction="rtl" defaultChecked',
     }),
   };
 }

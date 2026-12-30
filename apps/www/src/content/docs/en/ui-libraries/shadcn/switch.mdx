@@ -103,9 +103,9 @@ Pass `direction="rtl"` to mirror the thumb resting position and travel direction
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
-### Compositions & Optional Drag
+### Compositions & Drag
 
-Pass `draggable={true}` to opt into pointer dragging: dragging previews thumb position continuously and requests a state change on release. The combined showcase below demonstrates controlled, read-only, disabled, nested link isolation, and LTR / RTL dragging patterns.
+Hold and drag the thumb: it follows the pointer and requests a state change once on release. `draggable={false}` turns this off. The combined showcase below demonstrates controlled, read-only, disabled, nested link isolation, and LTR / RTL dragging patterns.
 
 <PrototypePreviewer
   demoId="demo-shadcn-switch-compositions"
@@ -128,7 +128,7 @@ The following props and events belong to `Root` (`shadcn-switch-root` / `shadcn-
     { name: 'checked', type: 'boolean | undefined', default: 'uncontrolled' },
     { name: 'defaultChecked', type: 'boolean', default: 'false' },
     { name: 'disabled', type: 'boolean', default: 'false' },
-    { name: 'draggable', type: 'boolean', default: 'false' },
+    { name: 'draggable', type: 'boolean', default: 'true' },
     { name: 'direction', type: "'ltr' | 'rtl'", default: "'ltr'" },
     { name: 'size', type: "'default' | 'sm'", default: "'default'" },
     {
