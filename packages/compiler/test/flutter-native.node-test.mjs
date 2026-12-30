@@ -452,7 +452,9 @@ test('every native Flutter golden is dart format output and dart analyze clean',
       const params = (extern.params ?? [])
         .map((param, index) => `${dartStubType(param.type)} p${index}`)
         .join(', ');
-      const ret = dartStubType(extern.binding.type);
+      // A stub never returns, and `Never` fits every shape the caller expects of an object.
+      const declared = dartStubType(extern.binding.type);
+      const ret = declared === 'dynamic' ? 'Never' : declared;
       externStubs.set(
         binding.name,
         `${extern.async ? `Future<${ret}>` : ret} ${binding.name}(${params}) => throw UnimplementedError();`
