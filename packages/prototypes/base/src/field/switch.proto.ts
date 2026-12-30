@@ -92,9 +92,29 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
       return c.kind === 'present' ? c.value : Boolean(read.get(props.defaultChecked));
     },
   });
+  let ownerTracking = false;
+  let lastControlledChecked = false;
+  let lastObservedChecked = false;
+  let ownerPropTransitions = 0;
+  let handledPropTransitions = 0;
+  let interactionEpoch = 0;
+  let intentEpoch = 0;
   const checked = def.derive<boolean>('checked', (read) => {
     const c = read.get(props.checked) as Presence<boolean>;
-    return c.kind === 'present' ? c.value : read.get(checkedLocal);
+    const controlledNow = c.kind === 'present';
+    const next = controlledNow ? Boolean(c.value) : Boolean(read.get(checkedLocal));
+    if (
+      ownerTracking &&
+      (controlledNow !== lastControlledChecked ||
+        (controlledNow && next !== lastObservedChecked))
+    ) {
+      ownerPropTransitions++;
+      intentEpoch++;
+      interactionEpoch++;
+    }
+    lastControlledChecked = controlledNow;
+    lastObservedChecked = next;
+    return next;
   });
   const disabled = def.derive<boolean>('disabled', (read) =>
     Boolean(read.get(bindingState.fieldDisabled))
@@ -129,8 +149,6 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
   let mounted = false;
   let live = true;
   let viewEpoch = 0;
-  let interactionEpoch = 0;
-  let intentEpoch = 0;
   let accepted = false;
   let startProgress = 0;
   let controlled = false;
@@ -259,10 +277,12 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
 
   const syncPropsIn = (run: ActionContext) => {
     if (!active) return;
+    const transitioned = ownerPropTransitions !== handledPropTransitions;
+    handledPropTransitions = ownerPropTransitions;
     const c = run.get(props.checked) as Presence<boolean>;
     const nextControlled = c.kind === 'present';
     const prevControlled = controlled;
-    let changed = nextControlled !== prevControlled;
+    let changed = nextControlled !== prevControlled || transitioned;
     controlled = nextControlled;
     if (nextControlled) {
       const observed = Boolean(c.value);
@@ -480,6 +500,11 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
       c.kind === 'present' ? Boolean(c.value) : Boolean(run.get(props.defaultChecked));
     knownChecked = initialChecked;
     lastDisabled = false;
+    lastControlledChecked = controlled;
+    lastObservedChecked = initialChecked;
+    ownerPropTransitions = 0;
+    handledPropTransitions = 0;
+    ownerTracking = true;
     run.set(checkedLocal, initialChecked);
     syncDisabledIn(run, Boolean(run.get(bindingState.fieldDisabled)));
     settleProgress(run);

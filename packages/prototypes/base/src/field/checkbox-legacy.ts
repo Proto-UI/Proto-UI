@@ -97,9 +97,16 @@ export function setupCheckboxRoot(
       return i.kind === 'present' ? i.value : Boolean(read.get(props.defaultIndeterminate));
     },
   });
+  let checkedOwnerEpoch = 0;
+  let ownerTracking = false;
+  let lastObservedChecked = false;
   const checked = def.derive<boolean>('checked', (read) => {
     const c = read.get(props.checked) as Presence<boolean>;
-    return c.kind === 'present' ? c.value : read.get(checkedLocal);
+    const next = c.kind === 'present' ? Boolean(c.value) : Boolean(read.get(checkedLocal));
+    if (ownerTracking && c.kind === 'present' && next !== lastObservedChecked)
+      checkedOwnerEpoch++;
+    lastObservedChecked = next;
+    return next;
   });
   const indeterminate = def.derive<boolean>('indeterminate', (read) => {
     const i = read.get(props.indeterminate) as Presence<boolean>;
@@ -161,7 +168,6 @@ export function setupCheckboxRoot(
   let mounted = false;
   let viewEpoch = 0;
   let operationEpoch = 0;
-  let checkedOwnerEpoch = 0;
   let controlledChecked = false;
   let controlledIndeterminate = false;
   let initialChecked = false;
@@ -270,7 +276,6 @@ export function setupCheckboxRoot(
     const nextControlledIndeterminate = i.kind === 'present';
     if (nextControlledChecked) {
       const observed = Boolean(c.value);
-      if (observed !== knownChecked) checkedOwnerEpoch++;
       knownChecked = observed;
       run.set(checkedLocal, observed);
     } else {
@@ -415,6 +420,8 @@ export function setupCheckboxRoot(
     knownChecked = initialChecked;
     lastPolicyDisabled = false;
     lastPolicyReadOnly = false;
+    lastObservedChecked = initialChecked;
+    ownerTracking = true;
     run.set(checkedLocal, initialChecked);
     run.set(indeterminateLocal, initialIndeterminate);
     syncPolicyIn(run);
