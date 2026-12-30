@@ -4,6 +4,7 @@ import { ShadcnSurfaceRoot } from '@proto.ui/prototypes-shadcn/surface';
 import { BrutalistSurfaceRoot } from '@proto.ui/prototypes-brutalist/surface';
 import { duostrapButton } from '@proto.ui/prototypes-duostrap/button';
 import { DuostrapSurfaceRoot } from '@proto.ui/prototypes-duostrap/surface';
+import { liquidGlassButton } from '@proto.ui/prototypes-liquid-glass/button';
 import { createStyleSnapshotter, renderSnapshotTokenCss } from './snapshot-prototype-style';
 
 import { headerButtonProps } from './site-header-control-recipes';
@@ -16,8 +17,9 @@ export const snapshotStartupStyle = createStyleSnapshotter(
     'brutalist-surface': BrutalistSurfaceRoot,
     'duostrap-button': duostrapButton,
     'duostrap-surface': DuostrapSurfaceRoot,
+    'liquid-glass-button': liquidGlassButton,
   },
-  ['shadcn-button', 'brutalist-button', 'duostrap-button']
+  ['shadcn-button', 'brutalist-button', 'duostrap-button', 'liquid-glass-button']
 );
 
 export const startupButtonProps = headerButtonProps;
