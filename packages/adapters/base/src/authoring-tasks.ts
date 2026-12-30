@@ -258,7 +258,8 @@ export function authoringTasks(
       const lowerHelperNode = (node: HelperNode): TS.Node => {
         const helperBody = lowerBody(node.body!, execution, visit);
         const modifiers = node.modifiers?.filter(
-          (modifier) => modifier.kind !== ts.SyntaxKind.AsyncKeyword
+          (modifier): modifier is TS.Modifier =>
+            ts.isModifier(modifier) && modifier.kind !== ts.SyntaxKind.AsyncKeyword
         );
         if (ts.isFunctionDeclaration(node)) {
           return f.updateFunctionDeclaration(
