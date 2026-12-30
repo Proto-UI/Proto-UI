@@ -1,11 +1,12 @@
-import { tw, type DefHandle } from '@proto.ui/core';
+import { tw, type Definition, type Renderer } from "@proto.ui/core/authoring";
+import { baseFact } from "../combobox/base-facts";
 import type {
-  CalendarDayContract,
+  asCalendarDay,
   CalendarPreviousProps,
 } from '@proto.ui/prototypes-base/calendar';
 import {
   SHADCN_STYLE_IDS,
-  setupShadcnStyleSelection,
+  setupShadcnStyleSelection04,
   type ShadcnStyleId,
   type ShadcnStyleProps,
 } from '../style-scope';
@@ -116,148 +117,44 @@ export type ShadcnCalendarNavProps = CalendarPreviousProps &
     buttonVariant?: ShadcnCalendarButtonVariant;
   };
 
-export function setupCalendarDayVisual<
-  Props extends ShadcnStyleProps,
-  Exposes = Record<string, unknown>,
->(def: DefHandle<Props, Exposes>, state: CalendarDayContract['state']) {
-  // Existing content-pinned default remains Nova, separate from New York.
-  const style = setupShadcnStyleSelection(def, 'nova');
-  def.feedback.style.use(
-    tw(
-      'relative isolate z-10 inline-flex shrink-0 flex-col items-center justify-center gap-1 border-0 p-0 text-center font-normal leading-none outline-none select-none cursor-pointer transition-all'
-    )
-  );
-  def.rule({
-    when: (w) =>
-      w.all(
-        w.state(state.selected).eq(false),
-        w.state(state.today).eq(false),
-        w.any(w.state(state.disabled).eq(true), w.state(state.hovered).eq(false))
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-transparent')),
-  });
+export function setupCalendarDayVisual(def: Definition, state: NonNullable<ReturnType<typeof asCalendarDay>["stateHandles"]>) {
+  const style = setupShadcnStyleSelection04(def, 'nova');
+  const scheme = def.meta.preference('preference.colorScheme');
+  const motion = def.meta.preference('preference.reducedMotion');
+  const date = baseFact(def, 'date', state.date);
+  const selected = baseFact(def, 'selected', state.selected);
+  const today = baseFact(def, 'today', state.today);
+  const disabled = baseFact(def, 'disabled', state.disabled);
+  const hovered = baseFact(def, 'hovered', state.hovered);
+  const pressed = baseFact(def, 'pressed', state.pressed);
+  const outside = baseFact(def, 'outside', state.outside);
+  const focusVisible = baseFact(def, 'focusVisible', state.focusVisible);
+  const start = baseFact(def, 'rangeStart', state.rangeStart);
+  const end = baseFact(def, 'rangeEnd', state.rangeEnd);
+  const middle = baseFact(def, 'rangeMiddle', state.rangeMiddle);
+  const pending = baseFact(def, 'rangePending', state.rangePending);
+  const hover = def.derive('dayHover', (read) => read.get(hovered) && !read.get(disabled) && !read.get(selected));
+  def.rule({ when: () => true, style: tw('relative isolate z-10 inline-flex shrink-0 flex-col items-center justify-center gap-1 border-0 p-0 text-center font-normal leading-none outline-none select-none cursor-pointer transition-all') });
+  def.rule({ when: (read) => !read.get(selected) && !read.get(today) && !read.get(hover), style: tw('bg-transparent') });
   for (const profile of SHADCN_STYLE_IDS) {
-    def.rule({
-      when: (w) => w.state(style).eq(profile),
-      intent: (i) => i.feedback.style.use(tw(CALENDAR_CELL_SIZE[profile])),
-    });
-    def.rule({
-      when: (w) => w.state(style).eq(profile),
-      intent: (i) => i.feedback.style.use(tw(DAY_PROFILE[profile])),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq(profile),
-          w.state(state.rangeStart).eq(true),
-          w.state(state.rangeEnd).eq(false),
-          w.state(state.rangePending).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw(DAY_RANGE_START_RADIUS[profile])),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq(profile),
-          w.state(state.rangeEnd).eq(true),
-          w.state(state.rangeStart).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw(DAY_RANGE_END_RADIUS[profile])),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq(profile),
-          w.state(state.today).eq(true),
-          w.state(state.selected).eq(false)
-        ),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(
-            profile === 'new-york-v4'
-              ? 'bg-accent text-accent-foreground font-medium'
-              : 'bg-muted text-foreground font-medium'
-          )
-        ),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq(profile),
-          w.state(state.hovered).eq(true),
-          w.state(state.disabled).eq(false),
-          w.state(state.selected).eq(false)
-        ),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(
-            profile === 'new-york-v4'
-              ? 'bg-accent text-accent-foreground'
-              : 'bg-muted text-foreground'
-          )
-        ),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq(profile),
-          w.state(state.hovered).eq(true),
-          w.state(state.disabled).eq(false),
-          w.state(state.selected).eq(false),
-          w.meta('colorScheme').eq('dark')
-        ),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(
-            profile === 'new-york-v4'
-              ? 'bg-accent/50 text-accent-foreground'
-              : 'bg-muted/50 text-foreground'
-          )
-        ),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(style).eq(profile), w.state(state.focusVisible).eq(true)),
-      intent: (i) => i.feedback.style.use(tw(DAY_FOCUS[profile])),
-    });
+    def.rule({ when: (read) => read.get(style) === profile, style: tw(CALENDAR_CELL_SIZE[profile]) });
+    def.rule({ when: (read) => read.get(style) === profile, style: tw(DAY_PROFILE[profile]) });
+    def.rule({ when: (read) => read.get(style) === profile && read.get(start) && !read.get(end) && !read.get(pending), style: tw(DAY_RANGE_START_RADIUS[profile]) });
+    def.rule({ when: (read) => read.get(style) === profile && read.get(end) && !read.get(start), style: tw(DAY_RANGE_END_RADIUS[profile]) });
+    def.rule({ when: (read) => read.get(style) === profile && read.get(today) && !read.get(selected), style: tw(profile === 'new-york-v4' ? 'bg-accent text-accent-foreground font-medium' : 'bg-muted text-foreground font-medium') });
+    def.rule({ when: (read) => read.get(style) === profile && read.get(hover), style: tw(profile === 'new-york-v4' ? 'bg-accent text-accent-foreground' : 'bg-muted text-foreground') });
+    def.rule({ when: (read) => read.get(style) === profile && read.get(hover) && read.get(scheme) === 'dark', style: tw(profile === 'new-york-v4' ? 'bg-accent/50 text-accent-foreground' : 'bg-muted/50 text-foreground') });
+    def.rule({ when: (read) => read.get(style) === profile && read.get(focusVisible), style: tw(DAY_FOCUS[profile]) });
   }
-  def.rule({
-    when: (w) =>
-      w.all(
-        w.state(state.selected).eq(true),
-        w.state(state.rangeMiddle).eq(false),
-        w.state(state.rangePending).eq(false)
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-primary text-primary-foreground')),
-  });
-  def.rule({
-    when: (w) => w.state(state.rangePending).eq(true),
-    intent: (i) =>
-      i.feedback.style.use(tw('bg-primary/90 text-primary-foreground ring-2 ring-ring/50')),
-  });
-  def.rule({
-    when: (w) => w.state(state.rangeMiddle).eq(true),
-    intent: (i) => i.feedback.style.use(tw('rounded-none bg-accent text-accent-foreground')),
-  });
-  // Pressed keeps the family's command vocabulary: New York has no press
-  // translation; every other profile shares the modern translate-y-px.
-  def.rule({
-    when: (w) =>
-      w.all(
-        w.state(state.pressed).eq(true),
-        w.state(state.disabled).eq(false),
-        w.state(state.selected).eq(false),
-        w.not(w.state(style).eq('new-york-v4')),
-        w.not(w.meta('preference.reducedMotion').eq('reduce'))
-      ),
-    intent: (i) => i.feedback.style.use(tw('translate-y-px')),
-  });
-  def.rule({
-    when: (w) => w.all(w.state(state.outside).eq(true), w.state(state.selected).eq(false)),
-    intent: (i) => i.feedback.style.use(tw('text-muted-foreground')),
-  });
-  def.rule({
-    when: (w) => w.state(state.disabled).eq(true),
-    intent: (i) => i.feedback.style.use(tw('pointer-events-none text-muted-foreground opacity-50')),
-  });
-  return style;
+  def.rule({ when: (read) => read.get(selected) && !read.get(middle) && !read.get(pending), style: tw('bg-primary text-primary-foreground') });
+  def.rule({ when: (read) => read.get(pending), style: tw('bg-primary/90 text-primary-foreground ring-2 ring-ring/50') });
+  def.rule({ when: (read) => read.get(middle), style: tw('rounded-none bg-accent text-accent-foreground') });
+  def.rule({ when: (read) => read.get(pressed) && !read.get(disabled) && !read.get(selected) && read.get(style) !== 'new-york-v4' && read.get(motion) !== 'reduce', style: tw('translate-y-px') });
+  def.rule({ when: (read) => read.get(outside) && !read.get(selected), style: tw('text-muted-foreground') });
+  def.rule({ when: (read) => read.get(disabled), style: tw('pointer-events-none text-muted-foreground opacity-50') });
+  const render = (r: Renderer) => {
+    const value = r.get(date);
+    return value ? r.el('span', {}, [String(Number(value.slice(-2)))]) : null;
+  };
+  return { render, start, end, middle, pending, selected, disabled, motion };
 }

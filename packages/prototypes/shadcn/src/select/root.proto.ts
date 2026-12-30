@@ -1,12 +1,12 @@
-import { setupBaseStyleScope } from '../combobox/base-facts';
+import { useSelectScope } from './style';
 import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import { asSelectRoot } from '@proto.ui/prototypes-base/select';
 import type { ShadcnSelectRootExposes, ShadcnSelectRootProps } from './types';
 
 const selectRoot = definePrototype({
   name: 'shadcn-select-root',
-  setup(def) {
-    setupBaseStyleScope(def);
+  setup() {
+    useSelectScope();
     // P-SHADCN-SELECT-BASE-INHERITANCE, P-SHADCN-SELECT-CURRENT-BASE-DEVIATIONS
     asSelectRoot();
     return (r) => r.slot();

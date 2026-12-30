@@ -1,5 +1,7 @@
+import { SELECT_CONTEXT, type asSelectContent, type SelectContentProps } from '@proto.ui/prototypes-base/select';
 import { defineHook, type DefHandle } from '@proto.ui/core';
 import {
+  setupShadcnStyleScope,
   setupShadcnStyleSelection,
   type ShadcnStyleId,
   type ShadcnStyleProps,
@@ -24,7 +26,13 @@ export function setupSelectStyle<Props extends ShadcnStyleProps, Exposes = Recor
     supportedStyles: SELECT_PROJECTED_STYLES,
   });
 }
-import { SELECT_CONTEXT, type asSelectContent, type SelectContentProps } from '@proto.ui/prototypes-base/select';
+
+
+// 在 Base 同步更新期间传播样式，保留后代的组合校验错误。
+export const useSelectScope = defineHook<ShadcnStyleProps>({
+  name: "use-shadcn-select-scope",
+  setup: setupShadcnStyleScope,
+});
 
 // Base 的默认值栈优先于属性声明。通过同一 Hook 会话覆盖定位策略并同步结束零时长退出。
 export const useSelectContentPolicy = defineHook<SelectContentProps, {}, {}, ReturnType<typeof asSelectContent>>({

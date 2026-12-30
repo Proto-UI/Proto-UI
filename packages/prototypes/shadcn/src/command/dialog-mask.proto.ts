@@ -24,4 +24,4 @@ export default definePrototype({
     def.rule({ when: () => true, style: tw('fixed inset-0 bg-transparent') });
     return (r) => r.slot();
   },
-}) as Prototype<CommandDialogMaskProps, DialogMaskExposes>;
+}) as unknown as Prototype<CommandDialogMaskProps, DialogMaskExposes>;

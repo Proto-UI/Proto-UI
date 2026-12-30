@@ -1,5 +1,6 @@
 import { CALENDAR_ROOT_PROFILE } from './root-profile';
-import { definePrototype, tw, type Prototype } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { baseFact, setupBaseStyleScope } from "../combobox/base-facts";
 import {
   asCalendarRoot,
   asCalendarGrid,
@@ -29,8 +30,7 @@ import calendarCaptionProto from './caption.proto';
 import calendarWeekdaysProto from './weekdays.proto';
 import {
   SHADCN_STYLE_IDS,
-  setupShadcnStyleScope,
-  setupShadcnStyleSelection,
+  setupShadcnStyleSelection04,
   type ShadcnStyleProps,
 } from '../style-scope';
 import {
@@ -55,50 +55,50 @@ export type ShadcnCalendarHeadingProps = ShadcnStyleProps;
 export type ShadcnCalendarPreviousProps = ShadcnCalendarNavProps;
 export type ShadcnCalendarNextProps = ShadcnCalendarNavProps;
 
-export const calendarRoot = definePrototype<ShadcnCalendarRootProps, CalendarRootExposes>({
+export const calendarRoot = definePrototype({
   name: 'shadcn-calendar-root',
-  modules: asCalendarRoot.modules,
   setup(def) {
     const behavior = asCalendarRoot();
     const state = behavior.stateHandles;
     if (!state) throw new Error('[shadcn-calendar] Root state unavailable.');
-    setupShadcnStyleScope(def);
-    const style = setupShadcnStyleSelection(def, 'nova');
-    def.feedback.style.use(
-      tw('inline-grid w-fit min-w-0 max-w-full gap-4 bg-background text-foreground')
-    );
+    const direction = baseFact(def, "direction", state.direction);
+    const scope = setupBaseStyleScope(def);
+    const style = def.derive("calendarStyle", (read) => {
+      const id = read.get(scope);
+      return id === "inherit" ? "nova" : id;
+    });
+    def.rule({ when: () => true, style: tw('inline-grid w-fit min-w-0 max-w-full gap-4 bg-background text-foreground') });
     for (const profile of SHADCN_STYLE_IDS) {
       def.rule({
-        when: (w) => w.state(style).eq(profile),
-        intent: (i) => i.feedback.style.use(tw(CALENDAR_ROOT_PROFILE[profile])),
+        when: (w) => w.get(style) === profile,
+        style: tw(CALENDAR_ROOT_PROFILE[profile]),
       });
     }
     def.rule({
-      when: (w) => w.state(state.direction).eq('ltr'),
-      intent: (i) => i.feedback.style.use(tw('direction-ltr')),
+      when: (w) => w.get(direction) === 'ltr',
+      style: tw('direction-ltr'),
     });
     def.rule({
-      when: (w) => w.state(state.direction).eq('rtl'),
-      intent: (i) => i.feedback.style.use(tw('direction-rtl')),
+      when: (w) => w.get(direction) === 'rtl',
+      style: tw('direction-rtl'),
     });
-    return behavior.render;
+    return (r) => r.slot();
   },
-});
+}) as Prototype<ShadcnCalendarRootProps, CalendarRootExposes>;
 export { calendarRoot as shadcnCalendarRoot };
 
 export const calendarCaption: Prototype<ShadcnCalendarCaptionProps, CalendarCaptionExposes> =
   calendarCaptionProto as Prototype<ShadcnCalendarCaptionProps, CalendarCaptionExposes>;
 export { calendarCaption as shadcnCalendarCaption };
 
-export const calendarGrid = definePrototype<ShadcnCalendarGridProps, CalendarGridExposes>({
+export const calendarGrid = definePrototype({
   name: 'shadcn-calendar-grid',
-  modules: asCalendarGrid.modules,
   setup(def) {
-    const behavior = asCalendarGrid();
-    def.feedback.style.use(tw('grid w-full'));
-    return behavior.render;
+    asCalendarGrid();
+    def.rule({ when: () => true, style: tw('grid w-full') });
+    return (r) => r.slot();
   },
-});
+}) as Prototype<ShadcnCalendarGridProps, CalendarGridExposes>;
 export { calendarGrid as shadcnCalendarGrid };
 
 export const calendarWeekdays: Prototype<ShadcnCalendarWeekdaysProps, CalendarWeekdaysExposes> =
@@ -108,72 +108,67 @@ export const calendarWeekdays: Prototype<ShadcnCalendarWeekdaysProps, CalendarWe
   >;
 export { calendarWeekdays as shadcnCalendarWeekdays };
 
-export const calendarWeekday = definePrototype<ShadcnCalendarWeekdayProps, CalendarWeekdayExposes>({
+export const calendarWeekday = definePrototype({
   name: 'shadcn-calendar-weekday',
-  modules: asCalendarWeekday.modules,
   setup(def) {
     const behavior = asCalendarWeekday();
-    const style = setupShadcnStyleSelection(def, 'nova');
-    def.feedback.style.use(
-      tw('flex-1 text-center text-[0.8rem] font-normal text-muted-foreground select-none')
-    );
+    const label = baseFact(def, "label", behavior.getState!("label")!);
+    const style = setupShadcnStyleSelection04(def, 'nova');
+    def.rule({ when: () => true, style: tw('flex-1 text-center text-[0.8rem] font-normal text-muted-foreground select-none') });
     for (const profile of SHADCN_STYLE_IDS) {
       def.rule({
-        when: (w) => w.state(style).eq(profile),
-        intent: (i) => i.feedback.style.use(tw(CALENDAR_WEEKDAY_WIDTH[profile])),
+        when: (w) => w.get(style) === profile,
+        style: tw(CALENDAR_WEEKDAY_WIDTH[profile]),
       });
       def.rule({
-        when: (w) => w.state(style).eq(profile),
-        intent: (i) => i.feedback.style.use(tw(CALENDAR_CELL_RADIUS[profile])),
+        when: (w) => w.get(style) === profile,
+        style: tw(CALENDAR_CELL_RADIUS[profile]),
       });
     }
-    return behavior.render;
+    return (r) => r.el("span", {}, [r.get(label)]);
   },
-});
+}) as Prototype<ShadcnCalendarWeekdayProps, CalendarWeekdayExposes>;
 export { calendarWeekday as shadcnCalendarWeekday };
 
-export const calendarRow = definePrototype<ShadcnCalendarRowProps, CalendarRowExposes>({
+export const calendarRow = definePrototype({
   name: 'shadcn-calendar-row',
-  modules: asCalendarRow.modules,
   setup(def) {
-    const behavior = asCalendarRow();
-    def.feedback.style.use(tw('mt-2 grid w-full grid-cols-7'));
-    return behavior.render;
+    asCalendarRow();
+    def.rule({ when: () => true, style: tw('mt-2 grid w-full grid-cols-7') });
+    return (r) => r.slot();
   },
-});
+}) as Prototype<ShadcnCalendarRowProps, CalendarRowExposes>;
 export { calendarRow as shadcnCalendarRow };
 
-export const calendarDay = definePrototype<ShadcnCalendarDayProps, CalendarDayExposes>({
+export const calendarDay = definePrototype({
   name: 'shadcn-calendar-day',
-  modules: asCalendarDay.modules,
   setup(def) {
     const behavior = asCalendarDay();
     const state = behavior.stateHandles;
     if (!state) throw new Error('[shadcn-calendar] Day state unavailable.');
-    setupCalendarDayVisual(def, state);
-    return behavior.render;
+    return setupCalendarDayVisual(def, state).render;
   },
-});
+}) as Prototype<ShadcnCalendarDayProps, CalendarDayExposes>;
 export { calendarDay as shadcnCalendarDay };
 
-export const calendarHeading = definePrototype<ShadcnCalendarHeadingProps, CalendarHeadingExposes>({
+export const calendarHeading = definePrototype({
   name: 'shadcn-calendar-heading',
-  modules: asCalendarHeading.modules,
   setup(def) {
     const behavior = asCalendarHeading();
-    const style = setupShadcnStyleSelection(def, 'nova');
-    def.feedback.style.use(tw('min-w-0 flex-1 text-center font-medium select-none'));
+    const display = baseFact(def, "displayValue", behavior.getState!("displayValue")!);
+    const style = setupShadcnStyleSelection04(def, 'nova');
+    def.rule({ when: () => true, style: tw('min-w-0 flex-1 text-center font-medium select-none') });
     def.rule({
-      when: (w) => w.not(w.state(style).eq('sera')),
-      intent: (i) => i.feedback.style.use(tw('text-sm')),
+      when: (w) => w.get(style) !== "sera",
+      style: tw('text-sm'),
     });
     def.rule({
-      when: (w) => w.state(style).eq('sera'),
-      intent: (i) => i.feedback.style.use(tw('text-xs font-semibold uppercase tracking-wide')),
+      when: (w) => w.get(style) === 'sera',
+      style: tw('text-xs font-semibold uppercase tracking-wide'),
     });
-    return behavior.render;
+    return (r) => r.el("span", {}, [r.get(display)]);
   },
-});
+}) as Prototype<ShadcnCalendarHeadingProps, CalendarHeadingExposes>;
 export { calendarHeading as shadcnCalendarHeading };
 
 export const calendarPrevious: Prototype<ShadcnCalendarPreviousProps, CalendarPreviousExposes> =

@@ -47,4 +47,4 @@ export default definePrototype({
       ),
     ]);
   },
-}) as Prototype<AutocompleteItemProps, AutocompleteItemExposes>;
+}) as unknown as Prototype<AutocompleteItemProps, AutocompleteItemExposes>;

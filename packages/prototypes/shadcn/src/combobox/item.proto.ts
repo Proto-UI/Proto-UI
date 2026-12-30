@@ -14,4 +14,4 @@ export default definePrototype({
     });
     return (r) => r.slot();
   },
-}) as Prototype<ComboboxItemProps, ComboboxItemExposes>;
+}) as unknown as Prototype<ComboboxItemProps, ComboboxItemExposes>;

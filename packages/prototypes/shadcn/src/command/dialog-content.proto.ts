@@ -113,4 +113,4 @@ export default definePrototype({
     });
     return (r) => r.slot();
   },
-}) as Prototype<CommandDialogContentProps, CommandDialogContentExposes>;
+}) as unknown as Prototype<CommandDialogContentProps, CommandDialogContentExposes>;

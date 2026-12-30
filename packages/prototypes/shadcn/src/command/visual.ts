@@ -16,7 +16,7 @@ export const COMMAND_PROJECTED_STYLES = SHADCN_STYLE_IDS;
 const validateCommandProfile = defineHook<ShadcnStyleProps>({
   name: "validate-command-profile",
   setup(def) {
-    def.props.watchRaw(["styleProfile"], (run) => {
+    def.props.watchRawAll((run) => {
       normalizeShadcnStyle(run.props.getRaw().styleProfile);
     });
   },

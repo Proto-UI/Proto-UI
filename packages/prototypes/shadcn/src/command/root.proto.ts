@@ -1,18 +1,18 @@
 import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { asCommandRoot, type CommandRootExposes } from '@proto.ui/prototypes-base/command';
 import type { CommandRootProps } from './types';
-import { COMMAND_INPUT_PAINT_04 } from './paint-context';
+import { COMMAND_INPUT_PAINT_04, type CommandInputPaint04, type LegacyCommandInputPaint } from './paint-context';
 import { COMMAND_INPUT_PAINT, setupCommandPartPaint } from './visual';
 export default definePrototype({
   name: 'shadcn-command-root',
   setup(def) {
     asCommandRoot();
-    def.context.provide(COMMAND_INPUT_PAINT, () => ({
+    def.context.provide(COMMAND_INPUT_PAINT, (): LegacyCommandInputPaint => ({
       command: false,
       presentation: 'default',
       legacy: true,
     }));
-    def.context.provide(COMMAND_INPUT_PAINT_04, () => ({
+    def.context.provide(COMMAND_INPUT_PAINT_04, (): CommandInputPaint04 => ({
       command: false,
       presentation: 'default',
     }));

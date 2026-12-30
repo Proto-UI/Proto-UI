@@ -15,7 +15,7 @@ const NAV_CELL_SIZE: Record<ShadcnStyleId, StyleTokens> = {
   'new-york-v4': tw('h-8 w-8'),
 };
 
-const NAV_PROFILE: Record<ShadcnStyleId, StyleTokens> = {
+export const NAV_PROFILE: Record<ShadcnStyleId, StyleTokens> = {
   vega: tw('rounded-md border border-transparent bg-clip-padding text-sm font-medium'),
   nova: tw('rounded-lg border border-transparent bg-clip-padding text-sm font-medium'),
   maia: tw(
@@ -37,7 +37,7 @@ const NAV_PROFILE: Record<ShadcnStyleId, StyleTokens> = {
   'new-york-v4': tw('rounded-md text-sm font-medium'),
 };
 
-const NAV_OUTLINE: Record<ShadcnStyleId, StyleTokens> = {
+export const NAV_OUTLINE: Record<ShadcnStyleId, StyleTokens> = {
   vega: tw('border border-border bg-background shadow-xs'),
   nova: tw('border border-border bg-background'),
   maia: tw('border border-border bg-input/30'),
@@ -49,7 +49,7 @@ const NAV_OUTLINE: Record<ShadcnStyleId, StyleTokens> = {
   'new-york-v4': tw('border border-border bg-background shadow-xs'),
 };
 
-const NAV_OUTLINE_DARK: Record<ShadcnStyleId, StyleTokens> = {
+export const NAV_OUTLINE_DARK: Record<ShadcnStyleId, StyleTokens> = {
   vega: tw('bg-input/30 border-input'),
   nova: tw('bg-input/30 border-input'),
   maia: tw('bg-input/30'),
@@ -73,7 +73,7 @@ const NAV_GHOST_HOVER: Record<ShadcnStyleId, StyleTokens> = {
   'new-york-v4': tw('bg-accent text-accent-foreground'),
 };
 
-const NAV_OUTLINE_HOVER: Record<ShadcnStyleId, StyleTokens> = {
+export const NAV_OUTLINE_HOVER: Record<ShadcnStyleId, StyleTokens> = {
   vega: tw('bg-muted text-foreground'),
   nova: tw('bg-muted text-foreground'),
   maia: tw('bg-input/50 text-foreground'),
@@ -97,7 +97,7 @@ const NAV_GHOST_HOVER_DARK: Record<ShadcnStyleId, StyleTokens> = {
   'new-york-v4': tw('bg-accent/50'),
 };
 
-const NAV_OUTLINE_HOVER_DARK: Record<ShadcnStyleId, StyleTokens> = {
+export const NAV_OUTLINE_HOVER_DARK: Record<ShadcnStyleId, StyleTokens> = {
   vega: tw('bg-input/50'),
   nova: tw('bg-input/50'),
   maia: tw('bg-input/50'),

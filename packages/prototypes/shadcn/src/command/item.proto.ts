@@ -29,4 +29,4 @@ export default definePrototype({
     });
     return (r) => r.slot();
   },
-}) as Prototype<CommandItemProps, CommandItemExposes>;
+}) as unknown as Prototype<CommandItemProps, CommandItemExposes>;
