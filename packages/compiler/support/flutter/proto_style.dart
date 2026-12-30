@@ -114,21 +114,43 @@ class ProtoRootStyle extends InheritedWidget {
 
 /// A text of the application in the style of the boxes around it.
 class ProtoText extends StatelessWidget {
-  const ProtoText(this.text, {super.key});
+  const ProtoText(this.text, {super.key, this.alone = false});
   final String text;
 
+  /// Whether the text has no neighbour, so that the spaces at its ends are at the ends of a line.
+  final bool alone;
+
   @override
-  Widget build(BuildContext context) => Text(switch (context
-      .dependOnInheritedWidgetOfExactType<_TextTransform>()
-      ?.transform) {
-    'uppercase' => text.toUpperCase(),
-    'lowercase' => text.toLowerCase(),
-    'capitalize' => text.replaceAllMapped(
-      RegExp(r'(^|\s)(\S)'),
-      (match) => match[1]! + match[2]!.toUpperCase(),
-    ),
-    _ => text,
-  });
+  Widget build(BuildContext context) {
+    final keeps =
+        context.dependOnInheritedWidgetOfExactType<_WhiteSpace>()?.keeps ??
+        false;
+    var words = text;
+    if (!keeps) {
+      words = words.replaceAll(RegExp(r'[ \t\n\r\f]+'), ' ');
+      if (alone) words = words.trim();
+    }
+    return Text(switch (context
+        .dependOnInheritedWidgetOfExactType<_TextTransform>()
+        ?.transform) {
+      'uppercase' => words.toUpperCase(),
+      'lowercase' => words.toLowerCase(),
+      'capitalize' => words.replaceAllMapped(
+        RegExp(r'(^|\s)(\S)'),
+        (match) => match[1]! + match[2]!.toUpperCase(),
+      ),
+      _ => words,
+    });
+  }
+}
+
+/// Whether a text keeps the spaces and line breaks of its source.
+class _WhiteSpace extends InheritedWidget {
+  const _WhiteSpace({required this.keeps, required super.child});
+  final bool keeps;
+
+  @override
+  bool updateShouldNotify(_WhiteSpace old) => old.keeps != keeps;
 }
 
 /// Flutter has no text style for the case of letters.
@@ -315,8 +337,8 @@ final _startsAtOne = RegExp('^(?:opacity|scale)');
 
 /// The value of [name] between two styles. One that has no value in between changes at once.
 dynamic _mix(String name, dynamic from, dynamic to, double t) {
-  if (from == to || name == 'gridColumns' || name == 'zIndex') return to;
-  if (name == 'shadow') return _mixShadows(from, to, t);
+  if (from == to || name == 'zIndex' || name.startsWith('grid')) return to;
+  if (name == 'shadow' || name == 'textShadow') return _mixShadows(from, to, t);
   if (_isColor.hasMatch(name)) {
     if (name != 'background' && (from == null || to == null)) return to;
     final clear = Color((from ?? to) as int).withValues(alpha: 0);
@@ -493,6 +515,12 @@ class _StyleView extends StatelessWidget {
     if (style['lineHeight'] case final List<dynamic> height) {
       box = _LineHeight(
         pixels: fraction(height) == 0 ? px(height) : null,
+        child: box,
+      );
+    }
+    if (style['whiteSpace'] case final String space) {
+      box = _WhiteSpace(
+        keeps: space != 'normal' && space != 'nowrap',
         child: box,
       );
     }

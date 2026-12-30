@@ -356,6 +356,18 @@ impl<E: Element + Styled> Glass<E> {
             }
             (None, Some((input, image, outset))) => {
                 let area = bounds.dilate(px(*outset as f32 / input.scale));
+                // The glass covers what its own shadow leaves inside the shape. The element paints the
+                // rest of its style over the glass.
+                let radii = Corners::all(px(input.radius));
+                let style = self.element.style();
+                let (inner, outer): (Vec<_>, Vec<_>) = style
+                    .box_shadow
+                    .take()
+                    .unwrap_or_default()
+                    .into_iter()
+                    .partition(|shadow| shadow.inset);
+                style.box_shadow = Some(inner);
+                window.paint_drop_shadows(bounds, radii, &outer);
                 if paint(area, image, window) {
                     self.element.style().background = None;
                     Ok(Shown {

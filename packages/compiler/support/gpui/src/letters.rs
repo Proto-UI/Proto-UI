@@ -194,6 +194,7 @@ pub struct Shaped {
     ellipsis: Option<ShapedLine>,
     line_height: Pixels,
     wraps: bool,
+    scale: f32,
     align: TextAlign,
 }
 
@@ -230,13 +231,13 @@ impl Element for Text {
                 AvailableSpace::MaxContent => None,
             });
             let lines = measured.fill(width);
-            size(
-                lines
-                    .iter()
-                    .map(|line| line.width())
-                    .fold(px(0.), Pixels::max),
-                measured.line_height * lines.len() as f32,
-            )
+            let width = lines
+                .iter()
+                .map(|line| line.width())
+                .fold(px(0.), Pixels::max);
+            // GPUI rounds a measured size up to device pixels, so a row of texts gets too wide.
+            let near = (width.as_f32() * measured.scale).round() / measured.scale;
+            size(px(near), measured.line_height * lines.len() as f32)
         });
         (id, shaped)
     }
@@ -307,6 +308,7 @@ impl Shaped {
                 _ => None,
             },
             line_height: window.pixel_snap(line_height),
+            scale: window.scale_factor(),
             wraps: style.white_space == WhiteSpace::Normal,
             align: style.text_align,
         }
@@ -314,18 +316,17 @@ impl Shaped {
 
     /// The lines in a box of this width.
     fn fill(&self, width: Option<Pixels>) -> Vec<ShapedLine> {
+        // A box with the width of its text can lose this much of it to rounding.
+        let width = width.map(|width| width + px(0.51 / self.scale));
         match (width, &self.ellipsis) {
             (Some(width), _) if self.wraps => wrap(&self.line, width),
-            (Some(width), Some(mark)) if self.line.width() > width + SLACK => {
+            (Some(width), Some(mark)) if self.line.width() > width => {
                 vec![cut(&self.line, mark, width)]
             }
             _ => vec![self.line.clone()],
         }
     }
 }
-
-/// A box that has the width of its text can lose this much of it to rounding.
-const SLACK: Pixels = px(0.01);
 
 /// Puts the spacing after each letter.
 fn space(mut line: ShapedLine, spacing: Pixels) -> ShapedLine {
@@ -376,7 +377,6 @@ fn breaks(before: char, after: char) -> bool {
 
 /// Splits a line at the last place where it fits. A word that is wider than the box stays whole.
 fn wrap(line: &ShapedLine, width: Pixels) -> Vec<ShapedLine> {
-    let width = width + SLACK;
     let mut lines = Vec::new();
     let mut rest = line.clone();
     loop {

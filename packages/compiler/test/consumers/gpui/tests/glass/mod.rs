@@ -9,7 +9,11 @@ use gpui::{
 };
 use image::{Rgba as Pixel, RgbaImage};
 use proto_ui_gpui_support::{glass::*, lens::lens};
-use std::{cell::RefCell, rc::Rc, sync::Arc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+    sync::Arc,
+};
 
 const PLATE: u32 = 0x336699;
 const PRIMARY: u32 = 0x0a8dfd;
@@ -36,6 +40,8 @@ struct Painted {
     atlas: Arc<HeadlessAtlas>,
     images: Rc<RefCell<Vec<Bounds<ScaledPixels>>>>,
     fills: Rc<RefCell<Vec<Option<Hsla>>>>,
+    /// How many outer shadows lie over an image.
+    shaded: Rc<Cell<usize>>,
 }
 impl PlatformHeadlessRenderer for Painted {
     fn render_scene(&mut self, _: &gpui::Scene, _: Size<DevicePixels>) -> gpui::Result<()> {
@@ -53,6 +59,16 @@ impl PlatformHeadlessRenderer for Painted {
                 .map(|sprite| sprite.bounds)
                 .collect(),
         );
+        let image = scene
+            .polychrome_sprites
+            .iter()
+            .map(|sprite| sprite.order)
+            .max();
+        let over = scene
+            .shadows
+            .iter()
+            .filter(|shadow| !shadow.inset.as_bool() && Some(shadow.order) > image);
+        self.shaded.set(over.count());
         self.fills.replace(
             scene
                 .quads
@@ -576,11 +592,16 @@ fn tinted_glass_paints_its_style_fill_and_keeps_its_opaque_fallback() {
     let stage_for = |preferences: Option<Preferences>| {
         Stage::new(preferences, |page| {
             page.tint = true;
-            page.style = |part| part.bg(rgb(TINT_FILL));
+            page.style = |part| part.bg(rgb(TINT_FILL)).shadow_md();
         })
     };
     let mut stage = stage_for(allowed());
     assert_eq!(stage.outcome(), shown(true));
+    assert_eq!(
+        stage.painted.shaded.get(),
+        0,
+        "the shadow stays under the glass"
+    );
     assert!(!stage.has_plate());
     assert!(
         !stage
