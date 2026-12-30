@@ -82,6 +82,7 @@ const both = [
       (library) => `${library}/${name}/value`
     ),
   ]),
+  'base/button/focus-retained-visibility',
   'base/surface/root',
   'base/text/root',
   'brutalist/badge/root',
@@ -706,26 +707,13 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 716;
-/** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
+const partCount = 717;
 const withoutIR = [
-  'base/button/focus-retained-visibility',
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
   'shadcn/style-scope/root',
 ].sort();
-/** Sources with names that the source analysis does not resolve, such as `Map`. */
 const withUnresolvedNames = [
-  'base/src/behaviors/disclosure-content.ts',
-  'base/src/checkbox-group/authoring.ts',
-  'base/src/field/types.ts',
-  'base/src/fieldset/index.ts',
-  'base/src/form/shared.ts',
-  'base/src/label/index.ts',
-  'base/src/number-field/authoring.ts',
-  'base/src/surface/index.ts',
-  'base/src/text/index.ts',
-  'base/src/transition/types.ts',
   'duostrap/src/form/action-visual.ts',
   'liquid-glass/src/content-action.ts',
   'shadcn/src/form/action-visual.ts',
@@ -744,9 +732,12 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
     rootNames: files,
     project: path.join(root, 'tsconfig.json'),
   });
-  const unresolved = analyzeProtoProgram(program).diagnostics.map((diagnostic) =>
-    path.relative(prototypes, diagnostic.location.file).replaceAll(path.sep, '/')
-  );
+  const unresolved = analyzeProtoProgram(program).diagnostics.map(({ location, code, message }) => {
+    const file = path.relative(prototypes, location.file).replaceAll(path.sep, '/');
+    if (!withUnresolvedNames.includes(file))
+      t.diagnostic(`${file}:${location.line} ${code} ${message}`);
+    return file;
+  });
   assert.deepEqual([...new Set(unresolved)].sort(), withUnresolvedNames);
   const components = new Map();
   const withoutComponent = [];
