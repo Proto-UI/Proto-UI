@@ -9,13 +9,16 @@ function sameSearchList(left: readonly string[], right: readonly string[]): bool
 }
 
 // Callers pass fresh, root-owned arrays. Never retain a mutable provider list.
-export function searchSnapshot(values: string[], previous?: string[]): string[] {
+export function searchSnapshot(values: string[], previous?: readonly string[]): readonly string[] {
   if (previous && Object.isFrozen(previous) && sameSearchList(values, previous)) return previous;
   Object.freeze(values);
   return values;
 }
 
-export function indexedSearchList(values: string[], previous?: string[]): string[] {
+export function indexedSearchList(
+  values: string[],
+  previous?: readonly string[]
+): readonly string[] {
   const snapshot = searchSnapshot(values, previous);
   if (snapshot === values && values.length > 1) memberships.set(values, new Set(values));
   return snapshot;

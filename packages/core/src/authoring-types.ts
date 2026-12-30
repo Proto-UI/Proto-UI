@@ -516,6 +516,7 @@ export interface ActionContextContext {
 
 export interface ActionContext extends ReadContext {
   targetAlignment(request: TargetAlignmentRequest | null): void;
+  isCurrentView(): boolean;
   now(): number;
   readonly anatomy: { readonly order: AnatomyOrder };
   readonly context: ActionContextContext;
@@ -661,7 +662,11 @@ export interface PresenceViewHandle {
 }
 
 export interface ScrollViewHandle {
-  request(request: ScrollSurfaceRequest): ScrollSurfaceRequestOutcome;
+  request(
+    request:
+      | ScrollSurfaceRequest
+      | { kind: 'reveal'; axis: 'vertical'; family: CoreAnatomyFamily; part: PartView<{}> }
+  ): ScrollSurfaceRequestOutcome;
 }
 export type { MaterialCandidate, MaterialIntent, MaterialSourceRequest };
 export type MaterialBackend = 'self-optical' | 'system-native' | 'browser-compositor';
@@ -1052,7 +1057,11 @@ export interface Accessible {
     family: AnatomyFamily<R>,
     declaration: { key: string | ReadHandle<string> }
   ): void;
-  state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>): void;
+  state<K extends AccessibleStateKey>(
+    key: K,
+    value: AccessibleStateHandle<K>,
+    options?: { when: ReadHandle<boolean> }
+  ): void;
   relation<R extends PartRoles>(
     key: A11yRelationKey,
     spec: {
@@ -1117,6 +1126,7 @@ export interface AsHook<T> extends Handle<'as-hook'> {
 }
 
 export interface ExposeDefinition {
+  method<A extends readonly unknown[], R>(name: string, command: ActionHandle<A, R>): void;
   method(
     name: string,
     command: Handle<'focus-command' | 'blur-command' | 'file-reset' | 'text-reset' | 'text-select'>
@@ -1203,7 +1213,7 @@ export interface LifecycleDefinition {
 
 export interface ContextDefinition {
   provide<T>(key: ContextKey<T>, compute: (read: ReadContext) => T): void;
-  consume<T>(key: ContextKey<T>): ConsumedContext<T>;
+  consume<T>(key: ContextKey<T>, options?: { synchronous: boolean }): ConsumedContext<T>;
   consumeOptional<T>(key: ContextKey<T>): ConsumedContext<Option<T>>;
 }
 

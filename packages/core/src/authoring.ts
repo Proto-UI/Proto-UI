@@ -811,7 +811,7 @@ function createAuthoringOwner(
   let textControlMultiline = false;
   let nativeControlHosted = false;
   let bridgeSeq = 0;
-  const pendingObservers: Signal[] = [];
+  let pendingObservers: Signal[] = [];
   let lifecycleCleanupDepth = 0;
   const { dispatch: rawDispatch, enqueue, reserve, isActive } = createQueue();
   let dispatchDepth = 0;
@@ -1123,7 +1123,9 @@ function createAuthoringOwner(
     const tx = segment();
     if (isLifecycleCleanup) lifecycleCleanupDepth++;
     try {
-      return tx.publish(actions.get(action)(tx.run, ...args), shouldEmit);
+      const value = actions.get(action)(tx.run, ...args);
+      if (!alive) return { status: 'disposed' };
+      return tx.publish(value, shouldEmit);
     } finally {
       if (isLifecycleCleanup) lifecycleCleanupDepth--;
       tx.discard();
@@ -1282,6 +1284,7 @@ function createAuthoringOwner(
     });
     const run: ActionContext = {
       get: read.get,
+      isCurrentView: () => open && isCurrentView(),
       now() {
         check();
         return performance.now();
@@ -1462,7 +1465,8 @@ function createAuthoringOwner(
   function consumeContext<T>(
     key: ContextKey<T>,
     optional: boolean,
-    op: string
+    op: string,
+    synchronous = false
   ): ConsumedContext<T> {
     ensureSetup(op);
     assertContextKey(key, op);
@@ -1472,7 +1476,9 @@ function createAuthoringOwner(
     const off = def.context.trySubscribeAncestor(key, (run) => {
       if (!alive) return;
       const next = readConsumed(key, optional, run);
-      observeDelivery(dispatch(() => publish(new Map([[field, next]]), [])));
+      const project = () => publish(new Map([[field, next]]), []);
+      // 同步部件方法允许调用方在返回前读取新的投射，观察者仍走原有队列。
+      observeDelivery(synchronous && isActive() ? project() : dispatch(project));
     });
     if (typeof off === 'function') disposers.push(off);
     return field;
@@ -1773,7 +1779,11 @@ function createAuthoringOwner(
           mode: spec.mode,
         });
       },
-      state(key: AccessibleStateKey, value: ReadHandle<unknown>) {
+      state(
+        key: AccessibleStateKey,
+        value: ReadHandle<unknown>,
+        options?: { when: ReadHandle<boolean> }
+      ) {
         ensureSetup('asAccessible.state');
         if (typeof key !== 'string' || !Object.hasOwn(AUTHORING_ACCESSIBLE_STATE_SPECS, key)) {
           throw new TypeError(`[Authoring] unsupported asAccessible().state key: ${String(key)}`);
@@ -1806,7 +1816,16 @@ function createAuthoringOwner(
           return def.state?.numberDiscrete?.(name(), 0);
         };
         const bridge = createBridge();
-        if (bridge) a11y?.state<boolean | string | number>(stateKey, bridge);
+        const when = options
+          ? def.state?.bool?.(`__authoring_a11y_when_${bridgeSeq++}`, false)
+          : undefined;
+        if (when && options)
+          addSync(
+            (read) => read.get(options.when),
+            (next) => setCoreState(when, next)
+          );
+        if (bridge)
+          a11y?.state<boolean | string | number>(stateKey, bridge, when ? { when } : undefined);
         addSync(compute, (next) => {
           if (bridge) setCoreState(bridge, next);
         });
@@ -2726,8 +2745,8 @@ function createAuthoringOwner(
         contextTracker.track(key);
         providers.push({ key, compute });
       },
-      consume<T>(key: ContextKey<T>) {
-        return consumeContext(key, false, 'context.consume');
+      consume<T>(key: ContextKey<T>, options?: { synchronous: boolean }) {
+        return consumeContext(key, false, 'context.consume', options?.synchronous);
       },
       consumeOptional<T>(key: ContextKey<T>) {
         return consumeContext(key, true, 'context.consumeOptional') as ConsumedContext<Option<T>>;
@@ -2748,10 +2767,33 @@ function createAuthoringOwner(
       return task.handle;
     },
     expose: {
-      method(name, command) {
+      method(name: string, command: Handle<string>) {
         claimExposeName(name);
         const invoke = commands.get(command);
-        if (!invoke) throw new TypeError('[Authoring] expected an owned command handle');
+        if (!invoke) {
+          const action = command as ActionHandle<unknown[], unknown>;
+          actions.get(action);
+          def.expose.method(name, (...args: unknown[]) => {
+            if (!alive) return;
+            // 嵌套调用只能交付自身的观察者。外层事件的监听器可能尚未完成卸载。
+            const outer = pendingObservers;
+            pendingObservers = [];
+            dispatchDepth++;
+            try {
+              const captured = args.map((arg) => (arg === undefined ? arg : snapshot(arg)));
+              const result = runSegment(undefined, action, captured);
+              if (result.status === 'effect-failed') throw result.errors[0];
+              if (result.status === 'committed') {
+                drainObservers();
+                return result.value;
+              }
+            } finally {
+              dispatchDepth--;
+              pendingObservers = outer;
+            }
+          });
+          return;
+        }
         if (exposedCommands.has(command))
           throw new Error('[Authoring] command handle already exposed');
         exposedCommands.add(command);

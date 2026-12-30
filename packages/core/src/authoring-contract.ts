@@ -536,6 +536,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
     ActionContext: [
       'get',
       'now',
+      'isCurrentView',
       'anatomy',
       'targetAlignment',
       'set',

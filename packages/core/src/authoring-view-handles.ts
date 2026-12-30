@@ -1,8 +1,5 @@
-import type {
-  ScrollSurfaceHandle,
-  ScrollSurfaceRequest,
-  ScrollSurfaceRequestOutcome,
-} from './scroll.ts';
+import { resolveScrollPart } from './authoring-capabilities.ts';
+import type { ScrollSurfaceHandle, ScrollSurfaceRequestOutcome } from './scroll.ts';
 import type { AccessibleHandle } from './a11y.ts';
 import type {
   FocusRoving,
@@ -21,9 +18,11 @@ export function createScrollViewHandle(
 ): ScrollViewHandle {
   if (surface && mode) surface.configure({ axes: mode });
   return Object.freeze({
-    request(request: ScrollSurfaceRequest): ScrollSurfaceRequestOutcome {
+    request(request: Parameters<ScrollViewHandle['request']>[0]): ScrollSurfaceRequestOutcome {
       if (!surface) return { kind: 'rejected', reason: 'unavailable' };
-      return surface.request(request);
+      return surface.request(
+        request.kind === 'reveal' ? { ...request, part: resolveScrollPart(request.part) } : request
+      );
     },
   });
 }
