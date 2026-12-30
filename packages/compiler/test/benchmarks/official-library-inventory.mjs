@@ -214,11 +214,11 @@ async function emitTargets(result, detailed) {
       if (!(error instanceof ComponentIRDiagnostic)) throw error;
       targets[target] = {
         ...outcome,
+        reason: 'target-rejected',
         code: error.code,
+        category: error.category,
         message: error.message,
-        ...(detailed
-          ? { category: error.category, source: error.source, bindings: error.bindings }
-          : {}),
+        ...(detailed ? { source: error.source, bindings: error.bindings } : {}),
       };
     }
   }
@@ -354,6 +354,47 @@ async function measureBinding(program, fileName, entry, sources) {
   return { ...row, resultSha256: sha256(JSON.stringify(row)) };
 }
 
+function summarize(rows, totalEntries, targets) {
+  const outcomes = rows.flatMap((row) => targets.map((target) => row.targets[target]));
+  const generated = outcomes.filter((outcome) => outcome.sourceGenerated);
+  const rejected = outcomes.filter((outcome) => outcome.reason === 'target-rejected');
+  const unavailable = rows.filter((row) => row.producer.status !== 'produced');
+  return {
+    totalPairs: totalEntries * targets.length,
+    measuredPairs: outcomes.length,
+    unmeasuredPairs: (totalEntries - rows.length) * targets.length,
+    legality: count(rows.map(({ frontend }) => String(frontend.sourceValid ?? 'unknown'))),
+    productionUnavailable: unavailable.length * targets.length,
+    producerReasons: count(
+      unavailable.map(({ producer }) => {
+        const first = Object.values(producer.firstByCategory)[0];
+        return first?.capabilityKey ?? first?.code ?? 'unknown';
+      })
+    ),
+    targetRejections: count(rejected.map(({ code }) => code)),
+    generated: generated.length,
+    generatedWithWarnings: generated.filter(({ warnings }) => warnings.length).length,
+    nativeBuildsVerified: generated.filter((outcome) => outcome.nativeBuildVerified).length,
+    independentTracesVerified: generated.filter((outcome) => outcome.independentTraceVerified).length,
+  };
+}
+
+export function summarizeCoverage(rows, families) {
+  const total = families.reduce((sum, family) => sum + family.prototypeCount, 0);
+  return {
+    totals: summarize(rows, total, PROTO_TARGETS),
+    byTarget: Object.fromEntries(
+      PROTO_TARGETS.map((target) => [target, summarize(rows, total, [target])])
+    ),
+    byFamily: Object.fromEntries(
+      families.map(({ family, prototypeCount }) => [
+        family,
+        summarize(rows.filter((row) => row.family === family), prototypeCount, PROTO_TARGETS),
+      ])
+    ),
+  };
+}
+
 const representativeReport = (families, probes, revision) => ({
   schemaVersion: 1,
   revision,
@@ -377,8 +418,10 @@ const representativeReport = (families, probes, revision) => ({
         return outcome?.sourceGenerated && outcome.warnings.length === 0;
       })
     ).length,
-    nativeBuildsVerified: 0,
-    independentTracesVerified: 0,
+    nativeBuildsVerified: probes.flatMap((probe) => Object.values(probe.targets ?? {}))
+      .filter((outcome) => outcome.nativeBuildVerified).length,
+    independentTracesVerified: probes.flatMap((probe) => Object.values(probe.targets ?? {}))
+      .filter((outcome) => outcome.independentTraceVerified).length,
   },
   families: families.map(({ prototypes, ...family }) => ({
     ...family,
@@ -423,7 +466,13 @@ async function main() {
     });
     if (values.measure) plan.entries = await measureEntries(plan.entries, inventory);
     report = values.measure
-      ? { schemaVersion: 3, revision, mode: 'measure', ...plan }
+      ? {
+          schemaVersion: 4,
+          revision,
+          mode: 'measure',
+          ...plan,
+          coverage: summarizeCoverage(plan.entries, families),
+        }
       : { schemaVersion: 2, revision, mode: 'plan', ...plan };
     summary = values.out
       ? { ...report, entries: undefined, selected: report.entries.length }
