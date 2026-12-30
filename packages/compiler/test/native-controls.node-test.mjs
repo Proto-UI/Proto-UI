@@ -297,8 +297,8 @@ test('one native control owns the empty root even without inputs or callbacks', 
   );
   const duplicate = edited(
     source.replace(
-      'def.native.textControl({',
-      'def.native.filePicker({}); def.native.textControl({'
+      'const control = def.native.textControl({',
+      'def.native.filePicker({}); const control = def.native.textControl({'
     ),
     'Single'
   );
