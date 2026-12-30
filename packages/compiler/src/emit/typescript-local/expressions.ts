@@ -447,23 +447,6 @@ export function lowerPureFunctionDeclaration(
     locals.set(binding.id, name);
     parameters.push(param(name, ctx.typeOf(binding.type)));
   }
-  const body = exported
-    ? fn.body.filter((stmt) => {
-        if (stmt.kind !== 'let') return true;
-        const value = stmt.value;
-        if (
-          value.kind !== 'prop' &&
-          value.kind !== 'context' &&
-          value.kind !== 'capture' &&
-          value.kind !== 'state'
-        )
-          return true;
-        const parameter = environment.get(value.id);
-        if (!parameter || !ts.isIdentifier(parameter)) return true;
-        locals.set(stmt.binding.id, parameter.text);
-        return false;
-      })
-    : fn.body;
   return withOrigin(
     f.createFunctionDeclaration(
       exported ? [f.createModifier(ts.SyntaxKind.ExportKeyword)] : undefined,
@@ -475,7 +458,7 @@ export function lowerPureFunctionDeclaration(
       block(
         lowerBodyStatements(
           ctx,
-          body,
+          fn.body,
           environment,
           locals,
           scope,
