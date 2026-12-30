@@ -240,7 +240,10 @@ function setupDialogContent(def: DefHandle<DialogContentProps, DialogContentExpo
     role.set(alert ? 'alertdialog' : 'dialog', 'reason: dialog semantic role sync');
   };
 
-  def.context.subscribe(DIALOG_CONTEXT, (run, next) => {
+  // 与 Mask 按同一祖先订阅顺序激活，确保 Content 拥有外部点击。
+  def.context.subscribe(DIALOG_CONTEXT);
+  def.context.trySubscribeAncestor(DIALOG_CONTEXT, (run, next) => {
+    if (!next) return;
     currentContext = next;
     syncIdentity(next);
     syncAlert(next);

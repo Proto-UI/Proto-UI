@@ -6,7 +6,12 @@ import {
   type StateHandle,
 } from '@proto.ui/core/authoring';
 import { DIALOG_CONTEXT, DIALOG_FAMILY } from './command';
-import { createDialogRootId, type DialogOpenFocusReason } from './shared';
+import {
+  createDialogRootId,
+  requestDialogOpen,
+  type DialogContextValue,
+  type DialogOpenFocusReason,
+} from './shared';
 
 export type DialogRoot = { open: StateHandle<boolean> };
 
@@ -23,54 +28,54 @@ export const asDialogRoot: AsHook<DialogRoot> = defineAsHook<DialogRoot>({
       alert: { type: 'boolean', default: false, empty: 'fallback' },
       a11yLabel: { type: 'string', default: '', empty: 'fallback' },
     });
-    const rootId = def.state.define<string>('rootId', { initialize: createDialogRootId });
     const open = def.state.define<boolean>('open', {
       initialize: (read) => {
         const owned = read.get(props.open);
         return owned.kind === 'present' ? owned.value : read.get(props.defaultOpen);
       },
     });
-    const requestedOpen = def.state.define<boolean>('requestedOpen', { initialize: () => false });
-    const requestReason = def.state.define<string | null>('requestReason', { initialize: () => null });
-    const requestFocus = def.state.define<DialogOpenFocusReason | null>('requestFocusReason', {
-      initialize: () => null,
+    // P-BASE-DIALOG-CONTEXT：后续输入和请求都在现有 Context 上更新，保留请求序号。
+    const initial = def.state.define<DialogContextValue>('initialContext', {
+      initialize: (read) => ({
+        rootId: createDialogRootId(),
+        open: read.get(open),
+        controlled: read.get(props.open).kind === 'present',
+        disabled: read.get(props.disabled),
+        alert: read.get(props.alert),
+        a11yLabel: read.get(props.a11yLabel),
+        openFocusReason: null,
+        returnFocusReason: null,
+        requestedOpen: false,
+        requestReason: null,
+        requestFocusReason: null,
+        requestVersion: 0,
+      }),
     });
-    const requestVersion = def.state.define<number>('requestVersion', { initialize: () => 0 });
+    def.context.provide(DIALOG_CONTEXT, (read) => read.get(initial));
     const focusVersion = def.state.define<number>('focusVersion', { initialize: () => 0 });
-    const focus = def.state.define<DialogOpenFocusReason | null>('focusReason', {
-      initialize: () => null,
-    });
-
-    // P-BASE-DIALOG-CONTEXT
-    def.context.provide(DIALOG_CONTEXT, (read) => ({
-      rootId: read.get(rootId),
-      open: read.get(open),
-      controlled: read.get(props.open).kind === 'present',
-      disabled: read.get(props.disabled),
-      alert: read.get(props.alert),
-      a11yLabel: read.get(props.a11yLabel),
-      openFocusReason: read.get(requestedOpen) ? read.get(focus) : null,
-      returnFocusReason: read.get(requestedOpen) ? null : read.get(focus),
-      requestedOpen: read.get(requestedOpen),
-      requestReason: read.get(requestReason),
-      requestFocusReason: read.get(requestFocus),
-      requestVersion: read.get(requestVersion),
-    }));
-
     // P-BASE-DIALOG-CONTROLLED-OWNER
     def.observe(
-      props.open,
+      [props.open, props.disabled, props.alert, props.a11yLabel],
       def.action('syncOwner', (run) => {
         const owned = run.get(props.open);
-        if (owned.kind !== 'present' || owned.value === run.get(open)) return;
-        // 每次请求只为匹配的首次受控切换提供焦点来源。
-        const version = run.get(requestVersion);
-        if (version > run.get(focusVersion) && owned.value === run.get(requestedOpen)) {
-          run.set(focusVersion, version);
-        } else {
-          run.set(focus, null);
-        }
-        run.set(open, owned.value);
+        const controlled = owned.kind === 'present';
+        const next = controlled ? owned.value : run.get(open);
+        const current = run.context.read(DIALOG_CONTEXT);
+        const accepted =
+          current.requestVersion > run.get(focusVersion) && current.requestedOpen === next;
+        const changed = current.open !== next;
+        if (changed && accepted) run.set(focusVersion, current.requestVersion);
+        run.set(open, next);
+        run.context.update(DIALOG_CONTEXT, {
+          ...current,
+          open: next,
+          controlled,
+          disabled: run.get(props.disabled),
+          alert: run.get(props.alert),
+          a11yLabel: run.get(props.a11yLabel),
+          openFocusReason: changed && !accepted ? null : current.openFocusReason,
+          returnFocusReason: changed && !accepted ? null : current.returnFocusReason,
+        });
       })
     );
     // P-BASE-DIALOG-OPEN-CHANGE
@@ -86,19 +91,14 @@ export const asDialogRoot: AsHook<DialogRoot> = defineAsHook<DialogRoot>({
       source: DialogOpenFocusReason = 'programmatic',
       owner?: string
     ) => {
-      // Content 的关闭请求绑定原 Root，独立于 Trigger 的 disabled 策略。
-      if (owner === undefined ? run.get(props.disabled) : owner !== run.get(rootId)) return;
-      const version = run.get(requestVersion) + 1;
-      run.set(requestVersion, version);
-      run.set(requestedOpen, next);
-      run.set(requestReason, reason);
-      run.set(requestFocus, source);
-      run.set(focus, source);
-      if (run.get(props.open).kind === 'omitted') {
+      const current = run.context.read(DIALOG_CONTEXT);
+      if (owner === undefined ? current.disabled : owner !== current.rootId) return;
+      if (!current.controlled) {
         run.set(open, next);
-        run.set(focusVersion, version);
+        run.set(focusVersion, current.requestVersion + 1);
       }
       run.emit(openChange, { open: next, reason, focusReason: source });
+      requestDialogOpen(run, next, reason, source, owner);
     };
     // P-BASE-DIALOG-OPEN-EXPOSE
     def.expose.state('open', open);
@@ -118,8 +118,10 @@ export const asDialogRoot: AsHook<DialogRoot> = defineAsHook<DialogRoot>({
     );
     def.expose.action(
       'toggle',
-      def.action<[reason?: string, source?: DialogOpenFocusReason], void>('toggle', (run, reason, source) =>
-        request(run, !run.get(open), reason ?? 'reason: useOpenState.toggle', source)
+      def.action<[reason?: string, source?: DialogOpenFocusReason], void>(
+        'toggle',
+        (run, reason, source) =>
+          request(run, !run.get(open), reason ?? 'reason: useOpenState.toggle', source)
       )
     );
     return { open };

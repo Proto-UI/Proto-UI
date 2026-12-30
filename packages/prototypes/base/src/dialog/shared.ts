@@ -34,6 +34,35 @@ export function createDialogPartId(
   return `${rootId || 'pui-dialog'}-${role}`;
 }
 
+export function requestDialogOpen(
+  run: {
+    context: {
+      update(key: typeof commandContext, change: (prev: DialogContextValue) => DialogContextValue): void;
+    };
+  },
+  nextOpen: boolean,
+  reason: string,
+  focusReason: DialogOpenFocusReason | null,
+  expectedRootId?: string
+): boolean {
+  let requested = false;
+  run.context.update(commandContext, (prev) => {
+    if (expectedRootId !== undefined && prev.rootId !== expectedRootId) return prev;
+    requested = true;
+    return {
+      ...prev,
+      open: prev.controlled ? prev.open : nextOpen,
+      openFocusReason: nextOpen ? focusReason : null,
+      returnFocusReason: nextOpen ? null : focusReason,
+      requestedOpen: nextOpen,
+      requestReason: reason,
+      requestFocusReason: focusReason,
+      requestVersion: prev.requestVersion + 1,
+    };
+  });
+  return requested;
+}
+
 export function requestDialogClose(
   run: RunHandle<DialogContentProps>,
   reason: string,
