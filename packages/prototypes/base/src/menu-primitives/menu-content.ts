@@ -6,7 +6,9 @@ import {
   type ActionContext,
   type Definition,
   type DismissReason,
+  type FocusRoving,
   type KeyFacts,
+  type OverlayViewHandle,
   type ReadHandle,
 } from '@proto.ui/core/authoring';
 import type { AsHookCaller, Prototype } from '@proto.ui/core';
@@ -26,7 +28,7 @@ export function menuPanel(
     dismiss: (run: ActionContext, reason: DismissReason) => void;
     outside: boolean;
   }
-) {
+): { roving: FocusRoving; overlay: OverlayViewHandle; presence: MenuPresence } {
   const props = def.props.define({
     side: {
       type: 'enum',
