@@ -502,7 +502,8 @@ function collectTypescriptDiagnostics(
             checker.isTupleType(part) ||
             part.symbol?.declarations?.some(
               (d) =>
-                !ts.isMappedTypeNode(d) && isCanonicalTsPath(d.getSourceFile().fileName, PRELUDE_PATH)
+                !ts.isMappedTypeNode(d) &&
+                isCanonicalTsPath(d.getSourceFile().fileName, PRELUDE_PATH)
             )
         );
     }
