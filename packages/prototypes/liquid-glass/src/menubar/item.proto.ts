@@ -1,34 +1,22 @@
-import { definePrototype } from '@proto.ui/core';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import {
   asMenubarItem,
   type MenubarItemProps as BaseMenubarItemProps,
   type MenubarItemExposes,
 } from '@proto.ui/prototypes-base/menubar';
-import { setupMenuRow } from '../menu-row';
+import { useMenuRow } from '../dropdown/menu-paint';
 
 export type MenubarItemProps = BaseMenubarItemProps & {
   inset?: boolean;
   variant?: 'default' | 'destructive';
 };
 
-export default definePrototype<MenubarItemProps, MenubarItemExposes>({
+const item = definePrototype({
   name: 'liquid-glass-menubar-item',
-  modules: asMenubarItem.modules,
-  setup(def) {
-    const behavior = asMenubarItem();
-    const state = (name: 'disabled' | 'focused' | 'focusVisible' | 'hovered' | 'pressed') =>
-      behavior.getState!(name)!;
-    setupMenuRow(
-      def,
-      {
-        disabled: state('disabled'),
-        focused: state('focused'),
-        focusVisible: state('focusVisible'),
-        hovered: state('hovered'),
-        pressed: state('pressed'),
-      },
-      false
-    );
-    return behavior.render;
+  setup() {
+    useMenuRow(asMenubarItem().stateHandles!);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default item as Prototype<MenubarItemProps, MenubarItemExposes>;

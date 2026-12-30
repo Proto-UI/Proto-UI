@@ -1,34 +1,22 @@
-import { definePrototype } from '@proto.ui/core';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import {
   asContextMenuItem,
   type ContextMenuItemProps as BaseContextMenuItemProps,
   type ContextMenuItemExposes,
 } from '@proto.ui/prototypes-base/context-menu';
-import { setupMenuRow } from '../menu-row';
+import { useMenuRow } from '../dropdown/menu-paint';
 
 export type ContextMenuItemProps = BaseContextMenuItemProps & {
   inset?: boolean;
   variant?: 'default' | 'destructive';
 };
 
-export default definePrototype<ContextMenuItemProps, ContextMenuItemExposes>({
+const item = definePrototype({
   name: 'liquid-glass-context-menu-item',
-  modules: asContextMenuItem.modules,
-  setup(def) {
-    const behavior = asContextMenuItem();
-    const state = (name: 'disabled' | 'focused' | 'focusVisible' | 'hovered' | 'pressed') =>
-      behavior.getState!(name)!;
-    setupMenuRow(
-      def,
-      {
-        disabled: state('disabled'),
-        focused: state('focused'),
-        focusVisible: state('focusVisible'),
-        hovered: state('hovered'),
-        pressed: state('pressed'),
-      },
-      false
-    );
-    return behavior.render;
+  setup() {
+    useMenuRow(asContextMenuItem().stateHandles!);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default item as Prototype<ContextMenuItemProps, ContextMenuItemExposes>;
