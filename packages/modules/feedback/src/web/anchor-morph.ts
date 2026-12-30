@@ -107,10 +107,15 @@ export function createAnchorMorph() {
     },
     get resting(): boolean {
       const to = open ? 1 : 0;
+      const near = ({ position, velocity }: SpringState, share: number) =>
+        Math.abs(position - to) < share && Math.abs(velocity) < 20 * share;
+      // A share of the menu is more px than the same share of its control.
       return (
-        [size, place, content, width].every(
-          ({ position, velocity }) => Math.abs(position - to) < 2e-3 && Math.abs(velocity) < 2e-2
-        ) && soft.position < 0.02
+        near(size, 3e-3) &&
+        near(place, 3e-3) &&
+        near(content, 3e-3) &&
+        near(width, 1e-2) &&
+        soft.position < 0.02
       );
     },
     /** How far the panel is out, near 0 to 1. */

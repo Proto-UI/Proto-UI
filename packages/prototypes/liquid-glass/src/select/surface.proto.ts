@@ -22,13 +22,14 @@ const selectSurface = definePrototype({
       source: { kind: 'in-app-backdrop' },
     });
     const profile = def.meta.preference('preference.controlProfile');
+    // A closing menu is still glass. A closed one is not drawn, so its glass costs nothing.
     def.rule({
-      when: (read) => read.get(open) && read.get(profile) !== 'fine',
+      when: (read) => read.get(profile) !== 'fine',
       material: { intent: 'liquid-glass' },
     });
     // Menus of macOS are frosted: more blur, no bend and an even line at the edge.
     def.rule({
-      when: (read) => read.get(open) && read.get(profile) === 'fine',
+      when: (read) => read.get(profile) === 'fine',
       material: { intent: 'liquid-glass', variant: 'frosted' },
     });
     // Clipping is not another scrollport; Viewport alone owns scrolling.

@@ -8,13 +8,18 @@ export default definePrototype<LiquidGlassSelectContentProps, LiquidGlassSelectC
     const select = asSelectContent();
     // The menu takes the place of its control.
     def.props.setDefaults({ overAnchor: true });
-    // Keep Base portal, collision, focus, dismissal and zero-duration presence.
+    // Keep Base portal, collision, focus and dismissal.
     // The surface needs this time to go back into its control.
-    select.asTransition.configure({ enterDuration: 0, leaveDuration: 600 });
+    select.asTransition.configure({ enterDuration: 0, leaveDuration: 700 });
     // Content is the transparent portal/lifecycle frame, never an inactive
     // material owner. Surface alone owns popup paint and its opaque fallback;
     // Viewport is the one scrollport in the connected composition.
     def.feedback.style.use(tw('z-50 min-w-0 flex flex-col outline-none'));
+    // On its way back the list takes no more presses.
+    def.rule({
+      when: (w) => w.state(select.stateHandles.open).eq(false),
+      intent: (i) => i.feedback.style.use(tw('pointer-events-none')),
+    });
     def.rule({
       when: (w) => w.prop('position').eq('popper'),
       intent: (i) => i.feedback.style.use(tw('max-h-[var(--proto-ui-available-height)]')),

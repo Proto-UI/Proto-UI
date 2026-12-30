@@ -68,7 +68,8 @@ describe('the way of a panel out of its control', () => {
       morph.advance(CLOSE, 0.01);
       steps++;
     }
-    expect(steps).toBeLessThan(100);
+    // The base keeps a closing list for 700 ms.
+    expect(steps).toBeLessThan(70);
   });
 
   it('is one drop with its tip at the control, and ends as the box of the panel', () => {

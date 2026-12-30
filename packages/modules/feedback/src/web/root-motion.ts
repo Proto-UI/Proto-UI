@@ -652,6 +652,8 @@ function createMotion(owner: RootMotion) {
       fadeState = stillAt(1);
       state = stillAt(targetScale);
       paint();
+      // Setting up the drawing is no part of the way.
+      time = view()!.performance.now();
       return true;
     }
     if (moves() && !morph.advance(sizeSpring, seconds)) return true;
