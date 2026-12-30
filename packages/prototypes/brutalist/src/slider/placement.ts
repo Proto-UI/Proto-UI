@@ -4,9 +4,7 @@ import type { SliderValuesPartProps } from '@proto.ui/prototypes-base/slider';
 export const fieldThumbPlacement = {
   horizontal: tw('top-1/2'),
   ltr: tw('left-[calc(var(--pui-display-percentage)*1%)]'),
-  vertical: tw(
-    'left-1/2 top-auto bottom-[calc(var(--pui-display-percentage)*1%)] translate-y-1/2'
-  ),
+  vertical: tw('left-1/2 top-auto bottom-[calc(var(--pui-display-percentage)*1%)] translate-y-1/2'),
   rtl: tw('left-auto right-[calc(var(--pui-display-percentage)*1%)] translate-x-1/2'),
 };
 
