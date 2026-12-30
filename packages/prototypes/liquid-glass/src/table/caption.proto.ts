@@ -1,27 +1,24 @@
-// Neutral content projection: restrained caption typography only.
-import { defineAsHook, definePrototype, tw } from '@proto.ui/core';
-import {
-  tableCaption,
-  type TableCaptionProps,
-  type TableCaptionExposes,
-} from '@proto.ui/prototypes-base/table';
+// PROBE ONLY (branch cyjin-yl/swarm-lg-data-04-probe, never proposed for merge).
+// Natural 0.4 authoring migration of the Liquid Glass Table Caption over the
+// still-0.3 Base `tableCaption` entry, used to test whether the compiler can
+// produce component IR for a 0.4 wrapper whose closure reaches 0.3 Base.
+import { defineAsHook, definePrototype, tw } from '@proto.ui/core/authoring';
+import { tableCaption } from '@proto.ui/prototypes-base/table';
 
-const asLiquidGlassTableCaption = defineAsHook<TableCaptionProps, TableCaptionExposes, {}>({
-  ...tableCaption,
+const asLiquidGlassTableCaption = defineAsHook({
   name: 'as-liquid-glass-table-caption',
+  setup: tableCaption.setup as unknown as (def: never) => unknown,
 });
 
-export const liquidGlassTableCaption = definePrototype<TableCaptionProps, TableCaptionExposes>({
+export const liquidGlassTableCaption = definePrototype({
   name: 'liquid-glass-table-caption',
-  modules: asLiquidGlassTableCaption.modules,
   setup(def) {
-    const behavior = asLiquidGlassTableCaption();
-    // Base owns the caption role within the nearest Table domain and the
-    // authored slot. The family adds only secondary caption typography.
-    def.feedback.style.use(
-      tw('table-caption mt-4 min-w-0 max-w-full text-start text-sm text-muted-foreground')
-    );
-    return behavior.render;
+    asLiquidGlassTableCaption();
+    def.rule({
+      when: () => true,
+      style: tw('table-caption mt-4 min-w-0 max-w-full text-start text-sm text-muted-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
