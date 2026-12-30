@@ -224,6 +224,42 @@ fn word_range(text: &str, offset: usize) -> Range<usize> {
     start..end
 }
 
+/// The start of the word at or before `offset`.
+fn word_start_before(text: &str, offset: usize) -> usize {
+    let offset = snap_char_boundary(text, offset);
+    let is_word = |ch: &char| ch.is_alphanumeric() || *ch == '_';
+    let head = text[..offset].trim_end_matches(|ch| !is_word(&ch));
+    head.trim_end_matches(|ch| is_word(&ch)).len()
+}
+
+/// The end of the word at or after `offset`.
+fn word_end_after(text: &str, offset: usize) -> usize {
+    let offset = snap_char_boundary(text, offset);
+    let is_word = |ch: &char| ch.is_alphanumeric() || *ch == '_';
+    let tail = text[offset..].trim_start_matches(|ch| !is_word(&ch));
+    text.len() - tail.trim_start_matches(|ch| is_word(&ch)).len()
+}
+
+/// How far a key moves the caret or deletes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Reach {
+    Character,
+    Word,
+    Line,
+}
+
+impl Reach {
+    /// The keys of the platform: Option and Command on macOS, Control elsewhere.
+    fn of(mods: &Modifiers, mac: bool) -> Option<Self> {
+        match (mac, mods.control, mods.alt, mods.platform) {
+            (_, false, false, false) => Some(Self::Character),
+            (true, false, true, false) | (false, true, false, false) => Some(Self::Word),
+            (true, false, false, true) => Some(Self::Line),
+            _ => None,
+        }
+    }
+}
+
 /// Colours of the selection and the caret where an application has its own.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TextControlColors {
@@ -564,6 +600,22 @@ impl Inner {
         (start, end)
     }
 
+    fn reach_back(&self, offset: usize, reach: Reach) -> usize {
+        match reach {
+            Reach::Character => prev_char_boundary(&self.text, offset),
+            Reach::Word => word_start_before(&self.text, offset),
+            Reach::Line => self.line_start_end(offset).0,
+        }
+    }
+
+    fn reach_ahead(&self, offset: usize, reach: Reach) -> usize {
+        match reach {
+            Reach::Character => next_char_boundary(&self.text, offset),
+            Reach::Word => word_end_after(&self.text, offset),
+            Reach::Line => self.line_start_end(offset).1,
+        }
+    }
+
     fn move_vertical(&self, byte_offset: usize, down: bool) -> usize {
         let offset = snap_char_boundary(&self.text, byte_offset);
         let (line_start, line_end) = self.line_start_end(offset);
@@ -638,9 +690,11 @@ impl Inner {
         }
         // The step of a composition was recorded when it began.
         if text_changed && !was_composing {
-            let typed = explicit_input_type.is_none()
-                && removed.is_empty()
-                && insert_slice.chars().count() == 1;
+            let typed = explicit_input_type.is_none() && insert_slice.chars().count() == 1;
+            if !removed.is_empty() {
+                // What is typed over a selection begins a step, and the next characters join it.
+                self.history.typing_at = None;
+            }
             self.record_history(entry, typed.then_some(range.start..new_caret));
         }
         if was_composing {
@@ -1256,11 +1310,7 @@ impl ProtoTextControl {
         let facts = {
             let mut inner = self.inner.borrow_mut();
             let valid = |offset: f64| offset.is_finite() && offset >= 0.0 && offset.fract() == 0.0;
-            if inner.disposed
-                || inner.is_composing()
-                || !valid(anchor)
-                || !valid(focus)
-            {
+            if inner.disposed || inner.is_composing() || !valid(anchor) || !valid(focus) {
                 return (false, None);
             }
             let anchor = offset_from_utf16(&inner.text, anchor as usize);
@@ -1406,6 +1456,8 @@ impl ProtoTextControl {
         let cmd = mods.platform || mods.control;
         let shift = mods.shift;
         let key = ev.keystroke.key.as_str();
+        let reach = Reach::of(mods, cfg!(target_os = "macos"));
+        let by_character = reach == Some(Reach::Character);
 
         let (events, handled) = {
             let mut inner = self.inner.borrow_mut();
@@ -1471,7 +1523,7 @@ impl ProtoTextControl {
                         (inner.step_history(key == "z" && !shift), true)
                     }
                 }
-                "backspace" if !cmd => {
+                "backspace" if reach.is_some() => {
                     if inner.read_only {
                         (Vec::new(), true)
                     } else {
@@ -1480,14 +1532,21 @@ impl ProtoTextControl {
                         } else if inner.selected_range.start < inner.selected_range.end {
                             inner.selected_range.clone()
                         } else {
-                            let prev = prev_char_boundary(&inner.text, inner.selected_range.start);
+                            let prev = inner.reach_back(
+                                inner.selected_range.start,
+                                reach.unwrap_or(Reach::Character),
+                            );
                             prev..inner.selected_range.start
                         };
                         let events = if range.start < range.end {
                             inner.apply_user_replacement(
                                 range,
                                 "",
-                                Some("deleteContentBackward"),
+                                Some(match reach {
+                                    Some(Reach::Word) => "deleteWordBackward",
+                                    Some(Reach::Line) => "deleteSoftLineBackward",
+                                    _ => "deleteContentBackward",
+                                }),
                                 false,
                             )
                         } else {
@@ -1496,7 +1555,7 @@ impl ProtoTextControl {
                         (events, true)
                     }
                 }
-                "delete" if !cmd => {
+                "delete" if reach.is_some() => {
                     if inner.read_only {
                         (Vec::new(), true)
                     } else {
@@ -1505,14 +1564,21 @@ impl ProtoTextControl {
                         } else if inner.selected_range.start < inner.selected_range.end {
                             inner.selected_range.clone()
                         } else {
-                            let next = next_char_boundary(&inner.text, inner.selected_range.end);
+                            let next = inner.reach_ahead(
+                                inner.selected_range.end,
+                                reach.unwrap_or(Reach::Character),
+                            );
                             inner.selected_range.end..next
                         };
                         let events = if range.start < range.end {
                             inner.apply_user_replacement(
                                 range,
                                 "",
-                                Some("deleteContentForward"),
+                                Some(match reach {
+                                    Some(Reach::Word) => "deleteWordForward",
+                                    Some(Reach::Line) => "deleteSoftLineForward",
+                                    _ => "deleteContentForward",
+                                }),
                                 false,
                             )
                         } else {
@@ -1538,11 +1604,14 @@ impl ProtoTextControl {
                         (Vec::new(), false)
                     }
                 }
-                "left" if !cmd => {
-                    let next = if !shift && inner.selected_range.start < inner.selected_range.end {
+                "left" if reach.is_some() => {
+                    let collapses = by_character
+                        && !shift
+                        && inner.selected_range.start < inner.selected_range.end;
+                    let next = if collapses {
                         inner.selected_range.start
                     } else {
-                        prev_char_boundary(&inner.text, inner.caret_offset())
+                        inner.reach_back(inner.caret_offset(), reach.unwrap_or(Reach::Character))
                     };
                     let anchor = if shift { inner.anchor_offset() } else { next };
                     let changed = inner.set_selection_offsets(anchor, next);
@@ -1553,11 +1622,14 @@ impl ProtoTextControl {
                     };
                     (events, true)
                 }
-                "right" if !cmd => {
-                    let next = if !shift && inner.selected_range.start < inner.selected_range.end {
+                "right" if reach.is_some() => {
+                    let collapses = by_character
+                        && !shift
+                        && inner.selected_range.start < inner.selected_range.end;
+                    let next = if collapses {
                         inner.selected_range.end
                     } else {
-                        next_char_boundary(&inner.text, inner.caret_offset())
+                        inner.reach_ahead(inner.caret_offset(), reach.unwrap_or(Reach::Character))
                     };
                     let anchor = if shift { inner.anchor_offset() } else { next };
                     let changed = inner.set_selection_offsets(anchor, next);
@@ -1568,8 +1640,8 @@ impl ProtoTextControl {
                     };
                     (events, true)
                 }
-                "home" if !cmd => {
-                    let target = if inner.multiline {
+                "home" => {
+                    let target = if inner.multiline && !cmd {
                         inner.line_start_end(inner.caret_offset()).0
                     } else {
                         0
@@ -1583,8 +1655,8 @@ impl ProtoTextControl {
                     };
                     (events, true)
                 }
-                "end" if !cmd => {
-                    let target = if inner.multiline {
+                "end" => {
+                    let target = if inner.multiline && !cmd {
                         inner.line_start_end(inner.caret_offset()).1
                     } else {
                         inner.text.len()
@@ -2241,8 +2313,27 @@ impl Element for ProtoTextElement {
 mod tests {
     use super::{
         canonicalize_text, normalize_max_length, offset_from_utf16, truncate_to_utf16_budget,
-        utf16_len, word_range, Inner, ProtoTextConfig,
+        utf16_len, word_end_after, word_range, word_start_before, Inner, Modifiers,
+        ProtoTextConfig, Reach,
     };
+
+    #[test]
+    fn a_word_key_passes_marks_and_follows_the_platform() {
+        let text = "la, 音符_2  !";
+        assert_eq!(word_start_before(text, text.len()), 4);
+        assert_eq!(word_start_before(text, 4), 0);
+        assert_eq!(word_end_after(text, 2), "la, 音符_2".len());
+        assert_eq!(word_end_after(text, "la, 音符_2".len()), text.len());
+
+        let (alt, control, command) =
+            (Modifiers::alt(), Modifiers::control(), Modifiers::command());
+        assert_eq!(Reach::of(&Modifiers::shift(), true), Some(Reach::Character));
+        assert_eq!(Reach::of(&alt, true), Some(Reach::Word));
+        assert_eq!(Reach::of(&command, true), Some(Reach::Line));
+        assert_eq!(Reach::of(&control, false), Some(Reach::Word));
+        assert_eq!(Reach::of(&alt, false), None);
+        assert_eq!(Reach::of(&command, false), None);
+    }
 
     #[test]
     fn accesskit_reports_editor_flags_and_minimum_length() {
