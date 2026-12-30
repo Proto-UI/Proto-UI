@@ -254,6 +254,29 @@ function directSurface(parent, className = 'layer') {
   return null;
 }
 
+test('overlay resources lower on both standalone and composed surfaces', () => {
+  const source = propOverlaySource.replace(
+    'open: props.open,',
+    `open: props.open, modal: true, layerRole: 'panel', availableSpace: true,
+     availableLayout: { edge: 'left', extent: 'fraction', fraction: 0.4 },`
+  );
+  for (const input of [source, source.replace('def.expose.state', `def.view.presence({ present: props.open, mode: 'immediate' }); def.expose.state`)]) {
+    const ir = produce(input, 'Layer');
+    const layer = ir.capabilities.find((cap) => cap.kind === 'overlay');
+    assert.equal(layer.meta.availableLayout.fraction, 0.4);
+    for (const [target, emit] of [['vue3', emitVue3], ['vue2', emitVue2]]) {
+      const code = emit(ir);
+      typecheckNativeModule(code, target);
+      assert.match(code, /modal: true/);
+      assert.match(code, /layerRole: ["']panel/);
+      assert.match(code, /availableSpace: true/);
+      assert.match(code, /fraction: 0\.4/);
+    }
+  }
+  assert.throws(() => produce(source.replace('availableSpace: true', 'availableSpace: false'), 'BadLayout'), /requires availableSpace/);
+  assert.throws(() => produce(source.replace('fraction: 0.4', 'fraction: 2'), 'BadLayout'), /Invalid availableLayout/);
+});
+
 test('standalone root overlay lowers natively on Vue 3 and Vue 2', () => {
   const propOverlay = produce(propOverlaySource, 'OverlayProbe');
   const stateOverlay = produce(stateOverlaySource, 'StateOverlay');

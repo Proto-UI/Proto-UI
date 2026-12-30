@@ -9,6 +9,7 @@ import {
   capabilityMetadataIssue,
   materialError,
   nativeControlIssue,
+  overlayLayoutIssue,
   PREFERENCE_KEYS,
 } from '../../capabilities.ts';
 import {
@@ -105,6 +106,10 @@ export function validateBodyCapabilities(
       for (const [k, v] of Object.entries(cap.policies)) {
         if (!spec.policies?.[k]?.includes?.(v)) shapeFail(`Invalid ${cap.kind} policy ${k}=${v}.`);
       }
+    if (cap.kind === 'overlay' && cap.meta?.availableLayout !== undefined) {
+      const issue = overlayLayoutIssue(cap.meta.availableLayout, cap.meta.availableSpace);
+      if (issue) shapeFail(issue);
+    }
     if (cap.kind === 'overlay' && cap.meta?.regions !== undefined) {
       const reg: unknown = cap.meta.regions;
       if (

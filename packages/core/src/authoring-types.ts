@@ -748,6 +748,14 @@ export interface ViewDefinition {
     open: BoolIn;
     portal?: BoolIn;
     container?: StrIn;
+    modal?: boolean;
+    layerRole?: string;
+    availableSpace?: boolean;
+    availableLayout?: {
+      edge: 'top' | 'right' | 'bottom' | 'left';
+      extent: 'intrinsic' | 'fraction';
+      fraction?: number;
+    };
     family?: AnatomyFamily<R>;
     trigger?: keyof R & string;
     anchor?: keyof R & string;

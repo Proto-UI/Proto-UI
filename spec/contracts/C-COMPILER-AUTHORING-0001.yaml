@@ -90,7 +90,7 @@ criteria:
 
   - id: C-COMPILER-AUTHORING-0001-OVERLAY
     text: >-
-      def.view.overlay binds open, portal and an optional destination container ID to the current owner. An omitted container selects the document body. The declared trigger and anchor roles resolve in the owner's claimed anatomy family. The logical parent, nearest Context and part domain follow the owner across physical relocation. Closing retires the open layer immediately. A composed def.view.presence can retain its surface through exit. Its phases end after duration, or with until: 'motion' when def.view.motion of the same part has come to rest; until: 'motion' without that motion is an authoring error. Owner replacement or disposal releases all portal nodes and input listeners.
+      def.view.overlay binds open, portal and an optional destination container ID to the current owner. An omitted container selects the document body. Static modal requests a shared document scroll lock while open. Static layerRole requests the host's stacking policy for that role. availableSpace requests the current root content region. A static availableLayout requires availableSpace and supplies an edge, intrinsic or fractional extent and an optional fraction in [0, 1] defaulting to 1. Each resource follows the active document and retires on close or detach. The declared trigger and anchor roles resolve in the owner's claimed anatomy family. The logical parent, nearest Context and part domain follow the owner across physical relocation. Closing retires the open layer immediately. A composed def.view.presence can retain its surface through exit. Its phases end after duration, or with until: 'motion' when def.view.motion of the same part has come to rest; until: 'motion' without that motion is an authoring error. Owner replacement or disposal releases all portal nodes and input listeners.
 
 
   - id: C-COMPILER-AUTHORING-0001-POSITIONING
@@ -250,4 +250,7 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Allow a boolean handle to withdraw and restore accessible range states and orientation.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Bind modal activity, stacking role, available space and a static edge layout to an open overlay.
 tags: [compiler, authoring, language, migration, controlled, context, async]

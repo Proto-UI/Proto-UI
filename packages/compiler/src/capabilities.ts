@@ -98,13 +98,29 @@ interface CapabilityDeclaration {
   metadata?: Readonly<Record<string, CapabilityMetadataShape>>;
 }
 
+export function overlayLayoutIssue(layout: unknown, space?: boolean): string | undefined {
+  if (!space) return 'availableLayout requires availableSpace.';
+  if (!layout || typeof layout !== 'object' || Array.isArray(layout))
+    return 'availableLayout requires a static layout record.';
+  const { edge, extent, fraction } = layout as Record<string, unknown>;
+  if (
+    Object.keys(layout).some((key) => !['edge', 'extent', 'fraction'].includes(key)) ||
+    typeof edge !== 'string' ||
+    !['top', 'right', 'bottom', 'left'].includes(edge) ||
+    (extent !== 'intrinsic' && extent !== 'fraction') ||
+    (fraction !== undefined &&
+      (typeof fraction !== 'number' || !Number.isFinite(fraction) || fraction < 0 || fraction > 1))
+  )
+    return 'Invalid availableLayout edge, extent or fraction.';
+}
+
 const CAPABILITY_ROWS = {
   overlay: {
     category: 'presentation',
     inputs: { open: 'bool', portal: 'bool', container: 'text' },
     required: ['open'],
-    sourceOptions: ['family', 'trigger', 'anchor'],
-    metadata: { regions: 'record' },
+    sourceOptions: ['family', 'trigger', 'anchor', 'modal', 'layerRole', 'availableSpace', 'availableLayout'],
+    metadata: { regions: 'record', modal: 'bool', layerRole: 'text', availableSpace: 'bool', availableLayout: 'record' },
   },
   contextMenuInput: {
     category: 'presentation',
