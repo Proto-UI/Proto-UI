@@ -5,9 +5,9 @@ const SVG = 'http://www.w3.org/2000/svg';
 const PAD = 48;
 // Fitted to the held lens of Apple's tab bar, 73.4 pt high, which bends its labels less than the
 // page: over which part of the height, how far, and with which curve.
-const ZONE = 0.18;
-const REACH = 0.177;
-const CURVE = 1.6;
+const ZONE = 0.175;
+const REACH = 0.214;
+const CURVE = 1.62;
 /** The blur of what is bent, as a share of the height. */
 const SOFT = 0.007;
 // The glass parts the light into seven rays. The middle of the red ones is as far on one side as that
@@ -23,7 +23,9 @@ const MOST = REACH + SPLIT[0] / 2;
 /** Rows of the map. It is scaled to the lens. */
 const ROWS = 220;
 let made = 0;
-type Maps = Readonly<{ bends: readonly string[]; shrink: string }>;
+/** One map in three pieces. Only the middle stretches, so the ends keep their shape. */
+type Pieces = Readonly<{ middle: string; left: string; right: string }>;
+type Maps = Readonly<{ bends: readonly Pieces[]; corner: number; shrink: string }>;
 
 export type LabelBend = Readonly<{
   /** The lens as it is shown, in px of the window, and the radius of its corners. */
@@ -49,7 +51,7 @@ export const isBentLabel = (element: Element): boolean => bent.has(element);
  * where it bends and full where it does not; between the two the soft picture turns into the sharp
  * one. `ray` is 1 for red, 0 for green and -1 for blue light.
  */
-function drawMap(document: Document, aspect: number, corner: number, ray: number): string | null {
+function drawMap(document: Document, aspect: number, corner: number, ray: number): Pieces | null {
   const canvas = document.createElement('canvas');
   const [width, height] = [Math.round(ROWS * aspect), ROWS];
   [canvas.width, canvas.height] = [width, height];
@@ -82,8 +84,17 @@ function drawMap(document: Document, aspect: number, corner: number, ray: number
       picture.data[at + 2] = 127.5 * (inside + Math.min(1, Math.max(0, 5 * (depth / zone - 0.8))));
       picture.data[at + 3] = 255;
     }
-  context.putImageData(picture, 0, 0);
-  return canvas.toDataURL();
+  const end = Math.round(radius);
+  const piece = (x: number, wide: number) => {
+    canvas.width = Math.max(1, wide);
+    context.putImageData(picture, -x, 0);
+    return canvas.toDataURL();
+  };
+  return {
+    middle: piece(end, width - 2 * end),
+    left: piece(0, end),
+    right: piece(width - end, end),
+  };
 }
 
 /** Moves each place away from the middle in proportion: the picture gets smaller. */
@@ -105,7 +116,7 @@ function drawShrink(document: Document): string | null {
 }
 
 /** The filter of one label. Only its numbers change while the lens moves. */
-function createLabelFilter(document: Document, holder: Element, { bends, shrink }: Maps) {
+function createLabelFilter(document: Document, holder: Element, { bends, corner, shrink }: Maps) {
   const add = (parent: Element, name: string, values: Record<string, string | number> = {}) => {
     const node = parent.appendChild(document.createElementNS(SVG, name));
     for (const key in values) node.setAttribute(key, String(values[key]));
@@ -126,13 +137,19 @@ function createLabelFilter(document: Document, holder: Element, { bends, shrink 
     'color-interpolation-filters': 'sRGB',
   });
   add(filter, 'feFlood', { 'flood-color': 'rgb(128 128 0)', result: 'even' });
-  const images = bends.map((href, channel) => {
-    const image = add(filter, 'feImage', { preserveAspectRatio: 'none', href });
-    image.setAttribute('result', `image${channel}`);
+  // The ends lie over the middle, which goes on a little under them, so no seam shows.
+  const images = (['middle', 'left', 'right'] as const).map((part) =>
+    bends.map((pieces, channel) => {
+      const image = add(filter, 'feImage', { preserveAspectRatio: 'none', href: pieces[part] });
+      image.setAttribute('result', `${part}${channel}`);
+      return image;
+    })
+  );
+  for (const channel of bends.keys()) {
     const merge = add(filter, 'feMerge', { result: `map${channel}` });
-    for (const name of ['even', `image${channel}`]) add(merge, 'feMergeNode', { in: name });
-    return image;
-  });
+    for (const name of ['even', `middle${channel}`, `left${channel}`, `right${channel}`])
+      add(merge, 'feMergeNode', { in: name });
+  }
   add(filter, 'feColorMatrix', {
     in: 'map1',
     values: '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1 0 0',
@@ -206,13 +223,18 @@ function createLabelFilter(document: Document, holder: Element, { bends, shrink 
         width: box.width / scale + 2 * PAD,
         height: box.height / scale + 2 * PAD,
       });
-      const over = {
-        x: (lens.x - box.x) / scale,
-        y: (lens.y - box.y) / scale,
-        width: lens.width / scale,
-        height: lens.height / scale,
-      };
-      for (const image of images) set(image, over);
+      const [left, width] = [(lens.x - box.x) / scale, lens.width / scale];
+      const end = Math.min(corner * lens.height, lens.width / 2) / scale;
+      const under = Math.min(1, end);
+      const rows = { y: (lens.y - box.y) / scale, height: lens.height / scale };
+      const columns = [
+        { x: left + end - under, width: width - 2 * (end - under) },
+        { x: left, width: end },
+        { x: left + width - end, width: end },
+      ];
+      images.forEach((parts, at) => {
+        for (const image of parts) set(image, { ...columns[at]!, ...rows });
+      });
       const parent = label.parentElement!.getBoundingClientRect();
       set(room, {
         x: (parent.x - box.x) / scale,
@@ -221,9 +243,9 @@ function createLabelFilter(document: Document, holder: Element, { bends, shrink 
         height: parent.height / scale,
       });
       set(soft, { stdDeviation: ((SOFT * lens.height) / scale) * share });
-      const [width, height] = [box.width / scale, box.height / scale];
-      const half = Math.max(width, height) / 2 + PAD;
-      set(middle, { x: width / 2 - half, y: height / 2 - half, width: 2 * half, height: 2 * half });
+      const [across, down] = [box.width / scale, box.height / scale];
+      const half = Math.max(across, down) / 2 + PAD;
+      set(middle, { x: across / 2 - half, y: down / 2 - half, width: 2 * half, height: 2 * half });
       const less = (half * (bend.grow - 1) * share * 255) / 127;
       const even = (128 / 255 - 0.5) * less;
       set(fine, {
@@ -304,14 +326,15 @@ export function createLensLabels(
     last = bend;
     const { lens, radius } = bend;
     if (maps === null) {
+      const corner = Math.min(radius, lens.width / 2, lens.height / 2) / lens.height;
       const bends = [1, 0, -1].map((ray) =>
         drawMap(document, lens.width / lens.height, radius / lens.height, ray)
-      ) as string[];
+      ) as Pieces[];
       const shrink = drawShrink(document);
       if (!bends.every(Boolean) || !shrink) return;
       maps = false;
       host.append(holder);
-      const ready = [...bends, shrink].map((src) => {
+      const ready = [...bends.flatMap((pieces) => Object.values(pieces)), shrink].map((src) => {
         const picture = new window.Image();
         picture.src = src;
         return picture.decode();
@@ -319,7 +342,7 @@ export function createLensLabels(
       // Until the maps are there the labels look as their style says.
       Promise.all(ready).then(
         () => {
-          maps = { bends, shrink };
+          maps = { bends, corner, shrink };
           if (last) update(last);
         },
         () => {}
