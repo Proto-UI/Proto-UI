@@ -82,6 +82,7 @@ const both = [
       (library) => `${library}/${name}/value`
     ),
   ]),
+  'base/button/focus-retained-visibility',
   'base/surface/root',
   'base/text/root',
   'brutalist/badge/root',
@@ -706,10 +707,8 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 716;
-/** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
+const partCount = 717;
 const withoutIR = [
-  'base/button/focus-retained-visibility',
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
   'shadcn/style-scope/root',

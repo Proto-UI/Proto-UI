@@ -125,6 +125,22 @@ const parts = {
       { props: { disabled: false }, is: { 'aria-disabled': 'false' }, state: { focused: false } },
     ],
   }),
+  'base/button/focus-retained-visibility': text({
+    events: ['click'],
+    steps: [
+      { has: ['hidden'], state: { focused: false }, is: { role: 'button' } },
+      { props: { requestedVisible: true }, lacks: ['hidden'], state: { focused: false } },
+      { ...space, state: { focused: true }, events: 1 },
+      { props: { requestedVisible: false }, lacks: ['hidden'], state: { focused: true } },
+      { act: (on) => on.blur(), has: ['hidden'], state: { focused: false } },
+      { props: { requestedVisible: true }, lacks: ['hidden'] },
+      { act: (on) => on.focus(), state: { focused: true } },
+      { act: (on) => on.blur(), lacks: ['hidden'], state: { focused: false } },
+      { props: { requestedVisible: true, disabled: true }, is: { 'aria-disabled': 'true' } },
+      { ...press, events: 0 },
+      { props: {}, has: ['hidden'] },
+    ],
+  }),
   'base/toggle/toggle': text({
     events: ['activeChange'],
     steps: [
