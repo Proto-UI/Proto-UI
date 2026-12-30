@@ -20,7 +20,7 @@ import type {
   CalendarNextProps,
   CalendarNextExposes,
 } from '@proto.ui/prototypes-base/calendar';
-import { definePrototype, tw, type Prototype } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import {
   asCalendarRoot,
   asCalendarGrid,
@@ -32,7 +32,7 @@ import {
 import calendarCaptionProto from './caption.proto';
 import calendarWeekdaysProto from './weekdays.proto';
 import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
-import { setupBrutalistFlatMotion } from '../motion';
+import { baseFact, setupBrutalistFlatMotion04 } from '../select/authoring-facts';
 import calendarPreviousProto from './previous.proto';
 import calendarNextProto from './next.proto';
 export type * from '@proto.ui/prototypes-base/calendar';
@@ -41,190 +41,187 @@ export type * from '@proto.ui/prototypes-base/calendar';
 // The root has a hard 4px adaptive shadow; day and navigation controls use noShadow geometry.
 // Upstream font-base maps to the family sans/medium pair; see THIRD_PARTY_NOTICES.md.
 
-export const calendarRoot = definePrototype<CalendarRootProps, CalendarRootExposes>({
+export const calendarRoot = definePrototype({
   name: 'brutalist-calendar-root',
-  modules: asCalendarRoot.modules,
   setup(def) {
     const behavior = asCalendarRoot();
     const state = behavior.stateHandles;
     if (!state) throw new Error('Calendar root state unavailable');
-    def.feedback.style.use(
-      tw(
+    const direction = baseFact(def, 'direction', state.direction);
+    def.rule({
+      when: () => true,
+      style: tw(
         'inline-grid w-fit min-w-0 max-w-full gap-4 rounded-base border-2 border-border bg-background p-3 font-heading font-bold text-foreground shadow-[4px_4px_0_0_var(--pui-foreground)]'
-      )
-    );
-    def.rule({
-      when: (w) => w.state(state.direction).eq('ltr'),
-      intent: (i) => i.feedback.style.use(tw('direction-ltr')),
+      ),
     });
     def.rule({
-      when: (w) => w.state(state.direction).eq('rtl'),
-      intent: (i) => i.feedback.style.use(tw('direction-rtl')),
+      when: (read) => read.get(direction) === 'ltr',
+      style: tw('direction-ltr'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(direction) === 'rtl',
+      style: tw('direction-rtl'),
+    });
+    return (r) => r.slot();
   },
-});
+}) as unknown as Prototype<CalendarRootProps, CalendarRootExposes>;
 export { calendarRoot as brutalistCalendarRoot };
 
 export const calendarCaption: Prototype<CalendarCaptionProps, CalendarCaptionExposes> =
   calendarCaptionProto as Prototype<CalendarCaptionProps, CalendarCaptionExposes>;
 export { calendarCaption as brutalistCalendarCaption };
 
-export const calendarGrid = definePrototype<CalendarGridProps, CalendarGridExposes>({
+export const calendarGrid = definePrototype({
   name: 'brutalist-calendar-grid',
-  modules: asCalendarGrid.modules,
   setup(def) {
-    const behavior = asCalendarGrid();
-    def.feedback.style.use(tw('grid w-full'));
-    return behavior.render;
+    asCalendarGrid();
+    def.rule({
+      when: () => true,
+      style: tw('grid w-full'),
+    });
+    return (r) => r.slot();
   },
-});
+}) as unknown as Prototype<CalendarGridProps, CalendarGridExposes>;
 export { calendarGrid as brutalistCalendarGrid };
 
 export const calendarWeekdays: Prototype<CalendarWeekdaysProps, CalendarWeekdaysExposes> =
   calendarWeekdaysProto as unknown as Prototype<CalendarWeekdaysProps, CalendarWeekdaysExposes>;
 export { calendarWeekdays as brutalistCalendarWeekdays };
 
-export const calendarWeekday = definePrototype<CalendarWeekdayProps, CalendarWeekdayExposes>({
+export const calendarWeekday = definePrototype({
   name: 'brutalist-calendar-weekday',
-  modules: asCalendarWeekday.modules,
   setup(def) {
     const behavior = asCalendarWeekday();
-    def.feedback.style.use(
-      tw(
+    const label = baseFact(def, 'label', behavior.getState!('label')!);
+    def.rule({
+      when: () => true,
+      style: tw(
         'w-9 rounded-base text-center text-[0.8rem] font-sans font-medium text-foreground select-none'
-      )
-    );
-    return behavior.render;
+      ),
+    });
+    return (r) => r.el('span', {}, [r.get(label)]);
   },
-});
+}) as unknown as Prototype<CalendarWeekdayProps, CalendarWeekdayExposes>;
 export { calendarWeekday as brutalistCalendarWeekday };
 
-export const calendarRow = definePrototype<CalendarRowProps, CalendarRowExposes>({
+export const calendarRow = definePrototype({
   name: 'brutalist-calendar-row',
-  modules: asCalendarRow.modules,
   setup(def) {
-    const behavior = asCalendarRow();
-    def.feedback.style.use(tw('mt-2 grid w-full grid-cols-7'));
-    return behavior.render;
+    asCalendarRow();
+    def.rule({
+      when: () => true,
+      style: tw('mt-2 grid w-full grid-cols-7'),
+    });
+    return (r) => r.slot();
   },
-});
+}) as unknown as Prototype<CalendarRowProps, CalendarRowExposes>;
 export { calendarRow as brutalistCalendarRow };
 
-export const calendarDay = definePrototype<CalendarDayProps, CalendarDayExposes>({
+export const calendarDay = definePrototype({
   name: 'brutalist-calendar-day',
-  modules: asCalendarDay.modules,
   setup(def) {
     const behavior = asCalendarDay();
     const state = behavior.stateHandles;
     if (!state) throw new Error('Calendar day state unavailable');
-    def.feedback.style.use(
-      tw(
+    const date = baseFact(def, 'date', state.date);
+    const selected = baseFact(def, 'selected', state.selected);
+    const today = baseFact(def, 'today', state.today);
+    const disabled = baseFact(def, 'disabled', state.disabled);
+    const hovered = baseFact(def, 'hovered', state.hovered);
+    const pressed = baseFact(def, 'pressed', state.pressed);
+    const outside = baseFact(def, 'outside', state.outside);
+    const focusVisible = baseFact(def, 'focusVisible', state.focusVisible);
+    const rangeStart = baseFact(def, 'rangeStart', state.rangeStart);
+    const rangeEnd = baseFact(def, 'rangeEnd', state.rangeEnd);
+    const rangeMiddle = baseFact(def, 'rangeMiddle', state.rangeMiddle);
+    const rangePending = baseFact(def, 'rangePending', state.rangePending);
+    def.rule({
+      when: () => true,
+      style: tw(
         'relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-base border-2 p-0 text-center text-sm font-sans font-medium select-none cursor-pointer'
-      )
-    );
-    setupBrutalistFlatMotion(def);
+      ),
+    });
+    setupBrutalistFlatMotion04(def);
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.selected).eq(false),
-          w.state(state.today).eq(false),
-          w.any(
-            w.state(state.disabled).eq(true),
-            w.all(w.state(state.hovered).eq(false), w.state(state.pressed).eq(false))
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw('border-transparent bg-transparent text-foreground')),
+      when: (read) =>
+        !read.get(selected) &&
+        !read.get(today) &&
+        (read.get(disabled) || (!read.get(hovered) && !read.get(pressed))),
+      style: tw('border-transparent bg-transparent text-foreground'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.today).eq(true),
-          w.state(state.selected).eq(false),
-          w.any(
-            w.state(state.disabled).eq(true),
-            w.all(w.state(state.hovered).eq(false), w.state(state.pressed).eq(false))
-          )
-        ),
-      intent: (i) =>
-        i.feedback.style.use(tw('border-border bg-secondary-background font-bold text-foreground')),
+      when: (read) =>
+        read.get(today) &&
+        !read.get(selected) &&
+        (read.get(disabled) || (!read.get(hovered) && !read.get(pressed))),
+      style: tw('border-border bg-secondary-background font-bold text-foreground'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.hovered).eq(true),
-          w.state(state.pressed).eq(false),
-          w.state(state.disabled).eq(false),
-          w.state(state.selected).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('border-border bg-main/20 text-foreground')),
+      when: (read) =>
+        read.get(hovered) &&
+        !read.get(pressed) &&
+        !read.get(disabled) &&
+        !read.get(selected),
+      style: tw('border-border bg-main/20 text-foreground'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.pressed).eq(true),
-          w.state(state.disabled).eq(false),
-          w.state(state.selected).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('border-border bg-main text-main-foreground')),
+      when: (read) =>
+        read.get(pressed) && !read.get(disabled) && !read.get(selected),
+      style: tw('border-border bg-main text-main-foreground'),
     });
     def.rule({
-      when: (w) => w.all(w.state(state.selected).eq(true), w.state(state.rangeMiddle).eq(false)),
-      intent: (i) =>
-        i.feedback.style.use(tw('border-border bg-main text-main-foreground font-bold')),
+      when: (read) => read.get(selected) && !read.get(rangeMiddle),
+      style: tw('border-border bg-main text-main-foreground font-bold'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.rangeStart).eq(true),
-          w.state(state.rangeEnd).eq(false),
-          w.state(state.rangePending).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('rounded-none rounded-l-[5px]')),
+      when: (read) =>
+        read.get(rangeStart) && !read.get(rangeEnd) && !read.get(rangePending),
+      style: tw('rounded-none rounded-l-[5px]'),
     });
     def.rule({
-      when: (w) => w.all(w.state(state.rangeEnd).eq(true), w.state(state.rangeStart).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('rounded-none rounded-r-[5px]')),
+      when: (read) => read.get(rangeEnd) && !read.get(rangeStart),
+      style: tw('rounded-none rounded-r-[5px]'),
     });
     def.rule({
-      when: (w) => w.state(state.rangeMiddle).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw('rounded-none border-transparent bg-main/25 text-foreground')),
+      when: (read) => read.get(rangeMiddle),
+      style: tw('rounded-none border-transparent bg-main/25 text-foreground'),
     });
     def.rule({
-      when: (w) => w.state(state.rangePending).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw('ring-2 ring-ring ring-offset-2 ring-offset-background')),
+      when: (read) => read.get(rangePending),
+      style: tw('ring-2 ring-ring ring-offset-2 ring-offset-background'),
     });
     def.rule({
-      when: (w) => w.all(w.state(state.outside).eq(true), w.state(state.selected).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('opacity-50')),
+      when: (read) => read.get(outside) && !read.get(selected),
+      style: tw('opacity-50'),
     });
     def.rule({
-      when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(BRUTALIST_DISABLED_TOKENS, 'cursor-default')),
+      when: (read) => read.get(disabled),
+      style: tw(BRUTALIST_DISABLED_TOKENS, 'cursor-default'),
     });
     def.rule({
-      when: (w) => w.state(state.focusVisible).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw('z-10', BRUTALIST_FOCUS_TOKENS, 'forced-colors-focus-outline')),
+      when: (read) => read.get(focusVisible),
+      style: tw('z-10', BRUTALIST_FOCUS_TOKENS, 'forced-colors-focus-outline'),
     });
-    return behavior.render;
+    return (r) => {
+      const value = r.get(date);
+      return value ? r.el('span', {}, [String(Number(value.slice(-2)))]) : null;
+    };
   },
-});
+}) as unknown as Prototype<CalendarDayProps, CalendarDayExposes>;
 export { calendarDay as brutalistCalendarDay };
 
-export const calendarHeading = definePrototype<CalendarHeadingProps, CalendarHeadingExposes>({
+export const calendarHeading = definePrototype({
   name: 'brutalist-calendar-heading',
-  modules: asCalendarHeading.modules,
   setup(def) {
     const behavior = asCalendarHeading();
-    def.feedback.style.use(
-      tw('min-w-0 flex-1 text-center text-sm font-heading font-bold select-none')
-    );
-    return behavior.render;
+    const display = baseFact(def, 'displayValue', behavior.getState!('displayValue')!);
+    def.rule({
+      when: () => true,
+      style: tw('min-w-0 flex-1 text-center text-sm font-heading font-bold select-none'),
+    });
+    return (r) => r.el('span', {}, [r.get(display)]);
   },
-});
+}) as unknown as Prototype<CalendarHeadingProps, CalendarHeadingExposes>;
 export { calendarHeading as brutalistCalendarHeading };
 
 export const calendarPrevious: Prototype<CalendarPreviousProps, CalendarPreviousExposes> =

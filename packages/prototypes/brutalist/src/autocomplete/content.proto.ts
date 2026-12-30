@@ -1,4 +1,4 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { BRUTALIST_PANEL_TOKENS } from '../style';
 import {
   asAutocompleteContent,
@@ -6,16 +6,16 @@ import {
   type AutocompleteContentExposes,
 } from '@proto.ui/prototypes-base/autocomplete';
 
-export default definePrototype<AutocompleteContentProps, AutocompleteContentExposes>({
+export default definePrototype({
   name: 'brutalist-autocomplete-content',
-  modules: asAutocompleteContent.modules,
   setup(def) {
-    const behavior = asAutocompleteContent();
-    def.feedback.style.use(
-      tw(
+    asAutocompleteContent();
+    def.rule({
+      when: () => true,
+      style: tw(
         `${BRUTALIST_PANEL_TOKENS} shadow-[3px_3px_0_0_var(--pui-foreground)] z-50 min-w-0 w-[max(var(--proto-ui-anchor-width,16rem),12rem)] max-w-[var(--proto-ui-available-width,100%)] max-h-[var(--proto-ui-available-height,20rem)] overflow-y-auto p-1 outline-none`
-      )
-    );
-    return behavior.render;
+      ),
+    });
+    return (r) => r.slot();
   },
-});
+}) as Prototype<AutocompleteContentProps, AutocompleteContentExposes>;

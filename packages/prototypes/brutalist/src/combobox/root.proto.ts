@@ -1,15 +1,18 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import {
   asComboboxRoot,
   type ComboboxRootProps,
   type ComboboxRootExposes,
 } from '@proto.ui/prototypes-base/combobox';
-export default definePrototype<ComboboxRootProps, ComboboxRootExposes>({
+
+export default definePrototype({
   name: 'brutalist-combobox-root',
-  modules: asComboboxRoot.modules,
   setup(def) {
-    const behavior = asComboboxRoot();
-    def.feedback.style.use(tw('relative flex min-w-0 w-full max-w-md items-center gap-2'));
-    return behavior.render;
+    asComboboxRoot();
+    def.rule({
+      when: () => true,
+      style: tw('relative flex min-w-0 w-full max-w-md items-center gap-2'),
+    });
+    return (r) => r.slot();
   },
-});
+}) as Prototype<ComboboxRootProps, ComboboxRootExposes>;

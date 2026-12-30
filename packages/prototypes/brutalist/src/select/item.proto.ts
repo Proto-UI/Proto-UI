@@ -1,8 +1,9 @@
-import { definePrototype, delay, type RendererHandle, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype, type Renderer } from '@proto.ui/core/authoring';
 import { asSelectItem } from '@proto.ui/prototypes-base/select';
 import type { BrutalistSelectItemExposes, BrutalistSelectItemProps } from './types';
+import { baseFact } from './authoring-facts';
 
-function renderCheck(renderer: Pick<RendererHandle<any>, 'svg' | 'el'>, selected: boolean) {
+function renderCheck(renderer: Pick<Renderer, 'svg' | 'el'>, selected: boolean) {
   return renderer.el(
     'span',
     {
@@ -31,103 +32,88 @@ function renderCheck(renderer: Pick<RendererHandle<any>, 'svg' | 'el'>, selected
   );
 }
 
-const selectItem = definePrototype<BrutalistSelectItemProps, BrutalistSelectItemExposes>({
+const selectItem = definePrototype({
   name: 'brutalist-select-item',
   setup(def) {
     // P-BRUTALIST-SELECT-ITEM-BASE-INHERITANCE: inherit Base Select Item option states (selected/active/hovered/focused/focusVisible/pressed/disabled) once.
     const state = asSelectItem().stateHandles;
     if (!state) throw new Error('[brutalist-select-item] Select Item must project option states.');
-    const { disabled, hovered, focused, focusVisible, pressed, active, selected } = state;
+    const disabled = baseFact(def, 'disabled', state.disabled);
+    const hovered = baseFact(def, 'hovered', state.hovered);
+    const focused = baseFact(def, 'focused', state.focused);
+    const focusVisible = baseFact(def, 'focusVisible', state.focusVisible);
+    const pressed = baseFact(def, 'pressed', state.pressed);
+    const active = baseFact(def, 'active', state.active);
+    const selected = baseFact(def, 'selected', state.selected, true);
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
+    const anyHighlight = def.derive(
+      'highlighted',
+      (read) =>
+        read.get(active) ||
+        read.get(hovered) ||
+        read.get(focused) ||
+        read.get(focusVisible) ||
+        read.get(pressed)
+    );
 
     // P-BRUTALIST-SELECT-ITEM-VISUAL-GRAMMAR: resting sans full-width item surface (font-sans font-medium text-sm, concentric rounded-sm, gap-2).
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'relative flex w-full cursor-default items-center gap-2 rounded-sm border-2 border-transparent pl-2 pr-8 py-1.5 font-sans font-medium text-sm outline-none select-none'
-      )
-    );
+      ),
+    });
     // P-BRUTALIST-SELECT-ITEM-INTERACTION (active/hovered/focused/focusVisible/pressed → bg-main text-main-foreground; disabled → opacity-50 pointer-events-none) and SELECTED-PAIR-INVARIANT below.
     def.rule({
-      when: (w) =>
-        w.any(
-          w.state(active).eq(true),
-          w.state(hovered).eq(true),
-          w.state(focused).eq(true),
-          w.state(focusVisible).eq(true)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-main text-main-foreground border-black')),
+      when: (read) =>
+        read.get(active) ||
+        read.get(hovered) ||
+        read.get(focused) ||
+        read.get(focusVisible),
+      style: tw('bg-main text-main-foreground border-black'),
     });
     def.rule({
-      when: (w) => w.state(pressed).eq(true),
-      intent: (i) => i.feedback.style.use(tw('bg-main text-main-foreground border-black')),
+      when: (read) => read.get(pressed),
+      style: tw('bg-main text-main-foreground border-black'),
     });
     def.rule({
-      when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('pointer-events-none opacity-50')),
+      when: (read) => read.get(disabled),
+      style: tw('pointer-events-none opacity-50'),
     });
 
     // P-BRUTALIST-SELECT-ITEM-INCOMING-MOTION: explicit Proto extension;
     // pinned upstream has no Item transition. Outgoing paint must not linger.
     def.rule({
-      when: (w) =>
-        w.all(
-          w.meta('preference.reducedMotion').eq('no-preference'),
-          w.state(disabled).eq(false),
-          w.any(
-            w.state(active).eq(true),
-            w.state(hovered).eq(true),
-            w.state(focused).eq(true),
-            w.state(focusVisible).eq(true),
-            w.state(pressed).eq(true)
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw('transition-[border-color]')),
+      when: (read) =>
+        read.get(reducedMotion) === 'no-preference' &&
+        !read.get(disabled) &&
+        read.get(anyHighlight),
+      style: tw('transition-[border-color]'),
     });
     def.rule({
-      when: (w) =>
-        w.not(
-          w.all(
-            w.meta('preference.reducedMotion').eq('no-preference'),
-            w.state(disabled).eq(false),
-            w.any(
-              w.state(active).eq(true),
-              w.state(hovered).eq(true),
-              w.state(focused).eq(true),
-              w.state(focusVisible).eq(true),
-              w.state(pressed).eq(true)
-            )
-          )
+      when: (read) =>
+        !(
+          read.get(reducedMotion) === 'no-preference' &&
+          !read.get(disabled) &&
+          read.get(anyHighlight)
         ),
-      intent: (i) => i.feedback.style.use(tw('transition-none')),
+      style: tw('transition-none'),
     });
 
     // P-BRUTALIST-SELECT-ITEM-SELECTED-PAIR-INVARIANT: selection owns only the check;
     // the pinned upstream applies the accent pair on highlight/hover/focus, not selection.
-
-    let renderTask: { cancel(): void } | null = null;
     // P-BRUTALIST-SELECT-ITEM-SELECTED-INDICATOR
-    selected.watch((run, event) => {
-      if (event.type !== 'next') return;
-      renderTask?.cancel();
-      renderTask = delay(0, () => {
-        renderTask = null;
-        run.update();
-      });
-    });
-    def.lifecycle.onUnmounted(() => {
-      renderTask?.cancel();
-      renderTask = null;
-    });
-
-    return (renderer) => [
-      renderer.el(
-        'span',
-        { style: tw('flex flex-1 items-center gap-2 whitespace-nowrap') },
-        renderer.r.slot()
-      ),
-      renderCheck(renderer, selected.get()),
-    ];
+    return (renderer) =>
+      renderer.el('div', {}, [
+        renderer.el(
+          'span',
+          { style: tw('flex flex-1 items-center gap-2 whitespace-nowrap') },
+          [renderer.slot()]
+        ),
+        renderCheck(renderer, renderer.get(selected)),
+      ]);
   },
-});
+}) as unknown as Prototype<BrutalistSelectItemProps, BrutalistSelectItemExposes>;
 
 /** P-BRUTALIST-SELECT-ITEM-ENTRY; parity is bounded by P-BRUTALIST-SELECT-ITEM-SELECTED-INDICATOR. */
 

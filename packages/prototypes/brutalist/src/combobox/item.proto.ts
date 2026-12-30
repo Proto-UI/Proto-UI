@@ -1,35 +1,36 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import {
   asComboboxItem,
   type ComboboxItemProps,
   type ComboboxItemExposes,
 } from '@proto.ui/prototypes-base/combobox';
-export default definePrototype<ComboboxItemProps, ComboboxItemExposes>({
+import { baseFact } from '../select/authoring-facts';
+
+export default definePrototype({
   name: 'brutalist-combobox-item',
-  modules: asComboboxItem.modules,
   setup(def) {
     const behavior = asComboboxItem();
-    def.feedback.style.use(
-      tw(
+    const disabled = baseFact(def, 'disabled', behavior.getState!('disabled')!);
+    const active = baseFact(def, 'active', behavior.getState!('active')!);
+    const selected = baseFact(def, 'selected', behavior.getState!('selected')!);
+    def.rule({
+      when: () => true,
+      style: tw(
         'font-sans font-medium flex min-w-0 cursor-default select-none items-center rounded-base border-2 border-transparent px-3 py-2 text-sm break-words'
-      )
-    );
-    def.rule({
-      when: (w) => w.state(behavior.getState!('disabled')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed pointer-events-none')),
+      ),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(behavior.getState!('active')!).eq(true),
-          w.state(behavior.getState!('disabled')!).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-accent text-accent-foreground border-black')),
+      when: (read) => read.get(disabled),
+      style: tw('opacity-50 cursor-not-allowed pointer-events-none'),
     });
     def.rule({
-      when: (w) => w.state(behavior.getState!('selected')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw('font-bold')),
+      when: (read) => read.get(active) && !read.get(disabled),
+      style: tw('bg-accent text-accent-foreground border-black'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(selected),
+      style: tw('font-bold'),
+    });
+    return (r) => r.slot();
   },
-});
+}) as unknown as Prototype<ComboboxItemProps, ComboboxItemExposes>;
