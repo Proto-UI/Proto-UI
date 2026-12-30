@@ -6,60 +6,50 @@ import type {
   CarouselSlideProps,
   CarouselSlideExposes,
 } from '@proto.ui/prototypes-base/carousel';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import {
   asCarouselRoot,
   asCarouselViewport,
   asCarouselSlide,
 } from '@proto.ui/prototypes-base/carousel';
+import { useCarouselViewportPaint, useCarouselSlidePaint } from './paint';
 export type * from '@proto.ui/prototypes-base/carousel';
 
 // twbs/bootstrap@b4c4072 less/carousel.less. Base owns the index, input,
 // availability, continuous equal-slide scrolling and committed snapping. The
 // upstream 600ms outgoing/incoming left choreography is a different motion
 // profile and is not reproduced by an extra index owner or a timer here.
-export const carouselRoot = definePrototype<CarouselRootProps, CarouselRootExposes>({
+export const carouselRoot = definePrototype({
   name: 'duostrap-carousel-root',
-  modules: asCarouselRoot.modules,
   setup(def) {
-    const behavior = asCarouselRoot();
-    def.feedback.style.use(
-      tw(
+    asCarouselRoot();
+    def.rule({
+      when: () => true,
+      style: tw(
         'relative min-w-0 max-w-full mb-[20px] font-sans text-[14px] leading-[20px] text-foreground'
-      )
-    );
-    return behavior.render;
+      ),
+    });
+    return (r) => r.slot();
   },
-});
+}) as unknown as Prototype<CarouselRootProps, CarouselRootExposes>;
 export { carouselRoot as duostrapCarouselRoot };
 
-export const carouselViewport = definePrototype<CarouselViewportProps, CarouselViewportExposes>({
+export const carouselViewport = definePrototype({
   name: 'duostrap-carousel-viewport',
-  modules: asCarouselViewport.modules,
-  setup(def) {
+  setup() {
     const behavior = asCarouselViewport();
-    def.feedback.style.use(tw('relative w-full min-w-0 min-h-0 overflow-hidden'));
-    def.rule({
-      when: (w) => w.state(behavior.stateHandles!.focusVisible).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw('outline-none ring-2 ring-ring forced-colors-focus-outline')),
-    });
-    return behavior.render;
+    useCarouselViewportPaint(behavior.stateHandles!.focusVisible);
+    return (r) => r.slot();
   },
-});
+}) as unknown as Prototype<CarouselViewportProps, CarouselViewportExposes>;
 export { carouselViewport as duostrapCarouselViewport };
 
-export const carouselSlide = definePrototype<CarouselSlideProps, CarouselSlideExposes>({
+export const carouselSlide = definePrototype({
   name: 'duostrap-carousel-slide',
-  modules: asCarouselSlide.modules,
-  setup(def) {
+  setup() {
     const behavior = asCarouselSlide();
-    def.feedback.style.use(tw('relative min-w-0 shrink-0 grow-0'));
-    def.rule({
-      when: (w) => w.state(behavior.stateHandles!.current).eq(true),
-      intent: (i) => i.feedback.style.use(tw('block')),
-    });
-    return behavior.render;
+    useCarouselSlidePaint(behavior.stateHandles!.current);
+    return (r) => r.slot();
   },
-});
+}) as unknown as Prototype<CarouselSlideProps, CarouselSlideExposes>;
 export { carouselSlide as duostrapCarouselSlide };
