@@ -70,7 +70,6 @@ type SwitchHookResult = {
     el(tag: string, props: Record<string, unknown>, children: unknown[]): unknown;
     slot(): unknown;
   }) => unknown;
-  __bindCheckedState(state: unknown): void;
 };
 
 function setupFieldSwitch(def: Definition): SwitchHookResult {
@@ -138,8 +137,6 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
   let initialChecked = false;
   let knownChecked = false;
   let lastDisabled = false;
-  let unwatchCheckedCore: (() => void) | null = null;
-  const watchedTransitions: boolean[] = [];
   const stageQueue: Array<(run: ActionContext) => void> = [];
 
   const stageDrain = def.action('switchStageDrain', (run) => {
@@ -268,21 +265,11 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
     let changed = nextControlled !== prevControlled;
     controlled = nextControlled;
     if (nextControlled) {
-      if (watchedTransitions.length > 0) {
-        while (watchedTransitions.length > 0) {
-          const observed = watchedTransitions.shift() as boolean;
-          if (observed !== knownChecked) changed = true;
-          knownChecked = observed;
-          run.set(checkedLocal, observed);
-        }
-      } else {
-        const observed = Boolean(c.value);
-        if (observed !== knownChecked) changed = true;
-        knownChecked = observed;
-        run.set(checkedLocal, observed);
-      }
+      const observed = Boolean(c.value);
+      if (observed !== knownChecked) changed = true;
+      knownChecked = observed;
+      run.set(checkedLocal, observed);
     } else {
-      watchedTransitions.length = 0;
       knownChecked = Boolean(run.get(checkedLocal));
     }
     if (changed) intentEpoch++;
@@ -493,7 +480,6 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
       ? Boolean(c.value)
       : Boolean(run.get(props.defaultChecked));
     knownChecked = initialChecked;
-    watchedTransitions.length = 0;
     lastDisabled = false;
     run.set(checkedLocal, initialChecked);
     syncDisabledIn(run, Boolean(run.get(bindingState.fieldDisabled)));
@@ -517,7 +503,6 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
     viewEpoch++;
     mounted = false;
     cancelReportTasks();
-    watchedTransitions.length = 0;
     stageQueue.length = 0;
     run.set(hovered, false);
     invalidatePreviewIn(run, false);
@@ -528,14 +513,9 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
     viewEpoch++;
     mounted = false;
     cancelReportTasks();
-    watchedTransitions.length = 0;
     stageQueue.length = 0;
     accepted = false;
     interactionEpoch++;
-    if (unwatchCheckedCore) {
-      unwatchCheckedCore();
-      unwatchCheckedCore = null;
-    }
   });
 
   const focusSelfAction = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
@@ -670,16 +650,6 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
     draggable,
     direction,
     render: (renderer) => renderer.el('div', {}, [renderer.slot()]),
-    __bindCheckedState(state: unknown) {
-      if (unwatchCheckedCore) return;
-      const candidate = state as { watch?: (cb: (run: unknown, event: unknown) => void) => () => void };
-      if (typeof candidate?.watch !== 'function') return;
-      unwatchCheckedCore = candidate.watch((_run, event) => {
-        if (!active || !live || !controlled) return;
-        const ev = event as { type?: string; next?: boolean } | null | undefined;
-        if (ev?.type === 'next') watchedTransitions.push(Boolean(ev.next));
-      });
-    },
   };
 }
 

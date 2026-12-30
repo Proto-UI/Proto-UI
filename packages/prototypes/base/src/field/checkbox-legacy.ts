@@ -55,7 +55,6 @@ export type CheckboxHookResult = {
     el(tag: string, props: Record<string, unknown>, children: unknown[]): unknown;
     slot(): unknown;
   }) => unknown;
-  __bindCheckedState(state: unknown): void;
 };
 
 /** One semantic owner. Field registration is an explicit definition-time composition. */
@@ -170,8 +169,6 @@ export function setupCheckboxRoot(
   let knownChecked = false;
   let lastPolicyDisabled = false;
   let lastPolicyReadOnly = false;
-  let unwatchCheckedCore: (() => void) | null = null;
-  const watchedTransitions: boolean[] = [];
   const stageQueue: Array<(run: ActionContext) => void> = [];
 
   const stageDrain = def.action('checkboxStageDrain', (run) => {
@@ -272,21 +269,11 @@ export function setupCheckboxRoot(
     const nextControlledChecked = c.kind === 'present';
     const nextControlledIndeterminate = i.kind === 'present';
     if (nextControlledChecked) {
-      if (watchedTransitions.length > 0) {
-        while (watchedTransitions.length > 0) {
-          const observed = watchedTransitions.shift() as boolean;
-          if (observed !== knownChecked) checkedOwnerEpoch++;
-          knownChecked = observed;
-          run.set(checkedLocal, observed);
-        }
-      } else {
-        const observed = Boolean(c.value);
-        if (observed !== knownChecked) checkedOwnerEpoch++;
-        knownChecked = observed;
-        run.set(checkedLocal, observed);
-      }
+      const observed = Boolean(c.value);
+      if (observed !== knownChecked) checkedOwnerEpoch++;
+      knownChecked = observed;
+      run.set(checkedLocal, observed);
     } else {
-      watchedTransitions.length = 0;
       knownChecked = Boolean(run.get(checkedLocal));
     }
     controlledChecked = nextControlledChecked;
@@ -411,7 +398,6 @@ export function setupCheckboxRoot(
     viewEpoch++;
     mounted = false;
     active = false;
-    watchedTransitions.length = 0;
     stageQueue.length = 0;
   };
 
@@ -429,7 +415,6 @@ export function setupCheckboxRoot(
       ? Boolean(i.value)
       : Boolean(run.get(props.defaultIndeterminate));
     knownChecked = initialChecked;
-    watchedTransitions.length = 0;
     lastPolicyDisabled = false;
     lastPolicyReadOnly = false;
     run.set(checkedLocal, initialChecked);
@@ -450,10 +435,6 @@ export function setupCheckboxRoot(
   });
   const disposeAction = def.action('checkboxDispose', () => {
     retireLocal();
-    if (unwatchCheckedCore) {
-      unwatchCheckedCore();
-      unwatchCheckedCore = null;
-    }
   });
 
   const focusSelfAction = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
@@ -543,15 +524,5 @@ export function setupCheckboxRoot(
     hovered,
     pressed,
     render: (renderer) => renderer.el('div', {}, [renderer.slot()]),
-    __bindCheckedState(state: unknown) {
-      if (unwatchCheckedCore) return;
-      const candidate = state as { watch?: (cb: (run: unknown, event: unknown) => void) => () => void };
-      if (typeof candidate?.watch !== 'function') return;
-      unwatchCheckedCore = candidate.watch((_run, event) => {
-        if (!active || !mounted || !controlledChecked) return;
-        const ev = event as { type?: string; next?: boolean } | null | undefined;
-        if (ev?.type === 'next') watchedTransitions.push(Boolean(ev.next));
-      });
-    },
   };
 }
