@@ -135,7 +135,9 @@ impl Cascade {
         }
         for &(name, value) in longhands {
             // The colour of the theme is for a ring that no token colours, also with a clear one.
+            // A box that is clipped away stays clear, whatever its opacity.
             let stated = match name {
+                "opacity" => orders.contains_key("clip"),
                 "ringFallback" => orders.contains_key("ringColor"),
                 "ringOffsetFallback" => orders.contains_key("ringOffsetColor"),
                 _ => false,
@@ -487,6 +489,21 @@ mod tests {
         assert!(style.text.color.is_some());
         cascade.apply(TABLE, 390., "dark:text-current", &mut style);
         assert_eq!(style.text.color, None);
+    }
+
+    #[test]
+    fn a_clipped_box_stays_clear() {
+        const TABLE: &[Record] = &[
+            ("opacity-100", 1, 0., &[("opacity", Value::Number(1.))]),
+            ("sr-only", 0, 0., &[("clip", Value::Text("all"))]),
+        ];
+        for tokens in [["sr-only", "opacity-100"], ["opacity-100", "sr-only"]] {
+            let (cascade, mut style) = (Cascade::default(), StyleRefinement::default());
+            for token in tokens {
+                cascade.apply(TABLE, 390., token, &mut style);
+            }
+            assert_eq!(style.opacity, Some(0.));
+        }
     }
 
     #[test]

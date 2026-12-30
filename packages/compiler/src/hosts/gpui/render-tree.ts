@@ -177,6 +177,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     cleanup,
     hasGeometry,
     hasAxis,
+    hasScroll,
     caps,
     focus,
     slotNames,
@@ -294,6 +295,8 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         whenFalse: readonly GpuiChildDraw[];
       };
 
+  const scrollHandle = rMethod(rField(selfPath, 'scroll'), 'handle');
+  let scrollFrame = scrollHandle;
   const element = (view: ViewNode, root: boolean, inButton: boolean): Block => {
     const svgView = view.kind === 'svg' ? view : undefined;
     const geometryChoice = view.kind === 'geometry-choice' ? view : undefined;
@@ -400,6 +403,15 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       const changing = root ? caps.accessibleRole : undefined;
       if (role && changing) before.push(...gpuiChangingRole(b, role, changing, '__pui_role'));
       if (role) base = rMethod(base, 'role', [rPath(changing ? '__pui_role' : `g::Role::${role}`)]);
+    }
+    if (root && caps.scroll) {
+      base = rMethod(
+        base,
+        caps.scroll.axis === 'horizontal' ? 'overflow_x_scroll' : 'overflow_y_scroll'
+      );
+      base = rMethod(base, 'track_scroll', [
+        rBorrow(rMethod(rField(selfPath, 'scroll'), 'gpui_handle')),
+      ]);
     }
     const lines: Stmt[] = [...before, { kind: 'let', pat: rIdent('node', true), init: base }];
     const pointerInputs = (): Stmt[] => {
@@ -687,6 +699,17 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           : []
       );
     if (association) lines.push(...association.stmts);
+    const first = children[0];
+    const trackHead =
+      root &&
+      caps.scroll?.preserveAnchor &&
+      first &&
+      ('choice' in first || (first.multi && children.length > 1));
+    if (trackHead) {
+      lines.push({ kind: 'let', pat: rIdent('__pui_scroll', true), init: scrollHandle });
+      scrollFrame = rPath('__pui_scroll');
+    }
+    let site = 0;
     const drawChildren = (draws: readonly GpuiChildDraw[]): Stmt[] =>
       draws.flatMap((child) =>
         'choice' in child
@@ -702,7 +725,16 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
               ...(holdsText && child.text
                 ? [stmt(rMethod(partText, 'push_str', [rBorrow(rPath(child.text))]))]
                 : []),
-              setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr])),
+              setNode(
+                rMethod(node, child.multi ? 'children' : 'child', [
+                  trackHead
+                    ? rMethod(scrollFrame, child.multi ? 'optional_child' : 'child', [
+                        { kind: 'int', value: site++ },
+                        child.expr,
+                      ])
+                    : child.expr,
+                ])
+              ),
             ]
       );
     const drawn = drawChildren(children);
@@ -866,6 +898,10 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       ]
     : [];
 
+  const renderScrollStmts: Stmt[] = caps.scroll
+    ? [stmt(rMethod(selfPath, '__pui_publish_scroll'))]
+    : [];
+
   const joined = b.parts.joins.length > 0 || b.parts.owns.length > 0;
   const axisRegions = caps.axis?.regions;
   const axisTravel = axisRegions?.travelRole
@@ -876,7 +912,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
   if (axisRegions?.travelRole && !axisTravel)
     throw new Error(`GPUI internal error: no part role ${axisRegions.travelRole} for the axis.`);
   const rovingWrapped = Boolean(caps.roving) || Boolean(caps.rovingMember);
-  const hosted = cleanup || hasGeometry || hasAxis || joined || rovingWrapped;
+  const hosted = cleanup || hasGeometry || hasAxis || hasScroll || joined || rovingWrapped;
   // Both branches below take the one view that was built.
   const shared = scoped && hosted && root.tail!.kind !== 'path';
   const view = shared ? rPath('view') : root.tail!;
@@ -951,6 +987,20 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         rPath('__pui_roving_config'),
       ]);
     }
+    if (caps.scroll) {
+      const { callback } = caps.scroll;
+      const wrap =
+        callback && b.info.partActions.has(callback)
+          ? 'view_scroll_with_parts'
+          : 'view_scroll';
+      wrapped = rCall(`p::scroll::${wrap}`, [
+        wrapped,
+        scrollFrame,
+        rMethod(cx, 'weak_entity'),
+        rMethod(cx, 'entity_id'),
+        callback ? rCall('Some', [rPath('Self::__pui_scroll_sample')]) : rPath('None'),
+      ]);
+    }
     return wrapped;
   };
 
@@ -993,6 +1043,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             ...anatomy.drawn,
             ...renderGeometryStmts,
             ...renderAxisStmts,
+            ...renderScrollStmts,
             ...(caps.roving
               ? [
                   {

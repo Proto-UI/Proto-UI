@@ -199,6 +199,7 @@ class RenderProtoBox extends RenderShiftedBox {
 
   @override
   void paint(PaintingContext context, Offset offset) {
+    if (_style['clip'] == 'all') return;
     final margin = _margin;
     final box = margin.deflateRect(offset & size);
     final decoration = _decoration;
@@ -210,7 +211,6 @@ class RenderProtoBox extends RenderShiftedBox {
         configuration.copyWith(size: box.size),
       );
     }
-    if (_style['clip'] == 'all') return;
     final across = _clips('X'), down = _clips('Y');
     if (!across && !down) {
       _clip.layer = null;
@@ -467,11 +467,8 @@ class RenderProtoFlow extends RenderBox
     }
     final items = _items().where((item) => !item.absolute).toList();
     if (items.isEmpty) return 0;
+    if (_grid) return _gridWidth(items, max: max);
     final widths = [for (final item in items) _width(item, max: max)];
-    if (_grid) {
-      final columns = _tracks.length;
-      return widths.reduce(math.max) * columns + _columnGap * (columns - 1);
-    }
     if (_flex && !_column && (max || !_wraps)) {
       return widths.reduce((a, b) => a + b) + _columnGap * (items.length - 1);
     }
@@ -950,9 +947,19 @@ class RenderProtoFlow extends RenderBox
     if (item.box?._hides ?? false) return edge;
     final size = resolveLength(item.style[axis.toLowerCase()], whole);
     final most = resolveLength(item.style['max$axis'], whole);
+    // A ratio makes the content as large as the other side asks for.
+    final ratio = (item.style['aspectRatio'] as num?)?.toDouble();
+    final other = resolveLength(
+      item.style[axis == 'Width' ? 'height' : 'width'],
+      double.infinity,
+    );
     return edge +
         math.min(
-          content(),
+          ratio == null || other == null || size != null
+              ? content()
+              : axis == 'Width'
+              ? other * ratio
+              : other / ratio,
           math.min(size ?? double.infinity, most ?? double.infinity),
         );
   }
@@ -1017,6 +1024,52 @@ class RenderProtoFlow extends RenderBox
     _ => List.filled((_style['gridColumns'] as num? ?? 1).toInt(), const [1]),
   };
 
+  /// The column and the number of columns of each item. An item in column zero starts a row.
+  List<(_Item, int, int)> _slots(List<_Item> items, int columns) {
+    var column = 0;
+    return [
+      for (final item in items)
+        () {
+          final span = math.min(columns, switch (item.style['gridSpan']) {
+            final num span => span.toInt(),
+            'all' => columns,
+            _ => 1,
+          });
+          if (column + span > columns) column = 0;
+          final start = column;
+          column += span;
+          return (item, start, span);
+        }(),
+    ];
+  }
+
+  /// The width that the content asks for: a share is as wide as the item that needs most for it.
+  double _gridWidth(List<_Item> items, {required bool max}) {
+    final tracks = _tracks;
+    double sum(Iterable<List<dynamic>> tracks, int length) => tracks
+        .where((track) => track.length == length)
+        .fold(
+          0.0,
+          (sum, track) =>
+              sum +
+              (length == 1
+                  ? px(track.first)
+                  : resolveLength(track, double.infinity) ?? 0),
+        );
+    var share = 0.0;
+    for (final (item, start, span) in _slots(items, tracks.length)) {
+      final own = tracks.sublist(start, start + span);
+      final weight = sum(own, 1);
+      if (weight == 0) continue;
+      final rest =
+          _width(item, max: max) - sum(own, 2) - _columnGap * (span - 1);
+      share = math.max(share, rest / math.max(1, weight));
+    }
+    return share * sum(tracks, 1) +
+        sum(tracks, 2) +
+        _columnGap * (tracks.length - 1);
+  }
+
   double _layoutGrid(List<_Item> items, double width) {
     final tracks = _tracks;
     final gap = _columnGap;
@@ -1037,24 +1090,55 @@ class RenderProtoFlow extends RenderBox
             ? rest * px(track.first) / math.max(1, weight)
             : fixed[index],
     ];
+    // The tracks share the room that they leave.
+    final spare = math.max(
+      0.0,
+      width - widths.fold(0.0, (a, b) => a + b) - gap * (tracks.length - 1),
+    );
+    final (start, between) = switch (_style['justifyContent']) {
+      'center' => (spare / 2, 0.0),
+      'flex-end' => (spare, 0.0),
+      'space-between' when tracks.length > 1 => (
+        0.0,
+        spare / (tracks.length - 1),
+      ),
+      'space-around' => (spare / tracks.length / 2, spare / tracks.length),
+      _ => (0.0, 0.0),
+    };
+    final step = gap + between;
     double left(int column) =>
-        widths.take(column).fold(0.0, (a, b) => a + b) + gap * column;
+        start + widths.take(column).fold(0.0, (a, b) => a + b) + step * column;
 
-    var column = 0, tall = 0.0;
+    String alignOf(_Item item) {
+      final own = item.style['alignSelf'];
+      return (own == 'auto' ? null : own) ?? _style['alignItems'] ?? 'stretch';
+    }
+
+    /// The baseline that the items of a row share.
+    double baseOf(List<(_Item, int, int)> row) => row.fold(
+      0.0,
+      (base, slot) => alignOf(slot.$1) == 'baseline'
+          ? math.max(base, _baseline(slot.$1))
+          : base,
+    );
+
     var row = <(_Item, int, int)>[];
     final rows = <(double, List<(_Item, int, int)>)>[];
     void close() {
+      final base = baseOf(row);
+      final tall = row.fold(0.0, (tall, slot) {
+        final (item, _, _) = slot;
+        final down = alignOf(item) == 'baseline' ? base - _baseline(item) : 0;
+        return math.max(tall, down + item.size.height);
+      });
       rows.add((tall, row));
       row = [];
-      column = 0;
-      tall = 0;
     }
 
     void place(List<(_Item, int, int)> row, double y, double tall) {
+      final base = baseOf(row);
       for (final (item, start, span) in row) {
-        final own = item.style['alignSelf'];
-        final align =
-            (own == 'auto' ? null : own) ?? _style['alignItems'] ?? 'stretch';
+        final align = alignOf(item);
         final height = item.style['height'];
         final stretched =
             align == 'stretch' &&
@@ -1068,7 +1152,7 @@ class RenderProtoFlow extends RenderBox
           item.style['maxHeight'],
         ].any((length) => fraction(length) != 0);
         if (stretched || shares) {
-          final cell = left(start + span) - gap - left(start);
+          final cell = left(start + span) - step - left(start);
           final own = _cell(item, cell, tall);
           item.layout(
             stretched ? own.tighten(height: tall - item.margin.vertical) : own,
@@ -1082,20 +1166,17 @@ class RenderProtoFlow extends RenderBox
                   switch (align) {
                     'center' => free / 2,
                     'flex-end' => free,
+                    'baseline' => base - _baseline(item),
                     _ => 0.0,
                   }),
         );
       }
     }
 
-    for (final item in items) {
-      final span = math.min(tracks.length, switch (item.style['gridSpan']) {
-        final num span => span.toInt(),
-        'all' => tracks.length,
-        _ => 1,
-      });
-      if (column + span > tracks.length) close();
-      final cell = left(column + span) - gap - left(column);
+    for (final slot in _slots(items, tracks.length)) {
+      final (item, column, span) = slot;
+      if (column == 0 && row.isNotEmpty) close();
+      final cell = left(column + span) - step - left(column);
       item.layout(_cell(item, cell));
       final free = cell - item.size.width;
       item.at = Offset(
@@ -1108,9 +1189,7 @@ class RenderProtoFlow extends RenderBox
                 }),
         0,
       );
-      tall = math.max(tall, item.size.height);
-      row.add((item, column, span));
-      column += span;
+      row.add(slot);
     }
     if (row.isNotEmpty) close();
     // The rows share the rest of the height, or of the minimum when there is no height.

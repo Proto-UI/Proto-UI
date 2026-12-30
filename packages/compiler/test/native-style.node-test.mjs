@@ -44,6 +44,7 @@ const css = {
   upper: { declarations: [['text-transform', 'uppercase']] },
   late: { declarations: [['transition-delay', '500ms']] },
   overline: { declarations: [['text-decoration-line', 'overline']] },
+  'sm:slow': { declarations: [['transition-duration', '500ms']], from: 640 },
   widest: { declarations: [['width', 'max-content']] },
   share: { declarations: [['line-height', '200%']] },
   serif: { declarations: [['font-family', 'ui-serif, Georgia, serif']] },
@@ -98,7 +99,7 @@ test('a color without a native form is refused, and never becomes the color of t
 test('a font, a delay and an opacity that no native host has', () => {
   const light = { '--pui-font-sans': '"DM Sans", sans-serif' };
   const styles = lowerNativeStyles(
-    ['late', 'overline', 'share', 'widest', 'serif', 'own', 'other', 'code', 'over'],
+    ['late', 'overline', 'share', 'widest', 'sm:slow', 'serif', 'own', 'other', 'code', 'over'],
     {
       rule,
       themes: { light, dark: light },
@@ -106,7 +107,7 @@ test('a font, a delay and an opacity that no native host has', () => {
   );
   assert.deepEqual(
     [...styles.rejected.keys()],
-    ['late', 'overline', 'share', 'widest', 'serif', 'other']
+    ['late', 'overline', 'share', 'widest', 'sm:slow', 'serif', 'other']
   );
   assert.equal(styles.light.own.set.fontFamily, 'sans');
   assert.equal(styles.light.code.set.fontFamily, 'mono');

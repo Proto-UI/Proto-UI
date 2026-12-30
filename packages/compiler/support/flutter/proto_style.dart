@@ -136,13 +136,19 @@ class ProtoText extends StatelessWidget {
       'uppercase' => words.toUpperCase(),
       'lowercase' => words.toLowerCase(),
       'capitalize' => words.replaceAllMapped(
-        RegExp(r'(^|\s)(\S)'),
-        (match) => match[1]! + match[2]!.toUpperCase(),
+        _firstLetter,
+        (match) => match[0]!.toUpperCase(),
       ),
       _ => words,
     });
   }
 }
+
+/// The first letter of a word. An apostrophe does not end a word, and a sign does not start one.
+final _firstLetter = RegExp(
+  r"(?<![\p{L}\p{N}\p{M}_]|[\p{L}\p{N}\p{M}]['\u2019])\p{L}",
+  unicode: true,
+);
 
 /// Whether a text keeps the spaces and line breaks of its source.
 class _WhiteSpace extends InheritedWidget {

@@ -33,6 +33,7 @@ import {
   authoredPairSource,
   authoredParts,
   authoredRovingSource,
+  authoredScrollSources,
   authoredSource,
   authoredSyncRetirementSource,
   authoredTaskPolicySource,
@@ -922,6 +923,9 @@ test('external Rust consumer renders and interacts with generated views in headl
   assert.equal(geometryLater.status, 'produced', JSON.stringify(geometryLater.diagnostics));
   const viewAxisBoth = authoredSource(presentationFile, 'Axis', 'Axis');
   assert.equal(viewAxisBoth.status, 'produced', JSON.stringify(viewAxisBoth.diagnostics));
+  const { scrollBox, horizontalScroll } = authoredScrollSources();
+  const scrollRows = authoredSource(presentationFile, 'ScrollRows', 'ScrollRows');
+  assert.equal(scrollRows.status, 'produced', JSON.stringify(scrollRows.diagnostics));
   writeFileSync(
     join(crate, 'tests', 'equals_parity', 'cases.rs'),
     equalsCases([
@@ -1145,6 +1149,9 @@ test('external Rust consumer renders and interacts with generated views in headl
     ],
     ['view_axis_surface', axisGestureSurfaceProbe()],
     ['view_axis_vertical', verticalAxisProbe()],
+    ['scroll_box', scrollBox.component],
+    ['scroll_rows', scrollRows.component],
+    ['horizontal_scroll', horizontalScroll.component],
     ['selection_control', controlledSelection()],
     ['dynamic_selection', dynamicSelection()],
     ['failure_reader', failureReader, keyedFileBinding],
@@ -1636,12 +1643,18 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test view_geometry::disposed_and_unmounted_owner_cancels_pending_geometry_requests_cleanly \.\.\. ok\r?$/m,
     /^test view_geometry::detached_geometry_lease_clears_pending_requests_before_remount \.\.\. ok\r?$/m,
     /^test view_geometry::rapid_detach_and_remount_before_executor_flush_clears_pending_and_advances_generation \.\.\. ok\r?$/m,
-    /^test positioning::a_panel_stands_beside_its_point_and_flips_or_stays_inside_at_the_edges \.\.\. ok\r?$/m,
+    /^test positioning::a_panel_stands_beside_its_anchor_and_flips_or_stays_inside_at_the_edges \.\.\. ok\r?$/m,
     /^test positioning::the_arrow_points_at_the_anchor_or_stays_away_from_the_corners \.\.\. ok\r?$/m,
     /^test view_axis::both_axis_captured_drag_matches_canonical_ratios_deltas_and_outside_bounds_capture \.\.\. ok\r?$/m,
     /^test view_axis::contact_facts_are_physical_pixels_with_keys_and_press_count_for_mouse_and_touch \.\.\. ok\r?$/m,
     /^test view_axis::disabled_read_only_rtl_and_epoch_cancel_active_drag_and_directional_activation_recognizes_axis \.\.\. ok\r?$/m,
     /^test view_axis::vertical_axis_hidden_geometry_window_blur_and_detach_remount_generation \.\.\. ok\r?$/m,
+    /^test scroll::equal_height_rows_compensate_only_for_prepend \.\.\. ok\r?$/m,
+    /^test scroll::hidden_ancestor_keeps_position_request_pending_until_prepaint \.\.\. ok\r?$/m,
+    /^test scroll::appending_below_the_viewport_does_not_trigger_anchor_compensation \.\.\. ok\r?$/m,
+    /^test scroll::vertical_position_revision_preserve_anchor_and_detach_remount_generation \.\.\. ok\r?$/m,
+    /^test scroll::user_scroll_event_updates_offset_and_emits_a_position_sample \.\.\. ok\r?$/m,
+    /^test scroll::horizontal_position_uses_x_axis_and_samples_viewport_ratio \.\.\. ok\r?$/m,
     /^test list_detail_edit::workspace_list_detail_tabs_and_leave_during_pending_request \.\.\. ok\r?$/m,
     /^test list_detail_edit::record_editor_validation_failure_recovery_retry_and_retire_cancel \.\.\. ok\r?$/m,
     /^test list_detail_edit::shared_rule_edit_propagates_to_gpui_compiled_editor \.\.\. ok\r?$/m,

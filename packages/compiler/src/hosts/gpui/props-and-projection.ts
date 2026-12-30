@@ -30,6 +30,7 @@ import {
   gpuiClosure as closure,
   gpuiGeometryInitStmts,
   gpuiHostFields,
+  gpuiScrollInitStmts,
   gpuiReportFailure as report,
   gpuiTextControlInitStmts,
 } from '../gpui-bindings.ts';
@@ -75,6 +76,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
     hasGeometry,
     hasAxis,
     hasTextControl,
+    hasScroll,
     hasFallback,
     facade,
     sites,
@@ -263,6 +265,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
           ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
           : []),
         ...(hasAxis ? [{ name: 'view_axis', type: rType('p::view_axis::ViewAxis') }] : []),
+        ...(hasScroll ? [{ name: 'scroll', type: rType('p::scroll::ProtoScroll') }] : []),
         ...(hasTextControl
           ? [{ name: 'text_control', type: rType('p::text_control::ProtoTextControl') }]
           : []),
@@ -611,6 +614,7 @@ export function buildDirectConstructionMethods(ctx: GpuiComponentContext): Item[
         ...gpuiGeometryInitStmts(b, caps),
         ...gpuiAxisInitStmts(b, caps),
         ...gpuiTextControlInitStmts(b, caps),
+        ...gpuiScrollInitStmts(b, caps),
       ],
       tail: { kind: 'struct', path: path('Self'), fields: storage!.ctorFields },
     }),
