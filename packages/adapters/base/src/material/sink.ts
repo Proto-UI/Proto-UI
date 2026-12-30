@@ -221,8 +221,8 @@ type Admission =
       /** The style fill, if it fades over the glass. */
       veil: ReturnType<typeof resolveRestFill>;
       notes: readonly string[];
-      /** The colour under the lens of what it bends over it, if it does. */
-      ink: string | null;
+      /** The colour and the growth under the lens of what it bends over it, if it does. */
+      labels: Readonly<{ ink: string; grow: number }> | null;
     }>;
 
 function bindDocument(
@@ -274,7 +274,7 @@ function bindDocument(
   let shadow: GlassPaint['shadow'] = null;
   /** What lies over this lens, and how it shows it. */
   let labels: LensLabels | null | undefined;
-  let bend: { radius: number; ink: string; veil: boolean } | null = null;
+  let bend: { radius: number; ink: string; grow: number; veil: boolean } | null = null;
 
   const owned = new Map<string, { before: [string, string]; applied: [string, string] }>();
   const reported = new Map<string, { before?: string; applied?: string }>();
@@ -295,10 +295,11 @@ function bindDocument(
   /** Shows what lies over the lens as the lens bends it. It grows with the glass that comes out. */
   function bendLabels() {
     if (!bend || !labels || !painted) return;
-    const { radius, ink, veil } = bend;
+    const { radius, ink, grow, veil } = bend;
     labels.update({
       lens: host.getBoundingClientRect(),
       radius,
+      grow,
       share: veil ? 1 - cover.position : 1,
       ink,
       ground: () => meanColor(painted!.image as HTMLCanvasElement),
@@ -382,7 +383,7 @@ function bindDocument(
     // opaque fallback, at most a little darker, so refusing it would not help the label.
     const inactive = host.matches(':disabled, [aria-disabled="true"]');
     // The colour of bent labels is that of a selected control, with its icon.
-    const accent = candidate?.intent === 'liquid-glass' && candidate.labels === 'bend';
+    const accent = candidate?.intent === 'liquid-glass' && !!candidate.labels;
     const contrast = inactive ? 1 : tinted || accent ? 3 : 4.5;
     const read = (of: readonly string[]) => resolveMaterialStyle(of, palette.colors, contrast);
     const plain = read(tokens);
@@ -562,7 +563,7 @@ function bindDocument(
       // The rim takes the place of the neutral hairline that separates the opaque fallback.
       hairline: tokens.includes('border-border'),
       notes: policy.diagnostics,
-      ink: glass.labels ? rgbaCss(foreground) : null,
+      labels: glass.labels ? { ink: rgbaCss(foreground), grow: glass.labels.grow } : null,
       veil: glass.fade ? (resolveRestFill(restTokens, palette.colors) ?? fill) : null,
     };
   }
@@ -702,8 +703,8 @@ function bindDocument(
       setPaintedGlass(host, { image, color: paint.color || 'transparent' });
   }
 
-  function noted({ notes, ink }: Extract<Admission, { kind: 'glass' }>) {
-    return [...notes, ...(ink && !labels ? ['labels-unavailable'] : [])].join(' ') || undefined;
+  function noted({ notes, labels: asked }: Extract<Admission, { kind: 'glass' }>) {
+    return [...notes, ...(asked && !labels ? ['labels-unavailable'] : [])].join(' ') || undefined;
   }
   /** Lets the style fill fade away from the glass that is asked for, or over the one that is not. */
   function fade() {
@@ -775,10 +776,10 @@ function bindDocument(
       if (reason && admission.passing && hold(reason)) return;
       return admission.kind === 'ordinary' ? ordinary(reason) : fallback(admission.fill, reason!);
     }
-    if (admission.ink && labels === undefined)
+    if (admission.labels && labels === undefined)
       labels = createLensLabels(host, (color) => resolvePaletteColor(color, {}));
-    const { ink, veil, frame: optical } = admission;
-    bend = ink === null ? null : { radius: optical.radius, ink, veil: !!veil };
+    const { veil, frame: optical } = admission;
+    bend = admission.labels && { ...admission.labels, radius: optical.radius, veil: !!veil };
     const refuse = (reason: string) => void (hold(reason) || fallback(admission.fill, reason));
     if (failed === admission.key) return refuse('optical-image-decode-failed');
     const resume = () => {

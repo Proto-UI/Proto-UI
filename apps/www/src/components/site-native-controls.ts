@@ -525,8 +525,9 @@ export function initSiteNativeControls(
   const media = view.matchMedia?.('(prefers-color-scheme: dark)');
   media?.addEventListener?.('change', refreshTheme);
   const targets = [...ranges, ...links];
-  const initializeLinks: Array<() => void> = [];
-  let cursor = 0;
+  const initializers = new Map<HTMLElement, () => void>();
+  let queue: HTMLElement[] = [];
+  let nearby: IntersectionObserver | undefined;
   let pendingTask: number | undefined;
   const usesIdle = typeof view.requestIdleCallback === 'function';
   const releaseBatch = () => {
@@ -537,6 +538,7 @@ export function initSiteNativeControls(
       else view.clearTimeout(pendingTask);
       pendingTask = undefined;
     }
+    nearby?.disconnect();
     observer.disconnect();
     media?.removeEventListener?.('change', refreshTheme);
     let failure: { error: unknown } | undefined;
@@ -556,8 +558,7 @@ export function initSiteNativeControls(
   // reenter initialization. A duplicate never takes pending or active owners.
   for (const target of targets) bindings.set(target, releaseBatch);
   const initializeNext = () => {
-    const index = cursor++;
-    const target = targets[index]!;
+    const target = queue.shift()!;
     if (options.progressive && (!target.isConnected || target.ownerDocument !== document)) {
       const release = bindings.get(target);
       if (release === releaseBatch) bindings.delete(target);
@@ -566,14 +567,13 @@ export function initSiteNativeControls(
     }
     initializing = true;
     try {
-      if (index < ranges.length) enhanceRange(target);
-      else initializeLinks[index - ranges.length]!();
+      initializers.get(target)!();
     } finally {
       initializing = false;
     }
   };
   const scheduleNext = () => {
-    if (!batchAlive || cursor === targets.length) return;
+    if (!batchAlive || pendingTask !== undefined || !queue.length) return;
     // A quiet page can stop issuing idle periods before the queue drains.
     pendingTask = usesIdle
       ? view.requestIdleCallback(continueInitialization, { timeout: 50 })
@@ -597,14 +597,35 @@ export function initSiteNativeControls(
     scheduleNext();
   };
   try {
+    for (const range of ranges) initializers.set(range, () => enhanceRange(range));
     for (const link of links) {
       const initialize = prepareLink(link);
       if (!batchAlive) break;
-      initializeLinks.push(initialize!);
+      initializers.set(link, initialize!);
     }
     initializing = false;
-    if (options.progressive) scheduleNext();
-    else while (batchAlive && cursor < targets.length) initializeNext();
+    if (options.progressive && typeof view.IntersectionObserver === 'function') {
+      // Each Surface costs one layout when it connects. The native link looks the same until
+      // then, so links that nobody can see yet wait, closed sidebar groups included.
+      queue = [...ranges];
+      nearby = new view.IntersectionObserver(
+        (entries, self) => {
+          for (const { isIntersecting, target } of entries) {
+            if (!isIntersecting) continue;
+            self.unobserve(target);
+            queue.push(target as HTMLElement);
+          }
+          scheduleNext();
+        },
+        { rootMargin: '50% 0px' }
+      );
+      for (const link of links) nearby.observe(link);
+      scheduleNext();
+    } else {
+      queue = [...targets];
+      if (options.progressive) scheduleNext();
+      else while (batchAlive && queue.length) initializeNext();
+    }
   } catch (error) {
     try {
       releaseBatch();

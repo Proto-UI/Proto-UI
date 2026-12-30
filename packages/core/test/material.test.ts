@@ -97,15 +97,16 @@ it('lets only the lens show its backdrop smaller, by shares between 0 and 1', ()
 
 it('lets only the lens bend the labels over it', () => {
   const lens = { intent: 'liquid-glass', variant: 'lens' };
-  expect(snapshotMaterialCandidate({ ...lens, labels: 'bend' })).toEqual({
-    ...lens,
-    labels: 'bend',
-  });
+  const labels = { grow: 1.16 };
+  expect(snapshotMaterialCandidate({ ...lens, labels })).toEqual({ ...lens, labels });
   for (const wrong of [
-    { intent: 'liquid-glass', labels: 'bend' },
-    { ...lens, labels: 'hide' },
+    { intent: 'liquid-glass', labels },
+    { ...lens, labels: { grow: 0 } },
+    { ...lens, labels: { grow: 2 } },
+    { ...lens, labels: 'bend' },
+    { ...lens, labels: {} },
   ])
-    expect(() => snapshotMaterialCandidate(wrong)).toThrow('Invalid material labels');
+    expect(() => snapshotMaterialCandidate(wrong)).toThrow('Invalid liquid-glass grow');
 });
 
 it('admits only a finite pointer contact request, never author coordinates or programs', () => {

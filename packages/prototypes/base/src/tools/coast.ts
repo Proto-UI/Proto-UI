@@ -5,6 +5,10 @@
 const COAST_SECONDS = 0.499;
 
 /** Where a released part would come to rest by itself. `velocity` is in the unit of `value` per second. */
-export function coast(value: number, velocity: number | undefined): number {
-  return Number.isFinite(velocity) ? value + velocity! * COAST_SECONDS : value;
+export function coast(
+  value: number,
+  velocity: number | undefined,
+  seconds = COAST_SECONDS
+): number {
+  return Number.isFinite(velocity) ? value + velocity! * seconds : value;
 }

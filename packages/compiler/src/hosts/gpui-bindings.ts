@@ -1756,7 +1756,7 @@ export function bindGpuiElementEvents(
         },
       },
     };
-    inputs.push(setNode(rMethod(node, 'on_click', [rMethod(gpuiCx, 'listener', [listener])])));
+    inputs.push(setNode(rCall('p::on_press', [node, rMethod(gpuiCx, 'listener', [listener])])));
   }
   const dismiss = caps.boundary?.callback;
   if (root && dismiss) {

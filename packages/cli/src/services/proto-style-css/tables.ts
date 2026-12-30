@@ -679,7 +679,7 @@ export function createStaticUtilities({
     'font-semibold': ['font-weight: 600;'],
     'font-bold': ['font-weight: 700;'],
     'font-mono': [
-      'font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;',
+      'font-family: var(--pui-font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);',
     ],
     uppercase: ['text-transform: uppercase;'],
     'leading-5': ['line-height: 1.25rem;'],

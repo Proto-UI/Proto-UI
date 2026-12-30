@@ -5,9 +5,8 @@ import { THEME } from '../../../packages/prototypes/liquid-glass/src/theme';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url));
 const sha256 = (path: string) => createHash('sha256').update(read(path)).digest('hex');
-const folder = '../src/styles/assets/font/inter';
 
-describe('Liquid Glass font', () => {
+describe('fonts of the libraries', () => {
   it('uses the system font on Apple devices and Inter before any other system font', () => {
     for (const scheme of [THEME.light, THEME.dark]) {
       for (const stack of [scheme['font-sans'], scheme['font-heading']]) {
@@ -17,11 +16,20 @@ describe('Liquid Glass font', () => {
     }
   });
 
-  it('ships the recorded font files with their license', () => {
+  it.each([
+    ['inter', 'Inter-latin.woff2', 'Inter-latin-ext.woff2'],
+    ['geist-mono', 'GeistMono-latin.woff2', 'GeistMono-latin-ext.woff2'],
+    [
+      'space-mono',
+      'SpaceMono-400-latin.woff2',
+      'SpaceMono-400-latin-ext.woff2',
+      'SpaceMono-700-latin.woff2',
+      'SpaceMono-700-latin-ext.woff2',
+    ],
+  ])('ships the recorded files of %s with their license', (name, ...files) => {
+    const folder = `../src/styles/assets/font/${name}`;
     const record = read(`${folder}/README.md`).toString();
-    for (const file of ['Inter-latin.woff2', 'Inter-latin-ext.woff2']) {
-      expect(record).toContain(sha256(`${folder}/${file}`));
-    }
-    expect(read('../public/fonts/inter-OFL.txt')).toEqual(read(`${folder}/OFL.txt`));
+    for (const file of files) expect(record).toContain(sha256(`${folder}/${file}`));
+    expect(read(`../public/fonts/${name}-OFL.txt`)).toEqual(read(`${folder}/OFL.txt`));
   });
 });
