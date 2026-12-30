@@ -133,6 +133,9 @@ import 'package:ledger_probe/proto_support.dart';
 
 const records = <String, dynamic>{
   'opacity-50': {'order': 0, 'set': {'opacity': 0.5}},
+  'row': {'order': 0, 'set': {'display': 'flex', 'width': [256, 0], 'height': [80, 0]}},
+  'list': {'order': 0, 'set': {'display': 'grid', 'width': [256, 0]}},
+  'all': {'order': 0, 'set': {'width': [0, 1]}},
   'wide': {'order': 0, 'set': {'paddingLeft': [40, 0]}},
   'fixed': {'order': 0, 'set': {'width': [64, 0], 'height': [50, 0]}},
   'full': {'order': 0, 'set': {'width': [0, 1], 'height': [50, 0]}},
@@ -224,6 +227,41 @@ void main() {
     await tester.pumpWidget(fading(1));
     await tester.pumpAndSettle();
     expect(root(), 0.5);
+  });
+
+  testWidgets('a row gives shares of its own width and stretches its children', (tester) async {
+    await tester.pumpWidget(
+      app(
+        const ['row'],
+        child: const ProtoFlow(
+          children: [TokenStyle(tokens: ['all'], child: SizedBox(height: 10))],
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byType(TokenStyle).last), const Size(256, 80));
+  });
+
+  testWidgets('a stretched box grows with its content', (tester) async {
+    final height = ValueNotifier(10.0);
+    await tester.pumpWidget(
+      app(
+        const ['list'],
+        child: ProtoFlow(
+          children: [
+            TokenStyle(
+              tokens: const ['all'],
+              child: ValueListenableBuilder(
+                valueListenable: height,
+                builder: (_, value, child) => SizedBox(height: value),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    height.value = 50;
+    await tester.pump();
+    expect(tester.getSize(find.byType(TokenStyle).last).height, closeTo(50, 0.01));
   });
 
   testWidgets('a maximum limits a size', (tester) async {
