@@ -160,6 +160,7 @@ const gpui = [
   'base/scroll-area/thumb',
   'base/native-file-input/root',
   'base/separator/root',
+  'base/input-otp/slot',
   'base/switch/root',
   'base/switch/thumb',
   'base/tabs/indicator',
@@ -286,6 +287,7 @@ const targets = {
         'liquid-glass/popover/close',
         'liquid-glass/popover/trigger',
         ...numberFieldSteps,
+        'base/number-field/label',
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/toggle-group/root`
         ),
@@ -380,6 +382,7 @@ const targets = {
         'liquid-glass/popover/close',
         'liquid-glass/popover/trigger',
         ...numberFieldSteps,
+        'base/number-field/label',
         ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
           `${library}/accordion/item`,
           `${library}/accordion/trigger`,
@@ -475,6 +478,8 @@ const targets = {
       ...both,
       ...checkboxGroupParts,
       ...numberFieldSteps,
+      'base/input-otp/slot',
+      'base/number-field/label',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/slider/root`,
         `${library}/slider/label`,
