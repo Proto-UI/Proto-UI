@@ -1,4 +1,4 @@
-import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype } from '@proto.ui/core/authoring';
 import {
   asTransition,
   type TransitionProps,
@@ -14,6 +14,6 @@ export const transition = definePrototype({
     asTransition();
     return (render) => render.slot();
   },
-}) as unknown as Prototype<TransitionProps, TransitionExposes>;
+});
 
 export default transition;

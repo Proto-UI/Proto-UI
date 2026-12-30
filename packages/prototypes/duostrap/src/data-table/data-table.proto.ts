@@ -14,7 +14,7 @@ import type {
   DataTableNextProps,
   DataTableNextExposes,
 } from '@proto.ui/prototypes-base/data-table';
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import {
   asDataTableRoot,
   asDataTableRow,
@@ -47,7 +47,7 @@ export const dataTableRoot = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<DataTableRootProps, DataTableRootExposes>;
+});
 export { dataTableRoot as duostrapDataTableRoot };
 
 export const dataTableRow = definePrototype({
@@ -63,7 +63,7 @@ export const dataTableRow = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<DataTableRowProps, DataTableRowExposes>;
+});
 export { dataTableRow as duostrapDataTableRow };
 
 export const dataTableCell = definePrototype({
@@ -79,7 +79,7 @@ export const dataTableCell = definePrototype({
     // Base's renderer owns the actual record text, not an anonymous slot copy.
     return (r) => (r.get(renderValue) ? r.el('div', {}, [r.get(value)]) : r.slot());
   },
-}) as unknown as Prototype<DataTableCellProps, DataTableCellExposes>;
+});
 export { dataTableCell as duostrapDataTableCell };
 
 export const dataTableHeader = definePrototype({
@@ -93,7 +93,7 @@ export const dataTableHeader = definePrototype({
     // border exception cannot be inferred from DOM or arbitrary slot order.
     return (r) => r.slot();
   },
-}) as unknown as Prototype<DataTableHeaderProps, DataTableHeaderExposes>;
+});
 export { dataTableHeader as duostrapDataTableHeader };
 
 export const dataTableCaption = definePrototype({
@@ -106,17 +106,15 @@ export const dataTableCaption = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<DataTableCaptionProps, DataTableCaptionExposes>;
+});
 export { dataTableCaption as duostrapDataTableCaption };
 
 // These are standalone Proto paging commands, not a fabricated Bootstrap
 // .pagination ul/li topology. Consume passive .btn paint, not another Button.
-export const dataTablePrevious: Prototype<DataTablePreviousProps, DataTablePreviousExposes> =
-  dataTablePreviousProto as unknown as Prototype<DataTablePreviousProps, DataTablePreviousExposes>;
+export const dataTablePrevious = dataTablePreviousProto;
 export { dataTablePrevious as duostrapDataTablePrevious };
 
-export const dataTableNext: Prototype<DataTableNextProps, DataTableNextExposes> =
-  dataTableNextProto as unknown as Prototype<DataTableNextProps, DataTableNextExposes>;
+export const dataTableNext = dataTableNextProto;
 export { dataTableNext as duostrapDataTableNext };
 
 export { dataTableHeaderRow, duostrapDataTableHeaderRow } from './header-row.proto';

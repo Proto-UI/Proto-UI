@@ -1,4 +1,4 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asTableCaption } from './base';
 import type { TableCaptionProps, TableCaptionExposes } from '@proto.ui/prototypes-base/table';
 
@@ -13,6 +13,6 @@ export const tableCaption = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<TableCaptionProps, TableCaptionExposes>;
+});
 
 export default tableCaption;

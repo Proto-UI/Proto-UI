@@ -6,7 +6,7 @@ import type {
   VirtualListContentProps,
   VirtualListContentExposes,
 } from '@proto.ui/prototypes-base/virtual-list';
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { useViewportFocus } from '../message-scroller/viewport-focus';
 import { asVirtualListRoot, asVirtualListViewport } from '@proto.ui/prototypes-base/virtual-list';
 import virtualListContentProto from './content.proto';
@@ -26,7 +26,7 @@ export const virtualListRoot = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<VirtualListRootProps, VirtualListRootExposes>;
+});
 export { virtualListRoot as duostrapVirtualListRoot };
 
 export const virtualListViewport = definePrototype({
@@ -40,12 +40,8 @@ export const virtualListViewport = definePrototype({
     useViewportFocus();
     return (r) => r.slot();
   },
-}) as unknown as Prototype<VirtualListViewportProps, VirtualListViewportExposes>;
+});
 export { virtualListViewport as duostrapVirtualListViewport };
 
-export const virtualListContent: Prototype<VirtualListContentProps, VirtualListContentExposes> =
-  virtualListContentProto as unknown as Prototype<
-    VirtualListContentProps,
-    VirtualListContentExposes
-  >;
+export const virtualListContent = virtualListContentProto;
 export { virtualListContent as duostrapVirtualListContent };

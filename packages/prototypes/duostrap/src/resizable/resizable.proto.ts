@@ -6,7 +6,7 @@ import type {
   ResizableHandleProps,
   ResizableHandleExposes,
 } from '@proto.ui/prototypes-base/resizable';
-import { definePrototype, tw, type ContextKey, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw, type ContextKey } from '@proto.ui/core/authoring';
 import {
   asResizableRoot,
   asResizablePanel,
@@ -35,7 +35,7 @@ export const resizableRoot = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<ResizableRootProps, ResizableRootExposes>;
+});
 export { resizableRoot as duostrapResizableRoot };
 
 export const resizablePanel = definePrototype({
@@ -48,7 +48,7 @@ export const resizablePanel = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<ResizablePanelProps, ResizablePanelExposes>;
+});
 export { resizablePanel as duostrapResizablePanel };
 
 export const resizableHandle = definePrototype({
@@ -62,7 +62,7 @@ export const resizableHandle = definePrototype({
       focusVisible: state.focusVisible,
     });
     const group = def.context.consume(
-      RESIZABLE_CONTEXT as ContextKey<{ orientation: 'horizontal' | 'vertical' }>
+      RESIZABLE_CONTEXT as never as ContextKey<{ orientation: 'horizontal' | 'vertical' }>
     );
     const axis = def.derive('axis', (read) => read.get(group).orientation);
     const { withHandle } = def.props.define({
@@ -115,5 +115,5 @@ export const resizableHandle = definePrototype({
       ]);
     };
   },
-}) as unknown as Prototype<DuostrapResizableHandleProps, ResizableHandleExposes>;
+});
 export { resizableHandle as duostrapResizableHandle };

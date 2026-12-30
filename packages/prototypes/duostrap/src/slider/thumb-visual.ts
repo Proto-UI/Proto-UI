@@ -65,7 +65,7 @@ export const useSliderThumbVisual = defineHook<{}, {}, {}, SliderThumbVisualOpti
           tw(duostrapButtonFlatFill.default, 'opacity-65 cursor-default shadow-none')
         ),
     });
-    if (invalid) {
+    if (invalid !== undefined) {
       def.rule({
         when: (w) => w.state(invalid).eq(true),
         intent: (i) => i.feedback.style.use(tw('border-destructive')),

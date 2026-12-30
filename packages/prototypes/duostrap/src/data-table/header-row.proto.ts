@@ -1,4 +1,4 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import {
   asDataTableHeaderRow,
   type DataTableHeaderRowProps,
@@ -14,5 +14,5 @@ export const dataTableHeaderRow = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<DataTableHeaderRowProps, DataTableHeaderRowExposes>;
+});
 export { dataTableHeaderRow as duostrapDataTableHeaderRow };

@@ -376,7 +376,8 @@ export const useToastViewportPaint = defineHook<
       when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
       intent: (i) => i.feedback.style.use(tw('transition-none')),
     });
-    for (const [position, placement] of VIEWPORT_PLACEMENTS) {
+    for (let i = 0; i < VIEWPORT_PLACEMENTS.length; i++) {
+      const [position, placement] = VIEWPORT_PLACEMENTS[i];
       def.rule({
         when: (w) => w.state(state.position).eq(position),
         intent: (i) => i.feedback.style.use(placement),

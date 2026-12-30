@@ -1,4 +1,4 @@
-import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype } from '@proto.ui/core/authoring';
 import {
   asSliderValuesTrack,
   type SliderValuesPartProps,
@@ -14,4 +14,4 @@ export default definePrototype({
     useSliderValuesTrackPaint({ orientation: state.orientation, disabled: state.disabled });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<SliderValuesPartProps, SliderValuesPartExposes>;
+});

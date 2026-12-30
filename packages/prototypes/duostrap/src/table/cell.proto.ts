@@ -1,4 +1,4 @@
-import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype } from '@proto.ui/core/authoring';
 import { asTableCell } from './base';
 import { useTableCellPaint } from './paint';
 import type { DuostrapTableCellExposes, DuostrapTableCellProps } from './types';
@@ -10,6 +10,6 @@ export const tableCell = definePrototype({
     useTableCellPaint();
     return (r) => r.slot();
   },
-}) as unknown as Prototype<DuostrapTableCellProps, DuostrapTableCellExposes>;
+});
 
 export default tableCell;

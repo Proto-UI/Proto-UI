@@ -4,7 +4,7 @@ import type {
   MessageScrollerViewportProps,
   MessageScrollerViewportExposes,
 } from '@proto.ui/prototypes-base/message-scroller';
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { useViewportFocus } from './viewport-focus';
 import {
   asMessageScrollerRoot,
@@ -26,7 +26,7 @@ export const messageScrollerRoot = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<MessageScrollerRootProps, MessageScrollerRootExposes>;
+});
 export { messageScrollerRoot as duostrapMessageScrollerRoot };
 
 export const messageScrollerViewport = definePrototype({
@@ -42,5 +42,5 @@ export const messageScrollerViewport = definePrototype({
     useViewportFocus();
     return (r) => r.slot();
   },
-}) as unknown as Prototype<MessageScrollerViewportProps, MessageScrollerViewportExposes>;
+});
 export { messageScrollerViewport as duostrapMessageScrollerViewport };

@@ -1,4 +1,4 @@
-import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype } from '@proto.ui/core/authoring';
 import {
   asSliderValuesIndicator,
   type SliderValuesPartProps,
@@ -17,4 +17,4 @@ export default definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<SliderValuesPartProps, SliderValuesPartExposes>;
+});

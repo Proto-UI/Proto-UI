@@ -1,4 +1,4 @@
-import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype } from '@proto.ui/core/authoring';
 import {
   asToastRoot,
   type ToastRootProps as BaseToastRootProps,
@@ -21,4 +21,4 @@ export default definePrototype({
     useToastRootPaint({ state, transitionState });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<ToastRootProps, ToastRootExposes>;
+});

@@ -8,7 +8,7 @@ import type {
   TreeToggleProps,
   TreeToggleExposes,
 } from '@proto.ui/prototypes-base/tree';
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw, type Renderer } from '@proto.ui/core/authoring';
 import { asTreeRoot, asTreeItem, asTreeGroup, asTreeToggle } from '@proto.ui/prototypes-base/tree';
 import { useTreeItemPaint, useTreeGroupPaint, useTreeTogglePaint } from './paint';
 export type * from '@proto.ui/prototypes-base/tree';
@@ -29,7 +29,7 @@ export const treeRoot = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<TreeRootProps, TreeRootExposes>;
+});
 export { treeRoot as duostrapTreeRoot };
 
 export const treeItem = definePrototype({
@@ -40,7 +40,7 @@ export const treeItem = definePrototype({
     useTreeItemPaint(state);
     return (r) => r.slot();
   },
-}) as unknown as Prototype<TreeItemProps, TreeItemExposes>;
+});
 export { treeItem as duostrapTreeItem };
 
 export const treeGroup = definePrototype({
@@ -48,31 +48,32 @@ export const treeGroup = definePrototype({
   setup() {
     const behavior = asTreeGroup();
     const state = behavior.stateHandles;
-    if (!state) throw new Error('[duostrap-tree] Group state unavailable.');
+    if (state === undefined) throw new Error('[duostrap-tree] Group state unavailable.');
     useTreeGroupPaint(state);
     return (r) => r.slot();
   },
-}) as unknown as Prototype<TreeGroupProps, TreeGroupExposes>;
+});
 export { treeGroup as duostrapTreeGroup };
 
 const treeTogglePaint = definePrototype({
   name: 'duostrap-tree-toggle',
   setup() {
-    return (r) => r.slot();
+    return (r: Renderer) => r.slot();
   },
-}) as unknown as Prototype<TreeToggleProps, TreeToggleExposes>;
+});
 
 // Base Tree Toggle 通过嵌套 Button 的借用句柄写入禁用状态，需在外层安装一次。
-export const treeToggle: Prototype<TreeToggleProps, TreeToggleExposes> = {
+export const treeToggle = {
   ...treeTogglePaint,
   modules: asTreeToggle.modules,
   setup() {
     const toggle = asTreeToggle();
     const button = toggle.getAsHookHandle!('as-button')!;
     const state = button.stateHandles;
-    if (!state) throw new Error('[duostrap-tree] Required inherited Button states unavailable.');
+    if (state === undefined)
+      throw new Error('[duostrap-tree] Required inherited Button states unavailable.');
     useTreeTogglePaint(state);
-    return (r) => r.slot();
+    return (r: Renderer) => r.slot();
   },
 };
 export { treeToggle as duostrapTreeToggle };

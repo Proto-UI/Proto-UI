@@ -6,7 +6,7 @@ import type {
   CarouselSlideProps,
   CarouselSlideExposes,
 } from '@proto.ui/prototypes-base/carousel';
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import {
   asCarouselRoot,
   asCarouselViewport,
@@ -31,7 +31,7 @@ export const carouselRoot = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<CarouselRootProps, CarouselRootExposes>;
+});
 export { carouselRoot as duostrapCarouselRoot };
 
 export const carouselViewport = definePrototype({
@@ -41,7 +41,7 @@ export const carouselViewport = definePrototype({
     useCarouselViewportPaint(behavior.stateHandles!.focusVisible);
     return (r) => r.slot();
   },
-}) as unknown as Prototype<CarouselViewportProps, CarouselViewportExposes>;
+});
 export { carouselViewport as duostrapCarouselViewport };
 
 export const carouselSlide = definePrototype({
@@ -51,5 +51,5 @@ export const carouselSlide = definePrototype({
     useCarouselSlidePaint(behavior.stateHandles!.current);
     return (r) => r.slot();
   },
-}) as unknown as Prototype<CarouselSlideProps, CarouselSlideExposes>;
+});
 export { carouselSlide as duostrapCarouselSlide };

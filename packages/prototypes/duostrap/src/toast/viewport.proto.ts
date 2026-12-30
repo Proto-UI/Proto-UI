@@ -1,4 +1,4 @@
-import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype } from '@proto.ui/core/authoring';
 import {
   asToastViewport,
   type ToastViewportProps,
@@ -14,4 +14,4 @@ export default definePrototype({
     useToastViewportPaint({ state });
     return (r) => r.slot();
   },
-}) as unknown as Prototype<ToastViewportProps, ToastViewportExposes>;
+});
