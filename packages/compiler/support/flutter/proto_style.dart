@@ -200,6 +200,7 @@ class _MovingStyleState extends State<_MovingStyle>
   late final _clock = AnimationController(vsync: this, value: 1);
   late var _to = widget.styles.resolve(widget.tokens);
   late var _from = _to;
+  late bool _faded;
   Curve _curve = Curves.linear;
   bool Function(String longhand) _moves = _nothing;
 
@@ -218,8 +219,17 @@ class _MovingStyleState extends State<_MovingStyle>
       _moves(name) ? _mix(name, _from[name], _to[name], t) : _to[name];
 
   @override
+  void initState() {
+    super.initState();
+    _faded = ProtoRootMotion.fadesRoot(context);
+  }
+
+  @override
   void didUpdateWidget(_MovingStyle old) {
     super.didUpdateWidget(old);
+    final faded = ProtoRootMotion.fadesRoot(context);
+    final taken = faded != _faded;
+    _faded = faded;
     final next = widget.styles.resolve(widget.tokens);
     if (mapEquals(next, _to)) return;
     _from = _now;
@@ -228,7 +238,9 @@ class _MovingStyleState extends State<_MovingStyle>
         ? TokenTransition.none
         : TokenTransition.of(widget.tokens);
     _curve = timing.curve;
-    _moves = _moving(widget.tokens);
+    final moves = _moving(widget.tokens);
+    // A motion takes the opacity of the root over, and gives it back, at once.
+    _moves = taken ? (name) => name != 'opacity' && moves(name) : moves;
     if (timing.duration == Duration.zero) {
       _clock.value = 1;
     } else {
