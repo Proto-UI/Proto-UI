@@ -818,7 +818,9 @@ describe('0.4 Authoring context-envelope interop', () => {
     expect(child.exposedValues.consumed!.get()).toEqual({ tone: 'neutral' });
     providerNode.exposedMethods.probe();
     expect(providerNode.exposedValues.tone!.get()).toBe('neutral|neutral|neutral-updated|true');
-    expect(child.exposedValues.consumed!.get()).toEqual({ tone: 'neutral|neutral|neutral-updated|true' });
+    expect(child.exposedValues.consumed!.get()).toEqual({
+      tone: 'neutral|neutral|neutral-updated|true',
+    });
     providerNode.exposedMethods.replace();
     expect(child.exposedValues.consumed!.get()).toEqual({ tone: 'first-second' });
 

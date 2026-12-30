@@ -260,11 +260,20 @@ test('overlay resources lower on both standalone and composed surfaces', () => {
     `open: props.open, modal: true, layerRole: 'panel', availableSpace: true,
      availableLayout: { edge: 'left', extent: 'fraction', fraction: 0.4 },`
   );
-  for (const input of [source, source.replace('def.expose.state', `def.view.presence({ present: props.open, mode: 'immediate' }); def.expose.state`)]) {
+  for (const input of [
+    source,
+    source.replace(
+      'def.expose.state',
+      `def.view.presence({ present: props.open, mode: 'immediate' }); def.expose.state`
+    ),
+  ]) {
     const ir = produce(input, 'Layer');
     const layer = ir.capabilities.find((cap) => cap.kind === 'overlay');
     assert.equal(layer.meta.availableLayout.fraction, 0.4);
-    for (const [target, emit] of [['vue3', emitVue3], ['vue2', emitVue2]]) {
+    for (const [target, emit] of [
+      ['vue3', emitVue3],
+      ['vue2', emitVue2],
+    ]) {
       const code = emit(ir);
       typecheckNativeModule(code, target);
       assert.match(code, /modal: true/);
@@ -273,8 +282,14 @@ test('overlay resources lower on both standalone and composed surfaces', () => {
       assert.match(code, /fraction: 0\.4/);
     }
   }
-  assert.throws(() => produce(source.replace('availableSpace: true', 'availableSpace: false'), 'BadLayout'), /requires availableSpace/);
-  assert.throws(() => produce(source.replace('fraction: 0.4', 'fraction: 2'), 'BadLayout'), /Invalid availableLayout/);
+  assert.throws(
+    () => produce(source.replace('availableSpace: true', 'availableSpace: false'), 'BadLayout'),
+    /requires availableSpace/
+  );
+  assert.throws(
+    () => produce(source.replace('fraction: 0.4', 'fraction: 2'), 'BadLayout'),
+    /Invalid availableLayout/
+  );
 });
 
 test('standalone root overlay lowers natively on Vue 3 and Vue 2', () => {

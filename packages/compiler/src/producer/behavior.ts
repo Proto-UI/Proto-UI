@@ -335,14 +335,19 @@ function lowerCallStmt(
       if (kind !== 'state')
         fail('producer/context', callExpr, 'Updating an ancestor provider requires host support.');
       const next = unwrap(callExpr.arguments[1]!);
-      const update = (value: IR.Expr): IR.Stmt => ({ kind: 'set', target: binding.id, value, source });
+      const update = (value: IR.Expr): IR.Stmt => ({
+        kind: 'set',
+        target: binding.id,
+        value,
+        source,
+      });
       if (!ts.isArrowFunction(next) && !ts.isFunctionExpression(next))
         return update(lowerExpr(env, next, binding.type).expr);
-      const param = next.parameters[0];
+      const [param, extra] = paramsOf(next);
       const body = ts.isBlock(next.body) ? next.body.statements[0] : next.body;
       const result = body && ts.isReturnStatement(body) ? body.expression : body;
       if (
-        next.parameters.length > 1 ||
+        extra ||
         (param && (!ts.isIdentifier(param.name) || param.initializer || param.dotDotDotToken)) ||
         (ts.isBlock(next.body) && next.body.statements.length !== 1) ||
         !result ||

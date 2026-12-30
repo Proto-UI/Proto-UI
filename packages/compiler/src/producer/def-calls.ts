@@ -15,7 +15,12 @@ import {
   type NumberConstraints,
   type NumberListConstraints,
 } from '@proto.ui/core/internal';
-import { CAPABILITY_REGISTRY, materialError, overlayLayoutIssue, PREFERENCE_KEYS } from '../capabilities.ts';
+import {
+  CAPABILITY_REGISTRY,
+  materialError,
+  overlayLayoutIssue,
+  PREFERENCE_KEYS,
+} from '../capabilities.ts';
 import { focusScopeViewHandle, overlayViewHandle } from './capabilities.ts';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import { SCROLL_FACTS, INPUT_EVENTS, inputFields, lookupDataType } from '../ir.ts';
@@ -854,18 +859,36 @@ function defViewCapability(
       const flag = val(key);
       if (flag === undefined || flag === false) continue;
       if (flag !== true)
-        rejectSource(DIAGNOSTIC_CODES.capabilityInput, 'overlay', host.at(o, key, site), `${key} requires a static boolean.`);
+        rejectSource(
+          DIAGNOSTIC_CODES.capabilityInput,
+          'overlay',
+          host.at(o, key, site),
+          `${key} requires a static boolean.`
+        );
       meta[key] = true;
     }
     const role = val('layerRole');
-    if (role !== undefined) meta.layerRole = host.declName(role, host.at(o, 'layerRole', site), 'layerRole');
+    if (role !== undefined)
+      meta.layerRole = host.declName(role, host.at(o, 'layerRole', site), 'layerRole');
     const layout = val('availableLayout');
     if (layout !== undefined) {
       const issue = overlayLayoutIssue(layout, meta.availableSpace);
-      if (issue) rejectSource(DIAGNOSTIC_CODES.capabilityInput, 'overlay', host.at(o, 'availableLayout', site), issue);
+      if (issue)
+        rejectSource(
+          DIAGNOSTIC_CODES.capabilityInput,
+          'overlay',
+          host.at(o, 'availableLayout', site),
+          issue
+        );
       meta.availableLayout = layout as typeof meta.availableLayout;
     }
-    const cap = host.lowerCap(comp, 'overlay', site, o, Object.keys(meta).length ? meta : undefined);
+    const cap = host.lowerCap(
+      comp,
+      'overlay',
+      site,
+      o,
+      Object.keys(meta).length ? meta : undefined
+    );
     return overlayViewHandle(host, cap);
   } else if (method === 'focusScope') {
     const cap = host.lowerCap(comp, 'focusScope', site, o);

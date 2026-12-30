@@ -95,7 +95,10 @@ export interface OverlayLayerInputs {
   modal?: boolean;
   layerRole?: string;
   availableSpace?: boolean;
-  availableLayout?: Pick<import('@proto.ui/core').AvailableLayoutBinding, 'edge' | 'extent' | 'fraction'>;
+  availableLayout?: Pick<
+    import('@proto.ui/core').AvailableLayoutBinding,
+    'edge' | 'extent' | 'fraction'
+  >;
   portal?: boolean;
   container?: string;
   scope?: OverlayScope;

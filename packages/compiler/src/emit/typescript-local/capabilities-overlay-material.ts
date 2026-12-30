@@ -126,8 +126,10 @@ export function setupOverlayAndComposite(
     return { geometry, surface, owner: overlayOwner };
   };
 
-  const layerOptions = (['modal', 'layerRole', 'availableSpace', 'availableLayout'] as const).flatMap(
-    (key) => overlay?.meta?.[key] === undefined ? [] : [property(key, plainNode(overlay.meta[key]))]
+  const layerOptions = (
+    ['modal', 'layerRole', 'availableSpace', 'availableLayout'] as const
+  ).flatMap((key) =>
+    overlay?.meta?.[key] === undefined ? [] : [property(key, plainNode(overlay.meta[key]))]
   );
   if (overlay && !compositeOverlay) {
     const portalHost = host.portal,

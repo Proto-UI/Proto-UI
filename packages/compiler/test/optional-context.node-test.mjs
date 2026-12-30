@@ -268,7 +268,7 @@ export const Owner = definePrototype({
       run.context.update(COUNT, previous => previous + old);
       run.set(seen, run.context.read(COUNT));
     }));
-    return r => r.el('div', {}, [r.slot()]);
+    return r => r.el('div');
   },
 });
 export const Reader = definePrototype({
@@ -305,7 +305,8 @@ test('action Context reads follow provider replacement and local updates keep th
   assert.deepEqual(first.handle.pair, { left: 1, right: 19 });
   second.handle.advance();
   assert.equal(second.handle.seen, 9);
-  const option = produce(`${OPTIONAL_READER_SOURCE}
+  const option = produce(
+    `${OPTIONAL_READER_SOURCE}
 export const Selection = definePrototype({
   name: 'selection',
   setup(def) {
@@ -317,9 +318,12 @@ export const Selection = definePrototype({
         previous.kind === 'none' ? { kind: 'some', value: '' } : { kind: 'none' });
       run.set(result, run.context.read(NESTED));
     }));
-    return r => r.el('div', {}, [r.slot()]);
+    return r => r.el('div');
   },
-});`, 'Selection', 'Selection');
+});`,
+    'Selection',
+    'Selection'
+  );
   const selected = runReference(option);
   selected.handle.toggle();
   assert.deepEqual(selected.handle.result, { kind: 'some', value: '' });
@@ -339,7 +343,14 @@ export const Selection = definePrototype({
 test('action Context refuses to freeze reactive seeds or write through an ancestor', () => {
   for (const [name, source, expected] of [
     ['Owner', ACTION_SOURCE.replace('const old =', 'run.set(seed, 2); const old ='), /can change/],
-    ['Reader', ACTION_SOURCE.replace('run.set(seen, run.context.read(COUNT))));', 'run.context.update(COUNT, 2)));'), /ancestor provider/],
+    [
+      'Reader',
+      ACTION_SOURCE.replace(
+        'run.set(seen, run.context.read(COUNT))));',
+        'run.context.update(COUNT, 2)));'
+      ),
+      /ancestor provider/,
+    ],
   ]) {
     assert.throws(() => produce(source, name, name), expected);
   }

@@ -24,7 +24,11 @@ export function contextLocation(
   if (!provider) {
     const read = comp.consumes.find((item) => item.key === key.id && !item.optional);
     if (!read)
-      fail('producer/context', at, 'Declare a required consumer or local provider before this action.');
+      fail(
+        'producer/context',
+        at,
+        'Declare a required consumer or local provider before this action.'
+      );
     (comp.actionConsumers ??= new Map()).set(key.id, at);
     return { kind: 'context', binding: read.binding };
   }
@@ -36,8 +40,13 @@ export function contextLocation(
   const projection = comp.behaviors.find((fn) => fn.binding.id === provider.fn)!;
   const first = projection.body[0];
   const unsupported = () =>
-    fail('producer/context', at, 'Action access to a reactive provider needs a stable initial value.');
-  if (projection.body.length !== 1 || first?.kind !== 'return' || !first.value) return unsupported();
+    fail(
+      'producer/context',
+      at,
+      'Action access to a reactive provider needs a stable initial value.'
+    );
+  if (projection.body.length !== 1 || first?.kind !== 'return' || !first.value)
+    return unsupported();
   const seeds = new Set<string>();
   walkExpr(first.value, (expr) => {
     if (expr.kind === 'state' && comp.fields.some((field) => field.binding.id === expr.id))
