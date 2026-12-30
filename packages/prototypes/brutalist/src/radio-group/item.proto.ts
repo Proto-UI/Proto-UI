@@ -53,4 +53,8 @@ const prototype = definePrototype({
   },
 });
 
-export default prototype as Prototype<BrutalistRadioGroupItemProps, BrutalistRadioGroupItemExposes>;
+// Base 要求必填的 value，Authoring 返回的通用原型类型不携带此约束。
+export default prototype as unknown as Prototype<
+  BrutalistRadioGroupItemProps,
+  BrutalistRadioGroupItemExposes
+>;
