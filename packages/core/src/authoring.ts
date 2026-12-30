@@ -1125,7 +1125,8 @@ function createAuthoringOwner(
     const tx = segment();
     if (isLifecycleCleanup) lifecycleCleanupDepth++;
     try {
-      return tx.publish(actions.get(action)(tx.run, ...args), shouldEmit);
+      const result = actions.get(action)(tx.run, ...args);
+      return alive ? tx.publish(result, shouldEmit) : { status: "disposed" };
     } finally {
       if (isLifecycleCleanup) lifecycleCleanupDepth--;
       tx.discard();

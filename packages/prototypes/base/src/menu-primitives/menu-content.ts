@@ -73,7 +73,7 @@ export function menuPanel(def:Definition, family:MenuFamily, open:ReadHandle<boo
   });
   const a11y=asAccessible();a11y.role('menu');
   a11y.state('orientation',def.derive<'vertical'>('orientation',()=> 'vertical'));
-  const roving=def.view.focusRoving({navigation:'arrow',orientation:'vertical',entry:'first',loop:true});
+  const roving=def.view.focusRoving({navigation:'arrow',orientation:'vertical',entry:'first',loop:false});
   def.expose.action('focusFirst',def.action('focusFirst',()=>roving.focusFirst({defer:true,preventScroll:true})));
   def.expose.action('focusLast',def.action('focusLast',()=>roving.focusLast({defer:true,preventScroll:true})));
   def.expose.action('focusNext',def.action('focusNext',()=>roving.focusNext()));

@@ -210,15 +210,17 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     def.expose.action("focusLast",def.action("last",()=>roving.focusLast(options)));
     const anchor=def.action("anchor",run=>overlay.registerAnchorId(triggers(run).find(t=>t.data.value===run.get(props.value))?.part.id()??null));
     def.expose.action("__syncAnchor",anchor);def.lifecycle.onMounted(anchor);def.anatomy.subscribeParts(family,"trigger",anchor);def.observe(props.value,anchor);
-    let epoch=0,cancel:(()=>void)|undefined;
-    const retire=()=>{epoch++;cancel?.();cancel=undefined;};
+    let mounted=false,epoch=0,cancel:(()=>void)|undefined;
+    let pendingEntry:(()=>void)|undefined;
+    const retire=()=>{epoch++;pendingEntry=undefined;cancel?.();cancel=undefined;};
     const sync=def.action("syncContent",run=>{
       const ctx=run.context.tryRead(context);
       const next=!!ctx?.value&&ctx.value===run.get(props.value);
       if(!next&&run.get(open))retire();
       run.set(open,next);
     });
-    def.observe([parent,props.value],sync);def.lifecycle.onCreated(sync);def.lifecycle.onMounted(sync);def.lifecycle.onUnmounted(def.action("retire",retire));
+    def.observe([parent,props.value],sync);def.lifecycle.onCreated(sync);def.lifecycle.onMounted(sync);def.lifecycle.onMounted(def.action("mountPanel",()=>{mounted=true;const entry=pendingEntry;pendingEntry=undefined;entry?.();}));
+    def.lifecycle.onUnmounted(def.action("retire",()=>{mounted=false;retire();}));
     def.expose.action("__prepareEntry",def.action("prepareEntry",(run,value:string)=>{if(value!==run.get(props.value))return null;retire();return epoch;}));
     def.expose.action("__requestViewEntry",def.action("requestEntry",(run,last:boolean,id:string,ticket:number,token:number,keyboard:boolean,operation:{isCurrent():boolean})=>{
       if(token!==epoch||!run.get(open))return;
@@ -227,7 +229,8 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       const hasFocus=source?.getExpose<{get():boolean}>("focused");
       const valid=()=>operation.isCurrent()&&token===epoch&&current?.()===ticket&&(!keyboard||hasFocus?.get());
       if(!valid())return;
-      cancel=overlay.afterViewReconciled(()=>{cancel=undefined;if(!valid())return;if(last)roving.focusLast(options);else roving.focusFirst(options);});
+      const deliver=()=>{if(valid())cancel=overlay.afterViewReconciled(()=>{cancel=undefined;if(!valid())return;if(last)roving.focusLast(options);else roving.focusFirst(options);});};
+      if(mounted)deliver();else pendingEntry=deliver;
     }));
     type Row={menuValue:string;text:string;inSub:boolean;disabled:boolean;isSubTrigger:boolean};
     const entries=(run:ActionContext)=>parts(run,family,"item").flatMap(part=>{

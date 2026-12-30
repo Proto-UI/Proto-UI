@@ -228,7 +228,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     overlay(options: Options<'overlay'>) {
       layered = true;
       const portal = given(options.portal, (next) => overlay.setPortal(next)) ?? true;
-      overlay.configure({ portal, boundaryStack: options.boundaryStack ?? true, restore: 'none', entry: 'manual' });
+      overlay.configure({ portal, ...(options.boundaryStack === undefined ? {} : {boundaryStack:options.boundaryStack}), restore: 'none', entry: 'manual' });
       if (presence) port.markPresenceBound();
       const { family } = options;
       const role = options.anchor ?? options.trigger;
@@ -238,10 +238,13 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         let selectedId: string | null | undefined;
         const anchor = (part: AnatomyPartView | undefined) =>
           part ? overlay.registerAnchorPart(part) : overlay.registerAnchor(null);
-        const pick = (parts: readonly AnatomyPartView[]) => anchor(selectedId === undefined ? parts[0] : parts.find(part => part.id === selectedId));
-        anchorById = (id) => {selectedId=id; pick(host.run()?.anatomy.order.partsOf(family, role) ?? []);};
-        def.anatomy?.subscribeParts(family,role,(_run, parts)=>pick(parts));
-        def.lifecycle.onMounted?.((run) => pick(run.anatomy.partsOf(family, role)));
+        let candidates: readonly AnatomyPartView[] = [];
+        const pick = () => anchor(selectedId === undefined ? candidates[0] : candidates.find(part => part.id === selectedId));
+        const refresh = (parts: readonly AnatomyPartView[]) => { candidates=parts; pick(); };
+        anchorById = (id) => { selectedId=id; pick(); };
+        def.anatomy?.subscribeParts(family,role,(_run, parts)=>refresh(parts));
+        def.lifecycle.onMounted?.((run) => refresh(run.anatomy.partsOf(family, role, {missing:"empty"})));
+        def.lifecycle.onUnmounted(() => {candidates=[];});
       }
       def.lifecycle.onMounted?.((run) => {
         const target = (run as { host?: { get?(): unknown } }).host?.get?.();
