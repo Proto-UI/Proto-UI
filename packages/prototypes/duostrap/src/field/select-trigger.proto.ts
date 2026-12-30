@@ -1,4 +1,5 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { projectBase, useBaseVisual } from './base-projection';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import {
   asFieldSelectTrigger,
   type FieldSelectTriggerAsHookContract,
@@ -16,20 +17,49 @@ export type DuostrapFieldSelectTriggerAsHookContract = FieldSelectTriggerAsHookC
 // The optional Field composition reuses the same Select request owner and the
 // same-family button-dropdown paint; the Base Field binding alone owns
 // invalid/pending and FIELD_LABEL_PAIR relationships.
-export default definePrototype<DuostrapFieldSelectTriggerProps, DuostrapFieldSelectTriggerExposes>({
+const prototype = definePrototype({
   name: 'duostrap-field-select-trigger',
-  modules: asFieldSelectTrigger.modules,
-  setup(def) {
+  setup() {
     const trigger = asFieldSelectTrigger();
     const binding = trigger.getAsHookHandle!('as-optional-field-control');
     if (!trigger.stateHandles || !binding)
       throw new Error('[duostrap-field-select-trigger] Missing Base/Field facts');
-    // Keep this Rule beside its existing public Field binding so the family
-    // source collector can retain the emitted invalid selector.
-    def.rule({
-      when: (w) => w.state(binding.state.invalid).eq(true),
-      intent: (i) => i.feedback.style.use(tw(duostrapLightControlInvalidPaint)),
+    useBaseVisual((base) => {
+      // Keep this Rule beside its existing public Field binding so the family
+      // source collector can retain the emitted invalid selector.
+      base.rule({
+        when: (w) => w.state(binding.state.invalid).eq(true),
+        intent: (i) => i.feedback.style.use(tw(duostrapLightControlInvalidPaint)),
+      });
+      setupSelectTriggerVisual(base, trigger.stateHandles);
     });
-    return setupSelectTriggerVisual(def, trigger.stateHandles);
+    return (renderer) => [
+      renderer.slot(),
+      renderer.el(
+        'span',
+        {
+          style: tw(
+            'pointer-events-none inline-flex w-[8px] h-[4px] shrink-0 items-center justify-center text-black'
+          ),
+        },
+        [
+          renderer.svg.root(
+            {
+              viewBox: '0 0 8 4',
+              'aria-hidden': 'true',
+              width: 8,
+              height: 4,
+              fill: 'currentColor',
+            },
+            renderer.svg.path({ d: 'M0 0h8L4 4z' })
+          ),
+        ]
+      ),
+    ];
   },
 });
+
+export default projectBase<DuostrapFieldSelectTriggerProps, DuostrapFieldSelectTriggerExposes>(
+  prototype,
+  asFieldSelectTrigger.modules
+);
