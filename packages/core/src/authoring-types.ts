@@ -821,7 +821,7 @@ export interface ViewDefinition {
     reverse?: BoolIn;
     direction?: InputVal<'ltr' | 'rtl'>;
     activation?: 'immediate' | 'directional';
-    contactBasis?: 'preserve-start' | 'cancel-on-extent-change';
+    contactBasis?: InputVal<'preserve-start' | 'cancel-on-extent-change'>;
     family?: AnatomyFamily<R>;
     inputRole?: keyof R & string;
     geometryRole?: keyof R & string;

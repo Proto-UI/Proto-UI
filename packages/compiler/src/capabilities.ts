@@ -202,6 +202,7 @@ const CAPABILITY_ROWS = {
       disabled: 'bool',
       readOnly: 'bool',
       direction: 'text',
+      contactBasis: 'text',
       epoch: 'number',
     },
     modes: ['horizontal', 'vertical', 'both'],

@@ -73,6 +73,7 @@ export function bindAxis(
     disabled?: boolean;
     readOnly?: boolean;
     direction?: string;
+    contactBasis?: string;
     /** A new value ends the current gesture. */
     epoch?: number;
   },
@@ -119,17 +120,27 @@ export function bindAxis(
     readonly mode: string;
     readonly flip: number;
     readonly epoch: number | undefined;
+    readonly contactBasis: string;
   };
   const config = () => {
-    const { mode = fixedMode, reverse = false, disabled, readOnly, direction, epoch } = options();
+    const inputs = options();
+    const { mode = fixedMode, reverse = false, disabled, readOnly, direction, epoch } = inputs;
     const flipX = reverse !== (mode !== 'vertical' && direction === 'rtl');
-    const policy: Policy = { mode, flip: (flipX ? FLIP_X : 0) | (reverse ? FLIP_Y : 0), epoch };
+    const policy: Policy = {
+      mode,
+      flip: (flipX ? FLIP_X : 0) | (reverse ? FLIP_Y : 0),
+      epoch,
+      contactBasis: inputs.contactBasis ?? contactBasis ?? 'preserve-start',
+    };
     return { disabled: disabled || readOnly, policy };
   };
   const samePolicy = (a: Policy, b: Policy) =>
-    a.mode === b.mode && a.flip === b.flip && Object.is(a.epoch, b.epoch);
+    a.mode === b.mode &&
+    a.flip === b.flip &&
+    a.contactBasis === b.contactBasis &&
+    Object.is(a.epoch, b.epoch);
   /** The travel and basis of a contact, or undefined where the handle or its box is unusable. */
-  const measure = (mode: string): Measured | undefined => {
+  const measure = ({ mode, contactBasis }: Policy): Measured | undefined => {
     const handles = travel?.();
     if (handles && handles.length !== 1) return;
     const facts = axisGeometry(
@@ -139,9 +150,8 @@ export function bindAxis(
     );
     return facts ? { ...facts, travel: handles?.[0] } : undefined;
   };
-  const measures = travel !== undefined || contactBasis === 'cancel-on-extent-change';
-  const basisFailure = (measured: Measured, mode: string) => {
-    const now = measure(mode);
+  const basisFailure = (measured: Measured, policy: Policy) => {
+    const now = measure(policy);
     if (!now) return 'invalid-geometry';
     if (now.travel !== measured.travel) return 'target-replaced';
     if (now.basisSpan !== undefined && !sameExtent(now.basisSpan, measured.basisSpan!))
@@ -300,7 +310,8 @@ export function bindAxis(
       const box = identity.root ? identity.root.getBoundingClientRect() : frame.bounds;
       const { mode } = policy;
       const horizontal = mode !== 'vertical';
-      const measured = measures ? measure(mode) : undefined;
+      const measures = travel !== undefined || policy.contactBasis === 'cancel-on-extent-change';
+      const measured = measures ? measure(policy) : undefined;
       if (measures && !measured) return;
       const b = { left: box.left, top: box.top, width: box.width, height: box.height };
       if (measured && horizontal) [b.left, b.width] = [measured.origin, measured.span];
@@ -349,7 +360,7 @@ export function bindAxis(
           return;
         }
         if (!validAttempt(attempt, identity, policy, inputDocument, geometryDocument)) return;
-        if (measured && basisFailure(measured, mode)) return;
+        if (measured && basisFailure(measured, policy)) return;
         if (!directional && !consumePointerEvent(lease, event)) return;
         contact = {
           id: attempt.id,
@@ -499,7 +510,7 @@ export function bindAxis(
       if (contact !== held) return;
     }
     const { mode } = held.policy;
-    const failure = held.measured && basisFailure(held.measured, mode);
+    const failure = held.measured && basisFailure(held.measured, held.policy);
     if (contact !== held) return;
     if (failure) {
       cancel(failure, held);

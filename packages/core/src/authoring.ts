@@ -2196,7 +2196,7 @@ function createAuthoringOwner(
             axis: resolveInput(read, options.mode) as AxisMode,
             direction: resolveInput(read, options.direction ?? 'ltr') as 'ltr' | 'rtl',
             activation: options.activation ?? 'immediate',
-            contactBasis: options.contactBasis ?? 'preserve-start',
+            contactBasis: resolveInput(read, options.contactBasis ?? 'preserve-start'),
             disabled: Boolean(resolveInput(read, options.disabled ?? false)),
             readOnly: Boolean(resolveInput(read, options.readOnly ?? false)),
             reverse: Boolean(resolveInput(read, options.reverse ?? false)),

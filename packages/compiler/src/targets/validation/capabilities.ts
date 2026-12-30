@@ -272,6 +272,8 @@ export function validateBodyCapabilities(
       )
         fail('type-mismatch', inp.source, `Capability input ${inp.name} requires ${want}.`);
     }
+    if (cap.kind === 'axis' && seenIn.has('contactBasis') && cap.policies?.contactBasis)
+      shapeFail('Axis cannot declare both static and dynamic contactBasis.');
     const inputIssue = capabilityInputIssue(cap.kind, seenIn);
     if (inputIssue) shapeFail(inputIssue);
     if (
