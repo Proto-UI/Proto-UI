@@ -26,7 +26,7 @@ In each of the five families, [GPUI with shared modules](gpui-host.md#order-and-
 | --- | --: | --: | --- |
 | React, Vue 3, Vue 2, Web Components | 708 / 708 each | 740 / 740 each | Emission and TypeScript checks on generated modules |
 | GPUI | 371 / 708 | 370 / 740 | Standalone source generation |
-| GPUI with shared modules | 426 / 708 | 448 / 740 | Source generation with shared Context and anatomy bindings |
+| GPUI with shared modules | 426 / 708 | 609 / 740 | Source generation with shared Context and anatomy bindings |
 | Flutter | 619 / 708 | 651 / 740 | Dart source generation |
 
 The native targets refuse the Tree Root and Item: they lack an accessible `invalid`, `posInSet` and `setSize`.
@@ -91,7 +91,7 @@ An accessible relation such as `controls` or `labelledBy` names another part of 
 
 ### Parts on GPUI
 
-GPUI registers a part only if a module looks up its role, and keeps the parts in tree order. [The GPUI host](gpui-host.md) states when lookups run and what diagnoses.
+GPUI registers a part only if a module looks up its role, and keeps the parts in tree order. [The GPUI host](gpui-host.md) states when lookups run, how one part [commands another](gpui-host.md#commands-to-other-parts) and what diagnoses.
 
 ## Native controls and owned timeouts
 

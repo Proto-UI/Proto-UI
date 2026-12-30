@@ -232,6 +232,14 @@ export function authoredParts(name) {
   );
 }
 
+export function authoredSelector(name) {
+  return compileSource(
+    new URL('./authoring-anatomy/selector.proto.ts.txt', import.meta.url),
+    name === 'default' ? 'Selector' : name,
+    name
+  );
+}
+
 export function authoredLiteral() {
   return compileSource(
     new URL('./authoring-literal/tone.proto.ts.txt', import.meta.url),
