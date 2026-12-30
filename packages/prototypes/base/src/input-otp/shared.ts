@@ -1,22 +1,14 @@
-import { createContextKey, type RunHandle, type TextControlSelection } from '@proto.ui/core';
+import type { ContextKey } from '@proto.ui/types';
+import type { RunHandle } from '@proto.ui/core';
+import {
+  INPUT_OTP_AUTHORING_CONTEXT,
+  type InputOtpContext,
+} from './authoring-context';
 import { INPUT_OTP_FAMILY, type InputOtpFamily } from './authoring';
 
 export { INPUT_OTP_FAMILY, type InputOtpFamily };
-export type InputOtpContext = {
-  value: string;
-  length: number;
-  disabled: boolean;
-  controlDisabled: boolean;
-  controlReadOnly: boolean;
-  readOnly: boolean;
-  complete: boolean;
-  pattern: 'numeric' | 'alphanumeric';
-  name: string;
-  label: string;
-  focused: boolean;
-  selection: TextControlSelection | null;
-};
-export const INPUT_OTP_CONTEXT = createContextKey<InputOtpContext>('base-input-otp');
+export type { InputOtpContext } from './authoring-context';
+export const INPUT_OTP_CONTEXT = INPUT_OTP_AUTHORING_CONTEXT as unknown as ContextKey<InputOtpContext>;
 export function otpMethod(run: RunHandle<any>, key: string, ...args: unknown[]) {
   try {
     const fn = run.anatomy.partsOf(INPUT_OTP_FAMILY, 'root')[0]?.getExpose(key);
