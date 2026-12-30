@@ -411,6 +411,7 @@ const inPixelsFrom0: Draws = (value) =>
 /** Pixels or a share of the container, but not a sum of both. */
 const inOneUnit: Draws = (value) => isLength(value) && (value[0] === 0 || value[1] === 0);
 const isFull: Draws = (value) => isLength(value) && value[0] === 0 && value[1] === 1;
+const isZero: Draws = (value) => isLength(value) && value.every((part) => part === 0);
 /** `null` is `currentColor`, which not every place of a target can take. */
 const isColor: Draws = (value) => typeof value === 'number';
 
@@ -555,6 +556,7 @@ const DRAWN: Readonly<
       ringOffsetColor: isColor,
       whiteSpace: oneOf('normal', 'nowrap'),
       lineHeight: inOneUnit,
+      letterSpacing: isZero,
       ...each(['overflowX', 'overflowY'], any),
       cursor: any,
       pointerEvents: any,

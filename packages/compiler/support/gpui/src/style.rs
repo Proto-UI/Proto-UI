@@ -317,6 +317,8 @@ fn set(name: &str, value: Value, style: &mut StyleRefinement) {
         // An element without a listener lets every press through, and a disabled part ignores them.
         // `nativeStyleDiagnostics` refuses `none` on a part that is enabled and has listeners.
         "pointerEvents" => {}
+        // GPUI paints in tree order, and has no other letter spacing than the one of the font.
+        "zIndex" | "letterSpacing" => {}
         _ => panic!("GPUI has no style property for {name}"),
     }
 }
@@ -393,6 +395,7 @@ mod tests {
             (
                 "ring-2",
                 0,
+                0.,
                 &[
                     ("ringWidth", Value::Length(2., 0.)),
                     ("ringFallback", Value::Number(4278190335.)),
@@ -401,6 +404,7 @@ mod tests {
             (
                 "ring-primary/0",
                 1,
+                0.,
                 &[
                     ("ringColor", Value::Number(0.)),
                     ("ringFallback", Value::Number(4278190335.)),
@@ -410,7 +414,7 @@ mod tests {
         let color = |tokens: &[&str]| {
             let (cascade, mut style) = (Cascade::default(), StyleRefinement::default());
             for token in tokens {
-                cascade.apply(TABLE, token, &mut style);
+                cascade.apply(TABLE, 390., token, &mut style);
             }
             style.box_shadow.unwrap()[1].color
         };

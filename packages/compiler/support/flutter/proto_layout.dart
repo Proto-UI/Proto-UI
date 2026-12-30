@@ -350,16 +350,24 @@ class RenderProtoFlow extends RenderBox
     while (at is RenderProxyBox) {
       at = at.child;
     }
-    return at is RenderProtoBox ||
-            at is RenderProtoFlow ||
-            at is RenderProtoHidden
-        ? at
-        : null;
+    return at is RenderProtoBox || at is RenderProtoFlow ? at : null;
+  }
+
+  /// A hidden box, or a part that shows nothing. On the Web it has no box, so it makes no line.
+  static bool _absent(RenderBox child) {
+    RenderBox? at = child;
+    while (at is RenderProxyBox && at.child != null) {
+      at = at.child;
+    }
+    return at is RenderProtoHidden ||
+        at is RenderConstrainedBox &&
+            at.child == null &&
+            at.additionalConstraints.biggest == Size.zero;
   }
 
   List<_Item> _items() => [
     for (final child in getChildrenAsList())
-      if (_seek(child) case final found when found is! RenderProtoHidden)
+      if (_seek(child) case final found when !_absent(child))
         _Item(child, found is RenderProtoBox ? (found.._managed = true) : null),
   ];
 
@@ -447,8 +455,7 @@ class RenderProtoFlow extends RenderBox
       return;
     }
     for (final child in getChildrenAsList()) {
-      if (_seek(child) is RenderProtoHidden)
-        child.layout(const BoxConstraints());
+      if (_absent(child)) child.layout(const BoxConstraints());
     }
     final all = _items();
     final items = all.where((item) => !item.absolute).toList();
