@@ -1,4 +1,4 @@
-import type { useDrawerOpenState } from './root.proto';
+import type { useOpenState } from '../tools/use-open-state';
 import type {
   ObservedStateHandle,
   BorrowedStateHandle,
@@ -41,7 +41,7 @@ export type DrawerRootStateHandles = {
 /** Open is owned by the authored helper child, not this Root capture frame. */
 export type DrawerRootAsHookContract = {
   asHooks: {
-    useOpenState: ReturnType<typeof useDrawerOpenState>;
+    useOpenState: ReturnType<typeof useOpenState>;
   };
 };
 

@@ -14,7 +14,7 @@ import {
 } from './shared';
 
 // 固定字段只声明一次，保留组合宿主观察 open 的子 hook 边界。
-export const useDrawerOpenState = defineAsHook({
+const useDrawerOpenState = defineAsHook({
   name: 'useOpenState',
   setup(def) {
     const props = def.props.define({
