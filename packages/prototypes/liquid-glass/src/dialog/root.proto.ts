@@ -1,14 +1,17 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, type Prototype, tw } from '@proto.ui/core/authoring';
 import {
   asDialogRoot,
   type DialogRootProps,
   type DialogRootExposes,
 } from '@proto.ui/prototypes-base/dialog';
 
-export default definePrototype<DialogRootProps, DialogRootExposes>({
+const dialogRoot = definePrototype({
   name: 'liquid-glass-dialog-root',
   setup(def) {
-    const behavior = asDialogRoot();
-    def.feedback.style.use(tw('relative inline-flex min-w-0'));
+    asDialogRoot();
+    def.rule({ when: () => true, style: tw('relative inline-flex min-w-0') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default dialogRoot as Prototype<DialogRootProps, DialogRootExposes>;

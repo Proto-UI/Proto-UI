@@ -1,4 +1,4 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, type Prototype, tw } from '@proto.ui/core/authoring';
 import {
   asMenubarRoot,
   type MenubarRootProps as BaseMenubarRootProps,
@@ -11,40 +11,33 @@ export type MenubarRootProps = BaseMenubarRootProps & {
   material?: 'auto' | 'opaque';
 };
 
-export default definePrototype<MenubarRootProps, MenubarRootExposes>({
+const menubarRoot = definePrototype({
   name: 'liquid-glass-menubar-root',
-  modules: asMenubarRoot.modules,
   setup(def) {
-    def.props.define({
-      material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
+    const props = def.props.define({
+      material: { type: 'enum', options: ['auto', 'opaque'], default: 'auto', empty: 'fallback' },
     });
-    def.props.setDefaults({ material: 'auto' });
-    const behavior = asMenubarRoot();
-    def.feedback.style.use(
-      tw(
+    asMenubarRoot();
+    const contrast = def.meta.preference('preference.contrast');
+    const forcedColors = def.meta.preference('preference.forcedColors');
+    def.rule({
+      when: () => true,
+      style: tw(
         FILL_REGULAR,
         'relative inline-flex box-border min-w-0 flex-wrap items-center rounded-[22px] p-1 shadow-xl'
-      )
-    );
-    // The glass draws its own edge. Without it the shape needs a line.
-    def.rule({
-      when: (w) =>
-        w.any(
-          w.meta('preference.contrast').eq('more'),
-          w.meta('preference.forcedColors').eq('active')
-        ),
-      intent: (i) => i.feedback.style.use(tw(EDGE)),
-    });
-    def.feedback.material.declare({
-      version: 2,
-      shape: { kind: 'rounded-rect', geometry: 'style' },
-      source: { kind: 'in-app-backdrop' },
-      fallback: { fill: 'style', foreground: 'style' },
+      ),
     });
     def.rule({
-      when: (w) => w.prop('material').eq('auto'),
-      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
+      when: (read) => read.get(contrast) === 'more' || read.get(forcedColors) === 'active',
+      style: tw(EDGE),
     });
-    return behavior.render;
+    def.view.material({ source: { kind: 'in-app-backdrop' } });
+    def.rule({
+      when: (read) => read.get(props.material) === 'auto',
+      material: { intent: 'liquid-glass' },
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default menubarRoot as Prototype<MenubarRootProps, MenubarRootExposes>;

@@ -1,14 +1,17 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, type Prototype, tw } from '@proto.ui/core/authoring';
 import {
   asAlertDialogRoot,
   type AlertDialogRootProps,
   type AlertDialogRootExposes,
 } from '@proto.ui/prototypes-base/alert-dialog';
 
-export default definePrototype<AlertDialogRootProps, AlertDialogRootExposes>({
+const alertDialogRoot = definePrototype({
   name: 'liquid-glass-alert-dialog-root',
   setup(def) {
-    const behavior = asAlertDialogRoot();
-    def.feedback.style.use(tw('relative inline-flex min-w-0'));
+    asAlertDialogRoot();
+    def.rule({ when: () => true, style: tw('relative inline-flex min-w-0') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default alertDialogRoot as Prototype<AlertDialogRootProps, AlertDialogRootExposes>;
