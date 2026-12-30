@@ -2,36 +2,49 @@
 import LibraryCardPart from '../LibraryCardPart.astro';
 import { panelSurfaceLayout, panelSurfaceProps } from '../surface-recipes';
 interface Props {
-  tall?: boolean;
+  /** The whole height of the card in rem. */
+  height: number;
   emittedStyles: Set<string>;
 }
-const { tall = false, emittedStyles } = Astro.props;
+const { height, emittedStyles } = Astro.props;
+const rows = Array.from({ length: Math.max(1, Math.round((height - 15) / 5)) });
 const families = ['shadcn', 'brutalist', 'duostrap'] as const;
 const colorSchemes = ['light', 'dark'] as const;
 ---
 
 <!-- Passive continuation, not a loading state or simulated interactive demo.
      Public family parts own the same outer paint/anatomy as the real cards. -->
-<div class:list={['ghost-card', { 'ghost-card--tall': tall }]}>
+<div class="ghost-card" style={`--ghost-card-height: ${height}rem`}>
   {
     families.map((family) => (
       <div class="ghost-card__family" data-ghost-family={family} data-home-ghost-theme={family}>
         {family === 'shadcn' ? (
           colorSchemes.map((colorScheme) => (
             <div class="ghost-card__scheme" data-home-ghost-scheme={colorScheme}>
-              <LibraryCardPart emittedStyles={emittedStyles}
+              <LibraryCardPart
+                emittedStyles={emittedStyles}
                 part="shadcn-card"
                 props={{ styleProfile: 'luma' }}
                 colorScheme={colorScheme}
               >
-                <LibraryCardPart emittedStyles={emittedStyles} part="shadcn-header" props={{ styleProfile: 'luma' }}>
+                <LibraryCardPart
+                  emittedStyles={emittedStyles}
+                  part="shadcn-header"
+                  props={{ styleProfile: 'luma' }}
+                >
                   <span class="ghost-card__line ghost-card__title" />
                   <span class="ghost-card__line" />
                 </LibraryCardPart>
-                <LibraryCardPart emittedStyles={emittedStyles} part="shadcn-content" props={{ styleProfile: 'luma' }}>
+                <LibraryCardPart
+                  emittedStyles={emittedStyles}
+                  part="shadcn-content"
+                  props={{ styleProfile: 'luma' }}
+                >
                   <div class="ghost-card__body">
                     <span class="ghost-card__media" />
-                    <span class="ghost-card__line" />
+                    {rows.map(() => (
+                      <span class="ghost-card__line" />
+                    ))}
                   </div>
                 </LibraryCardPart>
               </LibraryCardPart>
@@ -48,12 +61,15 @@ const colorSchemes = ['light', 'dark'] as const;
             <LibraryCardPart emittedStyles={emittedStyles} part="brutalist-content">
               <div class="ghost-card__body">
                 <span class="ghost-card__media" />
-                <span class="ghost-card__line" />
+                {rows.map(() => (
+                  <span class="ghost-card__line" />
+                ))}
               </div>
             </LibraryCardPart>
           </LibraryCardPart>
         ) : (
-          <LibraryCardPart emittedStyles={emittedStyles}
+          <LibraryCardPart
+            emittedStyles={emittedStyles}
             part={`${family}-surface`}
             props={panelSurfaceProps('card')}
             layout={{ ...panelSurfaceLayout, padding: '1.25rem' }}
@@ -62,7 +78,9 @@ const colorSchemes = ['light', 'dark'] as const;
               <span class="ghost-card__line ghost-card__title" />
               <span class="ghost-card__line" />
               <span class="ghost-card__media" />
-              <span class="ghost-card__line" />
+              {rows.map(() => (
+                <span class="ghost-card__line" />
+              ))}
             </div>
           </LibraryCardPart>
         )}
@@ -116,10 +134,22 @@ const colorSchemes = ['light', 'dark'] as const;
     width: 100%;
     min-width: 0;
   }
+  /* The outer padding and header of each family stand outside the body. */
+  .ghost-card__family {
+    --ghost-card-frame: 6.25rem;
+  }
+  .ghost-card__family[data-ghost-family='brutalist'] {
+    --ghost-card-frame: 6.625rem;
+  }
+  .ghost-card__family[data-ghost-family='duostrap'] {
+    --ghost-card-frame: 2.625rem;
+  }
   .ghost-card__body {
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 1rem;
     min-width: 0;
+    height: calc(var(--ghost-card-height) - var(--ghost-card-frame));
   }
   /* Abstract content marks, deliberately not buttons, inputs or text labels. */
   .ghost-card__line,
@@ -129,6 +159,7 @@ const colorSchemes = ['light', 'dark'] as const;
     opacity: 0.12;
   }
   .ghost-card__line {
+    flex: none;
     width: 85%;
     height: 0.5rem;
     border-radius: 9999px;
@@ -138,11 +169,9 @@ const colorSchemes = ['light', 'dark'] as const;
     height: 0.875rem;
   }
   .ghost-card__media {
+    flex: 1;
     width: 100%;
-    height: 6rem;
+    min-height: 0;
     border-radius: 0.75rem;
-  }
-  .ghost-card--tall .ghost-card__media {
-    height: 11rem;
   }
 </style>
