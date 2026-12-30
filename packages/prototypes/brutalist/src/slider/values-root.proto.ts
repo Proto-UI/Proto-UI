@@ -2,23 +2,32 @@ import type {
   SliderValuesRootProps,
   SliderValuesRootExposes,
 } from '@proto.ui/prototypes-base/slider';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { asSliderValuesRoot } from '@proto.ui/prototypes-base/slider';
-export default definePrototype<SliderValuesRootProps, SliderValuesRootExposes>({
+export default definePrototype({
   name: 'brutalist-slider-values-root',
   setup(def) {
-    const inherited = asSliderValuesRoot();
-    def.feedback.style.use(
-      tw('flex w-full min-w-0 items-center gap-3 font-sans font-medium text-foreground')
-    );
-    def.rule({
-      when: (w) => w.not(w.prop('orientation').eq('vertical')),
-      intent: (i) => i.feedback.style.use(tw('flex-wrap')),
+    asSliderValuesRoot();
+    const { orientation } = def.props.define({
+      orientation: {
+        type: 'enum',
+        options: ['horizontal', 'vertical'] as const,
+        default: 'horizontal',
+        empty: 'fallback',
+      },
     });
     def.rule({
-      when: (w) => w.prop('orientation').eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('h-full w-auto flex-col flex-nowrap min-h-40')),
+      when: () => true,
+      style: tw('flex w-full min-w-0 items-center gap-3 font-sans font-medium text-foreground'),
     });
-    return inherited.render;
+    def.rule({
+      when: (w) => w.get(orientation) !== 'vertical',
+      style: tw('flex-wrap'),
+    });
+    def.rule({
+      when: (w) => w.get(orientation) === 'vertical',
+      style: tw('h-full w-auto flex-col flex-nowrap min-h-40'),
+    });
+    return (r) => r.slot();
   },
-});
+}) as Prototype<SliderValuesRootProps, SliderValuesRootExposes>;
