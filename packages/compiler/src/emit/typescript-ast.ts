@@ -147,13 +147,22 @@ export function printFileWithSourceMap(
     origin: NodeOrigin;
     prev: ts.SynthesizedComment[] | undefined;
   }[] = [];
+  // Plain output drops trivia, so the marked print drops it too or it would drift from `code`.
+  const trivia: {
+    node: ts.Node;
+    leading: ts.SynthesizedComment[] | undefined;
+    trailing: ts.SynthesizedComment[] | undefined;
+  }[] = [];
   const seen = new Set<ts.Node>();
   const walk = (node: ts.Node): void => {
     // A shared subtree is tagged once. The printer emits its marks at every use.
     if (seen.has(node)) return;
     seen.add(node);
     const origin = nodeOrigins.get(node);
-    if (origin) tagged.push({ node, origin, prev: ts.getSyntheticLeadingComments(node) });
+    const leading = ts.getSyntheticLeadingComments(node);
+    const trailing = ts.getSyntheticTrailingComments(node);
+    if (origin) tagged.push({ node, origin, prev: leading });
+    if (leading?.length || trailing?.length) trivia.push({ node, leading, trailing });
     ts.forEachChild(node, walk);
   };
   walk(file);
@@ -170,6 +179,10 @@ export function printFileWithSourceMap(
 
   let marked: string;
   try {
+    for (const entry of trivia) {
+      ts.setSyntheticLeadingComments(entry.node, undefined);
+      ts.setSyntheticTrailingComments(entry.node, undefined);
+    }
     for (let i = 0; i < tagged.length; i++) {
       const entry = tagged[i]!;
       const comment: ts.SynthesizedComment = {
@@ -179,10 +192,14 @@ export function printFileWithSourceMap(
         end: -1,
         hasTrailingNewLine: false,
       };
-      ts.setSyntheticLeadingComments(entry.node, entry.prev ? [...entry.prev, comment] : [comment]);
+      ts.setSyntheticLeadingComments(entry.node, [comment]);
     }
     marked = printer.printFile(file);
   } finally {
+    for (const entry of trivia) {
+      ts.setSyntheticLeadingComments(entry.node, entry.leading);
+      ts.setSyntheticTrailingComments(entry.node, entry.trailing);
+    }
     for (const entry of tagged) {
       ts.setSyntheticLeadingComments(entry.node, entry.prev);
     }
