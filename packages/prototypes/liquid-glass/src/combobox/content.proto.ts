@@ -4,7 +4,7 @@ import {
   type ComboboxContentProps as BaseComboboxContentProps,
   type ComboboxContentExposes,
 } from '@proto.ui/prototypes-base/combobox';
-import { bindBaseFact } from '../select/authoring-facts';
+import { useBaseVisual } from '../select/authoring-facts';
 
 export type ComboboxContentProps = BaseComboboxContentProps & {
   material?: 'auto' | 'opaque';
@@ -14,7 +14,7 @@ export default definePrototype({
   name: 'liquid-glass-combobox-content',
   setup(def) {
     const behavior = asComboboxContent();
-    const props = def.props.define({
+    def.props.define({
       material: {
         type: 'enum',
         options: ['auto', 'opaque'] as const,
@@ -22,9 +22,6 @@ export default definePrototype({
         empty: 'fallback',
       },
     });
-    const motion = def.meta.preference('preference.reducedMotion');
-    const open = def.state.define('open', { initialize: () => behavior.getState!('open')!.get() });
-    bindBaseFact(def, 'open', open, behavior.getState!('open')!);
     def.rule({
       when: () => true,
       style: tw(
@@ -32,13 +29,16 @@ export default definePrototype({
       ),
     });
     def.view.material({ source: { kind: 'in-app-backdrop' } });
-    def.rule({
-      when: (read) => read.get(open) && read.get(props.material) === 'auto',
-      material: { intent: 'liquid-glass' },
-    });
-    def.rule({
-      when: (read) => read.get(motion) === 'reduce',
-      style: tw('duration-0'),
+    useBaseVisual((base) => {
+      base.rule({
+        when: (w) =>
+          w.all(w.state(behavior.getState!('open')!).eq(true), w.prop('material').eq('auto')),
+        intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
+      });
+      base.rule({
+        when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
+        intent: (i) => i.feedback.style.use(tw('duration-0')),
+      });
     });
     return (r) => r.slot();
   },

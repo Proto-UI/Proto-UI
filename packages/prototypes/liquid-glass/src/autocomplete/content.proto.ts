@@ -4,7 +4,7 @@ import {
   type AutocompleteContentProps,
   type AutocompleteContentExposes,
 } from '@proto.ui/prototypes-base/autocomplete';
-import { bindBaseFact } from '../select/authoring-facts';
+import { useBaseVisual } from '../select/authoring-facts';
 
 export type LiquidGlassAutocompleteContentProps = AutocompleteContentProps & {
   material?: 'auto' | 'opaque';
@@ -14,7 +14,7 @@ export default definePrototype({
   name: 'liquid-glass-autocomplete-content',
   setup(def) {
     const behavior = asAutocompleteContent();
-    const props = def.props.define({
+    def.props.define({
       material: {
         type: 'enum',
         options: ['auto', 'opaque'] as const,
@@ -22,8 +22,6 @@ export default definePrototype({
         empty: 'fallback',
       },
     });
-    const open = def.state.define('open', { initialize: () => behavior.getState!('open')!.get() });
-    bindBaseFact(def, 'open', open, behavior.getState!('open')!);
     // Concentric corner geometry: rounded-2xl (16px) outer + p-1 (4px) padding -> rounded-xl (12px) items.
     def.rule({
       when: () => true,
@@ -32,13 +30,16 @@ export default definePrototype({
       ),
     });
     def.view.material({ source: { kind: 'in-app-backdrop' } });
-    def.rule({
-      when: (read) => read.get(open) && read.get(props.material) === 'auto',
-      material: { intent: 'liquid-glass' },
-    });
-    def.rule({
-      when: (read) => read.get(props.material) === 'opaque',
-      style: tw('shadow-lg'),
+    useBaseVisual((base) => {
+      base.rule({
+        when: (w) =>
+          w.all(w.state(behavior.getState!('open')!).eq(true), w.prop('material').eq('auto')),
+        intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
+      });
+      base.rule({
+        when: (w) => w.prop('material').eq('opaque'),
+        intent: (i) => i.feedback.style.use(tw('shadow-lg')),
+      });
     });
     return (r) => r.slot();
   },
