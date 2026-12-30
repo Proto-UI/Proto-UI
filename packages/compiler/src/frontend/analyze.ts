@@ -420,13 +420,15 @@ function checkStringAndUnicodeLint(node: ts.Node, env: AuthoringLintEnv): void {
     }
   } else if (ts.isElementAccessExpression(node)) {
     const arg = node.argumentExpression;
+    const member = ts.isStringLiteralLike(arg) ? arg.text : undefined;
     if (
-      (isOnly(domsOf(arg), 'number') ||
-        (ts.isStringLiteralLike(arg) && /^\d+$/.test(arg.text))) &&
+      (member === 'length' ||
+        member === 'charAt' ||
+        isOnly(domsOf(arg), 'number') ||
+        (member !== undefined && /^\d+$/.test(member))) &&
       isStringType(typeAt(node.expression), checker)
     ) {
       handledAccess.add(node);
-      const member = ts.isStringLiteralLike(arg) ? arg.text : undefined;
       reportInvalid('text', `String ${member ?? 'index'} uses UTF-16 code units.`, node);
     }
   }
