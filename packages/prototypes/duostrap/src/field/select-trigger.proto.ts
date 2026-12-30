@@ -21,8 +21,9 @@ const prototype = definePrototype({
   name: 'duostrap-field-select-trigger',
   setup() {
     const trigger = asFieldSelectTrigger();
+    const state = trigger.stateHandles;
     const binding = trigger.getAsHookHandle!('as-optional-field-control');
-    if (!trigger.stateHandles || !binding)
+    if (!state || !binding)
       throw new Error('[duostrap-field-select-trigger] Missing Base/Field facts');
     useBaseVisual((base) => {
       // Keep this Rule beside its existing public Field binding so the family
@@ -31,31 +32,32 @@ const prototype = definePrototype({
         when: (w) => w.state(binding.state.invalid).eq(true),
         intent: (i) => i.feedback.style.use(tw(duostrapLightControlInvalidPaint)),
       });
-      setupSelectTriggerVisual(base, trigger.stateHandles);
+      setupSelectTriggerVisual(base, state);
     });
-    return (renderer) => [
-      renderer.slot(),
-      renderer.el(
-        'span',
-        {
-          style: tw(
-            'pointer-events-none inline-flex w-[8px] h-[4px] shrink-0 items-center justify-center text-black'
-          ),
-        },
-        [
-          renderer.svg.root(
-            {
-              viewBox: '0 0 8 4',
-              'aria-hidden': 'true',
-              width: 8,
-              height: 4,
-              fill: 'currentColor',
-            },
-            renderer.svg.path({ d: 'M0 0h8L4 4z' })
-          ),
-        ]
-      ),
-    ];
+    return (renderer) =>
+      renderer.el('div', {}, [
+        renderer.slot(),
+        renderer.el(
+          'span',
+          {
+            style: tw(
+              'pointer-events-none inline-flex w-[8px] h-[4px] shrink-0 items-center justify-center text-black'
+            ),
+          },
+          [
+            renderer.svg.root(
+              {
+                viewBox: '0 0 8 4',
+                'aria-hidden': 'true',
+                width: 8,
+                height: 4,
+                fill: 'currentColor',
+              },
+              renderer.svg.path({ d: 'M0 0h8L4 4z' })
+            ),
+          ]
+        ),
+      ]);
   },
 });
 
