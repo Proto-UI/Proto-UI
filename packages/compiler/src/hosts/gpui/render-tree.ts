@@ -51,8 +51,10 @@ import {
   gpuiNamedByContent,
   gpuiNeedsStatefulId,
   gpuiPortal,
+  gpuiPositioned,
   gpuiPreferenceStmts,
   gpuiRovingConfigExpr,
+  gpuiSurfaceStmts,
   pressCommitBinding,
   wrapGpuiElement,
   gpuiHasTransition,
@@ -612,12 +614,18 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       };
       lines.push(setNode(rMethod(node, 'on_key_down', [rMethod(cx, 'listener', [listener])])));
     }
-    lines.push(...applyGpuiPostChildCapabilities(b, root, caps));
+    lines.push(...applyGpuiPostChildCapabilities(b, root, caps), ...gpuiSurfaceStmts(root, caps));
     if (root && caps.media) {
-      lines.push(setNode(rMethod(rField(selfPath, 'media'), 'render', [
-        node, rPath('window'), cx,
-        caps.media.callback ? rCall('Some', [rPath('Self::__pui_media_event')]) : rPath('None'),
-      ])));
+      lines.push(
+        setNode(
+          rMethod(rField(selfPath, 'media'), 'render', [
+            node,
+            rPath('window'),
+            cx,
+            caps.media.callback ? rCall('Some', [rPath('Self::__pui_media_event')]) : rPath('None'),
+          ])
+        )
+      );
     }
     const associationGuard = [
       ...(scoped ? [inactive(rPath('view'))] : []),
@@ -987,14 +995,17 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
               ? {
                   kind: 'if',
                   cond: inactive(selfPath),
-                  then: { stmts: [], tail: rMethod(view, 'into_any_element') },
+                  then: {
+                    stmts: [],
+                    tail: rMethod(gpuiPositioned(b, caps, view), 'into_any_element'),
+                  },
                   else: {
                     stmts: [],
-                    tail: rMethod(wrappedTail(), 'into_any_element'),
+                    tail: rMethod(gpuiPositioned(b, caps, wrappedTail()), 'into_any_element'),
                   },
                 }
-              : wrappedTail()
-            : root.tail,
+              : gpuiPositioned(b, caps, wrappedTail())
+            : root.tail && gpuiPositioned(b, caps, root.tail),
         }
       ),
     ],

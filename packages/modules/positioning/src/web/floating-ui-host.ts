@@ -1,4 +1,5 @@
 import { webAnchors } from '@proto.ui/module-base';
+import { drawArrow } from './surface-arrow';
 import { composedParent, observeAnchorMotion } from './anchor-motion';
 import {
   createTargetAlignmentLease,
@@ -28,6 +29,7 @@ import {
   type Middleware,
   type Placement,
   type Platform,
+  type VirtualElement,
 } from '@floating-ui/dom';
 import type {
   AnchoredPositionAlign,
@@ -210,6 +212,16 @@ function cssLengthToPx(value: string | undefined, basis: number): number {
   return Number.isFinite(n) ? (text.endsWith('%') ? (n / 100) * basis : n) : 0;
 }
 
+/** A point of the viewport. It moves with nothing. */
+function pointReference(element: HTMLElement, x: number, y: number) {
+  const box = { x, y, left: x, top: y, right: x, bottom: y, width: 0, height: 0 };
+  const reference: VirtualElement = {
+    contextElement: element,
+    getBoundingClientRect: () => box,
+  };
+  return { element, reference, isLive: () => true };
+}
+
 function positionReference(anchor: HTMLElement, config: AnchoredPositionConfig) {
   return config.excludeAnchorTranslation === true ? virtualReferenceFor(anchor) : anchor;
 }
@@ -306,15 +318,22 @@ function middlewareFor(
   );
   middleware.push({
     name: 'growthOrigin',
-    fn({ x, y, placement, rects: { reference, floating } }) {
+    fn({ x, y, placement, elements, rects: { reference, floating } }) {
       if (!isCurrent()) return {};
       const { side } = fromPlacement(placement);
+      const vertical = side === 'top' || side === 'bottom';
+      drawArrow(
+        elements.floating,
+        side,
+        vertical ? reference.x + reference.width / 2 - x : reference.y + reference.height / 2 - y,
+        vertical ? floating.width : floating.height,
+        config.overAnchor ? {} : config
+      );
       const along = (start: number, size: number, own: number, room: number) =>
         `${Math.min(room, Math.max(0, start + size / 2 - own))}px`;
-      const origin =
-        side === 'top' || side === 'bottom'
-          ? `${along(reference.x, reference.width, x, floating.width)} ${side === 'top' ? '100%' : '0%'}`
-          : `${side === 'left' ? '100%' : '0%'} ${along(reference.y, reference.height, y, floating.height)}`;
+      const origin = vertical
+        ? `${along(reference.x, reference.width, x, floating.width)} ${side === 'top' ? '100%' : '0%'}`
+        : `${side === 'left' ? '100%' : '0%'} ${along(reference.y, reference.height, y, floating.height)}`;
       projected.write('--proto-ui-transform-origin', origin);
       return {};
     },
@@ -567,6 +586,9 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         previous?.dispose();
       };
       const referenceFor = (anchor: unknown, config: AnchoredPositionConfig) => {
+        const { floating } = connection;
+        if (config.x !== undefined && config.y !== undefined && isElement(floating))
+          return pointReference(floating.ownerDocument.documentElement, config.x, config.y);
         if (isElement(anchor))
           return {
             element: anchor,
@@ -919,7 +941,9 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
             !Object.is(connection.floating, next.floating) ||
             Boolean(connection.targetAlignment) !== Boolean(next.targetAlignment) ||
             !sameSizeMatch(connection.sizeMatch, next.sizeMatch);
-          if (!Object.is(connection.anchor, next.anchor)) {
+          const moved =
+            connection.config.x !== next.config.x || connection.config.y !== next.config.y;
+          if (moved || !Object.is(connection.anchor, next.anchor)) {
             // Another anchor is a new opening, so the surface appears in its place.
             glide?.dispose();
             glide = null;
@@ -928,7 +952,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           // A new explicit sizing connection is a new owner generation even
           // when its element identities stay equal. Reentrant config/status
           // handoffs must not leave the prior synchronous size writer current.
-          if (targetsChanged || next.sizeMatch) restart();
+          if (targetsChanged || moved || next.sizeMatch) restart();
           else invalidate();
         },
         requestUpdate() {

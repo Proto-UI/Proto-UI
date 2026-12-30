@@ -793,6 +793,11 @@ export interface ViewDefinition {
     alignOffset?: NumIn;
     avoidCollisions?: BoolIn;
     collisionPadding?: NumIn;
+    /** An arrow of the surface, on its edge towards the anchor. `sideOffset` leaves its room. */
+    arrowWidth?: NumIn;
+    arrowHeight?: NumIn;
+    /** The least distance from the arrow to the ends of the edge. Without that room there is no arrow. */
+    arrowPadding?: NumIn;
     x?: NumIn;
     y?: NumIn;
     onSample?: Handler<PositionSample>;

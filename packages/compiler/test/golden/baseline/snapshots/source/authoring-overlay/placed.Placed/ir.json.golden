@@ -1,0 +1,631 @@
+{
+  "version": 6,
+  "id": "Placed",
+  "name": "Placed",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+    "start": 161,
+    "end": 983
+  },
+  "props": [
+    {
+      "id": "prop:side",
+      "name": "side",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+        "start": 255,
+        "end": 341
+      },
+      "default": {
+        "kind": "text",
+        "value": "bottom"
+      },
+      "options": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ]
+    },
+    {
+      "id": "prop:align",
+      "name": "align",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+        "start": 349,
+        "end": 428
+      },
+      "default": {
+        "kind": "text",
+        "value": "center"
+      },
+      "options": [
+        "start",
+        "center",
+        "end"
+      ]
+    },
+    {
+      "id": "prop:x",
+      "name": "x",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+        "start": 436,
+        "end": 469
+      },
+      "default": {
+        "kind": "number",
+        "bits": "0000000000000000"
+      }
+    },
+    {
+      "id": "prop:y",
+      "name": "y",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+        "start": 477,
+        "end": 510
+      },
+      "default": {
+        "kind": "number",
+        "bits": "0000000000000000"
+      }
+    },
+    {
+      "id": "prop:portal",
+      "name": "portal",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+        "start": 518,
+        "end": 561
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "overlay",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+        "start": 575,
+        "end": 629
+      },
+      "inputs": [
+        {
+          "name": "open",
+          "fn": "overlay_open:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 594,
+            "end": 604
+          }
+        },
+        {
+          "name": "portal",
+          "fn": "overlay_portal:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 606,
+            "end": 626
+          }
+        }
+      ]
+    },
+    {
+      "kind": "positioning",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+        "start": 635,
+        "end": 872
+      },
+      "inputs": [
+        {
+          "name": "placement",
+          "fn": "positioning_placement:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 664,
+            "end": 685
+          }
+        },
+        {
+          "name": "align",
+          "fn": "positioning_align:4",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 693,
+            "end": 711
+          }
+        },
+        {
+          "name": "x",
+          "fn": "positioning_x:5",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 719,
+            "end": 729
+          }
+        },
+        {
+          "name": "y",
+          "fn": "positioning_y:6",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 737,
+            "end": 747
+          }
+        },
+        {
+          "name": "sideOffset",
+          "fn": "positioning_sideOffset:7",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 755,
+            "end": 769
+          }
+        },
+        {
+          "name": "collisionPadding",
+          "fn": "positioning_collisionPadding:8",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 777,
+            "end": 796
+          }
+        },
+        {
+          "name": "arrowWidth",
+          "fn": "positioning_arrowWidth:9",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 804,
+            "end": 818
+          }
+        },
+        {
+          "name": "arrowHeight",
+          "fn": "positioning_arrowHeight:10",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 826,
+            "end": 841
+          }
+        },
+        {
+          "name": "arrowPadding",
+          "fn": "positioning_arrowPadding:11",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 849,
+            "end": 864
+          }
+        }
+      ]
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "overlay_open:1",
+        "name": "overlay_open",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+          "start": 600,
+          "end": 604
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 600,
+            "end": 604
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "overlay_portal:2",
+        "name": "overlay_portal",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+          "start": 614,
+          "end": 626
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:portal"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:portal"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 614,
+            "end": 626
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "positioning_placement:3",
+        "name": "positioning_placement",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+          "start": 675,
+          "end": 685
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:side"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:side"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 675,
+            "end": 685
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "positioning_align:4",
+        "name": "positioning_align",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+          "start": 700,
+          "end": 711
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:align"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:align"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 700,
+            "end": 711
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "positioning_x:5",
+        "name": "positioning_x",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+          "start": 722,
+          "end": 729
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:x"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:x"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 722,
+            "end": 729
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "positioning_y:6",
+        "name": "positioning_y",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+          "start": 740,
+          "end": 747
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:y"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:y"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 740,
+            "end": 747
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "positioning_sideOffset:7",
+        "name": "positioning_sideOffset",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+          "start": 767,
+          "end": 769
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4024000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 767,
+            "end": 769
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "positioning_collisionPadding:8",
+        "name": "positioning_collisionPadding",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+          "start": 795,
+          "end": 796
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4010000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 795,
+            "end": 796
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "positioning_arrowWidth:9",
+        "name": "positioning_arrowWidth",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+          "start": 816,
+          "end": 818
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4034000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 816,
+            "end": 818
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "positioning_arrowHeight:10",
+        "name": "positioning_arrowHeight",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+          "start": 839,
+          "end": 841
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4024000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 839,
+            "end": 841
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "positioning_arrowPadding:11",
+        "name": "positioning_arrowPadding",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+          "start": 863,
+          "end": 864
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4018000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 863,
+            "end": 864
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "style:12",
+        "name": "style",
+        "type": "tokens",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+          "start": 919,
+          "end": 956
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "bg-popover",
+                "border",
+                "border-border"
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 919,
+            "end": 956
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "slot",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+          "start": 961,
+          "end": 972
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+      "start": 895,
+      "end": 974
+    },
+    "style": "style:12"
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

@@ -52,6 +52,12 @@ export type OverlayConfigPatch = Readonly<{
   excludeAnchorTranslation?: boolean;
   /** The box lies over the anchor instead of beside it. */
   overAnchor?: boolean;
+  /** With `y`, a point of the viewport that takes the place of the anchor. */
+  x?: number;
+  y?: number;
+  arrowWidth?: number;
+  arrowHeight?: number;
+  arrowPadding?: number;
   entry?: OverlayFocusEntry;
   restore?: OverlayFocusRestore;
   portal?: boolean;
@@ -82,6 +88,11 @@ export type OverlayConfig = Readonly<{
   collisionPadding: number;
   excludeAnchorTranslation: boolean;
   overAnchor: boolean;
+  x?: number;
+  y?: number;
+  arrowWidth?: number;
+  arrowHeight?: number;
+  arrowPadding?: number;
   entry: OverlayFocusEntry;
   restore: OverlayFocusRestore;
   portal: boolean;
@@ -104,6 +115,11 @@ export type OverlayPositionPatch = Readonly<
     | 'collisionPadding'
     | 'excludeAnchorTranslation'
     | 'overAnchor'
+    | 'x'
+    | 'y'
+    | 'arrowWidth'
+    | 'arrowHeight'
+    | 'arrowPadding'
   >
 >;
 

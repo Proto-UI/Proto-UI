@@ -83,7 +83,7 @@ export const gpuiReportFailure = (mayFail: boolean): Expr =>
 
 const node = rPath('node');
 const setNode = (value: Expr) => gpuiAssign(node, value);
-const capInput = (cap: CapabilityUse | undefined, name: string) =>
+export const capInput = (cap: CapabilityUse | undefined, name: string) =>
   cap?.inputs.find((input) => input.name === name)?.fn;
 
 /** The root's own focus handle decides whether it is a tab stop, so nothing else may. */
@@ -313,7 +313,7 @@ interface GpuiCapabilities {
         readonly rules: readonly { readonly when: string; readonly candidate: LiquidGlass }[];
       }
     | undefined;
-  readonly positioning: { readonly x?: string; readonly y?: string } | undefined;
+  readonly positioning: CapabilityUse<'positioning'> | undefined;
   readonly overlay: { readonly open?: string; readonly portal?: string } | undefined;
   /** Whether the root draws its content. */
   readonly present: string | undefined;
@@ -487,9 +487,7 @@ export function resolveGpuiCapabilities(
     styleRules,
     percentageWidthFn: styleVariables.find(admitGpuiStyleVariable)?.fn,
     material: slot && { slot: slot.meta?.material ?? {}, rules: materialRules },
-    positioning: positioning
-      ? { x: capInput(positioning, 'x'), y: capInput(positioning, 'y') }
-      : undefined,
+    positioning,
     present: capInput(capabilityOf(body.capabilities, 'presence'), 'present'),
     overlay: overlay
       ? { open: capInput(overlay, 'open'), portal: capInput(overlay, 'portal') }
@@ -708,6 +706,77 @@ export function gpuiAxisOptionsExpr(b: RustBody, caps: GpuiCapabilities, at: 'se
       },
     ],
   };
+}
+
+/** The colours that the arrow of a positioned root continues, once its style is final. */
+export function gpuiSurfaceStmts(root: boolean, caps: GpuiCapabilities): Stmt[] {
+  if (!root || !capInput(caps.positioning, 'arrowWidth')) return [];
+  const style = rMethod(node, 'style');
+  return [
+    {
+      kind: 'let',
+      pat: rIdent('__pui_surface'),
+      init: rCall('p::positioning::Surface::of', [style]),
+    },
+  ];
+}
+
+/** A positioned view at its place in the window. The defaults are those of the Web. */
+export function gpuiPositioned(b: RustBody, caps: GpuiCapabilities, view: Expr): Expr {
+  const use = caps.positioning;
+  if (!use) return view;
+  const choice = (type: 'Side' | 'Align', name: 'placement' | 'align', fallback: string): Expr => {
+    const input = capInput(use, name);
+    if (!input) {
+      const chosen = use.policies?.[name] ?? fallback;
+      return rPath(`p::positioning::${type}::${chosen[0]!.toUpperCase()}${chosen.slice(1)}`);
+    }
+    const value = b.value(input, 'self');
+    const literal = b.types.data(value.t)?.kind === 'text-literal';
+    return rCall(`p::positioning::${type}::named`, [
+      literal ? rMethod(value.e, 'as_str') : value.owned ? rBorrow(value.e) : value.e,
+    ]);
+  };
+  const input = (name: string, fallback: Expr): Expr => {
+    const fn = capInput(use, name);
+    return fn ? b.value(fn, 'self').e : fallback;
+  };
+  const zero: Expr = { kind: 'float', value: 0 };
+  return rCall('p::positioning::positioned', [
+    view,
+    {
+      kind: 'struct',
+      path: path('p::positioning::Position'),
+      fields: [
+        { name: 'side', value: choice('Side', 'placement', 'bottom') },
+        { name: 'align', value: choice('Align', 'align', 'center') },
+        { name: 'x', value: input('x', zero) },
+        { name: 'y', value: input('y', zero) },
+        { name: 'side_offset', value: input('sideOffset', zero) },
+        { name: 'align_offset', value: input('alignOffset', zero) },
+        { name: 'avoid_collisions', value: input('avoidCollisions', rBool(true)) },
+        { name: 'collision_padding', value: input('collisionPadding', zero) },
+      ],
+    },
+    capInput(use, 'arrowWidth')
+      ? rCall('Some', [
+          {
+            kind: 'struct',
+            path: path('p::positioning::Arrow'),
+            fields: [
+              { name: 'width', value: input('arrowWidth', zero) },
+              { name: 'height', value: input('arrowHeight', zero) },
+              { name: 'padding', value: input('arrowPadding', zero) },
+              { name: 'surface', value: rPath('__pui_surface') },
+              {
+                name: 'deferred',
+                value: caps.overlay?.portal ? b.value(caps.overlay.portal, 'self').e : rBool(false),
+              },
+            ],
+          },
+        ])
+      : rPath('None'),
+  ]);
 }
 
 export function gpuiRovingConfigExpr(
@@ -1603,29 +1672,8 @@ export function applyGpuiPreChildCapabilities(
         ])
       )
     );
-  if (root && caps.positioning) {
-    lines.push(setNode(rMethod(node, 'absolute')));
-    if (caps.positioning.x)
-      lines.push(
-        setNode(
-          rMethod(node, 'left', [
-            rCall('g::px', [
-              { kind: 'cast', expr: b.value(caps.positioning.x, 'self').e, to: rType('f32') },
-            ]),
-          ])
-        )
-      );
-    if (caps.positioning.y)
-      lines.push(
-        setNode(
-          rMethod(node, 'top', [
-            rCall('g::px', [
-              { kind: 'cast', expr: b.value(caps.positioning.y, 'self').e, to: rType('f32') },
-            ]),
-          ])
-        )
-      );
-  }
+  // The wrapper of the view gives it its place.
+  if (root && caps.positioning) lines.push(setNode(rMethod(node, 'absolute')));
   const tabIndex = rPath('tab_index');
   // Out of the tab order, a root still takes the focus from a press or a command.
   const participates =

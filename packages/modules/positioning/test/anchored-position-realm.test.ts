@@ -86,3 +86,32 @@ it('positions against a foreign offset parent and tolerates a viewless document'
   );
   expect(viewless).toMatchObject({ x: 200, y: 174, anchored: true });
 });
+
+// The GPUI consumer test `positioning` places the same panel at the same points.
+it.each([
+  ['bottom', 'center', 800, 40, 650, 50],
+  ['bottom', 'center', 1580, 40, 1296, 50],
+  ['bottom', 'center', 700, 850, 550, 640],
+  ['bottom', 'start', 100, 40, 100, 50],
+  ['top', 'end', 800, 40, 500, 50],
+  ['right', 'start', 1500, 100, 1190, 100],
+  ['left', 'center', 500, 20, 190, 4],
+] as const)(
+  'places a panel on the %s, aligned to the %s of %i,%i',
+  (placement, align, x, y, left, top) => {
+    const box = { left: 0, top: 0, width: 300, height: 200 };
+    const root = {
+      ownerDocument: { documentElement: { clientWidth: 1600, clientHeight: 900 } },
+      style: fakeStyle(),
+      offsetWidth: 300,
+      offsetHeight: 200,
+      getBoundingClientRect: () => box,
+    };
+    const frame = { root, bounds: box, measurable: true, generation: 1, revision: 1 };
+    const options = { x, y, placement, align, sideOffset: 10, collisionPadding: 4 };
+    expect(measurePosition(frame as unknown as LayoutFrame, undefined, options)).toMatchObject({
+      x: left,
+      y: top,
+    });
+  }
+);
