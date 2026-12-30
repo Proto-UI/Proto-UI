@@ -1,5 +1,6 @@
 import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
 import { useOpenState } from '../tools';
+import { useDrawerAdmission } from './admission';
 import { DRAWER_CONTEXT, DRAWER_FAMILY } from './authoring';
 import {
   createDrawerRootId,
@@ -86,57 +87,7 @@ export const asDrawerRoot: AsHook<void> = defineAsHook({
       )
     );
 
-    // 接纳租约属于逻辑实例。发布失败时只回滚仍归本次调用持有的租约。
-    let contentId: string | null = null;
-    let generation = 0;
-    let dead = false;
-    def.expose.action(
-      '__admitContent',
-      def.action<[string], number>('admitContent', (run, instanceId) => {
-        if (dead) throw new Error('[Drawer] Content admission requires a live Root.');
-        if (contentId !== null && contentId !== instanceId)
-          throw new Error('[Drawer] Only one live Content may be admitted by a Root.');
-        if (contentId === instanceId) return generation;
-        contentId = instanceId;
-        const accepted = ++generation;
-        try {
-          run.context.update(DRAWER_CONTEXT, (prev) => ({ ...prev, contentAdmitted: true }));
-        } catch (error) {
-          if (!dead && contentId === instanceId && generation === accepted) {
-            contentId = null;
-            generation++;
-            try {
-              run.context.update(DRAWER_CONTEXT, (prev) => ({ ...prev, contentAdmitted: false }));
-            } catch (rollbackError) {
-              throw new AggregateError(
-                [error, rollbackError],
-                '[Drawer] Admission publication and rollback failed.'
-              );
-            }
-          }
-          throw error;
-        }
-        if (dead || contentId !== instanceId || generation !== accepted)
-          throw new Error('[Drawer] Content admission was interrupted.');
-        return accepted;
-      })
-    );
-    def.expose.action(
-      '__releaseContent',
-      def.action<[string, number], void>('releaseContent', (run, instanceId, lease) => {
-        if (dead || contentId !== instanceId || generation !== lease) return;
-        contentId = null;
-        generation++;
-        run.context.update(DRAWER_CONTEXT, (prev) => ({ ...prev, contentAdmitted: false }));
-      })
-    );
-    def.lifecycle.onBeforeDispose(
-      def.action('retireContent', () => {
-        dead = true;
-        contentId = null;
-        generation++;
-      })
-    );
+    useDrawerAdmission();
   },
 });
 
