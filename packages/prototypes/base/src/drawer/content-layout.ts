@@ -40,7 +40,7 @@ export const useDrawerLayout = defineHook<DrawerContentProps, DrawerContentExpos
     def.context.provide(DRAWER_PRESENTATION_CONTEXT, { rootId: '', side: '' });
     const admitted = () => sizing.hasAccepted() && sizing.admitted.get();
     const publishSide = (run: RunHandle<DrawerContentProps>) => {
-      const root = run.context.tryRead(DRAWER_CONTEXT);
+      const root = run.context.tryReadAncestor(DRAWER_CONTEXT);
       if (!root) return;
       run.context.update(DRAWER_PRESENTATION_CONTEXT, {
         rootId: root.rootId,

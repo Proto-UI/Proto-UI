@@ -5,28 +5,14 @@ import {
   DRAWER_CONTENT_CONTEXT as contentContext,
   DRAWER_FAMILY,
   type DrawerFamily,
+  type DrawerContextValue,
+  type DrawerContentContextValue,
+  type DrawerOpenFocusReason,
 } from './authoring';
 import { DRAWER_PRESENTATION_CONTEXT as presentation } from './presentation-context';
 
-export { DRAWER_FAMILY, type DrawerFamily };
-
-export type DrawerOpenFocusReason = 'programmatic' | 'keyboard' | 'pointer';
-
-export type DrawerContextValue = {
-  rootId: string;
-  open: boolean;
-  contentAdmitted: boolean;
-  openFocusReason: DrawerOpenFocusReason | null;
-  returnFocusReason: DrawerOpenFocusReason | null;
-  controlled: boolean;
-  disabled: boolean;
-  alert: boolean;
-  a11yLabel: string;
-  requestedOpen: boolean;
-  requestReason: string | null;
-  requestFocusReason: DrawerOpenFocusReason | null;
-  requestVersion: number;
-};
+export { DRAWER_FAMILY };
+export type { DrawerFamily, DrawerContextValue, DrawerContentContextValue, DrawerOpenFocusReason };
 
 let nextDrawerRootId = 0;
 let nextDrawerContentId = 0;
@@ -71,17 +57,6 @@ export const DRAWER_PRESENTATION_CONTEXT = presentation as unknown as ReturnType
   typeof createContextKey<{ rootId: string; side: string }>
 >;
 
-export type DrawerContentContextValue = {
-  extentMode: 'intrinsic' | 'fraction';
-  extentValid: boolean;
-  contactRevision: number;
-  side: 'top' | 'right' | 'bottom' | 'left';
-  open: boolean;
-  disabled: boolean;
-  snapPoint: number;
-  snapPoints: number[];
-  dismissible: boolean;
-};
 export const DRAWER_CONTENT_CONTEXT = contentContext as unknown as ReturnType<
   typeof createContextKey<DrawerContentContextValue>
 >;

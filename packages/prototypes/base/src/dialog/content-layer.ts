@@ -140,10 +140,10 @@ export function bindContentLayer<P extends DialogContentProps, E, C extends Dial
     const run = live;
     const id = owner?.rootId;
     if (!run || !id || !open.get() || overlay.isOpen()) return;
-    const previous = run.context.tryRead(context);
+    const previous = run.context.tryReadAncestor(context);
     if (!previous?.open || previous.rootId !== id) return;
     if (!dismiss(run, 'escape', 'keyboard', id) || live !== run) return;
-    const latest = run.context.tryRead(context);
+    const latest = run.context.tryReadAncestor(context);
     if (latest?.rootId === id && latest.controlled && active(latest) && open.get())
       overlay.openOverlay('controlled.sync');
   });

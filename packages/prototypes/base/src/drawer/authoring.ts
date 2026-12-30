@@ -44,6 +44,35 @@ export const DRAWER_FAMILY = createAnatomyFamily('base-drawer', {
 
 export type DrawerFamily = typeof DRAWER_FAMILY extends AnatomyFamily<infer R> ? R : never;
 
-export const DRAWER_CONTEXT = createContextKey<import('./shared').DrawerContextValue>('base-drawer');
-export const DRAWER_CONTENT_CONTEXT =
-  createContextKey<import('./shared').DrawerContentContextValue>('base-drawer-content');
+export type DrawerOpenFocusReason = 'programmatic' | 'keyboard' | 'pointer';
+
+export type DrawerContextValue = {
+  rootId: string;
+  open: boolean;
+  contentAdmitted: boolean;
+  openFocusReason: DrawerOpenFocusReason | null;
+  returnFocusReason: DrawerOpenFocusReason | null;
+  controlled: boolean;
+  disabled: boolean;
+  alert: boolean;
+  a11yLabel: string;
+  requestedOpen: boolean;
+  requestReason: string | null;
+  requestFocusReason: DrawerOpenFocusReason | null;
+  requestVersion: number;
+};
+
+export type DrawerContentContextValue = {
+  extentMode: 'intrinsic' | 'fraction';
+  extentValid: boolean;
+  contactRevision: number;
+  side: 'top' | 'right' | 'bottom' | 'left';
+  open: boolean;
+  disabled: boolean;
+  snapPoint: number;
+  snapPoints: number[];
+  dismissible: boolean;
+};
+
+export const DRAWER_CONTEXT = createContextKey<DrawerContextValue>('base-drawer');
+export const DRAWER_CONTENT_CONTEXT = createContextKey<DrawerContentContextValue>('base-drawer-content');

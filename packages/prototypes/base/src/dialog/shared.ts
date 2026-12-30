@@ -2,23 +2,8 @@ import type { createContextKey, RunHandle } from '@proto.ui/core';
 import type { DialogContentProps } from './types';
 import { DIALOG_CONTEXT as commandContext, DIALOG_FAMILY } from './authoring';
 
-export type DialogOpenFocusReason = 'programmatic' | 'keyboard' | 'pointer';
-
-export type DialogContextValue = {
-  // P-BASE-DIALOG-CONTEXT
-  rootId: string;
-  open: boolean;
-  openFocusReason: DialogOpenFocusReason | null;
-  returnFocusReason: DialogOpenFocusReason | null;
-  controlled: boolean;
-  disabled: boolean;
-  alert: boolean;
-  a11yLabel: string;
-  requestedOpen: boolean;
-  requestReason: string | null;
-  requestFocusReason: DialogOpenFocusReason | null;
-  requestVersion: number;
-};
+import type { DialogContextValue, DialogOpenFocusReason } from './command';
+export type { DialogContextValue, DialogOpenFocusReason };
 
 let nextDialogRootId = 0;
 
