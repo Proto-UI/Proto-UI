@@ -503,6 +503,8 @@ impl Inner {
         }
         self.selected_range = next_range;
         self.selection_reversed = next_reversed;
+        // Typing goes on as a step of its own, even from the same place.
+        self.history.typing_at = None;
         true
     }
 
@@ -2301,6 +2303,13 @@ mod tests {
         let marked = state.marked_range.clone().unwrap();
         state.apply_user_replacement(marked, "y", None, true);
         assert!(state.step_history(false).is_empty());
+        let end = state.selected_range.end;
+        state.apply_user_replacement(end..end, "d", None, true);
+        state.set_selection_offsets(0, 0);
+        state.set_selection_offsets(end + 1, end + 1);
+        state.apply_user_replacement(end + 1..end + 1, "e", None, true);
+        state.step_history(true);
+        assert!(state.text.ends_with('d'), "moving the caret ends the run");
         state.apply_owner_text_now("owner".into());
         assert!(state.step_history(true).is_empty());
     }
