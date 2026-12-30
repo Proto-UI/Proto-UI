@@ -1,4 +1,9 @@
-import { tw, type Definition, type ReadHandle } from '@proto.ui/core/authoring';
+import {
+  tw,
+  type Definition,
+  type HitParticipationMode,
+  type ReadHandle,
+} from '@proto.ui/core/authoring';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import { SHADCN_STYLE_IDS } from '../style-scope/ids';
 import { SWITCH_VISUAL_04, normalizeSwitchSize } from './visual';
@@ -65,7 +70,10 @@ export function setupSwitchRootVisual04(
 
   // The declared participation is the family default; only Rhea acquires the
   // bounded owner-relative self-region extension on top of it.
-  const hit = def.view.hitParticipation({ mode: 'participating', role: 'content' });
+  // The installer reads `mode` through the authoring read view, so it has to
+  // be a handle; a plain string is a foreign key there.
+  const hitMode = def.derive<HitParticipationMode>('switchHitMode', () => 'participating');
+  const hit = def.view.hitParticipation({ mode: hitMode, role: 'content' });
   let mounted = false;
   let rheaSelected = false;
   const hitLease = createSwitchHitLease(

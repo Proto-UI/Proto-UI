@@ -1,9 +1,18 @@
-import { definePrototype, tw, type ActionContext } from '@proto.ui/core/authoring';
+import {
+  definePrototype,
+  tw,
+  type ActionContext,
+  type Prototype,
+} from '@proto.ui/core/authoring';
 import { asSwitchThumb } from '@proto.ui/prototypes-base/switch/thumb/proto';
 import { SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
 import { SHADCN_STYLE_IDS, type ShadcnStyleId } from '../style-scope/ids';
 import { SWITCH_VISUAL_04, normalizeSwitchSize } from './visual';
-import type { ShadcnSwitchSize } from './types';
+import type {
+  ShadcnSwitchSize,
+  ShadcnSwitchThumbExposes,
+  ShadcnSwitchThumbProps,
+} from './types';
 
 // `.cn-switch-thumb` in the eight pinned style sheets. Flat profile-size keys
 // keep the finite source vocabulary reachable to the public token extractor.
@@ -249,6 +258,6 @@ const switchThumb = definePrototype({
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<ShadcnSwitchThumbProps, ShadcnSwitchThumbExposes>;
 
 export default switchThumb;
