@@ -7,24 +7,6 @@
     "liquid-glass": "packages/prototypes/liquid-glass/src/theme.ts (renderThemeCss)",
     "renderer": "packages/cli/src/services/proto-style-css.ts (renderPrefixedThemeCss)"
   },
-  "counts": {
-    "shadcn": {
-      "light": 48,
-      "dark": 48
-    },
-    "brutalist": {
-      "light": 46,
-      "dark": 46
-    },
-    "duostrap": {
-      "light": 28,
-      "dark": 28
-    },
-    "liquid-glass": {
-      "light": 57,
-      "dark": 57
-    }
-  },
   "themes": {
     "shadcn": {
       "light": {
