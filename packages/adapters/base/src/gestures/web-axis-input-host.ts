@@ -92,7 +92,7 @@ function normalized(
   });
 }
 const sameBasis = (a: Geometry, b: Geometry) =>
-  sameExtent(a.basisSpan!, b.basisSpan!) &&
+  sameExtent(a.basisSpan!, b.basisSpan!, (a.basisError ?? 0) + (b.basisError ?? 0)) &&
   sameExtent(
     a.basisDeltaSpan!,
     b.basisDeltaSpan!,
@@ -115,7 +115,7 @@ function readTargets(binding: AxisInputHostBinding) {
   return {
     input: webTarget(binding.inputTarget),
     geometryTarget: webTarget(binding.geometryTarget),
-    travelTarget: binding.travelTarget === undefined ? undefined : webTarget(binding.travelTarget),
+    travelTargets: binding.travelTargets?.map(webTarget),
     deltaBasis: binding.deltaBasisTargets?.map(webTarget),
     originTargets: binding.originTargets?.map(webTarget),
   };
@@ -128,7 +128,8 @@ export function createWebAxisInputHost(
   return {
     attach(initial): AxisInputHostLease {
       let binding = initial;
-      let { input, geometryTarget, travelTarget, deltaBasis, originTargets } = readTargets(initial);
+      let { input, geometryTarget, travelTargets, deltaBasis, originTargets } =
+        readTargets(initial);
       let moveLease: MoveGestureHostLease | null = null;
       let session: Session | null = null;
       let pending: Region | null = null;
@@ -139,7 +140,7 @@ export function createWebAxisInputHost(
       const allTargets = () => [
         input,
         geometryTarget,
-        ...(travelTarget ? [travelTarget] : []),
+        ...(travelTargets ?? []),
         ...(deltaBasis ?? []),
         ...(originTargets ?? []),
       ];
@@ -169,11 +170,11 @@ export function createWebAxisInputHost(
         const { axis, ...config } = binding.config;
         const both = axis === 'both';
         // Two directions have no one travel or displacement basis.
-        if (both && (travelTarget || deltaBasis)) return null;
+        if (both && (travelTargets || deltaBasis)) return null;
         const geometry = axisGeometry(
           geometryTarget,
           { ...config, axis: both ? 'horizontal' : axis },
-          travelTarget,
+          travelTargets,
           deltaBasis
         );
         const cross = both
@@ -319,12 +320,12 @@ export function createWebAxisInputHost(
           const replaced =
             input !== targets.input ||
             geometryTarget !== targets.geometryTarget ||
-            travelTarget !== targets.travelTarget ||
+            !sameAxisTargets(targets.travelTargets, travelTargets) ||
             !sameAxisTargets(targets.deltaBasis, deltaBasis) ||
             !sameAxisTargets(targets.originTargets, originTargets);
           const changed = !sameConfig(binding.config, next.config);
           binding = next;
-          ({ input, geometryTarget, travelTarget, deltaBasis, originTargets } = targets);
+          ({ input, geometryTarget, travelTargets, deltaBasis, originTargets } = targets);
           if (replaced || changed)
             restart(
               replaced

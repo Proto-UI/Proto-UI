@@ -575,6 +575,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'utf16Length',
       'sliceUtf16',
       'trim',
+      'lowercase',
       'fold',
       'contains',
       'fromNumber',

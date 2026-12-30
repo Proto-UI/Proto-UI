@@ -1,4 +1,6 @@
 export * from './view-geometry';
+export { createWebAvailableSpaceHost } from './available-space-host';
+export { readAvailableLayout } from '../available-layout';
 export * from './anchored-position';
 export {
   arrowCurve,

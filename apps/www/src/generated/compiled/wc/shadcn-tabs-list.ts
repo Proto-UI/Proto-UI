@@ -781,7 +781,7 @@ class ShadcnTabsList extends HTMLElement {
             }, $sample => {
                 observeNativeAction(onAxis($sample));
             }, { activation: "directional", contactBasis: "cancel-on-extent-change", travel: () => {
-                    return $part_fam_0.domain ? $part_fam_0.domain.surfacesOf("indicator") : [];
+                    return $part_fam_0.domain ? $part_fam_0.domain.surfacesOf("trigger") : [];
                 } });
             $focusRoving.attach(_root_2, $signal, () => ({
                 orientation: orientation as RovingOrientation,

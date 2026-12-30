@@ -90,7 +90,9 @@ function setupSelectRoot(def: DefHandle<SelectRootProps, SelectRootExposes>): vo
     _request: SelectOpenRequest
   ): boolean => false;
   const openState = useOpenState({
-    requestOpen(run, nextOpen, reason) {
+    requestOpen(_action, nextOpen, reason) {
+      const run = currentRun;
+      if (!run) return;
       submitOpenRequest(run, {
         open: nextOpen,
         reason,
