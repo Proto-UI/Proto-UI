@@ -1,0 +1,286 @@
+//! Applies the style records that `lowerNativeStyles` of the compiler wrote.
+//!
+//! A record holds resolved longhands, so this file knows no token name. The build reports a token
+//! or a longhand that GPUI cannot express, and the generated table then leaves it out.
+use gpui::{prelude::*, *};
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Value {
+    /// The colour of the text, as `currentColor`.
+    Current,
+    Number(f64),
+    /// Pixels and a fraction of the containing block. Only one of them is not zero.
+    Length(f32, f32),
+    Text(&'static str),
+    Shadows(&'static [Shadow]),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Shadow {
+    pub inset: bool,
+    pub x: f32,
+    pub y: f32,
+    pub blur: f32,
+    pub spread: f32,
+    pub color: u32,
+}
+
+/// A token and its longhands. A table is sorted by token.
+pub type Record = (&'static str, &'static [(&'static str, Value)]);
+
+/// Adds the longhands of `token`. Tokens of one element come in order, and a later one wins.
+///
+/// # Panics
+/// When the table has no such token, because the build did not see it.
+pub fn apply(table: &[Record], token: &str, style: &mut StyleRefinement) {
+    let Ok(at) = table.binary_search_by_key(&token, |record| record.0) else {
+        panic!("no native style record for {token:?}");
+    };
+    for &(name, value) in table[at].1 {
+        set(name, value, style);
+    }
+}
+
+/// `0xAARRGGBB`
+fn argb(value: u32) -> Hsla {
+    rgba(value.rotate_left(8)).into()
+}
+
+impl Value {
+    fn px(self) -> Pixels {
+        px(match self {
+            Value::Number(value) => value as f32,
+            Value::Length(value, _) => value,
+            _ => 0.,
+        })
+    }
+    fn number(self) -> f32 {
+        match self {
+            Value::Number(value) => value as f32,
+            _ => 0.,
+        }
+    }
+    fn color(self) -> Option<Hsla> {
+        match self {
+            Value::Number(value) => Some(argb(value as u32)),
+            _ => None,
+        }
+    }
+    fn definite(self) -> DefiniteLength {
+        match self {
+            Value::Length(0., fraction) if fraction != 0. => DefiniteLength::Fraction(fraction),
+            _ => self.px().into(),
+        }
+    }
+    fn length(self) -> Length {
+        match self {
+            Value::Text(_) => Length::Auto,
+            _ => self.definite().into(),
+        }
+    }
+}
+
+/// The offset ring and the ring come first, so tokens can set their parts one by one.
+fn ring(style: &mut StyleRefinement) -> &mut [BoxShadow] {
+    let layers = style.box_shadow.get_or_insert_with(Vec::new);
+    if layers.is_empty() {
+        let hidden = BoxShadow {
+            color: transparent_black(),
+            offset: point(px(0.), px(0.)),
+            blur_radius: px(0.),
+            spread_radius: px(0.),
+            inset: false,
+        };
+        layers.extend([hidden.clone(), hidden]);
+    }
+    layers
+}
+
+fn set(name: &str, value: Value, style: &mut StyleRefinement) {
+    let keyword = match value {
+        Value::Text(text) => text,
+        _ => "",
+    };
+    match name {
+        "display" => {
+            style.display = Some(match keyword {
+                "flex" | "inline-flex" => Display::Flex,
+                "none" => Display::None,
+                _ => Display::Block,
+            })
+        }
+        "position" => {
+            style.position = Some(if keyword == "absolute" {
+                Position::Absolute
+            } else {
+                Position::Relative
+            })
+        }
+        "flexDirection" => {
+            style.flex_direction = Some(match keyword {
+                "column" => FlexDirection::Column,
+                "row-reverse" => FlexDirection::RowReverse,
+                "column-reverse" => FlexDirection::ColumnReverse,
+                _ => FlexDirection::Row,
+            })
+        }
+        "flexWrap" => {
+            style.flex_wrap = Some(match keyword {
+                "wrap" => FlexWrap::Wrap,
+                "wrap-reverse" => FlexWrap::WrapReverse,
+                _ => FlexWrap::NoWrap,
+            })
+        }
+        "alignItems" => style.align_items = align(keyword),
+        "alignSelf" => style.align_self = align(keyword),
+        "justifyContent" => {
+            style.justify_content = Some(match keyword {
+                "center" => JustifyContent::Center,
+                "flex-end" => JustifyContent::FlexEnd,
+                "space-between" => JustifyContent::SpaceBetween,
+                "space-around" => JustifyContent::SpaceAround,
+                _ => JustifyContent::FlexStart,
+            })
+        }
+        "flexGrow" => style.flex_grow = Some(value.number()),
+        "flexShrink" => style.flex_shrink = Some(value.number()),
+        "flexBasis" => style.flex_basis = Some(value.length()),
+        "rowGap" => style.gap.height = Some(value.definite()),
+        "columnGap" => style.gap.width = Some(value.definite()),
+        "width" => style.size.width = Some(value.length()),
+        "height" => style.size.height = Some(value.length()),
+        "minWidth" => style.min_size.width = Some(value.length()),
+        "minHeight" => style.min_size.height = Some(value.length()),
+        "maxWidth" => style.max_size.width = Some(value.length()),
+        "maxHeight" => style.max_size.height = Some(value.length()),
+        "top" => style.inset.top = Some(value.length()),
+        "right" => style.inset.right = Some(value.length()),
+        "bottom" => style.inset.bottom = Some(value.length()),
+        "left" => style.inset.left = Some(value.length()),
+        "paddingTop" => style.padding.top = Some(value.definite()),
+        "paddingRight" => style.padding.right = Some(value.definite()),
+        "paddingBottom" => style.padding.bottom = Some(value.definite()),
+        "paddingLeft" => style.padding.left = Some(value.definite()),
+        "marginTop" => style.margin.top = Some(value.length()),
+        "marginRight" => style.margin.right = Some(value.length()),
+        "marginBottom" => style.margin.bottom = Some(value.length()),
+        "marginLeft" => style.margin.left = Some(value.length()),
+        "borderTopWidth" => style.border_widths.top = Some(value.px().into()),
+        "borderRightWidth" => style.border_widths.right = Some(value.px().into()),
+        "borderBottomWidth" => style.border_widths.bottom = Some(value.px().into()),
+        "borderLeftWidth" => style.border_widths.left = Some(value.px().into()),
+        "borderColor" => style.border_color = value.color(),
+        "radiusTopLeft" => style.corner_radii.top_left = Some(value.px().into()),
+        "radiusTopRight" => style.corner_radii.top_right = Some(value.px().into()),
+        "radiusBottomRight" => style.corner_radii.bottom_right = Some(value.px().into()),
+        "radiusBottomLeft" => style.corner_radii.bottom_left = Some(value.px().into()),
+        "background" => style.background = value.color().map(Into::into),
+        "color" => {
+            if let Some(color) = value.color() {
+                style.text.color = Some(color);
+            }
+        }
+        "fontSize" => style.text.font_size = Some(value.px().into()),
+        "lineHeight" => style.text.line_height = Some(value.definite()),
+        "fontWeight" => style.text.font_weight = Some(FontWeight(value.number())),
+        "fontFamily" => style.text.font_family = Some(SharedString::new_static(keyword)),
+        "textAlign" => {
+            style.text.text_align = Some(match keyword {
+                "center" => TextAlign::Center,
+                "right" | "end" => TextAlign::Right,
+                _ => TextAlign::Left,
+            })
+        }
+        "whiteSpace" => {
+            style.text.white_space = Some(if keyword == "nowrap" {
+                WhiteSpace::Nowrap
+            } else {
+                WhiteSpace::Normal
+            })
+        }
+        "textDecoration" => {
+            let thickness = px(1.);
+            style.text.underline = (keyword == "underline").then(|| UnderlineStyle {
+                thickness,
+                ..Default::default()
+            });
+            style.text.strikethrough = (keyword == "line-through").then(|| StrikethroughStyle {
+                thickness,
+                ..Default::default()
+            });
+        }
+        "opacity" => style.opacity = Some(value.number()),
+        "overflowX" => style.overflow.x = Some(overflow(keyword)),
+        "overflowY" => style.overflow.y = Some(overflow(keyword)),
+        "cursor" => {
+            style.mouse_cursor = Some(match keyword {
+                "pointer" => CursorStyle::PointingHand,
+                "not-allowed" => CursorStyle::OperationNotAllowed,
+                "text" => CursorStyle::IBeam,
+                _ => CursorStyle::Arrow,
+            })
+        }
+        "ringOffsetWidth" => {
+            let layers = ring(style);
+            let width = layers[1].spread_radius - layers[0].spread_radius;
+            layers[0].spread_radius = value.px();
+            layers[1].spread_radius = value.px() + width;
+        }
+        "ringWidth" => {
+            let layers = ring(style);
+            layers[1].spread_radius = layers[0].spread_radius + value.px();
+        }
+        "ringOffsetColor" | "ringOffsetFallback" => tint(&mut ring(style)[0], name, value),
+        "ringColor" | "ringFallback" => tint(&mut ring(style)[1], name, value),
+        "ringInset" => {
+            for layer in &mut ring(style)[..2] {
+                layer.inset = value.number() == 1.;
+            }
+        }
+        "shadow" => {
+            if let Value::Shadows(shadows) = value {
+                ring(style);
+                let layers = style.box_shadow.as_mut().unwrap();
+                layers.truncate(2);
+                layers.extend(shadows.iter().map(|shadow| BoxShadow {
+                    color: argb(shadow.color),
+                    offset: point(px(shadow.x), px(shadow.y)),
+                    blur_radius: px(shadow.blur),
+                    spread_radius: px(shadow.spread),
+                    inset: shadow.inset,
+                }));
+            }
+        }
+        // An element without a listener lets every press through.
+        "pointerEvents" => {}
+        _ => panic!("GPUI has no style property for {name}"),
+    }
+}
+
+/// The colour of the theme stays behind a colour that a token states.
+fn tint(layer: &mut BoxShadow, name: &str, value: Value) {
+    if let Some(color) = value.color() {
+        if !name.ends_with("Fallback") || layer.color == transparent_black() {
+            layer.color = color;
+        }
+    }
+}
+
+fn align(keyword: &str) -> Option<AlignItems> {
+    Some(match keyword {
+        "center" => AlignItems::Center,
+        "flex-start" => AlignItems::FlexStart,
+        "flex-end" => AlignItems::FlexEnd,
+        "baseline" => AlignItems::Baseline,
+        "stretch" => AlignItems::Stretch,
+        _ => return None,
+    })
+}
+
+fn overflow(keyword: &str) -> Overflow {
+    match keyword {
+        "hidden" => Overflow::Hidden,
+        "clip" => Overflow::Clip,
+        _ => Overflow::Visible,
+    }
+}

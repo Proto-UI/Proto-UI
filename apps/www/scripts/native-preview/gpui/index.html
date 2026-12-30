@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-target="gpui">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="preload" href="./preview_bg.wasm" as="fetch" crossorigin />
     <link rel="license" href="./licenses.txt" />
-    <title>GPUI · Liquid Glass</title>
+    <title>Proto UI · GPUI</title>
     <style>
       html,
       body {
@@ -18,62 +18,18 @@
   </head>
   <body>
     <script type="module">
-      const params = new URLSearchParams(location.search);
-      const component = params.get('component') === 'button' ? 'button' : 'toggle';
-      document.title += component === 'button' ? ' Button' : ' Toggle';
-      const send = (event, data) =>
-        parent.postMessage(
-          { type: 'proto-ui:native-preview', target: 'gpui', component, event, ...data },
-          location.origin
-        );
-      // GPUI reports graphics initialization failures in a paragraph instead of rejecting start().
-      const graphics = new MutationObserver(() => {
+      import './host.js';
+      // GPUI reports a graphics failure in a paragraph and does not reject start().
+      new MutationObserver(() => {
         const message = document.querySelector('body > p')?.textContent;
-        if (message) fail(message);
-      });
-      const fail = (error) => {
-        graphics.disconnect();
-        send('error', { message: String(error) });
-      };
-      addEventListener('error', (event) => fail(event.message));
-      addEventListener('unhandledrejection', (event) => fail(event.reason));
-      window.protoUIReport = (event, pressed, material) => {
-        if (event === 'error') return fail(material);
-        if (event === 'ready') graphics.disconnect();
-        if (material) document.documentElement.dataset.material = material;
-        send(event, { pressed: component === 'toggle' ? pressed : undefined, material });
-      };
+        if (message) protoHost.fail(message);
+      }).observe(document.body, { childList: true });
       try {
         const { default: init, start } = await import('./preview.js');
         await init();
-        let mode = params.get('glass');
-        graphics.observe(document.body, { childList: true });
-        const preview = start(component === 'button');
-        const queries = [
-          '(prefers-color-scheme: dark)',
-          '(prefers-reduced-transparency: reduce)',
-          '(prefers-contrast: more)',
-          '(forced-colors: active)',
-        ].map((query) => matchMedia(query));
-        const update = () => {
-          const [dark, reduced, contrast, forced] = queries.map((query) => query.matches);
-          preview.preferences(dark, reduced || mode === 'off', contrast, forced);
-        };
-        addEventListener('message', ({ origin, source, data }) => {
-          if (
-            origin !== location.origin ||
-            source !== parent ||
-            data?.type !== 'proto-ui:native-settings'
-          )
-            return;
-          if (!['full', 'light', 'off'].includes(data.glass)) return;
-          mode = data.glass;
-          update();
-        });
-        update();
-        for (const query of queries) query.addEventListener('change', update);
+        await protoHost.attach(start(protoHost.demo));
       } catch (error) {
-        fail(error);
+        protoHost.fail(error);
       }
     </script>
   </body>

@@ -18,6 +18,7 @@ mod preferences;
 mod press;
 pub mod roving;
 mod source;
+pub mod style;
 pub mod svg;
 pub mod text_control;
 mod text_support;

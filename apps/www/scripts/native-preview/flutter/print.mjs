@@ -1,0 +1,75 @@
+/** Prints planned demos as Dart. */
+const text = (value) =>
+  `'${JSON.stringify(value).slice(1, -1).replaceAll('\\"', '"').replaceAll("'", "\\'").replaceAll('$', '\\$')}'`;
+const literal = (value) =>
+  value === undefined
+    ? 'null'
+    : typeof value === 'string'
+      ? text(value)
+      : typeof value === 'number'
+        ? `${Number.isInteger(value) ? value.toFixed(1) : value}`
+        : `${value}`;
+
+const DART = { bool: 'bool', number: 'double', text: 'String' };
+const typeOf = ({ kind, of }) => (kind === 'presence' ? `${typeOf(of)}?` : DART[kind]);
+
+function property(ref, { name, type, value, optional, dynamic }) {
+  if (!dynamic) return `${name}: ${literal(value)}`;
+  const read = optional ? `${typeOf(type)}?` : typeOf(type);
+  return `${name}: h.read<${read}>(${text(ref)}, '${name}', ${literal(value)})`;
+}
+
+function detail(type, value) {
+  if (type.kind === 'record')
+    return `{${type.fields.map(({ name, of }) => `'${name}': ${detail(of, `${value}.${name}`)}`).join(', ')}}`;
+  return value;
+}
+
+function node(plan) {
+  if (plan.kind === 'text') return `const Text(${text(plan.text)})`;
+  const children = `[${plan.children.map(node).join(', ')}]`;
+  if (plan.kind === 'box') {
+    const content = plan.ref ? `[Text(h.text(${text(plan.ref)}))]` : children;
+    const box = `TokenStyle(tokens: const [${plan.tokens.map(text).join(', ')}], child: ProtoFlow(children: ${content}))`;
+    return plan.live ? `Semantics(liveRegion: true, child: ${box})` : box;
+  }
+  const { id, ref = '', signals } = plan;
+  const items = [
+    ...plan.props.map((prop) => property(ref, prop)),
+    ...signals.map(({ name, type }) => {
+      const takes = type?.kind === 'unit' ? '' : 'detail';
+      const value = !type || type.kind === 'unit' ? 'null' : detail(type, 'detail');
+      return `on${name[0].toUpperCase()}${name.slice(1)}: (${takes}) => h.signal(${text(id)}, ${text(ref)}, '${name}', ${value})`;
+    }),
+    ...(plan.slot && plan.children.length ? [`child: ProtoFlow(children: ${children})`] : []),
+  ];
+  return `${plan.module}.${plan.type}(${items.join(', ')})`;
+}
+
+export function printFlutterDemos({ demos, styles, used }, modules) {
+  const lines = [
+    "import 'package:flutter/widgets.dart';",
+    "import 'host.dart';",
+    "import 'proto_style.dart';",
+    "import 'proto_support.dart';",
+    ...[...used].map(({ id }) => `import '${modules.get(id)}.dart' as ${modules.get(id)};`),
+    '',
+    'final demos = <String, Demo>{',
+    ...demos.map(
+      ({ id, theme, root, texts }) =>
+        `  ${text(id)}: Demo(${text(theme)}, {${Object.entries(texts)
+          .map(([ref, value]) => `${text(ref)}: ${text(value)}`)
+          .join(', ')}}, (h) => ${node(root)}),`
+    ),
+    '};',
+    '',
+    // The records are data. JSON keeps the program small, and the page reads one theme of them.
+    'const styles = <String, String>{',
+    ...Object.entries(styles).map(
+      ([theme, { light, dark }]) => `  ${text(theme)}: ${text(JSON.stringify({ light, dark }))},`
+    ),
+    '};',
+    '',
+  ];
+  return lines.join('\n');
+}

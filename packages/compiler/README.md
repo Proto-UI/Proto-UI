@@ -182,6 +182,16 @@ flutter:
 - The generated widget asks `TokenTheme.surface` for a `TokenSurface` (`fill`, `radius`, theme-stated `scheme`, and `contentTokens` without the background fill). The inner `TokenStyle` receives `contentTokens` so the content keeps its foreground above the glass, and `fallback` receives `fill` for opaque fallback painting.
 - Lowering refuses with `host-lowering` for `adaptive-blur`, `lens`, `fade`, `minify`, `style-fill` tint on `clear`, `follows-glass` content, `behind-window`, `owned-scene`, non-element roots and `material` callbacks. At runtime the widget returns the plain styled `TokenStyle` with all tokens whenever `TokenTheme.surface` or its `fill` is missing, or when candidate conditions do not match exactly one rule.
 
+### Native style records
+
+A native target asks its host what a style token means. `@proto.ui/compiler/native-style` answers this from the CSS of the token vocabulary and the values of a theme:
+
+- `lowerNativeStyles(tokens, { rule, themes })` gives one table for the light and one for the dark scheme. A record holds resolved longhands: lengths as pixels plus a fraction, colors as ARGB, shadows as data. `rejected` names each token without a native form and the reason.
+- `stylesFor('gpui' | 'flutter', styles)` also rejects what that target cannot draw, for example a rotation on GPUI.
+- `nativeStyleDiagnostics(component, styles)` gives a located `style-token` diagnostic for each rejected token of a component.
+
+`support/flutter/proto_style.dart` reads the table as JSON and is a complete `TokenTheme`. `support/gpui/src/style.rs` reads the constant that `printGpuiStyles` prints. Records exist for the `dark` variant only. Other variants and CSS custom properties that a component sets at run time are rejected.
+
 ## Lint and editor-facing analysis
 
 ```sh
