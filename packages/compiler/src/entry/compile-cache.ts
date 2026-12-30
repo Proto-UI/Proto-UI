@@ -453,7 +453,9 @@ function writeJsonAtomic(file: string, value: unknown): void {
     `.${path.basename(file)}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`
   );
   try {
-    writeFileSync(temporary, JSON.stringify(value));
+    const text = JSON.stringify(value);
+    if (text === undefined) throw new TypeError('Cache records must be JSON-serializable.');
+    writeFileSync(temporary, text);
     renameSync(temporary, file);
   } catch (error) {
     try {
