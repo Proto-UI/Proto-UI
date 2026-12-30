@@ -163,6 +163,16 @@ const records = <String, dynamic>{
   'small': {'order': 1, 'set': {'fontSize': 10}},
   'pair': {'order': 0, 'set': {'display': 'grid', 'gridColumns': 2, 'height': [40, 0]}},
   'short': {'order': 2, 'set': {'height': [30, 0], 'minHeight': 'auto'}},
+  'narrow-first': {'order': 1, 'set': {'gridTracks': [[50, 0], [1]], 'textShadow': <dynamic>[]}},
+  'wide-first': {
+    'order': 1,
+    'set': {
+      'gridTracks': [[90, 0], [1]],
+      'textShadow': [{'inset': false, 'x': 0, 'y': 1, 'blur': 0, 'spread': 0, 'color': 0xff000000}],
+    },
+  },
+  'one-line': {'order': 0, 'set': {'whiteSpace': 'nowrap'}},
+  'as-written': {'order': 0, 'set': {'whiteSpace': 'pre-wrap'}},
   'half-high': {'order': 0, 'set': {'height': [0, 0.5]}},
   'block': {'order': 0, 'set': {'width': [100, 0]}},
   'up': {'order': 0, 'set': {'marginTop': [-10, 0]}},
@@ -359,6 +369,28 @@ void main() {
       app(['line'], child: const TokenStyle(tokens: ['small'], child: ProtoText('x'))),
     );
     expect(tester.getSize(find.byType(ProtoText)).height, 40);
+  });
+
+  testWidgets('a text joins its spaces unless it keeps them', (tester) async {
+    Future<String?> shown(String mode) async {
+      const text = ProtoText(' first\\nsecond  third ', alone: true);
+      await tester.pumpWidget(app([mode], child: text));
+      return tester.widget<Text>(find.byType(Text)).data;
+    }
+
+    expect(await shown('one-line'), 'first second third');
+    expect(await shown('as-written'), ' first\\nsecond  third ');
+  });
+
+  testWidgets('the tracks of a grid change at once in a transition', (tester) async {
+    const timed = ['tall', 'transition-all', 'duration-200'];
+    const cells = ProtoFlow(children: [SizedBox(width: 10, height: 10), ProtoText('x')]);
+    await tester.pumpWidget(app(const [...timed, 'narrow-first'], child: cells));
+    await tester.pumpWidget(app(const [...timed, 'wide-first'], child: cells));
+    await tester.pump(const Duration(milliseconds: 100));
+    final start = tester.getTopLeft(find.byType(TokenStyle)).dx;
+    expect(tester.getTopLeft(find.byType(ProtoText)).dx - start, 90);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a ring offset shows only with a ring', (tester) async {

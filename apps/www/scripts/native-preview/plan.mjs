@@ -165,6 +165,7 @@ function planNode(node, context) {
     props,
     listens: Boolean(component.connections?.length),
     writes: hasOwnText(component),
+    focuses: component.capabilities.some(({ kind }) => kind === 'focus'),
     own: part.tokens,
     children,
     signals: component.signals.map(({ name, type }) => ({ name, type: shape(component, type) })),
@@ -205,6 +206,23 @@ function excluded(node, table, target) {
   const own = node.tokens?.find((token) => table[token].set.pointerEvents === 'none');
   if (own && listens(node)) return own;
   return node.children?.map((child) => excluded(child, table, target)).find(Boolean);
+}
+
+/** A class that hides a part with input. The focus and the keys of a Flutter part are around its style. */
+function hiddenInput(node, table) {
+  const hides = node.tokens?.find((token) => table[token].set.display === 'none');
+  if (hides && (node.listens || node.focuses)) return hides;
+  return node.children?.map((child) => hiddenInput(child, table)).find(Boolean);
+}
+
+/** A ring in the colour of the text. GPUI needs the colour itself. */
+function uncoloured(node, table) {
+  const sets = (node.tokens ?? []).map((token) => table[token].set);
+  const at = sets.findIndex((set) => set.ringWidth);
+  const colours = [...sets, ...(node.own ?? []).map((token) => table[token].set)];
+  if (at >= 0 && !colours.some((set) => 'ringColor' in set || 'ringFallback' in set))
+    return node.tokens[at];
+  return node.children?.map((child) => uncoloured(child, table)).find(Boolean);
 }
 
 /**
@@ -323,6 +341,20 @@ export function planDemos(target, demos, parts) {
           demo.id,
           `${untouched.replace('~', '')}: a native target cannot take the input of this part away.`
         );
+        return false;
+      }
+      const plain = !token && !located;
+      const kept = target === 'flutter' && plain && hiddenInput(demo.root, all.light);
+      if (kept) {
+        reasons.set(
+          demo.id,
+          `${kept.replace('~', '')}: Flutter cannot take the input of a hidden part away.`
+        );
+        return false;
+      }
+      const ring = target === 'gpui' && plain && uncoloured(demo.root, all.light);
+      if (ring) {
+        reasons.set(demo.id, `${ring.replace('~', '')}: GPUI needs a colour for a ring.`);
         return false;
       }
       const recased = target === 'flutter' && !token && !located && rewritten(demo.root, all.light);

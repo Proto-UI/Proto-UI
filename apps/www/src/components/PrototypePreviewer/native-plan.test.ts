@@ -75,7 +75,7 @@ it('puts a part with a span as its root on a line', () => {
   expect(tokensOf(['flex'])).toEqual([]);
 });
 
-it('leaves out a part with listeners whose own class takes the pointer away', () => {
+it('leaves out a part with listeners whose own class takes its input or itself away', () => {
   const listener = {
     id: 'part',
     tokens: [],
@@ -96,6 +96,7 @@ it('leaves out a part with listeners whose own class takes the pointer away', ()
   const roots = {
     own: { kind: 'box', children: [{ ...part, className: none }] },
     around: { kind: 'box', className: none, children: [part] },
+    gone: { kind: 'box', children: [{ ...part, className: 'hidden' }] },
   };
   const demos = new Map(
     Object.entries(roots).map(([id, root]) => [id, { id, file: '', spec: { root } }])
@@ -103,7 +104,7 @@ it('leaves out a part with listeners whose own class takes the pointer away', ()
   const left = (target: string) => [
     ...planDemos(target, demos, new Map([['part', listener]])).reasons.keys(),
   ];
-  expect(left('flutter')).toEqual(['own']);
+  expect(left('flutter')).toEqual(['own', 'gone']);
   expect(left('gpui')).toEqual(['own', 'around']);
 });
 
@@ -136,6 +137,13 @@ it('leaves out a part that writes its own text inside a box that changes the let
   );
   const { reasons } = planDemos('flutter', demos, new Map([['part', writer]]));
   expect([...reasons.keys()]).toEqual(['upper']);
+});
+
+it('leaves out a ring in the colour of the text on GPUI', () => {
+  expect(reasonsOf('gpui', ['ring-2', 'ring-2 ring-black'])).toEqual({
+    'ring-2': 'ring-2: GPUI needs a colour for a ring.',
+  });
+  expect(reasonsOf('flutter', ['ring-2'])).toEqual({});
 });
 
 it('keeps the offset, its colour and the side of a ring from the classes of a demo', () => {

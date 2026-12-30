@@ -103,7 +103,7 @@ impl Host {
     /// A text that the setup can change.
     pub fn text(&self, name: &'static str) -> Node {
         let texts = self.texts.clone();
-        Rc::new(move |_, _| texts.borrow()[name].clone().into_any_element())
+        Rc::new(move |_, _| words(&texts.borrow()[name]).into_any_element())
     }
 
     pub fn on_props(
@@ -149,7 +149,13 @@ impl Host {
 }
 
 pub fn text(value: &'static str) -> Node {
-    Rc::new(move |_, _| value.into_any_element())
+    Rc::new(move |_, _| words(value).into_any_element())
+}
+
+/// CSS joins the spaces and the line breaks of the source.
+fn words(text: &str) -> SharedString {
+    let words: Vec<_> = text.split_ascii_whitespace().collect();
+    words.join(" ").into()
 }
 
 pub fn view<V: Render>(view: &Entity<V>) -> Node {

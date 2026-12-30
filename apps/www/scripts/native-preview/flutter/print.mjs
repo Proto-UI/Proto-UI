@@ -27,11 +27,13 @@ function detail(type, value) {
   return value;
 }
 
-function node(plan) {
-  if (plan.kind === 'text') return `const ProtoText(${text(plan.text)})`;
-  const children = `[${plan.children.map(node).join(', ')}]`;
+function node(plan, alone = false) {
+  if (plan.kind === 'text')
+    return `const ProtoText(${text(plan.text)}${alone ? ', alone: true' : ''})`;
+  const only = plan.children.length === 1;
+  const children = `[${plan.children.map((child) => node(child, only)).join(', ')}]`;
   if (plan.kind === 'box') {
-    const content = plan.ref ? `[ProtoText(h.text(${text(plan.ref)}))]` : children;
+    const content = plan.ref ? `[ProtoText(h.text(${text(plan.ref)}), alone: true)]` : children;
     const box = `TokenStyle(tokens: const [${plan.tokens.map(text).join(', ')}], child: ProtoFlow(children: ${content}))`;
     const live = plan.live ? `Semantics(liveRegion: true, child: ${box})` : box;
     return plan.hidden ? `ExcludeSemantics(child: ${live})` : live;
@@ -41,7 +43,7 @@ function node(plan) {
   const inside = plan.slot && !plan.styled && plan.tokens.length > 0;
   // A part without a box of its own leaves the layout of a single child to the box around the part.
   const single = !plan.styled && !inside && plan.children.length === 1;
-  const content = single ? node(plan.children[0]) : `ProtoFlow(children: ${children})`;
+  const content = single ? node(plan.children[0], true) : `ProtoFlow(children: ${children})`;
   const items = [
     ...plan.props.map((prop) => property(ref, prop)),
     ...signals.map(({ name, type }) => {
