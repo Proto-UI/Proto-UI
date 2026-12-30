@@ -559,6 +559,37 @@ describe('draft travel-target normalization', () => {
     webMotionBoxes.set(h.root, { across: 2, down: 2, x: 5, y: 0 });
     expect(drag()).toEqual([0, 0.25, 1]);
   });
+  it('gives a scaled row the shares of its layout, and ends the contact when that way changes', () => {
+    // As 'the outer parts of a scaled row' in the Flutter target: 130 px at twice the size.
+    const row = target(0, 0, 130, 20);
+    const place = (el: HTMLElement, left: number, width: number) =>
+      (el.getBoundingClientRect = () => ({ left, top: 0, width, height: 40 }) as DOMRect);
+    const parts = [10, 50, 90].map((left) => {
+      const part = target(0, 0, 40, 20);
+      place(part, 2 * left, 80);
+      row.append(part);
+      return part;
+    });
+    place(row, 0, 260);
+    const h = fixture();
+    const lease = createWebAxisInputHost().attach({
+      ...h.binding,
+      inputTarget: row,
+      geometryTarget: row,
+      travelTargets: parts,
+      config: { ...config, contactBasis: 'cancel-on-extent-change' },
+    });
+    pointer(row, 'pointerdown', 60);
+    pointer(row, 'pointermove', 180);
+    expect(h.samples.map((s) => [s.phase, s.phase === 'cancel' || s.position])).toEqual([
+      ['start', 0],
+      ['move', 0.75],
+    ]);
+    place(parts[2]!, 200, 80);
+    pointer(row, 'pointermove', 181);
+    expect(h.samples.at(-1)).toMatchObject({ phase: 'cancel', reason: 'basis-changed' });
+    lease.dispose();
+  });
   it('refuses invalid travel and preserves pending pointerdown defaults', () => {
     const h = fixture();
     h.thumb.getBoundingClientRect = () => ({ left: 0, top: 0, width: 48, height: 16 }) as DOMRect;
