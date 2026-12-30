@@ -1,4 +1,9 @@
-import { defineAsHook, type AsHook, type StateHandle } from '@proto.ui/core/authoring';
+import {
+  defineAsHook,
+  definePrototype,
+  type AsHook,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
 import { drawerHeaderSide } from './header.proto';
 
 type DrawerDirection = {
@@ -37,5 +42,14 @@ export const asDrawerAcceptedSide: AsHook<DrawerDirection> = defineAsHook<Drawer
       };
     };
     return { acceptedSide, observeSide };
+  },
+});
+
+export default definePrototype({
+  name: 'base-drawer-accepted-side',
+  setup(def) {
+    const direction = asDrawerAcceptedSide();
+    def.expose.state('acceptedSide', direction.acceptedSide);
+    return (r) => r.slot();
   },
 });
