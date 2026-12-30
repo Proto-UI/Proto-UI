@@ -57,7 +57,7 @@ function website(text) {
   const stage = (name) => {
     const matches = rows.filter((row) => row.stage === name);
     assert.equal(matches.length, 1, name);
-    if (name !== 'preview') assert.equal(matches[0].status, 0, name);
+    if (name !== 'preview' && name !== 'check') assert.equal(matches[0].status, 0, name);
     return matches[0];
   };
   const style = stage('style').ms;
@@ -65,6 +65,12 @@ function website(text) {
   estimate('generation', [generate], [style], 'tokens');
   const other = generate + stage('sitemap').ms;
   estimate('site', [other + stage('build').ms], [other], 'build');
+  const check = stage('check');
+  assert.ok(check.status === 0 || check.status === 1, 'check');
+  // 诊断失败也记录发现问题所需的时间，保留失败状态，避免混入成功样本。
+  const diagnostics = check.status === 0 ? 'diagnostics' : 'diagnostics (exit 1)';
+  estimate(diagnostics, [generate + check.ms], [generate], 'check');
+  if (check.status !== 0) process.exitCode = 1;
   const { samples } = stage('preview');
   estimate(
     'preview',
@@ -72,7 +78,6 @@ function website(text) {
     samples.map((s) => s.responseStartMs),
     'afterTTFB'
   );
-  estimate('diagnostics', [generate + stage('check').ms], [generate], 'check');
 }
 
 const files = process.argv.slice(2);
