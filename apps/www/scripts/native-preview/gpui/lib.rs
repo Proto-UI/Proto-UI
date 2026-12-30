@@ -40,7 +40,6 @@ impl Render for Stage {
                 }
             });
         }
-        let dark = self.host.dark.get();
         let picture = self.host.picture.borrow().clone();
         glass::scene(
             picture.unwrap_or_else(|| self.empty.clone()),
@@ -50,9 +49,6 @@ impl Render for Stage {
                 .items_center()
                 .justify_center()
                 .font_family(self.font)
-                .text_size(px(16.))
-                .line_height(relative(1.5))
-                .text_color(rgb(if dark { 0xffffff } else { 0x121216 }))
                 .child((self.root)(window, cx)),
         )
     }

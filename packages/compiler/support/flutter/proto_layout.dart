@@ -251,11 +251,12 @@ class ProtoFlow extends MultiChildRenderObjectWidget {
 
   @override
   RenderProtoFlow createRenderObject(BuildContext context) =>
-      RenderProtoFlow(_styleOf(context));
+      RenderProtoFlow(_styleOf(context), DefaultTextStyle.of(context).style);
 
   @override
-  void updateRenderObject(BuildContext context, RenderProtoFlow flow) =>
-      flow.style = _styleOf(context);
+  void updateRenderObject(BuildContext context, RenderProtoFlow flow) => flow
+    ..style = _styleOf(context)
+    ..text = DefaultTextStyle.of(context).style;
 }
 
 class ProtoFlowParentData extends ContainerBoxParentData<RenderBox> {}
@@ -287,7 +288,28 @@ class RenderProtoFlow extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, ProtoFlowParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, ProtoFlowParentData> {
-  RenderProtoFlow(this._style);
+  RenderProtoFlow(this._style, this._text);
+
+  TextStyle _text;
+  set text(TextStyle next) {
+    if (next == _text) return;
+    _text = next;
+    markNeedsLayout();
+  }
+
+  /// The baseline and the height that each line has at least, from the font of the box.
+  (double, double) get _strut {
+    final line = TextPainter(
+      text: TextSpan(text: ' ', style: _text),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final own = (
+      line.computeDistanceToActualBaseline(TextBaseline.alphabetic),
+      line.height,
+    );
+    line.dispose();
+    return own;
+  }
 
   Map<String, dynamic> _style;
   set style(Map<String, dynamic> next) {
@@ -544,6 +566,7 @@ class RenderProtoFlow extends RenderBox
       'right' || 'end' => 1.0,
       _ => 0.0,
     };
+    final (rise, least) = alone ? (0.0, 0.0) : _strut;
     var y = top, start = 0;
     while (start < items.length) {
       var end = start, used = 0.0;
@@ -552,8 +575,8 @@ class RenderProtoFlow extends RenderBox
         used += items[end++].size.width;
       }
       final line = items.sublist(start, end);
-      final base = line.map(_baseline).reduce(math.max);
-      var x = math.max(0.0, (width - used) * align), low = 0.0;
+      final base = line.map(_baseline).fold(rise, math.max);
+      var x = math.max(0.0, (width - used) * align), low = base - rise + least;
       for (final item in line) {
         final down = base - _baseline(item);
         item.at = Offset(x, y + down);
@@ -635,6 +658,11 @@ class RenderProtoFlow extends RenderBox
         base = item.child.size.height;
       } else {
         base = item.child.getMaxIntrinsicWidth(double.infinity);
+        if (base == 0 && item.box == null) {
+          // A picture that fills its box states no width of its own.
+          item.layout(BoxConstraints(maxWidth: room));
+          base = item.child.size.width;
+        }
       }
       final low = resolveLength(item.style['min$axis'], room) ?? 0;
       final high =

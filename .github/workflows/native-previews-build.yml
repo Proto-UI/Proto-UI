@@ -1,0 +1,57 @@
+name: Native previews build
+
+# Builds the Flutter and GPUI engines of the website's previewer and keeps them as an artifact.
+# It publishes nothing. `apps/www/README.md` says how a build gets on the website.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-previews-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the native previews
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.9'
+
+      - name: Install the locked dependencies and the Rust target
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack pnpm@10.32.1 install --frozen-lockfile
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+          cargo +1.100.1 install --locked --version 0.2.128 wasm-bindgen-cli
+
+      - name: Build both engines
+        run: |
+          set -euo pipefail
+          export FLUTTER_ROOT="$(cd "$(dirname "$(command -v flutter)")/.." && pwd)"
+          corepack pnpm@10.32.1 --filter apps-www build:native-previews
+
+      - name: Pack the engines
+        run: node apps/www/scripts/native-preview/engines.mjs pack "$RUNNER_TEMP/native-previews.tar.gz" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-previews
+          path: ${{ runner.temp }}/native-previews.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

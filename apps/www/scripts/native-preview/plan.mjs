@@ -68,6 +68,9 @@ function planProps(node, component, dynamic) {
   });
 }
 
+/** The box around each demo. It is the surface of `runtime-preview-surface.ts` without its fill. */
+const STAGE = 'flex w-full items-center justify-center px-4 py-6 text-base text-foreground';
+
 /** The attributes of a box that a native box has, or that say nothing outside a document. */
 const ATTRIBUTES = {
   role: ['status', 'presentation', 'none'],
@@ -77,10 +80,17 @@ const ATTRIBUTES = {
   dir: ['ltr'],
 };
 
+/** The names of classes for an element that has no other tokens. */
+const siteTokens = (tag, className) =>
+  ['*', ...(tag === 'span' ? ['inline'] : []), ...classesOf(className)].map(siteToken);
+
+/** The children take the place of a box with only `contents`, as in CSS. */
+const flatten = (plan) => (plan.kind === 'box' && plan.contents ? plan.children : [plan]);
+
 function planNode(node, context) {
   if (typeof node === 'string') return { kind: 'text', text: node };
   if (node.kind === 'text') return { kind: 'text', text: node.text };
-  const children = (node.children ?? []).map((child) => planNode(child, context));
+  const children = (node.children ?? []).flatMap((child) => flatten(planNode(child, context)));
   const ref = context.setup ? node.ref : undefined;
   if (node.kind === 'box') {
     for (const feature of ['dynamicChildren', 'materialStage'])
@@ -97,9 +107,9 @@ function planNode(node, context) {
     return {
       kind: 'box',
       // A span is inline until a class says otherwise.
-      tokens: [...(node.tag === 'span' ? ['inline'] : []), ...classesOf(node.className)].map(
-        siteToken
-      ),
+      tokens: siteTokens(node.tag, node.className),
+      contents:
+        classesOf(node.className).join() === 'contents' && !ref && !Object.keys(attrs).length,
       children,
       ref: ref in context.texts ? ref : undefined,
       live: attrs.role === 'status' || 'aria-live' in attrs,
@@ -118,17 +128,18 @@ function planNode(node, context) {
   const props = planProps(node, component, Boolean(ref));
   if (ref) context.props[ref] = props.map(({ name }) => name);
   context.used.add(part);
+  // A part without tokens has no box of its own that could take the classes.
+  const styled = part.tokens.length > 0;
+  const tokens = siteTokens(node.rootTag, node.className);
   return {
     kind: 'part',
     id: node.prototypeId,
     module: moduleName(node.prototypeId),
     type: typeName(node.prototypeId),
     slot,
-    tokens: [...(node.rootTag === 'span' ? ['inline'] : []), ...classesOf(node.className)].map(
-      siteToken
-    ),
-    // A part without tokens has no box of its own that could take the classes.
-    styled: part.tokens.length > 0,
+    // The tokens of a part win over the `*` rule.
+    tokens: styled || tokens.length === 1 ? tokens.slice(1) : tokens,
+    styled,
     construction: part[context.target].construction,
     ref,
     material: component.capabilities.some(({ kind }) => kind === 'material'),
@@ -167,6 +178,7 @@ function checkSetup(spec, { texts, props }) {
 export function planDemos(target, demos, parts) {
   const rule = createRules([
     'inline',
+    ...classesOf(STAGE),
     ...[...demos.values()].flatMap(({ spec }) =>
       [...nodes(spec.root)].flatMap(({ className }) => classesOf(className))
     ),
@@ -176,7 +188,7 @@ export function planDemos(target, demos, parts) {
   for (const { id, file, spec } of demos.values()) {
     const context = { target, parts, setup: spec.setup, texts: {}, props: {}, used: new Set() };
     try {
-      const root = planNode(spec.root, context);
+      const root = planNode({ kind: 'box', className: STAGE, children: [spec.root] }, context);
       if (spec.setup) checkSetup(spec, context);
       const theme = [...context.used]
         .map(({ library }) => library)

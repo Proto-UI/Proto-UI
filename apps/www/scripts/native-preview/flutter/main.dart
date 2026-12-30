@@ -111,27 +111,8 @@ class _DemoStageState extends State<DemoStage> {
                     fontFamily: _font,
                     // Letters that the subset of a library's font does not have.
                     fontFamilyFallback: const ['Geist'],
-                    fontSize: 16,
-                    height: 1.5,
-                    leadingDistribution: TextLeadingDistribution.even,
-                    color: host.dark
-                        ? const Color(0xffffffff)
-                        : const Color(0xff121216),
                   ),
-                  child: Center(
-                    // A share of the width is a share of the frame.
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: ProtoFlowStyle(
-                        style: const {
-                          'display': 'flex',
-                          'flexDirection': 'column',
-                          'alignItems': 'center',
-                        },
-                        child: ProtoFlow(children: [widget.demo.build(host)]),
-                      ),
-                    ),
-                  ),
+                  child: Center(child: widget.demo.build(host)),
                 ),
               ),
             ),

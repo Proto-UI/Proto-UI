@@ -127,6 +127,12 @@ export function createRules(classes) {
         css ? [[siteToken(names[at]), siteRule(css, Number(order.get(names[at])))]] : []
       )
   );
+  // The `*` rule of `tailwindcss.css`. Every other rule wins over it.
+  site.set(siteToken('*'), {
+    declarations: [['border-color', 'var(--color-border)']],
+    variants: [],
+    order: -1,
+  });
   return (token) => {
     if (token.startsWith('~')) return site.get(token);
     const rule = renderTokenRule(token);

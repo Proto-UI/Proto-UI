@@ -43,7 +43,9 @@ pub struct Host {
     pub picture: RefCell<Option<Arc<glass::Source>>>,
     pub pictures: Cell<usize>,
     texts: Rc<RefCell<HashMap<String, SharedString>>>,
-    setters: RefCell<HashMap<&'static str, (js_sys::Object, Setter)>>,
+    /// What the setup has set of each part.
+    values: RefCell<HashMap<String, js_sys::Object>>,
+    setters: RefCell<HashMap<&'static str, Setter>>,
     reports: RefCell<Vec<Report>>,
 }
 
@@ -56,6 +58,7 @@ impl Host {
             picture: RefCell::default(),
             pictures: Cell::default(),
             texts: Rc::default(),
+            values: RefCell::default(),
             setters: RefCell::default(),
             reports: RefCell::default(),
         })
@@ -97,22 +100,29 @@ impl Host {
         Rc::new(move |_, _| texts.borrow()[name].clone().into_any_element())
     }
 
-    pub fn on_props(&self, name: &'static str, set: impl Fn(&JsValue, &mut App) + 'static) {
-        let values = js_sys::Object::new();
-        self.setters
-            .borrow_mut()
-            .insert(name, (values, Box::new(set)));
+    pub fn on_props(
+        &self,
+        name: &'static str,
+        set: impl Fn(&JsValue, &mut App) + 'static,
+        cx: &mut App,
+    ) {
+        if let Some(values) = self.values.borrow().get(name) {
+            set(values, cx);
+        }
+        self.setters.borrow_mut().insert(name, Box::new(set));
     }
 
-    /// Adds `json` to what the setup has set before, and gives the part all of it.
+    /// Adds `json` to what the setup has set before, and gives the part all of it. The setup can run
+    /// before GPUI has mounted the demo, so the part also reads it then.
     pub fn set_props(&self, name: &str, json: &str, cx: &mut App) -> Result<(), JsValue> {
         let next = js_sys::JSON::parse(json)?;
-        let setters = self.setters.borrow();
-        let (values, set) = setters
-            .get(name)
-            .ok_or_else(|| JsValue::from_str("The demo has no such part."))?;
-        js_sys::Object::assign(values, next.unchecked_ref::<js_sys::Object>());
-        set(values, cx);
+        let mut all = self.values.borrow_mut();
+        let values = all.entry(name.into()).or_default().clone();
+        drop(all);
+        js_sys::Object::assign(&values, next.unchecked_ref::<js_sys::Object>());
+        if let Some(set) = self.setters.borrow().get(name) {
+            set(&values, cx);
+        }
         Ok(())
     }
 
@@ -141,6 +151,15 @@ pub fn view<V: Render>(view: &Entity<V>) -> Node {
     Rc::new(move |_, _| view.clone().into_any_element())
 }
 
+/// CSS lets a flex item get as narrow as its longest word. GPUI measures a text that has to be
+/// narrow as one line, so an item could not shrink at all.
+fn shrink(style: &mut StyleRefinement) {
+    let one_line = style.text.white_space == Some(WhiteSpace::Nowrap);
+    if style.min_size.width.is_none() && style.flex_shrink != Some(0.) && !one_line {
+        style.min_size.width = Some(px(0.).into());
+    }
+}
+
 /// A box of the demo with its own tokens.
 pub fn boxed(
     host: &Rc<Host>,
@@ -155,6 +174,7 @@ pub fn boxed(
         for token in tokens {
             resolve(token, element.style());
         }
+        shrink(element.style());
         let children: Vec<_> = children.iter().map(|child| child(window, cx)).collect();
         let element = element.children(children);
         if live && !hidden {
@@ -186,6 +206,7 @@ impl Layout {
     /// Runs when the part has made its own style.
     pub fn restyle(&self, style: &mut StyleRefinement) {
         (self.restyle)(style);
+        shrink(style);
         *self.style.borrow_mut() = style.clone();
     }
 

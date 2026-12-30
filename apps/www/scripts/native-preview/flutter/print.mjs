@@ -39,7 +39,9 @@ function node(plan) {
   const { id, ref = '', signals } = plan;
   const tokens = `tokens: const [${plan.tokens.map(text).join(', ')}]`;
   const inside = plan.slot && !plan.styled && plan.tokens.length > 0;
-  const content = `ProtoFlow(children: ${children})`;
+  // A part without a box of its own leaves the layout of a single child to the box around the part.
+  const single = !plan.styled && !inside && plan.children.length === 1;
+  const content = single ? node(plan.children[0]) : `ProtoFlow(children: ${children})`;
   const items = [
     ...plan.props.map((prop) => property(ref, prop)),
     ...signals.map(({ name, type }) => {
