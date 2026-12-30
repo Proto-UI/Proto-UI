@@ -35,7 +35,10 @@ import drawerHandleProto from './handle.proto';
 export const drawerRoot = drawerRootProto as Prototype<DrawerRootProps, DrawerRootExposes>;
 export const drawerTrigger: Prototype<DrawerTriggerProps, DrawerTriggerExposes> =
   drawerTriggerProto as Prototype<DrawerTriggerProps, DrawerTriggerExposes>;
-export const drawerContent = drawerContentProto as Prototype<DrawerContentProps, DrawerContentExposes>;
+export const drawerContent = drawerContentProto as Prototype<
+  DrawerContentProps,
+  DrawerContentExposes
+>;
 export const drawerTitle: Prototype<DrawerTitleProps, DrawerTitleExposes> =
   drawerTitleProto as Prototype<DrawerTitleProps, DrawerTitleExposes>;
 export const drawerDescription: Prototype<DrawerDescriptionProps, DrawerDescriptionExposes> =

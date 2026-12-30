@@ -12,7 +12,7 @@ const navigationMenuLink = definePrototype({
         'block min-w-0 px-[20px] py-[4px] text-[14px] font-normal leading-[20px] text-foreground no-underline cursor-pointer outline-none break-words'
       ),
     });
-    useNavigationEntryPaint({ behavior, link: true });
+    useNavigationEntryPaint({ owner: def, behavior, link: true });
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });

@@ -1,11 +1,11 @@
 import {
   defineHook,
   type DefHandle,
-  type RunHandle,
   tw,
   type AsHookResult,
   type ObservedStateHandle,
 } from '@proto.ui/core';
+import type { Definition } from '@proto.ui/core/authoring';
 import type {
   NavigationMenuItemAsHookContract,
   NavigationMenuLinkAsHookContract,
@@ -24,7 +24,10 @@ type Entry =
 type EntryProps = NavigationMenuItemProps & Pick<NavigationMenuLinkProps, 'current'>;
 
 // Base 暴露的是可观察的 Core State。禁用时立即撤销悬停，避免恢复可用时重放旧高亮。
-function trackHover<P extends NavigationMenuItemProps>(def: DefHandle<P, {}>, disabled: ObservedStateHandle<boolean, NavigationMenuItemProps>) {
+function trackHover<P extends NavigationMenuItemProps>(
+  def: DefHandle<P, {}>,
+  disabled: ObservedStateHandle<boolean, Pick<NavigationMenuItemProps, 'disabled'>>
+) {
   const hovered = def.state.bool('hovered', false);
   def.event.on('pointer.enter', () => {
     if (!disabled.get()) hovered.set(true, 'reason: pointer entered duostrap navigation');
@@ -65,21 +68,22 @@ export const useNavigationEntryPaint = defineHook<
   EntryProps,
   {},
   {},
-  { behavior: Entry; link: boolean }
+  { owner: Definition; behavior: Entry; link: boolean }
 >({
   name: 'useDuostrapNavigationEntryPaint',
-  setup(def, { behavior, link }) {
+  setup(def, { owner, behavior, link }) {
     const { disabled, focused, focusVisible } = behavior.stateHandles!;
     const content = def.state.bool('navigationContentPaint', false);
-    const sync = (run: RunHandle<EntryProps>) =>
+    const boundary = owner.context.consumeOptional(DUOSTRAP_NAVIGATION_CONTENT_PAINT);
+    const sync = owner.action('syncNavigationContentPaint', (run) => {
+      const scope = run.get(boundary);
       content.set(
-        run.context.tryRead(DUOSTRAP_NAVIGATION_CONTENT_PAINT)?.content === true,
+        scope.kind === 'some' && scope.value.content,
         'reason: owned Duostrap Navigation Content boundary'
       );
-    def.context.trySubscribe(DUOSTRAP_NAVIGATION_CONTENT_PAINT, sync);
-    def.lifecycle.onCreated(sync);
-    def.lifecycle.onMounted(sync);
-    def.lifecycle.onUpdated(sync);
+    });
+    owner.observe(boundary, sync);
+    owner.lifecycle.onCreated(sync);
     const hovered = trackHover(def, disabled);
     useMenuFocusPaint({ disabled, focusVisible });
     def.rule({

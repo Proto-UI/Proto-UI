@@ -46,9 +46,15 @@ const dropdownTrigger: Prototype<DropdownTriggerProps, DropdownTriggerExposes> =
 
 export { dropdownTrigger };
 
-export const dropdownContent = dropdownContentProto as Prototype<DropdownContentProps, DropdownContentExposes>;
+export const dropdownContent = dropdownContentProto as Prototype<
+  DropdownContentProps,
+  DropdownContentExposes
+>;
 
-export const dropdownItem = dropdownItemProto as Prototype<DuostrapDropdownItemProps, DropdownItemExposes>;
+export const dropdownItem = dropdownItemProto as Prototype<
+  DuostrapDropdownItemProps,
+  DropdownItemExposes
+>;
 export type { DuostrapDropdownItemProps } from './item.proto';
 
 const extensions = createDuostrapMenuExtensions({

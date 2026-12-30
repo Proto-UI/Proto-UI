@@ -24,8 +24,14 @@ import menubarContentProto from './content.proto';
 import menubarItemProto, { type MenubarItemProps } from './item.proto';
 
 export const menubarRoot = menubarRootProto as Prototype<MenubarRootProps, MenubarRootExposes>;
-export const menubarTrigger = menubarTriggerProto as unknown as Prototype<MenubarTriggerProps, MenubarTriggerExposes>;
-export const menubarContent = menubarContentProto as unknown as Prototype<MenubarContentProps, MenubarContentExposes>;
+export const menubarTrigger = menubarTriggerProto as unknown as Prototype<
+  MenubarTriggerProps,
+  MenubarTriggerExposes
+>;
+export const menubarContent = menubarContentProto as unknown as Prototype<
+  MenubarContentProps,
+  MenubarContentExposes
+>;
 export const menubarItem = menubarItemProto as Prototype<MenubarItemProps, MenubarItemExposes>;
 
 const extensions = createDuostrapMenuExtensions({

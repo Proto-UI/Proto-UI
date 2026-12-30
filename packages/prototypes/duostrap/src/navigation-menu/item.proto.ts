@@ -12,7 +12,7 @@ export default definePrototype({
         'block min-w-0 px-[20px] py-[3px] text-[14px] font-normal leading-[20px] text-foreground whitespace-nowrap cursor-pointer select-none outline-none'
       ),
     });
-    useNavigationEntryPaint({ behavior, link: false });
+    useNavigationEntryPaint({ owner: def, behavior, link: false });
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });

@@ -1,5 +1,8 @@
 import { defineHook, tw, type AsHookResult, type StyleHandle } from '@proto.ui/core';
-import type { MenubarTriggerAsHookContract, MenubarTriggerProps } from '@proto.ui/prototypes-base/menubar';
+import type {
+  MenubarTriggerAsHookContract,
+  MenubarTriggerProps,
+} from '@proto.ui/prototypes-base/menubar';
 
 // 预设收集器通过 colorScheme 规则生成 dark: 选择器，保留与触发器一致的主题来源。
 export const useMenubarPalette = defineHook<{}>({
@@ -59,11 +62,14 @@ export const useMenubarTriggerPaint = defineHook<
       false,
       tw('text-[#555]'),
       tw('bg-[#e5e5e5] text-[#333]'),
-      tw(
-        'bg-[#e5e5e5] text-[#333] shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]'
-      )
+      tw('bg-[#e5e5e5] text-[#333] shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]')
     );
-    palette(true, tw('text-foreground'), tw('bg-muted text-foreground'), tw('bg-primary text-primary-foreground'));
+    palette(
+      true,
+      tw('text-foreground'),
+      tw('bg-muted text-foreground'),
+      tw('bg-primary text-primary-foreground')
+    );
     def.rule({
       when: (w) => w.state(disabled).eq(true),
       intent: (i) =>

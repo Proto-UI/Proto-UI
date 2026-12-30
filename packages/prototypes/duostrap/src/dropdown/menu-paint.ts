@@ -85,10 +85,7 @@ export const useMenuItemPaint = defineHook<
   ItemPaint
 >({
   name: 'useDuostrapMenuItemPaint',
-  setup(
-    def,
-    { disabled, focused, focusVisible, active, hovered, palette }
-  ) {
+  setup(def, { disabled, focused, focusVisible, active, hovered, palette }) {
     def.rule({
       when: (w) =>
         w.all(

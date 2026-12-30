@@ -23,10 +23,22 @@ import contextMenuTriggerProto from './trigger.proto';
 import contextMenuContentProto from './content.proto';
 import contextMenuItemProto, { type ContextMenuItemProps } from './item.proto';
 
-export const contextMenuRoot = contextMenuRootProto as Prototype<ContextMenuRootProps, ContextMenuRootExposes>;
-export const contextMenuTrigger = contextMenuTriggerProto as Prototype<ContextMenuTriggerProps, ContextMenuTriggerExposes>;
-export const contextMenuContent = contextMenuContentProto as Prototype<ContextMenuContentProps, ContextMenuContentExposes>;
-export const contextMenuItem = contextMenuItemProto as Prototype<ContextMenuItemProps, ContextMenuItemExposes>;
+export const contextMenuRoot = contextMenuRootProto as Prototype<
+  ContextMenuRootProps,
+  ContextMenuRootExposes
+>;
+export const contextMenuTrigger = contextMenuTriggerProto as Prototype<
+  ContextMenuTriggerProps,
+  ContextMenuTriggerExposes
+>;
+export const contextMenuContent = contextMenuContentProto as Prototype<
+  ContextMenuContentProps,
+  ContextMenuContentExposes
+>;
+export const contextMenuItem = contextMenuItemProto as Prototype<
+  ContextMenuItemProps,
+  ContextMenuItemExposes
+>;
 export type { ContextMenuItemProps } from './item.proto';
 
 const extensions = createDuostrapMenuExtensions({

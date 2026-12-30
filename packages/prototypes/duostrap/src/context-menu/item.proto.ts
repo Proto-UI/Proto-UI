@@ -3,7 +3,11 @@ import {
   asContextMenuItem,
   type ContextMenuItemProps as BaseContextMenuItemProps,
 } from '@proto.ui/prototypes-base/context-menu';
-import { contextMenuItemPalette, setupMenuItemInset, useMenuItemPaint } from '../dropdown/menu-paint';
+import {
+  contextMenuItemPalette,
+  setupMenuItemInset,
+  useMenuItemPaint,
+} from '../dropdown/menu-paint';
 
 export type ContextMenuItemProps = BaseContextMenuItemProps & {
   inset?: boolean;

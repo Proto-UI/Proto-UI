@@ -30,7 +30,10 @@ export const dialogRoot = dialogRootProto as Prototype<DialogRootProps, DialogRo
 export const dialogTrigger: Prototype<DialogTriggerProps, DialogTriggerExposes> =
   dialogTriggerProto as Prototype<DialogTriggerProps, DialogTriggerExposes>;
 export const dialogMask = dialogMaskProto as Prototype<DialogMaskProps, DialogMaskExposes>;
-export const dialogContent = dialogContentProto as Prototype<DialogContentProps, DialogContentExposes>;
+export const dialogContent = dialogContentProto as Prototype<
+  DialogContentProps,
+  DialogContentExposes
+>;
 export const dialogTitle: Prototype<DialogTitleProps, DialogTitleExposes> =
   dialogTitleProto as Prototype<DialogTitleProps, DialogTitleExposes>;
 export const dialogDescription: Prototype<DialogDescriptionProps, DialogDescriptionExposes> =
