@@ -80,6 +80,6 @@ export const MENU_INK_FAINT_FINE = 'text-secondary-foreground/26';
 export const MENU_LABEL_FINE = `pr-2.5 pt-[7px] pb-[3px] font-semibold ${TYPE_FINE_SMALL}`;
 export const MENU_SEPARATOR_FINE = 'mx-[11px] my-[5px] bg-foreground/12';
 
-/** Popover panel: 300px wide, radius 34px. Its content sits 16px from the edge. */
+/** Popover panel: 300px wide, radius 34px. The room beside it is for an arrow at its left or right. */
 export const POPOVER =
-  'box-border w-[300px] rounded-continuous-[34px] shadow-xl bg-secondary text-secondary-foreground p-4';
+  'box-border w-[calc(300px_+_var(--proto-ui-arrow-room-x,0px))] rounded-continuous-[34px] shadow-xl bg-secondary text-secondary-foreground';

@@ -1095,6 +1095,10 @@ describe('bindAxis direction and readOnly', () => {
     );
     return {
       reports,
+      resize(width: number) {
+        root.style.width = `${width}px`;
+        bounds.width = width;
+      },
       send(type: string, clientX: number, clientY: number, keys = {}) {
         const event = new MouseEvent(type, { clientX, clientY, button: 0, ...keys });
         Object.assign(event, { pointerId: 1, isPrimary: true });
@@ -1140,6 +1144,28 @@ describe('bindAxis direction and readOnly', () => {
     send('pointermove', 30, 30);
     end();
     expect(reports.slice(0, 2)).toMatchObject([{ phase: 'start' }, { phase: 'move', ratioY: 0.3 }]);
+  });
+
+  it('cancels once when a live contact basis changes and measures the next contact', () => {
+    let contactBasis = 'preserve-start';
+    const { reports, send, end, resize } = contact('horizontal', () => ({ contactBasis }));
+    resize(100);
+    send('pointerdown', 20, 20);
+    send('pointermove', 25, 20);
+    contactBasis = 'cancel-on-extent-change';
+    send('pointermove', 30, 20);
+    send('pointerup', 30, 20);
+    send('pointerdown', 20, 20);
+    resize(120);
+    send('pointerup', 30, 20);
+    end();
+    expect(reports).toMatchObject([
+      { phase: 'start' },
+      { phase: 'move' },
+      { phase: 'cancel', reason: 'configuration-changed' },
+      { phase: 'start' },
+      { phase: 'cancel', reason: 'basis-changed' },
+    ]);
   });
 
   it('cancels a held gesture when its epoch changes', () => {
