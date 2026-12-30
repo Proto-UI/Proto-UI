@@ -241,6 +241,13 @@ const tooltipTriggers = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadc
 const fieldLabels = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
   (library) => `${library}/field/label`
 );
+const baseSelectControls = [
+  'base/field/select-trigger',
+  'base/select/content',
+  'base/select/item',
+  'base/select/root',
+  'base/select/trigger',
+];
 const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
@@ -274,6 +281,7 @@ const targets = {
         'shadcn/select/surface',
         'shadcn/tabs/trigger',
         ...fieldLabels,
+        ...baseSelectControls,
         'base/scroll-area/viewport',
         'shadcn/scroll-area/viewport',
         ...alertDialogCommands,
@@ -375,6 +383,7 @@ const targets = {
         'shadcn/select/surface',
         'shadcn/tabs/trigger',
         ...fieldLabels,
+        ...baseSelectControls,
         'base/scroll-area/viewport',
         'shadcn/scroll-area/viewport',
         ...alertDialogCommands,
@@ -463,6 +472,7 @@ const targets = {
         'shadcn/select/surface',
         'shadcn/tabs/trigger',
         ...fieldLabels,
+        ...baseSelectControls,
         'base/scroll-area/viewport',
         'shadcn/scroll-area/viewport',
         ...searchButtons,
@@ -658,6 +668,8 @@ const targets = {
         `${library}/textarea/root wrap`,
       ]),
       ...alertDialogTriggers.map((id) => `${id} hasPopup`),
+      'base/field/select-trigger hasPopup',
+      'base/select/trigger hasPopup',
       'liquid-glass/alert-dialog/action hoverLight',
       'liquid-glass/alert-dialog/cancel hoverLight',
       ...tooltipTriggers.map((id) => `${id} describedBy`),
@@ -767,7 +779,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 740;
+const partCount = 745;
 const withoutIR = [
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
