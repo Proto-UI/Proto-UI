@@ -20,17 +20,8 @@ export type FieldCheckboxAsHookContract = CheckboxRootAsHookContract & {
 export const asFieldCheckbox: AsHook<CheckboxHookResult> = defineAsHook<CheckboxHookResult>({
   name: 'as-field-checkbox',
   setup: (def) => setupCheckboxRoot(def, { fieldBinding: true }),
-  projectHandle(captured, result: CheckboxHookResult | null = null) {
-    return {
-      stateHandles: captured.stateHandles,
-      getState: captured.getState,
-      getMethod: captured.getMethod,
-      getAsHookHandle: captured.getAsHookHandle,
-      render: (renderer: Parameters<CheckboxHookResult['render']>[0]) => {
-        result?.__bindCheckedState?.(captured.stateHandles?.checked);
-        return result ? result.render(renderer) : renderer.slot();
-      },
-    } as unknown as CheckboxHookResult;
+  projectHandle(captured) {
+    return captured as unknown as CheckboxHookResult;
   },
 });
 
