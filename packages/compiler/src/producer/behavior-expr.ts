@@ -581,6 +581,7 @@ function lowerCallExpr(
     }
     if (host.authName(recv) === 'text') {
       if (
+        method === 'lowercase' ||
         method === 'fold' ||
         method === 'contains' ||
         method === 'trim' ||

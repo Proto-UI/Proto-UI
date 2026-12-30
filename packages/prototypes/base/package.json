@@ -1226,6 +1226,8 @@
     "src/autocomplete/label.proto.ts",
     "src/autocomplete/separator.proto.ts",
     "src/autocomplete/trigger.proto.ts",
+    "src/behaviors/behavior-installer.ts",
+    "src/behaviors/command-projection.ts",
     "src/behaviors/command-substrate.ts",
     "src/behaviors/disclosure-content.ts",
     "src/behaviors/index.ts",

@@ -1,10 +1,10 @@
 import type { DefHandle } from '@proto.ui/core';
 import {
-  setupInteractiveCommand,
+  projectInteractiveCommand,
   type CommandSubstrateProps,
   type InteractiveCommandOptions,
   type InteractiveCommandSubstrate,
-} from '../behaviors/command-substrate';
+} from '../behaviors/command-projection';
 
 export type DropdownCommand = Omit<InteractiveCommandSubstrate, 'resetInteraction'>;
 
@@ -16,7 +16,7 @@ export function setupDropdownCommand(
 ): DropdownCommand {
   // P-BASE-DROPDOWN-MENU-PROTOCOL-INDEPENDENCE
   // P-BASE-DROPDOWN-MENU-ITEM-DISABLED
-  const { resetInteraction: _unused, ...command } = setupInteractiveCommand(
+  const { resetInteraction: _unused, ...command } = projectInteractiveCommand(
     def,
     reasonPrefix,
     options
