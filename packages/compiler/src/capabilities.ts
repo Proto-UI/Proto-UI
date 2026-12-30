@@ -49,7 +49,14 @@ const ACCESSIBLE_STATE_INPUTS = Object.fromEntries(
 export type UnexpressedFact<Input extends string = string> = {
   readonly role?: string;
   readonly reason: string;
-} & ({ readonly input: Input } | { readonly relation: string });
+} & (
+  | {
+      readonly input: Input;
+      /** The constant that asks for nothing, which gives no warning. */
+      readonly neutral?: number;
+    }
+  | { readonly relation: string }
+);
 
 export interface CapabilityTargetBinding {
   roots?: readonly (RootView['kind'] | 'native-control')[];

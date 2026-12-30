@@ -191,12 +191,45 @@ fn input_type_for_diff(removed: &str, inserted: &str) -> &'static str {
     }
 }
 
+/// A letter, a digit, an underscore, or a mark that is drawn on the letter before it.
+fn is_word_char(ch: char) -> bool {
+    ch.is_alphanumeric()
+        || ch == '_'
+        || matches!(ch,
+            '\u{300}'..='\u{36f}'
+                | '\u{483}'..='\u{489}'
+                | '\u{591}'..='\u{5bd}'
+                | '\u{610}'..='\u{61a}'
+                | '\u{64b}'..='\u{65f}'
+                | '\u{93c}'
+                | '\u{94d}'
+                | '\u{e31}'..='\u{e3a}'
+                | '\u{e47}'..='\u{e4e}'
+                | '\u{1ab0}'..='\u{1aff}'
+                | '\u{1dc0}'..='\u{1dff}'
+                | '\u{200c}'..='\u{200d}'
+                | '\u{20d0}'..='\u{20ff}'
+                | '\u{3099}'..='\u{309a}'
+                | '\u{fe00}'..='\u{fe0f}'
+                | '\u{fe20}'..='\u{fe2f}')
+}
+
+/// The index of the drawn row that holds `offset`. An offset between two rows of a line that wraps
+/// is at the end of the first if it `ends_row`, and else at the start of the second.
+fn row_at<'a>(
+    mut rows: impl DoubleEndedIterator<Item = &'a Range<usize>> + ExactSizeIterator,
+    offset: usize,
+    ends_row: bool,
+) -> Option<usize> {
+    rows.rposition(|row| row.start < offset || (row.start == offset && !ends_row))
+}
+
 /// The word that holds `offset`, or the run of spaces or marks there.
 fn word_range(text: &str, offset: usize) -> Range<usize> {
     let class = |ch: char| {
         if ch.is_whitespace() {
             0
-        } else if ch.is_alphanumeric() || ch == '_' {
+        } else if is_word_char(ch) {
             1
         } else {
             2
@@ -222,6 +255,40 @@ fn word_range(text: &str, offset: usize) -> Range<usize> {
         .find(|(_, other)| !same(*other))
         .map_or(text.len(), |(index, _)| offset + index);
     start..end
+}
+
+/// The start of the word at or before `offset`.
+fn word_start_before(text: &str, offset: usize) -> usize {
+    let offset = snap_char_boundary(text, offset);
+    let head = text[..offset].trim_end_matches(|ch| !is_word_char(ch));
+    head.trim_end_matches(is_word_char).len()
+}
+
+/// The end of the word at or after `offset`.
+fn word_end_after(text: &str, offset: usize) -> usize {
+    let offset = snap_char_boundary(text, offset);
+    let tail = text[offset..].trim_start_matches(|ch| !is_word_char(ch));
+    text.len() - tail.trim_start_matches(is_word_char).len()
+}
+
+/// How far a key moves the caret or deletes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Reach {
+    Character,
+    Word,
+    Line,
+}
+
+impl Reach {
+    /// The keys of the platform: Option and Command on macOS, Control elsewhere.
+    fn of(mods: &Modifiers, mac: bool) -> Option<Self> {
+        match (mac, mods.control, mods.alt, mods.platform) {
+            (_, false, false, false) => Some(Self::Character),
+            (true, false, true, false) | (false, true, false, false) => Some(Self::Word),
+            (true, false, false, true) => Some(Self::Line),
+            _ => None,
+        }
+    }
 }
 
 /// Colours of the selection and the caret where an application has its own.
@@ -287,6 +354,8 @@ struct Inner {
     rows: Option<usize>,
     selected_range: Range<usize>,
     selection_reversed: bool,
+    /// The caret stands between two rows of a line that wraps, and shows at the end of the first.
+    ends_row: bool,
     marked_range: Option<Range<usize>>,
     dirty: bool,
     disposed: bool,
@@ -367,6 +436,7 @@ impl Inner {
         self.text = next.text;
         self.selected_range = next.selected_range;
         self.selection_reversed = next.selection_reversed;
+        self.ends_row = false;
         self.dirty = true;
         self.edit_generation += 1;
         let input_type = if back { "historyUndo" } else { "historyRedo" };
@@ -450,6 +520,7 @@ impl Inner {
             rows: config.rows,
             selected_range: end..end,
             selection_reversed: false,
+            ends_row: false,
             marked_range: None,
             dirty: false,
             disposed: false,
@@ -491,6 +562,7 @@ impl Inner {
     }
 
     fn set_selection_offsets(&mut self, anchor: usize, head: usize) -> bool {
+        self.ends_row = false;
         let anchor = snap_char_boundary(&self.text, anchor.min(self.text.len()));
         let head = snap_char_boundary(&self.text, head.min(self.text.len()));
         let (next_range, next_reversed) = if head < anchor {
@@ -550,6 +622,7 @@ impl Inner {
         let selection = range_to_utf16(&self.text, &self.selected_range);
         self.selected_range = range_from_utf16(&next, &selection);
         self.selection_reversed &= !self.selected_range.is_empty();
+        self.ends_row = false;
         self.text = next;
         self.marked_range = None;
         true
@@ -562,6 +635,54 @@ impl Inner {
             .find('\n')
             .map_or(self.text.len(), |idx| offset + idx);
         (start, end)
+    }
+
+    /// The row as it is drawn, where a long line continues on the next row.
+    fn row_start_end(&self, byte_offset: usize) -> (usize, usize) {
+        let (start, end) = self.line_start_end(byte_offset);
+        let rows = || self.last_lines.iter().map(|line| &line.byte_range);
+        // Rows of another text than this one say nothing about it.
+        let current = rows()
+            .next_back()
+            .is_some_and(|row| row.end == self.text.len());
+        let ends_row = self.ends_row && byte_offset == self.caret_offset();
+        let row = row_at(rows(), byte_offset, ends_row).filter(|_| current);
+        match row.and_then(|row| rows().nth(row)) {
+            Some(row) => (
+                snap_char_boundary(&self.text, row.start.max(start)),
+                snap_char_boundary(&self.text, row.end.clamp(start, end)),
+            ),
+            None => (start, end),
+        }
+    }
+
+    /// Where the caret stands at the end of its row, and whether the row goes on after it. The
+    /// space that ends a wrapped row is not drawn within it, so the caret stays before that space.
+    fn caret_at_row_end(&self) -> (usize, bool) {
+        let offset = self.caret_offset();
+        let (start, end) = self.row_start_end(offset);
+        let wraps = end < self.line_start_end(offset).1;
+        if wraps && self.text[start..end].ends_with(char::is_whitespace) {
+            (prev_char_boundary(&self.text, end), false)
+        } else {
+            (end, wraps)
+        }
+    }
+
+    fn reach_back(&self, offset: usize, reach: Reach) -> usize {
+        match reach {
+            Reach::Character => prev_char_boundary(&self.text, offset),
+            Reach::Word => word_start_before(&self.text, offset),
+            Reach::Line => self.row_start_end(offset).0,
+        }
+    }
+
+    fn reach_ahead(&self, offset: usize, reach: Reach) -> usize {
+        match reach {
+            Reach::Character => next_char_boundary(&self.text, offset),
+            Reach::Word => word_end_after(&self.text, offset),
+            Reach::Line => self.row_start_end(offset).1,
+        }
     }
 
     fn move_vertical(&self, byte_offset: usize, down: bool) -> usize {
@@ -622,6 +743,7 @@ impl Inner {
         let prev_rev = self.selection_reversed;
         self.selected_range = new_caret..new_caret;
         self.selection_reversed = false;
+        self.ends_row = false;
 
         let text_changed = self.text != before;
         let sel_changed = self.selected_range != prev_sel || self.selection_reversed != prev_rev;
@@ -638,9 +760,11 @@ impl Inner {
         }
         // The step of a composition was recorded when it began.
         if text_changed && !was_composing {
-            let typed = explicit_input_type.is_none()
-                && removed.is_empty()
-                && insert_slice.chars().count() == 1;
+            let typed = explicit_input_type.is_none() && insert_slice.chars().count() == 1;
+            if !removed.is_empty() {
+                // What is typed over a selection begins a step, and the next characters join it.
+                self.history.typing_at = None;
+            }
             self.record_history(entry, typed.then_some(range.start..new_caret));
         }
         if was_composing {
@@ -693,6 +817,7 @@ impl Inner {
             Some(range.start..inserted_end)
         };
 
+        self.ends_row = false;
         if let Some(rel_u16) = new_selected_range_utf16 {
             let rel = range_from_utf16(&canonical, &rel_u16);
             self.selected_range = (range.start + rel.start)..(range.start + rel.end);
@@ -1238,6 +1363,7 @@ impl ProtoTextControl {
             let end = inner.text.len();
             inner.selected_range = end..end;
             inner.selection_reversed = false;
+            inner.ends_row = false;
             let facts = inner.make_facts("reset", None, None);
             (!controlled, Some(facts))
         };
@@ -1256,11 +1382,7 @@ impl ProtoTextControl {
         let facts = {
             let mut inner = self.inner.borrow_mut();
             let valid = |offset: f64| offset.is_finite() && offset >= 0.0 && offset.fract() == 0.0;
-            if inner.disposed
-                || inner.is_composing()
-                || !valid(anchor)
-                || !valid(focus)
-            {
+            if inner.disposed || inner.is_composing() || !valid(anchor) || !valid(focus) {
                 return (false, None);
             }
             let anchor = offset_from_utf16(&inner.text, anchor as usize);
@@ -1406,6 +1528,8 @@ impl ProtoTextControl {
         let cmd = mods.platform || mods.control;
         let shift = mods.shift;
         let key = ev.keystroke.key.as_str();
+        let reach = Reach::of(mods, cfg!(target_os = "macos"));
+        let by_character = reach == Some(Reach::Character);
 
         let (events, handled) = {
             let mut inner = self.inner.borrow_mut();
@@ -1471,7 +1595,7 @@ impl ProtoTextControl {
                         (inner.step_history(key == "z" && !shift), true)
                     }
                 }
-                "backspace" if !cmd => {
+                "backspace" if reach.is_some() => {
                     if inner.read_only {
                         (Vec::new(), true)
                     } else {
@@ -1480,14 +1604,21 @@ impl ProtoTextControl {
                         } else if inner.selected_range.start < inner.selected_range.end {
                             inner.selected_range.clone()
                         } else {
-                            let prev = prev_char_boundary(&inner.text, inner.selected_range.start);
+                            let prev = inner.reach_back(
+                                inner.selected_range.start,
+                                reach.unwrap_or(Reach::Character),
+                            );
                             prev..inner.selected_range.start
                         };
                         let events = if range.start < range.end {
                             inner.apply_user_replacement(
                                 range,
                                 "",
-                                Some("deleteContentBackward"),
+                                Some(match reach {
+                                    Some(Reach::Word) => "deleteWordBackward",
+                                    Some(Reach::Line) => "deleteSoftLineBackward",
+                                    _ => "deleteContentBackward",
+                                }),
                                 false,
                             )
                         } else {
@@ -1496,7 +1627,7 @@ impl ProtoTextControl {
                         (events, true)
                     }
                 }
-                "delete" if !cmd => {
+                "delete" if reach.is_some() => {
                     if inner.read_only {
                         (Vec::new(), true)
                     } else {
@@ -1505,14 +1636,21 @@ impl ProtoTextControl {
                         } else if inner.selected_range.start < inner.selected_range.end {
                             inner.selected_range.clone()
                         } else {
-                            let next = next_char_boundary(&inner.text, inner.selected_range.end);
+                            let next = inner.reach_ahead(
+                                inner.selected_range.end,
+                                reach.unwrap_or(Reach::Character),
+                            );
                             inner.selected_range.end..next
                         };
                         let events = if range.start < range.end {
                             inner.apply_user_replacement(
                                 range,
                                 "",
-                                Some("deleteContentForward"),
+                                Some(match reach {
+                                    Some(Reach::Word) => "deleteWordForward",
+                                    Some(Reach::Line) => "deleteSoftLineForward",
+                                    _ => "deleteContentForward",
+                                }),
                                 false,
                             )
                         } else {
@@ -1538,11 +1676,14 @@ impl ProtoTextControl {
                         (Vec::new(), false)
                     }
                 }
-                "left" if !cmd => {
-                    let next = if !shift && inner.selected_range.start < inner.selected_range.end {
+                "left" if reach.is_some() => {
+                    let collapses = by_character
+                        && !shift
+                        && inner.selected_range.start < inner.selected_range.end;
+                    let next = if collapses {
                         inner.selected_range.start
                     } else {
-                        prev_char_boundary(&inner.text, inner.caret_offset())
+                        inner.reach_back(inner.caret_offset(), reach.unwrap_or(Reach::Character))
                     };
                     let anchor = if shift { inner.anchor_offset() } else { next };
                     let changed = inner.set_selection_offsets(anchor, next);
@@ -1553,14 +1694,21 @@ impl ProtoTextControl {
                     };
                     (events, true)
                 }
-                "right" if !cmd => {
-                    let next = if !shift && inner.selected_range.start < inner.selected_range.end {
-                        inner.selected_range.end
+                "right" if reach.is_some() => {
+                    let collapses = by_character
+                        && !shift
+                        && inner.selected_range.start < inner.selected_range.end;
+                    let (next, ends_row) = if collapses {
+                        (inner.selected_range.end, false)
+                    } else if reach == Some(Reach::Line) {
+                        inner.caret_at_row_end()
                     } else {
-                        next_char_boundary(&inner.text, inner.caret_offset())
+                        let reach = reach.unwrap_or(Reach::Character);
+                        (inner.reach_ahead(inner.caret_offset(), reach), false)
                     };
                     let anchor = if shift { inner.anchor_offset() } else { next };
                     let changed = inner.set_selection_offsets(anchor, next);
+                    inner.ends_row = ends_row;
                     let events = if changed {
                         vec![inner.make_facts("selectionChange", None, None)]
                     } else {
@@ -1568,8 +1716,8 @@ impl ProtoTextControl {
                     };
                     (events, true)
                 }
-                "home" if !cmd => {
-                    let target = if inner.multiline {
+                "home" => {
+                    let target = if inner.multiline && !cmd {
                         inner.line_start_end(inner.caret_offset()).0
                     } else {
                         0
@@ -1583,8 +1731,8 @@ impl ProtoTextControl {
                     };
                     (events, true)
                 }
-                "end" if !cmd => {
-                    let target = if inner.multiline {
+                "end" => {
+                    let target = if inner.multiline && !cmd {
                         inner.line_start_end(inner.caret_offset()).1
                     } else {
                         inner.text.len()
@@ -1866,6 +2014,7 @@ struct TextPrepaintState {
     selected_range: Range<usize>,
     marked_range: Option<Range<usize>>,
     caret_offset: usize,
+    caret_row: Option<usize>,
     focused: bool,
     disabled: bool,
     text_color: Hsla,
@@ -2058,15 +2207,13 @@ impl Element for ProtoTextElement {
             offset = line_end + if idx + 1 < segments.len() { 1 } else { 0 };
         }
 
+        let ends_row = self.inner.borrow().ends_row;
+        let caret_row = row_at(lines.iter().map(|(range, _)| range), caret_offset, ends_row);
         {
             let mut inner = self.inner.borrow_mut();
             inner.last_line_height = line_height;
-            if let Some((row, (range, line))) = lines
-                .iter()
-                .enumerate()
-                .rev()
-                .find(|(_, (range, _))| range.start <= caret_offset)
-            {
+            if let Some(row) = caret_row {
+                let (range, line) = &lines[row];
                 let x = line.x_for_index(caret_offset.min(range.end) - range.start);
                 let y = line_height * row as f32;
                 let width = (bounds.size.width - px(2.)).max(px(0.));
@@ -2108,6 +2255,7 @@ impl Element for ProtoTextElement {
             selected_range,
             marked_range,
             caret_offset,
+            caret_row,
             focused,
             disabled,
             text_color,
@@ -2207,21 +2355,15 @@ impl Element for ProtoTextElement {
                     && prepaint.marked_range.is_none()
                     && prepaint.selected_range.start == prepaint.selected_range.end
                 {
-                    let caret_on_line = if prepaint.is_placeholder {
-                        idx == 0
-                    } else {
-                        prepaint.caret_offset >= line_range.start
-                            && prepaint.caret_offset <= line_range.end
-                            && !prepaint
-                                .lines
-                                .get(idx + 1)
-                                .is_some_and(|(next, _)| next.start == prepaint.caret_offset)
-                    };
-                    if caret_on_line {
+                    if prepaint.caret_row == Some(idx) {
                         let caret_x = if prepaint.is_placeholder {
                             px(0.0)
                         } else {
-                            shaped.x_for_index(prepaint.caret_offset - line_range.start)
+                            // After a row that fills the width it still shows.
+                            let last = prepaint.scroll.x + bounds.size.width - px(1.5);
+                            shaped
+                                .x_for_index(prepaint.caret_offset - line_range.start)
+                                .min(last.max(px(0.0)))
                         };
                         window.paint_quad(fill(
                             Bounds::new(
@@ -2240,9 +2382,62 @@ impl Element for ProtoTextElement {
 #[cfg(test)]
 mod tests {
     use super::{
-        canonicalize_text, normalize_max_length, offset_from_utf16, truncate_to_utf16_budget,
-        utf16_len, word_range, Inner, ProtoTextConfig,
+        canonicalize_text, normalize_max_length, offset_from_utf16, row_at,
+        truncate_to_utf16_budget, utf16_len, word_end_after, word_range, word_start_before, Inner,
+        LaidOutLine, Modifiers, ProtoTextConfig, Reach, ShapedLine,
     };
+
+    #[test]
+    fn a_word_key_passes_marks_and_follows_the_platform() {
+        let text = "la, 音符_2  !";
+        assert_eq!(word_start_before(text, text.len()), 4);
+        assert_eq!(word_start_before(text, 4), 0);
+        assert_eq!(word_end_after(text, 2), "la, 音符_2".len());
+        assert_eq!(word_end_after(text, "la, 音符_2".len()), text.len());
+
+        // An accent of its own stays with its letter.
+        let text = "e\u{301}clair cafe\u{301}";
+        assert_eq!(word_start_before(text, "e\u{301}clair".len()), 0);
+        assert_eq!(word_end_after(text, "e\u{301}clair".len()), text.len());
+
+        // A line that wraps is two rows.
+        let rows = [0..6, 6..9, 10..12];
+        for (offset, ends_row, row) in [(5, false, 0), (6, false, 1), (6, true, 0), (9, false, 1)] {
+            assert_eq!(row_at(rows.iter(), offset, ends_row), Some(row));
+        }
+
+        // Chinese wraps between two characters, and the caret can stand on either side of that.
+        let mut state = Inner::new(ProtoTextConfig {
+            multiline: true,
+            default_value: "中文文本".into(),
+            ..Default::default()
+        });
+        state.last_lines = [0..6, 6..12]
+            .map(|byte_range| LaidOutLine {
+                byte_range,
+                shaped: ShapedLine::default(),
+            })
+            .into();
+        state.set_selection_offsets(0, 0);
+        let end = state.caret_at_row_end();
+        assert_eq!(end, (6, true));
+        state.set_selection_offsets(end.0, end.0);
+        assert_eq!(state.row_start_end(6), (6, 12));
+        state.ends_row = end.1;
+        assert_eq!(state.caret_at_row_end(), end, "again at the same place");
+        assert_eq!(state.reach_back(6, Reach::Line), 0);
+        state.set_selection_offsets(6, 6);
+        assert_eq!(state.caret_at_row_end(), (12, false));
+
+        let (alt, control, command) =
+            (Modifiers::alt(), Modifiers::control(), Modifiers::command());
+        assert_eq!(Reach::of(&Modifiers::shift(), true), Some(Reach::Character));
+        assert_eq!(Reach::of(&alt, true), Some(Reach::Word));
+        assert_eq!(Reach::of(&command, true), Some(Reach::Line));
+        assert_eq!(Reach::of(&control, false), Some(Reach::Word));
+        assert_eq!(Reach::of(&alt, false), None);
+        assert_eq!(Reach::of(&command, false), None);
+    }
 
     #[test]
     fn accesskit_reports_editor_flags_and_minimum_length() {
