@@ -1,9 +1,5 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asContextMenuTrigger,
-  type ContextMenuTriggerProps,
-  type ContextMenuTriggerExposes,
-} from '@proto.ui/prototypes-base/context-menu';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asContextMenuTrigger } from '@proto.ui/prototypes-base/context-menu';
 import { useMenuFocusPaint } from '../dropdown/menu-paint';
 
 export default definePrototype({
@@ -19,4 +15,4 @@ export default definePrototype({
     useMenuFocusPaint(behavior.stateHandles!);
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as Prototype<ContextMenuTriggerProps, ContextMenuTriggerExposes>;
+});

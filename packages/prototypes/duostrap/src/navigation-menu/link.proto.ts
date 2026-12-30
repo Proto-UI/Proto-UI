@@ -1,9 +1,5 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asNavigationMenuLink,
-  type NavigationMenuLinkProps,
-  type NavigationMenuLinkExposes,
-} from '@proto.ui/prototypes-base/navigation-menu';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asNavigationMenuLink } from '@proto.ui/prototypes-base/navigation-menu';
 import { useNavigationEntryPaint } from './interaction-paint';
 
 const navigationMenuLink = definePrototype({
@@ -23,7 +19,4 @@ const navigationMenuLink = definePrototype({
 
 // Base 的原生链接声明必须附着在已注册的 Authoring 原型上。
 navigationMenuLink.modules = asNavigationMenuLink.modules;
-export default navigationMenuLink as unknown as Prototype<
-  NavigationMenuLinkProps,
-  NavigationMenuLinkExposes
->;
+export default navigationMenuLink;

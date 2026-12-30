@@ -1,9 +1,5 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asDrawerContent,
-  type DrawerContentProps,
-  type DrawerContentExposes,
-} from '@proto.ui/prototypes-base/drawer';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDrawerContent } from '@proto.ui/prototypes-base/drawer';
 import { useDrawerMotion } from './presentation';
 
 export default definePrototype({
@@ -25,4 +21,4 @@ export default definePrototype({
     useDrawerMotion(behavior);
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as Prototype<DrawerContentProps, DrawerContentExposes>;
+});

@@ -1,8 +1,7 @@
-import { defineHook } from '@proto.ui/core';
-import { tw } from '@proto.ui/core/authoring';
+import { defineHook, tw, type AsHookResult, type StyleHandle } from '@proto.ui/core';
 import {
   useDrawerHandleEdgeStyle,
-  type asDrawerHandle,
+  type DrawerHandleAsHookContract,
   type DrawerContentHandles,
   type DrawerContentProps,
   type DrawerContentExposes,
@@ -24,17 +23,16 @@ export const useDrawerMotion = defineHook<
       side.set(value ?? '', 'reason: accepted duostrap drawer side')
     );
     def.lifecycle.onCreated(() => side.set(behavior.acceptedSide.read() ?? ''));
-    for (const [value, radius] of [
-      ['bottom', tw('rounded-t-[6px]')],
-      ['top', tw('rounded-b-[6px]')],
-      ['left', tw('rounded-r-[6px]')],
-      ['right', tw('rounded-l-[6px]')],
-    ] as const) {
+    const roundEdge = (value: 'bottom' | 'top' | 'left' | 'right', radius: StyleHandle) => {
       def.rule({
         when: (w) => w.state(side).eq(value),
         intent: (i) => i.feedback.style.use(radius),
       });
-    }
+    };
+    roundEdge('bottom', tw('rounded-t-[6px]'));
+    roundEdge('top', tw('rounded-b-[6px]'));
+    roundEdge('left', tw('rounded-r-[6px]'));
+    roundEdge('right', tw('rounded-l-[6px]'));
     const zero = { px: 0, rootText: 0, ownBox: 0 };
     const positive = { px: 0, rootText: 0, ownBox: 1 };
     const negative = { px: 0, rootText: 0, ownBox: -1 };
@@ -61,7 +59,7 @@ export const useDrawerEdge = defineHook<
   DrawerHandleProps,
   DrawerHandleExposes,
   {},
-  ReturnType<typeof asDrawerHandle>
+  AsHookResult<DrawerHandleProps, DrawerHandleAsHookContract>
 >({
   name: 'useDuostrapDrawerEdge',
   setup(def, behavior) {

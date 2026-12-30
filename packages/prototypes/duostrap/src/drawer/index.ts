@@ -1,5 +1,13 @@
 import type { Prototype } from '@proto.ui/core';
 import type {
+  DrawerRootProps,
+  DrawerRootExposes,
+  DrawerContentProps,
+  DrawerContentExposes,
+  DrawerMaskProps,
+  DrawerMaskExposes,
+  DrawerHandleProps,
+  DrawerHandleExposes,
   DrawerCloseExposes,
   DrawerCloseProps,
   DrawerDescriptionExposes,
@@ -19,24 +27,28 @@ import drawerTitleProto from './title.proto';
 import drawerDescriptionProto from './description.proto';
 import drawerFooterProto from './footer.proto';
 import drawerHeaderProto from './header.proto';
+import drawerRootProto from './root.proto';
+import drawerContentProto from './content.proto';
+import drawerMaskProto from './mask.proto';
+import drawerHandleProto from './handle.proto';
 
-export { default as drawerRoot } from './root.proto';
+export const drawerRoot = drawerRootProto as Prototype<DrawerRootProps, DrawerRootExposes>;
 export const drawerTrigger: Prototype<DrawerTriggerProps, DrawerTriggerExposes> =
   drawerTriggerProto as Prototype<DrawerTriggerProps, DrawerTriggerExposes>;
-export { default as drawerContent } from './content.proto';
+export const drawerContent = drawerContentProto as Prototype<DrawerContentProps, DrawerContentExposes>;
 export const drawerTitle: Prototype<DrawerTitleProps, DrawerTitleExposes> =
   drawerTitleProto as Prototype<DrawerTitleProps, DrawerTitleExposes>;
 export const drawerDescription: Prototype<DrawerDescriptionProps, DrawerDescriptionExposes> =
   drawerDescriptionProto as Prototype<DrawerDescriptionProps, DrawerDescriptionExposes>;
 export const drawerClose: Prototype<DrawerCloseProps, DrawerCloseExposes> =
   drawerCloseProto as Prototype<DrawerCloseProps, DrawerCloseExposes>;
-export { default as drawerMask } from './mask.proto';
-export { default as drawerHandle } from './handle.proto';
+export const drawerMask = drawerMaskProto as Prototype<DrawerMaskProps, DrawerMaskExposes>;
+export const drawerHandle = drawerHandleProto as Prototype<DrawerHandleProps, DrawerHandleExposes>;
 export const drawerHeader: Prototype<DrawerHeaderProps, DrawerHeaderExposes> =
   drawerHeaderProto as Prototype<DrawerHeaderProps, DrawerHeaderExposes>;
 export const drawerFooter: Prototype<DrawerFooterProps, DrawerFooterExposes> =
   drawerFooterProto as Prototype<DrawerFooterProps, DrawerFooterExposes>;
-export { default } from './root.proto';
+export default drawerRoot;
 export type {
   DrawerHandleProps,
   DrawerHandleExposes,

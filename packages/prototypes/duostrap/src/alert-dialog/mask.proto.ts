@@ -1,9 +1,5 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asAlertDialogMask,
-  type AlertDialogMaskProps,
-  type AlertDialogMaskExposes,
-} from '@proto.ui/prototypes-base/alert-dialog';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAlertDialogMask } from '@proto.ui/prototypes-base/alert-dialog';
 import { useModalPresence } from '../dialog/presence';
 
 export default definePrototype({
@@ -28,4 +24,4 @@ export default definePrototype({
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as Prototype<AlertDialogMaskProps, AlertDialogMaskExposes>;
+});

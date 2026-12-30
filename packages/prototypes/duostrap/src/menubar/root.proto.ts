@@ -1,9 +1,5 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asMenubarRoot,
-  type MenubarRootProps,
-  type MenubarRootExposes,
-} from '@proto.ui/prototypes-base/menubar';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asMenubarRoot } from '@proto.ui/prototypes-base/menubar';
 import { useMenubarPalette } from './paint';
 
 export default definePrototype({
@@ -19,4 +15,4 @@ export default definePrototype({
     useMenubarPalette();
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as Prototype<MenubarRootProps, MenubarRootExposes>;
+});

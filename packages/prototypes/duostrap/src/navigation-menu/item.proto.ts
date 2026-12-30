@@ -1,9 +1,5 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asNavigationMenuItem,
-  type NavigationMenuItemProps,
-  type NavigationMenuItemExposes,
-} from '@proto.ui/prototypes-base/navigation-menu';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asNavigationMenuItem } from '@proto.ui/prototypes-base/navigation-menu';
 import { useNavigationEntryPaint } from './interaction-paint';
 
 export default definePrototype({
@@ -19,4 +15,4 @@ export default definePrototype({
     useNavigationEntryPaint({ behavior, link: false });
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as Prototype<NavigationMenuItemProps, NavigationMenuItemExposes>;
+});

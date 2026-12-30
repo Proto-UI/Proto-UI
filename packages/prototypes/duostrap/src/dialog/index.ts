@@ -1,5 +1,11 @@
 import type { Prototype } from '@proto.ui/core';
 import type {
+  DialogRootProps,
+  DialogRootExposes,
+  DialogContentProps,
+  DialogContentExposes,
+  DialogMaskProps,
+  DialogMaskExposes,
   DialogCloseProps,
   DialogCloseExposes,
   DialogDescriptionExposes,
@@ -16,12 +22,15 @@ import dialogTitleProto from './title.proto';
 import dialogDescriptionProto from './description.proto';
 import dialogHeaderProto from './header.proto';
 import dialogFooterProto from './footer.proto';
+import dialogRootProto from './root.proto';
+import dialogContentProto from './content.proto';
+import dialogMaskProto from './mask.proto';
 
-export { default as dialogRoot } from './root.proto';
+export const dialogRoot = dialogRootProto as Prototype<DialogRootProps, DialogRootExposes>;
 export const dialogTrigger: Prototype<DialogTriggerProps, DialogTriggerExposes> =
   dialogTriggerProto as Prototype<DialogTriggerProps, DialogTriggerExposes>;
-export { default as dialogMask } from './mask.proto';
-export { default as dialogContent } from './content.proto';
+export const dialogMask = dialogMaskProto as Prototype<DialogMaskProps, DialogMaskExposes>;
+export const dialogContent = dialogContentProto as Prototype<DialogContentProps, DialogContentExposes>;
 export const dialogTitle: Prototype<DialogTitleProps, DialogTitleExposes> =
   dialogTitleProto as Prototype<DialogTitleProps, DialogTitleExposes>;
 export const dialogDescription: Prototype<DialogDescriptionProps, DialogDescriptionExposes> =
@@ -31,7 +40,7 @@ export const dialogCloseIcon: Prototype<DialogCloseProps, DialogCloseExposes> =
   dialogCloseIconProto as Prototype<DialogCloseProps, DialogCloseExposes>;
 export const dialogHeader: Prototype = dialogHeaderProto as Prototype;
 export const dialogFooter: Prototype = dialogFooterProto as Prototype;
-export { default } from './root.proto';
+export default dialogRoot;
 export type {
   DialogRootProps,
   DialogRootExposes,

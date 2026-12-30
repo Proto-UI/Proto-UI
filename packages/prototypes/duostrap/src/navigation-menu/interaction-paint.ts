@@ -2,13 +2,14 @@ import {
   defineHook,
   type DefHandle,
   type RunHandle,
-  type StateSubscribeCallback,
+  tw,
+  type AsHookResult,
+  type ObservedStateHandle,
 } from '@proto.ui/core';
-import { tw } from '@proto.ui/core/authoring';
 import type {
-  asNavigationMenuItem,
-  asNavigationMenuLink,
-  asNavigationMenuTrigger,
+  NavigationMenuItemAsHookContract,
+  NavigationMenuLinkAsHookContract,
+  NavigationMenuTriggerAsHookContract,
   NavigationMenuTriggerProps,
   NavigationMenuItemProps,
   NavigationMenuLinkProps,
@@ -16,13 +17,14 @@ import type {
 import { useMenuFocusPaint } from '../dropdown/menu-paint';
 import { DUOSTRAP_NAVIGATION_CONTENT_PAINT } from './content.proto';
 
-type Trigger = ReturnType<typeof asNavigationMenuTrigger>;
-type Entry = ReturnType<typeof asNavigationMenuItem> | ReturnType<typeof asNavigationMenuLink>;
-type Disabled = NonNullable<Trigger['stateHandles'] | Entry['stateHandles']>['disabled'];
+type Trigger = AsHookResult<NavigationMenuTriggerProps, NavigationMenuTriggerAsHookContract>;
+type Entry =
+  | AsHookResult<NavigationMenuItemProps, NavigationMenuItemAsHookContract>
+  | AsHookResult<NavigationMenuLinkProps, NavigationMenuLinkAsHookContract>;
 type EntryProps = NavigationMenuItemProps & Pick<NavigationMenuLinkProps, 'current'>;
 
 // Base 暴露的是可观察的 Core State。禁用时立即撤销悬停，避免恢复可用时重放旧高亮。
-function trackHover<P extends NavigationMenuItemProps>(def: DefHandle<P, {}>, disabled: Disabled) {
+function trackHover<P extends NavigationMenuItemProps>(def: DefHandle<P, {}>, disabled: ObservedStateHandle<boolean, NavigationMenuItemProps>) {
   const hovered = def.state.bool('hovered', false);
   def.event.on('pointer.enter', () => {
     if (!disabled.get()) hovered.set(true, 'reason: pointer entered duostrap navigation');
@@ -30,7 +32,7 @@ function trackHover<P extends NavigationMenuItemProps>(def: DefHandle<P, {}>, di
   const clear = () => hovered.set(false, 'reason: duostrap navigation pointer cleared');
   def.event.on('pointer.leave', clear);
   def.event.on('pointer.cancel', clear);
-  disabled.watch((_: unknown, event: Parameters<StateSubscribeCallback<boolean>>[0]) => {
+  disabled.watch((_, event) => {
     if (event.type === 'next' && event.next) clear();
   });
   def.lifecycle.onUnmounted(clear);

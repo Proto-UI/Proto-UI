@@ -1,10 +1,6 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asAlertDialogContent,
-  type AlertDialogContentExposes,
-} from '@proto.ui/prototypes-base/alert-dialog';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAlertDialogContent } from '@proto.ui/prototypes-base/alert-dialog';
 import { useModalPresence } from '../dialog/presence';
-import type { DuostrapAlertDialogContentProps } from './types';
 
 export default definePrototype({
   name: 'duostrap-alert-dialog-content',
@@ -44,4 +40,4 @@ export default definePrototype({
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as Prototype<DuostrapAlertDialogContentProps, AlertDialogContentExposes>;
+});

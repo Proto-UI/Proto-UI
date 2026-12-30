@@ -1,9 +1,5 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asNavigationMenuTrigger,
-  type NavigationMenuTriggerProps,
-  type NavigationMenuTriggerExposes,
-} from '@proto.ui/prototypes-base/navigation-menu';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asNavigationMenuTrigger } from '@proto.ui/prototypes-base/navigation-menu';
 import { useNavigationTriggerPaint } from './interaction-paint';
 
 export default definePrototype({
@@ -19,4 +15,4 @@ export default definePrototype({
     useNavigationTriggerPaint(behavior);
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as unknown as Prototype<NavigationMenuTriggerProps, NavigationMenuTriggerExposes>;
+});

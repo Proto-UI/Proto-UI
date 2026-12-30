@@ -1,9 +1,5 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asDialogMask,
-  type DialogMaskProps,
-  type DialogMaskExposes,
-} from '@proto.ui/prototypes-base/dialog';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDialogMask } from '@proto.ui/prototypes-base/dialog';
 import { useModalPresence } from './presence';
 
 // Upstream .modal-backdrop is fixed @black at .opacity(80); its fade rides the shared
@@ -31,4 +27,4 @@ export default definePrototype({
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as Prototype<DialogMaskProps, DialogMaskExposes>;
+});

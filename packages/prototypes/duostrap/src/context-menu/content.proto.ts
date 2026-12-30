@@ -1,9 +1,5 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asContextMenuContent,
-  type ContextMenuContentProps,
-  type ContextMenuContentExposes,
-} from '@proto.ui/prototypes-base/context-menu';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asContextMenuContent } from '@proto.ui/prototypes-base/context-menu';
 
 export default definePrototype({
   name: 'duostrap-context-menu-content',
@@ -18,4 +14,4 @@ export default definePrototype({
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as Prototype<ContextMenuContentProps, ContextMenuContentExposes>;
+});

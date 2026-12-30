@@ -1,10 +1,9 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import {
   asDropdownItem,
   type DropdownItemProps as BaseDropdownItemProps,
-  type DropdownItemExposes,
 } from '@proto.ui/prototypes-base/dropdown';
-import { setupMenuItemInset, useMenuItemPaint } from './menu-paint';
+import { dropdownItemPalette, setupMenuItemInset, useMenuItemPaint } from './menu-paint';
 
 export interface DuostrapDropdownItemProps extends BaseDropdownItemProps {
   inset?: boolean;
@@ -15,7 +14,7 @@ export default definePrototype({
   name: 'duostrap-dropdown-item',
   setup(def) {
     const state = asDropdownItem().stateHandles;
-    if (!state) throw new Error('Missing Base menu item state');
+    if (state === undefined) throw new Error('Missing Base menu item state');
     def.rule({
       when: () => true,
       style: tw(
@@ -29,12 +28,8 @@ export default definePrototype({
       focusVisible: state.focusVisible,
       active: state.active,
       hovered: state.hovered,
-      destructive: tw(
-        'bg-[#da4f49_linear-gradient(#ee5f5b,#bd362f)_0_0_repeat-x] text-primary-foreground'
-      ),
-      disabledStyle: tw('text-[#999] cursor-default'),
-      focusStyle: tw('ring-2 ring-ring ring-inset'),
+      palette: dropdownItemPalette,
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as Prototype<DuostrapDropdownItemProps, DropdownItemExposes>;
+});

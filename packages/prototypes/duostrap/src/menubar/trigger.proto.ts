@@ -1,9 +1,5 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asMenubarTrigger,
-  type MenubarTriggerProps,
-  type MenubarTriggerExposes,
-} from '@proto.ui/prototypes-base/menubar';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asMenubarTrigger } from '@proto.ui/prototypes-base/menubar';
 import { useMenubarTriggerPaint } from './paint';
 
 export default definePrototype({
@@ -19,4 +15,4 @@ export default definePrototype({
     useMenubarTriggerPaint(behavior);
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as unknown as Prototype<MenubarTriggerProps, MenubarTriggerExposes>;
+});

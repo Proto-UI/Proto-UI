@@ -1,9 +1,5 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asDialogContent,
-  type DialogContentProps,
-  type DialogContentExposes,
-} from '@proto.ui/prototypes-base/dialog';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDialogContent } from '@proto.ui/prototypes-base/dialog';
 import { useModalPresence } from './presence';
 
 // Upstream .modal: fixed top 10% left 50% width 560px margin-left -280px, 6px radius,
@@ -36,4 +32,4 @@ export default definePrototype({
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as Prototype<DialogContentProps, DialogContentExposes>;
+});

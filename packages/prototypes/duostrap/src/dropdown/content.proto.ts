@@ -1,9 +1,5 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asDropdownContent,
-  type DropdownContentProps,
-  type DropdownContentExposes,
-} from '@proto.ui/prototypes-base/dropdown';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDropdownContent } from '@proto.ui/prototypes-base/dropdown';
 import { useMenuPlacement } from './menu-paint';
 
 export default definePrototype({
@@ -20,4 +16,4 @@ export default definePrototype({
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as Prototype<DropdownContentProps, DropdownContentExposes>;
+});

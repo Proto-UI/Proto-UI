@@ -1,9 +1,5 @@
-import { createContextKey, definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asNavigationMenuContent,
-  type NavigationMenuContentProps,
-  type NavigationMenuContentExposes,
-} from '@proto.ui/prototypes-base/navigation-menu';
+import { createContextKey, definePrototype, tw } from '@proto.ui/core/authoring';
+import { asNavigationMenuContent } from '@proto.ui/prototypes-base/navigation-menu';
 import { useMenuPlacement } from '../dropdown/menu-paint';
 
 export const DUOSTRAP_NAVIGATION_CONTENT_PAINT = createContextKey<{ content: boolean }>(
@@ -24,4 +20,4 @@ export default definePrototype({
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as unknown as Prototype<NavigationMenuContentProps, NavigationMenuContentExposes>;
+});

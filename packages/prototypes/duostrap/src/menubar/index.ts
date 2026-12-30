@@ -1,4 +1,12 @@
+import type { Prototype } from '@proto.ui/core';
 import {
+  type MenubarRootProps,
+  type MenubarRootExposes,
+  type MenubarTriggerProps,
+  type MenubarTriggerExposes,
+  type MenubarContentProps,
+  type MenubarContentExposes,
+  type MenubarItemExposes,
   asMenubarCheckboxItem,
   asMenubarGroup,
   asMenubarLabel,
@@ -10,11 +18,15 @@ import {
   asMenubarSubTrigger,
 } from '@proto.ui/prototypes-base/menubar';
 import { createDuostrapMenuExtensions } from '../menu-extensions';
+import menubarRootProto from './root.proto';
+import menubarTriggerProto from './trigger.proto';
+import menubarContentProto from './content.proto';
+import menubarItemProto, { type MenubarItemProps } from './item.proto';
 
-export { default as menubarRoot } from './root.proto';
-export { default as menubarTrigger } from './trigger.proto';
-export { default as menubarContent } from './content.proto';
-export { default as menubarItem } from './item.proto';
+export const menubarRoot = menubarRootProto as Prototype<MenubarRootProps, MenubarRootExposes>;
+export const menubarTrigger = menubarTriggerProto as unknown as Prototype<MenubarTriggerProps, MenubarTriggerExposes>;
+export const menubarContent = menubarContentProto as unknown as Prototype<MenubarContentProps, MenubarContentExposes>;
+export const menubarItem = menubarItemProto as Prototype<MenubarItemProps, MenubarItemExposes>;
 
 const extensions = createDuostrapMenuExtensions({
   slug: 'menubar',
@@ -41,7 +53,7 @@ export const menubarSub = extensions.sub;
 export const menubarSubTrigger = extensions.subTrigger;
 export const menubarSubContent = extensions.subContent;
 
-export { default } from './root.proto';
+export default menubarRoot;
 export type { MenubarItemProps } from './item.proto';
 export type {
   MenubarRootProps,

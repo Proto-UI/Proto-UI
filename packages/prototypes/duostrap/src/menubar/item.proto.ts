@@ -1,10 +1,9 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import {
   asMenubarItem,
   type MenubarItemProps as BaseMenubarItemProps,
-  type MenubarItemExposes,
 } from '@proto.ui/prototypes-base/menubar';
-import { setupMenuItemInset, useMenuItemPaint } from '../dropdown/menu-paint';
+import { menubarItemPalette, setupMenuItemInset, useMenuItemPaint } from '../dropdown/menu-paint';
 
 export type MenubarItemProps = BaseMenubarItemProps & {
   inset?: boolean;
@@ -15,7 +14,7 @@ export default definePrototype({
   name: 'duostrap-menubar-item',
   setup(def) {
     const state = asMenubarItem().stateHandles;
-    if (!state) throw new Error('Missing Base menu item state');
+    if (state === undefined) throw new Error('Missing Base menu item state');
     def.rule({
       when: () => true,
       style: tw(
@@ -27,12 +26,8 @@ export default definePrototype({
       disabled: state.disabled,
       focused: state.focused,
       focusVisible: state.focusVisible,
-      destructive: tw(
-        'bg-[#da4f49_linear-gradient(#ee5f5b,#bd362f)_0_0_repeat-x] text-primary-foreground'
-      ),
-      disabledStyle: tw('text-muted-foreground cursor-default pointer-events-none'),
-      focusStyle: tw('ring-2 ring-inset ring-ring'),
+      palette: menubarItemPalette,
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as Prototype<MenubarItemProps, MenubarItemExposes>;
+});

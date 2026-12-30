@@ -1,9 +1,5 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asDrawerMask,
-  type DrawerMaskProps,
-  type DrawerMaskExposes,
-} from '@proto.ui/prototypes-base/drawer';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDrawerMask } from '@proto.ui/prototypes-base/drawer';
 import { useModalPresence } from '../dialog/presence';
 
 export default definePrototype({
@@ -27,4 +23,4 @@ export default definePrototype({
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as Prototype<DrawerMaskProps, DrawerMaskExposes>;
+});
