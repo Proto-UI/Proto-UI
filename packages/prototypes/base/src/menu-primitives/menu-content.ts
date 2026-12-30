@@ -143,7 +143,9 @@ function setupMenuContent(def: Definition, menu: ActionMenu) {
     outside: true,
   });
   const rows = (run: ActionContext) =>
-    parts(run, menu.family, 'item').filter((part) => (invoke<string>(part, "__subOwnerId") ?? "") === "");
+    parts(run, menu.family, 'item').filter(
+      (part) => (invoke<string>(part, '__subOwnerId') ?? '') === ''
+    );
   const entries = (run: ActionContext) =>
     rows(run).map((part) => ({
       part,
@@ -151,10 +153,13 @@ function setupMenuContent(def: Definition, menu: ActionMenu) {
     }));
   useTypeaheadNavigation({
     isEnabled: (run) =>
-      run.get(open) && run.context.tryRead(menu.context)?.disabled !== true && rows(run).some(focused),
+      run.get(open) &&
+      run.context.tryRead(menu.context)?.disabled !== true &&
+      rows(run).some(focused),
     getEntries: entries,
     getCurrentIndex: (_run, items) => items.findIndex((item) => focused(item.part)),
-    getText: ({meta}) => meta === undefined ? "" : meta.textValue === "" ? meta.value : meta.textValue,
+    getText: ({ meta }) =>
+      meta === undefined ? '' : meta.textValue === '' ? meta.value : meta.textValue,
     onMatch: (_run, item) => invoke(item.part, 'focusSelf', { reason: 'keyboard' }),
   });
   function enter(run: ActionContext, ctx: MenuFacts) {
@@ -171,7 +176,7 @@ function setupMenuContent(def: Definition, menu: ActionMenu) {
         : entry === 'active-or-first'
           ? ctx.activeValue
           : '';
-    const row = value === "" ? undefined : entries(run).find((item) => item.meta?.value === value);
+    const row = value === '' ? undefined : entries(run).find((item) => item.meta?.value === value);
     if (row !== undefined) invoke(row.part, 'focusSelf', options);
     else roving.focusFirst(options);
   }

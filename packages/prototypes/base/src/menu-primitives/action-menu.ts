@@ -52,7 +52,12 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
   const rootId = menu.rootId();
   const props = def.props.define({
     closeOnItemCommit: { type: 'boolean', default: true, empty: 'fallback' },
-    openEntry: { type: "enum", options: ["active-or-first", "first", "last", "value-or-first"], default: 'active-or-first', empty: 'fallback' },
+    openEntry: {
+      type: 'enum',
+      options: ['active-or-first', 'first', 'last', 'value-or-first'],
+      default: 'active-or-first',
+      empty: 'fallback',
+    },
     openEntryValue: { type: 'string', default: '', empty: 'fallback' },
   });
   const state = asMenuRequests();
@@ -87,9 +92,13 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
       closeOnItemCommit: read.get(props.closeOnItemCommit),
       openEntry: read.get(props.openEntry),
       openEntryValue: read.get(props.openEntryValue),
-      requestReason: read.get(state.reason) === "" ? null : read.get(state.reason),
-      requestFocusReason: (read.get(state.source) === "" ? null : read.get(state.source)) as DropdownFocusReason | null,
-      requestEntry: (read.get(state.entry) === "" ? null : read.get(state.entry)) as MenuFacts['requestEntry'],
+      requestReason: read.get(state.reason) === '' ? null : read.get(state.reason),
+      requestFocusReason: (read.get(state.source) === ''
+        ? null
+        : read.get(state.source)) as DropdownFocusReason | null,
+      requestEntry: (read.get(state.entry) === ''
+        ? null
+        : read.get(state.entry)) as MenuFacts['requestEntry'],
       ...(trigger ? {} : { inputAnchorVersion: read.get(state.version) }),
     }),
     { selfRead: true }
@@ -150,7 +159,7 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
         focusReason: DropdownFocusReason,
         entry: '' | 'first' | 'last'
       ) => {
-        request(run, { open: next, reason, focusReason, entry: entry === "" ? null : entry });
+        request(run, { open: next, reason, focusReason, entry: entry === '' ? null : entry });
       }
     )
   );
@@ -219,9 +228,9 @@ export function setupMenuItem(def: Definition, menu: ActionMenu) {
   a11y.state('disabled', command.disabled);
   def.expose.state('active', active);
   const select = def.expose.event<{ value: string; reason: DropdownFocusReason }>('select');
-  def.expose.query("__subOwnerId", read => {
+  def.expose.query('__subOwnerId', (read) => {
     const level = read.get(sub);
-    return level.kind === "some" ? level.value.subId : "";
+    return level.kind === 'some' ? level.value.subId : '';
   });
   const items = menu.items ?? [];
   for (let index = 0; index < items.length; index++)
@@ -239,7 +248,7 @@ export function setupMenuItem(def: Definition, menu: ActionMenu) {
     );
     run.set(
       active,
-      run.get(open) && (run.get(focus.focused) || (value !== "" && value === ctx?.activeValue))
+      run.get(open) && (run.get(focus.focused) || (value !== '' && value === ctx?.activeValue))
     );
   });
   def.observe([parent, sub, props.value, command.disabledInput, focus.focused], sync);
@@ -269,8 +278,8 @@ export function setupMenuItem(def: Definition, menu: ActionMenu) {
   const commit = (run: ActionContext, event?: PressCommitFacts) => {
     const ctx = run.context.tryRead(menu.context);
     if (ctx === null || !run.get(open) || run.get(command.disabled)) return;
-    const reason: DropdownFocusReason = (event?.key ?? "") !== "" ? 'keyboard' : 'pointer';
-    if (run.get(props.value) !== "") activate(run);
+    const reason: DropdownFocusReason = (event?.key ?? '') !== '' ? 'keyboard' : 'pointer';
+    if (run.get(props.value) !== '') activate(run);
     run.emit<{ value: string; reason: DropdownFocusReason }>(select, {
       value: run.get(props.value),
       reason,
@@ -278,7 +287,8 @@ export function setupMenuItem(def: Definition, menu: ActionMenu) {
     const close = run.get(props.closeOnCommit);
     if (close.kind === 'present' ? close.value : ctx.closeOnItemCommit) {
       const roots = run.anatomy.order.partsOf(menu.family, 'root');
-      if (roots.length > 0) roots.at(0).call('requestFromTrigger', false, 'item.select', reason, '');
+      if (roots.length > 0)
+        roots.at(0).call('requestFromTrigger', false, 'item.select', reason, '');
     }
   };
   def.event.on('press.commit', def.action<[PressCommitFacts], void>('selectItem', commit));

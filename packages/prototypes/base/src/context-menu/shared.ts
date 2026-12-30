@@ -37,7 +37,7 @@ export function createContextMenuRootId(): string {
 }
 
 export function createContextMenuContentId(rootId: string): string {
-  return `${rootId === "" ? 'pui-contextMenu' : rootId}-content`;
+  return `${rootId === '' ? 'pui-contextMenu' : rootId}-content`;
 }
 
 export const CONTEXT_MENU_FAMILY = createAnatomyFamily('base-context-menu', {

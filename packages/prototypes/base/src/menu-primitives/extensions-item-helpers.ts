@@ -49,7 +49,8 @@ export type MenuExtensionsEnv<ParentCtx extends Record<string, any>> = Readonly<
 
 export function menuLevel<P extends object>(def: Definition, env: MenuExtensionsEnv<P>) {
   const parent = def.context.consumeOptional(env.parentContext);
-  const panel = env.panelContext === undefined ? undefined : def.context.consumeOptional(env.panelContext);
+  const panel =
+    env.panelContext === undefined ? undefined : def.context.consumeOptional(env.panelContext);
   const sub = def.context.consumeOptional(env.subContext);
   const baseOpen = def.derive('parentMenuOpen', (read) => {
     const ctx = read.get(parent),
@@ -137,10 +138,11 @@ export function extensionItem<P extends object>(
   def.expose.action(
     '__menuItem',
     def.action('readRow', (run) => ({
-      menuValue: env.panelContext !== undefined ? (run.context.tryRead(env.panelContext)?.value ?? '') : '',
+      menuValue:
+        env.panelContext !== undefined ? (run.context.tryRead(env.panelContext)?.value ?? '') : '',
       disabled: run.get(command.disabled),
-      text: run.get(props.textValue) === "" ? run.get(props.value) : run.get(props.textValue),
-      inSub: owner(run) !== "",
+      text: run.get(props.textValue) === '' ? run.get(props.value) : run.get(props.textValue),
+      inSub: owner(run) !== '',
       isSubTrigger,
     }))
   );

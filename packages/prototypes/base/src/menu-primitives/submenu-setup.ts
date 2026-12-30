@@ -47,9 +47,11 @@ export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensi
     controlled: read.get(props.open).kind === 'present',
     disabled: read.get(disabled),
     parentOpen: read.get(level.open),
-    requestReason: read.get(reason) === "" ? null : read.get(reason),
-    requestFocusReason: (read.get(source) === "" ? null : read.get(source)) as MenuExtensionFocusReason | null,
-    requestEntry: (read.get(entry) === "" ? null : read.get(entry)) as 'first' | 'last' | null,
+    requestReason: read.get(reason) === '' ? null : read.get(reason),
+    requestFocusReason: (read.get(source) === ''
+      ? null
+      : read.get(source)) as MenuExtensionFocusReason | null,
+    requestEntry: (read.get(entry) === '' ? null : read.get(entry)) as 'first' | 'last' | null,
     entrySeq: read.get(seq),
   }));
   def.expose.state('open', open);
@@ -102,16 +104,16 @@ export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensi
     run.set(source, req.focusReason ?? '');
     run.set(entry, req.open ? (req.entry ?? '') : '');
     if (req.open) {
-      if (req.entry === "first" || req.entry === "last") run.set(seq, run.get(seq) + 1);
-      const siblings = parts(run, env.family, "sub");
+      if (req.entry === 'first' || req.entry === 'last') run.set(seq, run.get(seq) + 1);
+      const siblings = parts(run, env.family, 'sub');
       for (let index = 0; index < siblings.length; index++) {
         const part = siblings[index];
         if (
-          invoke<string>(part, "__subId") === subId ||
-          invoke<string>(part, "__parentSubId") !== run.get(parentId)
+          invoke<string>(part, '__subId') === subId ||
+          invoke<string>(part, '__parentSubId') !== run.get(parentId)
         )
           continue;
-        if (part.getExpose<{ get(): boolean }>("open")?.get() === true)
+        if (part.getExpose<{ get(): boolean }>('open')?.get() === true)
           invoke(part, 'close', 'sibling.open');
       }
     }
@@ -188,7 +190,13 @@ export function setupMenuSubTrigger<P extends object>(def: Definition, env: Menu
     'press.commit',
     def.action('pressTrigger', (run, event: PressCommitFacts) => {
       if (!run.get(item.disabled))
-        env.requestSubOpen(run, true, 'trigger', event.key !== "" ? 'keyboard' : 'pointer', 'first');
+        env.requestSubOpen(
+          run,
+          true,
+          'trigger',
+          event.key !== '' ? 'keyboard' : 'pointer',
+          'first'
+        );
     })
   );
   def.event.on(
@@ -207,9 +215,11 @@ export function closeFocusedSubmenu(
 ) {
   const row = parts(run, family, 'item').find(focused);
   const id = invoke<string>(row, '__subOwnerId');
-  if (id === undefined || id === "") return false;
-  const target = parts(run, family, 'subContent').find((part) => invoke<string>(part, "__subId") === id);
-  return invoke<boolean>(target, "__closeFromArrowLeft") === true;
+  if (id === undefined || id === '') return false;
+  const target = parts(run, family, 'subContent').find(
+    (part) => invoke<string>(part, '__subId') === id
+  );
+  return invoke<boolean>(target, '__closeFromArrowLeft') === true;
 }
 
 export function setupMenuSubContent<P extends object>(def: Definition, env: MenuExtensionsEnv<P>) {
@@ -228,7 +238,7 @@ export function setupMenuSubContent<P extends object>(def: Definition, env: Menu
     return ctx.kind === 'some' ? ctx.value.subId : '';
   });
   asAccessible().id(
-    def.derive('subContentId', (read) => (read.get(id) !== "" ? `${read.get(id)}-content` : ''))
+    def.derive('subContentId', (read) => (read.get(id) !== '' ? `${read.get(id)}-content` : ''))
   );
   def.expose.action(
     '__subId',
@@ -278,11 +288,13 @@ export function setupMenuSubContent<P extends object>(def: Definition, env: Menu
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
   const rows = (run: ActionContext) =>
-    parts(run, env.family, 'item').filter((part) => invoke<string>(part, "__subOwnerId") === run.get(id));
+    parts(run, env.family, 'item').filter(
+      (part) => invoke<string>(part, '__subOwnerId') === run.get(id)
+    );
   useTypeaheadNavigation({
     isEnabled: (run) => run.get(open) && rows(run).some(focused),
     getEntries: (run) =>
-      rows(run).filter((part) => part.getExpose<{ get(): boolean }>("disabled")?.get() !== true),
+      rows(run).filter((part) => part.getExpose<{ get(): boolean }>('disabled')?.get() !== true),
     getCurrentIndex: (_run, entries) => entries.findIndex(focused),
     getText: (part) => {
       const meta = invoke<{ textValue: string; value: string }>(part, 'getCollectionItem');
