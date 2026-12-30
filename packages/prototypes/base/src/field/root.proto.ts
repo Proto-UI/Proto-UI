@@ -64,6 +64,7 @@ type ControlInfo = {
     required: boolean;
     active: boolean;
   };
+  implicitSubmit: boolean;
 };
 
 type PropMirror = {
@@ -252,9 +253,12 @@ function setupFieldRoot(def: Definition) {
         controlCache = null;
         return null;
       }
+      const eligible = part.getExpose('__implicitSubmitEligible');
+      const implicitSubmit = typeof eligible === 'function' && eligible() === true;
       const next = {
         source: part.getExpose('__fieldLease'),
         snapshot,
+        implicitSubmit,
       };
       controlCache = next;
       return next;
@@ -540,6 +544,32 @@ function setupFieldRoot(def: Definition) {
   const getValidity = (): FieldValiditySnapshot =>
     runtimeActive ? copyValidity(currentContext) : copyValidity(EMPTY_VALIDITY);
 
+  const getFormSnapshot = () => {
+    refreshControlSync();
+    const found = controlCache;
+    return {
+      value: found ? copyFieldValue(found.snapshot.value) : null,
+      active: !!found && found.snapshot.active,
+      implicitSubmit: !!found && found.implicitSubmit,
+      validity: getValidity(),
+    };
+  };
+
+  const getStateValue = (key: StateKey): boolean => canonical[key];
+
+  const resetControlValue = (): boolean => {
+    refreshControlSync();
+    if (!runtimeActive) return false;
+    const result = runAction((run) => {
+      const parts = run.anatomy.order.partsOf(FIELD_FAMILY, 'control');
+      const reset = parts[0]?.getExpose('resetValue');
+      if (typeof reset !== 'function') return false;
+      (reset as () => void)();
+      return true;
+    });
+    return result.value === true;
+  };
+
   const resolveValidation = (requestId: string, result: FieldValidationResult): boolean => {
     refreshControlSync();
     publishFromRaw();
@@ -795,6 +825,9 @@ function setupFieldRoot(def: Definition) {
       resetValidation,
       focusControl,
       __fieldNotify: fieldNotify,
+      getFormSnapshot,
+      getStateValue,
+      resetControlValue,
     },
   };
 }

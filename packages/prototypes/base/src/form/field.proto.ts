@@ -1,63 +1,140 @@
-import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { asFieldRoot } from '../field/root.proto';
-import { FIELD_CONTEXT, FIELD_FAMILY, copyFieldValue } from '../field/shared';
+import {
+  defineAsHook,
+  definePrototype,
+  type AsHook,
+  type Definition,
+} from '@proto.ui/core/authoring';
+import { asFieldRoot, type FieldRootHookResult } from '../field/root.proto';
+import { FIELD_CONTEXT, copyFieldValue } from '../field/shared';
 import type { FieldControlSnapshot } from '../field/shared';
 import { FORM_FAMILY, FORM_CONTEXT } from './shared';
 import { formMethod } from './method';
 import type { FormFieldProps, FormFieldExposes, FormFieldAsHookContract } from './types';
-function setup(def: DefHandle<FormFieldProps, FormFieldExposes>) {
-  const inherited = asFieldRoot();
-  def.anatomy.claim(FORM_FAMILY, { role: 'field' });
-  def.props.define({ name: { type: 'string', empty: 'fallback' } });
-  def.props.setDefaults({ name: '' });
-  let run: RunHandle<FormFieldProps> | null = null;
-  def.expose.method('__formReset', () => {
-    const control = run?.anatomy.partsOf(FIELD_FAMILY, 'control')[0];
-    const reset = control?.getExpose('resetValue');
-    if (typeof reset !== 'function') return false;
-    reset();
-    (inherited.getMethod!('resetValidation') as () => void)();
-    return true;
-  });
-  def.expose.method('__formField', () => {
-    const get = run?.anatomy.partsOf(FIELD_FAMILY, 'control')[0]?.getExpose('__fieldSnapshot');
-    const snapshot: FieldControlSnapshot | null = typeof get === 'function' ? get() : null;
-    return {
-      name: run?.props.get().name ?? '',
-      value: copyFieldValue(snapshot?.value ?? null),
-      disabled: inherited.stateHandles!.disabled.get(),
-      available: !!snapshot?.active,
-      implicitSubmit: (() => {
-        const eligible = run?.anatomy
-          .partsOf(FIELD_FAMILY, 'control')[0]
-          ?.getExpose('__implicitSubmitEligible');
-        return typeof eligible === 'function' && eligible() === true;
-      })(),
-      validity: (
-        inherited.getMethod!('getValidity') as () => import('../field/types').FieldValiditySnapshot
-      )(),
-    };
-  });
-  const notify = (current: RunHandle<FormFieldProps>) => {
-    run = current;
-    formMethod(current, '__fieldChanged');
+
+type FieldRootRaw = {
+  getFormSnapshot(): {
+    value: unknown;
+    active: boolean;
+    implicitSubmit: boolean;
+    validity: import('../field/types').FieldValiditySnapshot;
   };
-  for (const state of Object.values(inherited.stateHandles!))
-    state.watch((current, event) => {
-      if (event.type === 'next') notify(current);
-    });
-  def.context.subscribe(FIELD_CONTEXT, (current) => notify(current));
-  def.context.trySubscribe(FORM_CONTEXT, () => {});
-  def.lifecycle.onMounted(notify);
-  def.lifecycle.onUpdated(notify);
-  def.props.watchAll(notify);
-  def.lifecycle.onUnmounted(() => {
-    run = null;
+  getStateValue(key: 'disabled'): boolean;
+  resetValidation(): void;
+  resetControlValue(): boolean;
+};
+
+function setupFormField(def: Definition) {
+  const inherited = asFieldRoot();
+  const inheritedRaw = (inherited as unknown as { __rawMethods?: FieldRootRaw }).__rawMethods;
+  if (!inheritedRaw) throw new Error('[form-field] Field Root raw methods required.');
+  def.anatomy.claim(FORM_FAMILY, { role: 'field' });
+  const props = def.props.define({
+    name: { type: 'string', default: '', empty: 'fallback' },
   });
-  return inherited.render;
+  let runtimeActive = false;
+  let mounted = false;
+  let nameValue = '';
+
+  const notifyAction = def.action('formFieldNotify', (run) => {
+    if (!runtimeActive) return;
+    formMethod(run, '__fieldChanged');
+  });
+  const nameSync = def.action('formFieldNameSync', (run) => {
+    nameValue = run.get(props.name) ?? '';
+  });
+  const created = def.action('formFieldCreated', (run) => {
+    runtimeActive = true;
+    nameValue = run.get(props.name) ?? '';
+    void run;
+  });
+  const mountedAction = def.action('formFieldMounted', (run) => {
+    runtimeActive = true;
+    mounted = true;
+    nameValue = run.get(props.name) ?? '';
+    formMethod(run, '__fieldChanged');
+  });
+  const updatedAction = def.action('formFieldUpdated', (run) => {
+    nameValue = run.get(props.name) ?? '';
+    formMethod(run, '__fieldChanged');
+  });
+  const retired = def.action('formFieldRetired', () => {
+    mounted = false;
+  });
+  const disposed = def.action('formFieldDisposed', () => {
+    runtimeActive = false;
+    mounted = false;
+  });
+
+  const formReset = (): boolean => {
+    if (!mounted) return false;
+    const reset = inheritedRaw.resetControlValue();
+    if (!reset) return false;
+    inheritedRaw.resetValidation();
+    return true;
+  };
+  const formField = () => {
+    const snap = inheritedRaw.getFormSnapshot();
+    return {
+      name: nameValue,
+      value: copyFieldValue(snap.value as import('../field/types').FieldValue),
+      disabled: inheritedRaw.getStateValue('disabled'),
+      available: snap.active,
+      implicitSubmit: snap.implicitSubmit,
+      validity: snap.validity,
+    };
+  };
+  def.expose.value('__formReset', formReset);
+  def.expose.value('__formField', formField);
+
+  def.observe(
+    [
+      inherited.invalid,
+      inherited.pending,
+      inherited.dirty,
+      inherited.touched,
+      inherited.filled,
+      inherited.focused,
+      inherited.disabled,
+      inherited.readOnly,
+      inherited.required,
+      props.name,
+    ],
+    notifyAction
+  );
+  def.observe([props.name], nameSync);
+  def.lifecycle.onCreated(created);
+  def.lifecycle.onMounted(mountedAction);
+  def.lifecycle.onUpdated(updatedAction);
+  def.lifecycle.onUnmounted(retired);
+  def.lifecycle.onBeforeDispose(disposed);
+
+  return {
+    ...inherited,
+    render: inherited.render,
+  };
 }
-export const asFormField = defineAsHook<FormFieldProps, FormFieldExposes, FormFieldAsHookContract>({
+
+export const asFormField: AsHook<ReturnType<typeof setupFormField>> = defineAsHook<
+  ReturnType<typeof setupFormField>
+>({
   name: 'as-form-field',
-  setup,
+  setup: setupFormField,
+  projectHandle(captured, result) {
+    return {
+      ...result,
+      stateHandles: captured.stateHandles,
+      getState: captured.getState,
+      getMethod: captured.getMethod,
+      getAsHookHandle: captured.getAsHookHandle,
+      render: (renderer: { slot(): unknown }) => renderer.slot(),
+    } as ReturnType<typeof setupFormField>;
+  },
 });
-export default definePrototype({ name: 'base-form-field', setup });
+
+export default definePrototype({
+  name: 'base-form-field',
+  setup(def) {
+    const result = setupFormField(def);
+    return result.render;
+  },
+});
