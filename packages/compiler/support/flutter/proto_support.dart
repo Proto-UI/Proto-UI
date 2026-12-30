@@ -1042,10 +1042,11 @@ class ProtoFocus extends Focus {
     super.key,
     super.focusNode,
     super.canRequestFocus,
+    super.skipTraversal = false,
     super.onKeyEvent,
     super.includeSemantics,
     required super.child,
-  }) : super(skipTraversal: false);
+  });
 }
 
 /// A focus node that decides whether it is a tab stop when traversal asks. The

@@ -325,7 +325,7 @@ const flutter = {
   focus: {
     ...native,
     unexpressedPreventScroll: 'Flutter FocusNode has no preventScroll option.',
-    inputs: ['disabled', 'selected', 'active'],
+    inputs: ['disabled', 'participates', 'selected', 'active'],
     metadata: ['publish', 'command', 'blurCommand'],
   },
   focusRoving: {

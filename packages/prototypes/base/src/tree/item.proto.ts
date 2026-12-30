@@ -103,8 +103,7 @@ export const asTreeItem: AsHook<TreeItemHookResult> = defineAsHook<TreeItemHookR
     const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
     const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
     const focus = asFocusable();
-    focus.configure({ disabled: unavailable });
-    focus.roving({ active });
+    focus.configure({ disabled: unavailable, participates: active });
 
     const clear = def.action('clearTransient', (run) => {
       run.set(hovered, false);
