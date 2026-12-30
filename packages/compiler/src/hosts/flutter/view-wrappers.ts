@@ -225,18 +225,16 @@ function wrapAccessibleCapability(
         )
       );
   }
-  if (valueMin) args.push(named('minValue', call(member(valueMin, 'toString'))));
-  if (valueMax) args.push(named('maxValue', call(member(valueMax, 'toString'))));
+  const rangeText = (value: Expr): Expr => ({
+    kind: 'cond',
+    test: member(value, 'isFinite'),
+    then: call(member(value, 'toString')),
+    else: { kind: 'null' },
+  });
+  if (valueMin) args.push(named('minValue', rangeText(valueMin)));
+  if (valueMax) args.push(named('maxValue', rangeText(valueMax)));
   if (valueText || valueNow) {
-    // A non-finite valueNow is indeterminate (no numeric value), as on GPUI.
-    const nowValue: Expr = valueNow
-      ? {
-          kind: 'cond',
-          test: member(valueNow, 'isFinite'),
-          then: call(member(valueNow, 'toString')),
-          else: { kind: 'null' },
-        }
-      : { kind: 'null' };
+    const nowValue: Expr = valueNow ? rangeText(valueNow) : { kind: 'null' };
     args.push(
       named(
         'value',

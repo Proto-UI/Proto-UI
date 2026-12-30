@@ -1773,7 +1773,11 @@ function createAuthoringOwner(
           mode: spec.mode,
         });
       },
-      state(key: AccessibleStateKey, value: ReadHandle<unknown>) {
+      state(
+        key: AccessibleStateKey,
+        value: ReadHandle<unknown>,
+        options?: { when: ReadHandle<boolean> }
+      ) {
         ensureSetup('asAccessible.state');
         if (typeof key !== 'string' || !Object.hasOwn(AUTHORING_ACCESSIBLE_STATE_SPECS, key)) {
           throw new TypeError(`[Authoring] unsupported asAccessible().state key: ${String(key)}`);
@@ -1787,10 +1791,24 @@ function createAuthoringOwner(
             `[Authoring] asAccessible().state(${JSON.stringify(stateKey)}) requires an owned read handle`
           );
         }
-        declaredAccessibleStates.add(stateKey);
         const spec = AUTHORING_ACCESSIBLE_STATE_SPECS[stateKey];
-        const compute = (read: ReadContext) =>
-          projectAccessibleStateValue(stateKey, read.get(value));
+        const when = options?.when;
+        if (options !== undefined) {
+          if (spec.kind !== 'finite-number' && spec.kind !== 'text' && key !== 'orientation')
+            throw new TypeError(`[Authoring] accessible.state(${key}) cannot be conditional`);
+          if (!isOwnedReadHandle(when))
+            throw new TypeError('[Authoring] accessible.state when requires an owned read handle');
+        }
+        declaredAccessibleStates.add(stateKey);
+        const compute = (read: ReadContext) => {
+          if (when) {
+            const active = read.get(when);
+            if (typeof active !== 'boolean')
+              throw new TypeError('[Authoring] accessible.state when requires a boolean');
+            if (!active) return '';
+          }
+          return projectAccessibleStateValue(stateKey, read.get(value));
+        };
         const createBridge = () => {
           if (!a11y) return;
           const name = () => `__authoring_a11y_${stateKey}_${bridgeSeq++}`;

@@ -1052,7 +1052,13 @@ export interface Accessible {
     family: AnatomyFamily<R>,
     declaration: { key: string | ReadHandle<string> }
   ): void;
-  state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>): void;
+  state<K extends AccessibleStateKey>(
+    key: K,
+    value: AccessibleStateHandle<K>,
+    options?: K extends 'valueMin' | 'valueMax' | 'valueNow' | 'valueText' | 'orientation'
+      ? { when: ReadHandle<boolean> }
+      : never
+  ): void;
   relation<R extends PartRoles>(
     key: A11yRelationKey,
     spec: {

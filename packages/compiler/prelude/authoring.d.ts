@@ -1113,7 +1113,13 @@ export interface Accessible {
   nameFromContent(): void;
   name(name: StrIn): void;
   part<R extends PartRoles>(family: AnatomyFamily<R>, declaration: { key: StrIn }): void;
-  state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>): void;
+  state<K extends AccessibleStateKey>(
+    key: K,
+    value: AccessibleStateHandle<K>,
+    options?: K extends 'valueMin' | 'valueMax' | 'valueNow' | 'valueText' | 'orientation'
+      ? { when: ReadHandle<boolean> }
+      : never
+  ): void;
   relation<R extends PartRoles>(
     key: string,
     spec: {
