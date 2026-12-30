@@ -9,6 +9,7 @@ pub mod input_boundary;
 mod key;
 pub mod lens;
 mod list_support;
+pub mod media;
 mod number_format;
 /// Every constant of the model, also those that this executor does not need.
 #[allow(dead_code)]
@@ -35,7 +36,7 @@ pub use list_support::{
 };
 pub use number_format::format_number;
 pub use preferences::{reduced_motion, ColorScheme};
-pub use press::{press_commit_facts, PressCommitFacts};
+pub use press::{on_press, press_commit_facts, PressCommitFacts};
 pub use roving::{
     roving_focus_first, roving_focus_last, roving_focus_next, roving_focus_prev,
     roving_focus_selected, roving_key_down, roving_member, roving_register, roving_root,

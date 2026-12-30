@@ -9,7 +9,7 @@ export type MaterialCandidate =
        * strongly blurred, bends nothing and has an even line at its edge, like panels on macOS.
        */
       variant?: 'regular' | 'clear' | 'frosted' | 'lens';
-      /** A `thin` lens bends less, adds no haze and has no dark side of its rim. */
+      /** A `thin` lens bends less, adds no haze and has the rim of clear glass. */
       thickness?: 'thin';
       tint?: 'style-fill';
       /** Springs with which the style fill leaves the glass (`in`) and covers it again (`out`). */

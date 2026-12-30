@@ -15,7 +15,7 @@ import type {
 } from '@proto.ui/module-feedback/web';
 import { runAllSteps } from '../host/synchronous-steps';
 import { observeMaterialGeometry } from './geometry-watch';
-import { composeFlatBackdrop } from './flat-boxes';
+import { composeFlatBackdrop, isBlurred } from './flat-boxes';
 import { createContentLens, type ContentBend } from './content-lens';
 import { createLensLabels, type LensLabels } from './lens-labels';
 import { canHoldGlassLayer, createGlassLayer } from './glass-layer';
@@ -405,7 +405,7 @@ function bindDocument(
     for (let node: Element | null = host; node; node = node.parentElement) {
       const css = window!.getComputedStyle(node);
       if (
-        (css.filter && css.filter !== 'none') ||
+        (css.filter && css.filter !== 'none' && !(node === host && isBlurred(css))) ||
         (css.mixBlendMode && css.mixBlendMode !== 'normal')
       )
         return { kind: 'ordinary', reason: 'external-compositing-unavailable', passing: true };

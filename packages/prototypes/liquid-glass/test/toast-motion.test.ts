@@ -22,11 +22,14 @@ const place = (facts: Partial<ToastFacts>, last = outside(rest)) =>
   toastPlace({ ...rest, ...facts }, last);
 
 describe('the way of a Liquid Glass toast', () => {
-  it('comes from beyond its edge as a narrow card of full height', () => {
+  it('comes from beyond its edge as a narrow, blurred card of full height that widens later', () => {
     expect(outside(rest)).toMatchObject({ slideY: 1, offsetY: 48, growAcross: 0, opacity: 1 });
     expect(outside({ ...rest, inward: 1 })).toMatchObject({ slideY: -1, offsetY: -48 });
-    expect(outside(rest).grow).toBeLessThan(-200);
-    expect(place({ enters: true })).toMatchObject({ slideY: 0, offsetY: 0, grow: 0 });
+    expect(outside(rest).grow).toBeLessThan(-180);
+    expect(outside(rest).blur).toBeGreaterThan(5);
+    const shown = place({ enters: true });
+    expect(shown).toMatchObject({ slideY: 0, offsetY: 0, grow: 0, blur: 0, sizeDelay: 0.09 });
+    expect(place({ index: 1 }).sizeDelay).toBe(0);
   });
 
   it('leaves from the place it has, so that no other card is crossed and nothing jumps', () => {
@@ -58,7 +61,7 @@ describe('the way of a Liquid Glass toast', () => {
 
   it('only fades with reduced motion', () => {
     const still = { ...rest, moves: false };
-    expect(outside(still)).toMatchObject({ slideY: 0, offsetY: 0, grow: 0, opacity: 0 });
+    expect(outside(still)).toMatchObject({ slideY: 0, offsetY: 0, grow: 0, blur: 0, opacity: 0 });
     expect(toastPlace({ ...still, open: false, swipe: 70 }, place({}))).toMatchObject({
       slideX: 0,
       opacity: 0,

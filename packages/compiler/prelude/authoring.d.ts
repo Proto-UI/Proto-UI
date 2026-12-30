@@ -876,6 +876,8 @@ export interface ViewDefinition {
       slideY?: NumIn;
       followX?: NumIn;
       followY?: NumIn;
+      sizeDelay?: NumIn;
+      blur?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */

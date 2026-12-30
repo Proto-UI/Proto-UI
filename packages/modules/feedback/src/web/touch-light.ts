@@ -28,13 +28,6 @@ export function createTouchLight() {
   let on = false;
   let appearance: TouchLook = touchLook(false, false);
 
-  /** 1 while held, then with the spring of the light to 0. */
-  function held(): number {
-    if (!on || peak <= 0) return 0;
-    if (gone === null) return 1;
-    return advanceSpring(FULL, 0, TOUCH.spotSpring, gone).position;
-  }
-
   const appear = () => 1 - (1 - from) * Math.exp(-age / TOUCH.appear);
 
   function brightness(): number {
@@ -115,7 +108,9 @@ export function createTouchLight() {
     /** Opacity of the label, and white in it. */
     get label(): { solid: number; white: number } {
       const { label, labelWhite } = appearance;
-      return { solid: 1 - (1 - label) * held(), white: labelWhite * brightness() };
+      // It drops at once, as far as the light is strong: less on a long shape and under a far finger.
+      const share = on ? Math.min(1, Math.max(0, intensity.position)) : 0;
+      return { solid: 1 - (1 - label) * share, white: labelWhite * brightness() };
     },
 
     /** The white over the fill, for a spot at `x`, `y` on a shape with this shorter side, in CSS px. */

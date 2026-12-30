@@ -2,7 +2,7 @@ import { advanceSpring, isAtRest, type Spring, type SpringState } from '@proto.u
 
 type Point = Readonly<{ x: number; y: number }>;
 
-/** Where a root is painted, from the place that layout gives it. */
+/** Where a root is painted, from the place that layout gives it, and how sharp it is. */
 export type PlaceValues = Readonly<{
   /** In CSS px. */
   offsetX?: number;
@@ -13,6 +13,8 @@ export type PlaceValues = Readonly<{
   /** Above 0 while something moves the root along this axis by hand. */
   followX?: number;
   followY?: number;
+  /** Standard deviation of the blur of the whole root, in CSS px. */
+  blur?: number;
 }>;
 
 const STILL: SpringState = { position: 0, velocity: 0 };
@@ -90,25 +92,37 @@ function axis() {
 export function createPlaceMotion() {
   const x = axis();
   const y = axis();
+  let blur = STILL;
+  let softness = 0;
   return {
     /** Says whether a target changed. */
     aim(values: PlaceValues, now: number): boolean {
       const { offsetX, offsetY, slideX, slideY, followX, followY } = values;
+      const soft = Math.max(0, finite(values.blur));
+      const refocused = soft !== softness;
+      softness = soft;
       const across = x.aim(finite(offsetX), finite(slideX), finite(followX) > 0, now);
       const down = y.aim(finite(offsetY), finite(slideY), finite(followY) > 0, now);
-      return across || down;
+      return across || down || refocused;
     },
     advance(spring: Spring, seconds: number): void {
       x.advance(spring, seconds);
       y.advance(spring, seconds);
+      blur = advanceSpring(blur, softness, spring, seconds);
     },
-    rests: (size: { width: number; height: number }) => x.rests(size.width) && y.rests(size.height),
+    rests: (size: { width: number; height: number }) =>
+      x.rests(size.width) && y.rests(size.height) && isAtRest(blur, softness, AT_REST),
     settle(): void {
       x.settle();
       y.settle();
+      blur = { position: softness, velocity: 0 };
     },
     get moved() {
       return x.moved || y.moved;
+    },
+    /** A spring that passes its end does not blur again, and what is left cannot be seen. */
+    get blur() {
+      return blur.position < 0.05 ? 0 : blur.position;
     },
     place: (size: { width: number; height: number }): Point => ({
       x: x.place(size.width),
