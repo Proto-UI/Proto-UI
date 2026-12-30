@@ -65,6 +65,8 @@ test "$status" -eq 0
 
 `astro check` 运行 245,816.05 ms 后退出 1。4,780 个文件有 6 个 TS2339、0 个 warning 和 1,288 个 hint。`apps/www/test/docs/select-demo-layout.test.ts` 第 152、155、164、167 行访问 `materialStage`，`apps/www/test/docs/switch-compositions.test.ts` 第 38、42 行访问 `draggable`，对应类型缺少这些属性。两文件均在本次变更范围外。表中诊断行衡量发现这些错误的路径。汇总会保留失败状态，不能将它当作全绿检查的耗时。
 
+**Previewer 暂无有效样本。** Chrome Headless Shell 145.0.7632.6 首轮等待挂载事件 30 秒超时。超时阈值不能充当冷加载耗时或下界，所以不计算倍率。保留同一构建后可用 `node scripts/benchmark/website.mjs 5 --preview-only` 复测。新脚本固定 1440 × 1200 视口，在捕获阶段记录首次事件，并核对实际 runtime。复测在共享锁排队超过 30 分钟，尚无可报告的结果。
+
 生产预览使用回环地址 `/en/ui-libraries/base/button/`，同一 Chromium 进程内依次新建五个无历史缓存的 BrowserContext。按页面时间轴从导航起点计至 `demo-base-button` 首次发出 WC 的 `previewer:mounted`。保留 HTML 首字节之前的时间，假设后续全部免费。这是宽松的客户端优化上限，包含 HTML 传输等成本。此口径不覆盖浏览器启动、公网、首帧绘制或交互延时。
 
 ### 产物体积
