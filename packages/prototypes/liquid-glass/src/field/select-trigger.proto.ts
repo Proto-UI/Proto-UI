@@ -36,20 +36,22 @@ const prototype = definePrototype({
         r.el(
           'span',
           { style: tw('pointer-events-none flex size-4 shrink-0 items-center justify-center') },
-          r.svg.root(
-            {
-              viewBox: '0 0 24 24',
-              'aria-hidden': 'true',
-              width: 16,
-              height: 16,
-              fill: 'none',
-              stroke: 'currentColor',
-              strokeWidth: 2,
-              strokeLinecap: 'round',
-              strokeLinejoin: 'round',
-            },
-            r.svg.path({ d: 'm7 15 5 5 5-5M7 9l5-5 5 5' })
-          )
+          [
+            r.svg.root(
+              {
+                viewBox: '0 0 24 24',
+                'aria-hidden': 'true',
+                width: 16,
+                height: 16,
+                fill: 'none',
+                stroke: 'currentColor',
+                strokeWidth: 2,
+                strokeLinecap: 'round',
+                strokeLinejoin: 'round',
+              },
+              r.svg.path({ d: 'm7 15 5 5 5-5M7 9l5-5 5 5' })
+            ),
+          ]
         ),
       ]);
   },
