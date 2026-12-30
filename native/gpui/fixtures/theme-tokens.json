@@ -21,8 +21,8 @@
       "dark": 28
     },
     "liquid-glass": {
-      "light": 53,
-      "dark": 53
+      "light": 54,
+      "dark": 54
     }
   },
   "themes": {
@@ -328,6 +328,7 @@
         "--pui-dim": "rgb(0 0 0 / 0.2)",
         "--pui-disabled-foreground": "#c4c4c4",
         "--pui-selection": "#0064e1",
+        "--pui-selection-glass": "#3494fa",
         "--pui-selection-foreground": "#ffffff",
         "--pui-disabled-fill": "#ececed",
         "--pui-disabled-fill-foreground": "#b7b7b8",
@@ -383,6 +384,7 @@
         "--pui-dim": "rgb(0 0 0 / 0.48)",
         "--pui-disabled-foreground": "#444444",
         "--pui-selection": "#0052d2",
+        "--pui-selection-glass": "#195ec5",
         "--pui-selection-foreground": "#ffffff",
         "--pui-disabled-fill": "#2a2a2c",
         "--pui-disabled-fill-foreground": "#575758",

@@ -48879,6 +48879,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'elementName': 'proto-ui-liquid-glass-context-menu-sub-content',
         'prototypeId': 'liquid-glass-context-menu-sub-content',
       },
+      {
+        'prototypeImport': 'contextMenuShortcut',
+        'reactExport': 'LiquidGlassContextMenuShortcut',
+        'vueExport': 'LiquidGlassContextMenuShortcut',
+        'wcExport': 'LiquidGlassContextMenuShortcutElement',
+        'elementName': 'proto-ui-liquid-glass-context-menu-shortcut',
+        'prototypeId': 'liquid-glass-context-menu-shortcut',
+      },
     ],
     'demoId': 'demo-liquid-glass-context-menu',
     'tree': [
@@ -48934,11 +48942,10 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                       },
                       {
                         'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 13,
                         'props': {},
-                        'className': 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                         'children': [
                           {
                             'kind': 'text',
@@ -48965,11 +48972,10 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                       },
                       {
                         'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 13,
                         'props': {},
-                        'className': 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                         'children': [
                           {
                             'kind': 'text',
@@ -48995,11 +49001,10 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                       },
                       {
                         'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 13,
                         'props': {},
-                        'className': 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                         'children': [
                           {
                             'kind': 'text',
@@ -49008,6 +49013,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         ],
                       },
                     ],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': '',
+                    'isProto': true,
+                    'itemIdx': 6,
+                    'props': {},
+                    'children': [],
                   },
                   {
                     'kind': 'element',
@@ -49022,6 +49035,60 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                       {
                         'kind': 'text',
                         'text': 'Save Page...',
+                      },
+                    ],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': '',
+                    'isProto': true,
+                    'itemIdx': 3,
+                    'props': {
+                      'value': 'devtools',
+                      'textValue': 'Developer Tools',
+                    },
+                    'children': [
+                      {
+                        'kind': 'text',
+                        'text': 'Developer Tools',
+                      },
+                    ],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': '',
+                    'isProto': true,
+                    'itemIdx': 6,
+                    'props': {},
+                    'children': [],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': '',
+                    'isProto': true,
+                    'itemIdx': 3,
+                    'props': {
+                      'value': 'delete',
+                      'textValue': 'Delete',
+                      'variant': 'destructive',
+                    },
+                    'children': [
+                      {
+                        'kind': 'text',
+                        'text': 'Delete',
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 13,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': '⌫',
+                          },
+                        ],
                       },
                     ],
                   },
@@ -53492,6 +53559,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'elementName': 'proto-ui-liquid-glass-menubar-sub-content',
         'prototypeId': 'liquid-glass-menubar-sub-content',
       },
+      {
+        'prototypeImport': 'menubarShortcut',
+        'reactExport': 'LiquidGlassMenubarShortcut',
+        'vueExport': 'LiquidGlassMenubarShortcut',
+        'wcExport': 'LiquidGlassMenubarShortcutElement',
+        'elementName': 'proto-ui-liquid-glass-menubar-shortcut',
+        'prototypeId': 'liquid-glass-menubar-shortcut',
+      },
     ],
     'demoId': 'demo-liquid-glass-menubar',
     'tree': [
@@ -53553,13 +53628,10 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                       },
                       {
                         'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
-                        'props': {
-                          'aria-hidden': 'true',
-                        },
-                        'className': 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 13,
+                        'props': {},
                         'children': [
                           {
                             'kind': 'text',
@@ -53585,13 +53657,10 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                       },
                       {
                         'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
-                        'props': {
-                          'aria-hidden': 'true',
-                        },
-                        'className': 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 13,
+                        'props': {},
                         'children': [
                           {
                             'kind': 'text',
@@ -53622,6 +53691,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'kind': 'element',
                     'tag': '',
                     'isProto': true,
+                    'itemIdx': 6,
+                    'props': {},
+                    'children': [],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': '',
+                    'isProto': true,
                     'itemIdx': 3,
                     'props': {
                       'value': 'print',
@@ -53634,13 +53711,10 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                       },
                       {
                         'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
-                        'props': {
-                          'aria-hidden': 'true',
-                        },
-                        'className': 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 13,
+                        'props': {},
                         'children': [
                           {
                             'kind': 'text',
@@ -53713,6 +53787,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'kind': 'element',
                     'tag': '',
                     'isProto': true,
+                    'itemIdx': 6,
+                    'props': {},
+                    'children': [],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': '',
+                    'isProto': true,
                     'itemIdx': 3,
                     'props': {
                       'value': 'cut',
@@ -53738,6 +53820,22 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                       {
                         'kind': 'text',
                         'text': 'Copy',
+                      },
+                    ],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': '',
+                    'isProto': true,
+                    'itemIdx': 3,
+                    'props': {
+                      'value': 'paste',
+                      'textValue': 'Paste',
+                    },
+                    'children': [
+                      {
+                        'kind': 'text',
+                        'text': 'Paste',
                       },
                     ],
                   },
@@ -53802,6 +53900,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'text': 'Force Reload',
                       },
                     ],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': '',
+                    'isProto': true,
+                    'itemIdx': 6,
+                    'props': {},
+                    'children': [],
                   },
                   {
                     'kind': 'element',

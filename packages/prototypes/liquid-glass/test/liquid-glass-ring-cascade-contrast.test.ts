@@ -13,9 +13,28 @@ import { datePickerRoot, datePickerContent, datePickerDay } from '../src/date-pi
 import { alertDialogRoot, alertDialogMask, alertDialogAction } from '../src/alert-dialog';
 import { collapsibleRoot, collapsibleContent } from '../src/collapsible';
 import { meterRoot, meterIndicator } from '../src/meter';
-import { dropdownRoot, dropdownTrigger, dropdownContent, dropdownItem } from '../src/dropdown';
-import { contextMenuRoot, contextMenuContent, contextMenuItem } from '../src/context-menu';
-import { menubarRoot, menubarContent, menubarItem } from '../src/menubar';
+import {
+  dropdownRoot,
+  dropdownTrigger,
+  dropdownContent,
+  dropdownItem,
+  dropdownCheckboxItem,
+  dropdownShortcut,
+} from '../src/dropdown';
+import {
+  contextMenuRoot,
+  contextMenuContent,
+  contextMenuItem,
+  contextMenuCheckboxItem,
+  contextMenuShortcut,
+} from '../src/context-menu';
+import {
+  menubarRoot,
+  menubarContent,
+  menubarItem,
+  menubarCheckboxItem,
+  menubarShortcut,
+} from '../src/menubar';
 
 for (const proto of [
   inputRoot,
@@ -48,12 +67,18 @@ for (const proto of [
   dropdownTrigger,
   dropdownContent,
   dropdownItem,
+  dropdownCheckboxItem,
+  dropdownShortcut,
   contextMenuRoot,
   contextMenuContent,
   contextMenuItem,
+  contextMenuCheckboxItem,
+  contextMenuShortcut,
   menubarRoot,
   menubarContent,
   menubarItem,
+  menubarCheckboxItem,
+  menubarShortcut,
 ]) {
   if (proto && !customElements.get(proto.name)) AdaptToWebComponent(proto as any);
 }
@@ -259,11 +284,17 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
 
     // One left padding at a time: a second one would win over the inset.
     for (const parts of [
-      [dropdownRoot, dropdownContent, dropdownItem],
-      [contextMenuRoot, contextMenuContent, contextMenuItem],
-      [menubarRoot, menubarContent, menubarItem],
+      [dropdownRoot, dropdownContent, dropdownItem, dropdownCheckboxItem, dropdownShortcut],
+      [
+        contextMenuRoot,
+        contextMenuContent,
+        contextMenuItem,
+        contextMenuCheckboxItem,
+        contextMenuShortcut,
+      ],
+      [menubarRoot, menubarContent, menubarItem, menubarCheckboxItem, menubarShortcut],
     ]) {
-      const [menu, panel, row] = parts.map((part) => document.createElement(part.name));
+      const [menu, panel, row, tick, keys] = parts.map((part) => document.createElement(part.name));
       panel!.append(row!);
       menu!.append(panel!);
       const left = async (inset: boolean) => {
@@ -275,6 +306,24 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
       document.body.append(menu!);
       expect(await left(true)).toEqual(['pl-[50px]']);
       expect(await left(false)).toEqual(['pl-[18px]']);
+      // One row with a place for a tick moves the labels of the whole panel, until it leaves.
+      setElementProps(tick!, { value: 'tick' });
+      panel!.append(tick!);
+      expect(await left(false)).toEqual(['pl-[30px]']);
+      expect(await left(true)).toEqual(['pl-[62px]']);
+      tick!.remove();
+      expect(await left(false)).toEqual(['pl-[18px]']);
+      // On the current row the keys have the ink of the label.
+      row!.append(keys!);
+      await flush();
+      expect(tokens(keys!)).toContain('text-muted-foreground');
+      keyboard = true;
+      row!.focus();
+      await flush();
+      expect(tokens(row!)).toContain('bg-fill');
+      expect(tokens(keys!)).toContain('text-inherit');
+      expect(tokens(keys!)).not.toContain('text-muted-foreground');
+      keyboard = false;
     }
   });
 

@@ -15,14 +15,13 @@ import {
   EDGE,
   MENU,
   MENU_FINE,
-  MENU_INSET,
-  MENU_INSET_ICON,
+  MENU_INK_FAINT_FINE,
   MENU_LABEL,
   MENU_LABEL_FINE,
   MENU_SEPARATOR,
   MENU_SEPARATOR_FINE,
 } from './overlay-surface';
-import { setupMenuRow } from './menu-row';
+import { setupMenuInset, setupMenuPanel, setupMenuRow } from './menu-row';
 
 export type LiquidGlassMenuLabelProps = StyledMenuLabelProps;
 export type LiquidGlassMenuCheckboxItemProps = MenuCheckboxItemProps & StyledMenuItemProps;
@@ -45,13 +44,14 @@ export function createLiquidGlassMenuExtensions(config: {
       def.feedback.style.use(tw(MENU_LABEL));
       pointerForm(def, MENU_LABEL_FINE);
       def.rule({
-        when: (w) => w.prop('inset').eq(false),
-        intent: (i) => i.feedback.style.use(tw(MENU_INSET)),
+        when: (w) =>
+          w.all(
+            w.meta('preference.controlProfile').eq('fine'),
+            w.meta('preference.contrast').eq('no-preference')
+          ),
+        intent: (i) => i.feedback.style.use(tw(MENU_INK_FAINT_FINE)),
       });
-      def.rule({
-        when: (w) => w.prop('inset').eq(true),
-        intent: (i) => i.feedback.style.use(tw(MENU_INSET_ICON)),
-      });
+      setupMenuInset(def);
     },
     setupSeparator(def) {
       def.feedback.style.use(tw(MENU_SEPARATOR));
@@ -60,6 +60,7 @@ export function createLiquidGlassMenuExtensions(config: {
     setupItem: setupMenuRow,
     setupSubContent(def, open) {
       asHeldMenu();
+      setupMenuPanel(def);
       def.props.define({
         material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
       });

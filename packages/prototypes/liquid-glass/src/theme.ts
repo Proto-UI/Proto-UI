@@ -18,6 +18,9 @@
 // destructive-glass is red text on glass. Apple mixes its red with what is behind
 // the glass; these values lie between the two backgrounds that were measured and
 // are at most 7 of 255 away from either in any channel.
+// selection-glass is the row under the pointer in a macOS menu. Apple mixes its blue with
+// what is behind the glass: #2088f5 to #48a1ff in the light look, #1355b8 to #1f67d3 in
+// the dark one, on four backdrops. These values lie in the middle.
 // Fonts: Apple devices use their own system font. It may not be distributed, so
 // other devices use Inter when the application provides it. `system-ui` must
 // not come before Inter: it exists on every device and would always win.
@@ -62,6 +65,7 @@ export const THEME = {
     'disabled-foreground': '#c4c4c4',
     // The row under the pointer in a macOS menu.
     'selection': '#0064e1',
+    'selection-glass': '#3494fa',
     'selection-foreground': '#ffffff',
     'disabled-fill': '#ececed',
     'disabled-fill-foreground': '#b7b7b8',
@@ -114,6 +118,7 @@ export const THEME = {
     'dim': 'rgb(0 0 0 / 0.48)',
     'disabled-foreground': '#444444',
     'selection': '#0052d2',
+    'selection-glass': '#195ec5',
     'selection-foreground': '#ffffff',
     'disabled-fill': '#2a2a2c',
     'disabled-fill-foreground': '#575758',

@@ -43,8 +43,9 @@ export const MENU_ROW = `relative flex box-border min-w-0 w-full items-center ga
 export const MENU_INSET = 'pl-[18px]';
 /** Lines up with rows that show a 16px icon in front of their label. */
 export const MENU_INSET_ICON = 'pl-[50px]';
-/** Row that keeps a column for a tick. An icon of the row comes after it. */
+/** The same in a menu that has a tick: every row and label keeps a column for it. */
 export const MENU_INSET_TICK = 'pl-[30px]';
+export const MENU_INSET_TICK_ICON = 'pl-[62px]';
 export const MENU_ROW_ACTIVE = 'bg-fill';
 export const MENU_LABEL = `pr-[18px] py-1.5 font-sans font-normal text-muted-foreground ${TYPE_SUBHEAD}`;
 export const MENU_SEPARATOR = 'mx-[14px] my-2.5 h-px bg-foreground/8';
@@ -53,11 +54,18 @@ export const MENU_SEPARATOR = 'mx-[14px] my-2.5 h-px bg-foreground/8';
 export const MENU_SURFACE_FINE = 'rounded-[13px]';
 export const MENU_FINE = `${MENU_SURFACE_FINE} p-[5px] w-max`;
 export const MENU_ROW_FINE = `gap-1.5 rounded-[8px] pr-2.5 py-1 ${TYPE_FINE_BODY}`;
-export const MENU_INSET_FINE = 'pl-[18px]';
-export const MENU_INSET_ICON_FINE = 'pl-[39px]';
-export const MENU_ROW_ACTIVE_FINE = 'bg-selection text-selection-foreground';
+export const MENU_INSET_FINE = 'pl-[11px]';
+export const MENU_INSET_ICON_FINE = 'pl-[32px]';
+export const MENU_INSET_TICK_FINE = 'pl-[18px]';
+export const MENU_INSET_TICK_ICON_FINE = 'pl-[39px]';
+export const MENU_ROW_ACTIVE_FINE = 'bg-selection-glass text-selection-foreground';
+/** Apple mixes the blue with the glass, and white on it reaches only about 3:1. */
+export const MENU_ROW_ACTIVE_FINE_STRONG = 'bg-selection text-selection-foreground';
+/** Apple's inks on a macOS menu: labels at 85 %, headers, shortcuts and disabled rows at 26 %. */
+export const MENU_INK_FINE = 'text-secondary-foreground/85';
+export const MENU_INK_FAINT_FINE = 'text-secondary-foreground/26';
 export const MENU_LABEL_FINE = `pr-2.5 py-[5px] font-semibold ${TYPE_FINE_SMALL}`;
-export const MENU_SEPARATOR_FINE = 'mx-[11px] my-[5px]';
+export const MENU_SEPARATOR_FINE = 'mx-[11px] my-[5px] bg-foreground/12';
 
 /** Popover panel: 300px wide, radius 34px. Its content sits 16px from the edge. */
 export const POPOVER =
