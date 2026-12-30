@@ -81,6 +81,34 @@
   --color-selection-foreground: var(--pui-selection-foreground);
 }
 
+/* The colours that only Liquid Glass has. Compiled parts paint with these utilities. */
+@theme inline {
+  --color-destructive-glass: var(--pui-destructive-glass);
+  --color-destructive-strong: var(--pui-destructive-strong);
+  --color-dim: var(--pui-dim);
+  --color-disabled-fill: var(--pui-disabled-fill);
+  --color-disabled-fill-foreground: var(--pui-disabled-fill-foreground);
+  --color-disabled-foreground: var(--pui-disabled-foreground);
+  --color-field: var(--pui-field);
+  --color-field-disabled: var(--pui-field-disabled);
+  --color-fill: var(--pui-fill);
+  --color-fill-pressed: var(--pui-fill-pressed);
+  --color-placeholder: var(--pui-placeholder);
+  --color-primary-bar: var(--pui-primary-bar);
+  --color-primary-ink: var(--pui-primary-ink);
+  --color-primary-strong: var(--pui-primary-strong);
+  --color-segmented: var(--pui-segmented);
+  --color-segmented-selected: var(--pui-segmented-selected);
+  --color-slider-track: var(--pui-slider-track);
+  --color-stepper: var(--pui-stepper);
+  --color-stepper-divider: var(--pui-stepper-divider);
+  --color-strong-foreground: var(--pui-strong-foreground);
+  --color-switch-off: var(--pui-switch-off);
+  --color-switch-on: var(--pui-switch-on);
+  --color-switch-on-disabled: var(--pui-switch-on-disabled);
+  --color-switch-on-strong: var(--pui-switch-on-strong);
+}
+
 /* @theme inline omits theme variable emission; keep :root custom properties
    available for site stylesheets that read var(--color-*). */
 @layer theme {

@@ -191,6 +191,8 @@ export function isShadcnPreviewProvider(id: string): boolean {
 
 export type WcComposition = Readonly<{
   material: boolean;
+  /** The reader chose the Adapter, so no part of the demo uses compiler output. */
+  adapter?: boolean;
   dynamic?: boolean;
   parentTrigger?: boolean;
   readouts?: Readonly<Record<string, boolean>>;
@@ -273,7 +275,7 @@ export function usesCompiledWc(
   scope: WcComposition
 ): boolean {
   const id = node.prototypeId;
-  if (!isCompiledPreviewWc(id)) return false;
+  if (scope.adapter || !isCompiledPreviewWc(id)) return false;
   const staticMaterial = COMPILED_PREVIEW_WC[id]?.staticMaterial;
   if (staticMaterial) {
     // Refs and retained keyed subtrees can change material after registration.
@@ -376,7 +378,7 @@ function collectSlotAdapters(
   }
 }
 
-export function planPreviewWc(root: DemoChild, material: boolean) {
+export function planPreviewWc(root: DemoChild, material: boolean, adapter = false) {
   const ids = new Set<string>();
   const deferred = new Set<string>();
   function visit(node: DemoChild, scope: WcComposition) {
@@ -395,13 +397,17 @@ export function planPreviewWc(root: DemoChild, material: boolean) {
     const next = wcChildComposition(node, scope, compiled);
     for (const child of node.children) visit(child, next);
   }
-  visit(root, { material });
+  visit(root, { material, adapter });
   return { ids, deferred };
 }
 
-export function previewPrototypeIds(root: DemoChild, runtime: RuntimeId): Set<string> {
+export function previewPrototypeIds(
+  root: DemoChild,
+  runtime: RuntimeId,
+  adapter = false
+): Set<string> {
   // The caller can claim or inherit a material scene after module acquisition.
-  if (runtime === 'wc') return planPreviewWc(root, true).ids;
+  if (runtime === 'wc') return planPreviewWc(root, true, adapter).ids;
   const ids = new Set<string>();
   collectPrototypeIds(root, ids);
   return ids;

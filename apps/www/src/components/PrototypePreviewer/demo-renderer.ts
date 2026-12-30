@@ -160,7 +160,8 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
       opt.runtime,
       [...ids],
       opt.demo.root,
-      !!findPreviewMaterialProvider(opt.host)
+      !!findPreviewMaterialProvider(opt.host),
+      opt.engine === 'adapter'
     );
     if (!ownsLease(opt, lease)) return abandonLease(lease);
     // Stage reporting observes real module, adapter-binding and mount boundaries
