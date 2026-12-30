@@ -34,6 +34,7 @@ describe('hook states in collected style tokens', () => {
           [
             "import { defineAsHook } from '@proto.ui/core/authoring';",
             "export const asChoice = defineAsHook({ name: 'choice', setup(d) {",
+            "  const enabled = d.state.define('enabled', { initialize: () => true });",
             "  const value = d.derive('internal', () => false);",
             "  const pending = d.derive('pending', () => false);",
             "  const hidden = d.derive('hidden', () => false);",
@@ -52,7 +53,9 @@ describe('hook states in collected style tokens', () => {
           file,
           [
             "import { asChoice } from './producer';",
-            'const bag = asChoice().stateHandles;',
+            'const choice = asChoice();',
+            'const bag = choice.stateHandles;',
+            rule('w.state(choice.selected).eq(true)'),
             rule(
               "w.all(w.meta('colorScheme').eq('dark'), w.state(bag.selected).eq(false), w.state(bag.pending).eq(false))"
             ),
@@ -65,7 +68,7 @@ describe('hook states in collected style tokens', () => {
         expect(tokens).toEqual(
           expect.arrayContaining(['dark:not-[data-pending]:not-[data-selected]:bg-primary'])
         );
-        for (const key of ['internal', 'hidden', 'edited', 'other'])
+        for (const key of ['selected', 'internal', 'hidden', 'edited', 'other'])
           expect(tokens).not.toContain(`data-[${key}]:bg-primary`);
       });
     });

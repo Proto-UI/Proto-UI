@@ -3295,6 +3295,8 @@ function sourceValueSemantics(value: HookSourceValue | null | undefined): Semant
     if (!hasAuthoringState) return null;
     const map: SemanticMap = new Map();
     for (const [name, state] of value.stateHandles) {
+      // 派生值的公开名只证明捕获表中的键，不能证明 setup 返回了同名成员。
+      if (state.variant === 'derive') continue;
       const semantic = sourceStateSemantic(state);
       if (semantic) map.set(name, semantic);
     }
@@ -3317,7 +3319,7 @@ function sourceValueSemantics(value: HookSourceValue | null | undefined): Semant
     }
     if (hasAuthoringState) {
       for (const [name, member] of stateHandles.members) {
-        if (map.has(name) || member.kind !== 'state') continue;
+        if (map.has(name) || member.kind !== 'state' || member.state.variant === 'derive') continue;
         const semantic = sourceStateSemantic(member.state);
         if (semantic) map.set(name, semantic);
       }
