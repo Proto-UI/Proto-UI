@@ -23,7 +23,9 @@ const prototype = definePrototype({
     // The glass command and the Field invalid edge read the Base trigger's Core states.
     useBaseVisual((base) => {
       setupGlassCommand(base, trigger.stateHandles!);
-      base.feedback.style.use(tw('min-w-0 max-w-full justify-between whitespace-normal text-start'));
+      base.feedback.style.use(
+        tw('min-w-0 max-w-full justify-between whitespace-normal text-start')
+      );
       base.rule({
         when: (w) => w.state(binding.state.invalid).eq(true),
         intent: (i) => i.feedback.style.use(tw('border-2 border-destructive')),
