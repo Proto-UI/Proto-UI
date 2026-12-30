@@ -163,6 +163,58 @@ it('leaves out a margin that leaves its block, and a grid that grows with its co
   expect(reasons.get('first')).toMatch(/^mt-2: a native block keeps /);
 });
 
+it('leaves out glass only while its own neutral line is around it', () => {
+  const eq = (prop: string, value: string) => ({
+    kind: 'bin',
+    op: 'eq',
+    left: { kind: 'prop', id: prop },
+    right: { kind: 'lit', value: { kind: 'text', value } },
+  });
+  const fn = (id: string, value: unknown) => ({
+    binding: { id },
+    body: [{ kind: 'return', value }],
+  });
+  const component = {
+    props: ['material', 'border'].map((name) => ({
+      id: name,
+      name,
+      type: 'text',
+      default: { kind: 'text', value: name === 'border' ? 'all' : 'opaque' },
+    })),
+    signals: [],
+    behaviors: [
+      fn('glass', eq('material', 'auto')),
+      fn('around', eq('border', 'all')),
+      fn('line', { kind: 'lit', value: { kind: 'tokens', values: ['border', 'border-border'] } }),
+    ],
+    capabilities: [
+      { kind: 'material-rule', inputs: [{ name: 'when', fn: 'glass' }] },
+      {
+        kind: 'style-rule',
+        inputs: [
+          { name: 'when', fn: 'around' },
+          { name: 'style', fn: 'line' },
+        ],
+      },
+    ],
+    components: [],
+    view: { kind: 'element', tag: 'div', children: [] },
+  };
+  const part = { id: 'part', tokens: [], component, flutter: { construction: {} } };
+  const props = {
+    opaque: {},
+    bare: { material: 'auto', border: 'none' },
+    glass: { material: 'auto' },
+  };
+  const demos = Object.entries(props).map(([id, props]) => [
+    id,
+    { id, file: '', spec: { root: { kind: 'proto', prototypeId: 'part', props } } },
+  ]);
+  const { reasons } = planDemos('flutter', new Map(demos as never), new Map([['part', part]]));
+  expect([...reasons.keys()]).toEqual(['glass']);
+  expect(reasons.get('glass')).toMatch(/^border-border: Flutter cannot /);
+});
+
 it('leaves out a ring in the colour of the text on GPUI', () => {
   expect(reasonsOf('gpui', ['ring-2', 'ring-2 ring-black'])).toEqual({
     'ring-2': 'ring-2: GPUI needs a colour for a ring.',
