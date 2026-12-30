@@ -1,3 +1,4 @@
+import { consumeProvider } from '@proto.ui/core/internal';
 import type {
   ContextKey,
   Definition,
@@ -15,7 +16,7 @@ export function setupMask<T>(
   key: ContextKey<T>,
   isOpen: (owner: T) => boolean
 ): MaskBehavior {
-  const context = def.context.consumeOptional(key);
+  const context = consumeProvider(def.context, key, false);
   // P-BASE-DIALOG-MASK-PASSTHROUGH
   const props = def.props.define({
     passthrough: { type: 'boolean', default: false, empty: 'fallback' },

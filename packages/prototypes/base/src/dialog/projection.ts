@@ -23,8 +23,7 @@ export function projectHook<T extends object, H extends object>(
 
 export function projectMask(hook: AsHook<MaskBehavior>) {
   return projectHook(hook, (capture) => {
-    const open = capture.getState?.('open');
-    if (!open) throw new Error('[Mask] missing captured open state.');
+    const open = capture.getState?.('open') ?? capture.open;
     return { stateHandles: { open }, asTransition: capture.asTransition };
   });
 }

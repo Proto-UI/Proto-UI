@@ -1,3 +1,4 @@
+export { consumeProvider } from './authoring-context-runtime.ts';
 export type * from './authoring-layer';
 export type { AuthoringScroll } from './authoring-types';
 export { bindUnboundAuthoring } from './internal/authoring-host.ts';

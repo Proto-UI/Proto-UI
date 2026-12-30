@@ -42,6 +42,7 @@ import {
   CONTEXT_ENVELOPE,
   CONTEXT_MISSING,
   createContextSubscriptionTracker,
+  providerConsumers,
   providedContextValue,
   wrapProvidedContext,
 } from './authoring-context-runtime.ts';
@@ -778,7 +779,7 @@ function createAuthoringOwner(
     active: { set(v: boolean): void };
     current?: boolean;
   }[] = [];
-  const consumed = new Map<object, { key: HostKey; optional: boolean }>();
+  const consumed = new Map<object, { key: HostKey; optional: boolean; self: boolean }>();
   const controlled = new Map<object, { request: object; local?: object }>();
   const observers: { keys: readonly AnyRead[]; signal: Signal; last?: readonly unknown[] }[] = [];
   const created: ActionHandle<any, any>[] = [];
@@ -1461,23 +1462,30 @@ function createAuthoringOwner(
   function consumeContext<T>(
     key: ContextKey<T>,
     optional: boolean,
-    op: string
+    op: string,
+    self = false,
+    required = false
   ): ConsumedContext<T> {
     ensureSetup(op);
     assertContextKey(key, op);
     const field = make<ConsumedContext<T>>();
-    consumed.set(field, { key, optional });
+    consumed.set(field, { key, optional, self });
     contextTracker.track(key);
-    const off = def.context.trySubscribeAncestor(key, (run) => {
+    const update = (run: RunHandle<PropsBaseType>) => {
       if (!alive) return;
-      const next = readConsumed(key, optional, run);
+      const next = readConsumed(key, optional, run, self);
       observeDelivery(dispatch(() => publish(new Map([[field, next]]), [])));
-    });
+    };
+    const off = !self
+      ? def.context.trySubscribeAncestor(key, update)
+      : required
+        ? def.context.subscribe(key, update)
+        : def.context.trySubscribe(key, update);
     if (typeof off === 'function') disposers.push(off);
     return field;
   }
-  function readConsumed(key: HostKey, optional: boolean, run: RunHandle<PropsBaseType>) {
-    const next = providedContextValue(run.context.tryReadAncestor(key));
+  function readConsumed(key: HostKey, optional: boolean, run: RunHandle<PropsBaseType>, self: boolean) {
+    const next = providedContextValue(self ? run.context.tryReadProvider(key) : run.context.tryReadAncestor(key));
     if (optional)
       return next === CONTEXT_MISSING
         ? OPTION_NONE
@@ -1489,8 +1497,8 @@ function createAuthoringOwner(
     return snapshot(next);
   }
   function collectConsumed(run: RunHandle<PropsBaseType>, writes: Changes) {
-    for (const [field, { key, optional }] of consumed)
-      writes.set(field, readConsumed(key, optional, run));
+    for (const [field, { key, optional, self }] of consumed)
+      writes.set(field, readConsumed(key, optional, run, self));
   }
   function syncConsumed(run: RunHandle<PropsBaseType>) {
     if (!alive || !consumed.size) return;
@@ -2873,6 +2881,9 @@ function createAuthoringOwner(
       },
     },
   };
+  providerConsumers.set(definition.context, <T>(key: ContextKey<T>, required: boolean) =>
+    consumeContext(key, true, 'context.consumeProvider', true, required) as ConsumedContext<Option<T>>
+  );
   const owner: Installation = {
     def: definition,
     hooks: new Map(),

@@ -33,7 +33,6 @@ import type {
 import drawerRootProto, { asDrawerRoot as asDrawerRootProto } from './root.proto';
 import type { DrawerRootProps, DrawerRootExposes, DrawerRootAsHookContract } from './types';
 import { asDrawerAcceptedSide as captureDrawerSide } from './accepted-side.proto';
-import { observeDrawerSide } from './side-observation';
 import type { DrawerAcceptedSideObservation } from './types';
 import drawerTriggerProto, { asDrawerTrigger as asDrawerTriggerProto } from './trigger.proto';
 import drawerCloseProto, { asDrawerClose as asDrawerCloseProto } from './close.proto';
@@ -229,10 +228,6 @@ export type { DrawerFooterProps, DrawerFooterExposes, DrawerFooterAsHookContract
 // 公开入口只返回冻结的观察接口，不透传桥接层的可写状态和 getState。
 export const asDrawerAcceptedSide = projectHook(
   captureDrawerSide,
-  (capture): DrawerAcceptedSideObservation => {
-    const side = capture.getState?.('acceptedSide');
-    if (!side) throw new Error('[as-drawer-accepted-side] missing captured direction.');
-    return observeDrawerSide(side);
-  }
+  (capture): DrawerAcceptedSideObservation => capture.observation
 );
 export type { DrawerSide, DrawerAcceptedSideObservation } from './types';

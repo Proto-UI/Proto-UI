@@ -1,3 +1,4 @@
+import { consumeProvider } from '@proto.ui/core/internal';
 import { defineAsHook, definePrototype, tw, type AsHook } from '@proto.ui/core/authoring';
 import { DIALOG_FAMILY } from './command';
 import { setupContentAccessibility } from './content-accessibility';
@@ -20,7 +21,7 @@ export const asDialogContent: AsHook<DialogContentHandles> = defineAsHook<Dialog
     setupContentAccessibility(
       def,
       DIALOG_FAMILY,
-      def.context.consumeOptional(DIALOG_CONTEXT),
+      consumeProvider(def.context, DIALOG_CONTEXT, true),
       (id) => createDialogPartId(id, 'content'),
       '[base-dialog-content] Alert Dialog requires a Dialog Description containing its primary message.'
     );

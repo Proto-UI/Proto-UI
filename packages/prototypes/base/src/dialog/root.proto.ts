@@ -5,6 +5,7 @@ import {
   type AsHook,
   type StateHandle,
 } from '@proto.ui/core/authoring';
+import { defineOpenChange } from './open-change';
 import { DIALOG_FAMILY } from './command';
 import {
   createDialogRootId,
@@ -80,11 +81,7 @@ export const asDialogRoot: AsHook<DialogRoot> = defineAsHook<DialogRoot>({
       })
     );
     // P-BASE-DIALOG-OPEN-CHANGE
-    const openChange = def.expose.event<{
-      open: boolean;
-      reason: string;
-      focusReason: DialogOpenFocusReason;
-    }>('openChange');
+    const publishChange = defineOpenChange(def);
     const request = (
       run: ActionContext,
       next: boolean,
@@ -94,14 +91,14 @@ export const asDialogRoot: AsHook<DialogRoot> = defineAsHook<DialogRoot>({
     ) => {
       const current = run.context.read(DIALOG_CONTEXT);
       if (owner === undefined ? current.disabled : owner !== current.rootId) return;
-      if (!requestDialogOpen(run, next, reason, source, owner)) return;
-      // 同步通知 Content 时可能已收到更新的请求，提交最新的 owner 值。
-      const latest = run.context.read(DIALOG_CONTEXT);
-      if (!latest.controlled) {
-        run.set(open, latest.open);
-        run.set(focusVersion, latest.requestVersion);
-      }
-      run.emit(openChange, { open: next, reason, focusReason: source });
+      publishChange(run, { open: next, reason, focusReason: source }, () => {
+        requestDialogOpen(run, next, reason, source, owner);
+        const latest = run.context.read(DIALOG_CONTEXT);
+        if (!latest.controlled) {
+          run.set(open, latest.open);
+          run.set(focusVersion, latest.requestVersion);
+        }
+      });
     };
     // P-BASE-DIALOG-OPEN-EXPOSE
     def.expose.state('open', open);

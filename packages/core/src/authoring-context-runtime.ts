@@ -1,7 +1,20 @@
 /** Runtime bridge for 0.4 typed Context access from actions and 0.3 context-envelope interop. */
 import type { ContextKey as HostKey, JsonObject } from '@proto.ui/types';
-import type { ActionContextContext, ContextKey } from './authoring-types.ts';
+import type { ActionContextContext, ConsumedContext, ContextDefinition, ContextKey, Option } from './authoring-types.ts';
 import { snapshot } from './authoring-values.ts';
+
+// 旧宿主可以直接在当前实例提供 Context。仅组合桥接使用此入口，
+// 普通 consume / consumeOptional 始终从严格祖先开始查找。
+export const providerConsumers = new WeakMap<
+  ContextDefinition,
+  <T>(key: ContextKey<T>, required: boolean) => ConsumedContext<Option<T>>
+>();
+
+export function consumeProvider<T>(context: ContextDefinition, key: ContextKey<T>, required: boolean) {
+  const consume = providerConsumers.get(context);
+  if (!consume) throw new Error('[Authoring] expected a Context definition during setup');
+  return consume(key, required);
+}
 
 // Private envelope for 0.4 Context values that are not records (primitives, arrays, null).
 // Records travel unchanged so 0.3 consumers read their fields directly and own `value` stays intact.

@@ -1,4 +1,5 @@
 import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { defineOpenChange } from '../dialog/open-change';
 import { useOpenState } from '../tools';
 import { useDrawerAdmission } from './admission';
 import { DRAWER_FAMILY } from './authoring';
@@ -60,11 +61,7 @@ export const asDrawerRoot: AsHook<void> = defineAsHook({
         }));
       })
     );
-    const openChange = def.expose.event<{
-      open: boolean;
-      reason: string;
-      focusReason: DrawerOpenFocusReason;
-    }>('openChange');
+    const publishChange = defineOpenChange(def);
     def.expose.action(
       'requestFromCommand',
       def.action<[boolean, string, DrawerOpenFocusReason, string?], void>(
@@ -72,17 +69,19 @@ export const asDrawerRoot: AsHook<void> = defineAsHook({
         (run, next, reason, source, owner) => {
           const current = run.context.read(DRAWER_CONTEXT);
           if (owner === undefined ? current.disabled : current.rootId !== owner) return;
-          if (!current.controlled) open.set(next, reason);
-          run.emit(openChange, { open: next, reason, focusReason: source });
-          run.context.update(DRAWER_CONTEXT, {
-            ...current,
-            open: current.controlled ? current.open : next,
-            openFocusReason: next ? source : null,
-            returnFocusReason: next ? null : source,
-            requestedOpen: next,
-            requestReason: reason,
-            requestFocusReason: source,
-            requestVersion: current.requestVersion + 1,
+          publishChange(run, { open: next, reason, focusReason: source }, () => {
+            run.context.update(DRAWER_CONTEXT, {
+              ...current,
+              open: current.controlled ? current.open : next,
+              openFocusReason: next ? source : null,
+              returnFocusReason: next ? null : source,
+              requestedOpen: next,
+              requestReason: reason,
+              requestFocusReason: source,
+              requestVersion: current.requestVersion + 1,
+            });
+            const latest = run.context.read(DRAWER_CONTEXT);
+            if (!latest.controlled) open.set(latest.open, latest.requestReason ?? reason);
           });
         }
       )
