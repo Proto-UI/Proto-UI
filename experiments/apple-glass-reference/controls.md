@@ -317,7 +317,7 @@ Measured on 40 drags on the iOS 26.2 simulator in two recordings, and fitted on 
 
 The typical error (root mean square) is 0.005, or 0.3 pt. The end of the blue fill stays in the middle of the knob, sharp, and only its edge bends the picture.
 
-In a segmented control the glass passes over the labels. A label under the glass is semibold, the others stay medium. Letters are bent and split into colours only in the outermost part of the glass.
+In a segmented control the glass passes over the labels. The selected label is medium (UIKit states 0.23), the others are regular (0), all at 13 pt. Letters are bent and split into colours only in the outermost part of the glass.
 
 Apple states the same in words: sliders "now preserve momentum and stretch when they are moved" ([Build a UIKit app with the new design](https://developer.apple.com/videos/play/wwdc2025/284/)).
 
