@@ -521,6 +521,16 @@ export type AxisSample = Stamped<{
   deltaY: number;
   totalX: number;
   totalY: number;
+  x: number;
+  y: number;
+  distanceX: number;
+  distanceY: number;
+  pointerType: 'mouse' | 'touch' | 'pen' | 'unknown';
+  pressCount: number;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
 }>;
 export interface ScrollAxisFacts {
   readonly position: ReadHandle<number>;

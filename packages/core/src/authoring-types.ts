@@ -1,3 +1,4 @@
+import type { AxisContactFacts } from './axis-input';
 import type { TargetAlignmentConstraints, TargetAlignmentStatus } from './positioning';
 import type {
   ContextKey as HostKey,
@@ -565,16 +566,18 @@ export type GeometrySample = Stamped<{
   width: number;
   height: number;
 }>;
-export type AxisSample = Stamped<{
-  phase: 'start' | 'move' | 'end' | 'cancel';
-  reason: string;
-  ratioX: number;
-  ratioY: number;
-  deltaX: number;
-  deltaY: number;
-  totalX: number;
-  totalY: number;
-}>;
+export type AxisSample = Stamped<
+  {
+    phase: 'start' | 'move' | 'end' | 'cancel';
+    reason: string;
+    ratioX: number;
+    ratioY: number;
+    deltaX: number;
+    deltaY: number;
+    totalX: number;
+    totalY: number;
+  } & AxisContactFacts
+>;
 export interface ScrollAxisFacts {
   readonly position: ReadHandle<number>;
   readonly visibleRatio: ReadHandle<number>;

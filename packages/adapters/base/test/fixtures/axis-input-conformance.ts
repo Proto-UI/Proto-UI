@@ -80,7 +80,7 @@ export function axisInputConformance(
       await m.dispatch(inside, pointer('pointerdown', 70));
       await m.dispatch(input, pointer('pointermove', 50));
       await m.dispatch(first, pointer('pointerup', 40));
-      expect(samples).toEqual([
+      expect(samples).toMatchObject([
         { phase: 'start', position: 0.7, delta: 0, totalDelta: 0, originIndex: 1 },
         { phase: 'move', position: 0.5, delta: -0.2, totalDelta: -0.2, originIndex: 1 },
         {
@@ -94,7 +94,7 @@ export function axisInputConformance(
       ]);
       expect(capture).toEqual([9]);
       await m.dispatch(input, pointer('pointerdown', 10, 10));
-      expect(samples.at(-1)).toEqual({
+      expect(samples.at(-1)).toMatchObject({
         phase: 'start',
         position: 0.1,
         delta: 0,
@@ -162,10 +162,69 @@ export function axisInputConformance(
       await m.flush();
       expect(samples.map(([phase, , x, y]) => [phase, x, y])).toEqual([
         ['start', 0.25, 0],
-        ['cancel', 0, 0],
+        ['cancel', 0.25, 0],
         ['start', 0, 0.25],
         ['end', 0, 0.75],
       ]);
+    } finally {
+      await m.unmount();
+    }
+  });
+  it(`${name}: an authored gesture in two directions knows its pixels, keys and presses`, async () => {
+    const samples: AxisSample[] = [];
+    const family = createAuthoredFamily(`axis-both-${name}`, { roles: { root: {} } });
+    const proto = defineAuthored({
+      name: `axis-both-${name}`,
+      setup(def) {
+        def.anatomy.claim(family, { role: 'root' });
+        def.view.axis({
+          mode: 'both',
+          reverse: true,
+          family,
+          onSample: def.action<[AxisSample], void>('sample', (_run, sample) => {
+            samples.push(sample);
+          }),
+        });
+        return (r) => r.el('div', {}, [r.slot()]);
+      },
+    });
+    const m = await mount([{ proto: proto as unknown as ScrollTree['proto'] }]);
+    try {
+      await m.flush();
+      const root = m.host.querySelector<HTMLElement>('[data-pui-root]')!;
+      root.getBoundingClientRect = () =>
+        ({ left: 10, top: 20, width: 100, height: 200 }) as DOMRect;
+      root.setPointerCapture = () => {};
+      const pointer = (type: string, clientX: number, clientY: number, shiftKey = false) =>
+        m.dispatch(
+          root,
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerId: 9,
+            pointerType: 'pen',
+            isPrimary: true,
+            button: 0,
+            clientX,
+            clientY,
+            shiftKey,
+          })
+        );
+      await pointer('pointerdown', 35, 70);
+      await pointer('pointerup', 35, 70);
+      await pointer('pointerdown', 35, 70);
+      await pointer('pointermove', 60, 20, true);
+      await pointer('pointercancel', 60, 20);
+      await m.flush();
+      const facts = { pointerType: 'pen', altKey: false, ctrlKey: false, metaKey: false };
+      const moved = { ratioX: 0.5, ratioY: 1, totalX: -0.25, totalY: 0.25, x: 50, y: 0 };
+      const way = { distanceX: 25, distanceY: -50, pressCount: 2, shiftKey: true };
+      expect(samples.slice(2)).toMatchObject([
+        { ...facts, phase: 'start', ratioX: 0.75, ratioY: 0.75, x: 25, y: 50, pressCount: 2 },
+        { ...facts, ...moved, ...way, phase: 'move', deltaX: -0.25, deltaY: 0.25 },
+        { ...facts, ...moved, ...way, phase: 'cancel', deltaX: 0, deltaY: 0 },
+      ]);
+      expect(samples[0]).toMatchObject({ pressCount: 1, distanceX: 0, shiftKey: false });
     } finally {
       await m.unmount();
     }
