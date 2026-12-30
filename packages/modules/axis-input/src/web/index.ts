@@ -10,6 +10,7 @@ import {
 
 import type { AxisContactFacts } from '@proto.ui/core';
 import { axisGeometry, recognizeAxisDirection, sameExtent, type AxisGeometry } from './geometry';
+import { sameAxisTargets } from '../policy';
 import { createPressCounter, pressKeys } from './press';
 
 export * from './geometry';
@@ -51,7 +52,7 @@ export interface AxisPolicy {
   /** `directional` leaves the contact alone until it has moved along the axis. One axis only. */
   readonly activation?: 'immediate' | 'directional';
   readonly contactBasis?: 'preserve-start' | 'cancel-on-extent-change';
-  /** The handle that travels inside the root. A gesture needs exactly one. One axis only. */
+  /** The handle that travels inside the root, or the parts it goes along. One axis only. */
   readonly travel?: () => readonly HTMLElement[];
 }
 
@@ -96,7 +97,7 @@ export function bindAxis(
     inputDocument: Document | undefined;
     geometryDocument: Document | undefined;
   };
-  type Measured = AxisGeometry & { travel: HTMLElement | undefined };
+  type Measured = AxisGeometry & { travel: readonly HTMLElement[] | undefined };
   type Contact = {
     id: number;
     /** The top left corner of the region, whatever part of it the travel takes. */
@@ -131,20 +132,21 @@ export function bindAxis(
   /** The travel and basis of a contact, or undefined where the handle or its box is unusable. */
   const measure = (mode: string): Measured | undefined => {
     const handles = travel?.();
-    if (handles && handles.length !== 1) return;
+    if (handles && !handles.length) return;
     const facts = axisGeometry(
       root,
       { axis: mode === 'vertical' ? 'vertical' : 'horizontal', contactBasis },
-      handles?.[0]
+      handles
     );
-    return facts ? { ...facts, travel: handles?.[0] } : undefined;
+    return facts ? { ...facts, travel: handles } : undefined;
   };
   const measures = travel !== undefined || contactBasis === 'cancel-on-extent-change';
   const basisFailure = (measured: Measured, mode: string) => {
     const now = measure(mode);
     if (!now) return 'invalid-geometry';
-    if (now.travel !== measured.travel) return 'target-replaced';
-    if (now.basisSpan !== undefined && !sameExtent(now.basisSpan, measured.basisSpan!))
+    if (!sameAxisTargets(now.travel, measured.travel)) return 'target-replaced';
+    const error = (now.basisError ?? 0) + (measured.basisError ?? 0);
+    if (now.basisSpan !== undefined && !sameExtent(now.basisSpan, measured.basisSpan!, error))
       return 'basis-changed';
   };
   const countPress = createPressCounter();

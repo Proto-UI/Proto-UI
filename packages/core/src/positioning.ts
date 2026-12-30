@@ -37,6 +37,7 @@ export type AnchoredPositionConfig = Readonly<{
   /** An arrow of the box, on its edge towards the anchor. */
   arrowWidth?: number;
   arrowHeight?: number;
+  arrowRadius?: number;
   arrowPadding?: number;
 }>;
 
