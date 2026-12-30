@@ -4,15 +4,15 @@ import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import { TREE_APPEARANCE } from './appearance';
 
 const ITEM_PROFILE = [
-  ['vega', 'min-h-9 rounded-md px-3 py-2 text-sm'],
-  ['nova', 'min-h-8 rounded-md px-3 py-2 text-sm'],
-  ['maia', 'min-h-9 rounded-[var(--pui-radius-4xl)] px-3 py-2 text-sm'],
-  ['lyra', 'min-h-8 rounded-none px-2.5 py-2 text-xs'],
-  ['mira', 'min-h-7 rounded-md px-2 py-1 text-xs'],
-  ['luma', 'min-h-9 rounded-[var(--pui-radius-3xl)] px-3 py-2 text-sm'],
-  ['sera', 'min-h-10 rounded-none px-6 py-2 text-xs uppercase tracking-widest'],
-  ['rhea', 'min-h-8 rounded-[var(--pui-radius-2xl)] px-2.5 py-2 text-sm'],
-  ['new-york-v4', 'min-h-9 rounded-md px-3 py-2 text-sm'],
+  ['vega', 'min-h-9 rounded-md pe-2.5 text-sm'],
+  ['nova', 'min-h-8 rounded-md pe-2 text-sm'],
+  ['maia', 'min-h-9 rounded-[var(--pui-radius-4xl)] pe-3 text-sm'],
+  ['lyra', 'min-h-8 rounded-none pe-2 text-xs'],
+  ['mira', 'min-h-7 rounded-md pe-2 text-xs'],
+  ['luma', 'min-h-9 rounded-[var(--pui-radius-3xl)] pe-3 text-sm'],
+  ['sera', 'min-h-10 rounded-none pe-3 text-xs uppercase tracking-widest'],
+  ['rhea', 'min-h-8 rounded-[var(--pui-radius-2xl)] pe-2.5 text-sm'],
+  ['new-york-v4', 'min-h-8 rounded-md pe-2 text-sm'],
 ] as const;
 const ITEM_FOCUS = [
   ['vega', 'ring-3 ring-ring/50'],
@@ -58,7 +58,7 @@ export default definePrototype({
     def.rule({
       when: () => true,
       style: tw(
-        'min-w-0 max-w-full text-foreground items-center gap-2 cursor-pointer select-none outline-none transition-colors'
+        'flex-1 box-border w-full min-w-0 items-center gap-2 py-1 ps-7 text-start text-foreground cursor-pointer select-none outline-none transition-colors'
       ),
     });
     def.rule({ when: (read) => !read.get(hidden), style: tw('flex') });
@@ -104,11 +104,11 @@ export default definePrototype({
     }
     def.rule({
       when: (read) => read.get(selected) && !read.get(embedded),
-      style: tw('bg-primary text-primary-foreground font-medium'),
+      style: tw('bg-accent text-accent-foreground font-medium'),
     });
     def.rule({
       when: (read) => read.get(embedded),
-      style: tw('w-full min-h-8 rounded-none px-2 py-1'),
+      style: tw('min-h-8 rounded-none pe-2'),
     });
     def.rule({ when: (read) => read.get(embedded) && read.get(small), style: tw('text-xs') });
     def.rule({ when: (read) => read.get(embedded) && !read.get(small), style: tw('text-sm') });

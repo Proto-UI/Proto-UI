@@ -79,5 +79,7 @@ export interface TreeGroupHookResult {
 }
 export type TreeToggleHookResult = OverlayCommand & {
   readonly expanded: DerivedHandle<boolean>;
+  /** The Item of the same key is the chosen one, so the arrow lies on its colour. */
+  readonly selected: DerivedHandle<boolean>;
   readonly rtl: DerivedHandle<boolean>;
 };

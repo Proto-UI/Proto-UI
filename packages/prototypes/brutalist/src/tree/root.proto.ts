@@ -10,7 +10,8 @@ export default definePrototype({
       when: () => true,
       style: tw(
         BRUTALIST_PANEL_TOKENS,
-        'shadow-[4px_4px_0_0_#000] min-w-0 max-w-full flex flex-col gap-1.5 p-3'
+        'bg-secondary-background',
+        'shadow-[4px_4px_0_0_#000] w-full min-w-0 box-border flex flex-col gap-1 p-1.5'
       ),
     });
     return (r) => r.el('div', {}, [r.slot()]);

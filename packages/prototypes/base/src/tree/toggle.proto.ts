@@ -12,6 +12,11 @@ export const asTreeToggle: AsHook<TreeToggleHookResult> = defineAsHook<TreeToggl
     const expanded = def.derive<boolean>('expanded', (read) =>
       isExpanded(read.get(tree), read.get(props.nodeKey))
     );
+    const selected = def.derive<boolean>('selected', (read) => {
+      const root = read.get(tree);
+      const key = read.get(props.nodeKey);
+      return root.kind === 'some' && key !== '' && root.value.value === key;
+    });
     const rtl = def.derive<boolean>('rtl', (read) => {
       const root = read.get(tree);
       return root.kind === 'some' && root.value.direction === 'rtl';
@@ -40,7 +45,7 @@ export const asTreeToggle: AsHook<TreeToggleHookResult> = defineAsHook<TreeToggl
     });
     def.event.on('press.commit', request);
     def.expose.state('expanded', expanded);
-    return { ...command, expanded, rtl };
+    return { ...command, expanded, selected, rtl };
   },
 });
 

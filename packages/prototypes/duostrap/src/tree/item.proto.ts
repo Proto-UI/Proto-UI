@@ -7,10 +7,11 @@ export default definePrototype({
     const { selected, hidden, disabled, hovered, focused, focusVisible } = asTreeItem();
     def.rule({
       when: () => true,
-      style: tw('min-w-0 rounded-[3px] px-[10px] py-[3px] no-underline cursor-pointer select-none'),
+      style: tw(
+        'flex-1 box-border w-full min-w-0 min-h-[28px] items-center rounded-[3px] py-[4px] ps-7 pe-[10px] text-start no-underline cursor-pointer select-none'
+      ),
     });
-    // The slot may hold a nested Group, so the row is a block and not a flex row.
-    def.rule({ when: (read) => !read.get(hidden), style: tw('block') });
+    def.rule({ when: (read) => !read.get(hidden), style: tw('flex') });
     def.rule({
       when: (read) => !read.get(selected),
       style: tw('text-paint-[#08c_0_1px_0_rgb(255_255_255/50%)]'),

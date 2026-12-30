@@ -9,18 +9,17 @@ export default definePrototype({
     def.rule({
       when: () => true,
       style: tw(
-        'min-w-0 max-w-full items-center gap-2 rounded-base border-2 border-transparent px-3 py-2 text-sm font-medium text-foreground cursor-pointer select-none'
+        'flex-1 box-border w-full min-w-0 min-h-9 items-center gap-2 rounded-[3px] border-2 border-transparent py-1 ps-[26px] pe-2 text-start text-sm font-sans font-medium text-foreground cursor-pointer select-none'
       ),
     });
     def.rule({ when: (read) => !read.get(hidden), style: tw('flex') });
-    def.rule({ when: (read) => !read.get(selected), style: tw('font-sans') });
     def.rule({
       when: (read) => read.get(hovered) && !read.get(disabled) && !read.get(selected),
-      style: tw('bg-secondary-background border-black'),
+      style: tw('bg-main/20'),
     });
     def.rule({
       when: (read) => read.get(selected),
-      style: tw('bg-main text-main-foreground border-black font-heading font-bold'),
+      style: tw('bg-main text-main-foreground border-black'),
     });
     def.rule({
       when: (read) => read.get(focusVisible),
