@@ -358,7 +358,7 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
       const wrapperStyle = collapsedBehind
         ? tw('flex items-center gap-3 min-w-0 flex-1 opacity-0 pointer-events-none transition-none')
         : tw('flex items-center gap-3 min-w-0 flex-1 opacity-100 transition-opacity duration-200');
-      const body = r.el('div', { style: tw('grid gap-1.5 min-w-0 flex-1') }, r.slot());
+      const body = r.el('div', { style: tw('grid min-w-0 flex-1') }, r.slot());
       return r.el('div', { style: wrapperStyle }, icon ? [icon, body] : body);
     };
   },

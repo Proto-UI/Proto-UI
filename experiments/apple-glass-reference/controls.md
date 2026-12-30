@@ -637,6 +637,8 @@ Capture set `sheets`, iPhone 16e with iOS 26.2: `motion-banners.mp4` (60 frames 
 | Leaves for the next one | up and smaller, blurred, about 100 ms |  | the next one covers it |
 | Pull of 30 away from its edge in 1 s | moves 10 | follows 1 : 1 | gives in less and less |
 
+Beside the film with the same picture behind it, Toast is 6.8 past its place where Apple is 9 to 11, and its width is 1 to 6 pt behind or before Apple's from 450 ms on. Apple's width comes later than its way (359 of 374 when the way is already past its end), here one spring leads both.
+
 The film shows no pile: the notifications on the lock screen were taken away before the test came there. The step of 12, the 6 % per card and the springs of the pile (0.42 / 0.86) are ours. The blur of the first frames is missing here.
 
 ### Optical centring
