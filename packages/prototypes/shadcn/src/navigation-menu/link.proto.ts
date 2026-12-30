@@ -18,7 +18,7 @@ const navigationMenuLink = definePrototype({
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as Prototype<NavigationMenuLinkProps, NavigationMenuLinkExposes>;
+}) as unknown as Prototype<NavigationMenuLinkProps, NavigationMenuLinkExposes>;
 navigationMenuLink.modules = asNavigationMenuLink.modules;
 
 export default navigationMenuLink;

@@ -14,7 +14,7 @@ const menubarContent = definePrototype({
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as Prototype<MenubarContentProps, MenubarContentExposes>;
+}) as unknown as Prototype<MenubarContentProps, MenubarContentExposes>;
 menubarContent.modules = asMenubarContent.modules;
 
 export default menubarContent;
