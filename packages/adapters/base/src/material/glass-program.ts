@@ -24,7 +24,7 @@ export type GlassFrame = Readonly<{
   zoom?: number;
   /** The lens reads this many times as far from its middle, so that what it shows looks smaller. */
   view?: readonly [number, number];
-  /** A thin lens bends less, adds no haze and has no dark side of the rim. */
+  /** A thin lens bends less, adds no haze and has the rim of clear glass. */
   thin?: boolean;
   /** The appearance that is painted. Small glass keeps it and does not turn. */
   scheme: 'light' | 'dark';
@@ -254,9 +254,11 @@ vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
                     : GLASS_LENS_LIFT + GLASS_LENS_LUMA * near + GLASS_LENS_CHROMA * (local - near);
   vec3 glass = dim * clamp(toned, 0.0, 1.0);
 
+  if (thin) return clamp(mix(glass, glassRimClear(glass), glassRim(inside, inward, GLASS_RIM_ANGLE)), 0.0, 1.0);
+
   float tone = dot(behind, LUMA);
   float facing = -dot(inward, vec2(cos(radians(GLASS_RIM_ANGLE)), sin(radians(GLASS_RIM_ANGLE))));
-  float dark = thin ? 0.0 : clamp(-facing, 0.0, 1.0) * clamp(1.0 - inside / GLASS_LENS_RIM_DARK_WIDTH, 0.0, 1.0);
+  float dark = clamp(-facing, 0.0, 1.0) * clamp(1.0 - inside / GLASS_LENS_RIM_DARK_WIDTH, 0.0, 1.0);
   glass = mix(glass, GLASS_LENS_RIM_DARK_LIFT + GLASS_LENS_RIM_DARK_LUMA * tone + GLASS_LENS_RIM_DARK_GAIN * behind,
               clamp(GLASS_LENS_RIM_DARK * dark, 0.0, 1.0));
   float light = clamp(facing + GLASS_LENS_RIM_SHIFT, 0.0, 1.0) * clamp(1.0 - inside / GLASS_LENS_RIM_LIGHT_WIDTH, 0.0, 1.0);

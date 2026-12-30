@@ -368,7 +368,7 @@ The held segment and the held tab are a thinner glass than the knobs. The number
 | Shift at the edge | 0.486 of the shorter side | 8.3 pt | 21 pt |
 | Colour inside | lifted by 0.098, gain 0.87 | lifted by 0.005, gain 0.961 | lifted by 0.04, gain 0.935 |
 | Light lost inside the edge | 11 % | 7.6 % | none |
-| Dark side of the rim | yes | none | none |
+| Rim line | one light and one dark side | as clear glass | as clear glass |
 | What it shows | slider full size, switch 0.88 wide and 0.77 high | 0.965 wide and 0.81 high | 0.96 wide and 0.888 high |
 
 **The colours are seven rays**, k = −3 to 3, not three. Ray k reads at `x + k·f·sx·y` and `y + k·f·sy·x` from the middle of the lens. For the tab sx is 0.059 and sy 0.014, for the segment 0.041 and 0.
@@ -379,7 +379,9 @@ Red takes 0.04, 0.04, 0.03, 0.35, 0.13, 0.20 and 0.22 of the rays, blue the same
 
 Over a white page the upper edge goes from the page's 253 through 248, 239 and 231 to 228, in levels of 255 and steps of a third of a point. The formula of the knob gave 173, 6, 92 and 177 there. Inside, the page shows as a strip above and below the track.
 
-Still different: the lines near the two round ends, and the glass bends the labels, which here lie above it.
+**The rim line** is lit on both sides, brightest top left and bottom right, and gone at the other two corners. At 1630 ms the rule of clear glass gives it without a new number. In dark, over the inside of the lens, the round ends are 36 to 100 levels brighter in Apple's film and 35 to 86 in ours, in light 9 to 37 and 4 to 29. Ours was lit from bottom right only. Read from the tab; the segment uses the same rule.
+
+Still different: faint curved lines inside the two round ends.
 
 After the finger lifts, the slider knob does not stop at once:
 
