@@ -50,6 +50,22 @@ if (result.status === 'produced') {
 
 `createProtoProgram` resolves the nearest `tsconfig.json`, imports, reexports and project `paths`. Supply `currentDirectory`, `project` or `sourceOverrides` when needed. The controlled `@proto.ui/core/authoring` prelude is selected only when a project mapping does not already match. An unresolved explicit mapping remains an error in the source closure.
 
+## Persistent compile cache
+
+`compile` accepts `--cache-dir <dir>` (or `PROTO_COMPILER_CACHE_DIR`); `--cache-dir` wins when both are set. The cache is opt-in so temporary-directory tests and one-off compilations do not create state. A warm invocation validates the recorded observations and writes the cached output without constructing a TypeScript Program, importing the producer/emitter or loading `typescript`.
+
+`entry/compile-cache.ts` stores two content-addressed records:
+
+- A manifest per compilation request records every loaded source and declaration file with its SHA-256 digest and real path, configuration and extends files, resolution probes (including missing files and directories) and resolved symlink targets. A lookup re-reads and re-hashes these observations; any content, config, path or probe change invalidates the entry.
+- An artifact keyed by the complete request identity (cwd, entry, project, target, export/public name, host options, bindings path and digest, sourcemap, JSON mode, output basename, compiler options, source overrides) plus the source-closure digest stores the emitted code, warnings, source map and origins, or complete unavailable diagnostics. Incomplete closures are never cached.
+
+The compiler fingerprint covers `src/`, `prelude/`, `package.json`, the Node version and the TypeScript package identity; `PROTO_COMPILER_CACHE_FINGERPRINT` overrides it for tests or cache-busting. Cache I/O or validation failures degrade to a normal rebuild. `CompileCache` and `normalizeCompileRequest` are also exported from the entry module for programmatic callers.
+
+```sh
+node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/readonly-badge.proto.ts.txt --target react --cache-dir .proto-cache
+node packages/compiler/test/benchmark-incremental-cache.mjs 24 5 3
+```
+
 ## Setup and runtime functions
 
 Reached modules and setup run in a bounded `node:vm` context with the recording `def` API. The recorder retains declarations, handle identity and actual closure values. Captured numbers preserve NaN, infinities and signed zero; separate factory calls keep separate environments. Shared equality comes through the declared `@proto.ui/core/value-equality` package entry.
