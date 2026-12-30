@@ -342,6 +342,14 @@ interface GpuiCapabilities {
   readonly rovingMember:
     | { readonly selected: string | undefined; readonly active: string | undefined }
     | undefined;
+  readonly scroll:
+    | {
+        readonly axis: 'vertical' | 'horizontal';
+        readonly preserveAnchor: string | undefined;
+        readonly position: string | undefined;
+        readonly callback: string | undefined;
+      }
+    | undefined;
   readonly textControl:
     | {
         readonly multiline: boolean;
@@ -392,6 +400,7 @@ export function resolveGpuiCapabilities(
   const geometryRevision = capInput(geometry, 'revision');
   const axis = capabilityOf(body.capabilities, 'axis');
   const textControlCap = capabilityOf(body.capabilities, 'text-control');
+  const scrollCap = capabilityOf(body.capabilities, 'scroll');
   const styleRules = body.capabilities.flatMap((cap) => {
     if (cap.kind !== 'style-rule') return [];
     const when = capInput(cap, 'when');
@@ -524,6 +533,14 @@ export function resolveGpuiCapabilities(
       : undefined,
     rovingMember:
       focusSelected || focusActive ? { selected: focusSelected, active: focusActive } : undefined,
+    scroll: scrollCap
+      ? {
+          axis: scrollCap.mode === 'horizontal' ? 'horizontal' : 'vertical',
+          preserveAnchor: capInput(scrollCap, 'preserveAnchor'),
+          position: capInput(scrollCap, 'position'),
+          callback: scrollCap.callback,
+        }
+      : undefined,
     textControl: textControlCap
       ? {
           multiline: textControlCap.mode === 'multiline',
@@ -547,6 +564,48 @@ export function resolveGpuiCapabilities(
         }
       : undefined,
   };
+}
+
+export function gpuiScrollConfigExpr(
+  b: RustBody,
+  caps: GpuiCapabilities,
+  at: 'self' | 'new'
+): Expr {
+  const scroll = caps.scroll!;
+  return {
+    kind: 'struct',
+    path: path('p::scroll::ScrollConfig'),
+    fields: [
+      {
+        name: 'preserve_anchor',
+        value: scroll.preserveAnchor ? b.value(scroll.preserveAnchor, at).e : rBool(false),
+      },
+      {
+        name: 'position',
+        value: scroll.position
+          ? rCall('Some', [b.value(scroll.position, at).e])
+          : rPath('None'),
+      },
+    ],
+  };
+}
+
+export function gpuiScrollInitStmts(b: RustBody, caps: GpuiCapabilities): Stmt[] {
+  if (!caps.scroll) return [];
+  const axis =
+    caps.scroll.axis === 'horizontal'
+      ? 'p::scroll::ScrollAxis::Horizontal'
+      : 'p::scroll::ScrollAxis::Vertical';
+  return [
+    {
+      kind: 'let',
+      pat: rIdent('scroll'),
+      init: rCall('p::scroll::ProtoScroll::new', [rPath(axis)]),
+    },
+    gpuiStmt(
+      rMethod(rPath('scroll'), 'publish', [gpuiScrollConfigExpr(b, caps, 'new')])
+    ),
+  ];
 }
 
 export function gpuiTextControlConfigExpr(
@@ -814,6 +873,7 @@ export function gpuiEntityStorage(
       ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
       : []),
     ...(caps.axis ? [{ name: 'view_axis', type: rType('p::view_axis::ViewAxis') }] : []),
+    ...(caps.scroll ? [{ name: 'scroll', type: rType('p::scroll::ProtoScroll') }] : []),
     ...(caps.textControl
       ? [{ name: 'text_control', type: rType('p::text_control::ProtoTextControl') }]
       : []),
@@ -856,6 +916,7 @@ export function gpuiEntityStorage(
     ...(caps.controlLabel ? [controlLabelInit] : []),
     ...(caps.geometry ? [{ name: 'view_geometry' }] : []),
     ...(caps.axis ? [{ name: 'view_axis' }] : []),
+    ...(caps.scroll ? [{ name: 'scroll' }] : []),
     ...(caps.textControl ? [{ name: 'text_control' }] : []),
     ...(caps.styled
       ? [{ name: 'resolve_token', value: rCall('Box::new', [rPath('resolve_token')]) }]
@@ -882,6 +943,7 @@ export function gpuiNeedsStatefulId(
       (caps.focus ||
         Boolean(caps.roving) ||
         Boolean(caps.boundary) ||
+        Boolean(caps.scroll) ||
         Boolean(caps.controlLabel) ||
         Boolean(caps.accessible?.meta?.parts?.length)))
   );

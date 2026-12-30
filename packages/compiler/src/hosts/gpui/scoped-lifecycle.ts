@@ -21,6 +21,7 @@ import {
   gpuiGeometryInitStmts,
   gpuiHostFields,
   gpuiReportFailure as report,
+  gpuiScrollInitStmts,
   gpuiTextControlInitStmts,
 } from '../gpui-bindings.ts';
 import { controlLabelInit } from '../gpui-control-label.ts';
@@ -64,6 +65,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
     hasGeometry,
     hasAxis,
     hasTextControl,
+    hasScroll,
     sites,
     captures,
     caps,
@@ -91,7 +93,8 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
     cleanup ||
     hasGeometry ||
     hasAxis ||
-    hasTextControl;
+    hasTextControl ||
+    hasScroll;
 
   const preflight = (span: SourceSpan | undefined): Stmt[] => [
     ...b.requirements.map((req) =>
@@ -157,6 +160,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
     ...(hasGeometry ? [stmt(rMethod(rField(selfPath, 'view_geometry'), 'dispose'))] : []),
     ...(hasAxis ? [stmt(rMethod(rField(selfPath, 'view_axis'), 'dispose'))] : []),
     ...(hasTextControl ? [stmt(rMethod(rField(selfPath, 'text_control'), 'dispose'))] : []),
+    ...(hasScroll ? [stmt(rMethod(rField(selfPath, 'scroll'), 'dispose'))] : []),
     ...b.tasks.map((t) =>
       stmt(rMethod(rField(selfPath, `owned_task_${t.index}`), 'retire', [app]))
     ),
@@ -228,6 +232,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
           ...gpuiGeometryInitStmts(b, caps),
           ...gpuiAxisInitStmts(b, caps),
           ...gpuiTextControlInitStmts(b, caps),
+          ...gpuiScrollInitStmts(b, caps),
           ...b.provides.map(
             (pr): Stmt => ({
               kind: 'let',
@@ -281,6 +286,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
                 ...(hasGeometry ? [{ name: 'view_geometry' }] : []),
                 ...(hasAxis ? [{ name: 'view_axis' }] : []),
                 ...(hasTextControl ? [{ name: 'text_control' }] : []),
+                ...(hasScroll ? [{ name: 'scroll' }] : []),
                 { name: 'scope', value: rMethod(rPath('scope'), 'clone') },
                 { name: 'retired', value: rBool(false) },
                 ...b.contexts.map((k) => ({ name: `context_${k}` })),
@@ -529,6 +535,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
               ...(hasTextControl
                 ? [stmt(rMethod(rField(selfPath, 'text_control'), 'dispose'))]
                 : []),
+              ...(hasScroll ? [stmt(rMethod(rField(selfPath, 'scroll'), 'dispose'))] : []),
               ...b.tasks.map((t) =>
                 stmt(rMethod(rField(selfPath, `owned_task_${t.index}`), 'retire', [cx]))
               ),

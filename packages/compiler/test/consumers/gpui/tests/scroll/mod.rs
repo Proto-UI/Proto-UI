@@ -1,0 +1,228 @@
+//! Real GPUI scroll sampling through the generated components and their persistent ScrollHandle.
+use generated_gpui_consumer::horizontal_scroll::{
+    HorizontalScroll, HorizontalScrollData0, HorizontalScrollProps, HorizontalScrollSignal,
+};
+use generated_gpui_consumer::scroll_box::{
+    ScrollBox, ScrollBoxData0, ScrollBoxProps, ScrollBoxSignal,
+};
+use gpui::{div, prelude::*, px, AnyView, StyleRefinement, TestAppContext, Window};
+use std::{cell::RefCell, rc::Rc};
+
+struct Surface {
+    views: Vec<AnyView>,
+    hidden: bool,
+}
+
+impl Render for Surface {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let root = div().size_full().flex().flex_col().items_start();
+        let root = if self.hidden { root.hidden() } else { root };
+        root.children(self.views.clone())
+    }
+}
+
+fn vertical_facts(sample: &ScrollBoxData0) -> (f64, f64, f64, f64, bool, bool) {
+    (
+        sample.generation,
+        sample.revision,
+        sample.position,
+        sample.viewportRatio,
+        sample.atStart,
+        sample.atEnd,
+    )
+}
+
+fn horizontal_facts(sample: &HorizontalScrollData0) -> (f64, f64, f64, f64, bool, bool) {
+    (
+        sample.generation,
+        sample.revision,
+        sample.position,
+        sample.viewportRatio,
+        sample.atStart,
+        sample.atEnd,
+    )
+}
+
+fn assert_approx(actual: f64, expected: f64, label: &str) {
+    assert!(
+        (actual - expected).abs() < 1e-3,
+        "{label}: actual={actual} expected={expected}"
+    );
+}
+
+#[gpui::test]
+fn vertical_position_revision_preserve_anchor_and_detach_remount_generation(
+    cx: &mut TestAppContext,
+) {
+    let scroll = cx.new(|_| {
+        ScrollBox::new(ScrollBoxProps {
+            position: 0.0,
+            preserveAnchor: true,
+        })
+        .with_style_projection(|_, style: &mut StyleRefinement| {
+            style.size.width = Some(px(100.0).into());
+            style.size.height = Some(px(60.0).into());
+        })
+        .with_content(|_, _| div().h(px(240.0)).into_any_element())
+    });
+    let samples = Rc::new(RefCell::new(Vec::<ScrollBoxData0>::new()));
+    let log = samples.clone();
+    let _sub = cx.update(|app| {
+        app.subscribe(&scroll, move |_, event: &ScrollBoxSignal, _| {
+            let ScrollBoxSignal::sampled(sample) = event;
+            log.borrow_mut().push(sample.clone());
+        })
+    });
+
+    let window = cx.add_window(|_, _| Surface {
+        views: vec![scroll.clone().into()],
+        hidden: false,
+    });
+    cx.run_until_parked();
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 1);
+        let (generation, revision, position, ratio, at_start, at_end) = vertical_facts(&trace[0]);
+        assert_eq!((generation, revision), (1.0, 0.0));
+        assert_approx(position, 0.0, "initial position");
+        assert_approx(ratio, 0.25, "initial viewport ratio");
+        assert_eq!((at_start, at_end), (true, false));
+    }
+
+    // A committed position input applies to the real GPUI scroll handle and advances revision.
+    scroll.update(cx, |view, cx| {
+        view.set_props(
+            ScrollBoxProps {
+                position: 0.5,
+                preserveAnchor: true,
+            },
+            cx,
+        );
+    });
+    cx.run_until_parked();
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 2);
+        let (generation, revision, position, ratio, at_start, at_end) = vertical_facts(&trace[1]);
+        assert_eq!((generation, revision), (1.0, 1.0));
+        assert_approx(position, 0.5, "half position");
+        assert_approx(ratio, 0.25, "viewport ratio after position");
+        assert_eq!((at_start, at_end), (false, false));
+    }
+
+    scroll.update(cx, |view, cx| {
+        view.set_props(
+            ScrollBoxProps {
+                position: 1.0,
+                preserveAnchor: true,
+            },
+            cx,
+        );
+    });
+    cx.run_until_parked();
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 3);
+        let (generation, revision, position, _, at_start, at_end) = vertical_facts(&trace[2]);
+        assert_eq!((generation, revision), (1.0, 2.0));
+        assert_approx(position, 1.0, "end position");
+        assert_eq!((at_start, at_end), (false, true));
+    }
+
+    // Changing preserveAnchor is a committed input change even when position stays at the end.
+    scroll.update(cx, |view, cx| {
+        view.set_props(
+            ScrollBoxProps {
+                position: 1.0,
+                preserveAnchor: false,
+            },
+            cx,
+        );
+    });
+    cx.run_until_parked();
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 4);
+        let (generation, revision, position, _, at_start, at_end) = vertical_facts(&trace[3]);
+        assert_eq!((generation, revision), (1.0, 3.0));
+        assert_approx(position, 1.0, "position survives anchor change");
+        assert_eq!((at_start, at_end), (false, true));
+    }
+
+    // Removing the view detaches the scroll lease; remounting starts a new generation at revision 0.
+    samples.borrow_mut().clear();
+    window
+        .update(cx, |surface, _, cx| {
+            surface.views.clear();
+            cx.notify();
+        })
+        .unwrap();
+    cx.run_until_parked();
+    assert!(samples.borrow().is_empty(), "detach emits no sample");
+
+    window
+        .update(cx, |surface, _, cx| {
+            surface.views.push(scroll.clone().into());
+            cx.notify();
+        })
+        .unwrap();
+    cx.run_until_parked();
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 1);
+        let (generation, revision, position, ratio, at_start, at_end) = vertical_facts(&trace[0]);
+        assert_eq!((generation, revision), (2.0, 0.0));
+        assert_approx(position, 1.0, "position reapplies on remount");
+        assert_approx(ratio, 0.25, "ratio after remount");
+        assert_eq!((at_start, at_end), (false, true));
+    }
+}
+
+#[gpui::test]
+fn horizontal_position_uses_x_axis_and_samples_viewport_ratio(cx: &mut TestAppContext) {
+    let scroll = cx.new(|_| {
+        HorizontalScroll::new(HorizontalScrollProps { position: 0.0 })
+            .with_style_projection(|_, style: &mut StyleRefinement| {
+                style.size.width = Some(px(100.0).into());
+                style.size.height = Some(px(60.0).into());
+            })
+            .with_content(|_, _| div().w(px(400.0)).h(px(20.0)).into_any_element())
+    });
+    let samples = Rc::new(RefCell::new(Vec::<HorizontalScrollData0>::new()));
+    let log = samples.clone();
+    let _sub = cx.update(|app| {
+        app.subscribe(&scroll, move |_, event: &HorizontalScrollSignal, _| {
+            let HorizontalScrollSignal::sampled(sample) = event;
+            log.borrow_mut().push(sample.clone());
+        })
+    });
+
+    let _window = cx.add_window(|_, _| Surface {
+        views: vec![scroll.clone().into()],
+        hidden: false,
+    });
+    cx.run_until_parked();
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 1);
+        let (generation, revision, position, ratio, at_start, at_end) = horizontal_facts(&trace[0]);
+        assert_eq!((generation, revision), (1.0, 0.0));
+        assert_approx(position, 0.0, "initial horizontal position");
+        assert_approx(ratio, 0.25, "horizontal viewport ratio");
+        assert_eq!((at_start, at_end), (true, false));
+    }
+
+    scroll.update(cx, |view, cx| {
+        view.set_props(HorizontalScrollProps { position: 0.25 }, cx);
+    });
+    cx.run_until_parked();
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 2);
+        let (generation, revision, position, ratio, at_start, at_end) = horizontal_facts(&trace[1]);
+        assert_eq!((generation, revision), (1.0, 1.0));
+        assert_approx(position, 0.25, "horizontal quarter position");
+        assert_approx(ratio, 0.25, "horizontal viewport ratio after position");
+        assert_eq!((at_start, at_end), (false, false));
+    }
+}

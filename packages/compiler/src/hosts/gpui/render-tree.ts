@@ -150,6 +150,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     cleanup,
     hasGeometry,
     hasAxis,
+    hasScroll,
     caps,
     focus,
     slotNames,
@@ -370,6 +371,15 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       const changing = root ? caps.accessibleRole : undefined;
       if (role && changing) before.push(...gpuiChangingRole(b, role, changing, '__pui_role'));
       if (role) base = rMethod(base, 'role', [rPath(changing ? '__pui_role' : `g::Role::${role}`)]);
+    }
+    if (root && caps.scroll) {
+      base = rMethod(
+        base,
+        caps.scroll.axis === 'horizontal' ? 'overflow_x_scroll' : 'overflow_y_scroll'
+      );
+      base = rMethod(base, 'track_scroll', [
+        rBorrow(rMethod(rField(selfPath, 'scroll'), 'gpui_handle')),
+      ]);
     }
     const lines: Stmt[] = [...before, { kind: 'let', pat: rIdent('node', true), init: base }];
     const pointerInputs = (): Stmt[] => {
@@ -816,6 +826,10 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       ]
     : [];
 
+  const renderScrollStmts: Stmt[] = caps.scroll
+    ? [stmt(rMethod(selfPath, '__pui_publish_scroll'))]
+    : [];
+
   const joined = b.parts.joins.length > 0 || b.parts.owns.length > 0;
   const axisRegions = caps.axis?.regions;
   const axisTravel = axisRegions?.travelRole
@@ -897,6 +911,17 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         rPath('__pui_roving_config'),
       ]);
     }
+    if (caps.scroll) {
+      wrapped = rCall('p::scroll::view_scroll', [
+        wrapped,
+        rMethod(rField(selfPath, 'scroll'), 'handle'),
+        rMethod(cx, 'weak_entity'),
+        rMethod(cx, 'entity_id'),
+        caps.scroll.callback
+          ? rCall('Some', [rPath('Self::__pui_scroll_sample')])
+          : rPath('None'),
+      ]);
+    }
     return wrapped;
   };
 
@@ -939,6 +964,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             ...anatomy.drawn,
             ...renderGeometryStmts,
             ...renderAxisStmts,
+            ...renderScrollStmts,
             ...(caps.roving
               ? [
                   {
@@ -963,7 +989,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           // View geometry binds layout bounds to revisions; view axis binds captured drag samples;
           // view epoch reports window departure; a part stays joined while its view is drawn.
           tail:
-            cleanup || hasGeometry || hasAxis || joined || rovingWrapped
+            cleanup || hasGeometry || hasAxis || hasScroll || joined || rovingWrapped
               ? scoped
                 ? {
                     kind: 'if',

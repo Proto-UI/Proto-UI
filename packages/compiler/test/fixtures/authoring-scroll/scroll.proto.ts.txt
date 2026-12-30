@@ -1,0 +1,39 @@
+import { definePrototype, type ScrollSample } from '@proto.ui/core/authoring';
+
+export const ScrollBox = definePrototype({
+  name: 'scroll-box',
+  setup(def) {
+    const props = def.props.define({
+      position: { type: 'number', default: 0 },
+      preserveAnchor: { type: 'boolean', default: true },
+    });
+    const sampled = def.expose.event<ScrollSample>('sampled');
+    def.view.scroll({
+      mode: 'vertical',
+      preserveAnchor: props.preserveAnchor,
+      position: props.position,
+      onSample: def.action<[ScrollSample], void>('scroll', (run, sample) => {
+        run.emit(sampled, sample);
+      }),
+    });
+    return (view) => view.el('section', {}, [view.slot()]);
+  },
+});
+
+export const HorizontalScroll = definePrototype({
+  name: 'horizontal-scroll',
+  setup(def) {
+    const props = def.props.define({
+      position: { type: 'number', default: 0 },
+    });
+    const sampled = def.expose.event<ScrollSample>('sampled');
+    def.view.scroll({
+      mode: 'horizontal',
+      position: props.position,
+      onSample: def.action<[ScrollSample], void>('scroll', (run, sample) => {
+        run.emit(sampled, sample);
+      }),
+    });
+    return (view) => view.el('section', {}, [view.slot()]);
+  },
+});

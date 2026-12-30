@@ -85,12 +85,14 @@ export const repaintStmts = (
   publishes: boolean,
   geometry = false,
   axis = false,
-  textControl = false
+  textControl = false,
+  scroll = false
 ): Stmt[] => [
   ...(publishes ? [stmt(rMethod(rPath('self'), '__pui_refresh', [cx]))] : []),
   ...(geometry ? [stmt(rMethod(rPath('self'), '__pui_publish_geometry'))] : []),
   ...(axis ? [stmt(rMethod(rPath('self'), '__pui_publish_axis'))] : []),
   ...(textControl ? [stmt(rMethod(rPath('self'), '__pui_sync_text_control', [cx]))] : []),
+  ...(scroll ? [stmt(rMethod(rPath('self'), '__pui_publish_scroll'))] : []),
   notify,
 ];
 

@@ -392,16 +392,17 @@ test('authored viewport options reserve the renderer only on hosts with a render
     );
   }
   const scroll = ir.capabilities.find((cap) => cap.kind === 'scroll');
-  for (const [target, detail] of [
-    ['gpui', /scroll sampling/],
-    ['flutter', /scroll input preserveAnchor/],
+  const windowCap = ir.capabilities.find((cap) => cap.kind === 'window');
+  for (const [target, capability, detail] of [
+    ['gpui', windowCap, /keyed viewport materializer/],
+    ['flutter', scroll, /scroll input preserveAnchor/],
   ]) {
     assert.throws(
       () => analyzeComponent(ir, target),
       (error) => {
         assert.equal(error.category, 'backend-missing');
-        assert.deepEqual(error.source, scroll.source);
-        assert.deepEqual(error.bindings, [ir.id, scroll.callback]);
+        assert.deepEqual(error.source, capability.source);
+        assert.deepEqual(error.bindings, [ir.id, capability.callback]);
         assert.match(error.message, detail);
         return true;
       }

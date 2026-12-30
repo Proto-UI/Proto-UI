@@ -25,6 +25,7 @@ export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<Capability
   'material',
   'material-rule',
   'text-control',
+  'scroll',
 ]);
 
 /** Expression capability operations with a native GPUI Rust binding. */
@@ -135,6 +136,31 @@ export function isGpuiAxisSampleRecord(types: readonly DataType[], type: ValueTy
       (field) =>
         Object.hasOwn(AXIS_SAMPLE_FIELDS, field.name) &&
         field.type === AXIS_SAMPLE_FIELDS[field.name]
+    )
+  );
+}
+
+const SCROLL_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
+  generation: 'number',
+  revision: 'number',
+  position: 'number',
+  viewportRatio: 'number',
+  atStart: 'bool',
+  atEnd: 'bool',
+};
+const SCROLL_SAMPLE_FIELD_COUNT = Object.keys(SCROLL_SAMPLE_FIELDS).length;
+
+/** Whether `type` resolves to an exact ScrollSample record accepted by GPUI scroll callbacks. */
+export function isGpuiScrollSampleRecord(types: readonly DataType[], type: ValueType): boolean {
+  const payload = lookupDataType(types, type);
+  return (
+    payload?.kind === 'record' &&
+    payload.fields.length === SCROLL_SAMPLE_FIELD_COUNT &&
+    new Set(payload.fields.map((field) => field.name)).size === SCROLL_SAMPLE_FIELD_COUNT &&
+    payload.fields.every(
+      (field) =>
+        Object.hasOwn(SCROLL_SAMPLE_FIELDS, field.name) &&
+        field.type === SCROLL_SAMPLE_FIELDS[field.name]
     )
   );
 }

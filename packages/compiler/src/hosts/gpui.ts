@@ -120,10 +120,16 @@ export function lowerGpuiDeclaration(ir: ComponentIR, id: string): Item[] {
 
 export const gpuiHost: RustHost = {
   storage: gpuiStorage,
-  repaint: (scoped, publishes, geometry, axis, textControl) =>
+  repaint: (scoped, publishes, geometry, axis, textControl, scroll) =>
     scoped
       ? [stmt(rMethod(selfPath, '__pui_refresh', [rBool(false), cx])), notify]
-      : repaintStmts(publishes, Boolean(geometry), Boolean(axis), Boolean(textControl)),
+      : repaintStmts(
+          publishes,
+          Boolean(geometry),
+          Boolean(axis),
+          Boolean(textControl),
+          Boolean(scroll)
+        ),
   committed: () => rPath('ActionOutcome::Committed'),
   failed: (reason) => rCall('ActionOutcome::Failed', [reason]),
   delivery: () => [
