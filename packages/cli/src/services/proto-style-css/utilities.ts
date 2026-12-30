@@ -1,4 +1,9 @@
-import { isStaticPlaceholderColorToken, splitVariants, type CssRule } from './selectors.js';
+import {
+  isStaticPlaceholderColorToken,
+  overridePriority,
+  splitVariants,
+  type CssRule,
+} from './selectors.js';
 import { colorVars, createStaticUtilities, spacing } from './tables.js';
 
 export function composedShadow(): string[] {
@@ -28,21 +33,29 @@ const staticUtilities = createStaticUtilities({
 });
 
 export function renderTokenRule(token: string): CssRule | null {
-  const parts = splitVariants(token);
-  const utility = parts[parts.length - 1] ?? token;
+  const variants = splitVariants(token);
+  const utility = variants.pop() ?? token;
   // Internal translation artifacts may carry variants without passing through
   // author validation. Never report inert highlight user-select CSS as support.
-  if (parts.slice(0, -1).includes('selection') && /^select-(auto|text|none)$/.test(utility)) {
+  if (variants.includes('selection') && /^select-(auto|text|none)$/.test(utility)) {
     return null;
   }
-  if (
-    parts.slice(0, -1).includes('placeholder') &&
-    !isStaticPlaceholderColorToken(`placeholder:${utility}`)
-  )
+  if (variants.includes('placeholder') && !isStaticPlaceholderColorToken(`placeholder:${utility}`))
     return null;
   const css = renderUtility(utility);
   if (!css) return null;
-  return { token, css };
+  const dark = variants.includes('dark');
+  // 暗色上下文的特异性为零，排在默认规则之后、状态规则之前。每组有三级覆盖顺序。
+  const condition = variants.length === 0 ? 0 : variants.length === 1 && dark ? 1 : 2;
+  return {
+    token,
+    css,
+    utility,
+    variants,
+    dark,
+    motionReduce: variants.includes('motion-reduce'),
+    priority: condition * 3 + overridePriority(utility, css),
+  };
 }
 
 export function renderUtility(utility: string): string[] | null {
@@ -195,6 +208,18 @@ export function renderRoundedUtility(utility: string): string[] | null {
   if (utility === 'rounded-sm') return ['border-radius: var(--pui-radius-sm);'];
   const pixels = utility.match(/^rounded-\[(\d+px)\]$/);
   if (pixels) return [`border-radius: ${pixels[1]};`];
+  // The flatter corner of Apple's panels. The curve starts farther from the corner than in a circle,
+  // so its box is larger. A browser without corner-shape keeps the circle, which lies at most
+  // 1.6 % of the radius beside it. The two numbers are measured: internal/models/liquid-glass/optics.json.
+  const continuous = utility.match(/^rounded-continuous-\[(\d+)px\]$/);
+  if (continuous) {
+    const box = Number((Number(continuous[1]) * 1.37).toFixed(2));
+    return [
+      `border-radius: ${continuous[1]}px;`,
+      `border-radius: if(supports(corner-shape: superellipse(1.55)): ${box}px; else: ${continuous[1]}px);`,
+      'corner-shape: superellipse(1.55);',
+    ];
+  }
   if (
     utility === 'rounded-[min(var(--radius-md),10px)]' ||
     utility === 'rounded-[min(var(--pui-radius-md),10px)]'

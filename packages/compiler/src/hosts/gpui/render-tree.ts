@@ -510,7 +510,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             },
           },
         };
-        inputs.push(setNode(rMethod(node, 'on_click', [rMethod(cx, 'listener', [listener])])));
+        inputs.push(setNode(rCall('p::on_press', [node, rMethod(cx, 'listener', [listener])])));
       }
       inputs.push(...pointerInputs());
       if (disabledFn) {
@@ -826,8 +826,12 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
   if (axisRegions?.travelRole && !axisTravel)
     throw new Error(`GPUI internal error: no part role ${axisRegions.travelRole} for the axis.`);
   const rovingWrapped = Boolean(caps.roving) || Boolean(caps.rovingMember);
+  const hosted = cleanup || hasGeometry || hasAxis || joined || rovingWrapped;
+  // Both branches below take the one view that was built.
+  const shared = scoped && hosted && root.tail!.kind !== 'path';
+  const view = shared ? rPath('view') : root.tail!;
   const wrappedTail = (): Expr => {
-    let wrapped = anatomy.wrap(root.tail!);
+    let wrapped = anatomy.wrap(view);
     if (caps.axis) {
       if (axisTravel) {
         wrapped = rCall('p::view_axis::view_axis_with_travel', [
@@ -959,23 +963,23 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
                 ]
               : []),
             ...root.stmts,
+            ...(shared ? [{ kind: 'let' as const, pat: rIdent('view'), init: root.tail! }] : []),
           ],
           // View geometry binds layout bounds to revisions; view axis binds captured drag samples;
           // view epoch reports window departure; a part stays joined while its view is drawn.
-          tail:
-            cleanup || hasGeometry || hasAxis || joined || rovingWrapped
-              ? scoped
-                ? {
-                    kind: 'if',
-                    cond: inactive(selfPath),
-                    then: { stmts: [], tail: rMethod(root.tail!, 'into_any_element') },
-                    else: {
-                      stmts: [],
-                      tail: rMethod(wrappedTail(), 'into_any_element'),
-                    },
-                  }
-                : wrappedTail()
-              : root.tail,
+          tail: hosted
+            ? scoped
+              ? {
+                  kind: 'if',
+                  cond: inactive(selfPath),
+                  then: { stmts: [], tail: rMethod(view, 'into_any_element') },
+                  else: {
+                    stmts: [],
+                    tail: rMethod(wrappedTail(), 'into_any_element'),
+                  },
+                }
+              : wrappedTail()
+            : root.tail,
         }
       ),
     ],

@@ -187,7 +187,7 @@ const gpui = {
   'file-picker': missing('There is no native file selection binding.'),
   focus: {
     ...native,
-    inputs: ['disabled', 'selected', 'active'],
+    inputs: ['disabled', 'participates', 'selected', 'active'],
     metadata: ['publish', 'command', 'blurCommand'],
   },
   focusRoving: {
@@ -283,6 +283,15 @@ const flutter = {
     unexpressed: [
       { input: 'stretch', reason: 'Flutter keeps the size spring without velocity stretch.' },
       { input: 'hoverLight', reason: 'Flutter keeps the contact light without hover tracking.' },
+      { input: 'fromAnchor', reason: 'Flutter fades and scales a panel beside its anchor.' },
+      { input: 'offsetX', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'offsetY', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'slideX', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'slideY', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'followX', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'followY', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'sizeDelay', reason: 'Flutter starts the spring of the size at once.' },
+      { input: 'blur', reason: 'Flutter keeps the root sharp while it moves.' },
     ],
   },
   hitParticipation: missing('There is no declarative hit participation binding.'),

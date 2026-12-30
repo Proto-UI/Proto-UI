@@ -3,6 +3,7 @@ import type { TextRootProps } from '@proto.ui/prototypes-base/text';
 import { shadcnActionAppearance } from '@proto.ui/prototypes-shadcn/surface';
 import { brutalistActionAppearance } from '@proto.ui/prototypes-brutalist/surface';
 import { duostrapActionAppearance } from '@proto.ui/prototypes-duostrap/surface';
+import { liquidGlassActionAppearance } from '@proto.ui/prototypes-liquid-glass/surface';
 import type { NativeLinkFacts } from './site-native-link-facts';
 import type { SiteLibraryFamily } from './site-library-family';
 import { SITE_LINK_ICONS, type SiteLinkIcon } from '../prototypes/site-link-icons';
@@ -77,11 +78,16 @@ export function linkActionAppearance(
   facts = initial
 ) {
   const options = { ...facts, emphasis: emphasis === 'link' ? ('minimal' as const) : emphasis };
-  return family === 'brutalist'
-    ? brutalistActionAppearance(options)
-    : family === 'duostrap'
-      ? duostrapActionAppearance(options)
-      : shadcnActionAppearance({ ...options, styleProfile: 'luma' });
+  switch (family) {
+    case 'brutalist':
+      return brutalistActionAppearance(options);
+    case 'duostrap':
+      return duostrapActionAppearance(options);
+    case 'liquid-glass':
+      return liquidGlassActionAppearance(options);
+    case 'shadcn':
+      return shadcnActionAppearance({ ...options, styleProfile: 'luma' });
+  }
 }
 export function linkSurfaceProps(
   family: SiteLibraryFamily,
@@ -90,11 +96,7 @@ export function linkSurfaceProps(
   facts = initial,
   colorContext: 'default' | 'navbar' = 'default'
 ): SurfaceRootProps & { colorContext?: 'default' | 'navbar' } {
-  if (
-    family === 'duostrap' &&
-    colorContext === 'navbar' &&
-    ['brand', 'nav'].includes(appearance)
-  )
+  if (family === 'duostrap' && colorContext === 'navbar' && ['brand', 'nav'].includes(appearance))
     return {
       variant: 'transparent',
       radius: 'none',

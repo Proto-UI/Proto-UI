@@ -16,7 +16,9 @@ export default definePrototype<DrawerContentProps, DrawerContentExposes>({
     def.props.setDefaults({ material: 'auto' });
 
     def.feedback.style.use(
-      tw('rounded-[38px] bg-background text-foreground px-4 pb-4 flex flex-col gap-4 outline-none')
+      tw(
+        'rounded-continuous-[38px] bg-background text-foreground px-4 pb-4 flex flex-col gap-4 outline-none'
+      )
     );
 
     const side = def.state.string('drawerMotionSide', '');

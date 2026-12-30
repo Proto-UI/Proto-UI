@@ -13,11 +13,11 @@ const roots = [
 const groups = await Promise.all(
   roots.map((root) => collectProtoShadowStyleTokenUsage(fileURLToPath(root)))
 );
-const union = (key) => [...new Set(groups.flatMap((group) => group[key]))].sort();
-const tokens = union('tokens');
+// 只有完整 token 列表决定输出顺序。交付器会把两组用途分别转成集合。
+const tokens = [...new Set(groups.flatMap((group) => group.tokens))].sort();
 const delivery = renderShadowStyleDelivery(tokens, 'protoShadowStyleArtifact', {
-  rootTokens: union('rootTokens'),
-  templateTokens: union('templateTokens'),
+  rootTokens: groups.flatMap((group) => group.rootTokens),
+  templateTokens: groups.flatMap((group) => group.templateTokens),
 });
 await Promise.all([
   fs.writeFile(

@@ -46,7 +46,7 @@ export function setupSwitchRootVisual(
     draggable: { type: 'boolean', empty: 'fallback', validator: (value) => value === false },
     size: { type: 'enum', options: ['default', 'sm'], empty: 'fallback' },
   });
-  def.props.setDefaults({ size: 'default' });
+  def.props.setDefaults({ size: 'default', draggable: false });
   const size = def.state.enum('switchVisualSize', 'default', { options: ['default', 'sm'] });
   def.expose.method('getVisualSize', () => size.get());
   def.context.provide(BRUTALIST_SWITCH_VISUAL, { size: 'default' });
@@ -79,9 +79,7 @@ export function setupSwitchRootVisual(
   def.rule({
     when: (w) => w.all(w.state(hovered).eq(true), w.state(pressed).eq(false)),
     intent: (i) =>
-      i.feedback.style.use(
-        tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)
-      ),
+      i.feedback.style.use(tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
   });
   // P-BRUTALIST-SWITCH-INTERACTION — press bottoms out and clears the track shadow
   def.rule({

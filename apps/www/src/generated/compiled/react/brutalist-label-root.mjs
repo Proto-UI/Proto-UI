@@ -12,7 +12,7 @@ Object.hasOwn(props,"selection"),props.selection,prevProp($prev,"selection"),"po
 $published);const[$labelParticipant]=useState(()=>createLabelParticipant());return useLayoutEffect(()=>$labelParticipant.update(props.
 instanceAssociations),[props.instanceAssociations,props.instanceAssociations?.controlLabel]),useLayoutEffect(()=>$labelParticipant.sync(
 {naming:$published.naming,activation:$published.activation}),[$published.naming,$published.activation]),createElement("span",{...props.
-previewRoot,ref:$bindView,className:[[$published.selection==="policy"&&$published.activation?"select-none":$published.selection==="a\
-uto"?"select-auto":$published.selection==="text"?"select-text":$published.selection==="none"?"select-none":"","flex w-fit max-w-full\
- items-center gap-2 font-sans text-sm font-medium leading-none text-start break-words text-foreground"].filter(Boolean).join(" "),props.
-className].filter(Boolean).join(" ")},props.children)}return BrutalistLabelRoot}export{bind as default};
+previewRoot,ref:$bindView,"data-pui-style":[$published.selection==="policy"&&$published.activation?"select-none":$published.selection===
+"auto"?"select-auto":$published.selection==="text"?"select-text":$published.selection==="none"?"select-none":"","flex w-fit max-w-fu\
+ll items-center gap-2 font-sans text-sm font-medium leading-none text-start break-words text-foreground"].filter(Boolean).join(" "),
+className:props.className},props.children)}return BrutalistLabelRoot}export{bind as default};

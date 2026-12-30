@@ -9,7 +9,10 @@ vi.mock('./prototype-modules', () => ({
 vi.mock('./demo-modules', () => ({
   loadDemo: async () => ({ type: 'demo', root: { kind: 'box', children: ['Test runtime'] } }),
 }));
-vi.mock('./demo-renderer', () => ({ renderDemo: render }));
+vi.mock('./demo-renderer', () => ({
+  renderDemo: render,
+  prepareDemoRuntime: async () => {},
+}));
 vi.mock('./runtimes/host-mount', () => ({ releaseHostMount() {} }));
 vi.mock('../site-library-family', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../site-library-family')>()),

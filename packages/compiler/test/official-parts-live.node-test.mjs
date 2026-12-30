@@ -44,6 +44,23 @@ const space = {
     on.dispatchEvent(new window.KeyboardEvent('keyup', init));
   },
 };
+/** Focuses the part, as the Tab key that reaches its tab stop does. */
+const focus = { act: (on) => on.focus() };
+/** A pointer press that moves focus to the part first, as a browser does. */
+const click = {
+  act(on) {
+    on.focus();
+    dispatchPressCommit(on);
+  },
+};
+/** Sends a key to the focused part. A browser composes a key event, so it crosses a shadow root. */
+const key = (name) => ({
+  act(on) {
+    const init = { key: name, bubbles: true, cancelable: true, composed: true };
+    on.dispatchEvent(new window.KeyboardEvent('keydown', init));
+    on.dispatchEvent(new window.KeyboardEvent('keyup', init));
+  },
+});
 const { classList } = window.document.documentElement;
 const darkClass = { act: () => classList.add('dark') };
 const noDarkClass = { act: () => classList.remove('dark') };
@@ -123,6 +140,22 @@ const parts = {
       { props: { disabled: true }, is: { 'aria-disabled': 'true' }, state: { hovered: false } },
       { ...press, events: 0 },
       { props: { disabled: false }, is: { 'aria-disabled': 'false' }, state: { focused: false } },
+    ],
+  }),
+  'base/button/focus-retained-visibility': text({
+    events: ['click'],
+    steps: [
+      { has: ['hidden'], state: { focused: false }, is: { role: 'button' } },
+      { props: { requestedVisible: true }, lacks: ['hidden'], state: { focused: false } },
+      { ...space, state: { focused: true }, events: 1 },
+      { props: { requestedVisible: false }, lacks: ['hidden'], state: { focused: true } },
+      { act: (on) => on.blur(), has: ['hidden'], state: { focused: false } },
+      { props: { requestedVisible: true }, lacks: ['hidden'] },
+      { act: (on) => on.focus(), state: { focused: true } },
+      { act: (on) => on.blur(), lacks: ['hidden'], state: { focused: false } },
+      { props: { requestedVisible: true, disabled: true }, is: { 'aria-disabled': 'true' } },
+      { ...press, events: 0 },
+      { props: {}, has: ['hidden'] },
     ],
   }),
   'base/toggle/toggle': text({
@@ -853,6 +886,70 @@ const switches = (library) => ({
 });
 /** Parts that share a Context or an anatomy family. The key is the directory of their module. */
 const compositions = {
+  'duostrap/progress': {
+    uses: {
+      Root: 'duostrap/progress/root',
+      Label: 'duostrap/progress/label',
+      Track: 'duostrap/progress/track',
+      Indicator: 'duostrap/progress/indicator',
+      Value: 'duostrap/progress/value',
+    },
+    tree: node('Root', { value: 20, variant: 'success' }, [
+      node('Label', {}, ['Upload']),
+      node('Track', {}, [node('Indicator', {}, ['Fill'])]),
+      node('Value', {}),
+    ]),
+    find: {
+      Track: '[role="progressbar"] > :nth-child(2)',
+      Value: '[role="progressbar"] > :last-child',
+    },
+    steps: [
+      { is: { role: 'progressbar', 'aria-labelledby': 'Label', 'aria-valuenow': '20' } },
+      {
+        at: 'Indicator',
+        ...preferring(noPreference),
+        has: [
+          'bg-[#5eb95e_linear-gradient(#62c462,#57a957)_0_0_repeat-x]',
+          'transition-[width]',
+          'duration-600',
+          'w-[calc(var(--pui-percentage)*1%)]',
+        ],
+        state: { percentage: 20 },
+      },
+      { props: { value: 80, variant: 'inherit' }, is: { 'aria-valuenow': '80' } },
+      {
+        at: 'Indicator',
+        has: ['bg-[#5eb95e_linear-gradient(#62c462,#57a957)_0_0_repeat-x]'],
+        state: { percentage: 80 },
+      },
+      { at: 'Indicator', props: { variant: 'danger' } },
+      { at: 'Indicator', props: { variant: 'unknown' } },
+      { props: { value: 80, max: 200, variant: 'warning' }, is: { 'aria-valuemax': '200' } },
+      {
+        at: 'Indicator',
+        has: ['bg-[#dd514c_linear-gradient(#ee5f5b,#c43c35)_0_0_repeat-x]'],
+        state: { value: 80, percentage: 40, status: 'loading' },
+      },
+      { at: 'Value', is: { text: '80', 'aria-hidden': 'true' } },
+      { props: { variant: 'warning' }, is: { 'aria-valuenow': null } },
+      { at: 'Value', is: { text: '' } },
+      {
+        at: 'Indicator',
+        props: {},
+        has: ['bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]', 'w-1/3'],
+        state: { indeterminate: true, percentage: 0 },
+      },
+      { props: { value: 120 }, is: { 'aria-valuenow': '100' } },
+      { at: 'Value', is: { text: '100' } },
+      {
+        at: 'Indicator',
+        ...preferring({ 'prefers-reduced-motion': 'reduce' }),
+        has: ['bg-[#0e90d2_linear-gradient(#149bdf,#0480be)_0_0_repeat-x]', 'transition-none'],
+        lacks: ['w-1/3', 'transition-[width]'],
+        state: { indeterminate: false, percentage: 100, status: 'complete' },
+      },
+    ],
+  },
   'base/checkbox': {
     uses: { Root: 'base/checkbox/root', Indicator: 'base/checkbox/indicator' },
     tree: node('Root', { defaultIndeterminate: true }, [node('Indicator', {}, ['Mark'])]),
@@ -888,6 +985,145 @@ const compositions = {
         lacks: ['opacity-100'],
         state: { indeterminate: false, checked: false },
       },
+    ],
+  },
+  'base/collapsible': {
+    ...collapsible('base', {
+      trigger: {},
+      steps: [
+        { props: { disabled: true }, state: { disabled: true } },
+        { at: 'Trigger', ...press, is: { 'aria-expanded': 'false' }, events: 0 },
+        { props: {}, state: { disabled: false } },
+      ],
+    }),
+    find: { Trigger: '[role="button"]', Content: '[aria-hidden]' },
+  },
+  'base/switch': {
+    uses: { Root: 'base/switch/root', Thumb: 'base/switch/thumb' },
+    tree: node('Root', {}, [node('Thumb', {}, ['Thumb'])], ['checkedChange']),
+    find: { Thumb: '[role="switch"] div' },
+    steps: [
+      { is: { role: 'switch', 'aria-checked': 'false' } },
+      { at: 'Thumb', state: { checked: false, percentage: 0 } },
+      { ...press, is: { 'aria-checked': 'true' }, events: [{ checked: true }] },
+      { at: 'Thumb', state: { checked: true, percentage: 100 } },
+      { props: { checked: true }, state: { checked: true } },
+      { ...space, is: { 'aria-checked': 'true' }, events: [{ checked: false }] },
+      { at: 'Thumb', state: { checked: true, percentage: 100 } },
+      { props: { checked: false, disabled: true }, is: { 'aria-disabled': 'true' } },
+      { at: 'Thumb', state: { checked: false, percentage: 0 } },
+      { ...press, state: { checked: false }, events: 0 },
+    ],
+  },
+  // Base alone owns the orientation, the roving current and the selection. Shadcn paints them:
+  // every layout change below keeps the owner it had, and a disabled item stays out of the keys.
+  'shadcn/toggle-group': {
+    uses: { Root: 'shadcn/toggle-group/root', Item: 'shadcn/toggle-group/item' },
+    tree: node(
+      'Root',
+      { defaultValue: ['b'] },
+      [
+        { ...node('First', { value: 'a' }, ['A']), part: 'Item' },
+        { ...node('Second', { value: 'b' }, ['B']), part: 'Item' },
+        { ...node('Third', { value: 'c', disabled: true }, ['C']), part: 'Item' },
+      ],
+      ['valueChange']
+    ),
+    steps: [
+      {
+        is: { role: 'group', 'aria-orientation': 'horizontal', 'aria-disabled': 'false' },
+        has: ['flex-row', 'items-center', 'gap-2', 'rounded-lg'],
+        state: { count: 3, disabled: false },
+      },
+      { at: 'First', is: { role: 'button', 'aria-pressed': 'false' }, state: { active: false } },
+      { at: 'Second', is: { 'aria-pressed': 'true' }, has: ['bg-muted'], state: { active: true } },
+      {
+        at: 'Third',
+        is: { 'aria-disabled': 'true' },
+        has: ['opacity-50', 'pointer-events-none'],
+        state: { disabled: true },
+      },
+      // The selected item is the tab stop of the group.
+      { at: 'Second', ...focus, state: { focused: true } },
+      { at: 'Second', ...key('ArrowRight'), state: { focused: false } },
+      { at: 'First', state: { focused: true } },
+      { at: 'First', ...key('ArrowLeft'), state: { focused: false } },
+      { at: 'Second', state: { focused: true } },
+      { at: 'Second', ...key('End'), state: { focused: true } },
+      { at: 'Second', ...key('Home'), state: { focused: false } },
+      { at: 'First', state: { focused: true } },
+      { at: 'First', ...key(' '), state: { active: true }, events: [{ value: ['a'] }] },
+      { at: 'Second', state: { active: false } },
+      // A joined vertical outline group: the layout changes, the owner does not.
+      {
+        at: 'Root',
+        props: { orientation: 'vertical', spacing: 0, variant: 'outline' },
+        is: { 'aria-orientation': 'vertical' },
+        has: ['flex-col', 'items-stretch', 'gap-0'],
+        lacks: ['flex-row', 'gap-2'],
+        state: { count: 3 },
+      },
+      {
+        at: 'First',
+        state: { active: true, focused: true },
+        has: ['rounded-none', 'px-2', 'rounded-t-lg'],
+        lacks: ['rounded-b-lg', '-mt-px'],
+      },
+      {
+        at: 'Second',
+        state: { active: false },
+        has: ['-mt-px'],
+        lacks: ['rounded-t-lg', 'rounded-b-lg'],
+      },
+      { at: 'Third', has: ['rounded-b-lg'] },
+      { at: 'First', ...key('ArrowDown'), state: { focused: false } },
+      { at: 'Second', state: { focused: true } },
+      { at: 'Second', ...key('ArrowDown'), state: { focused: false } },
+      { at: 'First', state: { focused: true } },
+      { at: 'First', ...key('ArrowRight'), state: { focused: true } },
+      { at: 'First', ...key('ArrowUp'), state: { focused: false } },
+      { at: 'Second', state: { focused: true } },
+      { at: 'Second', ...key(' '), state: { active: true }, events: [{ value: ['b'] }] },
+      { at: 'First', state: { active: false } },
+      // The owner takes the value: a press only requests the next one.
+      {
+        at: 'Root',
+        props: { value: ['a'], orientation: 'vertical', spacing: 0, variant: 'outline' },
+      },
+      { at: 'First', state: { active: true } },
+      { at: 'First', ...click, state: { active: true }, events: [{ value: [] }] },
+      { at: 'Root', props: { orientation: 'vertical', spacing: 0, variant: 'outline' } },
+      { at: 'First', state: { active: true } },
+      { at: 'First', ...click, state: { active: false }, events: [{ value: [] }] },
+      {
+        at: 'Root',
+        props: { disabled: true },
+        is: { 'aria-disabled': 'true' },
+        state: { disabled: true },
+      },
+      { at: 'First', has: ['opacity-50', 'pointer-events-none'], state: { disabled: true } },
+      { at: 'First', ...press, events: 0 },
+      {
+        at: 'Root',
+        props: { readOnly: true },
+        is: { 'aria-disabled': 'false' },
+        state: { disabled: false },
+      },
+      { at: 'First', state: { disabled: false } },
+      { at: 'First', ...press, events: 0 },
+      { at: 'Root', props: { multiple: true } },
+      { at: 'First', ...click, state: { active: true }, events: [{ value: ['a'] }] },
+      { at: 'Second', ...click, state: { active: true }, events: [{ value: ['a', 'b'] }] },
+      {
+        at: 'Root',
+        props: { orientation: 'horizontal', spacing: 1 },
+        has: ['flex-row', 'gap-1'],
+        lacks: ['flex-col', 'gap-0'],
+        // A group that is single again keeps the first of the values it had.
+        state: { value: ['a'] },
+      },
+      { at: 'First', has: ['rounded-lg'], lacks: ['rounded-none', 'rounded-t-lg', '-mt-px'] },
+      { at: 'Second', state: { active: false }, lacks: ['-mt-px', 'rounded-b-lg'] },
     ],
   },
   'shadcn/collapsible': collapsible('shadcn', {
@@ -936,6 +1172,22 @@ const compositions = {
   }),
   'duostrap/switch': switches('duostrap'),
   'liquid-glass/switch': switches('liquid-glass'),
+  'base/tabs': {
+    ...tabs('base', true),
+    find: {
+      Indicator: ':has(+ [role="tabpanel"])',
+      Content: '[role="tabpanel"]:has(+ [role="tabpanel"])',
+      Other: '[role="tabpanel"] + [role="tabpanel"]',
+    },
+    steps: [
+      { at: 'Content', state: { current: true }, lacks: ['hidden'] },
+      { at: 'Other', state: { current: false }, has: ['hidden'] },
+      { props: { value: 'b' }, state: { value: 'b' } },
+      { at: 'Indicator', state: { value: 'b' } },
+      { at: 'Content', state: { current: false }, has: ['hidden'] },
+      { at: 'Other', state: { current: true }, lacks: ['hidden'] },
+    ],
+  },
   'brutalist/tabs': tabs('brutalist', false),
   'duostrap/tabs': tabs('duostrap', true),
   'liquid-glass/tabs': tabs('liquid-glass', true),
@@ -1004,16 +1256,18 @@ function readStates(handle, target, names) {
 }
 
 /** Elements inside a part with no content, no style and no meaning. */
-const strays = (root) =>
+const strays = (root, partRoots) =>
   [...root.querySelectorAll('*')]
-    .filter((el) => !el.childNodes.length && !el.closest('svg') && !el.attributes.length)
+    .filter(
+      (el) => !partRoots.has(el) && !el.childNodes.length && !el.closest('svg') && !el.attributes.length
+    )
     .map((el) => el.tagName);
 
 /** What a user of the part can observe on its root element. */
-function snapshot(root, nameOfId, tagOf) {
+function snapshot(root, nameOfId, tag, partRoots) {
   const isDisabled = root.getAttribute('aria-disabled') === 'true';
   return {
-    tag: tagOf(root),
+    tag: tag ?? root.tagName,
     tokens: tokens(root),
     attributes: Object.fromEntries(
       root
@@ -1038,9 +1292,9 @@ function snapshot(root, nameOfId, tagOf) {
     // Without the plain span that the Adapter puts inside a span root.
     decorations: [...root.querySelectorAll('[class], [data-pui-style], svg')]
       // The default display alone is no decoration.
-      .filter((el) => el.className !== 'pui-host-root')
+      .filter((el) => !partRoots.has(el) && el.className !== 'pui-host-root')
       .map((el) => [
-        tagOf(el).toLowerCase(),
+        el.tagName.toLowerCase(),
         tokens(el),
         el.getAttribute('opacity'),
         el.getAttribute('aria-hidden'),
@@ -1052,8 +1306,11 @@ function snapshot(root, nameOfId, tagOf) {
  * The parts whose compiled custom element draws a root of its own: an image, nodes beside the
  * content, and content that a presence or overlay withholds. Every other element is the root.
  */
-const drawsRoot =
-  /\/((image|input|textarea)\/root|(collapsible|tabs)\/content)$|^brutalist\/scroll-area\/scrollbar$|^liquid-glass\/collapsible\/trigger$|^brutalist\/checkbox\/indicator$/;
+const drawsRoot = (id, view) =>
+  (view.kind === 'element' && view.children.some((child) => child.kind !== 'slot')) ||
+  /\/((image|input|textarea)\/root|(collapsible|tabs)\/content)$|^brutalist\/scroll-area\/scrollbar$|^liquid-glass\/collapsible\/trigger$/.test(
+    id
+  );
 /** The tag that the Adapter gives to the root. The custom element has its own name instead. */
 const rootTag = (id) => (/\/(label|text)\/root$/.test(id) ? 'SPAN' : 'DIV');
 
@@ -1072,7 +1329,7 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
         name: node.name,
         text: node.children?.[0],
         slot: ir.view.kind === 'slot',
-        tag: target === 'web-components' && !drawsRoot.test(id) ? rootTag(id) : undefined,
+        tag: target === 'web-components' && !drawsRoot(id, ir.view) ? rootTag(id) : undefined,
       });
     return { ...node, use: use ?? node.use, children: node.children?.map(resolve) };
   };
@@ -1096,6 +1353,9 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
     roots.set(name, { root, slot, tag });
   }
   try {
+    // 每个具名部件单独比较，避免把空的 Indicator 或清空样式后的 Content 当成装饰。
+    const partRoots = new Set([...roots.values()].map(({ root }) => root));
+    assert.equal(partRoots.size, roots.size, `${target} distinct part roots`);
     const seen = [];
     for (const [index, step] of steps.entries()) {
       const name = step.at ?? tree.name;
@@ -1107,13 +1367,13 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
       // Hosts generate different ids. Compare the part that a reference names.
       const nameOfId = (id) =>
         [...roots].find(([, { root }]) => root.id && root.id === id)?.[0] ?? id;
-      const tagOf = (el) => [...roots.values()].find(({ root }) => root === el)?.tag ?? el.tagName;
-      for (const [name, { root, slot }] of roots) {
+      for (const [name, { root, slot, tag }] of roots) {
+        assert.ok(root.isConnected, `${target} ${name} stays mounted`);
         // Only the Adapter adds plain elements of its own.
-        if (target !== 'adapter') assert.deepEqual(strays(root), [], `${target} ${name}`);
+        if (target !== 'adapter') assert.deepEqual(strays(root, partRoots), [], `${target} ${name}`);
         const states = readStates(mounted.handle(name), target, stateNames[name]);
         nodes[name] = {
-          ...snapshot(root, nameOfId, tagOf),
+          ...snapshot(root, nameOfId, tag, partRoots),
           states,
           ...(slot && { tag: 'host' }),
         };
@@ -1126,12 +1386,13 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
   }
 }
 
-function check(step, { tag, attributes, tokens, states, fit, decorations }, events) {
+function check(step, { tag, attributes, tokens, states, fit, decorations, text }, events) {
   for (const token of step.has ?? []) assert.ok(tokens.includes(token), `has ${token}: ${tokens}`);
   for (const token of step.lacks ?? []) assert.ok(!tokens.includes(token), `lacks ${token}`);
   const svg = decorations.find(([tag]) => tag === 'svg');
   const read = {
     fit,
+    text,
     tag: tag.toLowerCase(),
     check: svg?.[2],
     checkHidden: svg?.[3],
@@ -1142,7 +1403,7 @@ function check(step, { tag, attributes, tokens, states, fit, decorations }, even
   for (const [name, value] of Object.entries(step.is ?? {}))
     assert.equal(Object.hasOwn(read, name) ? read[name] : (attributes[name] ?? null), value, name);
   for (const [name, value] of Object.entries(step.state ?? {}))
-    assert.equal(states[name], value, `state ${name}`);
+    assert.deepEqual(states[name], value, `state ${name}`);
   const details = events.map(([, , detail]) => detail);
   if (Array.isArray(step.events)) assert.deepEqual(details, step.events, 'events');
   else if (step.events !== undefined) assert.equal(details.length, step.events, 'events');
@@ -1172,7 +1433,7 @@ const shells = Object.fromEntries(
 );
 const ids = Object.keys(parts);
 const component = createParts(
-  [...ids, 'base/text/root', 'base/surface/root'],
+  [...ids, 'base/text/root', 'base/surface/root', 'liquid-glass/surface/root'],
   Object.fromEntries(Object.entries(shells).map(([id, uses]) => [id, shellSource(id, uses)]))
 );
 const irs = new Map(ids.map((id) => [id, component(id, 'part')]));
@@ -1263,16 +1524,22 @@ test('an exposed hidden state preserves native hidden attribute assignment', asy
 });
 
 test('Liquid Glass parts keep their material on every target', () => {
-  for (const id of ['liquid-glass/button/button'])
+  const facts = {
+    'liquid-glass/button/button': [
+      /intent:\s*"liquid-glass"/,
+      /tint:\s*"style-fill"/,
+      /phase:\s*"pressed"/,
+      /kind:\s*"in-app-backdrop"/,
+    ],
+    // The single-line editor keeps its regular candidate on the host-owned text root.
+    'liquid-glass/input/root': [/intent:\s*"liquid-glass"/, /kind:\s*"in-app-backdrop"/],
+    // The passive surface keeps its opt-in candidate on a root it draws itself.
+    'liquid-glass/surface/root': [/intent:\s*"liquid-glass"/, /kind:\s*"in-app-backdrop"/],
+  };
+  for (const [id, expected] of Object.entries(facts))
     for (const [target, emit] of Object.entries(webEmitters)) {
-      const code = emit(irs.get(id));
-      for (const fact of [
-        /intent:\s*"liquid-glass"/,
-        /tint:\s*"style-fill"/,
-        /phase:\s*"pressed"/,
-        /kind:\s*"in-app-backdrop"/,
-      ])
-        assert.match(code, fact, `${id}, ${target}`);
+      const code = emit(component(id));
+      for (const fact of expected) assert.match(code, fact, `${id}, ${target}`);
     }
 });
 

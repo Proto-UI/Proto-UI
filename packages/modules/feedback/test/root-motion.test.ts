@@ -186,6 +186,115 @@ describe('root motion', () => {
     }
   });
 
+  it('leads the place in px and own sizes, and carries on with the speed of a hand', () => {
+    const { root, motion } = mount();
+    Object.defineProperty(root, 'offsetWidth', { value: 300 });
+    Object.defineProperty(root, 'offsetHeight', { value: 60 });
+    const spring = { response: 0.4, damping: 1 };
+    const move = (place: Record<string, number>) =>
+      motion.sync(
+        1,
+        0.4,
+        1,
+        0,
+        undefined,
+        undefined,
+        1,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        place
+      );
+    const translate = () => root.style.getPropertyValue('translate');
+    const at = (index: number) =>
+      Number([...translate().matchAll(/([+-]?[\d.]+)px\)/g)][index]?.[1] ?? 0);
+    const settle = () => {
+      for (let i = 0; i < 300 && frames.size; i++) frame(16);
+    };
+    move({ offsetY: -12, slideY: 1 });
+    frame(100);
+    const way = advanceSpring({ position: 0, velocity: 0 }, 1, spring, 0.1).position;
+    expect(at(1)).toBeCloseTo(48 * way, 2);
+    settle();
+    expect(at(1)).toBe(48);
+    // A hand moves it 10 px in every 10 ms, and it stays under the hand.
+    for (let x = 10; x <= 80; x += 10) {
+      now += 10;
+      move({ offsetX: x, followX: 1 });
+      frame(0);
+      expect(at(0)).toBe(x);
+    }
+    move({ offsetX: 0 });
+    frame(20);
+    const flung = advanceSpring({ position: 80, velocity: 1000 }, 0, spring, 0.02).position;
+    expect(at(0)).toBeCloseTo(flung, 2);
+    expect(flung).toBeGreaterThan(80);
+    settle();
+    expect(translate()).toBe('');
+    // A hand that rests before it lets go has no speed.
+    for (const x of [30, 60]) {
+      now += 10;
+      move({ offsetX: x, followX: 1 });
+    }
+    now += 200;
+    move({ offsetX: 0 });
+    frame(20);
+    expect(at(0)).toBeCloseTo(
+      advanceSpring({ position: 60, velocity: 0 }, 0, spring, 0.02).position,
+      2
+    );
+    // With reduced motion only the hand moves it.
+    settle();
+    reduced = true;
+    move({ offsetX: 40, followX: 1 });
+    frame(16);
+    expect(at(0)).toBe(40);
+    move({ offsetX: 0 });
+    frame(16);
+    expect(translate()).toBe('');
+  });
+
+  it('lets the size wait while place and blur are on their way', () => {
+    const { root, motion } = mount();
+    const spring = { response: 0.6, damping: 0.68 };
+    root.style.filter = 'saturate(1.2)';
+    const move = (scale: number, offsetY: number, blur: number, delay: number) => {
+      const none = undefined;
+      const { response, damping } = spring;
+      const place = { offsetY, blur };
+      motion.sync(scale, response, damping, 0, none, none, 1, none, none, none, none, place, delay);
+    };
+    const css = (name: string) => root.style.getPropertyValue(name);
+    const blur = () => Number(/^blur\(([\d.]+)px\)$/.exec(css('filter'))?.[1] ?? 0);
+    const share = (seconds: number) =>
+      advanceSpring({ position: 1, velocity: 0 }, 0, spring, seconds).position;
+    move(0.5, -100, 8, 0);
+    for (let i = 0; i < 300 && frames.size; i++) frame(16);
+    expect([css('scale'), blur()]).toEqual(['0.5', 8]);
+    move(1, 0, 0, 0.09);
+    frame(80);
+    expect(css('scale')).toBe('0.5');
+    expect(blur()).toBeCloseTo(8 * share(0.08), 3);
+    // The frame in which the wait ends has the part of the way that belongs to its time.
+    frame(50);
+    expect(Number(css('scale'))).toBeCloseTo(1 - 0.5 * share(0.04), 4);
+    expect(blur()).toBeCloseTo(8 * share(0.13), 3);
+    // The same target again, as another state of the part asks for it, does not start the wait anew.
+    move(1, 0, 0, 0.09);
+    frame(50);
+    expect(Number(css('scale'))).toBeCloseTo(1 - 0.5 * share(0.09), 4);
+    // Past its place there is no blur, and the filter of the author is there again before the rest.
+    frame(200);
+    expect(css('translate')).not.toBe('');
+    expect(css('filter')).toBe('saturate(1.2)');
+    for (let i = 0; i < 300 && frames.size; i++) frame(16);
+    reduced = true;
+    move(0.5, 0, 8, 0.09);
+    frame(16);
+    expect(css('scale')).toBe('0.5');
+  });
+
   it('gives the property back at size 1, on release and to another writer', () => {
     const { root, motion, lifetime } = mount();
     expect(root.getAttribute('style')).toBeNull();

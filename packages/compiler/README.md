@@ -122,6 +122,12 @@ An unbound reached extern reports `extern-unbound` with its source and binding c
 
 ### Host options
 
+The Web targets write style tokens as the class of an element, for a project with Tailwind. `{ styleTokens: 'attribute' }` writes them to `data-pui-style` instead, for the style sheet that the Proto UI CLI generates. The caller's own classes then win over the tokens, as with the Adapters.
+
+A public action keeps the literal defaults of its parameters: `(run, reason = 'method')` becomes `open(reason?: string)`. GPUI has no optional arguments, so a caller there passes the value. A default that is not a literal reports `producer/parameter-default`.
+
+A Vue part behind a portal puts the caller's class, style and attributes on the element it draws, not on the placeholder. On Vue 2 pass a style as an object or a list; a style string does not reach a portalled part.
+
 TypeScript targets validate external inputs by default. `--trusted-host-types` or `{ trustedHostTypes: true }` omits selected scalar and callback checks when the host guarantees the emitted types. Unicode validation, immutable composite boundaries and controlled-mode constraints have their own requirements.
 
 React supports a minimum-host option: `--minimum-react 19.2` or `{ minimumReact: '19.2' }`. Earlier supported React versions use the retained-instance compatibility hooks from `/support/react/earlier`. This changes hook bindings, not Proto transaction semantics.
@@ -180,7 +186,7 @@ flutter:
 - Small glass keeps the scheme of the theme and averages its backdrop once per part, sharing that mean across tint shade, small colour and shadow. Every glass subtracts the system's corner sink from the circular depth, so a capsule keeps the outline of the system. Lens shapes that melt together and perspective are not drawn.
 - The Flutter compiler lowers a `material` slot with an `in-app-backdrop` source on an element root to `ProtoGlass` and adds `import 'proto_glass.dart';` beside `proto_support.dart`. Regular and clear candidates are admitted, with `tint: 'style-fill'` on regular glass and press deformation. Tinted candidates pass `tint: fill` and pressed-phase candidates pass `pressed`.
 - The generated widget asks `TokenTheme.surface` for a `TokenSurface` (`fill`, `radius`, theme-stated `scheme`, and `contentTokens` without the background fill). The inner `TokenStyle` receives `contentTokens` so the content keeps its foreground above the glass, and `fallback` receives `fill` for opaque fallback painting.
-- Lowering refuses with `host-lowering` for `adaptive-blur`, `lens`, `fade`, `minify`, `style-fill` tint on `clear`, `follows-glass` content, `behind-window`, `owned-scene`, non-element roots and `material` callbacks. At runtime the widget returns the plain styled `TokenStyle` with all tokens whenever `TokenTheme.surface` or its `fill` is missing, or when candidate conditions do not match exactly one rule.
+- Lowering refuses with `host-lowering` for `adaptive-blur`, `lens`, `fade`, `minify`, `labels`, `style-fill` tint on `clear`, `follows-glass` content, `behind-window`, `owned-scene`, non-element roots and `material` callbacks. At runtime the widget returns the plain styled `TokenStyle` with all tokens whenever `TokenTheme.surface` or its `fill` is missing, or when candidate conditions do not match exactly one rule.
 
 ## Lint and editor-facing analysis
 

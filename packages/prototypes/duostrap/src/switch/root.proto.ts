@@ -7,7 +7,7 @@ import { asSwitchRoot } from '@proto.ui/prototypes-base/switch/root/proto';
 const switchRoot = definePrototype({
   name: 'duostrap-switch-root',
   setup(def) {
-    const { checked, hovered, pressed, disabled, focusVisible } = asSwitchRoot();
+    const { percentage, hovered, pressed, disabled, focusVisible } = asSwitchRoot();
 
     def.rule({
       when: () => true,
@@ -16,15 +16,15 @@ const switchRoot = definePrototype({
       ),
     });
     def.rule({
-      when: (read) => !read.get(checked) && read.get(hovered) && !read.get(disabled),
+      when: (read) => read.get(percentage) < 50 && read.get(hovered) && !read.get(disabled),
       style: tw('bg-[#e6e6e6_none_0_0_repeat-x]'),
     });
     def.rule({
-      when: (read) => read.get(checked),
+      when: (read) => read.get(percentage) >= 50,
       style: tw('border-primary bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]'),
     });
     def.rule({
-      when: (read) => read.get(checked) && read.get(hovered) && !read.get(disabled),
+      when: (read) => read.get(percentage) >= 50 && read.get(hovered) && !read.get(disabled),
       style: tw('bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]'),
     });
     def.rule({

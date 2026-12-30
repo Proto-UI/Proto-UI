@@ -12,6 +12,7 @@ export interface SwitchRootProps {
   checked?: boolean;
   defaultChecked?: boolean;
   disabled?: boolean;
+  /** The thumb follows a held drag along the track. On unless set to false. */
   draggable?: boolean;
   direction?: 'ltr' | 'rtl';
 }

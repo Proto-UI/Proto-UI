@@ -30,7 +30,6 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 <CodeExample
   usage={getPrototypeUsage('base/toast')}
-  layout="browser"
   initialHost="wc"
   label="Toast usage example"
 />
@@ -38,7 +37,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 Compose `Root`, `Viewport`, `Title`, `Description`, `Action`, and `Close`:
 
 - **Timing and pause**: `Root` stays open for `5000ms` by default (set `duration={0}` to keep it open indefinitely). Hovering the toast or focusing `Action`/`Close` pauses the remaining timer until interaction leaves.
-- **Stacking geometry & live swipe**: `Viewport` tracks opening chronology, measures each open card's natural height, and publishes `--pui-stack-index`, `--pui-stack-offset`, `--pui-front-height`, `--pui-card-height`, and `--pui-stack-height` so styled layers can collapse, expand, and fan out mixed-height decks with CSS transforms. Dragging along `swipeDirection` streams signed pixel offsets to `--pui-swipe-offset` and `data-swiping`, and `setExpanded(next)` / `toggleExpanded()` let touch or keyboard callers expand the stack without pointer hover.
+- **Stacking geometry & live swipe**: `Viewport` tracks opening chronology, measures each open card's natural height, and publishes `--pui-stack-index`, `--pui-stack-offset`, `--pui-front-height`, `--pui-card-height`, and `--pui-stack-height` so styled layers can collapse, expand, and fan out mixed-height decks with CSS transforms. Dragging along `swipeDirection` streams signed pixel offsets to `--pui-swipe-offset` and `data-swiping`, and `setExpanded(next)` / `toggleExpanded()` let touch or keyboard callers expand the stack without pointer hover. A release dismisses after 30% of the width, or earlier when the toast is thrown; a throw back keeps it.
 - **Dismissal and actions**: `Close`, pressing `Escape` while focused, and `Action` all request dismissal while leaving action side effects to your application. In controlled mode (`open`), timeout emits one dismissal request until the caller updates `open`.
 - **Shortcuts and politeness**: `Viewport` provides a focus shortcut (`F8` by default, configurable via `hotkey`), and `politeness` (`'polite'` or `'assertive'`) sets the live-region announcement priority.
 

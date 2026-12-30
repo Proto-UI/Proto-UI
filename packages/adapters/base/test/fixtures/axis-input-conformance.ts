@@ -83,7 +83,14 @@ export function axisInputConformance(
       expect(samples).toEqual([
         { phase: 'start', position: 0.7, delta: 0, totalDelta: 0, originIndex: 1 },
         { phase: 'move', position: 0.5, delta: -0.2, totalDelta: -0.2, originIndex: 1 },
-        { phase: 'end', position: 0.4, delta: -0.1, totalDelta: -0.3, originIndex: 1 },
+        {
+          phase: 'end',
+          position: 0.4,
+          delta: -0.1,
+          totalDelta: -0.3,
+          originIndex: 1,
+          velocity: expect.any(Number),
+        },
       ]);
       expect(capture).toEqual([9]);
       await m.dispatch(input, pointer('pointerdown', 10, 10));

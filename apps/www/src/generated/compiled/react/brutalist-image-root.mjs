@@ -30,8 +30,8 @@ if(!$owner.active())return disposed;readText(value0,"BrutalistImageRoot.publishP
 preference_colorSchemeRef.current=value0),committed);return deferAction?deferAction($owner,$run):$run()}const $handle=useRef(null);return useRetainedHandle(
 $owner,ref,()=>$handle.current??=Object.freeze({get source(){const $inputs=$owner.read();return source($inputs.source,$inputs.a11yMode,
 $inputs.alternativeText)},get loadingStatus(){return $owner.read(),loadingStatusRef.current},get fit(){return $owner.read().fit}}),[
-$owner],createElement("img",{...props.previewRoot,ref:$bindView,className:[mergeTwTokensV0(["block","max-w-full","h-auto","rounded-b\
-ase","border-2","border-black","shadow-[4px_4px_0_0_#000]",...preference_colorScheme==="dark"?["border-foreground","shadow-[4px_4px_\
-0_0_var(--pui-foreground)]"]:[]]).tokens.join(" "),props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,
-"BrutalistImageRoot.styleProjection")?.(Object.freeze({source:source($published.source,$published.a11yMode,$published.alternativeText),
-loadingStatus,fit:$published.fit}))}))})}export{bind as default};
+$owner],createElement("img",{...props.previewRoot,ref:$bindView,"data-pui-style":mergeTwTokensV0(["block","max-w-full","h-auto","rou\
+nded-base","border-2","border-black","shadow-[4px_4px_0_0_#000]",...preference_colorScheme==="dark"?["border-foreground","shadow-[4p\
+x_4px_0_0_var(--pui-foreground)]"]:[]]).tokens.join(" "),className:props.className,style:readCallback(props.styleProjection,"Brutali\
+stImageRoot.styleProjection")?.(Object.freeze({source:source($published.source,$published.a11yMode,$published.alternativeText),loadingStatus,
+fit:$published.fit}))}))})}export{bind as default};

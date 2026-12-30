@@ -164,10 +164,14 @@ export function unlitForeground(root: HTMLElement, css: CSSStyleDeclaration): st
 /** The painter of the glass says which colour its picture has. No CSS property shows it. */
 export function setGlassFill(root: object, fill: GlassFill | null): void {
   const previous = glass.get(root);
-  if (previous?.color === fill?.color && previous?.tinted === fill?.tinted) return;
-  if (fill) glass.set(root, fill);
+  const light = lights.get(root);
+  // Reading a colour can be slow, so only a light that is on asks for it. The picture behind it is
+  // drawn over later, so what is compared is what was read then.
+  const next = fill && light ? { color: fill.color, tinted: fill.tinted } : fill;
+  if (next) glass.set(root, next);
   else glass.delete(root);
-  lights.get(root)?.refresh();
+  if (light && (previous?.color !== next?.color || previous?.tinted !== next?.tinted))
+    light.refresh();
 }
 
 /** Levels of a computed colour that can be seen, or null. */
@@ -182,7 +186,9 @@ function levels(color: string): [number, number, number] | null {
 
 /** What the light does to this root, by the colour that it shows at rest. */
 export function readTouchLook(root: object, background: string, dark: boolean): TouchLook {
-  const fill = glass.get(root);
+  const asked = glass.get(root);
+  const fill = asked && { color: asked.color, tinted: asked.tinted };
+  if (fill) glass.set(root, fill);
   const base = levels(fill?.color ?? background);
   // Greys of the system differ by up to 12 levels between their channels, a tint by far more.
   const tinted = fill ? fill.tinted : !!base && Math.max(...base) - Math.min(...base) > 48;
@@ -194,9 +200,37 @@ export const TOUCH_LIGHT_MARK = 'data-touch-light';
 const MARK = TOUCH_LIGHT_MARK;
 const PAINT = '--proto-ui-touch-light';
 /** Between the fill and the content. The `scale` of the root makes it the frame of this layer. */
-const RULE = `[${MARK}]::after{content:"";position:absolute;inset:0;z-index:-1;box-sizing:border-box;padding:1px;border-radius:inherit;background:var(${PAINT});pointer-events:none}`;
+const RULE = `[${MARK}]::after{content:"";position:absolute;inset:0;z-index:-1;box-sizing:border-box;padding:1px;border-radius:inherit;corner-shape:inherit;background:var(${PAINT});pointer-events:none}`;
 // Constructed sheets belong to their document. A shadow root can move to another one.
 const sheets = new WeakMap<Document, CSSStyleSheet>();
+
+/** The light that a root shows now, in its own CSS px, for glass that lies over it. */
+export type ShownTouchLight = Readonly<{
+  x: number;
+  y: number;
+  radius: number;
+  stops: ReadonlyArray<Readonly<{ at: number; color: string }>>;
+  /** The brighter fill under the spot. It leaves the outermost 1 px as it is. */
+  fill: string | null;
+}>;
+
+/** Reads back what `paint` wrote on this root. */
+export function shownTouchLight(root: HTMLElement): ShownTouchLight | null {
+  if (!root.hasAttribute(MARK)) return null;
+  const text = root.style.getPropertyValue(PAINT);
+  const [, radius, x, y] = /circle (\S+)px at (\S+)px (\S+)px/.exec(text) ?? [];
+  if (y === undefined) return null;
+  return {
+    x: Number(x),
+    y: Number(y),
+    radius: Number(radius),
+    stops: [...text.matchAll(/(rgb\([^)]*\)) ([\d.]+)%/g)].map(([, color, at]) => ({
+      at: Number(at) / 100,
+      color: color!,
+    })),
+    fill: /linear-gradient\((rgb\([^)]*\))/.exec(text)?.[1] ?? null,
+  };
+}
 
 /** Shows this paint on the root, or takes it away. */
 export function showTouchLight(root: HTMLElement | SVGElement, paint: string | null): void {

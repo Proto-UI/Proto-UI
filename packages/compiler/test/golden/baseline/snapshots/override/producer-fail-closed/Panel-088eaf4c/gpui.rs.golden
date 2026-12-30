@@ -158,18 +158,21 @@ mod __pui_generated {
             }
             let disabled = self.field_2;
             if !disabled {
-                node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
-                    if view.field_2 {
-                        return;
-                    }
-                    p::dispatch_action(
-                        true,
-                        view,
-                        cx,
-                        move |__pui_v, __pui_c| __pui_v.__pui_action_2(__pui_c),
-                        |_, _| {},
-                    );
-                }));
+                node = p::on_press(
+                    node,
+                    cx.listener(|view, _: &g::ClickEvent, _, cx| {
+                        if view.field_2 {
+                            return;
+                        }
+                        p::dispatch_action(
+                            true,
+                            view,
+                            cx,
+                            move |__pui_v, __pui_c| __pui_v.__pui_action_2(__pui_c),
+                            |_, _| {},
+                        );
+                    }),
+                );
             }
             self.control_label.target(
                 p::button_availability(node, disabled),

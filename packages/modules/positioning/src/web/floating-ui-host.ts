@@ -1,3 +1,4 @@
+import { webAnchors } from '@proto.ui/module-base';
 import { composedParent, observeAnchorMotion } from './anchor-motion';
 import {
   createTargetAlignmentLease,
@@ -17,6 +18,7 @@ import { createPlacementGlide, type PlacementGlide } from './placement-glide';
 import {
   autoUpdate,
   computePosition,
+  detectOverflow,
   flip,
   offset,
   platform as domPlatform,
@@ -223,6 +225,31 @@ const anchorPlace: Middleware = {
   }),
 };
 
+const OPPOSITE = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
+/** Opens a box over its anchor to the opposite side when that has more room, with a little inertia. */
+function towardsRoom(
+  side: AnchoredPositionConfig['side'],
+  boundary: 'clippingAncestors' | never[],
+  moved: boolean
+): Middleware {
+  return {
+    name: 'towardsRoom',
+    async fn(state) {
+      const now = fromPlacement(state.placement);
+      if (now.side !== side) return {};
+      const over = await detectOverflow(state, {
+        elementContext: 'reference',
+        boundary,
+        rootBoundary: 'viewport',
+      });
+      const other = OPPOSITE[side];
+      const gain = over[side] - over[other];
+      if (gain <= (moved ? -RETURN_ROOM : 0)) return {};
+      return { reset: { placement: state.placement.replace(side, other) as Placement } };
+    },
+  };
+}
+
 function middlewareFor(
   config: AnchoredPositionConfig,
   isCurrent: () => boolean,
@@ -236,16 +263,23 @@ function middlewareFor(
     moved && placement !== placed && fromPlacement(placement as Placement).side === config.side;
   const middleware: Middleware[] = [
     anchorPlace,
-    offset({ mainAxis: config.sideOffset, crossAxis: config.alignOffset }),
+    offset(({ rects, placement }) => ({
+      mainAxis: config.overAnchor
+        ? -(/^(top|bottom)/.test(placement) ? rects.reference.height : rects.reference.width)
+        : config.sideOffset,
+      crossAxis: config.alignOffset,
+    })),
   ];
   const boundary = config.collisionBoundary === 'viewport' ? [] : 'clippingAncestors';
   if (config.avoidCollisions) {
     middleware.push(
-      flip(({ placement }) => ({
-        boundary,
-        rootBoundary: 'viewport',
-        padding: config.collisionPadding + (back(placement) ? RETURN_ROOM : 0),
-      })),
+      config.overAnchor
+        ? towardsRoom(config.side, boundary, moved)
+        : flip(({ placement }) => ({
+            boundary,
+            rootBoundary: 'viewport',
+            padding: config.collisionPadding + (back(placement) ? RETURN_ROOM : 0),
+          })),
       shift({ boundary, rootBoundary: 'viewport', padding: config.collisionPadding })
     );
   }
@@ -855,6 +889,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         const stopInvalidation =
           resolveWebInputOriginAnchor(anchor)?.subscribeInvalidation(retireAll);
         const teardown = () => {
+          webAnchors.delete(floating);
           stopAuto();
           ownMotion.dispose();
           if (motion === ownMotion) motion = null;
@@ -867,6 +902,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           teardown();
           return;
         }
+        webAnchors.set(floating, reference.element);
         motion = ownMotion;
         scrollObservation = ownScroll;
         cleanup = teardown;

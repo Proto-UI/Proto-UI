@@ -58,6 +58,12 @@ export function siteTextSurfaceStyle(
   return {};
 }
 
+/** Neobrutalism and Bootstrap set every heading bold. Apple's titles are bold and its headlines semibold. */
+function boldHeading(role: SiteTypographyRole, family: SiteLibraryFamily): boolean {
+  if (family === 'liquid-glass') return ['slogan', 'h1', 'h2', 'h3'].includes(role);
+  return family === 'brutalist' || family === 'duostrap';
+}
+
 /** App transaction inputs, not a new Text/viewport Prototype API. */
 export const SITE_TYPOGRAPHY_MEDIA_QUERIES = [
   '(max-width: 47.999rem)',
@@ -141,7 +147,7 @@ export function siteTextRecipe(
       : role === 'notice-title' || role === 'table-head'
         ? 'semibold'
         : heading
-          ? family === 'brutalist'
+          ? boldHeading(role, family)
             ? 'bold'
             : 'semibold'
           : family === 'brutalist' || role === 'label'
@@ -171,7 +177,7 @@ export function siteTextRecipe(
       ? 'tight'
       : shadcnHero && role === 'slogan' && heroViewport === 'wide'
         ? 'tighter'
-        : role === 'slogan' || role === 'h1' || role === 'h2'
+        : family === 'shadcn' && (role === 'slogan' || role === 'h1' || role === 'h2')
           ? 'tight'
           : 'normal',
     emphasis: role === 'quote' ? 'italic' : 'normal',
