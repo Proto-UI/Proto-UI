@@ -6,7 +6,6 @@ import { RUNTIME_TEST_INCLUDES } from './runtime-inventory.mjs';
 export const READY_ROUTES = Object.freeze([
   '/en/test/style-isolation/',
   '/en/test/liquid-glass-state-controls/',
-  '/en/test/liquid-glass-portal/',
   '/en/ui-libraries/liquid-glass/slider/',
   '/en/ui-libraries/shadcn/select/',
   '/en/ui-libraries/brutalist/components/button/',
@@ -79,7 +78,7 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/overlay-scrollbar-geometry.browser.test.ts',
   'apps/www/test/docs/overlay-portal-direction.browser.test.ts',
   'apps/www/test/docs/prototype-projection-scope.browser.test.ts',
-  'apps/www/test/docs/demo-liquid-glass-portal.browser.test.ts',
+  'apps/www/test/docs/preview-stage.browser.test.ts',
   'apps/www/test/docs/demo-liquid-glass-slider.browser.test.ts',
   'apps/www/test/docs/demo-resizable.browser.test.ts',
   'packages/adapters/web-component/test/keyed-meta-sources.browser.test.ts',
@@ -238,7 +237,7 @@ export function assertBrowserInventory(
 // file is not a terminal sample; failed terminal files are costs, not passes.
 export const BROWSER_SUITE_WEIGHT_SECONDS = Object.freeze({
   'apps/www/src/components/documentation-image-preview.browser.test.ts': 90,
-  'apps/www/test/docs/demo-liquid-glass-portal.browser.test.ts': 176,
+  'apps/www/test/docs/preview-stage.browser.test.ts': 60,
   'apps/www/test/docs/demo-liquid-glass-slider.browser.test.ts': 40,
   'apps/www/test/docs/demo-prototype-style-closure.browser.test.ts': 29,
   'apps/www/test/docs/demo-select-first-paint.browser.test.ts': 12,

@@ -1,6 +1,5 @@
 import { loadPrototypes } from './preview-prototype-loader';
 import runtimeUrls from 'virtual:proto-ui/runtime-retry-urls';
-import { planMaterialStages, withMaterialStages } from './demo-material-stages';
 import {
   collectPrototypeIds,
   type DemoChild,
@@ -107,9 +106,7 @@ export async function preloadDemoWc(root: DemoChild, signal: AbortSignal) {
   const { ids, deferred } = planPreviewWc(root, true);
   await Promise.all([
     ...Array.from(deferred, prepareCompiledPreviewWc),
-    hasLiquidSurface(root) || planMaterialStages(root).length
-      ? import('./preview-material-scene')
-      : undefined,
+    hasLiquidSurface(root) ? import('./preview-material-scene') : undefined,
     ids.size ? import('./wc-adapter') : undefined,
     loadPrototypes([...ids], signal),
   ]);
@@ -117,25 +114,12 @@ export async function preloadDemoWc(root: DemoChild, signal: AbortSignal) {
 
 export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResult> {
   if (opt.isCurrent?.() === false) return EMPTY_DEMO_RENDER;
-  const stages = planMaterialStages(opt.demo.root);
   let lease = claimHostMount(opt.host);
   let scene: ReturnType<
     typeof import('./preview-material-scene').createPreviewMaterialScene
   > | null = null;
   try {
-    if (stages.length) {
-      const { attachPreviewMaterialScene } = await import('./preview-material-scene');
-      if (!ownsLease(opt, lease)) return abandonLease(lease);
-      const originalOptions = opt;
-      opt = {
-        ...opt,
-        demo: withMaterialStages(opt.demo, stages, attachPreviewMaterialScene, () =>
-          ownsLease(originalOptions, lease)
-        ),
-      };
-    }
-    const automaticScene =
-      opt.automaticMaterialScene !== false && !stages.length && hasLiquidSurface(opt.demo.root);
+    const automaticScene = opt.automaticMaterialScene !== false && hasLiquidSurface(opt.demo.root);
     for (;;) {
       if (automaticScene && !scene && !findPreviewMaterialProvider(opt.host)) {
         // Keep the browser canvas runtime and its CSS out of previews that inherit a scene.
@@ -143,7 +127,7 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
         if (!ownsLease(opt, lease)) return abandonLease(lease);
         // A host can inherit a provider during the import without losing its lease.
         if (findPreviewMaterialProvider(opt.host)) continue;
-        scene = createPreviewMaterialScene(opt.host, { presentation: 'preview' });
+        scene = createPreviewMaterialScene(opt.host);
         const original = lease;
         lease = {
           ...original,
