@@ -1,9 +1,5 @@
-import {
-  defineAsHook,
-  type ActionContext,
-  type AsHook,
-  type StateHandle,
-} from '@proto.ui/core/authoring';
+import type { ActionContext, AsHook, StateHandle } from '@proto.ui/core/authoring';
+import { createBehaviorInstaller } from '../behaviors/behavior-installer';
 
 export type OpenStateOptions = {
   prop?: string;
@@ -28,14 +24,14 @@ export type OpenStateExposes = {
   toggle: OpenMethod;
 };
 
-function createOpenState(options: OpenStateOptions) {
+const installOpenState = createBehaviorInstaller<OpenStateHandles>('useOpenState');
+
+export function useOpenState(options: OpenStateOptions = {}) {
   const prop = options.prop ?? 'open';
   const defaultProp = options.defaultProp ?? 'defaultOpen';
   const disabledProp = options.disabledProp ?? 'disabled';
   const requestOpen = options.requestOpen;
-  return defineAsHook({
-    name: 'useOpenState',
-    setup(def) {
+  return installOpenState((def) => {
       const controlled = def.props.define({
         [prop]: { type: 'boolean', optional: true, empty: 'fallback' },
       })[prop]!;
@@ -82,20 +78,5 @@ function createOpenState(options: OpenStateOptions) {
         })
       );
       return { open };
-    },
   });
-}
-
-// 名称和请求回调由当前 owner 首次安装时决定。实际声明仍由调用者直接安装，保留子级捕获。
-const asOpenDeclarations = defineAsHook({
-  name: 'openStateDeclarations',
-  setup() {
-    return { hooks: new Map<string, AsHook<OpenStateHandles>>() };
-  },
-});
-
-export function useOpenState(options: OpenStateOptions = {}) {
-  const { hooks } = asOpenDeclarations();
-  if (!hooks.has('open')) hooks.set('open', createOpenState(options));
-  return hooks.get('open')!();
 }

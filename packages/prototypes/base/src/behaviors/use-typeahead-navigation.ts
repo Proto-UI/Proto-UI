@@ -1,10 +1,5 @@
-import {
-  defineAsHook,
-  delay,
-  text,
-  type ActionContext,
-  type KeyFacts,
-} from '@proto.ui/core/authoring';
+import { delay, text, type ActionContext, type KeyFacts } from '@proto.ui/core/authoring';
+import { createBehaviorInstaller } from './behavior-installer';
 
 export type TypeaheadNavigationOptions<Context, Entry> = {
   resetAfter?: number;
@@ -31,9 +26,12 @@ function matchPrefix<Entry>(
   return -1;
 }
 
-const asTypeaheadNavigation = defineAsHook({
-  name: 'useTypeaheadNavigation',
-  setup(def) {
+const installTypeahead = createBehaviorInstaller<void>('useTypeaheadNavigation');
+
+export function useTypeaheadNavigation<Entry>(
+  options: TypeaheadNavigationOptions<ActionContext, Entry>
+) {
+  return installTypeahead((def) => {
     const buffer = def.state.define<string>('typeaheadBuffer', { initialize: () => '' });
     const reset = def.task<[number], void>(
       'resetTypeahead',
@@ -44,17 +42,9 @@ const asTypeaheadNavigation = defineAsHook({
       }
     );
     def.lifecycle.onUnmounted(def.action('clearTypeahead', (run) => run.set(buffer, '')));
-    const handlers = new Map<string, (run: ActionContext, event: KeyFacts) => void>();
     def.event.onGlobal(
       'key.down',
-      def.action<[KeyFacts], void>('typeahead', (run, event) =>
-        handlers.get('navigate')?.(run, event)
-      )
-    );
-    return {
-      configure<Entry>(options: TypeaheadNavigationOptions<ActionContext, Entry>) {
-        if (handlers.has('navigate')) return;
-        handlers.set('navigate', (run, event) => {
+      def.action<[KeyFacts], void>('typeahead', (run, event) => {
           if (!options.isEnabled(run)) return;
           const { key, ctrlKey, metaKey, altKey } = event;
           if (
@@ -81,16 +71,7 @@ const asTypeaheadNavigation = defineAsHook({
           run.set(buffer, query);
           run.start(reset, options.resetAfter ?? 400);
           if (match >= 0) options.onMatch(run, entries[match]!);
-        });
-      },
-    };
-  },
-});
-
-export function useTypeaheadNavigation<Entry>(
-  options: TypeaheadNavigationOptions<ActionContext, Entry>
-) {
-  const handle = asTypeaheadNavigation();
-  handle.configure(options);
-  return handle;
+      })
+    );
+  });
 }
