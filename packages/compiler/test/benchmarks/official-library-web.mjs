@@ -137,9 +137,18 @@ export async function verifyWebOutputs(rows, outputs) {
         if (!adapters.size) openDom();
         if (!adapters.has(row.id)) adapters.set(row.id, checkAdapter(row));
         await adapters.get(row.id);
-        const vue = { vue2: 'vue2', vue3: 'vue' }[target];
-        const compiled = loadGenerated(source, vue ? { vue: require(vue) } : {});
-        await checkToggle(target, compiled[row.producer.componentName]);
+        const sdk = { vue2: 'vue2', vue3: 'vue' }[target];
+        const vue = sdk && require(sdk);
+        // Vue 2 的启动提示会写入 stdout，保留清单命令的纯 JSON 输出。
+        const config = target === 'vue2' ? vue.config : undefined;
+        const previous = config && { devtools: config.devtools, productionTip: config.productionTip };
+        try {
+          if (config) config.devtools = config.productionTip = false;
+          const compiled = loadGenerated(source, vue ? { vue } : {});
+          await checkToggle(target, compiled[row.producer.componentName]);
+        } finally {
+          if (config) Object.assign(config, previous);
+        }
         outcome.independentTraceVerified = true;
         delete outcome.independentTraceReason;
       } catch (error) {
