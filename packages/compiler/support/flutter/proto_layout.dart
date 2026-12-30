@@ -169,13 +169,9 @@ class RenderProtoBox extends RenderShiftedBox {
     return (own ?? content() + insets).clamp(low, math.max(low, high));
   }
 
-  /// The least size that the content needs, whatever this box states for itself.
-  double _content(String axis, double width) => axis == 'Width'
-      ? _inner.horizontal + child!.getMinIntrinsicWidth(double.infinity)
-      : _inner.vertical +
-            child!.getMaxIntrinsicHeight(
-              math.max(0, width - _inner.horizontal),
-            );
+  /// The least width that the content needs, whatever this box states for itself.
+  double get _contentWidth =>
+      _inner.horizontal + child!.getMinIntrinsicWidth(double.infinity);
 
   @override
   double computeMinIntrinsicWidth(double height) =>
@@ -192,19 +188,6 @@ class RenderProtoBox extends RenderShiftedBox {
         'width',
         _inner.horizontal,
         () => child!.getMaxIntrinsicWidth(double.infinity),
-      );
-  @override
-  double computeMinIntrinsicHeight(double width) =>
-      computeMaxIntrinsicHeight(width);
-  @override
-  double computeMaxIntrinsicHeight(double width) =>
-      _margin.vertical +
-      _intrinsic(
-        'height',
-        _inner.vertical,
-        () => child!.getMaxIntrinsicHeight(
-          math.max(0, width - _inner.horizontal - _margin.horizontal),
-        ),
       );
 
   /// CSS clips both axes as soon as one of them hides what is outside.
@@ -485,22 +468,6 @@ class RenderProtoFlow extends RenderBox
   double computeMinIntrinsicWidth(double height) => _contentWidth(max: false);
   @override
   double computeMaxIntrinsicWidth(double height) => _contentWidth(max: true);
-  @override
-  double computeMinIntrinsicHeight(double width) =>
-      computeMaxIntrinsicHeight(width);
-  @override
-  double computeMaxIntrinsicHeight(double width) {
-    final heights = [
-      for (final item in _items())
-        if (!item.absolute)
-          item.margin.vertical + item.child.getMaxIntrinsicHeight(width),
-    ];
-    if (heights.isEmpty) return 0;
-    if (_flex && !_column) return heights.reduce(math.max);
-    final gap = _flex || _grid ? _rowGap : 0.0;
-    return heights.reduce((a, b) => a + b) + gap * (heights.length - 1);
-  }
-
   @override
   double? computeDistanceToActualBaseline(TextBaseline baseline) =>
       defaultComputeDistanceToFirstActualBaseline(baseline);
@@ -807,7 +774,17 @@ class RenderProtoFlow extends RenderBox
       }
       final edge = along(item.margin);
       item.base = base + edge;
-      item.least = _least(item, room, width, axis);
+      item.least = _least(item, room, axis, () {
+        if (!column) {
+          return item.box?._contentWidth ??
+              item.child.getMinIntrinsicWidth(double.infinity);
+        }
+        if (stated == null) return base;
+        item.layout(
+          crossways(item).copyWith(minHeight: 0, maxHeight: double.infinity),
+        );
+        return item.child.size.height;
+      });
       final most = resolveLength(item.style['max$axis'], room);
       item.main = math.max(
         item.least,
@@ -935,7 +912,12 @@ class RenderProtoFlow extends RenderBox
 
   /// The least size of an item with its margin. Without a stated minimum that is its content, or
   /// its stated size when that is less.
-  double _least(_Item item, double whole, double width, String axis) {
+  double _least(
+    _Item item,
+    double whole,
+    String axis,
+    double Function() content,
+  ) {
     final edge = axis == 'Width'
         ? item.margin.horizontal
         : item.margin.vertical;
@@ -944,14 +926,9 @@ class RenderProtoFlow extends RenderBox
     if (item.box?._clips ?? false) return edge;
     final size = resolveLength(item.style[axis.toLowerCase()], whole);
     final most = resolveLength(item.style['max$axis'], whole);
-    final content =
-        item.box?._content(axis, width) ??
-        (axis == 'Width'
-            ? item.child.getMinIntrinsicWidth(double.infinity)
-            : item.child.getMaxIntrinsicHeight(width));
     return edge +
         math.min(
-          content,
+          content(),
           math.min(size ?? double.infinity, most ?? double.infinity),
         );
   }

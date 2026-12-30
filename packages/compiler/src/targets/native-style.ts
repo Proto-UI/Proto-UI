@@ -79,8 +79,7 @@ export interface NativeStyles {
 }
 
 // Each of these changes nothing on a host that has no such browser default. The support code reads
-// transitions from the tokens themselves, a native text breaks any word that does not fit, and the host
-// places the line under a text.
+// transitions from the tokens themselves, and a native text breaks any word that does not fit.
 const WITHOUT_EFFECT = new Set([
   '-webkit-tap-highlight-color',
   '-webkit-user-select',
@@ -90,13 +89,8 @@ const WITHOUT_EFFECT = new Set([
   'outline-style',
   'overflow-wrap',
   'resize',
-  'text-decoration-color',
-  'text-decoration-thickness',
-  'text-underline-offset',
-  'text-wrap',
   'isolation',
   'touch-action',
-  'transition-delay',
   'transition-duration',
   'transition-property',
   'transition-timing-function',
@@ -149,8 +143,16 @@ const KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   'overflow-x': ['visible', 'hidden', 'clip'],
   'overflow-y': ['visible', 'hidden', 'clip'],
 };
+/** The values that a native host has by itself. It has no others. */
+const AS_IT_IS: Readonly<Record<string, RegExp>> = {
+  'text-decoration-color': /^currentcolor$/i,
+  'text-decoration-thickness': /^(auto|from-font|1px)$/,
+  'text-underline-offset': /^auto$/,
+  'text-wrap': /^(wrap|pretty)$/,
+  'transition-delay': /^0m?s$/,
+};
 const LENGTHS = new Set(['width', 'height', 'min-width', 'min-height', 'max-width', 'max-height']);
-const NUMBERS = new Set(['opacity', 'font-weight', 'flex-grow', 'flex-shrink', 'z-index']);
+const NUMBERS = new Set(['font-weight', 'flex-grow', 'flex-shrink', 'z-index']);
 const INHERITED_COLOR = null;
 
 const camel = (name: string) => name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
@@ -240,14 +242,15 @@ function longhands(property: string, value: string): [string, NativeStyleValue][
   if (WITHOUT_EFFECT.has(property)) return [];
   // Every native box has its padding and border inside.
   if (property === 'box-sizing' && value === 'border-box') return [];
+  if (AS_IT_IS[property]?.test(value)) return [];
   if (KEYWORDS[property]?.includes(value)) return [[camel(property), value]];
   if (LENGTHS.has(property)) {
     if (value === 'auto' || value === 'none') return [[camel(property), 'auto']];
     if (value === 'fit-content' || value === 'max-content') return [[camel(property), 'content']];
     return [[camel(property), length(property, value)]];
   }
-  if (property === 'opacity' && /^[\d.]+%$/.test(value))
-    return [['opacity', Number(value.slice(0, -1)) / 100]];
+  if (property === 'opacity')
+    return [['opacity', Math.min(1, Math.max(0, factor(property, value)))]];
   if (NUMBERS.has(property) && Number.isFinite(Number(value)))
     return [[camel(property), Number(value)]];
   const spacing = /^(padding|margin)(-.+)?$/.exec(property);
@@ -325,8 +328,6 @@ function longhands(property: string, value: string): [string, NativeStyleValue][
       return value.endsWith('em') && !value.endsWith('rem')
         ? [['letterSpacing', [0, Number.parseFloat(value)]]]
         : [['letterSpacing', [value === 'normal' ? 0 : pixels(property, value), 0]]];
-    case 'font-family':
-      return [['fontFamily', /mono/i.test(value) ? 'mono' : 'sans']];
     case 'text-decoration-line':
       return [['textDecoration', value]];
     case 'rotate':
@@ -367,6 +368,19 @@ function longhands(property: string, value: string): [string, NativeStyleValue][
   }
 }
 
+/** The one of the two fonts of a theme that a stack names. A stack of the device names one by its
+ * generic family. */
+function fontFamily(stack: string, theme: Readonly<Record<string, string>>): 'sans' | 'mono' {
+  const plain = (value = '') => value.replace(/\s+/g, ' ').trim();
+  if (plain(stack) === plain(theme['--pui-font-mono'])) return 'mono';
+  if (plain(stack) === plain(theme['--pui-font-sans'])) return 'sans';
+  if (/^(ui-|system-ui|-apple-system|sans-serif|monospace)/.test(stack)) {
+    if (/\bmonospace\b/.test(stack)) return 'mono';
+    if (/\bsans-serif\b/.test(stack)) return 'sans';
+  }
+  return unsupported('font-family', plain(stack));
+}
+
 /** A value with the variables of the theme in it. */
 function themed(property: string, authored: string, theme: Readonly<Record<string, string>>) {
   const value = substitute(authored, theme);
@@ -393,7 +407,8 @@ function record(rule: TokenRule, theme: Readonly<Record<string, string>>): Nativ
     // Read by an animation only, which has a property of its own.
     if (property.startsWith('--pui-animation-')) continue;
     const value = themed(property, authored, theme);
-    if (property === 'box-shadow') {
+    if (property === 'font-family') set.fontFamily = fontFamily(value, theme);
+    else if (property === 'box-shadow') {
       set.shadow = shadows(property, value);
     } else if (property.startsWith('--')) {
       const input = composedInput(property, value);

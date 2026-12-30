@@ -42,6 +42,12 @@ const css = {
   },
   wrong: { declarations: [['--pui-scale-x', '8px']] },
   upper: { declarations: [['text-transform', 'uppercase']] },
+  late: { declarations: [['transition-delay', '500ms']] },
+  serif: { declarations: [['font-family', 'ui-serif, Georgia, serif']] },
+  own: { declarations: [['font-family', 'var(--pui-font-sans)']] },
+  other: { declarations: [['font-family', '"Papyrus", sans-serif']] },
+  code: { declarations: [['font-family', 'ui-monospace, Menlo, monospace']] },
+  over: { declarations: [['opacity', '150%']] },
   fitted: { declarations: [['max-width', 'fit-content']] },
   ring: { declarations: [['--pui-ring-color', 'var(--ring)']] },
   halo: { declarations: [['--pui-ring-shadow', '0 0 0 1px var(--pui-ring)']] },
@@ -84,6 +90,18 @@ test('a color without a native form is refused, and never becomes the color of t
   assert.equal(light.current.set.ringColor, null);
   assert.equal(light.hue.set.color, 0xff00c4a3);
   assert.equal(light.turned.set.color, light.hue.set.color);
+});
+
+test('a font, a delay and an opacity that no native host has', () => {
+  const light = { '--pui-font-sans': '"DM Sans", sans-serif' };
+  const styles = lowerNativeStyles(['late', 'serif', 'own', 'other', 'code', 'over'], {
+    rule,
+    themes: { light, dark: light },
+  });
+  assert.deepEqual([...styles.rejected.keys()], ['late', 'serif', 'other']);
+  assert.equal(styles.light.own.set.fontFamily, 'sans');
+  assert.equal(styles.light.code.set.fontFamily, 'mono');
+  assert.equal(styles.light.over.set.opacity, 1);
 });
 
 test('Flutter lets the color of a border compete with the color of a side', () => {
