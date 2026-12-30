@@ -1772,7 +1772,7 @@ function createAuthoringOwner(
           mode: spec.mode,
         });
       },
-      state(key: AccessibleStateKey, value: ReadHandle<unknown>) {
+      state(key: AccessibleStateKey, value: ReadHandle<unknown>, options?: {when: ReadHandle<boolean>}) {
         ensureSetup('asAccessible.state');
         if (typeof key !== 'string' || !Object.hasOwn(AUTHORING_ACCESSIBLE_STATE_SPECS, key)) {
           throw new TypeError(`[Authoring] unsupported asAccessible().state key: ${String(key)}`);
@@ -1805,7 +1805,9 @@ function createAuthoringOwner(
           return def.state?.numberDiscrete?.(name(), 0);
         };
         const bridge = createBridge();
-        if (bridge) a11y?.state<boolean | string | number>(stateKey, bridge);
+        const when = options ? def.state?.bool?.(`__authoring_a11y_when_${bridgeSeq++}`, false) : undefined;
+        if (when && options) addSync((read) => read.get(options.when), (next) => setCoreState(when, next));
+        if (bridge) a11y?.state<boolean | string | number>(stateKey, bridge, when ? {when} : undefined);
         addSync(compute, (next) => {
           if (bridge) setCoreState(bridge, next);
         });
@@ -2750,7 +2752,20 @@ function createAuthoringOwner(
       method(name, command) {
         claimExposeName(name);
         const invoke = commands.get(command);
-        if (!invoke) throw new TypeError('[Authoring] expected an owned command handle');
+        if (!invoke) {
+          const action = command as ActionHandle<unknown[], unknown>;
+          actions.get(action);
+          def.expose.method(name, (...args: unknown[]) => {
+            if (!alive) return;
+            const result = runSegment(undefined, action, snapshot(args) as unknown[]);
+            if (result.status === "effect-failed") throw result.errors[0];
+            if (result.status === "committed") {
+              drainObservers();
+              return result.value;
+            }
+          });
+          return;
+        }
         if (exposedCommands.has(command))
           throw new Error('[Authoring] command handle already exposed');
         exposedCommands.add(command);

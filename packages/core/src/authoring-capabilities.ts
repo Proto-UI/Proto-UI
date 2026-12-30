@@ -451,6 +451,12 @@ function deliverRequest(
 }
 // The public wrapper carries no host token. Only views created here resolve to a claim.
 const rawViews = new WeakMap<object, AnatomyPartView>();
+export function resolveScrollPart(part: PartView<{}> | AnatomyPartView): AnatomyPartView {
+  const raw = rawViews.get(part);
+  if (!raw) return part as AnatomyPartView;
+  (part as PartView<{}>).id();
+  return raw;
+}
 
 type PartMap = WeakMap<object, AnatomyPartView | readonly AnatomyPartView[]>;
 export type AlignmentParts = { family: object; parts: PartMap };
