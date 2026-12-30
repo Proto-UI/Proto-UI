@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { expect, it } from 'vitest';
 import { planDemos } from '../../../scripts/native-preview/plan.mjs';
+import { themeFonts } from '../../../scripts/native-preview/styles.mjs';
 
 /** The tokens go through the library vocabulary, as those of a real demo do. */
 function reasonsOf(target: string, tokens: string[]) {
@@ -68,4 +69,10 @@ it('puts a part with a span as its root on a line', () => {
   };
   expect(tokensOf(['p-2'])).toEqual(['~inline']);
   expect(tokensOf(['flex'])).toEqual([]);
+});
+
+it('takes the first font of a theme that the engines carry, by its whole name', () => {
+  expect(themeFonts('brutalist')).toEqual({ sans: 'DM Sans', mono: 'Space Mono' });
+  expect(themeFonts('liquid-glass')).toEqual({ sans: 'Inter', mono: 'Geist Mono' });
+  expect(themeFonts('duostrap')).toEqual({ sans: 'Inter', mono: 'Geist Mono' });
 });

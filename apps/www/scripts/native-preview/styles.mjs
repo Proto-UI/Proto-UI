@@ -65,7 +65,9 @@ export const nativeFonts = FONTS.map(({ family, file, license }) => ({
 export function themeFonts(theme) {
   const first = (name, site, device) => {
     const stack = fixture[theme].light[name];
-    return !stack ? site : (FONTS.find(({ family }) => stack.includes(family))?.family ?? device);
+    const names = stack?.split(',').map((family) => family.trim().replaceAll('"', ''));
+    const carried = (name) => FONTS.some(({ family }) => family === name);
+    return !names ? site : (names.find(carried) ?? device);
   };
   return {
     sans: first('--pui-font-sans', 'Geist', 'Inter'),
