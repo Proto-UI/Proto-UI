@@ -80,6 +80,8 @@ export interface TabsTriggerHookResult {
   readonly selected: StateHandle<boolean>;
   /** The mark is at this trigger: under a hand the nearest one, else the selected one. */
   readonly marked: DerivedHandle<boolean>;
+  /** A hand holds the mark at this trigger. */
+  readonly underHand: DerivedHandle<boolean>;
   readonly focusSelf: Focusable['focusSelf'];
   readonly click: EventHandle<void>;
 }

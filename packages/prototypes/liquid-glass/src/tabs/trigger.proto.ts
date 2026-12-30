@@ -24,7 +24,8 @@ const tabsTrigger = definePrototype({
         empty: 'fallback',
       },
     });
-    const { selected, marked, hovered, pressed, focusVisible, disabled } = asTabsTrigger();
+    const { selected, marked, underHand, hovered, pressed, focusVisible, disabled } =
+      asTabsTrigger();
     def.anatomy.claim(BAR_FAMILY, { role: 'part' });
     def.event.on(
       'pointer.down',
@@ -244,6 +245,23 @@ const tabsTrigger = definePrototype({
         read.get(variant) === 'bar' &&
         read.get(disabled),
       style: tw(`${COMMAND_DISABLED} text-muted-foreground`),
+    });
+
+    // Apple's icon and label grow under the lens, 1.16 times.
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(variant) === 'bar' &&
+        read.get(reducedMotion) === 'no-preference',
+      style: tw('transition-transform duration-200'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(variant) === 'bar' &&
+        read.get(underHand) &&
+        read.get(reducedMotion) === 'no-preference',
+      style: tw('scale-[1.16]'),
     });
 
     // P-LIQUID-GLASS-TABS-TRIGGER-VARIANT — Liquid Glass line trigger.

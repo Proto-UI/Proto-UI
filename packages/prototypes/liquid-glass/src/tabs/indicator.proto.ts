@@ -3,16 +3,16 @@ import { asTabsIndicator } from '@proto.ui/prototypes-base/tabs';
 import { HELD } from '../slider/knob-tokens';
 import { LIQUID_GLASS_TABS_LIST_VARIANT } from './variant-context';
 
-// Apple's lens of a tab bar, 94 x 54 at rest and 116 x 73.5 while it is held. The springs are fitted
-// to the layers of the iOS 26.2 simulator.
-const GROWTH = { grow: 22, growAcross: 19.5 };
+// Apple's lens of a tab bar, 94 x 54 at rest and 116 x 73.5 while it is held, in a bar that is then
+// 5.1 % larger. The springs are fitted to the layers of the iOS 26.2 simulator.
+const GROWTH = { grow: 16.4, growAcross: 15.9 };
 const LIFT = { response: 0.29, damping: 0.85 };
 const LAND = { response: 0.33, damping: 0.81 };
 const FADE = { in: { response: 0.28, damping: 0.96 }, out: { response: 0.26, damping: 0.98 } };
 // A tap is enough to lift it. It is largest after about 0.24 s.
 const LINGER_MS = 170;
 
-/** The lens of a tab bar. The other lists mark the selected tab on the Trigger and draw nothing here. */
+/** The lens of a tab bar. It lies under the labels. The other lists mark the selected tab on the Trigger and draw nothing here. */
 export default definePrototype({
   name: 'liquid-glass-tabs-indicator',
   setup(def) {
@@ -65,9 +65,6 @@ export default definePrototype({
       when: (read) => read.get(bar) && read.get(direction) === 'rtl',
       style: tw('left-auto right-[calc(4px_+_(100%_-_16px)_*_var(--pui-offset)_/_100)]'),
     });
-    // At rest the fill lies under the labels. The lens lies over them.
-    def.rule({ when: (read) => read.get(bar) && read.get(lifted), style: tw('z-20') });
-
     const slides = def.derive(
       'slides',
       (read) => read.get(moved) && read.get(reducedMotion) === 'no-preference'
