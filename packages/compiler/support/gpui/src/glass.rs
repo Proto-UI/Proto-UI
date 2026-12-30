@@ -356,8 +356,9 @@ impl<E: Element + Styled> Glass<E> {
             }
             (None, Some((input, image, outset))) => {
                 let area = bounds.dilate(px(*outset as f32 / input.scale));
-                // The glass covers what its own shadow leaves inside the shape. The element paints the
-                // rest of its style over the glass.
+                // The glass has a shadow of its own in place of that of the style. A ring stays, and the
+                // glass covers what it has inside the shape. The element paints the rest of its style
+                // over the glass.
                 let radii = Corners::all(px(input.radius));
                 let style = self.element.style();
                 let opacity = style.opacity.unwrap_or(1.);
@@ -368,6 +369,7 @@ impl<E: Element + Styled> Glass<E> {
                     .into_iter()
                     .partition(|shadow| shadow.inset);
                 style.box_shadow = Some(inner);
+                outer.retain(|ring| ring.blur_radius == px(0.) && ring.offset == Point::default());
                 for shadow in &mut outer {
                     shadow.color = shadow.color.opacity(opacity);
                 }

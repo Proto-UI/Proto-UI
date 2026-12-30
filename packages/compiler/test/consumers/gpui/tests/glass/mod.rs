@@ -3,9 +3,9 @@
 use crate::support::ObservedText;
 use generated_gpui_consumer::official::glass_button;
 use gpui::{
-    deferred, div, point, prelude::*, px, rgb, rgba, size, Bounds, Context, DevicePixels, Div,
-    Entity, HeadlessAppContext, HeadlessAtlas, Hsla, PlatformAtlas, PlatformHeadlessRenderer,
-    ScaledPixels, Size, StyleRefinement, Window, WindowHandle,
+    deferred, div, point, prelude::*, px, rgb, rgba, size, Bounds, BoxShadow, Context,
+    DevicePixels, Div, Entity, HeadlessAppContext, HeadlessAtlas, Hsla, PlatformAtlas,
+    PlatformHeadlessRenderer, ScaledPixels, Size, StyleRefinement, Window, WindowHandle,
 };
 use image::{Rgba as Pixel, RgbaImage};
 use proto_ui_gpui_support::{glass::*, lens::lens};
@@ -42,8 +42,8 @@ struct Painted {
     fills: Rc<RefCell<Vec<Option<Hsla>>>>,
     /// How many outer shadows lie over an image.
     shaded: Rc<Cell<usize>>,
-    /// The opacity of the last outer shadow.
-    shade: Rc<Cell<f32>>,
+    /// The opacity of each outer shadow.
+    shades: Rc<RefCell<Vec<f32>>>,
 }
 impl PlatformHeadlessRenderer for Painted {
     fn render_scene(&mut self, _: &gpui::Scene, _: Size<DevicePixels>) -> gpui::Result<()> {
@@ -71,8 +71,12 @@ impl PlatformHeadlessRenderer for Painted {
             .iter()
             .filter(|shadow| !shadow.inset.as_bool() && Some(shadow.order) > image);
         self.shaded.set(over.count());
-        let outer = scene.shadows.iter().rfind(|shadow| !shadow.inset.as_bool());
-        self.shade.set(outer.map_or(0., |shadow| shadow.color.a));
+        let outer = scene
+            .shadows
+            .iter()
+            .filter(|shadow| !shadow.inset.as_bool());
+        self.shades
+            .replace(outer.map(|shadow| shadow.color.a).collect());
         self.fills.replace(
             scene
                 .quads
@@ -619,7 +623,7 @@ fn tinted_glass_paints_its_style_fill_and_keeps_its_opaque_fallback() {
     let [input] = &DRAWN.take()[..] else {
         panic!("expected one picture")
     };
-    let shade = stage.painted.shade.get();
+    assert!(stage.painted.shades.borrow().is_empty());
     let expected = rgb(TINT_FILL);
     let tint = input.tint.expect("tinted input");
     assert!((tint[0] - expected.r).abs() < 0.01, "{tint:?}");
@@ -693,9 +697,20 @@ fn tinted_glass_paints_its_style_fill_and_keeps_its_opaque_fallback() {
         assert!(fallback_stage.painted.images.borrow().is_empty(), "{index}");
         assert_eq!(DRAWN.take().len(), 0, "{name}: no glass drawn");
     }
-    // The shadow has the opacity of its part.
-    let faint = Stage::new(allowed(), |page| {
-        page.style = |part| part.shadow_md().opacity(0.5)
+    // Its own shadow takes the place of that of the style. A ring stays, with the opacity of its part.
+    let ringed = Stage::new(allowed(), |page| {
+        page.style = |part| {
+            let mut ring = part.shadow_md().opacity(0.5);
+            ring.style().box_shadow.as_mut().unwrap().push(BoxShadow {
+                color: gpui::black(),
+                offset: gpui::point(px(0.), px(0.)),
+                blur_radius: px(0.),
+                spread_radius: px(2.),
+                inset: false,
+            });
+            ring
+        }
     });
-    assert_eq!(faint.painted.shade.get(), shade / 2.);
+    assert_eq!(*ringed.painted.shades.borrow(), [0.5]);
+    assert_eq!(ringed.painted.shaded.get(), 0);
 }
