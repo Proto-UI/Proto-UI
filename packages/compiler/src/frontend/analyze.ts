@@ -511,9 +511,9 @@ function collectTypescriptDiagnostics(
         !parts.every(
           (part) =>
             checker.isTupleType(part) ||
-            // 映射类型的键由作者声明决定，缺失的键属于源码错误。
             part.symbol?.declarations?.some(
-              (d) => !ts.isMappedTypeNode(d) && isCanonicalTsPath(d.getSourceFile().fileName, PRELUDE_PATH)
+              (d) =>
+                !ts.isMappedTypeNode(d) && isCanonicalTsPath(d.getSourceFile().fileName, PRELUDE_PATH)
             )
         );
     }

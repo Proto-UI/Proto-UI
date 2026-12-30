@@ -734,7 +734,8 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
   });
   const unresolved = analyzeProtoProgram(program).diagnostics.map(({ location, code, message }) => {
     const file = path.relative(prototypes, location.file).replaceAll(path.sep, '/');
-    if (!withUnresolvedNames.includes(file)) t.diagnostic(`${file}:${location.line} ${code} ${message}`);
+    if (!withUnresolvedNames.includes(file))
+      t.diagnostic(`${file}:${location.line} ${code} ${message}`);
     return file;
   });
   assert.deepEqual([...new Set(unresolved)].sort(), withUnresolvedNames);

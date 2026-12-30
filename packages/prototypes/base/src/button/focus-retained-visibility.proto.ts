@@ -1,4 +1,10 @@
-import { asFocusable, defineAsHook, definePrototype, tw, type AsHook } from '@proto.ui/core/authoring';
+import {
+  asFocusable,
+  defineAsHook,
+  definePrototype,
+  tw,
+  type AsHook,
+} from '@proto.ui/core/authoring';
 import { asButton } from './button.proto';
 
 /** A visibility request, not a replacement for the host-observed focus fact. */
