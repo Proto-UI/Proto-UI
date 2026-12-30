@@ -84,6 +84,7 @@ type Data2 = {
     readonly value: string;
 };
 type Data5 = {
+    readonly material: string;
     readonly prominence: string;
     readonly variant: string;
 };
@@ -468,7 +469,7 @@ class LiquidGlassTabsRoot extends HTMLElement {
                 return;
             });
         }
-        this.#provide1 = () => Object.freeze({ variant: "default", prominence: "regular" });
+        this.#provide1 = () => Object.freeze({ variant: "default", prominence: "regular", material: "auto" });
         this.#provide0 = () => {
             const $inputs = $readInputs();
             return Object.freeze({ value: value, activeValue: activeValue, orientation: $inputs.orientation, activationMode: $inputs.activationMode, controlled: $inputs.value.kind === "present" });

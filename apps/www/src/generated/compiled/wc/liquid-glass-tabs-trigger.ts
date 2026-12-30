@@ -89,7 +89,14 @@ type Data1 = {
     readonly draggable: boolean;
     readonly dragging: boolean;
     readonly held: boolean;
+    readonly over: string;
     readonly place: number;
+};
+type Data4 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: Data1;
 };
 type Data7 = {
     readonly altKey: boolean;
@@ -115,11 +122,12 @@ function sameData13(a: Data13, b: Data13): boolean {
     }
 }
 type Data14 = {
+    readonly material: string;
     readonly prominence: string;
     readonly variant: string;
 };
 function sameData14(a: Data14, b: Data14): boolean {
-    return a.prominence === b.prominence && a.variant === b.variant;
+    return a.material === b.material && a.prominence === b.prominence && a.variant === b.variant;
 }
 type Data16 = {
     readonly kind: "none";
@@ -138,6 +146,11 @@ function sameData16(a: Data16, b: Data16): boolean {
 type Data6 = Lease<Base_tabsParts["root"]>;
 type Data9 = Lease<Base_tabsParts["list"]>;
 type Data11 = Lease<Liquid_glass_barParts["root"]>;
+type Data17 = readonly Lease<Base_tabsParts["indicator"]>[];
+function marked(value_2: string, selected_2: boolean, base_tabs_hold: Data4): boolean {
+    const hold = base_tabs_hold;
+    return hold.kind === "some" && hold.value.over !== "" ? hold.value.over === value_2 : selected_2;
+}
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data7): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
 }
@@ -157,8 +170,8 @@ export interface LiquidGlassTabsTriggerHandle extends LiquidGlassTabsTriggerProj
     activate(): ActionDispatch<void>;
     focusSelf(options?: FocusRequestOptions): void;
 }
-const $tokens = ["relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-sm", "font-medium", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "cursor-pointer", "transition-colors", "duration-150", "w-full", "justify-start", "border-l-2", "pl-3", "py-1.5", "justify-center", "border-b-2", "px-0", "border-primary", "text-foreground", "cursor-default", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "box-border", "min-w-0", "w-[94px]", "h-[54px]", "mx-[-4px]", "flex-col", "gap-0.5", "rounded-full", "text-[0.625rem]", "leading-[0.75rem]", "bg-foreground/7", "font-semibold", "text-primary-ink", "bg-foreground/15", "text-primary-bar", "ring-inset", "gap-2", "px-3.5", "transition-[color,box-shadow,background-color]", "rounded-xl", "min-h-6", "rounded-[6px]", "px-3", "py-1", "text-[0.8125rem]", "leading-[1rem]", "bg-primary", "text-primary-foreground", "bg-segmented-selected", "shadow-sm", "bg-fill", "bg-fill-pressed", "bg-primary/80", "bg-primary-strong", "text-strong-foreground", "ring-1", "ring-foreground", "transition-none"];
-const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 21, 25, 26, 9, 13, 17, 27, 28, 29, 30, 31, 32, 33, 34, 20, 3, 35, 36, 5, 7, 11, 37, 10, 12, 13, 10, 13, 38, 5, 26, 18, 7, 39, 7, 26, 24, 11, 37, 10, 13, 10, 14, 10, 10, 10, 10, 13, 40, 41, 18];
+const $tokens = ["relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-sm", "font-medium", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "cursor-pointer", "transition-colors", "duration-150", "w-full", "justify-start", "border-l-2", "pl-3", "py-1.5", "justify-center", "border-b-2", "px-0", "border-primary", "text-foreground", "cursor-default", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "z-10", "box-border", "min-w-0", "w-[94px]", "h-[54px]", "mx-[-4px]", "flex-col", "gap-0.5", "rounded-full", "text-[0.625rem]", "leading-[0.75rem]", "font-semibold", "text-primary-ink", "bg-foreground/7", "bg-foreground/15", "text-primary-bar", "ring-inset", "gap-2", "px-3.5", "transition-[color,box-shadow,background-color]", "rounded-xl", "min-h-6", "rounded-[6px]", "px-3", "py-1", "text-[0.8125rem]", "leading-[1rem]", "bg-primary", "text-primary-foreground", "bg-segmented-selected", "shadow-sm", "bg-fill", "bg-fill-pressed", "bg-primary/80", "bg-primary-strong", "text-strong-foreground", "ring-1", "ring-foreground", "transition-none"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 21, 25, 26, 9, 13, 17, 27, 28, 29, 30, 31, 32, 33, 34, 35, 20, 3, 36, 37, 5, 7, 11, 38, 12, 13, 10, 10, 13, 39, 5, 26, 18, 7, 40, 7, 26, 24, 11, 38, 10, 13, 10, 14, 10, 10, 10, 10, 13, 41, 42, 18];
 type LiquidGlassTabsTriggerView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -340,6 +353,7 @@ class LiquidGlassTabsTrigger extends HTMLElement {
         let orientation: string = "horizontal";
         let variant: string = "default";
         let prominence: string = "regular";
+        let hasMark: boolean = false;
         const $triggerRoute = new TriggerRoute();
         const $focusTarget = createFocusTarget();
         const $focusRovingMember = createFocusRovingMember();
@@ -631,6 +645,26 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                 return;
             });
         }
+        function seekMark(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let hasMark_2: boolean = hasMark;
+                hasMark_2 = $part_fam_0.partsOf("indicator").length > 0;
+                if (!Object.is(hasMark, hasMark = hasMark_2))
+                    $invalidate();
+                return;
+            });
+        }
+        function sub_indicator(marks: Data17): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            return dispatchAction($owner, () => {
+                let hasMark_2: boolean = hasMark;
+                hasMark_2 = marks.length > 0;
+                if (!Object.is(hasMark, hasMark = hasMark_2))
+                    $invalidate();
+                return;
+            });
+        }
         function publishFocus(value0: boolean, value1: boolean): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
@@ -811,7 +845,7 @@ class LiquidGlassTabsTrigger extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, { focusSelf: ($options?: FocusRequestOptions) => $focusTarget.focusSelf($options), value: () => {
                     const $inputs = $owner.read();
                     return $inputs.value;
-                }, disabled: () => disabled, selected: () => selected, focused: () => focused, activate: () => observeNativeAction(requestSelection()) }, $d => [$partRelations.join("fam:0", $d)], () => $triggerRoute.surface);
+                }, disabled: () => disabled, selected: () => selected, focused: () => focused, activate: () => observeNativeAction(requestSelection()) }, $d => [$partRelations.join("fam:0", $d), $d.subscribe("indicator", $p => observeNativeAction(sub_indicator($p)))], () => $triggerRoute.surface);
             $part_fam_1.attach(_root_2, $signal, {}, $d => [$partRelations.join("fam:1", $d)], () => $triggerRoute.surface);
             $partRelations.attach({ family: "fam:0", role: "trigger" }, _root_2, $signal);
         }, () => observeCallback(clearTransient(dispatchViewCleanup)));
@@ -831,40 +865,41 @@ class LiquidGlassTabsTrigger extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             const $s = blueSelected(preference_controlProfile, prominence);
+            const $s_2 = marked($renderInputs.value, selected, $ctx());
             const $t: number[] = [];
             if ($renderInputs.appearance === "default") {
                 if (variant === "default") {
-                    $t.push(1, 37, 2, 4, 25, 53, 6, 54, 24, 11, 12, 13, 15, 16, 17, 55, 19);
+                    $t.push(1, 38, 2, 4, 25, 54, 6, 55, 24, 11, 12, 13, 15, 16, 17, 56, 19);
                     if (orientation === "horizontal")
-                        $t.push(44);
+                        $t.push(45);
                     else if (orientation === "vertical")
-                        $t.push(20, 21, 56);
+                        $t.push(20, 21, 57);
                     if (preference_controlProfile === "fine")
-                        $t.push(57, 58, 59, 60, 61, 62);
+                        $t.push(58, 59, 60, 61, 62, 63);
                     if (hovered && !selected && !pressed && !disabled)
-                        $t.push(29, 67);
+                        $t.push(29, 68);
                     else if (selected) {
                         if (!$s)
-                            $t.push(65, 29, 48, 66, 30);
+                            $t.push(66, 29, 48, 67, 30);
                         else
-                            $t.push(63, 64, 48, 14, 30);
+                            $t.push(64, 65, 48, 14, 30);
                     }
                     if (pressed) {
                         if (!disabled) {
                             if (!(selected && $s))
-                                $t.push(68);
-                            if (selected && $s)
                                 $t.push(69);
+                            if (selected && $s)
+                                $t.push(70);
                         }
                     }
                     if (selected) {
                         if (!$s && (preference_contrast === "more" || preference_forcedColors === "active"))
-                            $t.push(72, 52, 73);
+                            $t.push(73, 53, 74);
                         else if ($s && preference_contrast === "more")
-                            $t.push(70, 71);
+                            $t.push(71, 72);
                     }
                     if (focusVisible)
-                        $t.push(16, 31, 32, 33, 52);
+                        $t.push(16, 31, 32, 33, 53);
                     if (disabled) {
                         $t.push(36, 30, 14);
                         if (!(selected && $s))
@@ -872,16 +907,20 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                     }
                 }
                 else if (variant === "bar") {
-                    $t.push(1, 37, 38, 39, 40, 41, 42, 4, 25, 43, 44, 45, 46, 12, 6, 15, 16, 17);
+                    $t.push(0, 37, 1, 38, 39, 40, 41, 42, 43, 4, 25, 44, 45, 46, 47, 12, 6, 15, 16, 17);
+                    if ($s_2)
+                        $t.push(48, 49);
                     if (selected) {
-                        $t.push(47, 48, 49, 30);
-                        if (preference_colorScheme === "dark")
+                        if (!hasMark) {
                             $t.push(50);
-                        if (preference_contrast === "no-preference")
-                            $t.push(51);
+                            if (preference_colorScheme === "dark")
+                                $t.push(51);
+                        }
                     }
+                    if ($s_2 && preference_contrast === "no-preference")
+                        $t.push(52);
                     if (focusVisible)
-                        $t.push(16, 31, 32, 33, 52);
+                        $t.push(16, 31, 32, 33, 53);
                     if (disabled)
                         $t.push(36, 30, 14, 13);
                 }
@@ -904,7 +943,7 @@ class LiquidGlassTabsTrigger extends HTMLElement {
             else if ($renderInputs.appearance === "underline")
                 $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19);
             if (preference_reducedMotion === "reduce")
-                $t.push(74);
+                $t.push(75);
             if ($renderInputs.appearance === "underline") {
                 if (orientation === "horizontal")
                     $t.push(25, 26, 27, 24);
@@ -953,6 +992,7 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                 $created = true;
                 observeNativeAction(syncContext());
                 observeNativeAction(syncTabsContext());
+                observeNativeAction(seekMark());
             },
             bind: $bindView,
             rebindAnatomy: () => {

@@ -60,10 +60,11 @@ type Data1 = {
     readonly draggable: boolean;
     readonly dragging: boolean;
     readonly held: boolean;
+    readonly over: string;
     readonly place: number;
 };
 function sameData1(a: Data1, b: Data1): boolean {
-    return a.direction === b.direction && a.draggable === b.draggable && a.dragging === b.dragging && a.held === b.held && Object.is(a.place, b.place);
+    return a.direction === b.direction && a.draggable === b.draggable && a.dragging === b.dragging && a.held === b.held && a.over === b.over && Object.is(a.place, b.place);
 }
 type Data4 = {
     readonly kind: "none";

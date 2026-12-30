@@ -17,6 +17,8 @@ export type TabsHold = {
   held: boolean;
   dragging: boolean;
   place: number;
+  /** The value of the trigger nearest to it, and '' while no hand holds it. */
+  over: string;
   direction: TabsDirection;
 };
 
