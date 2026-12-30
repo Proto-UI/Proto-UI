@@ -41,7 +41,7 @@ describe('prototypes/base: useEscapeKey', () => {
         useEscapeKey({ onEscape: (run) => run.set(open, true) });
         useTypeaheadNavigation({
           isEnabled: (run) => run.get(open),
-          getEntries: () => ['alpha', 'beta'],
+          getEntries: () => ['alpha', 'beta', 'École', 'Echo'],
           getCurrentIndex: () => -1,
           getText: (entry) => entry,
           onMatch: (run, entry) => {
@@ -63,6 +63,9 @@ describe('prototypes/base: useEscapeKey', () => {
     key(a, 'b');
     key(a, 'a');
     expect(matches).toEqual(['beta']);
+    key(b, 'Escape');
+    key(b, 'e');
+    expect(matches).toEqual(['beta', 'Echo']);
     await first.session.dispose();
     await second.session.dispose();
   });

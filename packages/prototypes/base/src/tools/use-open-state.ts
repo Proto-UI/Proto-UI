@@ -1,4 +1,9 @@
-import { defineAsHook, type ActionContext, type AsHook, type StateHandle } from '@proto.ui/core/authoring';
+import {
+  defineAsHook,
+  type ActionContext,
+  type AsHook,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
 
 export type OpenStateOptions = {
   prop?: string;

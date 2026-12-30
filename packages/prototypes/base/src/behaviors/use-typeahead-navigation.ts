@@ -1,4 +1,10 @@
-import { defineAsHook, delay, text, type ActionContext, type KeyFacts } from '@proto.ui/core/authoring';
+import {
+  defineAsHook,
+  delay,
+  text,
+  type ActionContext,
+  type KeyFacts,
+} from '@proto.ui/core/authoring';
 
 export type TypeaheadNavigationOptions<Context, Entry> = {
   resetAfter?: number;
@@ -8,11 +14,6 @@ export type TypeaheadNavigationOptions<Context, Entry> = {
   getText(entry: Entry): string;
   onMatch(run: Context, entry: Entry): void;
 };
-
-// 保留重音字符的区别。text.fold 会移除组合标记，不能用于已有菜单的前缀匹配。
-function lowercase(value: string): string {
-  return value.toLowerCase();
-}
 
 function matchPrefix<Entry>(
   entries: readonly Entry[],
@@ -24,7 +25,7 @@ function matchPrefix<Entry>(
   const start = length > 1 && current >= 0 ? 0 : 1;
   for (let step = start; step < start + entries.length; step++) {
     const index = (current + step) % entries.length;
-    const label = lowercase(getText(entries[index]!));
+    const label = text.lowercase(getText(entries[index]!));
     if (text.sliceUtf16(label, 0, length) === query) return index;
   }
   return -1;
@@ -46,7 +47,9 @@ const asTypeaheadNavigation = defineAsHook({
     const handlers = new Map<string, (run: ActionContext, event: KeyFacts) => void>();
     def.event.onGlobal(
       'key.down',
-      def.action<[KeyFacts], void>('typeahead', (run, event) => handlers.get('navigate')?.(run, event))
+      def.action<[KeyFacts], void>('typeahead', (run, event) =>
+        handlers.get('navigate')?.(run, event)
+      )
     );
     return {
       configure<Entry>(options: TypeaheadNavigationOptions<ActionContext, Entry>) {
@@ -54,14 +57,21 @@ const asTypeaheadNavigation = defineAsHook({
         handlers.set('navigate', (run, event) => {
           if (!options.isEnabled(run)) return;
           const { key, ctrlKey, metaKey, altKey } = event;
-          if (typeof key !== 'string' || text.utf16Length(key) !== 1 || ctrlKey || metaKey || altKey) return;
+          if (
+            typeof key !== 'string' ||
+            text.utf16Length(key) !== 1 ||
+            ctrlKey ||
+            metaKey ||
+            altKey
+          )
+            return;
           const prefix = run.get(buffer);
           if (prefix === '' && text.trim(key) === '') return;
           const entries = options.getEntries(run);
           if (entries.length === 0) return;
           const index = options.getCurrentIndex(run, entries);
           const current = index < -1 ? -1 : index;
-          const letter = lowercase(key);
+          const letter = text.lowercase(key);
           let query = prefix + letter;
           let match = matchPrefix(entries, current, query, options.getText);
           if (match < 0 && prefix !== '') {

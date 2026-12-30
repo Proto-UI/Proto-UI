@@ -11,9 +11,6 @@ export function setupSelectCommand(
   def: DefHandle<CommandSubstrateProps, any>,
   reasonPrefix: string
 ): SelectCommand {
-  const { setNavParticipation: _unused, ...command } = projectInteractiveCommand(
-    def,
-    reasonPrefix
-  );
+  const { setNavParticipation: _unused, ...command } = projectInteractiveCommand(def, reasonPrefix);
   return command;
 }

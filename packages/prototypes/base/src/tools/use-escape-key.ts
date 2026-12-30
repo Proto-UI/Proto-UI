@@ -8,17 +8,22 @@ export type EscapeKeyOptions = {
 const asEscapeKey = defineAsHook({
   name: 'useEscapeKey',
   setup(def) {
-    const config: EscapeKeyOptions = {};
+    const bindings = new Map<string, EscapeKeyOptions>();
     def.event.onGlobal(
       'key.down',
       def.action<[KeyFacts], void>('escape', (run, event) => {
-        if (event.key === 'Escape' && (config.enabled ?? true)) config.onEscape?.(run, event);
+        if (event.key !== 'Escape') return;
+        const config = bindings.get('Escape');
+        if (config?.enabled ?? true) config?.onEscape?.(run, event);
       })
     );
     return {
       configure(options?: EscapeKeyOptions) {
-        config.enabled = options?.enabled ?? config.enabled;
-        config.onEscape = options?.onEscape ?? config.onEscape;
+        const previous = bindings.get('Escape');
+        bindings.set('Escape', {
+          enabled: options?.enabled ?? previous?.enabled,
+          onEscape: options?.onEscape ?? previous?.onEscape,
+        });
       },
     };
   },

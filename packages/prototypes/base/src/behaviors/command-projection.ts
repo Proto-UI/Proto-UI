@@ -1,6 +1,10 @@
 import type { DefHandle, FocusRequestOptions, FocusRovingMemberStatus } from '@proto.ui/core';
 import { asFocusable } from '@proto.ui/hooks';
-import { asInteractiveCommand, type CommandSubstrateProps, type InteractiveCommandOptions } from './command-substrate';
+import {
+  asInteractiveCommand,
+  type CommandSubstrateProps,
+  type InteractiveCommandOptions,
+} from './command-substrate';
 
 export type { CommandSubstrateProps, InteractiveCommandOptions };
 
