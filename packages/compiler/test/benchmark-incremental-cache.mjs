@@ -95,7 +95,7 @@ async function compile(entry) {
   let stdout = '';
   let stderr = '';
   const code = await runCompileCli(
-    ['compile', entry, '--target', 'react', '--cache-dir', cacheDir],
+    [entry, '--target', 'react', '--cache-dir', cacheDir],
     {
       stdout: { write: (text) => (stdout += text) },
       stderr: { write: (text) => (stderr += text) },
@@ -180,7 +180,7 @@ try {
   const freshCache = path.join(root, 'fresh-cache');
   let freshStdout = '';
   const freshCode = await runCompileCli(
-    ['compile', lastEntry, '--target', 'react', '--cache-dir', freshCache],
+    [lastEntry, '--target', 'react', '--cache-dir', freshCache],
     {
       stdout: { write: (text) => (freshStdout += text) },
       stderr: { write: () => {} },
