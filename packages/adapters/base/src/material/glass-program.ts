@@ -54,14 +54,15 @@ export function glassReach(
   return Math.ceil(3 * (variant === 'clear' || small ? blur : K.wideBlur * side) + rim);
 }
 export type GlassPaint = Readonly<{
-  image: string;
+  /** The picture as a data URL, or nothing if a canvas has taken it. */
+  image: string | null;
   shadow: Readonly<{
     shape: string;
     color: readonly [number, number, number];
     alpha: number;
   }> | null;
-  /** The mean colour of the picture, for a browser that shows the box before the picture. */
-  color: string;
+  /** The mean colour of the picture. Reading it can wait for the graphics card. */
+  readonly color: string;
 }>;
 
 const VERTEX = `#version 300 es
@@ -83,10 +84,13 @@ void main() {
   vec2 place = gl_FragCoord.xy / size;
   vec3 total = textureLod(image, place, level).rgb;
   float weight = 1.0;
+  // One linear sample between two neighbours, at the balance of their shares, reads both.
   int reach = int(ceil(3.0 * sigma));
-  for (int i = 1; i <= reach; i++) {
-    float share = exp(-float(i * i) / (2.0 * sigma * sigma));
-    vec2 step = float(i) * stride;
+  for (int i = 1; i <= reach; i += 2) {
+    float near = exp(-float(i * i) / (2.0 * sigma * sigma));
+    float far = i < reach ? exp(-float((i + 1) * (i + 1)) / (2.0 * sigma * sigma)) : 0.0;
+    float share = near + far;
+    vec2 step = (float(i) + far / share) * stride;
     total += share * (textureLod(image, place + step, level).rgb + textureLod(image, place - step, level).rgb);
     weight += 2.0 * share;
   }
@@ -94,8 +98,16 @@ void main() {
 }`;
 
 /** The formulas of internal/models/liquid-glass/optics.mjs, with circular corners. */
-const GLASS = `#version 300 es
+/**
+ * One program for each kind of glass, so that a pixel never runs the code of another kind. A renderer
+ * without a graphics card would work through both sides of every branch.
+ */
+type GlassKind = 'plain' | 'clear' | 'lens' | 'tinted';
+const glassShader = (kind: GlassKind) => `#version 300 es
 precision highp float;
+const bool clear = ${kind === 'clear'};
+const bool lens = ${kind === 'lens'};
+const bool tinted = ${kind === 'tinted'};
 ${LIQUID_GLASS_SHADER}
 uniform sampler2D sharp;
 uniform sampler2D blurred;
@@ -108,12 +120,9 @@ uniform float radius;
 uniform float dpr;
 uniform float average;
 uniform bool dark;
-uniform bool clear;
-uniform bool lens;
 uniform bool thin;
 uniform bool continuous;
 uniform vec2 view;
-uniform bool tinted;
 uniform vec3 tint;
 out vec4 color;
 
@@ -310,6 +319,34 @@ function meanLuma({ source, bounds, width, height, radius }: GlassFrame): number
   return count ? total / count / 255 : 0;
 }
 
+/** The blurred colour of the source in the middle of the shape, from 0 to 255. */
+function centreColour({ source, bounds, width, height }: GlassFrame, sigma: number): number[] {
+  const scaleX = (bounds[2] * source.width) / width;
+  const scaleY = (bounds[3] * source.height) / height;
+  const middleX = (bounds[0] + bounds[2] / 2) * source.width - 0.5;
+  const middleY = (bounds[1] + bounds[3] / 2) * source.height - 0.5;
+  const total = [0, 0, 0];
+  let weight = 0;
+  // Steps of an eighth of sigma. The edge of the source goes on beyond it, as in the blur.
+  for (let down = -24; down <= 24; down++) {
+    const row = Math.min(
+      source.height - 1,
+      Math.max(0, Math.round(middleY + (down / 8) * sigma * scaleY))
+    );
+    for (let across = -24; across <= 24; across++) {
+      const column = Math.min(
+        source.width - 1,
+        Math.max(0, Math.round(middleX + (across / 8) * sigma * scaleX))
+      );
+      const share = Math.exp(-(down * down + across * across) / 128);
+      const at = 4 * (row * source.width + column);
+      for (let i = 0; i < 3; i++) total[i]! += share * source.pixels[at + i]!;
+      weight += share;
+    }
+  }
+  return total.map((value) => value / weight);
+}
+
 /** How much black small glass lays over the backdrop under full shadow. */
 function smallShadow(scheme: 'light' | 'dark', average: number): number {
   if (scheme === 'dark') return K.shadowSmallDark;
@@ -416,7 +453,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext('webgl2', { antialias: false, depth: false });
   if (!gl) return null;
   const blurring = createProgram(gl, BLUR);
-  const glassing = createProgram(gl, GLASS);
+  const programs = new Map<GlassKind, ReturnType<typeof createProgram>>();
   const target = gl.createFramebuffer();
   // Eight bits are enough for the picture, but two rounded passes show as steps in soft colours.
   const fine = Boolean(gl.getExtension('EXT_color_buffer_float'));
@@ -426,7 +463,6 @@ function createRenderer(canvas: HTMLCanvasElement) {
   const blurs: Blur[] = [];
   let scratch: Picture | undefined;
   let samples = new Uint8Array(0);
-  const centre = fine ? new Float32Array(4) : new Uint8Array(4);
   const counts = { blurs: 0, paints: 0, extensions: 0 };
 
   function picture(width: number, height: number, reuse?: Picture, pixels?: Uint8Array): Picture {
@@ -579,7 +615,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
     gl,
     counts,
     clear,
-    render(frame: GlassFrame): GlassPaint {
+    render(frame: GlassFrame, take?: (picture: HTMLCanvasElement) => void): GlassPaint {
       const { width, height, dpr, ratio = dpr, variant, scheme, bounds } = frame;
       if (gl.isContextLost()) throw new Error('webgl2-context-lost');
       const layer = upload(frame.source);
@@ -628,7 +664,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
               : [K.shadowCoverDark, K.shadowWideDark];
           // `backdrop * (1 - cover) + share * wide` is a colour laid over the backdrop. The colour
           // is the wide average at the centre of the shape.
-          const [red, green, blue] = readCentre(wide, bounds);
+          const [red, green, blue] = centreColour(frame, K.wideBlur * side);
           const over = share / cover;
           shadow = { shape, color: [red! * over, green! * over, blue! * over], alpha: cover };
         }
@@ -640,6 +676,9 @@ function createRenderer(canvas: HTMLCanvasElement) {
       if (canvas.height !== rows) canvas.height = rows;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
+      const kind = lens ? 'lens' : clearGlass ? 'clear' : fill ? 'tinted' : 'plain';
+      let glassing = programs.get(kind);
+      if (!glassing) programs.set(kind, (glassing = createProgram(gl, glassShader(kind))));
       gl.useProgram(glassing.program);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, local.texture);
@@ -657,18 +696,17 @@ function createRenderer(canvas: HTMLCanvasElement) {
       gl.uniform1f(glassing.at('radius'), Math.min(frame.radius, side / 2));
       gl.uniform1f(glassing.at('dpr'), dpr);
       gl.uniform1f(glassing.at('average'), average);
-      gl.uniform1i(glassing.at('tinted'), fill ? 1 : 0);
       gl.uniform3f(glassing.at('tint'), ...(fill ?? ([0, 0, 0] as const)));
       gl.uniform1i(glassing.at('dark'), scheme === 'dark' ? 1 : 0);
-      gl.uniform1i(glassing.at('clear'), clearGlass ? 1 : 0);
-      gl.uniform1i(glassing.at('lens'), lens ? 1 : 0);
       gl.uniform1i(glassing.at('thin'), frame.thin ? 1 : 0);
       gl.uniform1i(glassing.at('continuous'), frame.continuous ? 1 : 0);
       gl.uniform2f(glassing.at('view'), ...(frame.view ?? ([1, 1] as const)));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       counts.paints++;
       // In the same task as the draw, while the drawing buffer still holds it.
-      return { image: canvas.toDataURL('image/png'), shadow, color: meanColor() };
+      if (!take) return { image: canvas.toDataURL('image/png'), shadow, color: meanColor() };
+      take(canvas);
+      return { image: null, shadow, color: '' };
     },
   };
 
@@ -689,29 +727,6 @@ function createRenderer(canvas: HTMLCanvasElement) {
         for (let i = 0; i < 3; i++) sum[i]! += samples[at + i]! / 9;
       }
     return `rgb(${sum.map(Math.round).join(', ')})`;
-  }
-
-  /** The colour at the centre of the shape, from 0 to 255. */
-  function readCentre(from: Picture, bounds: GlassFrame['bounds']): number[] {
-    gl!.bindFramebuffer(gl!.FRAMEBUFFER, target);
-    gl!.framebufferTexture2D(
-      gl!.FRAMEBUFFER,
-      gl!.COLOR_ATTACHMENT0,
-      gl!.TEXTURE_2D,
-      from.texture,
-      0
-    );
-    const x = Math.max(
-      0,
-      Math.min(from.width - 1, Math.floor((bounds[0] + bounds[2] / 2) * from.width))
-    );
-    const y = Math.max(
-      0,
-      Math.min(from.height - 1, Math.floor((bounds[1] + bounds[3] / 2) * from.height))
-    );
-    gl!.readPixels(x, y, 1, 1, gl!.RGBA, fine ? gl!.FLOAT : gl!.UNSIGNED_BYTE, centre);
-    const scale = fine ? 255 : 1;
-    return [centre[0]! * scale, centre[1]! * scale, centre[2]! * scale];
   }
 }
 
@@ -760,9 +775,9 @@ export function acquireGlassProgram(document: Document, invalidated: () => void)
     get ready() {
       return pool.renderer !== null;
     },
-    render(frame: GlassFrame): GlassPaint {
+    render(frame: GlassFrame, take?: (picture: HTMLCanvasElement) => void): GlassPaint {
       if (!pool.renderer) throw new Error('webgl2-unavailable');
-      return pool.renderer.render(frame);
+      return pool.renderer.render(frame, take);
     },
     release() {
       if (!listeners.delete(listener) || listeners.size) return;

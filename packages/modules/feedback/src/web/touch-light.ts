@@ -164,10 +164,12 @@ export function unlitForeground(root: HTMLElement, css: CSSStyleDeclaration): st
 /** The painter of the glass says which colour its picture has. No CSS property shows it. */
 export function setGlassFill(root: object, fill: GlassFill | null): void {
   const previous = glass.get(root);
-  if (previous?.color === fill?.color && previous?.tinted === fill?.tinted) return;
   if (fill) glass.set(root, fill);
   else glass.delete(root);
-  lights.get(root)?.refresh();
+  const light = lights.get(root);
+  // Reading a colour can be slow, so only a light that is on asks for it.
+  if (light && (previous?.color !== fill?.color || previous?.tinted !== fill?.tinted))
+    light.refresh();
 }
 
 /** Levels of a computed colour that can be seen, or null. */
