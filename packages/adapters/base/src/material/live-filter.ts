@@ -1,4 +1,7 @@
-import { LIQUID_GLASS_FILTER as M, LIQUID_GLASS_OPTICS as K } from './liquid-glass-optics.generated';
+import {
+  LIQUID_GLASS_FILTER as M,
+  LIQUID_GLASS_OPTICS as K,
+} from './liquid-glass-optics.generated';
 
 /** Regular glass at rest, without a fill. Lengths are CSS pixels. */
 export type LiveGlassShape = Readonly<{
@@ -71,7 +74,11 @@ const each = (attributes: string) =>
 const tone = (luma: number, chroma: number, lift: number) =>
   [0, 1, 2]
     .map((line) =>
-      list([...LUMA.map((share, i) => share * (luma - chroma) + (i === line ? chroma : 0)), 0, lift])
+      list([
+        ...LUMA.map((share, i) => share * (luma - chroma) + (i === line ? chroma : 0)),
+        0,
+        lift,
+      ])
     )
     .join(' ') + ` ${OPAQUE}`;
 const matrix = (from: string, values: string, result: string) =>
@@ -90,15 +97,18 @@ const ROOM = 0.6;
 const LIFT = 0.2;
 
 function largeColour(shape: LiveGlassShape, side: number) {
-  const [a, b] = shape.scheme === 'light' ? [M.lightLargeA, M.lightLargeB] : [M.darkLargeA, M.darkLargeB];
+  const [a, b] =
+    shape.scheme === 'light' ? [M.lightLargeA, M.lightLargeB] : [M.darkLargeA, M.darkLargeB];
   const share = between(side, a.side, b.side);
   const scaled = (from: readonly number[], to: readonly number[], lift: number) =>
     [0, 5, 10]
       .map((start) =>
-        list([0, 1, 2, 3, 4].map((i) => {
-          const value = mix(from[start + i]!, to[start + i]!, share);
-          return value * ROOM + (i === 4 ? lift : 0);
-        }))
+        list(
+          [0, 1, 2, 3, 4].map((i) => {
+            const value = mix(from[start + i]!, to[start + i]!, share);
+            return value * ROOM + (i === 4 ? lift : 0);
+          })
+        )
       )
       .join(' ') + ` ${OPAQUE}`;
   const bend = mix(a.bend, b.bend, share);

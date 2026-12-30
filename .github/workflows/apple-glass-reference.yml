@@ -28,6 +28,7 @@ on:
             probe-ios,
             probe-ipados,
             probe-macos,
+            refresh,
           ]
         default: rest
       parts:
@@ -48,8 +49,27 @@ permissions:
   contents: read
 
 jobs:
+  # How often our own glass follows a moving part in the browsers of a Mac, with its graphics card.
+  refresh:
+    if: inputs.set == 'refresh'
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install the bundler
+        run: |
+          corepack enable
+          corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts --filter @proto.ui/compiler
+      - name: Measure
+        run: node experiments/glass-refresh/bench.mjs "/Applications/Google\\ Chrome.app/Contents/MacOS/Google\\ Chrome --no-first-run --no-default-browser-check --user-data-dir=/tmp/bench" "open -a Safari"
+
   capture:
-    if: inputs.set != 'matrix' && inputs.set != 'styles' && !startsWith(inputs.set, 'probe-')
+    if: inputs.set != 'matrix' && inputs.set != 'styles' && inputs.set != 'refresh' && !startsWith(inputs.set, 'probe-')
     runs-on: macos-26
     timeout-minutes: 110
     steps:
