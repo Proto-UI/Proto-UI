@@ -14,18 +14,18 @@ use wasm_bindgen::prelude::*;
 struct Stage {
     host: Rc<Host>,
     root: Node,
-    source: Arc<Source>,
+    /// Glass needs a source before the page has given the picture.
+    empty: Arc<Source>,
     /// What the last report was made for.
     seen: Option<(Preferences, usize)>,
-    pictures: usize,
 }
 
 impl Render for Stage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // A Web window that was just made can still have no size. The report waits for a real paint.
-        let state = (*cx.global::<Preferences>(), self.pictures);
+        let state = (*cx.global::<Preferences>(), self.host.pictures.get());
         let size = window.viewport_size();
-        if self.seen != Some(state) && self.pictures > 0 && size.width > px(0.) {
+        if self.seen != Some(state) && state.1 > 0 && size.width > px(0.) {
             let first = self.seen.replace(state).is_none();
             let host = self.host.clone();
             window.on_next_frame(move |_, cx| {
@@ -38,8 +38,9 @@ impl Render for Stage {
             });
         }
         let dark = self.host.dark.get();
+        let picture = self.host.picture.borrow().clone();
         glass::scene(
-            self.source.clone(),
+            picture.unwrap_or_else(|| self.empty.clone()),
             div()
                 .size_full()
                 .flex()
@@ -62,14 +63,12 @@ pub struct Engine {
 }
 
 impl Engine {
-    fn update(&self, change: impl FnOnce(&mut Stage)) {
+    /// Nothing before the window exists. Its first frame then reads the same state.
+    fn redraw(&self) {
         let stage = self.stage.borrow().clone();
         if let Some(stage) = stage {
             self.app.to_async().update(|cx| {
-                stage.update(cx, |stage, cx| {
-                    change(stage);
-                    cx.notify();
-                })
+                stage.update(cx, |_, cx| cx.notify());
             });
         }
     }
@@ -95,7 +94,7 @@ impl Engine {
             }
             .state(cx)
         });
-        self.update(|_| ());
+        self.redraw();
     }
 
     /// The picture has the size of the frame, so nothing scales it.
@@ -103,10 +102,11 @@ impl Engine {
         let picture =
             RgbaImage::from_raw(width, height, pixels).and_then(|image| Source::image(image).ok());
         match picture {
-            Some(source) => self.update(|stage| {
-                stage.source = source;
-                stage.pictures += 1;
-            }),
+            Some(source) => {
+                self.host.picture.replace(Some(source));
+                self.host.pictures.set(self.host.pictures.get() + 1);
+                self.redraw();
+            }
             None => fail("The picture behind the demo is not valid."),
         }
     }
@@ -114,7 +114,7 @@ impl Engine {
     #[wasm_bindgen(js_name = setText)]
     pub fn set_text(&self, name: &str, text: &str) {
         self.host.set_text(name, text.to_owned());
-        self.update(|_| ());
+        self.redraw();
     }
 
     #[wasm_bindgen(js_name = setProps)]
@@ -146,10 +146,9 @@ pub fn start(demo: &str) -> Result<Engine, JsValue> {
                 let view = cx.new(|_| Stage {
                     host: own,
                     root,
-                    source: Source::image(RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255])))
+                    empty: Source::image(RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255])))
                         .unwrap(),
                     seen: None,
-                    pictures: 0,
                 });
                 *slot.borrow_mut() = Some(view.clone());
                 view

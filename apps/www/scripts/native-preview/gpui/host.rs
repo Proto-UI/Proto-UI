@@ -8,6 +8,7 @@ use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
     rc::Rc,
+    sync::Arc,
 };
 use wasm_bindgen::prelude::*;
 
@@ -35,8 +36,12 @@ type Report = Box<dyn Fn(&App) -> Option<glass::Report>>;
 pub struct Host {
     pub styles: Styles,
     pub dark: Rc<Cell<bool>>,
+    /// The picture behind the demo, and how many there were. The page can give the first one before
+    /// the window exists.
+    pub picture: RefCell<Option<Arc<glass::Source>>>,
+    pub pictures: Cell<usize>,
     texts: Rc<RefCell<HashMap<String, SharedString>>>,
-    setters: RefCell<HashMap<&'static str, (JsValue, Setter)>>,
+    setters: RefCell<HashMap<&'static str, (js_sys::Object, Setter)>>,
     reports: RefCell<Vec<Report>>,
 }
 
@@ -45,6 +50,8 @@ impl Host {
         Rc::new(Self {
             styles,
             dark: Rc::default(),
+            picture: RefCell::default(),
+            pictures: Cell::default(),
             texts: Rc::default(),
             setters: RefCell::default(),
             reports: RefCell::default(),
@@ -68,7 +75,7 @@ impl Host {
     }
 
     pub fn on_props(&self, name: &'static str, set: impl Fn(&JsValue, &mut App) + 'static) {
-        let values = js_sys::Object::new().into();
+        let values = js_sys::Object::new();
         self.setters
             .borrow_mut()
             .insert(name, (values, Box::new(set)));
@@ -81,7 +88,7 @@ impl Host {
         let (values, set) = setters
             .get(name)
             .ok_or_else(|| JsValue::from_str("The demo has no such part."))?;
-        js_sys::Object::assign(values.unchecked_ref(), next.unchecked_ref());
+        js_sys::Object::assign(values, next.unchecked_ref::<js_sys::Object>());
         set(values, cx);
         Ok(())
     }

@@ -43,11 +43,15 @@ export const host = {
   signal(part: string, ref: string, name: string, detail: string) {
     const value: unknown = detail ? JSON.parse(detail) : undefined;
     send('signal', { part, name, detail: value });
-    try {
-      if (ref) signal?.(ref, name, value);
-    } catch (error) {
-      fail(error);
-    }
+    if (!ref) return;
+    // The engine is still inside its own update. The callback of the setup calls it again.
+    queueMicrotask(() => {
+      try {
+        signal?.(ref, name, value);
+      } catch (error) {
+        fail(error);
+      }
+    });
   },
   async attach(engine: NativeEngine) {
     const dark = matchMedia('(prefers-color-scheme: dark)');

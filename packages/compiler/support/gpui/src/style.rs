@@ -2,7 +2,7 @@
 //!
 //! A record holds resolved longhands, so this file knows no token name. The build reports a token
 //! or a longhand that GPUI cannot express, and the generated table then leaves it out.
-use gpui::{prelude::*, *};
+use gpui::*;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Value {

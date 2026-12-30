@@ -92,7 +92,7 @@ export function printGpuiDemos({ demos, styles, used }, modules) {
   const themes = Object.keys(styles);
   const constant = (theme, scheme) => `${theme}_${scheme}`.toUpperCase().replaceAll('-', '_');
   return `//! Written by the preview build. Do not edit.
-#![allow(unused_variables, non_snake_case)]
+#![allow(unused_imports, unused_variables)]
 use crate::host::*;
 use gpui::*;
 use proto_ui_gpui_support::context::Shared;
