@@ -21,7 +21,26 @@ import type {
 } from '@proto.ui/core';
 import { readWebLayoutProgress } from '@proto.ui/module-positioning';
 
-type Session = { geometry: Geometry; onSample: AxisInputHostBinding['onSample']; started: boolean };
+type Session = {
+  geometry: Geometry;
+  onSample: AxisInputHostBinding['onSample'];
+  started: boolean;
+  trace: { at: number; total: number }[];
+};
+
+/** How far back the speed at release is taken, in ms. A contact that rests longer has none. */
+const VELOCITY_WINDOW = 80;
+/** A shorter way than about one frame has no speed that means something. */
+const VELOCITY_SPAN = 8;
+
+function velocityAt(trace: Session['trace'], now: number, total: number): number {
+  const last = trace[trace.length - 1];
+  // The end usually repeats the place of the last move, a little later.
+  const at = last?.total === total ? last.at : now;
+  const first = trace.find((sample) => at - sample.at <= VELOCITY_WINDOW);
+  if (!first || now - at > VELOCITY_WINDOW || at - first.at < VELOCITY_SPAN) return 0;
+  return (total - first.total) / ((at - first.at) / 1000);
+}
 
 function webTarget(value: unknown): HTMLElement {
   if (!isHtmlElement(value))
@@ -141,7 +160,7 @@ export function createWebAxisInputHost(
           },
           onStart(sample) {
             if (disposed || currentEpoch !== epoch || !pending) return;
-            session = { geometry: pending, onSample: binding.onSample, started: false };
+            session = { geometry: pending, onSample: binding.onSample, started: false, trace: [] };
             pending = null;
             const event = normalized(sample, binding.config, session.geometry, 'start');
             if (!event) {
@@ -149,6 +168,7 @@ export function createWebAxisInputHost(
               return;
             }
             const current = session;
+            current.trace.push({ at: sample.timestamp, total: 0 });
             if (!validBasis(current, currentEpoch)) return;
             observer = observeDomDetach(allTargets(), () => {
               if (session === current && currentEpoch === epoch && detached())
@@ -237,7 +257,15 @@ export function createWebAxisInputHost(
           session = null;
           stopObserver();
         }
-        current.onSample(event);
+        if (event.phase !== 'end') {
+          if (event.phase === 'move') {
+            current.trace.push({ at: sample.timestamp, total: event.totalDelta });
+            if (current.trace.length > 32) current.trace.shift();
+          }
+          return current.onSample(event);
+        }
+        const velocity = velocityAt(current.trace, sample.timestamp, event.totalDelta);
+        current.onSample(Object.freeze({ ...event, velocity }));
       };
       connect();
       return {

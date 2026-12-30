@@ -252,9 +252,9 @@ it('copies the whole code of a sample', async () => {
     QUICK_START,
     async (page) => {
       const sample = page.locator('#quick-start-cli-help');
-      const code = await sample.locator('code').first().getAttribute('data-raw-code');
+      const code = await sample.locator('code').textContent();
       expect(code).toBeTruthy();
-      await sample.locator('[data-demo-ref="copy-button"]').click();
+      await sample.locator('[data-code-copy]').click();
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), SOON).toBe(code);
     },
     { permissions: ['clipboard-read', 'clipboard-write'] }
@@ -264,21 +264,39 @@ it('copies the whole code of a sample', async () => {
 it('shows the files of the framework a reader picks', async () => {
   await visit(QUICK_START, async (page) => {
     const example = page.locator('[data-code-example]').first();
-    const panel = example.locator('[data-code-host-panel]:visible');
-    await example
-      .locator('[data-code-example-projected-tab][data-code-host-name="Vue 2"]:visible')
-      .click();
-    await expect.poll(() => panel.getAttribute('data-code-host'), SOON).toBe('vue2');
-    const code = panel.locator('[data-code-file-panel]:visible code[data-raw-code]');
-    expect(await code.getAttribute('data-raw-code')).toContain('../proto-ui/components/vue2');
-    await panel
-      .locator('[data-code-tree-path="button.proto.ts"] [data-code-tree-label]')
-      .first()
-      .click();
+    await example.scrollIntoViewIfNeeded();
+    await example.getByRole('tab', { name: 'Vue 2', exact: true }).click();
+    const code = example.locator('.code:visible code:visible').last();
+    await expect.poll(() => code.textContent(), SOON).toContain('../proto-ui/components/vue2');
+    await example.getByRole('tab', { name: 'button.proto.ts' }).filter({ visible: true }).click();
     const source = readFileSync('packages/prototypes/shadcn/src/button/button.proto.ts', 'utf8');
-    await expect
-      .poll(async () => (await code.getAttribute('data-raw-code'))?.trim(), SOON)
-      .toBe(source.trim());
+    await expect.poll(async () => (await code.textContent())?.trim(), SOON).toBe(source.trim());
+  });
+}, 60_000);
+
+it('folds long code, shows all of it on request, and draws both rows of tabs alike', async () => {
+  await visit('/en/ui-libraries/duostrap/dialog/', async (page) => {
+    const code = page.locator('.proto-previewer [data-code]').first();
+    const height = () => code.evaluate((node) => node.getBoundingClientRect().height);
+    const more = code.locator('[data-code-more]');
+    await more.scrollIntoViewIfNeeded();
+    const folded = await height();
+    await more.click();
+    await expect.poll(height, SOON).toBeGreaterThan(folded);
+    expect(await more.getAttribute('aria-expanded')).toBe('true');
+    await more.press('Enter');
+    await expect.poll(height, SOON).toBe(folded);
+
+    await page.locator('[data-code-example]').first().scrollIntoViewIfNeeded();
+    const mark = (scope: string) =>
+      page
+        .locator(`${scope} [role="tab"][aria-selected="true"]`)
+        .first()
+        .evaluate((tab) => {
+          const { color, borderBottomColor, fontSize } = getComputedStyle(tab);
+          return { color, borderBottomColor, fontSize };
+        });
+    expect(await mark('[data-code-example]')).toEqual(await mark('.proto-previewer'));
   });
 }, 60_000);
 
@@ -286,12 +304,12 @@ it('lists every generated file without JavaScript on a phone', async () => {
   await visit(
     QUICK_START,
     async (page) => {
-      const files = page.locator('[data-cli-generated-files]');
-      const links = await files.locator('a[data-code-file-path]').all();
+      const files = page.locator('[data-cli-init-output]');
+      const links = await files.locator('[data-code-tabs] a').all();
       expect(links.length).toBeGreaterThan(1);
       for (const link of links) {
         await link.click();
-        const file = files.locator(`[id="${await link.getAttribute('aria-controls')}"] code`);
+        const file = files.locator(`[id="${(await link.getAttribute('href'))!.slice(1)}"] code`);
         expect(await file.isVisible()).toBe(true);
         expect(await file.innerText()).not.toBe('');
       }
@@ -324,11 +342,15 @@ it('shows the text and the chosen theme before its scripts arrive, and stays in 
         );
       });
     await page.locator('main h2').first().waitFor();
-    expect(await page.locator('[data-copy-view="ready"]').count()).toBe(0);
+    expect(await page.locator('[data-code-tablist]').count()).toBe(0);
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
     const before = await places();
     release();
-    await page.locator('[data-copy-view="ready"]').first().waitFor({ timeout: 45_000 });
+    await page.locator('[data-code-tabs]').first().scrollIntoViewIfNeeded();
+    await page
+      .locator('[data-code-tablist]')
+      .first()
+      .waitFor({ state: 'attached', timeout: 45_000 });
     await page.locator('[data-site-menu-ready]').first().waitFor({ state: 'attached' });
     for (const [index, top] of (await places()).entries())
       expect(Math.abs(top - before[index]!)).toBeLessThanOrEqual(1);
@@ -342,7 +364,7 @@ it('scrolls the page over a short code sample, and the list of contents on its o
   await visit(
     QUICK_START,
     async (page) => {
-      await page.locator('[data-copy-view="ready"]').first().waitFor();
+      await page.locator('[data-site-menu-ready]').first().waitFor({ state: 'attached' });
       const y = () => page.evaluate(() => scrollY);
       const sample = page.locator('#quick-start-cli-help pre').first();
       await sample.scrollIntoViewIfNeeded();
