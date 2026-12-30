@@ -4,7 +4,7 @@ import UIKit
 
 // Shows more of the system's own controls at rest and writes down the view tree of every page.
 // Launch arguments: -page fields|form|disclosure|progress|date|calendar|toolbar|search|tabs|menu|feed -scheme light|dark
-// -backdrop plain|demo|refraction, or any picture of the bundle.
+// -backdrop plain|demo|wallpaper|refraction, or any picture of the bundle.
 // "feed" scrolls the picture under a navigation bar and a tab bar: -scroll POINTS, or -speed POINTS_PER_SECOND.
 
 /// The scene behind the demos of the website, without its slow drift.
@@ -297,6 +297,8 @@ private struct Page: View {
       ZStack(alignment: .top) {
         if options.string(forKey: "backdrop") == "demo" {
           Scenery(dark: dark)
+        } else if options.string(forKey: "backdrop") == "wallpaper" {
+          Wallpaper(dark: dark)
         } else if let picture = stored(options.string(forKey: "backdrop") ?? "plain") {
           // An overlay, because a picture higher than the screen would stretch the page and move its bars away.
           Color.clear.overlay(alignment: .topLeading) { picture }.ignoresSafeArea()
