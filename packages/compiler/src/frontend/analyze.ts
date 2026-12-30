@@ -24,12 +24,7 @@ import {
   mutatedMember,
   persistentCaptureMessage,
 } from './captures.ts';
-import {
-  getProtoSourceClosure,
-  planSourceChecks,
-  semanticDiagnostics,
-  type SourceChecks,
-} from './closure.ts';
+import { getProtoSourceClosure, sourcesToCheck } from './closure.ts';
 import { programRecords } from './program.ts';
 import {
   checkPureCallable,
@@ -95,9 +90,9 @@ export function analyzeProtoProgram(
     const diagnostics: ProtoDiagnostic[] = [];
     const reporter = createAnalysisReporter(checker, diagnostics);
     const domains = createDomainHelpers(checker, reporter);
-    const checks = planSourceChecks(program, closure);
-    const handledAccess = lintAuthoringSources(program, checker, reporter, domains, checks);
-    collectTypescriptDiagnostics(program, checker, reporter, handledAccess, checks);
+    const sources = sourcesToCheck(program);
+    const handledAccess = lintAuthoringSources(program, checker, reporter, domains, sources);
+    collectTypescriptDiagnostics(program, checker, reporter, handledAccess, sources);
     collectSourceClosureDiagnostics(program, closure, diagnostics);
     base = summarizeAnalysis(closure, diagnostics);
     freezeAnalysisData(base);
@@ -443,7 +438,7 @@ function lintAuthoringSources(
   checker: ts.TypeChecker,
   reporter: AnalysisReporter,
   domains: DomainHelpers,
-  checks: SourceChecks
+  sources: readonly ts.SourceFile[]
 ): Set<ts.Node> {
   const { reportInvalid, reportMissing } = reporter;
   const { typeAt, typeText, domsOf, requireScalar } = domains;
@@ -468,16 +463,8 @@ function lintAuthoringSources(
     checkStringAndUnicodeLint(node, env);
     node.forEachChild(visit);
   };
-  for (const file of checks.sources) {
-    if (isCanonicalTsPath(file.fileName, PRELUDE_PATH) || file.isDeclarationFile) continue;
-    const before = reporter.diagnostics.length;
-    visit(file);
-    if (
-      checks.runtimeKey &&
-      before !== reporter.diagnostics.length &&
-      isTrustedRuntimeImplementationSource(file)
-    )
-      checks.runtimeKey = undefined;
+  for (const file of sources) {
+    if (!file.isDeclarationFile) visit(file);
   }
   return handledAccess;
 }
@@ -487,7 +474,7 @@ function collectTypescriptDiagnostics(
   checker: ts.TypeChecker,
   reporter: AnalysisReporter,
   handledAccess: Set<ts.Node>,
-  checks: SourceChecks
+  sources: readonly ts.SourceFile[]
 ): void {
   const { diagnostics, contextOf } = reporter;
   const syntactic = new Set<ts.Diagnostic>(program.getSyntacticDiagnostics());
@@ -495,7 +482,9 @@ function collectTypescriptDiagnostics(
     ...syntactic,
     ...program.getOptionsDiagnostics(),
     ...program.getGlobalDiagnostics(),
-    ...semanticDiagnostics(program, checks),
+    ...ts.sortAndDeduplicateDiagnostics(
+      sources.flatMap((file) => program.getSemanticDiagnostics(file))
+    ),
   ]) {
     const file = diag.file;
     if (file && isTrustedRuntimeImplementationSource(file)) continue;
@@ -513,7 +502,8 @@ function collectTypescriptDiagnostics(
             checker.isTupleType(part) ||
             part.symbol?.declarations?.some(
               (d) =>
-                !ts.isMappedTypeNode(d) && isCanonicalTsPath(d.getSourceFile().fileName, PRELUDE_PATH)
+                !ts.isMappedTypeNode(d) &&
+                isCanonicalTsPath(d.getSourceFile().fileName, PRELUDE_PATH)
             )
         );
     }
