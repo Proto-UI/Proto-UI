@@ -642,9 +642,49 @@ export async function openRoute(
 ): Promise<{ context: BrowserContext; page: Page; previewer: Locator }> {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
+  const probeStart = Date.now();
+  const probeOpen = new Map<string, { url: string; type: string; at: number }>();
+  const probeDurations: Array<{ url: string; type: string; ms: number }> = [];
+  page.on('request', (request) => {
+    probeOpen.set(`${request.method()} ${request.url()}`, {
+      url: request.url(),
+      type: request.resourceType(),
+      at: Date.now(),
+    });
+  });
+  const probeSettle = (request: { method(): string; url(): string; resourceType(): string }) => {
+    const key = `${request.method()} ${request.url()}`;
+    const started = probeOpen.get(key);
+    if (!started) return;
+    probeOpen.delete(key);
+    probeDurations.push({
+      url: started.url,
+      type: started.type,
+      ms: Date.now() - started.at,
+    });
+  };
+  page.on('requestfinished', probeSettle);
+  page.on('requestfailed', probeSettle);
   await page.goto(`${baseUrl}${route}`, { waitUntil: 'networkidle' });
+  const probeGotoMs = Date.now() - probeStart;
   const previewer = page.locator('[data-previewer-id]').first();
   await previewer.waitFor({ state: 'visible' });
+  const probeWaitMs = Date.now() - probeStart - probeGotoMs;
+  console.log(
+    `[route-probe] route=${route} gotoMs=${probeGotoMs} previewerWaitMs=${probeWaitMs} ` +
+      `slowest=${JSON.stringify(
+        [...probeDurations]
+          .sort((left, right) => right.ms - left.ms)
+          .slice(0, 6)
+          .map((entry) => ({ type: entry.type, ms: entry.ms, url: entry.url.slice(0, 140) }))
+      )} stillOpen=${JSON.stringify(
+        [...probeOpen.values()].map((entry) => ({
+          type: entry.type,
+          ageMs: Date.now() - entry.at,
+          url: entry.url.slice(0, 140),
+        }))
+      )}`
+  );
   return { context, page, previewer };
 }
 
