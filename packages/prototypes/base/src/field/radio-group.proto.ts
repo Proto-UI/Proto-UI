@@ -1,6 +1,5 @@
 import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
 import {
-  projectRadioGroupRoot,
   setupRadioGroupRoot,
   type RadioGroupRootHookResult,
 } from '../radio-group/root.proto';
@@ -23,7 +22,15 @@ export const asFieldRadioGroup: AsHook<RadioGroupRootHookResult> = defineAsHook<
 >({
   name: 'as-field-radio-group',
   setup: (def) => setupRadioGroupRoot(def, true),
-  projectHandle: projectRadioGroupRoot,
+  projectHandle(captured) {
+    return {
+      stateHandles: captured.stateHandles,
+      getState: captured.getState,
+      getMethod: captured.getMethod,
+      getAsHookHandle: captured.getAsHookHandle,
+      render: (renderer: { slot(): unknown }) => renderer.slot(),
+    } as unknown as RadioGroupRootHookResult;
+  },
 });
 export default definePrototype({
   name: 'base-field-radio-group',

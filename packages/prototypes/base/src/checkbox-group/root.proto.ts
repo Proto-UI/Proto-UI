@@ -442,12 +442,12 @@ export const asCheckboxGroupRoot = defineAsHook<CheckboxGroupRootResult>({
   setup(def) {
     return setupCheckboxGroupRoot(def);
   },
-  projectHandle(captured, result) {
+  projectHandle(captured) {
     return {
-      ...result,
       stateHandles: captured.stateHandles,
       getState: captured.getState,
       getMethod: captured.getMethod,
+      getAsHookHandle: captured.getAsHookHandle,
       render: (renderer: { slot(): unknown }) => renderer.slot(),
     } as unknown as CheckboxGroupRootResult;
   },

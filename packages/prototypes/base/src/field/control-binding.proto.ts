@@ -52,9 +52,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   def.expose.state('fieldRequired', fieldRequired);
   def.expose.state('invalid', invalid);
   def.expose.state('pending', pending);
-  const context = optional
-    ? def.context.consumeOptional(AUTHORING_FIELD_CONTEXT as never)
-    : def.context.consume(AUTHORING_FIELD_CONTEXT as never);
+  const context = def.context.consumeOptional(AUTHORING_FIELD_CONTEXT as never);
   const a11y = asAccessible();
   a11y.part(FIELD_FAMILY, { key: 'control' });
   a11y.state('disabled', fieldDisabled);
@@ -88,11 +86,8 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   let syncRevision = 0;
 
   const parentContext = (run: ActionContext): FieldContextValue | null => {
-    if (optional) {
-      const value = run.get(context as never) as Option<FieldContextValue>;
-      return value.kind === 'some' ? value.value : null;
-    }
-    return run.get(context as never) as FieldContextValue;
+    const value = run.get(context as never) as Option<FieldContextValue>;
+    return value.kind === 'some' ? value.value : null;
   };
 
   const sync = (run: ActionContext): boolean => {
@@ -325,29 +320,34 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   };
 }
 
-function project(captured: any, result: any): FieldControlBindingHandles {
-  const state = (captured.stateHandles ?? result?.state) as Record<string, unknown>;
-  result.__bindDispatch?.(captured.getMethod('__fieldDispatch'));
-  const rawState = (result?.state ?? state) as Record<string, unknown>;
+function project(captured: any, result: any = null): FieldControlBindingHandles {
+  const bind = () => {
+    result?.__bindDispatch?.(captured.getMethod?.('__fieldDispatch'));
+  };
   return {
     state: {
-      fieldDisabled: state.fieldDisabled,
-      fieldReadOnly: state.fieldReadOnly,
-      fieldRequired: state.fieldRequired,
-      invalid: state.invalid,
-      pending: state.pending,
+      fieldDisabled: captured.stateHandles?.fieldDisabled,
+      fieldReadOnly: captured.stateHandles?.fieldReadOnly,
+      fieldRequired: captured.stateHandles?.fieldRequired,
+      invalid: captured.stateHandles?.invalid,
+      pending: captured.stateHandles?.pending,
     },
-    authoringState: {
-      fieldDisabled: rawState.fieldDisabled,
-      fieldReadOnly: rawState.fieldReadOnly,
-      fieldRequired: rawState.fieldRequired,
-      invalid: rawState.invalid,
-      pending: rawState.pending,
+    getState: captured.getState,
+    getMethod: captured.getMethod,
+    getAsHookHandle: captured.getAsHookHandle,
+    report: (next: FieldControlReport, run?: ActionContext) => {
+      bind();
+      return result.report(next, run);
     },
-    fieldContext: result.fieldContext,
-    report: result.report,
-    setPolicy: result.setPolicy,
-    readPolicy: result.readPolicy,
+    setPolicy: (
+      next: { disabled?: boolean; readOnly?: boolean; required?: boolean },
+      run?: ActionContext
+    ) => {
+      bind();
+      return result.setPolicy(next, run);
+    },
+    readPolicy: (run: ActionContext) => result.readPolicy(run),
+    render: (renderer: { slot(): unknown }) => renderer.slot(),
   } as unknown as FieldControlBindingHandles;
 }
 
@@ -355,9 +355,7 @@ function project(captured: any, result: any): FieldControlBindingHandles {
 export const asFieldControl: AsHook<FieldControlBindingHandles> = defineAsHook<FieldControlBindingHandles>({
   name: 'as-field-control',
   setup: (def) => setup(def, false) as unknown as FieldControlBindingHandles,
-  projectHandle(captured, result) {
-    return project(captured, result);
-  },
+  projectHandle: project,
 });
 
 /** The same canonical bridge with an optional parent Field; standalone controls retain their own policy. */
@@ -365,9 +363,7 @@ export const asOptionalFieldControl: AsHook<FieldControlBindingHandles> =
   defineAsHook<FieldControlBindingHandles>({
     name: 'as-optional-field-control',
     setup: (def) => setup(def, true) as unknown as FieldControlBindingHandles,
-    projectHandle(captured, result) {
-      return project(captured, result);
-    },
+    projectHandle: project,
   });
 
 export type { FieldControlBindingStates };

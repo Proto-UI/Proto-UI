@@ -31,6 +31,7 @@ function setupFormField(def: Definition) {
   const props = def.props.define({
     name: { type: 'string', default: '', empty: 'fallback' },
   });
+  const fieldContext = def.context.consumeOptional(FIELD_CONTEXT);
   let runtimeActive = false;
   let mounted = false;
   let nameValue = '';
@@ -102,6 +103,7 @@ function setupFormField(def: Definition) {
     notifyAction
   );
   def.observe([props.name], nameSync);
+  def.observe(fieldContext, notifyAction);
   def.lifecycle.onCreated(created);
   def.lifecycle.onMounted(mountedAction);
   def.lifecycle.onUpdated(updatedAction);
@@ -119,9 +121,8 @@ export const asFormField: AsHook<ReturnType<typeof setupFormField>> = defineAsHo
 >({
   name: 'as-form-field',
   setup: setupFormField,
-  projectHandle(captured, result) {
+  projectHandle(captured) {
     return {
-      ...result,
       stateHandles: captured.stateHandles,
       getState: captured.getState,
       getMethod: captured.getMethod,

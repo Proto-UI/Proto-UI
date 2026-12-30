@@ -55,6 +55,19 @@ function setupFormRoot(def: Definition) {
   let labelVal = '';
   let invokeRun: (() => unknown) | null = null;
   const opQueue: FormOp[] = [];
+  const stageSignal = def.state.define<number>('__authoring_formStage', {
+    initialize: () => 0,
+  });
+  const stageQueue: Array<(run: ActionContext) => void> = [];
+  const stageDrain = def.action('formStageDrain', (run) => {
+    const next = stageQueue.shift();
+    if (next) next(run);
+  });
+  def.observe(stageSignal, stageDrain);
+  const stage = (run: ActionContext, next: (run: ActionContext) => void) => {
+    stageQueue.push(next);
+    run.set(stageSignal, (run.get(stageSignal) as number) + 1);
+  };
 
   const syncIntoRun = (run: ActionContext) => {
     run.set(disabledState, disabledVal);
@@ -167,23 +180,33 @@ function setupFormRoot(def: Definition) {
     const id = waiting.id;
     const epoch = viewEpoch;
     const generation = cancellation;
+    const completion = { id, epoch, generation, validatedValues, invalid };
     const ownsCompletion = () =>
       runtimeActive && viewEpoch === epoch && cancellation === generation && sequence === id;
     waiting = null;
     pendingVal = false;
     syncIntoRun(run);
-    if (!ownsCompletion()) return;
-    if (invalid.length) {
-      run.emit(invalidEvent, { names: invalid.map((x) => x.snapshot.name) });
+    stage(run, (r1) => {
       if (!ownsCompletion()) return;
-      const focus = invalid[0].part.getExpose('focusControl');
-      if (typeof focus === 'function') (focus as () => void)();
-      return;
-    }
-    submittedVal = true;
-    syncIntoRun(run);
-    if (!ownsCompletion()) return;
-    run.emit(submitEvent, { values: validatedValues, submissionId: id });
+      if (completion.invalid.length) {
+        r1.emit(invalidEvent, {
+          names: completion.invalid.map((x) => x.snapshot.name),
+        });
+        if (!ownsCompletion()) return;
+        const focus = completion.invalid[0].part.getExpose('focusControl');
+        if (typeof focus === 'function') (focus as () => void)();
+        return;
+      }
+      submittedVal = true;
+      syncIntoRun(r1);
+      stage(r1, (r2) => {
+        if (!ownsCompletion()) return;
+        r2.emit(submitEvent, {
+          values: completion.validatedValues,
+          submissionId: completion.id,
+        });
+      });
+    });
   };
 
   const requestSubmitIn = (run: ActionContext): boolean => {
@@ -204,25 +227,28 @@ function setupFormRoot(def: Definition) {
     pendingVal = true;
     syncIntoRun(run);
     if (!isCurrent()) return true;
-    validating = true;
-    try {
-      for (const part of partsFrom(run)) {
-        const snapshot = read(part);
-        if (snapshot?.disabled) continue;
-        const validate = part.getExpose('validate');
-        if (typeof validate === 'function') (validate as (reason: string) => void)('manual');
-        if (!isCurrent()) return true;
+    stage(run, (r1) => {
+      if (!isCurrent()) return;
+      validating = true;
+      try {
+        for (const part of partsFrom(r1)) {
+          const snapshot = read(part);
+          if (snapshot?.disabled) continue;
+          const validate = part.getExpose('validate');
+          if (typeof validate === 'function') (validate as (reason: string) => void)('manual');
+          if (!isCurrent()) return;
+        }
+      } catch (error) {
+        if (isCurrent()) {
+          cancelLocal();
+          syncIntoRun(r1);
+        }
+        throw error;
+      } finally {
+        validating = false;
       }
-    } catch (error) {
-      if (isCurrent()) {
-        cancelLocal();
-        syncIntoRun(run);
-      }
-      throw error;
-    } finally {
-      validating = false;
-    }
-    finish(run);
+      finish(r1);
+    });
     return true;
   };
 
@@ -319,6 +345,7 @@ function setupFormRoot(def: Definition) {
     viewEpoch++;
     mounted = false;
     cancelLocal();
+    stageQueue.length = 0;
     syncIntoRun(run);
   });
   const retireDisposed = def.action('formRootDisposed', (run) => {
@@ -326,6 +353,7 @@ function setupFormRoot(def: Definition) {
     mounted = false;
     cancelLocal();
     runtimeActive = false;
+    stageQueue.length = 0;
     syncIntoRun(run);
   });
   const fieldsChanged = def.action('formFieldsChanged', (run) => {

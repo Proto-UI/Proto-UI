@@ -513,25 +513,19 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   } satisfies RadioGroupRootHookResult;
 }
 
-export function projectRadioGroupRoot(
-  captured: any,
-  result: RadioGroupRootHookResult
-): RadioGroupRootHookResult {
-  return {
-    ...result,
-    stateHandles: captured.stateHandles,
-    getState: captured.getState,
-    getMethod: captured.getMethod,
-    getAsHookHandle: captured.getAsHookHandle,
-    render: (renderer: { slot(): unknown }) => renderer.slot(),
-  } as unknown as RadioGroupRootHookResult;
-}
-
 export const asRadioGroupRoot: AsHook<RadioGroupRootHookResult> =
   defineAsHook<RadioGroupRootHookResult>({
     name: 'as-radio-group-root',
     setup: (def) => setupRadioGroupRoot(def, false),
-    projectHandle: projectRadioGroupRoot,
+    projectHandle(captured) {
+      return {
+        stateHandles: captured.stateHandles,
+        getState: captured.getState,
+        getMethod: captured.getMethod,
+        getAsHookHandle: captured.getAsHookHandle,
+        render: (renderer: { slot(): unknown }) => renderer.slot(),
+      } as unknown as RadioGroupRootHookResult;
+    },
   });
 
 const radioGroupRoot = definePrototype({

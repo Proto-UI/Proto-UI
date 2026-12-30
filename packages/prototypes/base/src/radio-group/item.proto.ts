@@ -350,9 +350,8 @@ export const asRadioGroupItem: AsHook<RadioGroupItemHookResult> =
   defineAsHook<RadioGroupItemHookResult>({
     name: 'as-radio-group-item',
     setup: (def) => setupRadioGroupItem(def),
-    projectHandle(captured, result) {
+    projectHandle(captured) {
       return {
-        ...result,
         stateHandles: captured.stateHandles,
         getState: captured.getState,
         getMethod: captured.getMethod,

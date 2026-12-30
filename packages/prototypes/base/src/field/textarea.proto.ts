@@ -24,10 +24,12 @@ type TextareaHookResult = ReturnType<typeof setupTextareaRoot>;
 export const asFieldTextarea: AsHook<TextareaHookResult> = defineAsHook<TextareaHookResult>({
   name: 'as-field-textarea',
   setup: (def) => setupTextareaRoot(def, { fieldBinding: true }),
-  projectHandle(captured, result) {
+  projectHandle(captured) {
     return {
-      ...captured,
-      ...result,
+      stateHandles: captured.stateHandles,
+      getState: captured.getState,
+      getMethod: captured.getMethod,
+      getAsHookHandle: captured.getAsHookHandle,
       render: (renderer: { nativeControl(): unknown }) => renderer.nativeControl(),
     } as unknown as TextareaHookResult;
   },

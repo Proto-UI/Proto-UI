@@ -686,13 +686,16 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
 export const asFieldSwitch: AsHook<SwitchHookResult> = defineAsHook<SwitchHookResult>({
   name: 'as-field-switch',
   setup: (def) => setupFieldSwitch(def),
-  projectHandle(captured, result) {
-    const state = (captured as { stateHandles?: Record<string, unknown> } | null)?.stateHandles;
-    result.__bindCheckedState?.(state?.checked);
+  projectHandle(captured, result: SwitchHookResult | null = null) {
     return {
-      ...captured,
-      ...result,
-      render: result.render,
+      stateHandles: captured.stateHandles,
+      getState: captured.getState,
+      getMethod: captured.getMethod,
+      getAsHookHandle: captured.getAsHookHandle,
+      render: (renderer: Parameters<SwitchHookResult['render']>[0]) => {
+        result?.__bindCheckedState?.(captured.stateHandles?.checked);
+        return result ? result.render(renderer) : renderer.slot();
+      },
     } as unknown as SwitchHookResult;
   },
 });

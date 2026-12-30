@@ -442,10 +442,21 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
   const syncIn = (run: ActionContext) => {
     const revision = ++syncRevision;
     const policy = binding.readPolicy(run);
-    const ctx = run.get(binding.fieldContext as never) as
-      | { minLength?: number; maxLength?: number }
+    const rawCtx = run.get(binding.fieldContext as never) as
+      | {
+          kind?: string;
+          value?: { minLength?: number; maxLength?: number };
+          minLength?: number;
+          maxLength?: number;
+        }
       | null
       | undefined;
+    const ctx =
+      rawCtx && typeof rawCtx === 'object' && rawCtx.kind !== undefined
+        ? rawCtx.kind === 'some'
+          ? rawCtx.value
+          : null
+        : rawCtx;
     const nextMin = typeof ctx?.minLength === 'number' ? ctx.minLength : -1;
     const nextMax = typeof ctx?.maxLength === 'number' ? ctx.maxLength : -1;
     const nextDisabled = policy.disabled;
@@ -578,10 +589,12 @@ export const asFieldTextControl: AsHook<FieldControlHookResult> =
   defineAsHook<FieldControlHookResult>({
     name: 'as-field-text-control',
     setup: (def) => setupFieldControl(def),
-    projectHandle(captured, result) {
+    projectHandle(captured) {
       return {
-        ...captured,
-        ...result,
+        stateHandles: captured.stateHandles,
+        getState: captured.getState,
+        getMethod: captured.getMethod,
+        getAsHookHandle: captured.getAsHookHandle,
         render: (renderer: { nativeControl(): unknown }) => renderer.nativeControl(),
       } as unknown as FieldControlHookResult;
     },

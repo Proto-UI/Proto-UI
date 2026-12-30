@@ -167,7 +167,15 @@ function setupFieldRoot(def: Definition) {
     'readOnly',
     'required',
   ];
-  for (const key of stateKeys) def.expose.state(key, states[key]);
+  def.expose.state('invalid', invalidState);
+  def.expose.state('pending', pendingState);
+  def.expose.state('dirty', dirtyState);
+  def.expose.state('touched', touchedState);
+  def.expose.state('filled', filledState);
+  def.expose.state('focused', focusedState);
+  def.expose.state('disabled', disabledState);
+  def.expose.state('readOnly', readOnlyState);
+  def.expose.state('required', requiredState);
   const validationRequestEvent =
     def.expose.event<FieldValidationRequest>('validationRequest');
   const validityChangeEvent = def.expose.event<FieldValiditySnapshot>('validityChange');
@@ -855,14 +863,16 @@ function setup(def: Definition) {
 export const asFieldRoot: AsHook<FieldRootHookResult> = defineAsHook<FieldRootHookResult>({
   name: 'as-field-root',
   setup,
-  projectHandle(captured, result) {
-    const rawMethods = (result as unknown as { __rawMethods?: Record<string, unknown> })
-      .__rawMethods ?? {};
+  projectHandle(
+    captured,
+    result: { __rawMethods?: Record<string, unknown> } | null = null
+  ) {
     return {
-      ...result,
       stateHandles: captured.stateHandles,
       getState: captured.getState,
-      getMethod: (key: string) => captured.getMethod?.(key) ?? rawMethods[key],
+      getMethod: (key: string) =>
+        captured.getMethod?.(key) ??
+        (result?.__rawMethods as Record<string, unknown> | undefined)?.[key],
       getAsHookHandle: captured.getAsHookHandle,
       render: (renderer: Renderer) => renderer.slot(),
     } as FieldRootHookResult;
