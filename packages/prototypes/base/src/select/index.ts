@@ -9,6 +9,7 @@ import selectSeparatorProto, {
 } from './separator.proto';
 import type {
   SelectContentAsHookContract,
+  SelectContentHandles,
   SelectContentExposes,
   SelectContentProps,
   SelectGroupAsHookContract,
@@ -70,10 +71,12 @@ export type {
 
 export {
   SELECT_AUTHORING_CONTEXT,
-  SELECT_CONTEXT,
   SELECT_FAMILY,
   SELECT_GROUP_FAMILY,
 } from './shared';
+import { SELECT_CONTEXT as authoringContext, type SelectContextValue } from "./shared";
+import type { ContextKey } from "@proto.ui/types";
+export const SELECT_CONTEXT = authoringContext as unknown as ContextKey<SelectContextValue>;
 export const asSelectRoot: AsHookCaller<
   SelectRootProps,
   SelectRootExposes,
@@ -101,11 +104,11 @@ export const selectTrigger: Prototype<SelectTriggerProps, SelectTriggerExposes> 
 export const asSelectContent: AsHookCaller<
   SelectContentProps,
   SelectContentExposes,
-  SelectContentAsHookContract
+  SelectContentAsHookContract,SelectContentHandles
 > = asSelectContentProto as unknown as AsHookCaller<
   SelectContentProps,
   SelectContentExposes,
-  SelectContentAsHookContract
+  SelectContentAsHookContract,SelectContentHandles
 >;
 export const selectContent: Prototype<SelectContentProps, SelectContentExposes> =
   selectContentProto as Prototype<SelectContentProps, SelectContentExposes>;

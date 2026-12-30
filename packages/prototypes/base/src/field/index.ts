@@ -72,7 +72,9 @@ export type {
   FieldTextareaAsHookContract,
 } from './textarea.proto';
 
-export { default as fieldSelectTrigger, asFieldSelectTrigger } from './select-trigger.proto';
+import selectTriggerProto, {asFieldSelectTrigger as selectTriggerHook, type FieldSelectTriggerProps, type FieldSelectTriggerExposes, type FieldSelectTriggerAsHookContract} from "./select-trigger.proto";
+export const fieldSelectTrigger = selectTriggerProto as Prototype<FieldSelectTriggerProps,FieldSelectTriggerExposes>;
+export const asFieldSelectTrigger = selectTriggerHook as unknown as AsHookCaller<FieldSelectTriggerProps,FieldSelectTriggerExposes,FieldSelectTriggerAsHookContract>;
 export type {
   FieldSelectTriggerProps,
   FieldSelectTriggerExposes,

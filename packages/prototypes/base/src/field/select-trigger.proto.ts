@@ -1,13 +1,8 @@
-import { defineAsHook, definePrototype, type DefHandle, type ExposeState } from '@proto.ui/core';
-import { asControlLabel } from '@proto.ui/hooks';
-import { asOptionalFieldControl } from './control-binding.proto';
-import { FIELD_LABEL_PAIR } from './shared';
+import { asAccessible, asControlLabel, defineAsHook, definePrototype, delay, type ActionContext, type Definition } from '@proto.ui/core/authoring';
+import type { ExposeState } from '@proto.ui/core';
+import { FIELD_CONTEXT, FIELD_FAMILY, FIELD_LABEL_PAIR } from './authoring';
 import { asFieldSelectTriggerCore } from '../select/trigger.proto';
-import type {
-  SelectTriggerProps,
-  SelectTriggerExposes,
-  SelectTriggerAsHookContract,
-} from '../select/types';
+import type { SelectTriggerProps, SelectTriggerExposes, SelectTriggerAsHookContract } from '../select/types';
 import type { FieldControlBindingProps, FieldControlBindingHandles } from './types';
 export type FieldSelectTriggerProps = SelectTriggerProps & FieldControlBindingProps;
 export type FieldSelectTriggerExposes = SelectTriggerExposes & {
@@ -18,107 +13,80 @@ export type FieldSelectTriggerAsHookContract = SelectTriggerAsHookContract & {
   asHooks: { 'as-optional-field-control': FieldControlBindingHandles };
 };
 
-type SelectTriggerBridge = {
-  getMethod?: (name: string) => unknown;
-};
-
-function setupFieldSelectTrigger(
-  def: DefHandle<FieldSelectTriggerProps, FieldSelectTriggerExposes>
-): void {
-  const binding = asOptionalFieldControl();
-  const trigger = asFieldSelectTriggerCore();
-  let disposed = false;
-  def.lifecycle.onBeforeDispose(() => {
-    disposed = true;
+function setupFieldSelectTrigger(def:Definition){
+  def.anatomy.claim(FIELD_FAMILY,{role:'control'});
+  const trigger=asFieldSelectTriggerCore();
+  const props=def.props.define({readOnly:{type:'boolean',default:false,empty:'fallback'},required:{type:'boolean',default:false,empty:'fallback'}});
+  const context=def.context.consumeOptional(FIELD_CONTEXT);
+  const invalid=def.state.define<boolean>('invalid',{initialize:()=>false});
+  const pending=def.state.define<boolean>('pending',{initialize:()=>false});
+  const fieldRequired=def.state.define<boolean>('fieldRequired',{initialize:()=>false});
+  const fieldReadOnly=def.state.define<boolean>('fieldReadOnly',{initialize:()=>false});
+  const fieldDisabled=def.state.define<boolean>('fieldDisabled',{initialize:()=>false});
+  const errorKey=def.derive<string>('fieldErrorKey',read=>read.get(invalid)?'error':'');
+  const active=def.state.define<boolean>('fieldActive',{initialize:()=>false});
+  const initialValue=def.state.define<string>('initialValue',{initialize:()=>''});
+  const a11y=asAccessible();
+  a11y.part(FIELD_FAMILY,{key:'control'});
+  a11y.state('readOnly',fieldReadOnly);
+  a11y.state('required',fieldRequired);
+  a11y.state('invalid',invalid);
+  a11y.state('busy',pending);
+  a11y.relation('labelledBy',{target:{kind:'part',family:FIELD_FAMILY,role:'label',key:'label'}});
+  a11y.relation('describedBy',{target:{kind:'part',family:FIELD_FAMILY,role:'description',key:'description'}});
+  a11y.relation('errorMessage',{target:{kind:'part',family:FIELD_FAMILY,role:'error',key:errorKey}});
+  asControlLabel().target(def.action('focusControl',run=>{if(!run.get(trigger.disabled))run.focusSelf({reason:'programmatic'});}),FIELD_LABEL_PAIR);
+  def.expose.state('invalid',invalid);
+  def.expose.state('pending',pending);
+  def.expose.state('fieldDisabled',fieldDisabled);
+  def.expose.state('fieldReadOnly',fieldReadOnly);
+  def.expose.state('fieldRequired',fieldRequired);
+  def.expose.value('__fieldLease',{});
+  const snapshot=(run:ActionContext)=>({
+    value:run.get(trigger.fieldValue),initialValue:run.get(initialValue),focused:run.get(trigger.focused),composing:false,
+    disabled:run.get(trigger.localDisabled)||run.get(trigger.controlDisabled),
+    readOnly:run.get(props.readOnly)||run.get(trigger.controlReadOnly), required:run.get(props.required),active:run.get(active),
   });
-  const state = trigger.stateHandles;
-  if (!state) throw new Error('[base-field-select-trigger] missing Select trigger states.');
-  const bridge = trigger as SelectTriggerBridge;
-  const focusSelf = bridge.getMethod?.('focusSelf') as
-    | ((options?: { reason?: 'programmatic' | 'keyboard' | 'pointer' }) => void)
-    | undefined;
-  asControlLabel().target((_, request) => {
-    if (!binding.state.fieldDisabled.get() && request.isCurrent())
-      focusSelf?.({
-        reason: request.source === 'pointer' ? 'pointer' : 'programmatic',
-      });
-  }, FIELD_LABEL_PAIR);
-  const applyPolicy = bridge.getMethod?.('__applyFieldPolicy') as
-    | ((disabled: boolean, readOnly: boolean) => void)
-    | undefined;
-  const apply = () => {
-    if (disposed) return;
-    applyPolicy?.(binding.state.fieldDisabled.get(), binding.state.fieldReadOnly.get());
+  def.expose.action('__fieldSnapshot',def.action('__fieldSnapshot',snapshot));
+  const notify=(run:ActionContext,reason:string)=>{
+    const roots=run.anatomy.order.partsOf(FIELD_FAMILY,'root');
+    if(roots.length===1)roots.at(0).call('__fieldNotify',reason);
   };
-  binding.state.fieldDisabled.watch(apply);
-  binding.state.fieldReadOnly.watch(apply);
-  def.lifecycle.onCreated(apply);
-
-  const syncPolicy = () => {
-    if (disposed) return;
-    binding.setPolicy({
-      disabled: state.controlDisabled.get(),
-      readOnly: state.controlReadOnly.get(),
-    });
-  };
-  state.controlDisabled.watch(syncPolicy);
-  state.controlReadOnly.watch(syncPolicy);
-  def.lifecycle.onCreated(syncPolicy);
-
-  state.fieldReportTick.watch((_run, event) => {
-    if (disposed || event.type !== 'next') return;
-    binding.report({
-      value: state.fieldReportValue.get(),
-      focused: state.fieldReportFocused.get(),
-      composing: false,
-      reason: state.fieldReportReason.get() as 'sync' | 'change' | 'blur',
-    });
+  const sync=def.action('syncField',run=>{
+    const field=run.get(context);
+    const local=snapshot(run);
+    const disabled=local.disabled||(field.kind==='some'&&field.value.disabled);
+    const readOnly=local.readOnly||(field.kind==='some'&&field.value.readOnly);
+    run.set(fieldDisabled,disabled);
+    run.set(fieldReadOnly,readOnly);
+    run.set(fieldRequired,local.required||(field.kind==='some'&&field.value.required));
+    run.set(invalid,field.kind==='some'&&field.value.invalid);
+    run.set(pending,field.kind==='some'&&field.value.pending);
+    run.set(trigger.fieldDisabled,disabled);
+    run.set(trigger.fieldReadOnly,readOnly);
+    if(local.active)notify(run,run.get(trigger.fieldReportReason));
   });
-  let reportEpoch = 0;
-  let seenChanges = 0;
-  const reportTimers = new Set<ReturnType<typeof setTimeout>>();
-  const cancelReports = () => {
-    reportEpoch++;
-    for (const timer of reportTimers) clearTimeout(timer);
-    reportTimers.clear();
-  };
-  def.lifecycle.onUnmounted(cancelReports);
-  def.lifecycle.onBeforeDispose(() => {
-    cancelReports();
+  def.observe([context,props.readOnly,props.required,trigger.fieldReportTick,trigger.localDisabled],sync);
+  def.lifecycle.onCreated(sync);
+  def.lifecycle.onMounted(def.action('mountControl',run=>{
+    run.set(initialValue,run.get(trigger.fieldValue));run.set(active,true);notify(run,'sync');
+  }));
+  def.lifecycle.onUnmounted(def.action('unmountControl',run=>{run.set(active,false);notify(run,'sync');}));
+  const reported=def.state.define<number>('fieldReported',{initialize:()=>0});
+  const change=def.task<[],void>('reportChange',{policy:'parallel',lifetime:'view'},async task=>{
+    const waited=await task.await(delay,0);
+    if(waited.kind==='ok')task.set(reported,task.get(reported)+1);
   });
-  state.fieldChangeRequests.watch((_run, event) => {
-    if (disposed || event.type !== 'next') return;
-    const next = Number(event.next) || 0;
-    const count = next > seenChanges ? next - seenChanges : 0;
-    seenChanges = next;
-    for (let i = 0; i < count; i++) {
-      const epoch = reportEpoch;
-      const timer = setTimeout(() => {
-        reportTimers.delete(timer);
-        if (disposed || epoch !== reportEpoch) return;
-        binding.report({
-          value: state.fieldValue.get(),
-          focused: state.focused.get(),
-          composing: false,
-          reason: 'change',
-        });
-      }, 0);
-      reportTimers.add(timer);
-    }
-  });
+  def.observe(trigger.fieldChangeRequests,def.action('scheduleChange',run=>{if(run.get(active))run.start(change);}));
+  def.observe(reported,def.action('notifyChange',run=>{if(run.get(active)&&!run.get(fieldDisabled)&&!run.get(fieldReadOnly))notify(run,'change');}));
+  def.expose.action('reportField',def.action<[ {reason:string} ],boolean>('reportField',(run,report)=>{if(!run.get(active))return false;notify(run,report.reason);return true;}));
+  return { ...trigger, invalid,pending,fieldRequired };
 }
-
-export const asFieldSelectTrigger = defineAsHook<
-  FieldSelectTriggerProps,
-  FieldSelectTriggerExposes,
-  FieldSelectTriggerAsHookContract
->({
-  name: 'as-field-select-trigger',
-  modules: asFieldSelectTriggerCore.modules,
-  setup: setupFieldSelectTrigger,
+export const asFieldSelectTrigger=defineAsHook({
+  name:'as-field-select-trigger',setup:setupFieldSelectTrigger,
+  projectHandle(captured,result){
+    const binding={state:captured.stateHandles,report:captured.getMethod('reportField'),setPolicy:captured.getMethod('__applyFieldPolicy')};
+    return {...result,getAsHookHandle:(name:string)=>name==='as-optional-field-control'?binding:captured.getAsHookHandle?.(name)};
+  },
 });
-export default definePrototype<FieldSelectTriggerProps, FieldSelectTriggerExposes>({
-  name: 'base-field-select-trigger',
-  modules: asFieldSelectTriggerCore.modules,
-  setup: setupFieldSelectTrigger,
-});
+export default definePrototype({name:'base-field-select-trigger',setup(){asFieldSelectTrigger();return r=>r.el('div',{},[r.slot()]);}});

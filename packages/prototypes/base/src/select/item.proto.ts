@@ -165,7 +165,8 @@ function setupSelectItem(def: Definition) {
     syncSnapshotEntry(run);
   };
   const updateCollectionPosition = (run: ActionContext): void => {
-    const items = run.anatomy.order.partsOf(SELECT_FAMILY, 'item');
+    if (run.get(context).kind === "none" || !run.get(viewActive)) return;
+    const items = run.anatomy.order.partsOf(SELECT_FAMILY, "item");
     const selfId = run.anatomy.order.idOfSelf(SELECT_FAMILY);
     const index = selfId === '' ? -1 : items.indexOfId(selfId);
     const total = items.length;
@@ -194,7 +195,7 @@ function setupSelectItem(def: Definition) {
       return;
     }
     const consumed = run.get(context);
-    if (consumed.kind === 'none') run.set(disabled, run.get(props.disabled));
+    run.set(disabled,run.get(props.disabled) || (consumed.kind === "some" && consumed.value.disabled));
     syncSnapshotEntry(run);
     notifyRootRefresh(run);
   });

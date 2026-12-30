@@ -17,6 +17,8 @@ import {
   selectItemText,
 } from '../src/select';
 import { createSelectAlignmentController } from '../src/select/alignment-controller';
+import { captureAlignment, createAnatomyOrder, type AlignmentParts } from '../../../core/src/authoring-capabilities';
+import { createAuthoringAlignment, type AuthoringLayer } from '../../../core/src/authoring-layer';
 import type { SelectContentProps } from '../src/select/types';
 
 const bindings: OverlayTargetAlignmentBinding[] = [];
@@ -33,21 +35,31 @@ const owner = definePrototype<SelectContentProps>({
     });
     def.props.setDefaults({ position: 'item-aligned' });
     def.anatomy.claim(SELECT_FAMILY, { role: 'content' });
-    const controller = createSelectAlignmentController({
-      overlay: {
-        registerTargetAlignment(binding) {
-          registrations.push(binding);
-          if (binding) bindings.push(binding);
-        },
-      },
+    // 让真实的 authoring 映射与请求凭据负责 PartView 身份和旧回调撤销。
+    const refs: AlignmentParts = {family: SELECT_FAMILY, parts: new WeakMap()};
+    const order = (run: RunHandle<SelectContentProps>) => createAnatomyOrder({
+      refs, getAnatomy:()=>run.anatomy, isCleanup:()=>false,
+      claimedRoles:new Map([[SELECT_FAMILY,'content']]),check(){},snapshot:value=>value,
+      stage:effect=>effect(),bindReply:()=>()=>{},
+    });
+    const layer = {alignmentHost:{registerTargetAlignment(binding:OverlayTargetAlignmentBinding|null){
+      registrations.push(binding);
+      if(binding)bindings.push(binding);
+    }}} as unknown as AuthoringLayer;
+    const lease = createAuthoringAlignment(layer,SELECT_FAMILY,(current,status)=>{
+      if(current()) controller.handleAlignmentStatus(currentRun,status);
+    });
+    const controller = createSelectAlignmentController<RunHandle<SelectContentProps>>({host:{
+      readContext:run=>run.context.read(SELECT_CONTEXT),position:run=>run.props.get().position??'item-aligned',precise:()=>true,
+      partsOf:(run,role)=>order(run).partsOf(SELECT_FAMILY,role),
+      descendantsOf:(run,row,role)=>order(run).descendantsOf(SELECT_FAMILY,row,role),
+      readItem:(_run,row)=>({row,rowId:row.id(),text:null,value:row.get('liveValue'),textValue:row.get('liveTextValue'),disabled:row.get('liveDisabled'),hasSnapshot:!!row.get('snapshotEntry')}),
+      canRegister:()=>true,registerAlignment:(_run,request)=>lease.submit(captureAlignment(request,refs,value=>value)),
       changed() {},
       applied(_run, _row, _current, admission) {
-        // The old-product control has no private acknowledgement argument.
-        if (admission && !admission.accept()) return;
-        applied++;
-        return true;
+        if (admission.accept()) applied++;
       },
-    });
+    }});
     def.context.subscribe(SELECT_CONTEXT, (run) => controller.reconcile(run));
     def.props.watch(['position'], (run) => controller.reconcile(run));
     // Match real Content wiring, rather than manually invoking a replacement.
@@ -57,10 +69,10 @@ const owner = definePrototype<SelectContentProps>({
     def.lifecycle.onCreated((run) => {
       currentRun = run;
     });
-    def.lifecycle.onMounted((run) => controller.mounted(run));
+    def.lifecycle.onMounted((run) => {controller.mounted(run);run.update();});
     def.lifecycle.onUpdated((run) => controller.updated(run));
-    def.lifecycle.onUnmounted(() => controller.unmounted());
-    def.lifecycle.onBeforeDispose(() => controller.dispose());
+    def.lifecycle.onUnmounted(() => {controller.unmounted();lease.withdraw();});
+    def.lifecycle.onBeforeDispose(() => controller.dispose(currentRun));
     def.expose.method('setPresent', (present: boolean) => currentRun.lifecycle.setPresent(present));
     def.expose.method('snapshot', () => ({
       phase: controller.getPhase(),

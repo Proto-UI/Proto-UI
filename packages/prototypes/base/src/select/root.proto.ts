@@ -935,7 +935,6 @@ function setupSelectRoot(def: Definition) {
   def.expose.state('pendingOpen', pendingOpen);
   def.expose.state('rootId', rootId);
   def.expose.state('count', count);
-  def.expose.state('__selectCollectionSnapshot', collectionSnapshot);
   def.expose.action('requestOpen', requestOpen);
   def.expose.action('requestValue', requestValue);
   def.expose.action('commit', commit);
@@ -956,10 +955,10 @@ function setupSelectRoot(def: Definition) {
   def.expose.action('getCollectionCount', getCollectionCount);
   const readCollectionItems = def.action<[], RootRecord[]>("getCollectionItems", (run) => {
     const items = run.anatomy.order.partsOf(SELECT_FAMILY, "item");
-    const records: RootRecord[] = [];
+    let records: RootRecord[] = [];
     for (let index = 0; index < items.length; index += 1) {
       const item = items.at(index);
-      records[index] = {value: item.get("effectiveValue"), textValue: item.get("effectiveTextValue"), disabled: item.get("effectiveDisabled"), index, total: items.length, first: index === 0, last: index === items.length - 1};
+      records = [...records, {value: item.get("effectiveValue"), textValue: item.get("effectiveTextValue"), disabled: item.get("effectiveDisabled"), index, total: items.length, first: index === 0, last: index === items.length - 1}];
     }
     return records;
   });

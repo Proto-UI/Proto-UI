@@ -10,6 +10,7 @@ import {
   type Definition,
   type KeyFacts,
   type PressCommitFacts,
+  type PropHandle,
   type StateHandle,
 } from '@proto.ui/core/authoring';
 import { createSelectContentId, requestSelectOpen, SELECT_CONTEXT, SELECT_FAMILY } from './shared';
@@ -29,6 +30,9 @@ type SelectTriggerHookResult = {
   fieldReportValue: StateHandle<string>;
   fieldReportFocused: StateHandle<boolean>;
   fieldValue: StateHandle<string>;
+  fieldDisabled: StateHandle<boolean>;
+  fieldReadOnly: StateHandle<boolean>;
+  localDisabled: PropHandle<boolean>;
   controlDisabled: StateHandle<boolean>;
   controlReadOnly: StateHandle<boolean>;
 };
@@ -175,7 +179,7 @@ function setupSelectTrigger(def: Definition, withStandaloneLabelTarget: boolean)
     }
   });
 
-  def.observe([context, props.accessibleLabel, props.disabled], sync);
+  def.observe([context, props.accessibleLabel, props.disabled,fieldDisabled], sync);
   def.observe([focus.focused, focus.focusVisible], syncFocus);
 
   def.lifecycle.onCreated(
@@ -301,7 +305,7 @@ function setupSelectTrigger(def: Definition, withStandaloneLabelTarget: boolean)
   def.expose.action('__applyFieldPolicy', applyFieldPolicy);
 
   if (withStandaloneLabelTarget) {
-    const labelTarget = def.action('triggerLabelTarget', () => {});
+    const labelTarget = def.action("triggerLabelTarget", (run) => {if(!run.get(disabled))run.focusSelf();});
     asControlLabel().target(labelTarget);
   }
 
@@ -331,6 +335,9 @@ function setupSelectTrigger(def: Definition, withStandaloneLabelTarget: boolean)
     fieldReportValue,
     fieldReportFocused,
     fieldValue,
+    localDisabled: props.disabled,
+    fieldDisabled,
+    fieldReadOnly,
     fieldChangeRequests,
     controlDisabled,
     controlReadOnly,
