@@ -166,7 +166,7 @@ import {
   type Effect,
   type Outcome,
 } from './authoring-publication.ts';
-import { tryGetActiveAsHookContext } from './internal/authoring-hook-context.ts';
+import { hookModuleProbe, tryGetActiveAsHookContext } from './internal/authoring-hook-context.ts';
 import {
   defaultMatchesFieldType,
   isNumberArray,
@@ -464,7 +464,6 @@ const TEXT_CONTROL_MULTILINE_MODULE_DECLARATION: PrototypeModuleDeclaration<{
   engine: 'host',
 });
 
-let probingModules: Set<PrototypeModuleDeclaration> | null = null;
 const probeStub: any = new Proxy(() => probeStub, {
   get(_target, prop) {
     if (prop === Symbol.toPrimitive) return () => '';
@@ -483,13 +482,13 @@ const probeDef: Definition = new Proxy(probeStub, {
         get(_t, nativeProp) {
           if (nativeProp === 'imageView') {
             return () => {
-              probingModules?.add(IMAGE_VIEW_MODULE_DECLARATION);
+              hookModuleProbe.current?.modules.add(IMAGE_VIEW_MODULE_DECLARATION);
               return probeStub;
             };
           }
           if (nativeProp === 'textControl') {
             return (options?: { lineMode?: string }) => {
-              probingModules?.add(
+              hookModuleProbe.current?.modules.add(
                 options?.lineMode === 'multiline'
                   ? TEXT_CONTROL_MULTILINE_MODULE_DECLARATION
                   : TEXT_CONTROL_SINGLE_MODULE_DECLARATION
@@ -510,7 +509,7 @@ function discoverAuthoringModules(
 ): readonly PrototypeModuleDeclaration[] {
   const collected = new Set<PrototypeModuleDeclaration>();
   const prevInstallation = installation;
-  const prevProbing = probingModules;
+  const prevProbing = hookModuleProbe.current;
   const probeInstallation: Installation = {
     def: probeDef,
     hooks: new Map(),
@@ -525,14 +524,14 @@ function discoverAuthoringModules(
     focusRoving: () => probeStub as unknown as FocusRoving,
   };
   installation = probeInstallation;
-  probingModules = collected;
+  hookModuleProbe.current = { modules: collected, stub: probeStub };
   try {
     setup(probeDef);
   } catch {
     // Module discovery is best-effort static probing; setup validation happens at real install time.
   } finally {
     installation = prevInstallation;
-    probingModules = prevProbing;
+    hookModuleProbe.current = prevProbing;
   }
   return Object.freeze([...collected]);
 }
@@ -544,8 +543,8 @@ export function defineAsHook<T>(declaration: {
 }): AsHook<T> {
   const discoveredModules = discoverAuthoringModules(declaration.setup);
   function install(): T {
-    if (probingModules) {
-      for (const mod of discoveredModules) probingModules.add(mod);
+    if (hookModuleProbe.current) {
+      for (const mod of discoveredModules) hookModuleProbe.current.modules.add(mod);
       return probeStub as T;
     }
     const ctx = tryGetActiveAsHookContext();

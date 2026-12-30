@@ -1,4 +1,4 @@
-import type { AsHookRuntime, AsHookTraceEntry } from '../prototype';
+import type { AsHookRuntime, AsHookTraceEntry, PrototypeModuleDeclaration } from '../prototype';
 import type { DefHandle } from '../handles';
 
 export type ActiveAsHookContext = Readonly<{
@@ -9,6 +9,11 @@ export type ActiveAsHookContext = Readonly<{
   /** Runtime callback scope, used by async task continuations that publish outside host callbacks. */
   invokeInCallbackScope?(fn: () => void): void;
 }>;
+
+// 探测期间仅读取静态模块，避免在没有宿主的情况下安装 hook。
+export const hookModuleProbe: {
+  current: { modules: Set<PrototypeModuleDeclaration>; stub: unknown } | undefined;
+} = { current: undefined };
 
 const activeAsHookContexts: ActiveAsHookContext[] = [];
 const asHookRuntimeByDef = new WeakMap<object, AsHookRuntime>();
