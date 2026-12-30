@@ -26,8 +26,11 @@ function write(key: string, value: string) {
   }
 }
 
+/** A choice made on this page counts first, because it may not have been stored. */
 export const preferredEngine = (): PreviewEngine =>
-  read(ENGINE_KEY) === 'adapter' ? 'adapter' : 'compiler';
+  (document.documentElement.dataset.previewEngine ?? read(ENGINE_KEY)) === 'adapter'
+    ? 'adapter'
+    : 'compiler';
 
 /**
  * The choices of a preview besides its framework. The engine and the look of Liquid Glass hold for
@@ -118,6 +121,7 @@ export function createPreviewSettings(
       read: () => (native ? 'compiler' : engine),
       choose(value) {
         engine = value as PreviewEngine;
+        page.dataset.previewEngine = value;
         write(ENGINE_KEY, value);
         onEngine(engine);
       },

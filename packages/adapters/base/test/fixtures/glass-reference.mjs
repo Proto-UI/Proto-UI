@@ -11,6 +11,7 @@ import {
   rim,
   shift,
   tintFill,
+  withLine,
   withRim,
 } from '../../../../../internal/models/liquid-glass/optics.mjs';
 
@@ -142,8 +143,13 @@ export function reference({
       const inside = Math.max(0, depth);
       const to = direction(variant, inward, place, { width, height });
       const length = shift(sizes, inside);
-      const strength = rim(inside, inward);
       const near = sample(local, x + left + to.x * length, y + top + to.y * length);
+      if (variant === 'frosted') {
+        const glass = colour({ variant, scheme, side }, near, sample(wide, x + left, y + top));
+        colours.set(withLine(scheme, glass, inside), 3 * (row * columns + column));
+        continue;
+      }
+      const strength = rim(inside, inward);
       const away = outsideShift(side);
       const seen = {
         local: near,

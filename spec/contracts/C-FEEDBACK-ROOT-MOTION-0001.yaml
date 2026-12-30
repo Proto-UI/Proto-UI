@@ -49,6 +49,9 @@ criteria:
   - id: C-FEEDBACK-ROOT-MOTION-0001-HOVER
     text:
       en: 'An optional hoverLight share from 0 to 1 on def.view.motion or declareRoot selects a localized spot for both phases. It follows a primary hovering pointer inside the root without creating contact, changing the ink or lighting the whole fill. A down pointer takes precedence and uses light. Exit, cancellation, focus loss and detachment clear the hover point. Hosts without hover keep the press response.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-ANCHOR
+    text:
+      en: 'fromAnchor is 1 while a positioned root stands in the box of its anchor and 0 while it stands at its own place. A change leads the root from one to the other as one body with the anchor: both outlines melt together, the anchor gives way to the body, and the content of the root is cut by the same outline. Layout, positioning and hit testing keep the place of the root at rest. A new value turns the way round from the size and speed drawn now, and settled waits for its end. The anchor stays hidden while the root stands in for it. The first value is no movement. Without an anchor, under reduced or unknown motion and in a hidden view only the other inputs act, so an author adds opacity. A host that cannot draw the way compiles the part without it and warns.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-RELEASE
     text:
       en: 'At size 1, on unmount and on replacement of the root the host gives the properties back as it found them. When somebody else writes them, they stay with that writer.'
@@ -64,11 +67,16 @@ sources:
   - path: packages/core/src/authoring-contract.ts
   - path: packages/modules/feedback/src/web/root-motion.ts
   - path: packages/modules/feedback/src/web/touch-light.ts
+  - path: packages/modules/feedback/src/web/anchor-morph.ts
+  - path: packages/modules/feedback/src/web/anchor-morph-view.ts
   - path: packages/adapters/base/src/motion/web-root-motion.ts
 verifies:
   tests:
     - T-FEEDBACK-ROOT-MOTION-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Add fromAnchor, the way of a positioned root out of the box of its anchor.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Allow a local pointer light on hover without a press or a change to the label.

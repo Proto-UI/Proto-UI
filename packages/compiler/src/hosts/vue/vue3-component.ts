@@ -219,6 +219,10 @@ export function assembleVue3Module(
   const bindings: ts.BindingElement[] = [];
   if (hasChildren || usesWindowSlot)
     bindings.push(f.createBindingElement(undefined, 'slots', slots));
+  if (state.portalAttrs && ts.isIdentifier(state.portalAttrs)) {
+    entries.push(property('inheritAttrs', f.createFalse()));
+    bindings.push(f.createBindingElement(undefined, 'attrs', state.portalAttrs));
+  }
   if (emits.length) entries.push(property('emits', object(emits)));
   if (emit) bindings.push(f.createBindingElement(undefined, 'emit', emit));
   const params = [param(props)];

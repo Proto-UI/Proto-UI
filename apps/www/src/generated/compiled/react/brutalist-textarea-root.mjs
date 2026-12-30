@@ -95,11 +95,11 @@ Object.freeze({get value(){return $owner.read(),valueRef.current},get disabled()
 return $owner.read(),readOnlyRef.current},get composing(){return $owner.read(),composingRef.current},get focused(){return $owner.read(),
 focusedRef.current},get focusVisible(){return $owner.read(),focusVisibleRef.current},resetValue(value2){return $owner.active()?$nativeControl.
 resetValue(value2):!1},focusSelf(options){$focusTarget.focusSelf(options)},blurSelf(){$focusTarget.blurSelf()}}),[$owner],createElement(
-"textarea",{...props.previewRoot,ref:$bindView.view,defaultValue:$published.defaultValue,className:[mergeTwTokensV0(["flex","min-h-[\
-80px]","w-full","resize-y","rounded-base","border-2","border-border","bg-secondary-background","px-3","py-2","font-sans","font-mediu\
-m","text-sm","text-foreground","placeholder:text-muted-foreground","outline-none","selection:bg-main","selection:text-main-foregroun\
-d",...preference_colorScheme==="dark"?["border-foreground"]:[],...focusVisible?["outline-none","ring-2","ring-ring","ring-offset-2",
-"ring-offset-background"]:[],...disabled?["cursor-not-allowed","opacity-50"]:[]]).tokens.join(" "),props.className].filter(Boolean).
-join(" "),style:readCallback(props.styleProjection,"BrutalistTextareaRoot.styleProjection")?.(Object.freeze({value,disabled,readOnly,
-composing,focused,focusVisible})),tabIndex:disabled?-1:0,role:"textbox","aria-label":$published.ariaLabel||void 0,"aria-disabled":disabled?
-"true":"false","aria-readonly":readOnly?"true":"false"}))})}export{bind as default};
+"textarea",{...props.previewRoot,ref:$bindView.view,defaultValue:$published.defaultValue,"data-pui-style":mergeTwTokensV0(["flex","m\
+in-h-[80px]","w-full","resize-y","rounded-base","border-2","border-border","bg-secondary-background","px-3","py-2","font-sans","font\
+-medium","text-sm","text-foreground","placeholder:text-muted-foreground","outline-none","selection:bg-main","selection:text-main-for\
+eground",...preference_colorScheme==="dark"?["border-foreground"]:[],...focusVisible?["outline-none","ring-2","ring-ring","ring-offs\
+et-2","ring-offset-background"]:[],...disabled?["cursor-not-allowed","opacity-50"]:[]]).tokens.join(" "),className:props.className,style:readCallback(
+props.styleProjection,"BrutalistTextareaRoot.styleProjection")?.(Object.freeze({value,disabled,readOnly,composing,focused,focusVisible})),
+tabIndex:disabled?-1:0,role:"textbox","aria-label":$published.ariaLabel||void 0,"aria-disabled":disabled?"true":"false","aria-readon\
+ly":readOnly?"true":"false"}))})}export{bind as default};

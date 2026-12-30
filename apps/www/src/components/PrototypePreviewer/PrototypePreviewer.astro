@@ -265,8 +265,11 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
     .proto-previewer__look[data-has-choices='true'] {
       min-height: 2rem;
     }
+    /* Many choices scroll in their own row and do not widen the page. */
     .proto-previewer__look > :global([data-preview-segments]) {
       max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
     .proto-previewer__look [data-preview-engine-note] {
       flex: 1 1 14rem;

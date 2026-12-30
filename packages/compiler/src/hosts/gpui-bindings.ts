@@ -1829,6 +1829,13 @@ export function applyGpuiPostChildCapabilities(
   ];
 }
 
+/** Admission refuses `lens`, so no such candidate arrives here. */
+const GLASS_VARIANTS: Record<string, string> = {
+  regular: 'Regular',
+  clear: 'Clear',
+  frosted: 'Frosted',
+};
+
 /** Paints glass around the styled root. Other wrappers hide its style, so this one goes first. */
 function glassElement(b: RustBody, { slot, rules }: NonNullable<GpuiCapabilities['material']>) {
   const struct = (name: string, fields: Record<string, Expr>): Expr => ({
@@ -1849,9 +1856,7 @@ function glassElement(b: RustBody, { slot, rules }: NonNullable<GpuiCapabilities
         items: [
           b.value(when, 'self').e,
           struct('Candidate', {
-            variant: rPath(
-              `p::glass::Variant::${candidate.variant === 'clear' ? 'Clear' : 'Regular'}`
-            ),
+            variant: rPath(`p::glass::Variant::${GLASS_VARIANTS[candidate.variant ?? 'regular']!}`),
             tint: rBool(candidate.tint === 'style-fill'),
             press: rBool(Boolean(candidate.deformation)),
           }),

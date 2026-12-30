@@ -165,9 +165,6 @@ const gpui = [
   'base/separator/root',
   'base/switch/root',
   'base/switch/thumb',
-  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-    (library) => `${library}/tabs/list`
-  ),
   'brutalist/scroll-area/root',
   'brutalist/scroll-area/scrollbar',
   'brutalist/scroll-area/thumb',
@@ -262,6 +259,7 @@ const targets = {
       'liquid-glass/select/surface motion',
       'liquid-glass/slider/thumb motion',
       'liquid-glass/switch/thumb motion',
+      'liquid-glass/tabs/indicator motion',
       'liquid-glass/tabs/list motion',
       'liquid-glass/toggle/toggle motion',
       'liquid-glass/toggle-group/indicator motion',
@@ -285,6 +283,9 @@ const targets = {
         'liquid-glass/popover/close',
         'liquid-glass/popover/trigger',
         ...numberFieldSteps,
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/tabs/list`
+        ),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/toggle-group/root`
         ),
@@ -360,6 +361,7 @@ const targets = {
       'liquid-glass/select/surface motion',
       'liquid-glass/slider/thumb motion',
       'liquid-glass/switch/thumb motion',
+      'liquid-glass/tabs/indicator motion',
       'liquid-glass/tabs/list motion',
       'liquid-glass/toggle/toggle motion',
       'liquid-glass/toggle-group/indicator motion',
@@ -382,6 +384,10 @@ const targets = {
         'liquid-glass/popover/close',
         'liquid-glass/popover/trigger',
         ...numberFieldSteps,
+        // The List asks the root for the tab that it was let go on.
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/tabs/list`
+        ),
         ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
           `${library}/accordion/item`,
           `${library}/accordion/trigger`,
@@ -444,9 +450,7 @@ const targets = {
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/group`),
       'duostrap/collapsible/content',
       'base/toggle-group/indicator',
-      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/tabs/indicator`
-      ),
+      ...['base', 'duostrap', 'shadcn'].map((library) => `${library}/tabs/indicator`),
     ],
   },
   flutter: {
@@ -535,9 +539,7 @@ const targets = {
       ...['base', 'brutalist', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/collapsible/content`
       ),
-      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/tabs/indicator`
-      ),
+      ...['base', 'duostrap', 'shadcn'].map((library) => `${library}/tabs/indicator`),
       'base/switch/root',
       'base/switch/thumb',
       'base/native-file-input/root',
@@ -654,6 +656,7 @@ const targets = {
       ...drawerTriggers.map((id) => `${id} hasPopup`),
       'liquid-glass/dialog/close hoverLight',
       'liquid-glass/drawer/close hoverLight',
+      'liquid-glass/select/surface fromAnchor',
       'shadcn/input-shell/control labelledBy',
       'shadcn/input-shell/control describedBy',
       'shadcn/input-shell/control minLength',
@@ -683,7 +686,11 @@ const targets = {
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/select/group labelledBy`
       ),
-      ...['liquid-glass/dropdown/trigger hasPopup', 'liquid-glass/tabs/list orientation'],
+      ...[
+        'liquid-glass/dropdown/trigger hasPopup',
+        'liquid-glass/tabs/indicator stretch',
+        'liquid-glass/tabs/list orientation',
+      ],
       ...['base', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/accordion/content labelledBy`
       ),
@@ -711,11 +718,15 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 719;
+const partCount = 720;
 const withoutIR = [
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
   'shadcn/style-scope/root',
+  // Dynamically acquires its Rhea-only hit-region extension through
+  // `hitParticipation.registerSelfRegion`; the producer has no general dynamic
+  // self-region capability yet (see shadcn/src/switch/root-visual04.ts).
+  'shadcn/switch/root',
 ].sort();
 const withUnresolvedNames = [
   'duostrap/src/form/action-visual.ts',
@@ -795,15 +806,19 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
         assert.deepEqual([...modules.keys()].sort(), compiles.toSorted());
         assert.deepEqual(warned.sort(), (warns ?? []).toSorted());
         const input = modules.get('liquid-glass/input/root');
+        const surface = modules.get('liquid-glass/surface/root');
         if (target === 'flutter') {
           assert.match(
             input,
             /return ProtoGlass\([\s\S]*?child: TextField\(\s*controller: _textCtrl/
           );
           assert.match(input, /puiGlassMatches\.length != 1/);
+          assert.match(surface, /ProtoGlass\(/);
+          assert.match(surface, /puiGlassMatches\.length != 1/);
         } else {
           assert.match(input, /text_control_a11y\(\s*p::glass::glass\(/);
           assert.match(input, /self\.text_control\.element\(&self\.focus_handle\)/);
+          assert.match(surface, /p::glass::glass\(/);
         }
         for (const [code, ids] of Object.entries(rejects ?? {}))
           for (const id of ids) assert.ok((rejected[code] ?? []).includes(id), `${id}: ${code}`);
@@ -811,6 +826,11 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
       }
       for (const ids of [...Object.values(rejected), ...Object.values(rejects)]) ids.sort();
       assert.deepEqual(rejected, rejects);
+      // The four Web targets keep the material of the Liquid Glass roots that ask for it: the
+      // candidate and its in-app backdrop slot reach the module, on a host-owned text root too.
+      for (const id of ['liquid-glass/input/root', 'liquid-glass/surface/root'])
+        for (const fact of [/intent:\s*"liquid-glass"/, /kind:\s*"in-app-backdrop"/])
+          assert.match(modules.get(id), fact, `${id}, ${target}`);
       typecheckNativeModule([...modules.values()], target);
     });
 });

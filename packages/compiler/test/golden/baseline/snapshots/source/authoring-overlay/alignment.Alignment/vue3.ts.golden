@@ -4,7 +4,7 @@ import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface, WebTargetAlignment } from "@proto.ui/compiler/support/overlay";
 import { ownMember, readBool, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
-import { type InjectionKey, Teleport, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, provide, shallowRef, watch } from "vue";
+import { type InjectionKey, Teleport, defineComponent, h, inject, mergeProps, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, provide, shallowRef, watch } from "vue";
 interface Floating_geometryParts {
     readonly root: {};
     readonly reference: {};
@@ -121,7 +121,8 @@ const Reference = defineComponent({
 export { Reference };
 const Frame = defineComponent({
     name: "Frame",
-    setup(props_3, { slots: $slots_4 }) {
+    inheritAttrs: false,
+    setup(props_3, { slots: $slots_4, attrs: $attrs }) {
         let $rendered: readonly unknown[];
         const $part_fam_0_3 = new PartParticipant<Floating_geometryParts, "frame">("frame", false);
         const $inj_part_fam_0_2 = inject(Floating_geometryDomain, undefined);
@@ -299,10 +300,10 @@ const Frame = defineComponent({
                         $portalOwner.value.append($portalTarget);
                     return h(Teleport, {
                         to: $portalTarget
-                    }, [h("section", {
+                    }, [h("section", mergeProps({
                             ref: $bindView_3,
                             class: "geo-frame"
-                        }, [...($overlay.isOpen(true) ? [h("span", null, [result.value]), ...$slots_4.default?.() ?? []] : [])])]);
+                        }, $attrs), [...($overlay.isOpen(true) ? [h("span", null, [result.value]), ...$slots_4.default?.() ?? []] : [])])]);
                 })()] : []);
         };
     }

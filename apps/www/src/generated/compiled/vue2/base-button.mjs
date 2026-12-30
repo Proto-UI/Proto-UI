@@ -48,17 +48,17 @@ clearTransientInteraction())}]},()=>!stateCell_2.value["st_disabled:3"]),$labelP
 (cur,src)=>{!cur()||!$owner.active()||stateCell_2.value["st_disabled:3"]||($focusTarget.focusSelf({reason:src==="pointer"?"pointer":
 "programmatic"}),!(!cur()||!$owner.active())&&(stateCell_2.value["st_disabled:3"]||observeNativeAction(activate())))},$triggerRoute)},
 ()=>observeCallback(clearTransientInteraction(dispatchViewCleanup)));return Object.defineProperty($vm,BaseButtonKey,{value:{render:h=>{
-const $renderInputs=$owner.read();return h("div",{class:"select-none",style:readCallback($vm.styleProjection,"BaseButton.styleProjec\
-tion")?.(Object.freeze({disabled:stateCell_2.value["st_disabled:3"],hovered:stateCell_2.value["st_hovered:7"],focused:stateCell.value["\
-st_focused:10"],focusVisible:stateCell.value["st_focusVisible:11"],pressed:stateCell_2.value["st_pressed:15"]})),attrs:{tabindex:String(
-$renderInputs.disabled?-1:0),role:"button","aria-disabled":stateCell_2.value["st_disabled:3"]?"true":"false","data-pui-a11y-actions":"\
-activate"}},[...$vm.$slots.default??[]])},handle:Object.freeze({get disabled(){return $owner.read(),stateCell_2.value["st_disabled:3"]},
-get hovered(){return $owner.read(),stateCell_2.value["st_hovered:7"]},get focused(){return $owner.read(),stateCell.value["st_focused\
-:10"]},get focusVisible(){return $owner.read(),stateCell.value["st_focusVisible:11"]},get pressed(){return $owner.read(),stateCell_2.
-value["st_pressed:15"]},focusSelf(options){$focusTarget.focusSelf(options)}}),created(){$vm.$watch($readInputs,($after,$before)=>observeCallback(
-dispatchAction($owner,()=>{$before.disabled!==$after.disabled&&observeCallback(syncDisabled())}))),$vm.$watch(()=>[$vm.instanceAssociations,
-$vm.instanceAssociations?.controlLabel],()=>$labelParticipant.update($vm.instanceAssociations),{immediate:!0})},mounted(){$viewEpoch(
-$vm.$el),observeNativeAction(syncDisabled())},activated(){$viewEpoch($vm.$el)},deactivated(){$viewEpoch(null)},beforeDestroy(){try{$viewEpoch(
-null)}finally{$owner.release()}}}}),{}},render(h){return readBaseButtonOwner(this).render(h)},computed:{handle(){return readBaseButtonOwner(
-this).handle}},created(){readBaseButtonOwner(this).created()},mounted(){readBaseButtonOwner(this).mounted()},activated(){readBaseButtonOwner(
-this).activated()},deactivated(){readBaseButtonOwner(this).deactivated()},beforeDestroy(){readBaseButtonOwner(this).beforeDestroy()}})}export{bind as default};
+const $renderInputs=$owner.read();return h("div",{style:readCallback($vm.styleProjection,"BaseButton.styleProjection")?.(Object.freeze(
+{disabled:stateCell_2.value["st_disabled:3"],hovered:stateCell_2.value["st_hovered:7"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.
+value["st_focusVisible:11"],pressed:stateCell_2.value["st_pressed:15"]})),attrs:{"data-pui-style":"select-none",tabindex:String($renderInputs.
+disabled?-1:0),role:"button","aria-disabled":stateCell_2.value["st_disabled:3"]?"true":"false","data-pui-a11y-actions":"activate"}},
+[...$vm.$slots.default??[]])},handle:Object.freeze({get disabled(){return $owner.read(),stateCell_2.value["st_disabled:3"]},get hovered(){
+return $owner.read(),stateCell_2.value["st_hovered:7"]},get focused(){return $owner.read(),stateCell.value["st_focused:10"]},get focusVisible(){
+return $owner.read(),stateCell.value["st_focusVisible:11"]},get pressed(){return $owner.read(),stateCell_2.value["st_pressed:15"]},focusSelf(options){
+$focusTarget.focusSelf(options)}}),created(){$vm.$watch($readInputs,($after,$before)=>observeCallback(dispatchAction($owner,()=>{$before.
+disabled!==$after.disabled&&observeCallback(syncDisabled())}))),$vm.$watch(()=>[$vm.instanceAssociations,$vm.instanceAssociations?.controlLabel],
+()=>$labelParticipant.update($vm.instanceAssociations),{immediate:!0})},mounted(){$viewEpoch($vm.$el),observeNativeAction(syncDisabled())},
+activated(){$viewEpoch($vm.$el)},deactivated(){$viewEpoch(null)},beforeDestroy(){try{$viewEpoch(null)}finally{$owner.release()}}}}),
+{}},render(h){return readBaseButtonOwner(this).render(h)},computed:{handle(){return readBaseButtonOwner(this).handle}},created(){readBaseButtonOwner(
+this).created()},mounted(){readBaseButtonOwner(this).mounted()},activated(){readBaseButtonOwner(this).activated()},deactivated(){readBaseButtonOwner(
+this).deactivated()},beforeDestroy(){readBaseButtonOwner(this).beforeDestroy()}})}export{bind as default};

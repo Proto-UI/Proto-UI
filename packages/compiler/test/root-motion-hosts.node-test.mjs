@@ -342,6 +342,10 @@ test('a constant that no spring can use is a compile error', () => {
       '{ scale: 1, hoverLight: 1.1, response: 0.3, damping: 1 }',
       'motion.hoverLight must be from 0 to 1.',
     ],
+    [
+      '{ scale: 1, fromAnchor: 2, response: 0.3, damping: 1 }',
+      'motion.fromAnchor must be from 0 to 1.',
+    ],
     ['{ scale: -1, response: 0.3, damping: 1 }', 'motion.scale must not be negative.'],
   ]) {
     const result = produce(motion);
