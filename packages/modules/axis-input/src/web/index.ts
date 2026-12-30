@@ -145,7 +145,8 @@ export function bindAxis(
     const now = measure(mode);
     if (!now) return 'invalid-geometry';
     if (!sameAxisTargets(now.travel, measured.travel)) return 'target-replaced';
-    if (now.basisSpan !== undefined && !sameExtent(now.basisSpan, measured.basisSpan!))
+    const error = (now.basisError ?? 0) + (measured.basisError ?? 0);
+    if (now.basisSpan !== undefined && !sameExtent(now.basisSpan, measured.basisSpan!, error))
       return 'basis-changed';
   };
   const countPress = createPressCounter();

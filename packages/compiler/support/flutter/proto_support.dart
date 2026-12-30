@@ -3121,11 +3121,13 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       if (mode == 'both') return null;
       final parts = travel();
       if (parts.isEmpty) return null;
-      // The middles of the outermost parts, and what one handle takes from the root.
+      // The middles of the outermost parts, on the screen and in the layout of the root.
       var first = double.infinity;
       var last = double.negativeInfinity;
       var handle = 0.0;
-      var basisLess = 0.0;
+      var basisFirst = double.infinity;
+      var basisLast = double.negativeInfinity;
+      var handleExtent = 0.0;
       for (final part in parts) {
         if (!part.mounted) return null;
         final object = part.findRenderObject();
@@ -3137,7 +3139,14 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
         final middle = (horizontal ? box.left : box.top) + handle / 2;
         first = math.min(first, middle);
         last = math.max(last, middle);
-        basisLess += horizontal ? object.size.width : object.size.height;
+        handleExtent = horizontal ? object.size.width : object.size.height;
+        final inRoot = object.localToGlobal(
+          object.size.center(Offset.zero),
+          ancestor: rootObject,
+        );
+        final at = horizontal ? inRoot.dx : inRoot.dy;
+        basisFirst = math.min(basisFirst, at);
+        basisLast = math.max(basisLast, at);
       }
       final alone = parts.length == 1;
       final rootExtent = horizontal ? rootBox.width : rootBox.height;
@@ -3146,7 +3155,9 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       final basisRoot = horizontal
           ? rootObject.size.width
           : rootObject.size.height;
-      final basisSpan = basisRoot - (alone ? basisLess : basisLess / parts.length);
+      final basisSpan = alone
+          ? basisRoot - handleExtent
+          : basisLast - basisFirst;
       if (!basisSpan.isFinite || basisSpan <= 0) return null;
       final start = alone
           ? (horizontal ? rootBox.left : rootBox.top) + handle / 2

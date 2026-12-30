@@ -11,6 +11,8 @@ export type AxisGeometry = {
    * accepted contact basis.
    */
   basisSpan?: number;
+  /** What two readings of `basisSpan` may differ by without a change of layout. */
+  basisError?: number;
   basisDeltaSpan?: number;
   /** 分别测量各面板边缘时，坐标舍入引入的总跨度误差上界。 */
   basisDeltaError?: number;
@@ -108,6 +110,7 @@ export function axisGeometry(
   const rectSpan = span;
   if (!Number.isFinite(origin) || !Number.isFinite(span) || span <= 0) return null;
   let basisLess = 0;
+  let basisWay: number | undefined;
   if (travel) {
     if (
       !travel.length ||
@@ -143,7 +146,8 @@ export function axisGeometry(
       }
       origin = first;
       span = last - first;
-      basisLess = before + after;
+      // The way in layout pixels, whatever paints the region at another size.
+      basisWay = (span * own * cssBorderBox) / rectSpan;
     } else {
       const handleRect = travel[0]!.getBoundingClientRect();
       const handle =
@@ -200,7 +204,9 @@ export function axisGeometry(
   // or the summed part extents when a delta basis is declared.
   const targetExtent = untransformedExtent(target);
   if (!Number.isFinite(targetExtent) || targetExtent <= 0) return null;
-  const basisSpan = targetExtent - basisLess;
+  const basisSpan = basisWay ?? targetExtent - basisLess;
+  // Browsers round the edges of a scaled box to single precision. A layout unit is 1/64 px.
+  const basisError = basisWay === undefined ? 0 : 0.005;
   if (!Number.isFinite(basisSpan) || basisSpan <= 0) return null;
   let basisDeltaSpan = basisSpan;
   if (deltaBasis) {
@@ -222,8 +228,9 @@ export function axisGeometry(
     deltaSpan,
     sign: reverse ? -1 : 1,
     basisSpan,
+    basisError,
     basisDeltaSpan,
-    basisDeltaError: deltaError,
+    basisDeltaError: deltaBasis ? deltaError : basisError,
   };
 }
 

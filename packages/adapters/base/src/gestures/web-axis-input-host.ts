@@ -92,7 +92,7 @@ function normalized(
   });
 }
 const sameBasis = (a: Geometry, b: Geometry) =>
-  sameExtent(a.basisSpan!, b.basisSpan!) &&
+  sameExtent(a.basisSpan!, b.basisSpan!, (a.basisError ?? 0) + (b.basisError ?? 0)) &&
   sameExtent(
     a.basisDeltaSpan!,
     b.basisDeltaSpan!,
