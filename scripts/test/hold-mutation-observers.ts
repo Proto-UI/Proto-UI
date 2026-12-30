@@ -1,9 +1,8 @@
 // happy-dom 15 keeps only a WeakRef to the callback of an observed node, so a garbage collection
 // silently ends the observation. A browser observes until `disconnect`, and so does this.
 const held = new WeakMap<object, unknown>();
-const { MutationObserver } = globalThis;
 
-if (MutationObserver && 'happyDOM' in globalThis) {
+if ('happyDOM' in globalThis) {
   const { observe } = MutationObserver.prototype;
   MutationObserver.prototype.observe = function (target, options) {
     observe.call(this, target, options);
@@ -16,3 +15,5 @@ if (MutationObserver && 'happyDOM' in globalThis) {
       held.set(listener, listener.callback.deref());
   };
 }
+
+export {};
