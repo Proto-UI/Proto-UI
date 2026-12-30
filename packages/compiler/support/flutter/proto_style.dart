@@ -331,6 +331,11 @@ dynamic _mix(String name, dynamic from, dynamic to, double t) {
   }
   final both = [a, b];
   if (!both.every((value) => value is num || value is List)) return to;
+  // A box takes pixels or a share of the room, and not a sum of both.
+  if (!name.startsWith('translate') &&
+      _fraction(a) != _fraction(b) &&
+      (_px(a) != 0 || _px(b) != 0))
+    return to;
   double mixed(double Function(Object?) part) =>
       part(a) + (part(b) - part(a)) * t;
   final value = [mixed(_px), mixed(_fraction)];
@@ -472,19 +477,20 @@ class _StyledBox extends StatelessWidget {
     );
     final margin = _edges('margin');
     if (margin != EdgeInsets.zero) box = Padding(padding: margin, child: box);
-    final x = style['translateX'], y = style['translateY'];
-    if (x != null || y != null) {
-      box = FractionalTranslation(
-        translation: Offset(_fraction(x), _fraction(y)),
-        child: Transform.translate(offset: Offset(_px(x), _px(y)), child: box),
-      );
-    }
+    // CSS scales the box and then moves it.
     final scaleX = style['scaleX'] as num?, scaleY = style['scaleY'] as num?;
     if (scaleX != null || scaleY != null) {
       box = Transform.scale(
         scaleX: scaleX?.toDouble() ?? 1,
         scaleY: scaleY?.toDouble() ?? 1,
         child: box,
+      );
+    }
+    final x = style['translateX'], y = style['translateY'];
+    if (x != null || y != null) {
+      box = FractionalTranslation(
+        translation: Offset(_fraction(x), _fraction(y)),
+        child: Transform.translate(offset: Offset(_px(x), _px(y)), child: box),
       );
     }
     if (style['rotate'] case final num degrees) {
@@ -537,7 +543,7 @@ class _StyleDecoration extends Decoration {
     final inset = style['ringInset'] == 1;
     if (offset > 0)
       yield (
-        inset,
+        false,
         Offset.zero,
         0,
         offset,

@@ -133,8 +133,11 @@ import 'package:ledger_probe/proto_support.dart';
 const records = <String, dynamic>{
   'fade': {'order': 0, 'set': {'opacity': 0.5}},
   'wide': {'order': 0, 'set': {'paddingLeft': [40, 0]}},
+  'fixed': {'order': 0, 'set': {'width': [64, 0], 'height': [50, 0]}},
   'full': {'order': 0, 'set': {'width': [0, 1], 'height': [50, 0]}},
   'narrow': {'order': 0, 'set': {'maxWidth': [30, 0], 'maxHeight': [20, 0]}},
+  'moved': {'order': 0, 'set': {'translateX': [16, 0], 'scaleX': 0.5, 'scaleY': 0.5}},
+  'transition-all': {'order': 0, 'set': <String, dynamic>{}},
   'transition-opacity': {'order': 0, 'set': <String, dynamic>{}},
   'duration-200': {'order': 0, 'set': <String, dynamic>{}},
   'ease-linear': {'order': 0, 'set': <String, dynamic>{}},
@@ -168,6 +171,22 @@ void main() {
     expect(tester.getSize(find.byType(TokenStyle)).width, 50);
     await tester.pumpAndSettle();
     expect(opacity(tester), 0.5);
+  });
+
+  testWidgets('a box is scaled before it is moved', (tester) async {
+    await tester.pumpWidget(app(const []));
+    final rest = tester.getCenter(find.byType(SizedBox));
+    await tester.pumpWidget(app(const ['moved']));
+    expect(tester.getCenter(find.byType(SizedBox)), rest + const Offset(16, 0));
+  });
+
+  testWidgets('a size does not collapse on its way from pixels to a share', (tester) async {
+    const timed = ['transition-all', 'duration-200', 'ease-linear'];
+    await tester.pumpWidget(app(const [...timed, 'fixed']));
+    await tester.pumpWidget(app(const [...timed, 'full']));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.getSize(find.byType(TokenStyle)).width, 800);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a maximum limits a size', (tester) async {
