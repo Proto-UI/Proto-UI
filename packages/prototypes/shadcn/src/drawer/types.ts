@@ -10,7 +10,7 @@ import type {
   DrawerHeaderProps as BaseDrawerHeaderProps,
   DrawerFooterProps as BaseDrawerFooterProps,
 } from '@proto.ui/prototypes-base/drawer';
-import type { ShadcnStyleProps } from '../style-scope';
+import type { ShadcnStyleProps } from '../style-scope/context';
 
 /** Explicit local long-label adaptation; default false preserves New York sizing. */
 export type DrawerTriggerProps = BaseDrawerTriggerProps & ShadcnStyleProps & { wrap?: boolean };

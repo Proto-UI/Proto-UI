@@ -20,7 +20,7 @@ import type {
   DialogTriggerExposes,
   DialogTriggerProps,
 } from '@proto.ui/prototypes-base/dialog';
-import type { ShadcnStyleProps } from '../style-scope';
+import type { ShadcnStyleProps } from '../style-scope/context';
 
 export type ShadcnDialogRootProps = DialogRootProps & ShadcnStyleProps;
 export type ShadcnDialogRootExposes = DialogRootExposes;

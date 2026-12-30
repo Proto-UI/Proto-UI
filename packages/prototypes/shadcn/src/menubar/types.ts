@@ -1,5 +1,5 @@
 import type * as Base from '@proto.ui/prototypes-base/menubar';
-import type { ShadcnStyleProps } from '../style-scope';
+import type { ShadcnStyleProps } from '../style-scope/context';
 export type MenubarRootProps = Base.MenubarRootProps & ShadcnStyleProps;
 export type MenubarTriggerProps = Base.MenubarTriggerProps & ShadcnStyleProps;
 export type MenubarContentProps = Base.MenubarContentProps & ShadcnStyleProps;

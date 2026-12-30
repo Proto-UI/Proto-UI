@@ -8,7 +8,7 @@ import type {
   AlertDialogTitleProps as BaseTitleProps,
   AlertDialogDescriptionProps as BaseDescriptionProps,
 } from '@proto.ui/prototypes-base/alert-dialog';
-import type { ShadcnStyleProps } from '../style-scope';
+import type { ShadcnStyleProps } from '../style-scope/context';
 import type { ShadcnAlertDialogActionSize, ShadcnAlertDialogActionVariant } from './action-paint';
 
 export type ShadcnAlertDialogSize = 'default' | 'sm';
