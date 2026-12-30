@@ -24,6 +24,7 @@ import {
   collectEntryStyleDependencies,
   invalidatesEntryRadioGroup,
   invalidatesEntryStyles,
+  isPaintOnlyStyleChange,
   isEntryStylesheetElement,
   listenToEntryEvents,
   propertyAffectsEntryEligibility,
@@ -143,6 +144,7 @@ export function createWebComponentFocusEntryObserver() {
       let entryRelationalSubjects = new Set<Element>();
       let observeLocalSelectorInputs = false;
       let hasExternalStyleInputs = false;
+      let selectsInlineStyle = true;
       let dormant = false;
       let pendingEntryRefresh: boolean | undefined;
       const scheduleEntrySample = (refresh: boolean) => {
@@ -379,6 +381,7 @@ export function createWebComponentFocusEntryObserver() {
                 )
             )
               continue;
+            if (!selectsInlineStyle && isPaintOnlyStyleChange(record)) continue;
             const inEntryTree = belongsToObservedEntryTree(record.target);
             // Rebuilding a narrowed subject graph takes priority over
             // sampling, even if an external record arrived first.
@@ -454,6 +457,7 @@ export function createWebComponentFocusEntryObserver() {
           filteredPositionParents,
           hasInputStateStyleDependency,
           observesArbitraryEntryAttributes,
+          selectorsReadInlineStyle,
         ] =
           // CSS can change eligibility, but cannot create a native Tab
           // candidate in a decorative-only subtree. Keep the DOM,
@@ -481,7 +485,9 @@ export function createWebComponentFocusEntryObserver() {
                 new Map<Element | ShadowRoot, boolean>(),
                 false,
                 false,
+                false,
               ] as const);
+        selectsInlineStyle = selectorsReadInlineStyle;
         observeLocalSelectorInputs = observesArbitraryEntryAttributes;
         entryRelationalSubjects = relationalSubjects;
         for (const parent of positionParents) {
@@ -674,7 +680,11 @@ export function createWebComponentFocusEntryObserver() {
           if (eligibilityAnimations.size && !eligibilityAnimationFrame)
             eligibilityAnimationFrame = view!.requestAnimationFrame(sampleEligibilityAnimations);
         };
+        let seen: { event: Event; first: EventTarget | null } | null = null;
         const onProjectionEvent = (event: Event) => {
+          // Every ancestor is listened to, so one dispatch comes by once for each of them.
+          if (seen?.event === event && seen.first !== event.currentTarget) return;
+          seen = { event, first: event.currentTarget };
           // Keep the substituted fallback stable while the browser is
           // consuming the same Tab default action. The subsequent task
           // resamples after focus-visible/focus state settles.
@@ -919,6 +929,7 @@ export function createWebComponentFocusEntryObserver() {
             // Check each record: a later B -> A in an A -> B -> A batch
             // or an author callback's separate mutation still refreshes.
             if (record.oldValue === current) return false;
+            if (!dormant && !selectsInlineStyle && isPaintOnlyStyleChange(record)) return false;
             return (
               record.target !== target ||
               record.attributeNamespace !== null ||

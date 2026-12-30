@@ -12,6 +12,10 @@ import {
   FILL_PROMINENT,
   FILL_PROMINENT_STRONG,
   FILL_REGULAR,
+  PANEL_FILL_DESTRUCTIVE,
+  PANEL_FILL_DESTRUCTIVE_FINE,
+  PANEL_FILL_DESTRUCTIVE_STRONG,
+  PANEL_FILL_REGULAR,
   GLASS_COMMAND,
   PANEL_COMMAND,
   PANEL_COMMAND_FINE,
@@ -88,45 +92,30 @@ export function setupPanelCommand04(
   def.rule({ when: (read) => read.get(profile) === 'fine', style: tw(PANEL_COMMAND_FINE) });
   def.rule({
     when: (read) => read.get(role) === 'regular',
-    style: tw('bg-border text-foreground'),
+    style: tw(PANEL_FILL_REGULAR),
   });
-  def.rule({ when: (read) => read.get(role) === 'prominent', style: tw('bg-primary text-black') });
+  def.rule({ when: (read) => read.get(role) === 'prominent', style: tw(FILL_PROMINENT) });
   def.rule({
     when: (read) => read.get(role) === 'prominent' && read.get(contrast) === 'more',
     style: tw(FILL_PROMINENT_STRONG),
   });
   def.rule({
     when: (read) => read.get(role) === 'destructive',
-    style: tw('bg-destructive text-black'),
+    style: tw(PANEL_FILL_DESTRUCTIVE),
+  });
+  def.rule({
+    when: (read) => read.get(role) === 'destructive' && read.get(profile) === 'fine',
+    style: tw(PANEL_FILL_DESTRUCTIVE_FINE),
   });
   def.rule({
     when: (read) => read.get(role) === 'destructive' && read.get(contrast) === 'more',
-    style: tw(FILL_DESTRUCTIVE_STRONG),
+    style: tw(PANEL_FILL_DESTRUCTIVE_STRONG),
   });
   def.rule({ when: (read) => read.get(outlined), style: tw(EDGE) });
   def.rule({ when: (read) => read.get(focusVisible), style: tw(COMMAND_FOCUS) });
   def.rule({
     when: (read) => read.get(disabled),
     style: tw(COMMAND_DISABLED_FOCUSABLE, FILL_DISABLED),
-  });
-  def.view.material({ source: { kind: 'in-app-backdrop' } });
-  def.rule({
-    when: (read) => !read.get(disabled) && !read.get(pressed),
-    material: {
-      intent: 'liquid-glass',
-      variant: 'regular',
-      tint: 'style-fill',
-      deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
-    },
-  });
-  def.rule({
-    when: (read) => read.get(held),
-    material: {
-      intent: 'liquid-glass',
-      variant: 'regular',
-      tint: 'style-fill',
-      deformation: { kind: 'press', phase: 'pressed', contact: 'pointer' },
-    },
   });
   def.view.motion({
     grow: def.derive('grow', (read) =>
