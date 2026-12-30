@@ -40,16 +40,25 @@ const switchThumb = definePrototype({
     const visual = def.context.consumeOptional(BRUTALIST_SWITCH_VISUAL);
     const size = def.state.define<BrutalistSwitchSize>('switchVisualSize', { initialize: () => 'default' });
     // 嵌套其他库的 Switch 时，尺寸只取实际所属 Root 的公开值。
+    const attached = def.state.define<boolean>('visualRootAttached', { initialize: () => false });
     const sync = def.action('syncVisualSize', (run) => {
+      if (!run.get(attached)) return;
       const roots = run.anatomy.order.partsOf(SWITCH_FAMILY, 'root');
       const readSize = roots.length === 1 ? roots.at(0).getExpose('getVisualSize') : undefined;
       run.set(size, normalizeBrutalistSwitchSize(typeof readSize === 'function' ? readSize() : undefined));
     });
-    def.anatomy.subscribeParts(SWITCH_FAMILY, 'root', sync);
+    def.anatomy.subscribeParts(SWITCH_FAMILY, 'root', (run, roots) => {
+      run.set(attached, roots.length === 1);
+      const readSize = roots.length === 1 ? roots.at(0).getExpose('getVisualSize') : undefined;
+      run.set(size, normalizeBrutalistSwitchSize(typeof readSize === 'function' ? readSize() : undefined));
+    });
     def.observe(visual, sync);
+    def.lifecycle.onMounted(def.action('attachVisualRoot', (run) => {
+      run.set(attached, run.anatomy.order.partsOf(SWITCH_FAMILY, 'root').length === 1);
+    }));
     def.lifecycle.onMounted(sync);
     def.lifecycle.onUpdated(sync);
-    def.lifecycle.onUnmounted(def.action('resetVisualSize', (run) => run.set(size, 'default')));
+    def.lifecycle.onUnmounted(def.action('resetVisualSize', (run) => { run.set(attached, false); run.set(size, 'default'); }));
     useThumbMotion();
     def.rule({ when: () => true, style: tw(THUMB_TOKENS) });
     def.rule({ when: (read) => read.get(size) === 'default', style: tw('size-4') });
