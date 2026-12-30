@@ -38,31 +38,40 @@ async function measurePreview() {
     try {
       const samples = [];
       for (let i = 0; i < repeats; i++) {
-        const context = await browser.newContext();
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1200 } });
         try {
           const page = await context.newPage();
           page.on('pageerror', (error) => console.error(error));
-          await page.addInitScript(() => {
-            document.addEventListener('previewer:mounted', (event) => {
-              if (
-                event.target.dataset.demoId === 'demo-base-button' &&
-                event.detail.runtime === 'wc'
-              ) {
-                performance.mark('base-button-wc-mounted');
-              }
-            });
+          page.on('console', (message) => {
+            if (message.type() === 'error') console.error(message.text());
           });
-          const response = await page.goto(url, { waitUntil: 'commit' });
+          await page.addInitScript(() => {
+            document.addEventListener(
+              'previewer:mounted',
+              (event) => {
+                if (event.target.dataset.demoId !== 'demo-base-button') return;
+                window.baseButtonMount ??= {
+                  runtime: event.detail.runtime,
+                  mountedMs: performance.now(),
+                  responseStartMs: performance.getEntriesByType('navigation')[0].responseStart,
+                };
+              },
+              true
+            );
+          });
+          const response = await page.goto(url, { waitUntil: 'domcontentloaded' });
           assert.equal(response?.status(), 200);
-          await page.waitForFunction(
-            () => performance.getEntriesByName('base-button-wc-mounted').length > 0
-          );
-          samples.push(
-            await page.evaluate(() => ({
-              responseStartMs: performance.getEntriesByType('navigation')[0].responseStart,
-              mountedMs: performance.getEntriesByName('base-button-wc-mounted')[0].startTime,
-            }))
-          );
+          try {
+            const mount = await page.waitForFunction(() => window.baseButtonMount);
+            const sample = await mount.jsonValue();
+            assert.equal(sample.runtime, 'wc');
+            samples.push(sample);
+          } catch (error) {
+            console.error(await page.locator('[data-demo-id="demo-base-button"]').evaluateAll(
+              (roots) => roots.map((root) => ({ ...root.dataset, text: root.innerText.slice(0, 200) }))
+            ));
+            throw error;
+          }
         } finally {
           await context.close();
         }
@@ -76,7 +85,9 @@ async function measurePreview() {
   }
 }
 
-if (
+if (process.argv.includes('--preview-only')) {
+  await measurePreview();
+} else if (
   run('style', 'scripts/generate-cli-init-docs.mjs', '--website-styles') &&
   run('tokens', 'scripts/generate-website-prototype-tokens.mjs')
 ) {
