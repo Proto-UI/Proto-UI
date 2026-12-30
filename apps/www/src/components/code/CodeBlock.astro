@@ -1,0 +1,63 @@
+---
+import { hastToHtml } from 'shiki';
+import { codeBlock } from './code-block.mjs';
+import { resolvePreviewControlFamily, type SiteLibraryFamily } from '../site-library-family';
+import { highlightAsset, highlightInline } from '../PrototypePreviewer/highlight-assets';
+import type { CodeLang, HighlightLinesInput } from '../PrototypePreviewer/code-highlight';
+
+export interface CodeBlockFile {
+  /** The path of the file. Several files become tabs. */
+  name?: string;
+  /** A tab that is no file, such as a package manager. */
+  label?: string;
+  code: string;
+  lang?: CodeLang;
+  highlightLines?: HighlightLinesInput;
+  sourceHref?: string;
+}
+interface Props {
+  files: readonly CodeBlockFile[];
+  label?: string;
+  copyLabel?: string;
+  tabsLabel?: string;
+  sourceLabel?: string;
+  /** How many lines show before the reader asks for the rest. */
+  visible?: number;
+  family?: SiteLibraryFamily;
+  id?: string;
+  /** For a block in a hidden panel. Its colours come with the first look at it. */
+  deferred?: boolean;
+}
+const { files, family, deferred = false, ...rest } = Astro.props;
+const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+const sources = await Promise.all(
+  files.map(async ({ name, label, code: raw, lang = 'tsx', highlightLines, sourceHref }, index) => {
+    const code = raw.replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+    // Later tabs stay out of the page, which would hold every source in every colour otherwise.
+    const later = import.meta.env.PREVIEW_SOURCE_DIR && (deferred || index > 0);
+    const html = later
+      ? `<pre class="code__text" tabindex="0" data-language="${lang}" data-highlight-src="${await highlightAsset(code, lang, highlightLines)}"><code>` +
+        code
+          .split('\n')
+          .map((line) => `<span class="line">${escape(line)}</span>`)
+          .join('\n') +
+        '</code></pre>'
+      : await highlightInline(code, lang, highlightLines);
+    return {
+      name,
+      label,
+      href: sourceHref,
+      lines: code.split('\n').length,
+      pre: { type: 'raw' as const, value: html },
+    };
+  })
+);
+const block = codeBlock({
+  files: sources,
+  family: resolvePreviewControlFamily(Astro.url.pathname, family),
+  locale: Astro.url.pathname.startsWith('/zh-cn/') ? 'zh-cn' : 'en',
+  ...rest,
+});
+---
+
+<Fragment set:html={hastToHtml(block as never, { allowDangerousHtml: true } as never)} />
