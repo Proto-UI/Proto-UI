@@ -17,7 +17,14 @@ export function projectBase<P extends object, E>(
   prototype: Prototype,
   modules?: Prototype['modules']
 ): Prototype<P, E> {
-  if (modules?.length) prototype.modules = [...new Set([...(prototype.modules ?? []), ...modules])];
+  if (modules !== undefined && modules.length > 0) {
+    const merged = (prototype.modules ?? []).slice();
+    for (let i = 0; i < modules.length; i += 1) {
+      const module = modules[i]!;
+      if (merged.indexOf(module) === -1) merged.push(module);
+    }
+    prototype.modules = merged;
+  }
   return prototype as Prototype<P, E>;
 }
 
