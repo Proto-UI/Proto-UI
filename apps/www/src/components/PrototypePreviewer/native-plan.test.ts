@@ -22,6 +22,8 @@ it('leaves out a demo with a token that the renderer of the target does not draw
   const gpui = reasonsOf('gpui', [...common, ...layout, 'scale-95', 'w-fit']);
   expect(Object.keys(gpui).sort()).toEqual(['scale-95', 'w-fit']);
   expect(gpui['scale-95']).toMatch(/^scale-95: GPUI does not draw /);
+  const ring = reasonsOf('flutter', ['ring-2 ring-offset-2 ring-inset', 'inset-ring-2']);
+  expect(ring).toEqual({ 'inset-ring-2': expect.stringMatching(/--tw-inset-ring-shadow/) });
   const transforms = ['translate-x-4 rotate-90', 'translate-x-4 scale-95', 'rotate-90'];
   expect(Object.keys(reasonsOf('flutter', transforms))).toEqual([transforms[0]]);
 });
@@ -134,6 +136,24 @@ it('leaves out a part that writes its own text inside a box that changes the let
   );
   const { reasons } = planDemos('flutter', demos, new Map([['part', writer]]));
   expect([...reasons.keys()]).toEqual(['upper']);
+});
+
+it('keeps the offset, its colour and the side of a ring from the classes of a demo', () => {
+  const className = 'ring-2 ring-inset ring-offset-2 ring-offset-black';
+  const demos = new Map([
+    ['ring', { id: 'ring', file: '', spec: { root: { kind: 'box', className } } }],
+  ]);
+  const { styles } = planDemos('flutter', demos, new Map());
+  const table = styles.shadcn.light;
+  const sets = className.split(' ').map((name) => table[`~${name}`]);
+  expect(
+    Object.assign({}, ...sets.toSorted((a, b) => a.order - b.order).map(({ set }) => set))
+  ).toEqual({
+    ringWidth: 2,
+    ringInset: 1,
+    ringOffsetWidth: 2,
+    ringOffsetColor: 0xff000000,
+  });
 });
 
 it('takes the first font of a theme that the engines carry, by its whole name', () => {

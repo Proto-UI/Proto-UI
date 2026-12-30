@@ -157,6 +157,10 @@ const records = <String, dynamic>{
   'broad': {'order': 0, 'set': {'width': [200, 0]}},
   'low-end': {'order': 0, 'set': {'marginTop': 'auto'}},
   'zero': {'order': 1, 'set': {'gridTracks': [[0], [10, 0]]}},
+  'absolute': {'order': 0, 'set': {'position': 'absolute'}},
+  'square': {'order': 0, 'set': {'height': [40, 0], 'aspectRatio': 1, 'flexShrink': 0}},
+  'line': {'order': 0, 'set': {'fontSize': 20, 'lineHeight': [40, 0]}},
+  'small': {'order': 1, 'set': {'fontSize': 10}},
   'half-high': {'order': 0, 'set': {'height': [0, 0.5]}},
   'block': {'order': 0, 'set': {'width': [100, 0]}},
   'up': {'order': 0, 'set': {'marginTop': [-10, 0]}},
@@ -315,6 +319,8 @@ void main() {
     expect(await width([['share', 'least'], ['share']]), 20);
     // A stated width shrinks down to the content.
     expect(await width([['broad']]), 100);
+    // A ratio gives a width to an item that states its height.
+    expect(await width([['square']]), 40);
     // A negative margin makes neighbours overlap.
     final up = await last(
       ['block'],
@@ -330,11 +336,22 @@ void main() {
     expect((await last(['tall'], [end])).top, 70);
     // A track without a weight has no width.
     expect((await last(['tall', 'zero'], [box, box])).left, 0);
+    // An absolute box without a place rests where the flow would put it.
+    const free = TokenStyle(tokens: ['absolute'], child: box);
+    expect((await last(['middle'], [free])).top, 35);
+    expect((await last(['block'], [plain, free])).top, 20);
     // The rows of a grid fill its height.
     await last(['tall'], [const TokenStyle(tokens: [], child: box)]);
     expect(tester.getSize(find.byType(TokenStyle).last).height, closeTo(80, 0.01));
     await last(['tall'], [const TokenStyle(tokens: ['half-high'], child: box)]);
     expect(tester.getSize(find.byType(TokenStyle).last).height, closeTo(40, 0.01));
+  });
+
+  testWidgets('a line height in pixels stays for smaller text', (tester) async {
+    await tester.pumpWidget(
+      app(['line'], child: const TokenStyle(tokens: ['small'], child: ProtoText('x'))),
+    );
+    expect(tester.getSize(find.byType(ProtoText)).height, 40);
   });
 
   testWidgets('a ring offset shows only with a ring', (tester) async {

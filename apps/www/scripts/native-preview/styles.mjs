@@ -97,7 +97,13 @@ const JOINED = {
   '--tw-translate-y': '--pui-translate-y',
   '--tw-scale-x': '--pui-scale-x',
   '--tw-scale-y': '--pui-scale-y',
+  '--tw-ring-inset': '--pui-ring-inset',
+  '--tw-ring-offset-color': '--pui-ring-offset-color',
 };
+
+/** Tailwind repeats these values in a property of its own, or only prepares them for one. */
+const REPEATED =
+  /^--tw-(font-weight|tracking|leading|(outline|border)-style|ring-offset-shadow|space-[xy]-reverse|duration|ease|(backdrop-)?blur|content|scale-z)$/;
 
 /** The rule of one class, from the CSS that Tailwind writes for it. */
 function siteRule(css, order) {
@@ -123,8 +129,12 @@ function siteRule(css, order) {
     else if (JOINED[property]) declarations.push([JOINED[property], value]);
     else if (property === '--tw-numeric-spacing')
       declarations.push(['font-variant-numeric', value]);
+    else if (property === '--tw-ring-offset-width')
+      // An offset is white until a class colours it.
+      declarations.push(['--pui-ring-offset-width', value], ['--pui-ring-offset-color', '#fff']);
     else if (property.startsWith('--tw-')) {
-      if (/gradient/.test(property)) declarations.push([property, value]);
+      // The lowering refuses the rest with its name.
+      if (!REPEATED.test(property)) declarations.push([property, value]);
     } else if (!/var\(--tw-(?!leading)/.test(value)) declarations.push([property, value]);
     else if (!/^(box-shadow|translate|scale|font-variant-numeric)$/.test(property))
       declarations.push([property, value]);

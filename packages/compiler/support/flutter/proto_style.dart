@@ -140,6 +140,15 @@ class _TextTransform extends InheritedWidget {
   bool updateShouldNotify(_TextTransform old) => old.transform != transform;
 }
 
+/// The line height that an element states as a length. Flutter's text style only has a multiple.
+class _LineHeight extends InheritedWidget {
+  const _LineHeight({required this.pixels, required super.child});
+  final double? pixels;
+
+  @override
+  bool updateShouldNotify(_LineHeight old) => old.pixels != pixels;
+}
+
 Color? _color(Object? value) => value == null ? null : Color(value as int);
 
 /// Moves to the style of new [tokens] in the time that they declare.
@@ -382,7 +391,7 @@ class _StyleView extends StatelessWidget {
   final Map<String, dynamic> style;
   final Widget child;
 
-  TextStyle _text(TextStyle inherited) {
+  TextStyle _text(TextStyle inherited, double? around) {
     final size =
         (style['fontSize'] as num?)?.toDouble() ?? inherited.fontSize ?? 16;
     // A length needs the font size, because Flutter counts line height in multiples of it.
@@ -390,7 +399,8 @@ class _StyleView extends StatelessWidget {
       final List<dynamic> value => px(value) + fraction(value) * size,
       _ => null,
     };
-    final line = relative('lineHeight');
+    // A length keeps its height for the texts inside, and a multiple follows their size.
+    final line = relative('lineHeight') ?? around;
     final weight = style['fontWeight'] as num?;
     final family = style['fontFamily'] as String?;
     return inherited.copyWith(
@@ -442,7 +452,10 @@ class _StyleView extends StatelessWidget {
       return ProtoHidden(child: ExcludeFocus(child: child));
     }
     final inherited = DefaultTextStyle.of(context);
-    final text = _text(inherited.style);
+    final around = context
+        .dependOnInheritedWidgetOfExactType<_LineHeight>()
+        ?.pixels;
+    final text = _text(inherited.style, around);
     final current = text.color ?? const Color(0xff000000);
     final decoration = _StyleDecoration(style, current);
     Widget box = DefaultTextStyle(
@@ -477,6 +490,12 @@ class _StyleView extends StatelessWidget {
         ),
       ),
     );
+    if (style['lineHeight'] case final List<dynamic> height) {
+      box = _LineHeight(
+        pixels: fraction(height) == 0 ? px(height) : null,
+        child: box,
+      );
+    }
     if (style['textTransform'] case final String transform) {
       box = _TextTransform(transform: transform, child: box);
     }
