@@ -130,8 +130,8 @@ function observePositionScroll(reference: HTMLElement, floating: HTMLElement, up
 /** Measures a surface without the room of its arrow and with what a motion hides of it. */
 const surfacePlatform: Platform = {
   ...domPlatform,
-  async getDimensions(element) {
-    const { width, height } = await domPlatform.getDimensions(element);
+  getDimensions(element) {
+    const { width, height } = domPlatform.getDimensions(element) as Dimensions;
     const room = surfaceRest(element as HTMLElement);
     return { width: width - room.width, height: height - room.height };
   },
