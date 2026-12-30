@@ -1,30 +1,38 @@
 import type { FormFieldProps, FormFieldExposes } from '@proto.ui/prototypes-base/form';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { ROW } from '../content-surface';
-import { fieldsetRow } from '../field-paint';
+import { FIELDSET_ROWS } from '../fieldset/rows-context';
+import { projectBase, useBaseVisual } from '../field/base-projection';
 import { asFormField } from '@proto.ui/prototypes-base/form';
 
-export default definePrototype<FormFieldProps, FormFieldExposes>({
+const prototype = definePrototype({
   name: 'liquid-glass-form-field',
-  modules: asFormField.modules,
   setup(def) {
     const inherited = asFormField();
+    def.rule({
+      when: () => true,
+      style: tw('flex w-full min-w-0 flex-col text-foreground'),
+    });
     const field = inherited.getAsHookHandle?.('as-field-root');
     if (!field) throw new Error('[liquid-glass-form-field] Base FieldRoot handle required.');
-    def.feedback.style.use(tw('flex w-full min-w-0 flex-col text-foreground'));
-    def.rule({
-      when: (w) => w.state(field.stateHandles!.invalid).eq(true),
-      intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
+    // The Base Field owner supplies invalidity; its Core state carries the invalid ink.
+    useBaseVisual((base) => {
+      base.rule({
+        when: (w) => w.state(field.stateHandles!.invalid).eq(true),
+        intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
+      });
     });
-    const row = fieldsetRow(def);
+    const row = def.context.consumeOptional(FIELDSET_ROWS);
     def.rule({
-      when: (w) => w.state(row).eq(false),
-      intent: (i) => i.feedback.style.use(tw('gap-2')),
+      when: (read) => read.get(row).kind === 'none',
+      style: tw('gap-2'),
     });
     def.rule({
-      when: (w) => w.state(row).eq(true),
-      intent: (i) => i.feedback.style.use(tw(ROW)),
+      when: (read) => read.get(row).kind === 'some',
+      style: tw(ROW),
     });
-    return inherited.render;
+    return (r) => r.slot();
   },
 });
+
+export default projectBase<FormFieldProps, FormFieldExposes>(prototype, asFormField.modules);

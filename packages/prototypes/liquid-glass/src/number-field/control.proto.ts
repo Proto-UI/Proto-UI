@@ -2,26 +2,35 @@ import type {
   NumberFieldControlExposes,
   NumberFieldPartProps,
 } from '@proto.ui/prototypes-base/number-field';
-import { definePrototype } from '@proto.ui/core';
+import { definePrototype } from '@proto.ui/core/authoring';
 import { asNumberFieldControl } from '@proto.ui/prototypes-base/number-field';
 import { fieldsetRow, setupFieldPaint } from '../field-paint';
-export default definePrototype<NumberFieldPartProps, NumberFieldControlExposes>({
+import { projectBase, useBaseVisual } from '../field/base-projection';
+
+const prototype = definePrototype({
   name: 'liquid-glass-number-field-control',
-  modules: asNumberFieldControl.modules,
-  setup(def) {
+  setup() {
     const inherited = asNumberFieldControl();
     const state = inherited.stateHandles!;
     const binding = inherited.getAsHookHandle?.('as-field-control');
-    setupFieldPaint(
-      def,
-      {
-        focus: state.focusVisible,
-        disabled: state.disabled,
-        invalid: binding?.state.invalid,
-        row: fieldsetRow(def),
-      },
-      'block min-h-12 w-full min-w-0 flex-1 font-sans tabular-nums'
-    );
-    return inherited.render;
+    useBaseVisual((base) => {
+      setupFieldPaint(
+        base,
+        {
+          focus: state.focusVisible,
+          disabled: state.disabled,
+          invalid: binding?.state.invalid,
+          row: fieldsetRow(base),
+        },
+        'block min-h-12 w-full min-w-0 flex-1 font-sans tabular-nums'
+      );
+    });
+    // Base keeps the single host-owned physical editor.
+    return () => null;
   },
 });
+
+export default projectBase<NumberFieldPartProps, NumberFieldControlExposes>(
+  prototype,
+  asNumberFieldControl.modules
+);
