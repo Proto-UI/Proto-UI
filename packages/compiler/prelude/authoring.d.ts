@@ -1167,7 +1167,11 @@ interface CapturedAsHookHandle {
 export declare function defineAsHook<R>(decl: {
   name: string;
   setup: (def: Definition) => R;
-  projectHandle?: (captured: CapturedAsHookHandle, setupResult: R) => R;
+  projectHandle?: (
+    captured: CapturedAsHookHandle,
+    setupResult: R,
+    setPropDefaults: (defaults: Record<string, string | number | boolean>) => void
+  ) => R;
 }): AsHook<R>;
 
 export interface ExposeDefinition {

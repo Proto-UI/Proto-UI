@@ -158,10 +158,7 @@ function setupSelectItem(def: Definition) {
     const ctxActiveValue = consumed.kind === 'some' ? consumed.value.activeValue : '';
     const nextDisabled = run.get(props.disabled) || ctxDisabled;
     run.set(disabled, nextDisabled);
-    if (consumed.kind === 'none') {
-      run.set(hovered, false);
-      run.set(pressed, false);
-    } else if (ctxOpen === false && ctxPendingOpen === false) {
+    if (nextDisabled || (!ctxOpen && !ctxPendingOpen)) {
       run.set(hovered, false);
       run.set(pressed, false);
     }
@@ -199,12 +196,7 @@ function setupSelectItem(def: Definition) {
       syncSnapshotEntry(run);
       return;
     }
-    const consumed = run.get(context);
-    run.set(
-      disabled,
-      run.get(props.disabled) || (consumed.kind === 'some' && consumed.value.disabled)
-    );
-    syncSnapshotEntry(run);
+    syncItem(run);
   });
   // 旧包装层也须先发布这一行的新事实，Root 才能读取整个集合。
   def.observe(
@@ -310,7 +302,11 @@ function setupSelectItem(def: Definition) {
       if (consumed.kind === 'none') return;
       if (consumed.value.open === false) return;
       requestSelectTabClose(run);
-    })
+    }),
+    {
+      preventDefault: (read, facts) =>
+        facts.key === ' ' && read.get(focus.focused) && !read.get(disabled),
+    }
   );
 
   const onCommitResult = def.action<[PartRequestResult<boolean>], void>(

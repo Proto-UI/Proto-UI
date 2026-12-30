@@ -131,11 +131,8 @@ function setupSelectRoot(def: Definition) {
   const framePending6 = def.state.define<boolean>('framePending6', { initialize: () => false });
   const framePending7 = def.state.define<boolean>('framePending7', { initialize: () => false });
 
-  const pendingEventKind = def.state.define<string>('pendingEventKind', {
-    initialize: () => 'none',
-  });
-  const pendingEventSeq = def.state.define<number>('pendingEventSeq', { initialize: () => 0 });
-  const pendingEventEpoch = def.state.define<number>('pendingEventEpoch', { initialize: () => 0 });
+  const pendingOpenEvent = def.state.define<number>('pendingOpenEvent', { initialize: () => 0 });
+  const pendingValueEvent = def.state.define<number>('pendingValueEvent', { initialize: () => 0 });
   const openEventOpen = def.state.define<boolean>('openEventOpen', { initialize: () => false });
   const openEventReason = def.state.define<string>('openEventReason', { initialize: () => '' });
   const openEventFocusReason = def.state.define<string>('openEventFocusReason', {
@@ -498,9 +495,8 @@ function setupSelectRoot(def: Definition) {
     previous: string,
     frameToken: number
   ): void => {
-    run.set(pendingEventKind, kind);
-    run.set(pendingEventSeq, seq);
-    run.set(pendingEventEpoch, epoch);
+    if (kind === 'open') run.set(pendingOpenEvent, seq);
+    else run.set(pendingValueEvent, seq);
     const rootIndex = selfRootIndex(run);
     if (rootIndex < 0) {
       if (kind === 'value') {
@@ -542,6 +538,7 @@ function setupSelectRoot(def: Definition) {
     entry: string,
     controlledOpenNow: boolean
   ): void => {
+    if (!canSubmitOpen(run)) return;
     const epoch = run.get(viewEpoch);
     const sequence = run.get(openRequestSequence) + 1;
     run.set(openRequestSequence, sequence);
@@ -618,7 +615,8 @@ function setupSelectRoot(def: Definition) {
         }
         return;
       }
-      if (run.get(pendingEventKind) !== kind || run.get(pendingEventSeq) !== seq) {
+      const pending = kind === 'open' ? run.get(pendingOpenEvent) : run.get(pendingValueEvent);
+      if (pending !== seq) {
         if (kind === 'value') {
           removeFrameToken(run, frameToken);
           const depth = run.get(valueRequestDepth);
@@ -627,7 +625,8 @@ function setupSelectRoot(def: Definition) {
         }
         return;
       }
-      run.set(pendingEventKind, 'none');
+      if (kind === 'open') run.set(pendingOpenEvent, 0);
+      else run.set(pendingValueEvent, 0);
       const rootIndex = selfRootIndex(run);
       if (kind === 'open') {
         const nextOpen = run.get(openEventOpen);
@@ -758,7 +757,8 @@ function setupSelectRoot(def: Definition) {
     run.set(openRequestSequence, run.get(openRequestSequence) + 1);
     run.set(pendingOpen, false);
     run.set(focusHandoffBaseline, run.get(focusHandoff));
-    run.set(pendingEventKind, 'none');
+    run.set(pendingOpenEvent, 0);
+    run.set(pendingValueEvent, 0);
     run.set(pendingControlledChanges, 0);
     run.set(queuedControlledNotifications, 0);
     run.set(valueRequestDepth, 0);

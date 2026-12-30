@@ -542,7 +542,11 @@ function discoverAuthoringModules(
 export function defineAsHook<T>(declaration: {
   name: string;
   setup(def: Definition): T;
-  projectHandle?(captured: any, setupResult: T): T;
+  projectHandle?(
+    captured: any,
+    setupResult: T,
+    setPropDefaults: (defaults: Record<string, string | number | boolean>) => void
+  ): T;
 }): AsHook<T> {
   const discoveredModules = discoverAuthoringModules(declaration.setup);
   function install(): T {
@@ -644,7 +648,9 @@ export function defineAsHook<T>(declaration: {
           : {}),
       };
       reg.state.result = captured;
-      const projected = declaration.projectHandle?.(captured, hookResult);
+      const projected = declaration.projectHandle?.(captured, hookResult, (defaults) =>
+        ctx.def.props.setDefaults(defaults)
+      );
       const merged = (
         projected && typeof projected === 'object'
           ? declaration.projectHandle &&

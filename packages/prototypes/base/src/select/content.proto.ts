@@ -9,6 +9,7 @@ import {
   type Definition,
   type DismissReason,
   type KeyFacts,
+  type PresenceConfigurePatch,
   type PresenceSample,
   type TargetAlignmentStatus,
 } from '@proto.ui/core/authoring';
@@ -43,8 +44,8 @@ function setupSelectContent(def: Definition) {
     collisionPadding: { type: 'number', default: 10, empty: 'fallback' },
     overAnchor: { type: 'boolean', default: false, empty: 'fallback' },
     appear: { type: 'boolean', default: false, empty: 'fallback' },
-    enterDuration: { type: 'number', optional: true, empty: 'fallback' },
-    leaveDuration: { type: 'number', optional: true, empty: 'fallback' },
+    enterDuration: { type: 'number', default: 0, empty: 'fallback' },
+    leaveDuration: { type: 'number', default: 0, empty: 'fallback' },
     interrupt: {
       type: 'enum',
       options: ['reverse', 'wait', 'immediate'],
@@ -336,7 +337,8 @@ function setupSelectContent(def: Definition) {
       const next = previous === key ? key : previous + key;
       run.set(query, next);
       run.set(lastKey, now);
-      const match = items.matchPrefix('liveTextValue', next, current);
+      const start = next === key ? current + 1 : current;
+      const match = items.matchPrefix('liveTextValue', next, start);
       if (match < 0) return;
       if (run.get(placedBy) === 'item-aligned')
         items.at(match).focusSelf({ reason: 'keyboard', preventScroll: true });
@@ -344,16 +346,27 @@ function setupSelectContent(def: Definition) {
     })
   );
 
+  const initialOpen = def.state.define<boolean>('initialOpen', {
+    initialize: (read) => {
+      const ctx = read.get(context);
+      return ctx.kind === 'some' && ctx.value.open && !read.get(props.appear);
+    },
+  });
   const duration = def.derive<number>('phaseDuration', (read) => {
     if (!read.get(visible) && read.get(open)) return -1;
-    const entering = read.get(ready);
-    const value = entering ? read.get(props.enterDuration) : read.get(props.leaveDuration);
-    const ms = value.kind === 'present' ? value.value : 0;
-    return ms <= 0 ? -1 : ms;
+    if (read.get(ready) && read.get(initialOpen)) return -1;
+    // 零时长仍需交付阶段事件，只有跳过入场或撤销测量才直接结算。
+    return read.get(ready) ? read.get(props.enterDuration) : read.get(props.leaveDuration);
   });
   const sample = def.action<[PresenceSample], void>('selectPhase', (run, event) => {
     const phase = event.phase;
     if (phase === 'absent' && run.get(visible)) return;
+    if (phase === 'present' && run.get(initialOpen)) {
+      run.set(initialOpen, false);
+      run.set(transitionState, 'entered');
+      run.set(isPresent, true);
+      return;
+    }
     const next =
       phase === 'mounting'
         ? 'entering'
@@ -417,6 +430,7 @@ function setupSelectContent(def: Definition) {
       }
     }
     if (!ctx.open) {
+      run.set(initialOpen, false);
       run.set(automaticTarget, '');
       run.set(cancelled, false);
       run.set(query, '');
@@ -479,6 +493,7 @@ function setupSelectContent(def: Definition) {
   def.lifecycle.onUnmounted(
     def.action('unmountSelectContent', (run) => {
       run.set(mounted, false);
+      run.set(initialOpen, false);
       alignment.unmounted(run);
     })
   );
@@ -500,11 +515,21 @@ function setupSelectContent(def: Definition) {
 export const asSelectContent = defineAsHook({
   name: 'as-select-content',
   setup: setupSelectContent,
-  projectHandle(captured, result) {
+  projectHandle(captured, result, setPropDefaults) {
     return {
       ...result,
       asTransition: {
         ...result.asTransition,
+        configure(config: PresenceConfigurePatch & { appear?: boolean }) {
+          const { appear, enterDuration, leaveDuration, interrupt, ...presentation } = config;
+          setPropDefaults({
+            ...(typeof appear === 'boolean' ? { appear } : {}),
+            ...(typeof enterDuration === 'number' ? { enterDuration } : {}),
+            ...(typeof leaveDuration === 'number' ? { leaveDuration } : {}),
+            ...(typeof interrupt === 'string' ? { interrupt } : {}),
+          });
+          result.asTransition.configure(presentation);
+        },
         presentationOwner: result.asTransition.owner().ref,
         transitionState: captured.getState?.('transitionState'),
         isPresent: captured.getState?.('isPresent'),

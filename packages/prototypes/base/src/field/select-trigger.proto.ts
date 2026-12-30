@@ -116,20 +116,28 @@ function setupFieldSelectTrigger(def: Definition): FieldSelectTriggerHookResult 
     run.set(pending, field.kind === 'some' && field.value.pending);
     run.set(trigger.fieldDisabled, disabled);
     run.set(trigger.fieldReadOnly, readOnly);
-    if (local.active) notify(run, run.get(trigger.fieldReportReason));
   });
+  def.observe([context, trigger.fieldReportTick], sync);
+  const policies = [
+    props.readOnly,
+    props.required,
+    trigger.localDisabled,
+    policyDisabled,
+    policyReadOnly,
+    policyRequired,
+  ] as const;
+  def.observe(policies, sync);
   def.observe(
-    [
-      context,
-      props.readOnly,
-      props.required,
-      trigger.fieldReportTick,
-      trigger.localDisabled,
-      policyDisabled,
-      policyReadOnly,
-      policyRequired,
-    ],
-    sync
+    policies,
+    def.action('syncFieldPolicy', (run) => {
+      if (run.get(active)) notify(run, 'sync');
+    })
+  );
+  def.observe(
+    trigger.fieldReportTick,
+    def.action('deliverFieldReport', (run) => {
+      if (run.get(active)) notify(run, run.get(trigger.fieldReportReason));
+    })
   );
   def.expose.action(
     '__fieldSetPolicy',
