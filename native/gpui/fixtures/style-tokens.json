@@ -5,8 +5,17 @@
     "-mb-4": {
       "margin-bottom": "-1rem"
     },
+    "-me-4": {
+      "margin-inline-end": "-1rem"
+    },
+    "-me-7": {
+      "margin-inline-end": "-1.75rem"
+    },
     "-ml-px": {
       "margin-left": "-1px"
+    },
+    "-ms-12": {
+      "margin-inline-start": "-3rem"
     },
     "-mt-px": {
       "margin-top": "-1px"
@@ -25,6 +34,9 @@
     },
     "-rotate-90": {
       "rotate": "-90deg"
+    },
+    "-top-px": {
+      "top": "-1px"
     },
     "-translate-x-1": {
       "--pui-translate-x": "-0.25rem",
@@ -869,6 +881,14 @@
     },
     "border-ring/50": {
       "border-color": "color-mix(in oklab, var(--pui-ring) 50%, transparent)"
+    },
+    "border-s": {
+      "border-inline-start-width": "1px",
+      "border-inline-start-style": "solid"
+    },
+    "border-s-2": {
+      "border-inline-start-width": "2px",
+      "border-inline-start-style": "solid"
     },
     "border-spacing-0": {
       "border-spacing": "0px"
@@ -1821,6 +1841,9 @@
     "min-h-[20px]": {
       "min-height": "20px"
     },
+    "min-h-[28px]": {
+      "min-height": "28px"
+    },
     "min-h-[30px]": {
       "min-height": "30px"
     },
@@ -1893,12 +1916,6 @@
     "min-w-[var(--proto-ui-anchor-width)]": {
       "min-width": "var(--proto-ui-anchor-width)"
     },
-    "ml-2.5": {
-      "margin-left": "0.625rem"
-    },
-    "ml-3": {
-      "margin-left": "0.75rem"
-    },
     "ml-[-1px]": {
       "margin-left": "-1px"
     },
@@ -1907,12 +1924,6 @@
     },
     "mr-2": {
       "margin-right": "0.5rem"
-    },
-    "mr-2.5": {
-      "margin-right": "0.625rem"
-    },
-    "mr-3": {
-      "margin-right": "0.75rem"
     },
     "mr-4": {
       "margin-right": "1rem"
@@ -1923,8 +1934,17 @@
     "mr-[2px]": {
       "margin-right": "2px"
     },
+    "ms-0": {
+      "margin-inline-start": "0px"
+    },
     "ms-2": {
       "margin-inline-start": "0.5rem"
+    },
+    "ms-3.5": {
+      "margin-inline-start": "0.875rem"
+    },
+    "ms-[15px]": {
+      "margin-inline-start": "15px"
     },
     "ms-auto": {
       "margin-inline-start": "auto"
@@ -2214,14 +2234,26 @@
     "pe-0": {
       "padding-inline-end": "0px"
     },
+    "pe-12": {
+      "padding-inline-end": "3rem"
+    },
     "pe-2": {
       "padding-inline-end": "0.5rem"
+    },
+    "pe-2.5": {
+      "padding-inline-end": "0.625rem"
+    },
+    "pe-3": {
+      "padding-inline-end": "0.75rem"
     },
     "pe-4": {
       "padding-inline-end": "1rem"
     },
     "pe-8": {
       "padding-inline-end": "2rem"
+    },
+    "pe-[10px]": {
+      "padding-inline-end": "10px"
     },
     "pe-[13px]": {
       "padding-inline-end": "13px"
@@ -2310,9 +2342,6 @@
     "pr-8": {
       "padding-right": "2rem"
     },
-    "pr-[15px]": {
-      "padding-right": "15px"
-    },
     "pr-[18px]": {
       "padding-right": "18px"
     },
@@ -2343,8 +2372,17 @@
     "ps-4": {
       "padding-inline-start": "1rem"
     },
+    "ps-5": {
+      "padding-inline-start": "1.25rem"
+    },
+    "ps-7": {
+      "padding-inline-start": "1.75rem"
+    },
     "ps-9": {
       "padding-inline-start": "2.25rem"
+    },
+    "ps-[26px]": {
+      "padding-inline-start": "26px"
     },
     "pt-1": {
       "padding-top": "0.25rem"
@@ -3379,6 +3417,9 @@
     "slide-in-from-top-2": {
       "--pui-translate-y": "-0.5rem"
     },
+    "start-4": {
+      "inset-inline-start": "1rem"
+    },
     "start-9": {
       "inset-inline-start": "2.25rem"
     },
@@ -4325,13 +4366,17 @@
   },
   "order": [
     "-mb-4",
+    "-me-4",
+    "-me-7",
     "-ml-px",
+    "-ms-12",
     "-mt-px",
     "-mx-1",
     "-mx-1.5",
     "-mx-4",
     "-right-1",
     "-rotate-90",
+    "-top-px",
     "-translate-x-1",
     "-translate-x-1/2",
     "-translate-y-1",
@@ -4562,6 +4607,8 @@
     "border-r",
     "border-ring",
     "border-ring/50",
+    "border-s",
+    "border-s-2",
     "border-spacing-0",
     "border-t",
     "border-t-2",
@@ -4821,6 +4868,7 @@
     "min-h-[160px]",
     "min-h-[18px]",
     "min-h-[20px]",
+    "min-h-[28px]",
     "min-h-[30px]",
     "min-h-[40px]",
     "min-h-[52px]",
@@ -4845,17 +4893,16 @@
     "min-w-[calc(var(--proto-ui-anchor-width)+1.75rem)]",
     "min-w-[max(var(--proto-ui-anchor-width),84px)]",
     "min-w-[var(--proto-ui-anchor-width)]",
-    "ml-2.5",
-    "ml-3",
     "ml-[-1px]",
     "ml-auto",
     "mr-2",
-    "mr-2.5",
-    "mr-3",
     "mr-4",
     "mr-[-1px]",
     "mr-[2px]",
+    "ms-0",
     "ms-2",
+    "ms-3.5",
+    "ms-[15px]",
     "ms-auto",
     "mt-0.5",
     "mt-1",
@@ -4947,9 +4994,13 @@
     "pb-[15px]",
     "pb-[3px]",
     "pe-0",
+    "pe-12",
     "pe-2",
+    "pe-2.5",
+    "pe-3",
     "pe-4",
     "pe-8",
+    "pe-[10px]",
     "pe-[13px]",
     "pl-1.5",
     "pl-2",
@@ -4979,7 +5030,6 @@
     "pr-2.5",
     "pr-3",
     "pr-8",
-    "pr-[15px]",
     "pr-[18px]",
     "pr-[20px]",
     "pr-[35px]",
@@ -4990,7 +5040,10 @@
     "ps-2.5",
     "ps-3",
     "ps-4",
+    "ps-5",
+    "ps-7",
     "ps-9",
+    "ps-[26px]",
     "pt-1",
     "pt-2",
     "pt-3",
@@ -5229,6 +5282,7 @@
     "slide-in-from-right-2",
     "slide-in-from-top",
     "slide-in-from-top-2",
+    "start-4",
     "start-9",
     "surface-fade",
     "table",

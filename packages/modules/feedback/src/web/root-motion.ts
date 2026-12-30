@@ -96,7 +96,7 @@ export class RootMotion {
   }
 
   // ES2020 对每个原生私有字段生成独立的 WeakMap。将状态留在闭包里，帧内直接读写局部变量。
-  readonly #motion = createMotion(this);
+  readonly #motion = createMotion();
 
   attach(root: Element, signal: AbortSignal): void {
     return this.#motion.attach(root, signal);
@@ -106,8 +106,10 @@ export class RootMotion {
    * `grow` is the growth of the longer side in CSS px, `growAcross` that of the other one, which
    * else grows in proportion. It multiplies with `scale`. `pull` and `light` are shares from 0 to 1
    * and work while a pointer is down on the root. `opacity` moves with the same spring. `fromAnchor` is
-   * 1 while a positioned root stands in the box of its anchor. `place` moves and blurs the
-   * painted root. A new size waits `sizeDelay` seconds before its spring leads there.
+   * 1 while a positioned root stands in the box of its anchor. The offsets and slides move the
+   * painted root and `blur` blurs it. A new size waits `sizeDelay` seconds before its spring leads there.
+   *
+   * The order is that of AUTHORING_MOTION_INPUTS: compiled parts pass their inputs by position.
    */
   sync(
     scale = 1,
@@ -121,8 +123,14 @@ export class RootMotion {
     stretch?: number,
     hoverLight?: number,
     fromAnchor?: number,
-    place?: PlaceValues,
-    sizeDelay?: number
+    offsetX?: number,
+    offsetY?: number,
+    slideX?: number,
+    slideY?: number,
+    followX?: number,
+    followY?: number,
+    sizeDelay?: number,
+    blur?: number
   ): void {
     return this.#motion.sync(
       scale,
@@ -136,7 +144,7 @@ export class RootMotion {
       stretch,
       hoverLight,
       fromAnchor,
-      place,
+      { offsetX, offsetY, slideX, slideY, followX, followY, blur },
       sizeDelay
     );
   }
@@ -151,7 +159,7 @@ export class RootMotion {
   }
 }
 
-function createMotion(owner: RootMotion) {
+function createMotion() {
   let element: StyledElement | null = null;
   let targetScale = 1;
   let scaleFactor = 1;
@@ -268,7 +276,7 @@ function createMotion(owner: RootMotion) {
     const answers = (pull ?? 0) > 0 || (light ?? 0) > 0;
     if (activeContact && !answers && (pullStrength > 0 || lightStrength > 0) && left()) {
       deferredSync = () =>
-        owner.sync(
+        sync(
           scale,
           response,
           damping,

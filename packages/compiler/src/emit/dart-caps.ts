@@ -177,6 +177,14 @@ export function lowerCapOpExpr(
       return call(name(ctx.host.support('protoListRetain')), [values, sub(e.args[1]!)]);
     if (e.op === 'withoutAll')
       return call(name(ctx.host.support('protoListWithoutAll')), [values, sub(e.args[1]!)]);
+    if (e.op === 'indexOf')
+      return call(member(call(member(values, 'indexOf'), [sub(e.args[1]!)]), 'toDouble'));
+    if (e.op === 'children')
+      return call(name(ctx.host.support('protoListChildren')), e.args.map(sub));
+    if (e.op === 'ancestors')
+      return call(name(ctx.host.support('protoListAncestors')), e.args.map(sub));
+    if (e.op === 'preorder')
+      return call(name(ctx.host.support('protoListPreorder')), e.args.map(sub));
   }
   if (e.cap === 'preferences')
     return call(name(ctx.host.support('protoPreference')), [

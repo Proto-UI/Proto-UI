@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Tree 用于展示嵌套层级数据，采用 Duostrap 经典的 `.well` / `.nav-list` 侧栏导航视觉与 `.btn-mini` 展开按钮，提供节点展开/收起、单选、双向文字方向以及完整的树视图键盘导航。
+Tree 用于展示嵌套层级数据，采用 Duostrap 经典的 `.well` / `.nav-list` 侧栏导航视觉和三角箭头，提供节点展开/收起、单选、双向文字方向以及完整的树视图键盘导航。
 
 ## 预览
 
@@ -31,16 +31,13 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
 
 当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
-<CodeExample
-  usage={getPrototypeUsage('duostrap/tree')}
-  initialHost="wc"
-  label="Tree 用法示例"
-/>
+<CodeExample usage={getPrototypeUsage('duostrap/tree')} initialHost="wc" label="Tree 用法示例" />
 
 ### 结构与交互语义
 
 - **显式层级与分组**：每个 `Item` 使用树内唯一的 `nodeKey`，子节点通过 `parentKey` 指向父节点，并放入共享相同 `nodeKey` 的 `TreeGroup` 以自动维护 `aria-controls` / `aria-labelledby`。
-- **经典视觉投影**：`Root` 采用 `.well` 内凹灰底与边框，`Item` 采用 `.nav-list` 的 `#08c` 链接色、`#eee` 悬停/聚焦底色及 `#08c` 选中高亮，`Toggle` 使用 `.btn-mini` 渐变立体按钮。
+- **一行一项**：把 `Item` 和它的 `Toggle` 放进同一个无间距的 flex 行。`Item` 在行首空出一列，`Toggle` 自己在这一列画箭头，所以同一层级的文字无论有没有箭头都从同一位置开始。`Toggle` 的内容只用作无障碍名称。
+- **经典外观**：`Root` 是内凹的 `.well`。行沿用 `.nav-list`：`#08c` 链接色，悬停和聚焦时为 `#eee` 底色，选中时为 `#08c` 底白字。箭头就是下拉按钮上的三角。
 - **键盘导航与 RTL**：上下方向键、`Home` / `End` 与首字母输入移动焦点；设置 `direction="rtl"` 会自动镜像 `TreeGroup` 的 15px 缩进方向与左右方向键映射。
 
 ## 示例
@@ -119,7 +116,11 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
       type: '{ expandedKeys: string[] }',
       description: '请求展开或折叠分支时触发',
     },
-    { name: 'getTree', type: '() => TreeEntry[]', description: '返回当前有效节点的层级快照' },
+    {
+      name: 'getKeys',
+      type: '() => string[]',
+      description: '返回全部节点的键，父节点在前；层级无效时为空',
+    },
     { name: 'getExpandedKeys', type: '() => string[]', description: '返回当前已展开分支的键列表' },
     {
       name: 'requestValue',

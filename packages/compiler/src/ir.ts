@@ -66,6 +66,16 @@ export type DataType = WithSource &
     | { kind: 'tagged'; discriminant: string; cases: readonly TaggedCase[] }
   );
 
+/** How many leading arguments of a list operation are text lists, where it is not one. */
+export const LIST_ARGUMENTS: Readonly<Record<string, number>> = {
+  concat: 2,
+  retain: 2,
+  withoutAll: 2,
+  children: 2,
+  ancestors: 2,
+  preorder: 3,
+};
+
 export function lookupDataType(
   types: readonly DataType[],
   type: ValueType,

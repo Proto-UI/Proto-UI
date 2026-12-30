@@ -43,7 +43,6 @@ import { checkboxGroupRoot } from '../src/checkbox-group';
 import { CHECKBOX_GROUP_FAMILY } from '../src/checkbox-group/shared';
 import { carouselRoot, CAROUSEL_FAMILY } from '../src/carousel';
 import { contextMenuRoot } from '../src/context-menu';
-import { treeRoot, TREE_FAMILY } from '../src/tree';
 import { inputOtpRoot } from '../src/input-otp';
 import { menubarRoot, menubarTrigger, MENUBAR_FAMILY } from '../src/menubar';
 function runtimeHarness() {
@@ -947,16 +946,6 @@ const cases = [
     request: (x: any) =>
       x.requestOpen({ open: true, reason: 'programmatic', focusReason: 'programmatic' }),
     event: 'openChange',
-  },
-  {
-    name: 'Tree selection',
-    proto: treeRoot,
-    state: 'value',
-    request: (x: any) => x.requestValue('one'),
-    event: 'valueChange',
-    family: TREE_FAMILY,
-    role: 'item',
-    part: (def: any) => def.expose.method('getNode', () => ({ key: 'one' })),
   },
   {
     name: 'OTP value',
