@@ -42,7 +42,9 @@ export function emitSharedPureFunctionsModule(
       ]);
       declarations.push(
         f.createVariableStatement(
-          localName === item.exportName ? [f.createModifier(ts.SyntaxKind.ExportKeyword)] : undefined,
+          localName === item.exportName
+            ? [f.createModifier(ts.SyntaxKind.ExportKeyword)]
+            : undefined,
           tsVariable(localName, frozen).declarationList
         )
       );
