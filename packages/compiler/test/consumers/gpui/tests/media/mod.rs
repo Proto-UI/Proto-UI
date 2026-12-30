@@ -6,7 +6,9 @@ use generated_gpui_consumer::{
 use gpui::{
     div,
     http_client::{AsyncBody, FakeHttpClient, Response},
-    point, prelude::*, px, AnyView, Modifiers, TestAppContext, VisualTestContext, Window,
+    point,
+    prelude::*,
+    px, AnyView, Modifiers, TestAppContext, VisualTestContext, Window,
 };
 use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
@@ -69,10 +71,12 @@ fn image_tracks_source_validity_and_physical_mount(cx: &mut TestAppContext) {
     assert_eq!(&statuses.borrow()[3..], &["loading", "loading", "error"]);
     statuses.borrow_mut().clear();
     for child in [None, Some(picture.clone().into())] {
-        window.update(cx, |surface, _, cx| {
-            surface.0 = child;
-            cx.notify();
-        }).unwrap();
+        window
+            .update(cx, |surface, _, cx| {
+                surface.0 = child;
+                cx.notify();
+            })
+            .unwrap();
         cx.run_until_parked();
     }
     assert_eq!(&*statuses.borrow(), &["loading", "error"]);
@@ -91,7 +95,8 @@ fn picker_reports_metadata_and_retires_pending_dialogs(cx: &mut TestAppContext) 
     let _subscription = cx.update(|app| {
         app.subscribe(&picker, move |_, signal: &PickerSignal, _| {
             let PickerSignal::selected(facts) = signal;
-            log.borrow_mut().push((facts.count, facts.names.clone(), facts.totalBytes));
+            log.borrow_mut()
+                .push((facts.count, facts.names.clone(), facts.totalBytes));
         })
     });
     let window = cx.add_window(|_, _| Surface(Some(picker.clone().into())));
@@ -105,7 +110,10 @@ fn picker_reports_metadata_and_retires_pending_dialogs(cx: &mut TestAppContext) 
         ui.run_until_parked();
     };
     let files = || vec![PathBuf::from("Cargo.toml"), PathBuf::from("src/lib.rs")];
-    let bytes: u64 = files().iter().map(|path| path.metadata().unwrap().len()).sum();
+    let bytes: u64 = files()
+        .iter()
+        .map(|path| path.metadata().unwrap().len())
+        .sum();
     click(&mut ui);
     cx.simulate_path_prompt_response(|options| {
         assert!(options.files && options.multiple && !options.directories);
@@ -113,7 +121,10 @@ fn picker_reports_metadata_and_retires_pending_dialogs(cx: &mut TestAppContext) 
         Some(files())
     });
     cx.run_until_parked();
-    assert_eq!(&*events.borrow(), &[(2., vec!["Cargo.toml".into(), "lib.rs".into()], bytes as f64)]);
+    assert_eq!(
+        &*events.borrow(),
+        &[(2., vec!["Cargo.toml".into(), "lib.rs".into()], bytes as f64)]
+    );
     click(&mut ui);
     picker.update(cx, |view, cx| view.actions(cx).resetSelection());
     cx.simulate_path_prompt_response(|_| Some(files()));
@@ -130,10 +141,12 @@ fn picker_reports_metadata_and_retires_pending_dialogs(cx: &mut TestAppContext) 
     props.disabled = false;
     picker.update(cx, |view, cx| view.set_props(props, cx));
     click(&mut ui);
-    window.update(cx, |surface, _, cx| {
-        surface.0 = None;
-        cx.notify();
-    }).unwrap();
+    window
+        .update(cx, |surface, _, cx| {
+            surface.0 = None;
+            cx.notify();
+        })
+        .unwrap();
     cx.run_until_parked();
     cx.simulate_path_prompt_response(|_| Some(files()));
     cx.run_until_parked();

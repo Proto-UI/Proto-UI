@@ -216,7 +216,11 @@ impl FilePicker {
         let state = self.attachment.mount(window, cx);
         let current = state.read(cx);
         let multiple = self.config.multiple;
-        let label = if multiple { "Choose files" } else { "Choose file" };
+        let label = if multiple {
+            "Choose files"
+        } else {
+            "Choose file"
+        };
         node = node.child(label);
         if !current.names.is_empty() {
             node = node.child(current.names.join(", "));
@@ -246,13 +250,19 @@ impl FilePicker {
                     prompt: prompt.clone(),
                 });
                 request.task = Some(cx.spawn(async move |weak, cx| {
-                    let Ok(Ok(Some(paths))) = dialog.await else { return };
+                    let Ok(Ok(Some(paths))) = dialog.await else {
+                        return;
+                    };
                     if paths.is_empty() || (!multiple && paths.len() > 1) {
                         return;
                     }
-                    let Some(selection) = cx.background_executor().spawn(async move {
-                        FileSelection::read(paths)
-                    }).await else { return };
+                    let Some(selection) = cx
+                        .background_executor()
+                        .spawn(async move { FileSelection::read(paths) })
+                        .await
+                    else {
+                        return;
+                    };
                     let current = weak.update(cx, |request, cx| {
                         if request.generation != generation {
                             return false;
