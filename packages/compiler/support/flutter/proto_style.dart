@@ -219,7 +219,7 @@ class _StyleView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (style['display'] == 'none') return const SizedBox.shrink();
+    if (style['display'] == 'none') return const ProtoHidden();
     final inherited = DefaultTextStyle.of(context);
     final text = _text(inherited.style);
     final current = text.color ?? const Color(0xff000000);

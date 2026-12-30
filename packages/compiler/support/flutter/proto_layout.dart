@@ -262,6 +262,23 @@ class ProtoFlow extends MultiChildRenderObjectWidget {
     ..text = DefaultTextStyle.of(context).style;
 }
 
+/// A box with `display: none`. It takes no place in a flow, and no gap.
+class ProtoHidden extends LeafRenderObjectWidget {
+  const ProtoHidden({super.key});
+
+  @override
+  RenderProtoHidden createRenderObject(BuildContext context) =>
+      RenderProtoHidden();
+}
+
+class RenderProtoHidden extends RenderBox {
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.smallest;
+}
+
 class ProtoFlowParentData extends ContainerBoxParentData<RenderBox> {}
 
 /// A child of a flow, with the style of the box in it.
@@ -333,12 +350,16 @@ class RenderProtoFlow extends RenderBox
     while (at is RenderProxyBox) {
       at = at.child;
     }
-    return at is RenderProtoBox || at is RenderProtoFlow ? at : null;
+    return at is RenderProtoBox ||
+            at is RenderProtoFlow ||
+            at is RenderProtoHidden
+        ? at
+        : null;
   }
 
   List<_Item> _items() => [
     for (final child in getChildrenAsList())
-      if (_seek(child) case final found)
+      if (_seek(child) case final found when found is! RenderProtoHidden)
         _Item(child, found is RenderProtoBox ? (found.._managed = true) : null),
   ];
 
@@ -424,6 +445,10 @@ class RenderProtoFlow extends RenderBox
       (inner.parentData! as BoxParentData).offset = Offset.zero;
       size = inner.size;
       return;
+    }
+    for (final child in getChildrenAsList()) {
+      if (_seek(child) is RenderProtoHidden)
+        child.layout(const BoxConstraints());
     }
     final all = _items();
     final items = all.where((item) => !item.absolute).toList();

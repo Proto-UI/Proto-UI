@@ -143,18 +143,15 @@ function planNode(node, context) {
   context.used.add(part);
   // A part without tokens has no box of its own that could take the classes.
   const styled = part.tokens.length > 0;
-  const tokens = siteTokens(
-    node.rootTag,
-    !styled && isContents(node.className) ? '' : node.className
-  );
+  const tokens = siteTokens(node.rootTag, node.className);
   return {
     kind: 'part',
     id: node.prototypeId,
     module: moduleName(node.prototypeId),
     type: typeName(node.prototypeId),
     slot,
-    // The tokens of a part win over the `*` rule.
-    tokens: styled || tokens.length === 1 ? tokens.slice(1) : tokens,
+    // The tokens of a part win over the `*` rule. A root without style is still a block.
+    tokens: styled ? tokens.slice(1) : isContents(node.className) ? [] : tokens,
     styled,
     construction: part[context.target].construction,
     ref,
