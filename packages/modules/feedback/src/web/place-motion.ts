@@ -23,6 +23,11 @@ const MEMORY = 80;
 const finite = (value: number | undefined) =>
   typeof value === 'number' && Number.isFinite(value) ? value : 0;
 
+const carry = (state: SpringState, way: number, speed = 0): SpringState => ({
+  position: state.position + way,
+  velocity: state.velocity + speed,
+});
+
 /** One axis. Offset and slide have springs of their own, because a size can change on the way. */
 function axis() {
   let offset = STILL;
@@ -42,14 +47,18 @@ function axis() {
         const first = trace.find((sample) => now - sample.at <= MEMORY) ?? last;
         const seconds = (last.at - first.at) / 1000;
         if (now - last.at <= MEMORY && seconds > 0) {
-          offset = { ...offset, velocity: (last.offset - first.offset) / seconds };
-          slide = { ...slide, velocity: (last.slide - first.slide) / seconds };
+          offset = carry(offset, 0, (last.offset - first.offset) / seconds);
+          slide = carry(slide, 0, (last.slide - first.slide) / seconds);
         }
         trace = [];
       }
+      if (follows) {
+        // The hand moves the root along. What is left of an older way still runs out on its spring.
+        offset = carry(offset, nextOffset - target.offset);
+        slide = carry(slide, nextSlide - target.slide);
+      }
       target = { offset: nextOffset, slide: nextSlide };
       if (follows) {
-        settle();
         if (changed || !trace.length) trace.push({ at: now, ...target });
         if (trace.length > 24) trace.shift();
       }

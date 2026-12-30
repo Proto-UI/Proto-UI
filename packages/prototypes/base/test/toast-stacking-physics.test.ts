@@ -351,6 +351,49 @@ describe('Base Toast stacking physics', () => {
     expect(vp.expanded.get()).toBe(false);
   });
 
+  it('spreads on a tap of a finger until the next press elsewhere, and not on a swipe', async () => {
+    const { set, viewport } = await mountFixture();
+    const roots = [80, 60].map((height) => createRoot(set, 200, height));
+    for (const root of roots) {
+      viewport.append(root);
+      await flush();
+    }
+    const send = async (target: EventTarget, type: string, clientX = 100) => {
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: type !== 'pointerenter' && type !== 'pointerleave',
+          cancelable: true,
+          composed: true,
+          pointerId: 9,
+          pointerType: 'touch',
+          isPrimary: true,
+          button: 0,
+          clientX,
+          clientY: 30,
+        })
+      );
+      await flush();
+    };
+    const tap = async (target: EventTarget, way = 0) => {
+      await send(target, 'pointerenter');
+      await send(target, 'pointerdown');
+      expect(viewport.getExposes().expanded.get()).toBe(spread);
+      if (way) await send(target, 'pointermove', 100 - way);
+      await send(target, 'pointerup', 100 - way);
+      await send(target, 'pointerleave');
+      await new Promise((done) => setTimeout(done, 0));
+      await flush();
+      return (spread = viewport.getExposes().expanded.get());
+    };
+    let spread = false;
+    expect(await tap(roots[1]!, 40)).toBe(false);
+    expect(await tap(roots[1]!)).toBe(true);
+    expect(roots[0]!.getExposes().paused.get()).toBe(true);
+    expect(await tap(roots[0]!)).toBe(true);
+    expect(await tap(document.body)).toBe(false);
+    expect(roots[0]!.getExposes().paused.get()).toBe(false);
+  });
+
   it('keeps an explicit collapse through hovered refreshes and re-expands on a fresh pointer enter', async () => {
     vi.stubGlobal('ResizeObserver', ProbeResizeObserver);
     const { set, viewport } = await mountFixture();
