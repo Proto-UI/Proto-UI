@@ -647,7 +647,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
     // Extensions must use the same kernel as the first region of this rounded key.
     if (index >= 0) sigma = blurs[index]!.sigma;
     // Half the resolution cannot be told apart from this radius on, a quarter of it from 16 px on.
-    // Clear glass, through which sharp text can be read, has up to 4.2 px and keeps all pixels.
+    // Clear glass, through which sharp text can be read, keeps all pixels up to 3 pixels per point.
     const level = Math.max(sigma < 4.3 ? 0 : 1, Math.floor(Math.log2(sigma / 4)));
     const width = Math.max(1, source.width >> level);
     const height = Math.max(1, source.height >> level);
