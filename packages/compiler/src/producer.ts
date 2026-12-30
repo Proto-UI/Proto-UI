@@ -789,6 +789,7 @@ export function produceComponentIR(
       return {
         status: 'unavailable',
         sourceClosure,
+        ...(error.transient ? { transient: true as const } : {}),
         diagnostics: [
           {
             code: error.code,

@@ -82,6 +82,24 @@ A part names nothing in a frame that reuses its cached view, because GPUI leaves
 
 未注册平台服务时，编辑器仍可用，外部 ID 和系统自动填充需要应用提供对应服务。多行控件在可用宽度内折行，`hard` 提交时的换行由消费表单处理。
 
+## Scroll
+
+`def.view.scroll` 在 GPUI 上支持单轴垂直和水平滚动。
+
+- 根元素用原生 `ScrollHandle` 跟踪滚动，首次可测量时应用归一化的 `position` 请求。
+- `preserveAnchor` 根据根节点直接子项的声明位置识别头部插入。视口和偏移不变、读者位于两端之间时，按新增范围补偿。尾部追加、视口缩放和插槽内部变化保持原偏移。
+- 每次提交渲染时发布配置，滚动或布局变化后报告 generation、revision、position、viewport ratio 及首尾标记样本。
+- 视图卸载后保留位置，重新挂载时 generation 递增且 revision 从 0 开始。
+- 双轴 `mode: 'both'` 与 `def.view.window` 仍报告源码绑定的 `host-lowering` 诊断。
+
+[原生消费端测试](../../packages/compiler/test/consumers/gpui/tests/scroll/mod.rs)
+
+## Images and file pickers
+
+`def.native.imageView` 用 GPUI 的 `ImageAssetLoader` 解码 URI 或应用内嵌资源，再把结果交给 `img`。应用为网络图片配置 HTTP 客户端。信息图片以 `alt` 命名，装饰图片要求空 `alt`。无效组合保持 `idle`。切换源或卸载会取消请求并回收图像，单独修改 `fit` 沿用已解码的图像。
+
+`def.native.filePicker` 用 `App::prompt_for_paths` 选择文件。GPUI 0.3.0 的 `PathPromptOptions` 支持多选，`accept` 只能显示为提示。后台读取元数据后，动作收到文件数、文件名和字节总数。取消、禁用、重置或卸载后，旧对话框的返回值不会触发选择动作。重置还会清空已显示的文件名。[原生消费端测试](../../packages/compiler/test/consumers/gpui/tests/media/mod.rs)
+
 ## Types with one text value
 
 A type such as `'warm'` is a unit struct on GPUI, so it costs nothing to store or copy. Expressions read it as its text, and callers use `as_str()`. Flutter prints a `String`. [Authored fixture](../../packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt) · [GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/literal_values/mod.rs)
@@ -101,8 +119,9 @@ Input on GPUI differs from the Web targets in these ways:
 - **Interrupted presses.** If the app moves the view under another element with an id during a press, neither the cancel nor `pointer.leave` arrives. An inactive window ends the press only of a root that listens to `press.cancel` or `pointer.cancel`. Any other root keeps GPUI's own click.
 - **Forgotten presses.** A press is forgotten when its root is disabled or its window becomes inactive. GPUI keeps a scroll offset with the press, so a root that both takes presses and scrolls goes back to the top. A disabled button gives up the focus, with or without `asFocusable`.
 - **Reduced motion.** GPUI does not read its switch from the platform. An app that never sets it reports `no-preference`.
-- **Axis gestures.** `def.view.axis` tracks primary mouse-down, window-capture move, and release against painted GPUI bounds across all three axis modes, directional activation, and extent-change cancellation. [GPUI axis consumer](../../packages/compiler/test/consumers/gpui/tests/view_axis/mod.rs)
-- **Axis limits.** Anatomy region options (`family`, `inputRole`, `geometryRole`, `travelRole`) and multi-touch pointer-ID leases remain rejected fail-closed on GPUI.
+- **Axis gestures.** `def.view.axis` tracks primary mouse-down, window-capture move, and release against painted GPUI bounds across all three axis modes, directional activation, and extent-change cancellation. A gesture that starts at the press also takes a finger. [GPUI axis consumer](../../packages/compiler/test/consumers/gpui/tests/view_axis/mod.rs)
+- **Positioning.** `view.positioning` places the surface in prepaint by the rule of the Web, with an arrow in its colours. The anchor is the point `x`, `y` of the window, or a box there with `anchorWidth` and `anchorHeight`. An anchor part, `onSample` and `targetAlignment` are refused. The available size is not published, so a surface that must scroll needs its own height.
+- **Axis limits.** Anatomy region options (`family`, `inputRole`, `geometryRole`, `travelRole`) and multi-touch pointer-ID leases remain rejected fail-closed on GPUI. A directional gesture follows the mouse only: GPUI offers a finger before its direction is known, and taking it would lose taps and scrolling.
 
 ## Observers
 

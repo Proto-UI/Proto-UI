@@ -5,8 +5,10 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import ts from 'typescript';
 import { analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
+import { htmlElementMembers } from '../src/support/typescript-lib-members.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
 import { emitReact } from '../src/targets/react.ts';
@@ -47,6 +49,8 @@ const virtualListContents = ['base', 'brutalist', 'duostrap', 'liquid-glass', 's
 const both = [
   ...searchChips,
   ...virtualListContents,
+  'liquid-glass/context-menu/shortcut',
+  'liquid-glass/menubar/shortcut',
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/calendar/caption`,
     `${library}/calendar/weekdays`,
@@ -135,6 +139,7 @@ const both = [
 const gpui = [
   ...both,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/image/root`,
     `${library}/slider/label`,
     `${library}/slider/indicator`,
     `${library}/slider/value`,
@@ -163,10 +168,6 @@ const gpui = [
   'base/separator/root',
   'base/switch/root',
   'base/switch/thumb',
-  'base/tabs/indicator',
-  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-    (library) => `${library}/tabs/list`
-  ),
   'brutalist/scroll-area/root',
   'brutalist/scroll-area/scrollbar',
   'brutalist/scroll-area/thumb',
@@ -176,7 +177,6 @@ const gpui = [
   'duostrap/scroll-area/thumb',
   'duostrap/separator/root',
   'duostrap/switch/root',
-  'duostrap/tabs/indicator',
   // These ask for glass.
   'liquid-glass/button/button',
   'liquid-glass/meter/track',
@@ -188,13 +188,11 @@ const gpui = [
   'liquid-glass/scroll-area/root',
   'liquid-glass/scroll-area/scrollbar',
   'liquid-glass/separator/root',
-  'liquid-glass/tabs/indicator',
   'liquid-glass/surface/root',
   'shadcn/scroll-area/root',
   'shadcn/scroll-area/scrollbar',
   'shadcn/scroll-area/thumb',
   'shadcn/separator/root',
-  'shadcn/tabs/indicator',
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/alert-dialog/description`,
     `${library}/alert-dialog/title`,
@@ -243,32 +241,43 @@ const tooltipTriggers = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadc
 const fieldLabels = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
   (library) => `${library}/field/label`
 );
+// GPUI moves a root with springs, but it does not scale it, stretch it or light it.
+const gpuiMotionWarnings = [
+  [
+    ['alert-dialog/action', 'alert-dialog/cancel', 'dialog/close', 'drawer/close'],
+    ['grow', 'hoverLight', 'light', 'pull'],
+  ],
+  [
+    [
+      'alert-dialog/trigger',
+      'autocomplete/trigger',
+      'button/button',
+      'combobox/trigger',
+      'dialog/trigger',
+      'drawer/trigger',
+      'dropdown/trigger',
+      'form/reset',
+      'form/submit',
+      'popover/trigger',
+      'tabs/list',
+      'toggle/toggle',
+      'toolbar/root',
+    ],
+    ['grow', 'light', 'pull'],
+  ],
+  [['select/surface'], ['fromAnchor', 'light']],
+  [['slider/thumb'], ['scale', 'stretch']],
+  [['switch/thumb'], ['scale']],
+  [['tabs/indicator'], ['grow', 'growAcross', 'stretch']],
+  [['toggle-group/indicator'], ['grow', 'growAcross']],
+].flatMap(([parts, facts]) =>
+  parts.flatMap((part) => facts.map((fact) => `liquid-glass/${part} ${fact}`))
+);
+
 const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
-    warns: [
-      'liquid-glass/alert-dialog/action motion',
-      'liquid-glass/alert-dialog/cancel motion',
-      'liquid-glass/alert-dialog/trigger motion',
-      'liquid-glass/autocomplete/trigger motion',
-      'liquid-glass/button/button motion',
-      'liquid-glass/combobox/trigger motion',
-      'liquid-glass/dialog/close motion',
-      'liquid-glass/dialog/trigger motion',
-      'liquid-glass/drawer/close motion',
-      'liquid-glass/drawer/trigger motion',
-      'liquid-glass/dropdown/trigger motion',
-      'liquid-glass/form/reset motion',
-      'liquid-glass/form/submit motion',
-      'liquid-glass/popover/trigger motion',
-      'liquid-glass/select/surface motion',
-      'liquid-glass/slider/thumb motion',
-      'liquid-glass/switch/thumb motion',
-      'liquid-glass/tabs/list motion',
-      'liquid-glass/toggle/toggle motion',
-      'liquid-glass/toggle-group/indicator motion',
-      'liquid-glass/toolbar/root motion',
-    ],
+    warns: [...gpuiMotionWarnings],
     compiles: gpui,
     rejects: {
       'host-lowering': [
@@ -288,7 +297,13 @@ const targets = {
         'liquid-glass/popover/trigger',
         ...numberFieldSteps,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/tabs/list`
+        ),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/toggle-group/root`
+        ),
+        ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/tabs/indicator`
         ),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/accordion/root`
@@ -341,29 +356,7 @@ const targets = {
           )
         ),
       }),
-    warns: [
-      'liquid-glass/alert-dialog/action motion',
-      'liquid-glass/alert-dialog/cancel motion',
-      'liquid-glass/alert-dialog/trigger motion',
-      'liquid-glass/autocomplete/trigger motion',
-      'liquid-glass/button/button motion',
-      'liquid-glass/combobox/trigger motion',
-      'liquid-glass/dialog/close motion',
-      'liquid-glass/dialog/trigger motion',
-      'liquid-glass/drawer/close motion',
-      'liquid-glass/drawer/trigger motion',
-      'liquid-glass/dropdown/trigger motion',
-      'liquid-glass/form/reset motion',
-      'liquid-glass/form/submit motion',
-      'liquid-glass/popover/trigger motion',
-      'liquid-glass/select/surface motion',
-      'liquid-glass/slider/thumb motion',
-      'liquid-glass/switch/thumb motion',
-      'liquid-glass/tabs/list motion',
-      'liquid-glass/toggle/toggle motion',
-      'liquid-glass/toggle-group/indicator motion',
-      'liquid-glass/toolbar/root motion',
-    ],
+    warns: [...gpuiMotionWarnings],
     rejects: {
       'host-lowering': [
         'shadcn/select/surface',
@@ -381,6 +374,10 @@ const targets = {
         'liquid-glass/popover/close',
         'liquid-glass/popover/trigger',
         ...numberFieldSteps,
+        // The List asks the root for the tab that it was let go on.
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/tabs/list`
+        ),
         ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
           `${library}/accordion/item`,
           `${library}/accordion/trigger`,
@@ -443,6 +440,7 @@ const targets = {
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/group`),
       'duostrap/collapsible/content',
       'base/toggle-group/indicator',
+      ...['base', 'duostrap', 'shadcn'].map((library) => `${library}/tabs/indicator`),
     ],
   },
   flutter: {
@@ -472,6 +470,10 @@ const targets = {
       ],
     },
     compiles: [
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/tree/group`,
+        `${library}/tree/toggle`,
+      ]),
       ...searchGroups,
       ...both,
       ...checkboxGroupParts,
@@ -531,9 +533,7 @@ const targets = {
       ...['base', 'brutalist', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/collapsible/content`
       ),
-      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/tabs/indicator`
-      ),
+      ...['base', 'duostrap', 'shadcn'].map((library) => `${library}/tabs/indicator`),
       'base/switch/root',
       'base/switch/thumb',
       'base/native-file-input/root',
@@ -631,6 +631,9 @@ const targets = {
       ]),
     ],
     warns: [
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/tree/group labelledBy`
+      ),
       ...searchGroups.map((id) => `${id} labelledBy`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/input/root labelledBy`,
@@ -650,6 +653,7 @@ const targets = {
       ...drawerTriggers.map((id) => `${id} hasPopup`),
       'liquid-glass/dialog/close hoverLight',
       'liquid-glass/drawer/close hoverLight',
+      'liquid-glass/select/surface fromAnchor',
       'shadcn/input-shell/control labelledBy',
       'shadcn/input-shell/control describedBy',
       'shadcn/input-shell/control minLength',
@@ -679,7 +683,11 @@ const targets = {
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/select/group labelledBy`
       ),
-      ...['liquid-glass/dropdown/trigger hasPopup', 'liquid-glass/tabs/list orientation'],
+      ...[
+        'liquid-glass/dropdown/trigger hasPopup',
+        'liquid-glass/tabs/indicator stretch',
+        'liquid-glass/tabs/list orientation',
+      ],
       ...['base', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/accordion/content labelledBy`
       ),
@@ -706,12 +714,55 @@ const webTargets = {
   vue2: { emit: emitVue2, rejects: {} },
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
+const customElementLifecycle = new Set([
+  'constructor',
+  'connectedCallback',
+  'disconnectedCallback',
+  'adoptedCallback',
+  'attributeChangedCallback',
+  'connectedMoveCallback',
+]);
+/** Every public member of an emitted custom element class that takes a platform member's name. */
+function shadowedPlatformMembers(code) {
+  const file = ts.createSourceFile('module.ts', code, ts.ScriptTarget.ES2022, true);
+  const members = [];
+  const visit = (node) => {
+    if (ts.isClassDeclaration(node)) {
+      const extendsElement = node.heritageClauses?.some(
+        (clause) =>
+          clause.token === ts.SyntaxKind.ExtendsKeyword &&
+          clause.types.some(
+            (type) => ts.isIdentifier(type.expression) && type.expression.text === 'HTMLElement'
+          )
+      );
+      if (extendsElement)
+        for (const member of node.members) {
+          const name = member.name;
+          if (!name || !(ts.isIdentifier(name) || ts.isStringLiteral(name))) continue;
+          const text = name.text;
+          if (!htmlElementMembers().has(text) || customElementLifecycle.has(text)) continue;
+          // A shadowing accessor is admitted only when it delegates to the platform member.
+          const delegates =
+            (ts.isGetAccessorDeclaration(member) || ts.isSetAccessorDeclaration(member)) &&
+            member.body?.getText(file).includes(`super.${text}`);
+          members.push({ name: text, delegates: Boolean(delegates) });
+        }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return members;
+}
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 717;
+const partCount = 740;
 const withoutIR = [
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
   'shadcn/style-scope/root',
+  // Dynamically acquires its Rhea-only hit-region extension through
+  // `hitParticipation.registerSelfRegion`; the producer has no general dynamic
+  // self-region capability yet (see shadcn/src/switch/root-visual04.ts).
+  'shadcn/switch/root',
 ].sort();
 const withUnresolvedNames = [
   'duostrap/src/form/action-visual.ts',
@@ -733,6 +784,7 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
     project: path.join(root, 'tsconfig.json'),
   });
   const unresolved = analyzeProtoProgram(program).diagnostics.map(({ location, code, message }) => {
+    assert.ok(location, `Diagnostic without a source location: ${code} ${message}`);
     const file = path.relative(prototypes, location.file).replaceAll(path.sep, '/');
     if (!withUnresolvedNames.includes(file))
       t.diagnostic(`${file}:${location.line} ${code} ${message}`);
@@ -778,6 +830,11 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
           assert.ok(code.length > 0, id);
           if (target === 'flutter' && component.capabilities.some((cap) => cap.kind === 'motion'))
             assert.match(code, /ProtoRootMotion\(/, id);
+          // The custom element keeps every platform member: a public member that takes a
+          // platform name exists only where it delegates to that member.
+          if (target === 'web-components')
+            for (const { name, delegates } of shadowedPlatformMembers(code))
+              assert.ok(delegates, `${id} shadows the platform member ${name}`);
           modules.set(id, code);
         } catch (error) {
           assert.ok(error instanceof ComponentIRDiagnostic, `${id}: ${error}`);
@@ -791,15 +848,19 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
         assert.deepEqual([...modules.keys()].sort(), compiles.toSorted());
         assert.deepEqual(warned.sort(), (warns ?? []).toSorted());
         const input = modules.get('liquid-glass/input/root');
+        const surface = modules.get('liquid-glass/surface/root');
         if (target === 'flutter') {
           assert.match(
             input,
             /return ProtoGlass\([\s\S]*?child: TextField\(\s*controller: _textCtrl/
           );
           assert.match(input, /puiGlassMatches\.length != 1/);
+          assert.match(surface, /ProtoGlass\(/);
+          assert.match(surface, /puiGlassMatches\.length != 1/);
         } else {
           assert.match(input, /text_control_a11y\(\s*p::glass::glass\(/);
           assert.match(input, /self\.text_control\.element\(&self\.focus_handle\)/);
+          assert.match(surface, /p::glass::glass\(/);
         }
         for (const [code, ids] of Object.entries(rejects ?? {}))
           for (const id of ids) assert.ok((rejected[code] ?? []).includes(id), `${id}: ${code}`);
@@ -807,6 +868,11 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
       }
       for (const ids of [...Object.values(rejected), ...Object.values(rejects)]) ids.sort();
       assert.deepEqual(rejected, rejects);
+      // The four Web targets keep the material of the Liquid Glass roots that ask for it: the
+      // candidate and its in-app backdrop slot reach the module, on a host-owned text root too.
+      for (const id of ['liquid-glass/input/root', 'liquid-glass/surface/root'])
+        for (const fact of [/intent:\s*"liquid-glass"/, /kind:\s*"in-app-backdrop"/])
+          assert.match(modules.get(id), fact, `${id}, ${target}`);
       typecheckNativeModule([...modules.values()], target);
     });
 });

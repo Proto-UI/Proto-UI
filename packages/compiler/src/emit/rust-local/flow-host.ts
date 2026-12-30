@@ -94,13 +94,16 @@ export function createBodyFlowContext(input: BodyStorageContext & BodyObserverCo
       const hasGeometry = body.capabilities.some((c) => c.kind === 'geometry');
       const hasAxis = body.capabilities.some((c) => c.kind === 'axis');
       const hasTextControl = body.capabilities.some((c) => c.kind === 'text-control');
+      const hasScroll = body.capabilities.some((c) => c.kind === 'scroll');
       const repaintStmts = (): Stmt[] => {
         const value = host.repaint(
           scoped,
           body.provides.some((p) => reads(p.fn).length > 0),
           hasGeometry,
           hasAxis,
-          hasTextControl
+          hasTextControl,
+          hasScroll,
+          body.capabilities.some((c) => c.kind === 'image-view' || c.kind === 'file-picker')
         );
         return Array.isArray(value) ? value : [value];
       };

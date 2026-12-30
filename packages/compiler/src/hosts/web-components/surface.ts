@@ -40,7 +40,11 @@ function checkWebComponentsName(
 }
 
 /** Inputs without a platform collision, projections and actions become element members. */
-export function validateWebComponentsSurface(body: ComponentBody, reserved: readonly string[]) {
+export function validateWebComponentsSurface(
+  body: ComponentBody,
+  reserved: readonly string[],
+  styleAttribute = false
+) {
   checkViewChildParents(
     body.view,
     (_, child) =>
@@ -77,7 +81,11 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
   }
   const sourceOf = (fn: string) =>
     body.behaviors.find((b) => b.binding.id === fn)?.binding.source ?? body.source;
-  const hostReserved = body.projections.length > 0 ? [...reserved, 'styleProjection'] : reserved;
+  const hostReserved = [
+    ...reserved,
+    ...(styleAttribute ? ['surfaceClass'] : []),
+    ...(body.projections.length > 0 ? ['styleProjection'] : []),
+  ];
   const inputs = new Set(body.props.map((p) => p.name)),
     projected = new Set(body.projections.map((p) => p.name));
   // These roots route selected inputs through setProps without declaring IDL accessors.
@@ -117,15 +125,9 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
   if (picker && resetCmd !== undefined)
     checkWebComponentsName(resetCmd, hostReserved, picker.source, body.id, inputs.has(resetCmd));
   const textCtrl = body.capabilities.find((c) => c.kind === 'text-control');
-  const textResetCmd = textCtrl?.meta?.reset;
-  if (textCtrl && textResetCmd !== undefined)
-    checkWebComponentsName(
-      textResetCmd,
-      hostReserved,
-      textCtrl.source,
-      body.id,
-      inputs.has(textResetCmd)
-    );
+  for (const command of [textCtrl?.meta?.reset, textCtrl?.meta?.select])
+    if (textCtrl && command !== undefined)
+      checkWebComponentsName(command, hostReserved, textCtrl.source, body.id, inputs.has(command));
   const focus = body.capabilities.find((c) => c.kind === 'focus');
   const focusCmd = focus?.meta?.command;
   if (focus && focusCmd !== undefined)

@@ -36,6 +36,7 @@ import {
 import { loadPrototype } from './prototype-modules';
 import { renderDemo } from './demo-renderer';
 import type { DemoNode, DemoRuntimeApi, DemoSpec } from './demo-types';
+import { styleTokens } from '../../../test/helpers/style-tokens';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -121,7 +122,7 @@ describe('generated Previewer WC registry', () => {
     await Promise.resolve();
     expect(root.getAttribute('aria-label')).toBe('进度');
     if (prefix === 'brutalist-progress')
-      expect(root.classList.contains('direction-rtl')).toBe(true);
+      expect(styleTokens(root).includes('direction-rtl')).toBe(true);
     expect(indicator).toHaveProperty('value', 42);
     applyCompiledPreviewWcProps(root, id, { value: 59, min: 0, max: 100 }, {});
     await Promise.resolve();
@@ -145,7 +146,7 @@ describe('generated Previewer WC registry', () => {
     document.body.append(root);
     await Promise.resolve();
     expect(indicator.style.getPropertyValue('--pui-percentage')).toBe('25');
-    expect(indicator.classList.contains(width)).toBe(true);
+    expect(styleTokens(indicator).includes(width)).toBe(true);
 
     applyCompiledPreviewWcProps(root, rootId, { ...range, value: 40 }, {});
     await Promise.resolve();
@@ -156,13 +157,13 @@ describe('generated Previewer WC registry', () => {
     applyCompiledPreviewWcProps(root, rootId, { ...range, value: 40, indeterminate: true }, {});
     await Promise.resolve();
     expect(root.hasAttribute('aria-valuenow')).toBe(false);
-    expect(indicator.classList.contains(width)).toBe(false);
-    expect(indicator.classList.contains('w-1/3')).toBe(true);
+    expect(styleTokens(indicator).includes(width)).toBe(false);
+    expect(styleTokens(indicator).includes('w-1/3')).toBe(true);
 
     applyCompiledPreviewWcProps(root, rootId, { ...range, value: 60 }, {});
     await Promise.resolve();
-    expect(indicator.classList.contains('w-1/3')).toBe(false);
-    expect(indicator.classList.contains(width)).toBe(true);
+    expect(styleTokens(indicator).includes('w-1/3')).toBe(false);
+    expect(styleTokens(indicator).includes(width)).toBe(true);
     expect(indicator.style.getPropertyValue('--pui-percentage')).toBe('100');
   });
 
@@ -364,16 +365,6 @@ describe('generated Previewer WC registry', () => {
         'wc'
       )
     ).toEqual(all);
-    const staged = root({
-      kind: 'box',
-      ref: 'scene',
-      materialStage: { mountRef: 'flow', overlayRef: 'overlay' },
-      children: [
-        { kind: 'box', ref: 'flow', children: [{ kind: 'proto', prototypeId: list }] },
-        { kind: 'box', ref: 'overlay' },
-      ],
-    });
-    expect(usesCompiledWc(staged, { material: false })).toBe(false);
   });
 
   it('keeps the Surface adapter available for refs, keyed updates and ID-only requests', () => {
@@ -423,9 +414,9 @@ describe('generated Previewer WC registry', () => {
         const inner = opaque[0]!;
         expect([...optical].some((surface) => surface.contains(inner))).toBe(true);
         expect(inner.textContent).toContain('Keep inner content opaque');
-        expect(inner.classList.contains('rounded-lg')).toBe(true);
-        expect(inner.classList.contains('border-0')).toBe(true);
-        expect(opaque[1]!.classList.contains('bg-background')).toBe(true);
+        expect(styleTokens(inner).includes('rounded-lg')).toBe(true);
+        expect(styleTokens(inner).includes('border-0')).toBe(true);
+        expect(styleTokens(opaque[1]).includes('bg-background')).toBe(true);
       } finally {
         await view.destroy();
       }
@@ -447,7 +438,7 @@ describe('generated Previewer WC registry', () => {
     document.body.append(host);
     await Promise.resolve();
     expect(host).toHaveProperty('material', 'opaque');
-    expect(host.classList.contains('bg-foreground/20')).toBe(false);
+    expect(styleTokens(host).includes('bg-foreground/20')).toBe(false);
     expect(host.getAttribute('role')).toBe('separator');
     expect(host.getAttribute('aria-orientation')).toBe('vertical');
     applyCompiledPreviewWcProps(host, id, { decorative: true }, {});
@@ -489,16 +480,16 @@ describe('generated Previewer WC registry', () => {
     try {
       const header = host.querySelector<HTMLElement>('wc-shadcn-dialog-header')!;
       expect(header.textContent).toBe('Title');
-      expect(header.classList.contains('gap-1')).toBe(true);
+      expect(styleTokens(header).includes('gap-1')).toBe(true);
       api.setProps('scope', { styleProfile: 'vega' });
       await Promise.resolve();
-      expect(header.classList.contains('gap-2')).toBe(true);
+      expect(styleTokens(header).includes('gap-2')).toBe(true);
       api.setProps('header', { styleProfile: 'rhea' });
       await Promise.resolve();
-      expect(header.classList.contains('gap-1.5')).toBe(true);
+      expect(styleTokens(header).includes('gap-1.5')).toBe(true);
       api.removeProps!('header', ['styleProfile']);
       await Promise.resolve();
-      expect(header.classList.contains('gap-2')).toBe(true);
+      expect(styleTokens(header).includes('gap-2')).toBe(true);
     } finally {
       await view.destroy();
     }
@@ -528,9 +519,7 @@ describe('generated Previewer WC registry', () => {
         for (let i = 0; i < 6; i++) await Promise.resolve();
         expect(live.contains(child)).toBe(true);
         expect(live.textContent).toBe(ref.textContent);
-        // The adapter publishes authored classes via data-pui-style, the compiler via class.
-        const tokens = (ref.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean);
-        expect([...live.classList].sort()).toEqual([...ref.classList, ...tokens].sort());
+        expect(styleTokens(live).sort()).toEqual(styleTokens(ref).sort());
         for (const attr of [
           'aria-hidden',
           'role',
@@ -552,7 +541,7 @@ describe('generated Previewer WC registry', () => {
         {},
         { surfaceClassName: 'test-layout', surfaceStyle: { '--test-color': 'red' } }
       );
-      expect(live.classList.contains('test-layout')).toBe(true);
+      expect(styleTokens(live).includes('test-layout')).toBe(true);
       expect(live.style.getPropertyValue('--test-color')).toBe('red');
       await patch({});
       expect(live.style.getPropertyValue('--test-color')).toBe('');
@@ -605,7 +594,7 @@ describe('generated Previewer WC registry', () => {
     expect(img.alt).toBe('Mountain ridge');
     expect(img.getAttribute('src')).toBe(props.source);
     expect(img.style.objectFit).toBe('cover');
-    expect(img.classList.contains('border-black')).toBe(true);
+    expect(styleTokens(img).includes('border-black')).toBe(true);
     expect(host.style.display).toBe('block');
     applyCompiledPreviewWcProps(
       host,

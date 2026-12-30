@@ -1,0 +1,32 @@
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+
+/** A panel beside a point of the window, as a menu at the pointer is, or beside a box there. */
+export const Placed = definePrototype({
+  name: 'placed',
+  setup(def) {
+    const props = def.props.define({
+      side: { type: 'enum', options: ['top', 'right', 'bottom', 'left'], default: 'bottom' },
+      align: { type: 'enum', options: ['start', 'center', 'end'], default: 'center' },
+      x: { type: 'number', default: 0 },
+      y: { type: 'number', default: 0 },
+      width: { type: 'number', default: 0 },
+      height: { type: 'number', default: 0 },
+      portal: { type: 'boolean', default: false },
+    });
+    def.view.overlay({ open: true, portal: props.portal });
+    def.view.positioning({
+      placement: props.side,
+      align: props.align,
+      x: props.x,
+      y: props.y,
+      anchorWidth: props.width,
+      anchorHeight: props.height,
+      sideOffset: 10,
+      collisionPadding: 4,
+      arrowWidth: 20,
+      arrowHeight: 10,
+      arrowPadding: 6,
+    });
+    return (view) => view.el('div', { style: tw('bg-popover border border-border') }, [view.slot()]);
+  },
+});

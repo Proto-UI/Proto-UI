@@ -274,6 +274,8 @@ export function validateBodyCapabilities(
       cap.meta?.reset?.trim() === ''
     )
       shapeFail(`Invalid ${cap.kind} reset command.`);
+    if (cap.kind === 'text-control' && cap.meta?.select?.trim() === '')
+      shapeFail('Invalid text-control selection command.');
     /** A field of the record the callback takes; none when it takes no record. */
     const callbackField = (name: string) => {
       const type = fns.get(cap.callback!)?.params[0]?.type;

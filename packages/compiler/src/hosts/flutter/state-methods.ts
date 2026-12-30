@@ -137,7 +137,7 @@ export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
     nativeUpdateStmts.push(syncOverlay());
   }
   if (textCtrl && textCap) {
-    const customizable = Boolean(textCap.callback || textCap.meta?.reset);
+    const customizable = Boolean(textCap.callback || textCap.meta?.reset || textCap.meta?.select);
     const valInput = textCap.inputs.find((inp) => inp.name === 'value');
     const valBehavior = valInput
       ? body.behaviors.find((behavior) => behavior.binding.id === valInput.fn)

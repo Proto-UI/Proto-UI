@@ -693,6 +693,28 @@ describe('collectProtoStyleTokens', () => {
     expect(closure).toContain('pointer-events-none');
   });
 
+  it('finds the Root tokens of a rule in the 0.4 form', async () => {
+    await writeFile(
+      path.join(dir, 'widget.proto.ts'),
+      `import { definePrototype, tw } from '@proto.ui/core/authoring';
+       const SIZE: Readonly<Record<'a' | 'b', string>> = { a: 'size-3', b: 'size-4' };
+       export default definePrototype({ name: 'widget', setup(def) {
+         def.rule({ when: () => true, style: tw('absolute z-40') });
+         for (const key of ['a', 'b'] as const)
+           def.rule({ when: () => true, style: tw(SIZE[key]) });
+         return (r) => r.el('span', { style: tw('pointer-events-none') }, 'content');
+       }});`
+    );
+    expect(await collectProtoRootStyleTokens(dir)).toEqual([
+      'absolute',
+      'size-3',
+      'size-4',
+      'z-40',
+    ]);
+    const [first] = await collectProtoRootStyleTokenOccurrences(dir);
+    expect(first).toMatchObject({ path: 'widget.proto.ts', line: 4, context: 'rule' });
+  });
+
   it('resolves template literal interpolation and cross-file constant imports', async () => {
     await writeFile(
       path.join(dir, 'style.ts'),

@@ -16,7 +16,7 @@ import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { ImportBag, IDENT_RE } from './names.ts';
 import { identifier as id, sourceFile } from './typescript-ast.ts';
 import { lowerDataDeclarations, moduleValueReader, tsTypeNode } from './typescript-data.ts';
-import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
+import { bindTaskExterns, moduleExports, type StyleTokensOutput } from './typescript-extern.ts';
 import { controlledInputs, domInputGroups, inputCell, projectsInputs } from './typescript-input.ts';
 import {
   emitPartRelationsAndControlLabel,
@@ -98,6 +98,7 @@ export function lowerLocalModule(
     reservedGlobals?: readonly string[];
     shared?: SharedModules;
     sharedFunctions?: SharedFunctions;
+    styleTokens?: StyleTokensOutput;
   } = {}
 ): ts.SourceFile {
   const ir = unit.ir;
@@ -157,7 +158,7 @@ export function lowerLocalModule(
 
     // Reserve exported bindings before allocating module keys or private locals.
     const resetCmd = capabilityOf(body.capabilities, 'file-picker')?.meta?.reset;
-    const textResetCmd = capabilityOf(body.capabilities, 'text-control')?.meta?.reset;
+    const textMeta = capabilityOf(body.capabilities, 'text-control')?.meta;
     const focusCap = capabilityOf(body.capabilities, 'focus');
     const focusCmd = focusCap?.meta?.command;
     const blurCmd = focusCap?.meta?.blurCommand;
@@ -165,7 +166,8 @@ export function lowerLocalModule(
       body.projections.length ||
       body.actions.length ||
       resetCmd ||
-      textResetCmd ||
+      textMeta?.reset ||
+      textMeta?.select ||
       focusCmd ||
       blurCmd
     );
@@ -196,6 +198,8 @@ export function lowerLocalModule(
       providesInputs: body.provides.some(({ fn }) => info.behaviors.get(fn)!.readsInputs),
       projectsInputs: !inputCell(info) && projectsInputs(component, info),
       trustedHostTypes: options.trustedHostTypes ?? false,
+      callerClass:
+        options.styleTokens === 'attribute' && body.view.kind === 'element' && !info.hostRoot,
     });
     return {
       ir: component,
@@ -295,6 +299,7 @@ export function lowerLocalModule(
       childBodies,
       trustedHostTypes: options.trustedHostTypes ?? false,
       sharedFunctions: options.sharedFunctions,
+      styleKey: options.styleTokens === 'attribute' ? 'data-pui-style' : 'className',
     })
   );
   const partAliases = emitPartAliases(ir, data, anatomyFamilies, imports);
@@ -488,6 +493,7 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     nativeCap: undefined,
     resetCmd: undefined,
     textResetCmd: undefined,
+    textSelectCmd: undefined,
     nativeControlTag: undefined,
     nativeInputType: undefined,
     nativeRealization: undefined,

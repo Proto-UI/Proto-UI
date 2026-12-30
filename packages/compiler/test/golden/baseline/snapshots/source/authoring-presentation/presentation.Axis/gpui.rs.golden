@@ -20,16 +20,26 @@ mod __pui_generated {
 
     #[derive(Clone, Debug, PartialEq)]
     pub struct AxisData0 {
+        pub altKey: bool,
+        pub ctrlKey: bool,
         pub deltaX: f64,
         pub deltaY: f64,
+        pub distanceX: f64,
+        pub distanceY: f64,
         pub generation: f64,
+        pub metaKey: bool,
         pub phase: String,
+        pub pointerType: String,
+        pub pressCount: f64,
         pub ratioX: f64,
         pub ratioY: f64,
         pub reason: String,
         pub revision: f64,
+        pub shiftKey: bool,
         pub totalX: f64,
         pub totalY: f64,
+        pub x: f64,
+        pub y: f64,
     }
 
     #[derive(Clone, Debug)]
@@ -173,16 +183,26 @@ mod __pui_generated {
 
         fn __pui_axis_sample(&mut self, cx: &mut Cx<Self>, sample: p::view_axis::AxisSample) {
             let sample = AxisData0 {
+                altKey: sample.alt_key,
+                ctrlKey: sample.ctrl_key,
                 deltaX: sample.delta_x,
                 deltaY: sample.delta_y,
+                distanceX: sample.distance_x,
+                distanceY: sample.distance_y,
                 generation: sample.generation,
+                metaKey: sample.meta_key,
                 phase: String::from(sample.phase),
+                pointerType: String::from(sample.pointer_type),
+                pressCount: sample.press_count,
                 ratioX: sample.ratio_x,
                 ratioY: sample.ratio_y,
                 reason: String::from(sample.reason),
                 revision: sample.revision,
+                shiftKey: sample.shift_key,
                 totalX: sample.total_x,
                 totalY: sample.total_y,
+                x: sample.x,
+                y: sample.y,
             };
             p::dispatch_action(
                 true,

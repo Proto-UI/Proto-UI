@@ -17,6 +17,12 @@ export type MoveGestureSample = Readonly<{
   position: MoveGesturePoint;
   delta: MoveGesturePoint;
   totalDelta: MoveGesturePoint;
+  /** Which press in a row the contact began with. */
+  pressCount: number;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
   timestamp: number;
   /** Optional finite association into the privileged binding's ordered origin targets. */
   originIndex?: number | null;

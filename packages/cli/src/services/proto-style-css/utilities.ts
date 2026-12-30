@@ -91,8 +91,14 @@ export function renderLengthTypographyUtility(utility: string): string[] | null 
 }
 
 export function renderSpacingUtility(utility: string): string[] | null {
+  const pulled = utility.match(/^-(ms|me)-([\d.]+)$/);
+  if (pulled) {
+    const value = spacingValue(pulled[2]);
+    const side = pulled[1] === 'ms' ? 'start' : 'end';
+    return value ? [`margin-inline-${side}: -${value};`] : null;
+  }
   const spacingMatch = utility.match(
-    /^(gap|basis|h|w|min-h|min-w|max-h|max-w|size|p|px|py|pl|pr|ps|pe|pt|pb|mx|my|mt|mb|ml|mr|top|bottom|left|right|start|end)-(.+)$/
+    /^(gap|basis|h|w|min-h|min-w|max-h|max-w|size|p|px|py|pl|pr|ps|pe|pt|pb|mx|my|mt|mb|ml|mr|ms|me|top|bottom|left|right|start|end)-(.+)$/
   );
   if (!spacingMatch) return null;
   const [, kind, rawValue] = spacingMatch;
@@ -123,6 +129,8 @@ export function renderSpacingUtility(utility: string): string[] | null {
   if (kind === 'mb') return [`margin-bottom: ${value};`];
   if (kind === 'ml') return [`margin-left: ${value};`];
   if (kind === 'mr') return [`margin-right: ${value};`];
+  if (kind === 'ms') return [`margin-inline-start: ${value};`];
+  if (kind === 'me') return [`margin-inline-end: ${value};`];
   if (kind === 'top') return [`top: ${value};`];
   if (kind === 'bottom') return [`bottom: ${value};`];
   if (kind === 'right') return [`right: ${value};`];
@@ -208,6 +216,18 @@ export function renderRoundedUtility(utility: string): string[] | null {
   if (utility === 'rounded-sm') return ['border-radius: var(--pui-radius-sm);'];
   const pixels = utility.match(/^rounded-\[(\d+px)\]$/);
   if (pixels) return [`border-radius: ${pixels[1]};`];
+  // The flatter corner of Apple's panels. The curve starts farther from the corner than in a circle,
+  // so its box is larger. A browser without corner-shape keeps the circle, which lies at most
+  // 1.6 % of the radius beside it. The two numbers are measured: internal/models/liquid-glass/optics.json.
+  const continuous = utility.match(/^rounded-continuous-\[(\d+)px\]$/);
+  if (continuous) {
+    const box = Number((Number(continuous[1]) * 1.37).toFixed(2));
+    return [
+      `border-radius: ${continuous[1]}px;`,
+      `border-radius: if(supports(corner-shape: superellipse(1.55)): ${box}px; else: ${continuous[1]}px);`,
+      'corner-shape: superellipse(1.55);',
+    ];
+  }
   if (
     utility === 'rounded-[min(var(--radius-md),10px)]' ||
     utility === 'rounded-[min(var(--pui-radius-md),10px)]'

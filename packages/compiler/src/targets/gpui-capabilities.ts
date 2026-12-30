@@ -4,7 +4,7 @@
  * `hosts/gpui.ts`) consume these tables so admitted and lowered sets cannot drift.
  */
 import type { CapabilityKind } from '../capabilities.ts';
-import { lookupDataType, type DataType, type ValueType } from '../ir.ts';
+import { lookupDataType, type Behavior, type DataType, type ValueType } from '../ir.ts';
 
 /** Capability realizations supported by the native GPUI Rust backend. */
 export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<CapabilityKind>([
@@ -16,6 +16,7 @@ export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<Capability
   'overlay',
   'boundary',
   'presence',
+  'motion',
   'geometry',
   'axis',
   'control-label',
@@ -25,6 +26,9 @@ export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<Capability
   'material',
   'material-rule',
   'text-control',
+  'scroll',
+  'image-view',
+  'file-picker',
 ]);
 
 /** Expression capability operations with a native GPUI Rust binding. */
@@ -44,6 +48,10 @@ export const GPUI_CAP_OPS: ReadonlySet<string> = new Set([
   'list.concat',
   'list.retain',
   'list.withoutAll',
+  'list.indexOf',
+  'list.children',
+  'list.ancestors',
+  'list.preorder',
   'clock.now',
 ]);
 
@@ -110,31 +118,27 @@ export function isGpuiGeometrySampleRecord(types: readonly DataType[], type: Val
   );
 }
 
-const AXIS_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
+const SCROLL_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   generation: 'number',
   revision: 'number',
-  phase: 'text',
-  reason: 'text',
-  ratioX: 'number',
-  ratioY: 'number',
-  deltaX: 'number',
-  deltaY: 'number',
-  totalX: 'number',
-  totalY: 'number',
+  position: 'number',
+  viewportRatio: 'number',
+  atStart: 'bool',
+  atEnd: 'bool',
 };
-const AXIS_SAMPLE_FIELD_COUNT = Object.keys(AXIS_SAMPLE_FIELDS).length;
+const SCROLL_SAMPLE_FIELD_COUNT = Object.keys(SCROLL_SAMPLE_FIELDS).length;
 
-/** Whether `type` resolves to an exact AxisSample record accepted by GPUI axis callbacks. */
-export function isGpuiAxisSampleRecord(types: readonly DataType[], type: ValueType): boolean {
+/** Whether `type` resolves to an exact ScrollSample record accepted by GPUI scroll callbacks. */
+export function isGpuiScrollSampleRecord(types: readonly DataType[], type: ValueType): boolean {
   const payload = lookupDataType(types, type);
   return (
     payload?.kind === 'record' &&
-    payload.fields.length === AXIS_SAMPLE_FIELD_COUNT &&
-    new Set(payload.fields.map((field) => field.name)).size === AXIS_SAMPLE_FIELD_COUNT &&
+    payload.fields.length === SCROLL_SAMPLE_FIELD_COUNT &&
+    new Set(payload.fields.map((field) => field.name)).size === SCROLL_SAMPLE_FIELD_COUNT &&
     payload.fields.every(
       (field) =>
-        Object.hasOwn(AXIS_SAMPLE_FIELDS, field.name) &&
-        field.type === AXIS_SAMPLE_FIELDS[field.name]
+        Object.hasOwn(SCROLL_SAMPLE_FIELDS, field.name) &&
+        field.type === SCROLL_SAMPLE_FIELDS[field.name]
     )
   );
 }
@@ -194,5 +198,26 @@ export function isGpuiTextEditFactsRecord(types: readonly DataType[], type: Valu
     isGpuiOptionOf(types, byName.get('selection')!, (inner) =>
       isGpuiTextSelectionRecord(types, inner)
     )
+  );
+}
+
+export function isGpuiMediaCallback(
+  types: readonly DataType[],
+  kind: 'image-view' | 'file-picker',
+  fn: Behavior,
+  serialized: boolean
+): boolean {
+  if (fn.params.length !== 1 || (serialized && fn.binding.type !== 'unit')) return false;
+  const type = fn.params[0]!.type;
+  if (kind === 'image-view') return type === 'text';
+  const record = lookupDataType(types, type);
+  if (record?.kind !== 'record' || record.fields.length !== 3) return false;
+  const fields = new Map(record.fields.map((field) => [field.name, field.type]));
+  const names = fields.get('names');
+  return (
+    fields.get('count') === 'number' &&
+    fields.get('totalBytes') === 'number' &&
+    names !== undefined &&
+    lookupDataType(types, names)?.kind === 'text-list'
   );
 }

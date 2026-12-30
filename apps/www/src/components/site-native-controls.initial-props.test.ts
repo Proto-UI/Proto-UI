@@ -5,6 +5,7 @@ import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root'
 import { ShadcnTextRoot } from '../generated/compiled/wc/shadcn-text-root';
 import { initSiteNativeControls } from './site-native-controls';
 import { WEBSITE_SHADCN_THEME_TOKENS } from './PrototypePreviewer/projection-theme';
+import { styleTokens } from '../../test/helpers/style-tokens';
 
 type Visual = HTMLElement & {
   setProps?: (props: Record<string, unknown>) => void;
@@ -232,7 +233,7 @@ it('replays only the latest facts when the public method becomes available in th
   await settle();
   expect(replay).toHaveBeenCalledTimes(1);
   expect(replay.mock.calls[0][0].pressed).toBe(false);
-  expect(surface.className.split(/\s+/)).not.toContain('translate-y-px');
+  expect(styleTokens(surface)).not.toContain('translate-y-px');
 });
 
 it('cancels pending method replay when a new family has replaced the old surface', async () => {
@@ -281,7 +282,7 @@ it('cancels missing-method replay across release and immediate reinitialization'
   expect(replay).not.toHaveBeenCalled();
   expect(visuals()[0]).not.toBe(old);
   expect(document.querySelector('a span')).toBe(source);
-  expect(visuals()[0].className.split(/\s+/)).not.toContain('translate-y-px');
+  expect(styleTokens(visuals()[0])).not.toContain('translate-y-px');
 });
 
 it.each(['forward', 'backward'])(
@@ -353,12 +354,10 @@ it.each(['new facts', 'new family', 'release'])(
     // superseded outer hover batch must never add another old Text write.
     expect(metrics(text).propCalls - before).toBe(reentry === 'new family' ? 0 : 1);
     expect(link.contains(source)).toBe(true);
-    if (reentry === 'new facts') expect(text.className.split(/\s+/)).not.toContain('underline');
+    if (reentry === 'new facts') expect(styleTokens(text)).not.toContain('underline');
     else if (reentry === 'new family') {
       expect(surface.isConnected).toBe(false);
-      expect(link.querySelector('wc-site-brutalist-text')!.className.split(/\s+/)).toContain(
-        'underline'
-      );
+      expect(styleTokens(link.querySelector('wc-site-brutalist-text'))).toContain('underline');
     } else {
       expect(visuals()).toHaveLength(0);
       expect(link.firstChild).toBe(source);

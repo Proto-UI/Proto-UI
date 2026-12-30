@@ -96,6 +96,7 @@ export default definePrototype({
     def.expose.method('focusSelf', focus.focusSelf);
     def.expose.method('blurSelf', focus.blurSelf);
     def.expose.method('resetValue', control.resetValue);
+    def.expose.method('select', control.setSelection);
 
     return (r) => r.nativeControl();
   },
@@ -340,6 +341,23 @@ for (const target of Object.keys(webEmitters)) {
     assert.equal(input.value, 'seed');
     assert.equal(reset('explicit\r\nline'), true);
     assert.equal(input.value, 'explicitline');
+
+    const select = (...args) => mounted.handle('Part').select(...args);
+    const range = () => [input.selectionStart, input.selectionEnd, input.selectionDirection];
+    assert.equal(select(8, 2), true);
+    assert.deepEqual(range(), [2, 8, 'backward']);
+    for (const invalid of [
+      [-1, 2],
+      [0.5, 2],
+      [0, NaN],
+    ])
+      assert.equal(select(...invalid), false);
+    assert.deepEqual(range(), [2, 8, 'backward'], 'a refused range changes nothing');
+    assert.equal(select(0, 99), true);
+    assert.deepEqual(range(), [0, 12, 'forward']);
+    input.dispatchEvent(new window.Event('compositionstart', { bubbles: true }));
+    assert.equal(select(1, 1), false, 'a composition keeps its caret');
+    input.dispatchEvent(new window.Event('compositionend', { bubbles: true }));
     await mounted.dispose();
   });
 

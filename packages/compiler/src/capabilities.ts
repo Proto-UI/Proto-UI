@@ -49,7 +49,14 @@ const ACCESSIBLE_STATE_INPUTS = Object.fromEntries(
 export type UnexpressedFact<Input extends string = string> = {
   readonly role?: string;
   readonly reason: string;
-} & ({ readonly input: Input } | { readonly relation: string });
+} & (
+  | {
+      readonly input: Input;
+      /** The constant that asks for nothing, which gives no warning. */
+      readonly neutral?: number;
+    }
+  | { readonly relation: string }
+);
 
 export interface CapabilityTargetBinding {
   roots?: readonly (RootView['kind'] | 'native-control')[];
@@ -81,6 +88,8 @@ interface CapabilityDeclaration {
   required?: readonly string[];
   /** An optional group must be supplied together; a partial group has no portable meaning. */
   inputsTogether?: readonly (readonly string[])[];
+  /** Inputs that mean nothing without another one. */
+  inputNeeds?: Readonly<Record<string, string>>;
   policies?: Readonly<Record<string, readonly string[]>>;
   callbackKey?: string;
   /** Extra authored options are normalized into the declared IR metadata keys. */
@@ -107,15 +116,21 @@ const CAPABILITY_ROWS = {
   positioning: {
     category: 'presentation',
     inputsTogether: [['x', 'y']],
+    inputNeeds: { anchorWidth: 'x', anchorHeight: 'x' },
     inputs: {
       placement: 'text',
       align: 'text',
       x: 'number',
       y: 'number',
+      anchorWidth: 'number',
+      anchorHeight: 'number',
       sideOffset: 'number',
       alignOffset: 'number',
       avoidCollisions: 'bool',
       collisionPadding: 'number',
+      arrowWidth: 'number',
+      arrowHeight: 'number',
+      arrowPadding: 'number',
     },
     policies: {
       placement: ['top', 'right', 'bottom', 'left'],
@@ -212,6 +227,15 @@ const CAPABILITY_ROWS = {
       growAcross: 'number',
       stretch: 'number',
       hoverLight: 'number',
+      fromAnchor: 'number',
+      offsetX: 'number',
+      offsetY: 'number',
+      slideX: 'number',
+      slideY: 'number',
+      followX: 'number',
+      followY: 'number',
+      sizeDelay: 'number',
+      blur: 'number',
     },
     required: ['response', 'damping'],
   },
@@ -244,7 +268,7 @@ const CAPABILITY_ROWS = {
     modes: ['single', 'multiline'],
     modeOption: 'lineMode',
     callbackKey: 'onEdit',
-    metadata: { reset: 'text' },
+    metadata: { reset: 'text', select: 'text' },
   },
   'image-view': {
     category: 'native',
@@ -388,6 +412,9 @@ export function capabilityInputIssue(
   for (const group of spec.inputsTogether ?? [])
     if (group.some((name) => supplied.has(name)) && !group.every((name) => supplied.has(name)))
       return `${kind} requires inputs ${group.join(', ')} together.`;
+  for (const [name, other] of Object.entries(spec.inputNeeds ?? {}))
+    if (supplied.has(name) && !supplied.has(other))
+      return `${kind} input ${name} requires input ${other}.`;
   return undefined;
 }
 

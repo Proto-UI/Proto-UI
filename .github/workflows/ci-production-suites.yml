@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+# A build of the site keeps 4.8 GB alive. Node stops at 4 GB by default, and the runner has 16 GB.
+env:
+  NODE_OPTIONS: --max-old-space-size=8192
+
 concurrency:
   group: ci-production-suites-${{ github.ref }}
   cancel-in-progress: false

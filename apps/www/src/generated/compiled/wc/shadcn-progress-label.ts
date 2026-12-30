@@ -118,7 +118,7 @@ class ShadcnProgressLabel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "data-pui-style", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -232,13 +232,18 @@ class ShadcnProgressLabel extends HTMLElement {
             $renderInputs = $owner.read();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
             this.#sync?.();
-            this.#hostRoot.classes($s === "lyra" ? "text-xs" : $s === "mira" ? "text-xs leading-relaxed font-medium" : $s === "sera" ? "text-xs font-semibold tracking-wide uppercase" : "text-sm font-medium");
-            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnProgressLabel.styleProjection")?.(Object.freeze({
-                value: value,
-                percentage: percentage,
-                indeterminate: indeterminate,
-                status: status
-            })));
+            this.#hostRoot.attribute("data-pui-style", $s === "lyra" ? "text-xs" : $s === "mira" ? "text-xs leading-relaxed font-medium" : $s === "sera" ? "text-xs font-semibold tracking-wide uppercase" : "text-sm font-medium");
+            this.#hostRoot.styles({
+                ...readCallback(this.#in_styleProjection, "ShadcnProgressLabel.styleProjection")?.(Object.freeze({
+                    value: value,
+                    percentage: percentage,
+                    indeterminate: indeterminate,
+                    status: status
+                })),
+                "--pui-value": String(value),
+                "--pui-percentage": String(percentage)
+            });
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

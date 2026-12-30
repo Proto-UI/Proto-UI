@@ -82,23 +82,29 @@ function compile(entry, source, publicName) {
     publicName,
   });
   if (produced.status !== 'produced') throw new Error(JSON.stringify(produced.diagnostics));
-  return emitReact(produced.component, options);
+  return produced.component;
 }
 
-function measure(fn, warmups = 1) {
+function measure(prepare) {
   const samplesMs = [];
+  const prepareSamplesMs = [];
   let digest;
   for (let pass = 0; pass <= repeats; pass++) {
     globalThis.gc?.();
     const start = performance.now();
-    const output = fn();
+    const component = prepare();
+    const prepared = performance.now();
+    const output = emitReact(component, options);
     const elapsed = performance.now() - start;
     const next = sha256(output);
     if (digest && next !== digest) throw new Error('compile output changed between samples');
     digest = next;
-    if (pass >= warmups) samplesMs.push(elapsed);
+    if (pass) {
+      samplesMs.push(elapsed);
+      prepareSamplesMs.push(prepared - start);
+    }
   }
-  return { samplesMs, medianMs: median(samplesMs), digest };
+  return { samplesMs, prepareSamplesMs, medianMs: median(samplesMs), digest };
 }
 
 const empty = measure(() => compile(toggleEntry, emptySource, 'EmptyProbe'));
@@ -112,8 +118,9 @@ const shared = measure(() => {
     publicName: 'ControlledToggle',
   });
   if (produced.status !== 'produced') throw new Error(JSON.stringify(produced.diagnostics));
-  return emitReact(produced.component, options);
+  return produced.component;
 });
+if (shared.digest !== single.digest) throw new Error('shared output differs from fresh output');
 
 const coldProcessSamplesMs = [];
 const coldCompileSamplesMs = [];
@@ -184,6 +191,7 @@ try {
     const key = `${analysis.sourceClosure.digest}\0${analysis.analysisConfigurationHash}\0react`;
     const cached = cache.get(key);
     if (cached) return { output: cached, hit: true };
+    const missAt = performance.now();
     const produced = produceComponentIR(program, {
       fileName: entry,
       exportName: 'default',
@@ -192,11 +200,12 @@ try {
     if (produced.status !== 'produced') throw new Error(JSON.stringify(produced.diagnostics));
     const output = emitReact(produced.component, options);
     cache.set(key, output);
-    return { output, hit: false };
+    return { output, hit: false, missAt };
   };
   const initialToggle = compileIncremental(toggleFile, 'ControlledToggle').output;
   const initialBadge = compileIncremental(badgeFile, 'AuthoringBadge').output;
   const editedSamplesMs = [];
+  const editLookupSamplesMs = [];
   const reusedSamplesMs = [];
   const hits = [];
   for (let iteration = 1; iteration <= repeats; iteration++) {
@@ -208,6 +217,7 @@ try {
     const edited = compileIncremental(toggleFile, 'ControlledToggle');
     editedSamplesMs.push(performance.now() - editStart);
     if (edited.hit) throw new Error('edited entry must invalidate');
+    editLookupSamplesMs.push(edited.missAt - editStart);
     const reuseStart = performance.now();
     const reused = compileIncremental(badgeFile, 'AuthoringBadge');
     reusedSamplesMs.push(performance.now() - reuseStart);
@@ -235,6 +245,7 @@ try {
           sharedProgram: shared,
           editIncremental: {
             editedSamplesMs,
+            editLookupSamplesMs,
             editedMedianMs: median(editedSamplesMs),
             reusedSamplesMs,
             reusedMedianMs: median(reusedSamplesMs),

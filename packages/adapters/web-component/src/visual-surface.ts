@@ -1,6 +1,9 @@
+import { isGlassLayer } from '@proto.ui/adapter-base';
+
 /** Adapter-private nodes must never become application slot input. */
 const visualOwners = new WeakMap<Node, HTMLElement>();
-export const isOwnedVisualNode = (host: HTMLElement, node: Node) => visualOwners.get(node) === host;
+export const isOwnedVisualNode = (host: HTMLElement, node: Node) =>
+  visualOwners.get(node) === host || isGlassLayer(node);
 
 export type OwnedVisualSurface = {
   mount(node: HTMLElement): void;

@@ -49,7 +49,7 @@ class DuostrapSelectLabel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -83,7 +83,8 @@ class DuostrapSelectLabel extends HTMLElement {
             $partRelations.attach({ family: "fam:1", role: "label" }, _root_2, $signal);
         });
         const $render = () => {
-            this.#hostRoot.classes("block px-[20px] py-[3px] text-[11px] font-bold leading-[20px] uppercase text-paint-[#999_0_1px_0_rgb(255_255_255/50%)]");
+            this.#hostRoot.attribute("data-pui-style", "block px-[20px] py-[3px] text-[11px] font-bold leading-[20px] uppercase text-paint-[#999_0_1px_0_rgb(255_255_255/50%)]");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

@@ -1,5 +1,5 @@
 import { codeToHtml } from 'shiki';
-import { codeThemes } from './code-themes.mjs';
+import { codeTheme } from '../code/code-theme.mjs';
 
 export type CodeLang =
   | 'text'
@@ -14,74 +14,35 @@ export type CodeLang =
 
 export type HighlightLinesInput = string | readonly number[];
 
-export interface HighlightCodeOptions {
-  highlightLines?: HighlightLinesInput;
-}
-
-export function parseHighlightLines(input?: HighlightLinesInput): Set<number> {
+/** `'1,3-5'` or a list of lines, counted from one. */
+export function parseHighlightLines(input: HighlightLinesInput = []): Set<number> {
   const lines = new Set<number>();
-  if (!input) return lines;
-  if (Array.isArray(input)) {
-    for (const value of input) {
-      if (Number.isInteger(value) && value > 0) lines.add(value);
-    }
-    return lines;
-  }
-  for (const part of String(input).split(',')) {
-    const trimmed = part.trim();
-    if (!trimmed) continue;
-    const range = /^(\d+)\s*-\s*(\d+)$/.exec(trimmed);
-    if (range) {
-      const start = Number(range[1]);
-      const end = Number(range[2]);
-      if (start > 0 && end >= start) {
-        for (let line = start; line <= end; line += 1) lines.add(line);
-      }
-      continue;
-    }
-    const single = Number(trimmed);
-    if (Number.isInteger(single) && single > 0) lines.add(single);
+  for (const part of typeof input === 'string' ? input.split(',') : input.map(String)) {
+    const [, start, end = start] = /^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$/.exec(part) ?? [];
+    for (let line = Math.max(1, Number(start)); line <= Number(end); line++) lines.add(line);
   }
   return lines;
 }
 
+/** Code as HTML whose colours are variables of the page. */
 export async function highlightCode(
-  raw: string | undefined,
+  raw: string,
   lang: CodeLang = 'tsx',
-  options: HighlightCodeOptions = {}
+  highlightLines?: HighlightLinesInput
 ): Promise<string> {
-  if (!raw) return '';
-
-  const highlightedLines = parseHighlightLines(options.highlightLines);
-  let html = await codeToHtml(raw, {
+  const marked = parseHighlightLines(highlightLines);
+  return codeToHtml(raw, {
     lang,
-    themes: codeThemes,
-    defaultColor: false,
-    transformers: highlightedLines.size
-      ? [
-          {
-            line(node, line) {
-              if (highlightedLines.has(line)) {
-                node.properties['data-highlighted-line'] = '';
-              }
-            },
-          },
-        ]
-      : undefined,
+    theme: codeTheme,
+    transformers: [
+      {
+        pre(node) {
+          node.properties = { class: 'code__text', tabindex: '0', 'data-language': lang };
+        },
+        line(node, line) {
+          if (marked.has(line)) node.properties['data-marked'] = '';
+        },
+      },
+    ],
   });
-  const safeRaw = raw
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/\r/g, '&#13;')
-    .replace(/\n/g, '&#10;');
-  const highlightAttr = highlightedLines.size ? ' data-has-highlighted-lines="true"' : '';
-  html = html.replace(
-    /<pre class="([^"]*)"/,
-    `<pre class="proto-previewer__code $1"${highlightAttr} tabindex="0"`
-  );
-  return html.replace(
-    /<code([^>]*)>/,
-    (_match, attrs) => `<code${attrs} data-raw-code="${safeRaw}">`
-  );
 }

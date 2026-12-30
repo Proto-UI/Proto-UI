@@ -22,6 +22,8 @@ import {
   gpuiClosure as closure,
   gpuiReportFailure as report,
   gpuiRootPresses,
+  gpuiScrollConfigExpr,
+  gpuiMediaConfigExpr,
   gpuiTextControlConfigExpr,
 } from '../gpui-bindings.ts';
 import { controlLabelMethods } from '../gpui-control-label.ts';
@@ -327,6 +329,16 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
         deltaY: 'delta_y',
         totalX: 'total_x',
         totalY: 'total_y',
+        x: 'x',
+        y: 'y',
+        distanceX: 'distance_x',
+        distanceY: 'distance_y',
+        pointerType: 'pointer_type',
+        pressCount: 'press_count',
+        altKey: 'alt_key',
+        ctrlKey: 'ctrl_key',
+        metaKey: 'meta_key',
+        shiftKey: 'shift_key',
       };
       sampleStmts.push({
         kind: 'let',
@@ -338,10 +350,7 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
             const raw = rField(rPath('sample'), rustField[field.name]!);
             return {
               name: members[j]!,
-              value:
-                field.name === 'phase' || field.name === 'reason'
-                  ? rCall('String::from', [raw])
-                  : raw,
+              value: field.type === 'text' ? rCall('String::from', [raw]) : raw,
             };
           }),
         },
@@ -357,6 +366,92 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
         { stmts: sampleStmts }
       )
     );
+  }
+  if (caps.scroll) {
+    methods.push(
+      fn('__pui_publish_scroll', [selfRef()], undefined, {
+        stmts: [
+          stmt(
+            rMethod(rField(selfPath, 'scroll'), 'publish', [
+              gpuiScrollConfigExpr(b, caps, 'self'),
+            ])
+          ),
+        ],
+      })
+    );
+    if (caps.scroll.callback) {
+      const cbFn = body.behaviors.find((f) => f.binding.id === caps.scroll!.callback)!;
+      const sampleStmts: Stmt[] = [...(scoped ? [retiredGuard()] : [])];
+      let args: Expr[] = [];
+      if (cbFn.params.length === 1) {
+        const paramType = cbFn.params[0]!.type;
+        const index = b.types.index(paramType);
+        const record = b.types.record(paramType);
+        const members = b.types.members[index]!;
+        const rustField: Readonly<Record<string, string>> = {
+          generation: 'generation',
+          revision: 'revision',
+          position: 'position',
+          viewportRatio: 'viewport_ratio',
+          atStart: 'at_start',
+          atEnd: 'at_end',
+        };
+        sampleStmts.push({
+          kind: 'let',
+          pat: rIdent('sample'),
+          init: {
+            kind: 'struct',
+            path: path(b.types.names[index]!),
+            fields: record.fields.map((field, j) => ({
+              name: members[j]!,
+              value: rField(rPath('sample'), rustField[field.name]!),
+            })),
+          },
+        });
+        args = [rPath('sample')];
+      }
+      sampleStmts.push(dispatchEntry(ctx, caps.scroll.callback, args, selfPath));
+      methods.push(
+        fn(
+          '__pui_scroll_sample',
+          [selfRef(true), param('cx', cxType), param('sample', rType('p::scroll::ScrollSample'))],
+          undefined,
+          { stmts: sampleStmts }
+        )
+      );
+    }
+  }
+  if (caps.media) {
+    const media = caps.media;
+    methods.push(fn('__pui_sync_media', [selfRef(true), param('cx', cxType)], undefined, {
+      stmts: [
+        { kind: 'let', pat: rIdent('config'), init: gpuiMediaConfigExpr(b, media) },
+        stmt(rMethod(rField(selfPath, 'media'), 'sync', [rPath('config'), cx])),
+      ],
+    }));
+    if (media.callback) {
+      const facts = rPath('facts');
+      let payload: Expr = facts;
+      if (media.kind === 'file-picker') {
+        const type = body.behaviors.find((f) => f.binding.id === media.callback)!.params[0]!.type;
+        const index = b.types.index(type);
+        payload = {
+          kind: 'struct',
+          path: path(b.types.names[index]!),
+          fields: b.types.record(type).fields.map((field, j) => ({
+            name: b.types.members[index]![j]!,
+            value: rField(facts, field.name === 'totalBytes' ? 'total_bytes' : field.name),
+          })),
+        };
+      }
+      methods.push(fn('__pui_media_event', [
+        selfRef(true), param('cx', cxType),
+        param('facts', rType(media.kind === 'image-view' ? 'String' : 'p::media::FileSelection')),
+      ], undefined, { stmts: [
+        ...(scoped ? [retiredGuard()] : []),
+        dispatchEntry(ctx, media.callback, [payload], selfPath),
+      ] }));
+    }
   }
   if (caps.textControl) {
     const tc = caps.textControl;
