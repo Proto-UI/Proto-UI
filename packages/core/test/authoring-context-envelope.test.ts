@@ -773,6 +773,21 @@ describe('0.4 Authoring context-envelope interop', () => {
           run.set(tone, `${before.tone}|${optional?.tone ?? 'none'}|${after.tone}|${updated}`);
         });
         def.expose.action('probe', probe);
+        def.expose.action(
+          'replace',
+          def.action('replace', (run) => {
+            run.context.update(KEY, { tone: 'first' });
+            run.context.tryUpdate(KEY, (prev) => ({ tone: `${prev.tone}-second` }));
+          })
+        );
+        def.expose.action(
+          'rollback',
+          def.action('rollback', (run) => {
+            run.context.update(KEY, { tone: 'first' });
+            run.context.update(KEY, (previous) => ({ tone: `${previous.tone}-second` }));
+            throw new Error(run.context.read(KEY).tone);
+          })
+        );
         def.expose.state('tone', tone);
         return (r) => r.slot();
       },
@@ -796,8 +811,18 @@ describe('0.4 Authoring context-envelope interop', () => {
     });
     const tree = createContextTree();
     const providerNode = tree.mount('typed-runtime-provider', proto);
+    const child = tree.mount('consumer', createRequiredConsumer04('consumer', KEY), {
+      parent: providerNode,
+    });
+    expect(() => providerNode.exposedMethods.rollback()).toThrow('first-second');
+    expect(child.exposedValues.consumed!.get()).toEqual({ tone: 'neutral' });
     providerNode.exposedMethods.probe();
     expect(providerNode.exposedValues.tone!.get()).toBe('neutral|neutral|neutral-updated|true');
+    expect(child.exposedValues.consumed!.get()).toEqual({
+      tone: 'neutral|neutral|neutral-updated|true',
+    });
+    providerNode.exposedMethods.replace();
+    expect(child.exposedValues.consumed!.get()).toEqual({ tone: 'first-second' });
 
     const missingNode = tree.mount('typed-runtime-missing', missing);
     missingNode.exposedMethods.probe();

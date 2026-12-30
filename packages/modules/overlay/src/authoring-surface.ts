@@ -234,11 +234,12 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     overlay(options: Options<'overlay'>) {
       layered = true;
       const portal = given(options.portal, (next) => overlay.setPortal(next)) ?? true;
+      const { modal, layerRole, availableSpace, availableLayout, boundaryStack } = options;
       overlay.configure({
         portal,
-        ...(options.boundaryStack === undefined ? {} : { boundaryStack: options.boundaryStack }),
         restore: 'none',
         entry: 'manual',
+        ...defined({ modal, layerRole, availableSpace, availableLayout, boundaryStack }),
       });
       if (presence) port.markPresenceBound();
       const { family } = options;
@@ -312,6 +313,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         'anchorHeight',
         'arrowWidth',
         'arrowHeight',
+        'arrowRadius',
         'arrowPadding',
       ] as const;
       host.sync(

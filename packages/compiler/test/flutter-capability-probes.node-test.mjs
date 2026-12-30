@@ -276,7 +276,7 @@ test('Flutter lowers polite live, value range, and switch toggled natively and f
   assert.deepEqual(progressWarnings, []);
   assert.match(
     progressDart,
-    /Semantics\([\s\S]*?SemanticsRole\.progressBar[\s\S]*?minValue:\s*widget\.min\.toString\(\)[\s\S]*?maxValue:\s*widget\.max\.toString\(\)[\s\S]*?value:\s*\w+\.isFinite\s*\?\s*\w+\.toString\(\)\s*:\s*null/
+    /Semantics\([\s\S]*?SemanticsRole\.progressBar[\s\S]*?minValue:\s*widget\.min\.isFinite\s*\?\s*widget\.min\.toString\(\)\s*:\s*null[\s\S]*?maxValue:\s*widget\.max\.isFinite\s*\?\s*widget\.max\.toString\(\)\s*:\s*null[\s\S]*?value:\s*\w+\.isFinite\s*\?\s*\w+\.toString\(\)\s*:\s*null/
   );
 
   // Meter has no SemanticsRole: warn host-limit and still lower its numeric range.
@@ -292,7 +292,10 @@ test('Flutter lowers polite live, value range, and switch toggled natively and f
   assert.deepEqual(meterWarnings, [
     'flutter compiles this part without its accessible meter role. Flutter Semantics has no meter role.',
   ]);
-  assert.match(meterDart, /minValue:\s*widget\.min\.toString\(\)/);
+  assert.match(
+    meterDart,
+    /minValue:\s*\(?widget\.min\.isFinite\s*\?\s*widget\.min\.toString\(\)\s*:\s*null/
+  );
   assert.doesNotMatch(meterDart, /SemanticsRole/);
 
   // Switch role emits toggled from checked (never checked/mixed) plus enabled and onTap.
@@ -607,7 +610,7 @@ test('Flutter directional axis suppresses pointer press, honors travel, and leav
   );
   assert.match(dart, /activation: ProtoAxisActivation\.directional/);
   assert.match(dart, /contactBasis: ProtoAxisContactBasis\.cancelOnExtentChange/);
-  assert.match(dart, /travel: \(\) => [^\n]*\.onlyContext\(\)/);
+  assert.match(dart, /travel: \(\) => [^\n]*\.contexts\(\)/);
   assert.match(dart, /onSample: \(ProtoAxisSample sample\) \{\s*\w+\(\s*\w+Data\d+\(/);
   assert.match(dart, /if \(!_axis\.pressSuppressed\)/);
   const semantics = dart.match(/Semantics\([\s\S]*?child:/)?.[0] ?? '';

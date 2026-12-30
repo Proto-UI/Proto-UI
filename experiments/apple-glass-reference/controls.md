@@ -30,7 +30,7 @@ Change a number only with a new capture, and write down which one.
 | Segmented control | track 32, selected part 28, inset 2; track `#808088` at 13 % light, `#767683` at 24 % dark; selected white, dark `#c1c1cc` at 47 % |
 | Checkbox | 14, 16 or 18; radius 4, 5 or 6; no border; off `#e6e6e6`, dark `#343434`; on `#0077f9`, dark `#077dff` |
 | Menu | 250 wide, radius 32, rows 42 |
-| Popover | opened from a toolbar button: 300 wide, radius 34, no arrow, a card with radius 26 lies 16 from the edge; with an arrow the radius is 27; its shadow is wider and darker than that of a menu |
+| Popover | opened from a toolbar button: 300 wide, radius 34, no arrow, a card with radius 26 lies 16 from the edge; with an arrow the radius is 27, and the arrow is 25.7 wide between its straight sides and 12.5 high, with a tip of radius 3 and a foot of 6 to 9, 1 from the button; both of its sides have as much light at the edge as a straight edge; its shadow is wider and darker than that of a menu |
 | Alert | 320 wide, radius 34; title 17 semibold and text 15, both left, 30 from the edge; flat grey buttons 48 high in medium weight, 16 from the edge, 8 apart; a delete button has red text on the same grey |
 | Sheet | 8 from the edges; radius 37 at the top, 40 at the bottom |
 | Text field on its own, as in an alert | capsule 48 high, radius 24, text 17 and 15 from the edge, no border; fill `#767680` at 12 %, dark 24 %; no ring on focus, only the caret; disabled looks the same |
@@ -112,7 +112,7 @@ A Toggle in the form of a button (iOS set `styles`, page `toggles`) has the size
 | Their colours | all `#767680` at 12 %, the main one too; Delete has red text | main blue, Cancel grey, Delete `#f5c3c4` with `#ff383c`, dark `#4f2020` with `#f01e14` |
 | Dialog with actions | a popover at its source, 240 wide, buttons 208 × 48, title centred; no Cancel, the page is not darkened | looks like an alert with a centred title; has Cancel |
 | Sheet | half height: glass, 8 from the edges; full height: solid page colour, 47 from the top. X and blue tick, both round and 44 wide, title between them | solid, radius about 24, title above, bar below with Cancel and the blue button at the end, 24 high |
-| Popover with a form | card inside, 16 from the edge; from a toolbar button without an arrow | an arrow, fields without a card, 16 inside |
+| Popover with a form | card inside, 16 from the edge; from a toolbar button without an arrow | an arrow 25 wide and 11 high with sides of 45° and a tip of radius 4, 2 from the button; corners of 20; fields without a card, 16 inside |
 | Menu | see [Menu rows](#menu-rows) | rows 24, 5 above and below, one column of icons, tick in front of the icon, blue under the pointer |
 | Tooltip | does not exist | 18 high, square corners, small text, no glass |
 
