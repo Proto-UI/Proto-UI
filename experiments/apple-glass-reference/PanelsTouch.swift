@@ -18,7 +18,9 @@ final class PanelsTouch: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         let screen = app.frame
         print("MEASURED screen \(screen) \(app.buttons["Open"].firstMatch.frame)")
-        func top() -> CGFloat { app.navigationBars.firstMatch.frame.minY - 8 }
+        let bar = app.navigationBars["First"].firstMatch
+        /// A point in the first sheet. The bar begins at its upper edge or a little below the grabber.
+        func top() -> CGFloat { bar.exists ? bar.frame.minY + 12 : -1 }
         func open() {
           app.buttons["Open"].firstMatch.tap()
           Thread.sleep(forTimeInterval: 1.5)
@@ -31,12 +33,12 @@ final class PanelsTouch: XCTestCase {
           if rest > 0 { path.append((point: path[1].point, time: time + rest)) }
           try finger(path)
           Thread.sleep(forTimeInterval: 1.5)
-          print("MEASURED \(scheme) \(second) top \(top()) open \(app.navigationBars.count)")
+          print("MEASURED \(scheme) \(second) top \(top()) open \(bar.exists)")
         }
         open()
         if scheme == "light" && second == "medium" {
           for by in [-60.0, 60, -120, 120, 180] { try drag(by, 1, rest: 0.3) }  // slow, back to where it was, or not
-          if app.navigationBars.count == 0 { open() }
+          if !bar.exists { open() }
           try drag(-90, 0.12)  // a flick to the large height
           try drag(-60, 1, rest: 0.5)  // above the large height
           try drag(120, 1, rest: 0.3)
@@ -44,14 +46,14 @@ final class PanelsTouch: XCTestCase {
           try drag(-260, 1, rest: 0.3)
           try drag(260, 1, rest: 0.3)
           try drag(500, 0.3)  // past the lower height
-          if app.navigationBars.count == 0 { open() }
+          if !bar.exists { open() }
           try drag(90, 0.12)
-          if app.navigationBars.count == 0 { open() }
+          if !bar.exists { open() }
         }
         func pair() throws {
           app.buttons["More"].firstMatch.tap()
           Thread.sleep(forTimeInterval: 1.5)
-          let x = screen.midX, y = app.navigationBars["Second"].firstMatch.frame.minY - 8
+          let x = screen.midX, y = app.navigationBars["Second"].firstMatch.frame.minY + 12
           try finger([(CGPoint(x: x, y: y), 0), (CGPoint(x: x, y: y + 100), 1), (CGPoint(x: x, y: y + 100), 1.4)])
           Thread.sleep(forTimeInterval: 1.5)
           let back = app.buttons["Back"].firstMatch
