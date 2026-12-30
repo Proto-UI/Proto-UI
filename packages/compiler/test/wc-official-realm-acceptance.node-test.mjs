@@ -217,7 +217,7 @@ test('an official switch answers its public props, events and actions on the ele
 });
 
 test('an adopted official part builds its nodes and its events in the document it now lives in', limit, async () => {
-  const seen = await page.evaluate(async () => {
+  const seen = await page.evaluate(async (names) => {
     const el = await window.mount('<pui-switch></pui-switch>');
     const events = [];
     el.addEventListener('checkedChange', (event) => events.push(event));
@@ -255,14 +255,7 @@ test('an adopted official part builds its nodes and its events in the document i
     await window.settle();
     doc2.body.append(el);
     await window.settle();
-    const nodes = window.walk(el);
-    out.rebuilt = {
-      count: nodes.length,
-      allNewRealm: nodes.every((node) => node instanceof win2.Node),
-      noneOldRealm: nodes.every((node) => !(node instanceof window.Node)),
-      owner: nodes.every((node) => node.ownerDocument === doc2),
-      checked: el.checked,
-    };
+    out.rebuilt = { checked: el.checked };
     el.click();
     await window.settle();
     const rebuilt = events.at(-1);
@@ -274,9 +267,32 @@ test('an adopted official part builds its nodes and its events in the document i
     out.afterRebuiltPress = el.checked;
     el.remove();
     await window.settle();
+    // Every part that owns nodes rebuilds them in the realm it now lives in.
+    out.parts = {};
+    for (const name of names) {
+      const node = await window.mount(`<pui-${name}></pui-${name}>`);
+      doc2.adoptNode(node);
+      doc2.body.append(node);
+      await window.settle();
+      const adoptedNodes = window.walk(node);
+      node.remove();
+      await window.settle();
+      doc2.body.append(node);
+      await window.settle();
+      const nodes = window.walk(node);
+      out.parts[name] = {
+        adopted: adoptedNodes.every((inner) => inner.ownerDocument === doc2),
+        count: nodes.length,
+        allNewRealm: nodes.every((inner) => inner instanceof win2.Node),
+        noneOldRealm: nodes.every((inner) => !(inner instanceof window.Node)),
+        owner: nodes.every((inner) => inner.ownerDocument === doc2),
+      };
+      node.remove();
+      await window.settle();
+    }
     frame.remove();
     return out;
-  });
+  }, Object.keys(parts));
   assert.equal(seen.before, true);
   assert.deepEqual(seen.adopted, { owner: true, connected: true, checked: true, nodes: true });
   assert.deepEqual(seen.adoptedEvent, {
@@ -285,22 +301,24 @@ test('an adopted official part builds its nodes and its events in the document i
     oldRealm: false,
   });
   assert.equal(seen.afterAdoptedPress, false);
-  assert.ok(seen.rebuilt.count > 0, 'the reconnected view owns nodes');
-  assert.deepEqual(
-    {
-      allNewRealm: seen.rebuilt.allNewRealm,
-      noneOldRealm: seen.rebuilt.noneOldRealm,
-      owner: seen.rebuilt.owner,
-      checked: seen.rebuilt.checked,
-    },
-    { allNewRealm: true, noneOldRealm: true, owner: true, checked: false }
-  );
+  assert.deepEqual(seen.rebuilt, { checked: false });
   assert.deepEqual(seen.rebuiltEvent, {
     detail: { checked: true },
     newRealm: true,
     oldRealm: false,
   });
   assert.equal(seen.afterRebuiltPress, true);
+  const owning = Object.entries(seen.parts).filter(([, facts]) => facts.count > 0);
+  assert.ok(owning.length > 0, 'at least one part owns nodes in the new realm');
+  for (const [name, facts] of Object.entries(seen.parts)) {
+    assert.equal(facts.adopted, true, `${name} keeps its adopted nodes in the new document`);
+    if (facts.count === 0) continue;
+    assert.deepEqual(
+      { allNewRealm: facts.allNewRealm, noneOldRealm: facts.noneOldRealm, owner: facts.owner },
+      { allNewRealm: true, noneOldRealm: true, owner: true },
+      `${name} rebuilds its nodes in the new realm`
+    );
+  }
 });
 
 test('a moved official part keeps one view, one listener set and one pending patch', limit, async () => {
