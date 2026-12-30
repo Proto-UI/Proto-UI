@@ -1,4 +1,4 @@
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, tw, type ActionContext, type OrderedParts } from '@proto.ui/core/authoring';
 import { asSwitchThumb, SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
 import { projectBase, useBaseVisual } from '../field/base-projection';
 import type { BrutalistSwitchThumbExposes, BrutalistSwitchThumbProps, BrutalistSwitchSize } from './types';
@@ -41,22 +41,23 @@ const switchThumb = definePrototype({
     const size = def.state.define<BrutalistSwitchSize>('switchVisualSize', { initialize: () => 'default' });
     // 嵌套其他库的 Switch 时，尺寸只取实际所属 Root 的公开值。
     const attached = def.state.define<boolean>('visualRootAttached', { initialize: () => false });
-    const sync = def.action('syncVisualSize', (run) => {
-      if (!run.get(attached)) return;
-      const roots = run.anatomy.order.partsOf(SWITCH_FAMILY, 'root');
-      const readSize = roots.length === 1 ? roots.at(0).getExpose('getVisualSize') : undefined;
-      run.set(size, normalizeBrutalistSwitchSize(typeof readSize === 'function' ? readSize() : undefined));
-    });
-    def.anatomy.subscribeParts(SWITCH_FAMILY, 'root', (run, roots) => {
+    const syncParts = (run: ActionContext, roots: OrderedParts<{}>) => {
       run.set(attached, roots.length === 1);
       const readSize = roots.length === 1 ? roots.at(0).getExpose('getVisualSize') : undefined;
-      run.set(size, normalizeBrutalistSwitchSize(typeof readSize === 'function' ? readSize() : undefined));
+      const current = typeof readSize === 'function' ? readSize() : undefined;
+      // Root 正在发布 Context 时，重入的 action 会排队，当前尺寸已随 Context 提交。
+      const next = run.get(visual);
+      run.set(size, current?.status === 'queued' && next.kind === 'some'
+        ? next.value.size : normalizeBrutalistSwitchSize(current));
+    };
+    const sync = def.action('syncVisualSize', (run) => {
+      if (run.get(attached)) syncParts(run, run.anatomy.order.partsOf(SWITCH_FAMILY, 'root'));
     });
+    def.anatomy.subscribeParts(SWITCH_FAMILY, 'root', syncParts);
     def.observe(visual, sync);
     def.lifecycle.onMounted(def.action('attachVisualRoot', (run) => {
-      run.set(attached, run.anatomy.order.partsOf(SWITCH_FAMILY, 'root').length === 1);
+      syncParts(run, run.anatomy.order.partsOf(SWITCH_FAMILY, 'root'));
     }));
-    def.lifecycle.onMounted(sync);
     def.lifecycle.onUpdated(sync);
     def.lifecycle.onUnmounted(def.action('resetVisualSize', (run) => { run.set(attached, false); run.set(size, 'default'); }));
     useThumbMotion();
