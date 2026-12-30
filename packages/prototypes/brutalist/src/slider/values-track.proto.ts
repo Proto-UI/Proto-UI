@@ -12,8 +12,12 @@ export default definePrototype({
     def.rule({
       when: () => true,
       style: tw(
-        'relative block h-4 w-full touch-none select-none rounded-base border-2 border-black bg-secondary-background'
+        'relative block touch-none select-none rounded-base border-2 border-black bg-secondary-background'
       ),
+    });
+    def.rule({
+      when: (w) => w.get(orientation) === 'horizontal',
+      style: tw('h-4 w-full'),
     });
     def.rule({
       when: (w) => w.get(orientation) === 'vertical',

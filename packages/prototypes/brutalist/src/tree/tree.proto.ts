@@ -63,7 +63,7 @@ export const treeItem = definePrototype({
     def.rule({
       when: () => true,
       style: tw(
-        'min-w-0 max-w-full flex items-center gap-2 rounded-base border-2 border-transparent px-3 py-2 text-sm font-medium text-foreground cursor-pointer select-none'
+        'min-w-0 max-w-full flex items-center gap-2 rounded-base border-2 border-transparent px-3 py-2 text-sm font-medium text-foreground select-none'
       ),
     });
     def.rule({
@@ -75,6 +75,10 @@ export const treeItem = definePrototype({
       style: tw('bg-secondary-background border-black'),
     });
     useItemSelection(state.selected);
+    def.rule({
+      when: (w) => !w.get(disabled),
+      style: tw('cursor-pointer'),
+    });
     def.rule({
       when: (w) => w.get(focusVisible),
       style: tw(`${BRUTALIST_FOCUS_TOKENS} forced-colors-focus-outline`),

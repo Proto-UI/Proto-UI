@@ -18,11 +18,11 @@ export default definePrototype({
     });
     def.rule({
       when: () => true,
-      style: tw('flex w-full min-w-0 items-center gap-3 font-sans font-medium text-foreground'),
+      style: tw('flex min-w-0 items-center gap-3 font-sans font-medium text-foreground'),
     });
     def.rule({
       when: (w) => w.get(orientation) !== 'vertical',
-      style: tw('flex-wrap'),
+      style: tw('w-full flex-wrap'),
     });
     def.rule({
       when: (w) => w.get(orientation) === 'vertical',
