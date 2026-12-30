@@ -1,86 +1,59 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, type Prototype, tw } from '@proto.ui/core/authoring';
 import {
   asAlertDialogContent,
   type AlertDialogContentExposes,
 } from '@proto.ui/prototypes-base/alert-dialog';
 import type { LiquidGlassAlertDialogContentProps } from './types';
-import { pointerForm } from '../control-profile';
+import { useDialogMotion, useGlassWhile } from '../dialog/presentation';
 import { asHeldDialog } from '../held-panel.proto';
 import { EDGE, PANEL, PANEL_FINE } from '../overlay-surface';
 
-export default definePrototype<LiquidGlassAlertDialogContentProps, AlertDialogContentExposes>({
+const content = definePrototype({
   name: 'liquid-glass-alert-dialog-content',
-  modules: asAlertDialogContent.modules,
   setup(def) {
-    def.props.define({
-      size: { type: 'enum', empty: 'fallback', options: ['default', 'sm'] },
-      material: { type: 'enum', empty: 'fallback', options: ['auto', 'opaque'] },
+    const props = def.props.define({
+      size: { type: 'enum', empty: 'fallback', default: 'default', options: ['default', 'sm'] },
+      material: { type: 'enum', empty: 'fallback', default: 'auto', options: ['auto', 'opaque'] },
     });
-    def.props.setDefaults({ size: 'default', material: 'auto' });
     const behavior = asAlertDialogContent();
     asHeldDialog();
-    const { open } = behavior.stateHandles;
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         PANEL,
         'fixed z-50 left-[calc(var(--proto-ui-available-region-center-x,50%)_-_var(--proto-ui-available-region-width,100%)/2)] right-[calc(100%_-_var(--proto-ui-available-region-center-x,50%)_-_var(--proto-ui-available-region-width,100%)/2)] top-[calc(var(--proto-ui-available-region-center-y,50%)_-_var(--proto-ui-available-region-height,100%)/2)] bottom-[calc(100%_-_var(--proto-ui-available-region-center-y,50%)_-_var(--proto-ui-available-region-height,100%)/2)] mx-auto my-auto h-fit w-full max-h-[calc(var(--proto-ui-available-region-height,100%)_-_2rem)] overflow-y-auto grid gap-[19px] outline-none'
-      )
-    );
-    def.rule({
-      when: (w) => w.prop('size').eq('default'),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('max-w-[min(20rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]')
-        ),
+      ),
     });
     def.rule({
-      when: (w) => w.prop('size').eq('sm'),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('max-w-[min(17rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]')
-        ),
-    });
-    pointerForm(
-      def,
-      `${PANEL_FINE} gap-4 max-w-[min(260px,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]`
-    );
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(open).eq(true),
-          w.state(behavior.asTransition.transitionState).eq('entering'),
-          w.meta('preference.reducedMotion').eq('no-preference')
-        ),
-      intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95 duration-200')),
+      when: (read) => read.get(props.size) === 'default',
+      style: tw('max-w-[min(20rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(open).eq(false),
-          w.state(behavior.asTransition.transitionState).eq('leaving'),
-          w.meta('preference.reducedMotion').eq('no-preference')
-        ),
-      intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95 duration-150')),
+      when: (read) => read.get(props.size) === 'sm',
+      style: tw('max-w-[min(17rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]'),
     });
+    const profile = def.meta.preference('preference.controlProfile');
+    def.rule({
+      when: (read) => read.get(profile) === 'fine',
+      style: tw(`${PANEL_FINE} gap-4 max-w-[min(260px,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]`),
+    });
+    const contrast = def.meta.preference('preference.contrast');
+    const forcedColors = def.meta.preference('preference.forcedColors');
+    def.rule({
+      when: (read) => read.get(contrast) === 'more' || read.get(forcedColors) === 'active',
+      style: tw(EDGE),
+    });
+    def.view.material({ source: { kind: 'in-app-backdrop' } });
+    useGlassWhile(behavior.stateHandles.open);
     behavior.asTransition.configure({ enterDuration: 200, leaveDuration: 150 });
-    // The glass draws its own edge. Without it the shape needs a line.
-    def.rule({
-      when: (w) =>
-        w.any(
-          w.meta('preference.contrast').eq('more'),
-          w.meta('preference.forcedColors').eq('active')
-        ),
-      intent: (i) => i.feedback.style.use(tw(EDGE)),
+    useDialogMotion({
+      open: behavior.stateHandles.open,
+      phase: behavior.asTransition.transitionState,
+      enter: 'animate-in fade-in-0 zoom-in-95 duration-200',
+      leave: 'animate-out fade-out-0 zoom-out-95 duration-150',
     });
-    def.feedback.material.declare({
-      version: 2,
-      shape: { kind: 'rounded-rect', geometry: 'style' },
-      source: { kind: 'in-app-backdrop' },
-      fallback: { fill: 'style', foreground: 'style' },
-    });
-    def.rule({
-      when: (w) => w.all(w.state(open).eq(true), w.prop('material').eq('auto')),
-      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
-    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default content as Prototype<LiquidGlassAlertDialogContentProps, AlertDialogContentExposes>;
