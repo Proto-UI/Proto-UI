@@ -295,11 +295,8 @@ fn set(name: &str, value: Value, style: &mut StyleRefinement) {
         }
         "ringOffsetColor" | "ringOffsetFallback" => tint(&mut ring(style)[0], value),
         "ringColor" | "ringFallback" => tint(&mut ring(style)[1], value),
-        "ringInset" => {
-            for layer in &mut ring(style)[..2] {
-                layer.inset = value.number() == 1.;
-            }
-        }
+        // The offset stays outside the box.
+        "ringInset" => ring(style)[1].inset = value.number() == 1.,
         "shadow" => {
             if let Value::Shadows(shadows) = value {
                 ring(style);
@@ -390,7 +387,7 @@ mod tests {
     }
 
     #[test]
-    fn a_clear_ring_keeps_its_colour() {
+    fn a_ring_keeps_its_colour_and_its_side() {
         const TABLE: &[Record] = &[
             (
                 "ring-2",
@@ -421,6 +418,15 @@ mod tests {
         assert_eq!(color(&["ring-2"]), argb(0xff0000ff));
         assert_eq!(color(&["ring-2", "ring-primary/0"]), argb(0));
         assert_eq!(color(&["ring-primary/0", "ring-2"]), argb(0));
+        let mut style = StyleRefinement::default();
+        Cascade::default().apply(
+            &[("ring-inset", 0, 0., &[("ringInset", Value::Number(1.))])],
+            390.,
+            "ring-inset",
+            &mut style,
+        );
+        let layers = style.box_shadow.unwrap();
+        assert_eq!((layers[0].inset, layers[1].inset), (false, true));
     }
 
     /// The order in which generated code styles a root and a `span` inside it.
