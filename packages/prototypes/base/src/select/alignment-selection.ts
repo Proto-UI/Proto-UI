@@ -15,12 +15,16 @@ export function selectAlignmentIndex(
   committed: string,
   hasValue: boolean,
   initial: boolean
-) {
+): {
+  kind: 'candidate' | 'open-update-compatibility' | 'empty-collection' | 'duplicate-value' | 'all-disabled';
+  index: number;
+  fallback: boolean;
+} {
   const match = hasValue ? list.indexOf(values, committed) : -1;
-  if (!initial && match < 0) return { kind: 'open-update-compatibility', index: -1, fallback: false } as const;
-  if (values.length === 0) return { kind: 'empty-collection', index: -1, fallback: false } as const;
-  if (list.unique(values).length !== values.length) return { kind: 'duplicate-value', index: -1, fallback: false } as const;
+  if (!initial && match < 0) return { kind: 'open-update-compatibility', index: -1, fallback: false };
+  if (values.length === 0) return { kind: 'empty-collection', index: -1, fallback: false };
+  if (list.unique(values).length !== values.length) return { kind: 'duplicate-value', index: -1, fallback: false };
   const index = match < 0 ? firstEnabled : match;
-  if (index < 0) return { kind: 'all-disabled', index: -1, fallback: false } as const;
-  return { kind: 'candidate', index, fallback: match < 0 } as const;
+  if (index < 0) return { kind: 'all-disabled', index: -1, fallback: false };
+  return { kind: 'candidate', index, fallback: match < 0 };
 }

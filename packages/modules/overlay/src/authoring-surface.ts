@@ -130,6 +130,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
   /** Moves the focus in once for each opening, as soon as the opened view is mounted. */
   const enter = () => {
     if (!open || !mounted || entered || !scope) return;
+    if (measuresTarget && presence && !presenceShown) return;
     entered = true;
     const activate = () => {
       if (!open || !mounted) return;
@@ -378,6 +379,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
           };
           current.configure({ enterDuration, leaveDuration, interrupt });
           current.set(present, present ? enterDuration : leaveDuration);
+          if (measuresTarget && present) enter();
         }
       );
       def.lifecycle.onBeforeDispose(() => {

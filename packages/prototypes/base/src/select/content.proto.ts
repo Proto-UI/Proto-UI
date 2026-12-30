@@ -146,7 +146,9 @@ function setupSelectContent(def: Definition) {
     }else{
       run.cancel(entry);run.cancel(retry);
       if(wasVisible && blocked && run.get(connected) && run.get(context).kind==="some"){
-        if(run.anatomy.order.partsOf(SELECT_FAMILY,'item').indexOfState('focused',true)>=0)returnFocus(run);
+        const items=run.anatomy.order.partsOf(SELECT_FAMILY,'item');
+        const active=items.indexOfState('liveValue',ctx.activeValue);
+        if(items.indexOfState('focused',true)>=0 || (active>=0 && items.at(active).get('disabled') && ctx.focusHandoff===ctx.focusHandoffBaseline && ctx.focusHandoff>0))returnFocus(run);
         const roots=run.anatomy.order.partsOf(SELECT_FAMILY,'root');
         if(roots.length===1)roots.at(0).call('__retireFocusHandoff',ctx.focusHandoff,ctx.rootId,ctx.open,ctx.value);
       }
@@ -223,7 +225,8 @@ function setupSelectContent(def: Definition) {
       run.set(automaticTarget,"");
       const items=run.anatomy.order.partsOf(SELECT_FAMILY,"item");
       const index=items.indexOfId(target);
-      if(index>=0 && items.at(index).get("focused")){
+      if(index>=0 && (items.at(index).get("focused") ||
+        (items.at(index).get("disabled") && ctx.activeValue===items.at(index).get("liveValue")))){
         const roots=run.anatomy.order.partsOf(SELECT_FAMILY,"root");
         if(roots.length===1)roots.at(0).call("__retireFocusHandoff",ctx.focusHandoff,ctx.rootId,ctx.open,ctx.value);
       }
