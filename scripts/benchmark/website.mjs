@@ -67,9 +67,11 @@ async function measurePreview() {
             assert.equal(sample.runtime, 'wc');
             samples.push(sample);
           } catch (error) {
-            console.error(await page.locator('[data-demo-id="demo-base-button"]').evaluateAll(
-              (roots) => roots.map((root) => ({ ...root.dataset, text: root.innerText.slice(0, 200) }))
-            ));
+            const demo = page.locator('[data-demo-id="demo-base-button"]');
+            const details = await demo.evaluateAll((roots) =>
+              roots.map((root) => ({ ...root.dataset, text: root.innerText.slice(0, 200) }))
+            );
+            console.error(details);
             throw error;
           }
         } finally {
