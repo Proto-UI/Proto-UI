@@ -24,6 +24,10 @@ verifies:
   tests: [{ id: T-TREE-HIERARCHY-0001, since: 0.3.0-alpha.2 }]
 sources:
   - path: packages/prototypes/base/src/tree/
+  - path: packages/prototypes/base/src/tree/group.proto.ts
+  - path: packages/prototypes/base/src/tree/item.proto.ts
+  - path: packages/prototypes/base/src/tree/root.proto.ts
+  - path: packages/prototypes/base/src/tree/toggle.proto.ts
 openQuestions:
   - id: P-BASE-TREE-Q-ADMISSION
     question:

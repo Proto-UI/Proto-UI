@@ -23,9 +23,14 @@ dependsOn:
     - C-PROPS-0001
     - C-LIFECYCLE-0008
 verifies:
-  tests: []
+  tests:
+    - { id: T-TREE-HIERARCHY-0001, since: 0.3.0-alpha.2 }
 sources:
   - path: packages/prototypes/brutalist/src/tree/
+  - path: packages/prototypes/brutalist/src/tree/group.proto.ts
+  - path: packages/prototypes/brutalist/src/tree/item.proto.ts
+  - path: packages/prototypes/brutalist/src/tree/root.proto.ts
+  - path: packages/prototypes/brutalist/src/tree/toggle.proto.ts
 openQuestions:
   - id: P-BRUTALIST-TREE-Q-ADMISSION
     question:

@@ -51,6 +51,10 @@ export default definePrototype({
       'lit',
       (read) => read.get(hovered) && !read.get(disabled) && !read.get(selected)
     );
+    const square = def.derive('square', (read) => {
+      const profile = read.get(style);
+      return profile === 'lyra' || profile === 'sera';
+    });
     const small = def.derive('small', (read) => {
       const profile = read.get(style);
       return profile === 'lyra' || profile === 'mira' || profile === 'sera';
@@ -108,8 +112,10 @@ export default definePrototype({
     });
     def.rule({
       when: (read) => read.get(embedded),
-      style: tw('min-h-8 rounded-md pe-2'),
+      style: tw('min-h-8 pe-2'),
     });
+    def.rule({ when: (read) => read.get(embedded) && read.get(square), style: tw('rounded-none') });
+    def.rule({ when: (read) => read.get(embedded) && !read.get(square), style: tw('rounded-md') });
     def.rule({ when: (read) => read.get(embedded) && read.get(small), style: tw('text-xs') });
     def.rule({ when: (read) => read.get(embedded) && !read.get(small), style: tw('text-sm') });
     def.rule({

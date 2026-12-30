@@ -39,6 +39,10 @@ verifies:
     - T-DUOSTRAP-HISTORICAL-OVERLAYS-0001
 sources:
   - path: packages/prototypes/duostrap/src/tree/
+  - path: packages/prototypes/duostrap/src/tree/group.proto.ts
+  - path: packages/prototypes/duostrap/src/tree/item.proto.ts
+  - path: packages/prototypes/duostrap/src/tree/root.proto.ts
+  - path: packages/prototypes/duostrap/src/tree/toggle.proto.ts
   - path: packages/prototypes/duostrap/src/tree/index.ts
   - path: https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/less/variables.less
     label: Pinned historical design reference

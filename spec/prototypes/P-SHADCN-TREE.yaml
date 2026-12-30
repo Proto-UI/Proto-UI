@@ -30,6 +30,10 @@ verifies:
     - T-SHADCN-COLLECTION-PROFILES-0001
 sources:
   - path: packages/prototypes/shadcn/src/tree/
+  - path: packages/prototypes/shadcn/src/tree/group.proto.ts
+  - path: packages/prototypes/shadcn/src/tree/item.proto.ts
+  - path: packages/prototypes/shadcn/src/tree/root.proto.ts
+  - path: packages/prototypes/shadcn/src/tree/toggle.proto.ts
 openQuestions:
   - id: P-SHADCN-TREE-Q-ADMISSION
     question:

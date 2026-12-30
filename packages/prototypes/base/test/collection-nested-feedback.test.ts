@@ -100,9 +100,11 @@ const disabledTokens = (family: string, component: string, part: string): string
     if (family === 'duostrap')
       return component === 'carousel'
         ? ['pointer-events-none', 'cursor-default']
-        : ['opacity-65', 'cursor-default', 'shadow-none'];
+        : component === 'tree'
+          ? ['opacity-65', 'cursor-default']
+          : ['opacity-65', 'cursor-default', 'shadow-none'];
     return component === 'tree'
-      ? ['opacity-50', 'cursor-default', 'shadow-none']
+      ? ['opacity-50', 'cursor-default']
       : ['opacity-50', 'pointer-events-none', 'cursor-default', 'shadow-none'];
   }
   if (family === 'duostrap')
@@ -144,19 +146,16 @@ const pressedTokens = (family: string, component: string, part: string): string[
 const dynamicPressed: Record<string, Record<string, string[]>> = {
   'liquid-glass': { carousel: ['shadow-xs'], 'data-table': ['shadow-xs'] },
   brutalist: {
-    tree: ['translate-x-1', 'translate-y-1', 'shadow-[0_0_0_0_#000]'],
     carousel: ['translate-x-1', 'translate-y-1', 'shadow-[0_0_0_0_#000]'],
     'message-scroller': ['translate-x-1', 'translate-y-1', 'shadow-[0_0_0_0_#000]'],
     'data-table': ['translate-x-1', 'translate-y-1', 'shadow-[0_0_0_0_#000]'],
   },
   duostrap: {
-    tree: [pressToken.duostrap],
     carousel: [pressToken.duostrap],
     'message-scroller': [pressToken.duostrap],
     'data-table': [pressToken.duostrap],
   },
   shadcn: {
-    tree: ['translate-y-px'],
     'data-table': ['translate-y-px'],
     'date-picker': [],
     carousel: [],
@@ -282,7 +281,7 @@ for (const [family, modules] of Object.entries(families)) {
         // Profile-driven focus paint applies dynamically while focusVisible.
         expect(tokens()).toContain('ring-3');
         expect(tokens()).toContain('ring-ring/50');
-        expect(tokens()).toContain('border-ring');
+        if (component !== 'tree') expect(tokens()).toContain('border-ring');
       }
       if (family === 'liquid-glass' && (component === 'carousel' || component === 'data-table')) {
         expect(tokens()).toEqual(

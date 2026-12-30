@@ -35,6 +35,10 @@ verifies:
     - T-LIQUID-GLASS-CONTENT-SOURCE-0001
 sources:
   - path: packages/prototypes/liquid-glass/src/tree/
+  - path: packages/prototypes/liquid-glass/src/tree/group.proto.ts
+  - path: packages/prototypes/liquid-glass/src/tree/item.proto.ts
+  - path: packages/prototypes/liquid-glass/src/tree/root.proto.ts
+  - path: packages/prototypes/liquid-glass/src/tree/toggle.proto.ts
   - path: packages/prototypes/liquid-glass/src/tree/index.ts
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
