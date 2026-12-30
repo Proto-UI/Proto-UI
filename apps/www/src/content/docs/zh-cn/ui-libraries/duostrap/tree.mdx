@@ -116,7 +116,11 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
       type: '{ expandedKeys: string[] }',
       description: '请求展开或折叠分支时触发',
     },
-    { name: 'getTree', type: '() => TreeEntry[]', description: '返回当前有效节点的层级快照' },
+    {
+      name: 'getKeys',
+      type: '() => string[]',
+      description: '返回全部节点的键，父节点在前；层级无效时为空',
+    },
     { name: 'getExpandedKeys', type: '() => string[]', description: '返回当前已展开分支的键列表' },
     {
       name: 'requestValue',

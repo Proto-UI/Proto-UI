@@ -182,6 +182,66 @@ List<T> protoListWithoutAll<T>(List<T> values, List<T> blocked) {
   return values.where((value) => !drop.contains(value)).toList();
 }
 
+/// A hierarchy as two lists: `parents[i]` is the parent of `keys[i]`, or '' at the top level.
+String _parentAt(List<String> parents, int index) =>
+    index < parents.length ? parents[index] : '';
+
+List<String> protoListChildren(
+  List<String> keys,
+  List<String> parents,
+  String parent,
+) => [
+  for (var i = 0; i < keys.length; i++)
+    if (_parentAt(parents, i) == parent) keys[i],
+];
+
+/// The parent of `key`, then its parent, up to the top level. A cycle ends at its first repeat.
+List<String> protoListAncestors(
+  List<String> keys,
+  List<String> parents,
+  String key,
+) {
+  final found = <String>[];
+  var at = keys.indexOf(key);
+  while (at >= 0) {
+    final parent = _parentAt(parents, at);
+    if (parent.isEmpty || found.contains(parent)) break;
+    found.add(parent);
+    at = keys.indexOf(parent);
+  }
+  return found;
+}
+
+/// Parents before children, only below `expanded` parents. Empty for an invalid hierarchy.
+List<String> protoListPreorder(
+  List<String> keys,
+  List<String> parents,
+  List<String> expanded,
+) {
+  final below = {for (final key in keys) key: <String>[]};
+  if (below.length != keys.length || below.containsKey('')) return [];
+  final top = <String>[];
+  for (var i = 0; i < keys.length; i++) {
+    final parent = _parentAt(parents, i);
+    final siblings = parent.isEmpty ? top : below[parent];
+    if (siblings == null) return [];
+    siblings.add(keys[i]);
+  }
+  final open = expanded.toSet();
+  final shown = <String>[];
+  var reached = 0;
+  final pending = [for (final key in top.reversed) (key, true)];
+  while (pending.isNotEmpty) {
+    final (key, visible) = pending.removeLast();
+    reached++;
+    if (visible) shown.add(key);
+    for (final child in below[key]!.reversed) {
+      pending.add((child, visible && open.contains(key)));
+    }
+  }
+  return reached == keys.length ? shown : [];
+}
+
 List<String> protoPartsValues<T>(List<T> parts, String Function(T) read) =>
     parts.map(read).toList();
 

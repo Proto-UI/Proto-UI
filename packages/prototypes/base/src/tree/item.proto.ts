@@ -4,48 +4,30 @@ import {
   asTrigger,
   defineAsHook,
   definePrototype,
+  list,
+  text,
   tw,
   type AsHook,
   type KeyFacts,
-  type Option,
 } from '@proto.ui/core/authoring';
-import { TREE_CONTEXT, TREE_FAMILY, entryOf, isExpanded, rootOf, type TreeContext } from './shared';
+import { TREE_CONTEXT, TREE_FAMILY, hasChildren, isExpanded, isShown } from './shared';
 import type { TreeItemHookResult } from './types';
 
-type Place = Option<Readonly<{ tree: TreeContext; key: string }>>;
-type KeyMove = { kind: 'none' | 'stay' | 'open' | 'close' | 'focus'; target: string };
-const NONE: KeyMove = { kind: 'none', target: '' };
+/** Navigation keys belong to the Tree even where nothing moves, so the page does not scroll. */
+function isTreeKey(event: KeyFacts): boolean {
+  return (
+    event.key === 'ArrowUp' ||
+    event.key === 'ArrowDown' ||
+    event.key === 'ArrowLeft' ||
+    event.key === 'ArrowRight' ||
+    event.key === 'Home' ||
+    event.key === 'End' ||
+    event.key === ' '
+  );
+}
 
-/** What a key does on the item `key`. `stay` belongs to the Tree although nothing moves. */
-function keyMove(tree: TreeContext, key: string, event: KeyFacts): KeyMove {
-  if (event.altKey || event.ctrlKey || event.metaKey) return NONE;
-  if (event.key === ' ') return tree.readOnly ? NONE : { kind: 'stay', target: '' };
-  const list = tree.entries.filter((entry) => entry.visible && !entry.disabled);
-  const index = list.findIndex((entry) => entry.key === key);
-  const own = list[index];
-  if (!own) return NONE;
-  const horizontal = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
-  const forward = event.key === (tree.direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight');
-  const open = own.branch && tree.expandedKeys.includes(key);
-  let target: string | undefined;
-  if (event.key === 'ArrowDown') target = list[index + 1]?.key;
-  else if (event.key === 'ArrowUp') target = list[index - 1]?.key;
-  else if (event.key === 'Home') target = list[0]?.key;
-  else if (event.key === 'End') target = list[list.length - 1]?.key;
-  else if (horizontal && forward) {
-    if (own.branch && !open) return { kind: 'open', target: '' };
-    target = list.find((entry) => entry.parentKey === key)?.key;
-  } else if (horizontal) {
-    if (open) return { kind: 'close', target: '' };
-    target = list.some((entry) => entry.key === own.parentKey) ? own.parentKey : undefined;
-  } else if (event.key.length === 1) {
-    const typed = event.key.toLowerCase();
-    target = [...list.slice(index + 1), ...list.slice(0, index + 1)].find((entry) =>
-      (entry.textValue || entry.key).toLowerCase().startsWith(typed)
-    )?.key;
-  }
-  if (target) return { kind: 'focus', target };
-  return horizontal ? { kind: 'stay', target: '' } : NONE;
+function hasModifier(event: KeyFacts): boolean {
+  return event.altKey || event.ctrlKey || event.metaKey;
 }
 
 export const asTreeItem: AsHook<TreeItemHookResult> = defineAsHook<TreeItemHookResult>({
@@ -68,29 +50,47 @@ export const asTreeItem: AsHook<TreeItemHookResult> = defineAsHook<TreeItemHookR
     const expanded = def.derive<boolean>('expanded', (read) =>
       isExpanded(read.get(tree), read.get(props.nodeKey))
     );
-    const branch = def.derive<boolean>(
-      'branch',
-      (read) => entryOf(read.get(tree), read.get(props.nodeKey))?.branch === true
+    const branch = def.derive<boolean>('branch', (read) =>
+      hasChildren(read.get(tree), read.get(props.nodeKey))
     );
     const hidden = def.derive<boolean>(
       'hidden',
-      (read) => entryOf(read.get(tree), read.get(props.nodeKey))?.visible !== true
+      (read) => !isShown(read.get(tree), read.get(props.nodeKey))
     );
     const disabled = def.derive<boolean>('disabled', (read) => {
       const root = read.get(tree);
       return read.get(props.disabled) || (root.kind === 'some' && root.value.disabled);
     });
-    const level = def.derive<number>(
-      'level',
-      (read) => entryOf(read.get(tree), read.get(props.nodeKey))?.level ?? 1
-    );
-    const position = def.derive<number>(
-      'position',
-      (read) => entryOf(read.get(tree), read.get(props.nodeKey))?.position ?? 1
-    );
-    const setSize = def.derive<number>(
-      'setSize',
-      (read) => entryOf(read.get(tree), read.get(props.nodeKey))?.setSize ?? 1
+    const level = def.derive<number>('level', (read) => {
+      const root = read.get(tree);
+      if (root.kind === 'none') return 1;
+      return (
+        list.length(list.ancestors(root.value.keys, root.value.parents, read.get(props.nodeKey))) +
+        1
+      );
+    });
+    const position = def.derive<number>('position', (read) => {
+      const root = read.get(tree);
+      const key = read.get(props.nodeKey);
+      if (root.kind === 'none' || !list.contains(root.value.keys, key)) return 1;
+      return (
+        list.indexOf(
+          list.children(root.value.keys, root.value.parents, read.get(props.parentKey)),
+          key
+        ) + 1
+      );
+    });
+    const setSize = def.derive<number>('setSize', (read) => {
+      const root = read.get(tree);
+      if (root.kind === 'none' || !list.contains(root.value.keys, read.get(props.nodeKey)))
+        return 1;
+      return list.length(
+        list.children(root.value.keys, root.value.parents, read.get(props.parentKey))
+      );
+    });
+    // What a typed letter looks for.
+    const textValue = def.derive<string>('textValue', (read) =>
+      read.get(props.textValue) === '' ? read.get(props.nodeKey) : read.get(props.textValue)
     );
     const unavailable = def.derive<boolean>(
       'unavailable',
@@ -113,55 +113,70 @@ export const asTreeItem: AsHook<TreeItemHookResult> = defineAsHook<TreeItemHookR
     def.observe(unavailable, clear);
     def.lifecycle.onUnmounted(clear);
     const announce = def.action('announce', (run) => {
-      if (run.get(tree).kind === 'some') rootOf(run).call('refresh');
+      if (run.get(tree).kind === 'some')
+        run.anatomy.order.partsOf(TREE_FAMILY, 'root').at(0).call('refresh');
     });
     def.observe([props.nodeKey, props.parentKey, props.textValue, props.disabled], announce);
     const focusEntered = def.action('focusEntered', (run) => {
       if (!run.get(focus.focused) || run.get(unavailable) || run.get(tree).kind === 'none') return;
-      rootOf(run).call('setActive', run.get(props.nodeKey));
+      run.anatomy.order
+        .partsOf(TREE_FAMILY, 'root')
+        .at(0)
+        .call('setActive', run.get(props.nodeKey));
     });
     def.observe(focus.focused, focusEntered);
     const activate = def.action('activate', (run) => {
       run.set(pressed, false);
       if (run.get(unavailable) || run.get(tree).kind === 'none') return;
-      rootOf(run).call('requestValue', run.get(props.nodeKey));
+      run.anatomy.order
+        .partsOf(TREE_FAMILY, 'root')
+        .at(0)
+        .call('requestValue', run.get(props.nodeKey));
     });
-    // The host asks at once whether a key belongs to the Tree, and may read only state for that.
-    const place = def.state.define<Place>('place', { initialize: () => ({ kind: 'none' }) });
-    const syncPlace = def.action('syncPlace', (run) => {
-      const root = run.get(tree);
-      const next: Place =
-        root.kind === 'none' || run.get(unavailable)
-          ? { kind: 'none' }
-          : { kind: 'some', value: { tree: root.value, key: run.get(props.nodeKey) } };
-      run.set(place, next);
-    });
-    def.observe([tree, props.nodeKey, props.disabled], syncPlace);
-    def.lifecycle.onCreated(syncPlace);
     const move = def.action<[KeyFacts], void>('keyDown', (run, event) => {
-      const own = run.get(place);
-      if (own.kind === 'none' || !run.get(focus.focused)) return;
-      const next = keyMove(own.value.tree, own.value.key, event);
-      if (next.kind === 'open' || next.kind === 'close')
-        rootOf(run).call('requestExpanded', own.value.key, next.kind === 'open');
-      if (next.kind !== 'focus') return;
-      const items = run.anatomy.order.partsOf(TREE_FAMILY, 'item');
-      const target = items.indexOfState('nodeKey', next.target);
-      if (target < 0) return;
-      rootOf(run).call('setActive', next.target);
+      const root = run.get(tree);
+      if (root.kind === 'none' || !run.get(focus.focused) || hasModifier(event)) return;
+      const key = run.get(props.nodeKey);
+      const items = run.anatomy.order
+        .partsOf(TREE_FAMILY, 'item')
+        .where('hidden', false)
+        .where('disabled', false);
+      const own = items.indexOfState('nodeKey', key);
+      if (own < 0) return;
+      const forward = root.value.direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+      const horizontal = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+      const open = run.get(branch) && run.get(expanded);
+      if (horizontal && run.get(branch) && open !== (event.key === forward)) {
+        run.anatomy.order.partsOf(TREE_FAMILY, 'root').at(0).call('requestExpanded', key, !open);
+        return;
+      }
+      const target = horizontal
+        ? event.key === forward
+          ? items.indexOfState('parentKey', key)
+          : items.indexOfState('nodeKey', run.get(props.parentKey))
+        : event.key === 'ArrowDown'
+          ? own + 1
+          : event.key === 'ArrowUp'
+            ? own - 1
+            : event.key === 'Home'
+              ? 0
+              : event.key === 'End'
+                ? items.length - 1
+                : event.key !== ' ' && text.utf16Length(event.key) === 1
+                  ? items.matchPrefix('textValue', event.key, own + 1)
+                  : own;
+      if (target < 0 || target >= items.length || target === own) return;
+      run.anatomy.order
+        .partsOf(TREE_FAMILY, 'root')
+        .at(0)
+        .call('setActive', items.at(target).get('nodeKey'));
       items.at(target).focusSelf({ reason: 'keyboard' });
     });
 
     def.event.on('press.commit', activate);
     def.event.on('key.down', move, {
-      preventDefault: (read, event) => {
-        const own = read.get(place);
-        return (
-          own.kind === 'some' &&
-          read.get(focus.focused) &&
-          keyMove(own.value.tree, own.value.key, event).kind !== 'none'
-        );
-      },
+      preventDefault: (read, event) =>
+        read.get(focus.focused) && !hasModifier(event) && isTreeKey(event),
     });
     def.event.on(
       'pointer.enter',
@@ -208,7 +223,7 @@ export const asTreeItem: AsHook<TreeItemHookResult> = defineAsHook<TreeItemHookR
 
     def.expose.state('nodeKey', props.nodeKey);
     def.expose.state('parentKey', props.parentKey);
-    def.expose.state('textValue', props.textValue);
+    def.expose.state('textValue', textValue);
     def.expose.state('itemDisabled', props.disabled);
     def.expose.state('selected', selected);
     def.expose.state('expanded', expanded);

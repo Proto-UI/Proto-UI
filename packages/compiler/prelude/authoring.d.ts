@@ -45,6 +45,18 @@ export interface ListOperations {
   concat(left: readonly string[], right: readonly string[]): string[];
   retain(values: readonly string[], allowed: readonly string[]): string[];
   withoutAll(values: readonly string[], blocked: readonly string[]): string[];
+  /** -1 when the list does not hold the item. */
+  indexOf(values: readonly string[], item: string): number;
+  /** The hierarchy operations take `parents[i]` as the parent of `keys[i]`, '' at the top level. */
+  children(keys: readonly string[], parents: readonly string[], parent: string): string[];
+  /** Nearest first. */
+  ancestors(keys: readonly string[], parents: readonly string[], key: string): string[];
+  /** What a tree shows, in order. Empty for blank or repeated keys, missing parents and cycles. */
+  preorder(
+    keys: readonly string[],
+    parents: readonly string[],
+    expanded: readonly string[]
+  ): string[];
 }
 export declare const list: ListOperations;
 

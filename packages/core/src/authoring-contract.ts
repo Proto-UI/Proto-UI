@@ -585,6 +585,10 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'concat',
       'retain',
       'withoutAll',
+      'indexOf',
+      'children',
+      'ancestors',
+      'preorder',
     ] as const,
     Renderer: ['decoration', 'get', 'nativeControl', 'svg', 'slot', 'el', 'child'] as const,
     SvgFactories: [

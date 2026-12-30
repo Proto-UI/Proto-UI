@@ -1,5 +1,4 @@
 export * from './types';
-export * from './model';
 export { TREE_CONTEXT, TREE_FAMILY } from './shared';
 export { default as treeRoot, asTreeRoot } from './root.proto';
 export { default as treeItem, asTreeItem } from './item.proto';

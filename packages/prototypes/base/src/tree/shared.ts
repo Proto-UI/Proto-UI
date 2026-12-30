@@ -1,10 +1,4 @@
-import {
-  createAnatomyFamily,
-  createContextKey,
-  type ActionContext,
-  type Option,
-} from '@proto.ui/core/authoring';
-import type { TreeEntry } from './model';
+import { createAnatomyFamily, createContextKey, list, type Option } from '@proto.ui/core/authoring';
 
 export const TREE_FAMILY = createAnatomyFamily('base-tree', {
   roles: {
@@ -23,6 +17,8 @@ export const TREE_FAMILY = createAnatomyFamily('base-tree', {
         parentKey: 'string',
         textValue: 'string',
         itemDisabled: 'boolean',
+        hidden: 'boolean',
+        disabled: 'boolean',
         focused: 'boolean',
       },
       focusSelf: true,
@@ -46,20 +42,23 @@ export type TreeContext = {
   direction: 'ltr' | 'rtl';
   /** The one item that the Tab key enters. */
   active: string;
-  /** All items in the order they are shown. Empty while the hierarchy is invalid. */
-  entries: readonly TreeEntry[];
+  /** All items in document order and the parent of each. Both are empty while they are invalid. */
+  keys: readonly string[];
+  parents: readonly string[];
+  /** The items that no closed parent hides. */
+  shown: readonly string[];
+  disabledKeys: readonly string[];
 };
 export const TREE_CONTEXT = createContextKey<TreeContext>('base-tree');
 
-/** The place of an item in its Tree, or undefined outside a Tree and in an invalid one. */
-export function entryOf(tree: Option<TreeContext>, key: string): TreeEntry | undefined {
-  return tree.kind === 'some' ? tree.value.entries.find((entry) => entry.key === key) : undefined;
-}
-
 export function isExpanded(tree: Option<TreeContext>, key: string): boolean {
-  return tree.kind === 'some' && tree.value.expandedKeys.includes(key);
+  return tree.kind === 'some' && list.contains(tree.value.expandedKeys, key);
 }
 
-export function rootOf(run: ActionContext) {
-  return run.anatomy.order.partsOf(TREE_FAMILY, 'root').at(0);
+export function hasChildren(tree: Option<TreeContext>, key: string): boolean {
+  return tree.kind === 'some' && key !== '' && list.contains(tree.value.parents, key);
+}
+
+export function isShown(tree: Option<TreeContext>, key: string): boolean {
+  return tree.kind === 'some' && list.contains(tree.value.shown, key);
 }

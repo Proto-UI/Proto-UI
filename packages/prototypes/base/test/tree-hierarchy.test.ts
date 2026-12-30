@@ -131,13 +131,7 @@ it('reconciles reorder, reparent, insertion and removal without emitting user re
   root.addEventListener('expandedChange', (event: Event) => changes.push(event));
   root.insertBefore(second, first);
   await flush();
-  expect(
-    root
-      .getExposes()
-      .getTree()
-      .filter((node: any) => !node.parentKey)
-      .map((node: any) => node.key)
-  ).toEqual(['second', 'first']);
+  expect(root.getExposes().getKeys()).toEqual(['second', 'other', 'first', 'child']);
   setElementProps(child, { nodeKey: 'child', parentKey: 'second', textValue: 'Report' });
   secondGroup.append(child);
   await flush();
@@ -149,12 +143,7 @@ it('reconciles reorder, reparent, insertion and removal without emitting user re
   expect(inserted.getExposes().level.get()).toBe(2);
   inserted.remove();
   await flush();
-  expect(
-    root
-      .getExposes()
-      .getTree()
-      .some((node: any) => node.key === 'inserted')
-  ).toBe(false);
+  expect(root.getExposes().getKeys()).not.toContain('inserted');
   expect(changes).toEqual([]);
 });
 
@@ -166,8 +155,8 @@ it('keeps keyed relationships isolated between independent tree roots', async ()
   expect(firstTree.firstGroup.id).not.toBe(secondTree.firstGroup.id);
   firstTree.secondGroup.append(secondTree.root);
   await flush();
-  expect(firstTree.root.getExposes().getTree()).toHaveLength(4);
-  expect(secondTree.root.getExposes().getTree()).toHaveLength(4);
+  expect(firstTree.root.getExposes().getKeys()).toHaveLength(4);
+  expect(secondTree.root.getExposes().getKeys()).toHaveLength(4);
   expect(firstTree.first.getAttribute('aria-controls')).toBe(firstTree.firstGroup.id);
   expect(secondTree.first.getAttribute('aria-controls')).toBe(secondTree.firstGroup.id);
 });
@@ -180,4 +169,25 @@ it('withdraws an ambiguous same-key Group rather than choosing the first materia
   duplicate.remove();
   await flush();
   expect(first.getAttribute('aria-controls')).toBe(firstGroup.id);
+});
+
+it('reports a duplicate key, a missing parent and a cycle, and recovers', async () => {
+  const { root, second, child } = await fixture({ defaultExpandedKeys: ['first', 'second'] });
+  const { invalid, getKeys } = root.getExposes();
+  const valid = { nodeKey: 'second', textValue: 'Plans' };
+  for (const props of [
+    { nodeKey: 'first' },
+    { nodeKey: 'second', parentKey: 'nowhere' },
+    { nodeKey: 'second', parentKey: 'other' },
+  ]) {
+    setElementProps(second, props);
+    await flush();
+    expect(invalid.get()).toBe(true);
+    expect(getKeys()).toEqual([]);
+    expect(child.getExposes().hidden.get()).toBe(true);
+    setElementProps(second, valid);
+    await flush();
+    expect(invalid.get()).toBe(false);
+    expect(child.getExposes().hidden.get()).toBe(false);
+  }
 });

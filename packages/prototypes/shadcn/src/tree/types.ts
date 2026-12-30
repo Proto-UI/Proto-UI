@@ -4,7 +4,7 @@ import type {
   TreeRootProps as BaseTreeRootProps,
   TreeToggleProps as BaseTreeToggleProps,
 } from '@proto.ui/prototypes-base/tree';
-import type { ShadcnStyleProps } from '../style-scope';
+import type { ShadcnStyleProps } from '../style-scope/context';
 
 export type ShadcnTreeAppearance = 'default' | 'embedded';
 export type ShadcnTreeItemAppearance = 'inherit' | ShadcnTreeAppearance;

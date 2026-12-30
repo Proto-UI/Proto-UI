@@ -1,6 +1,6 @@
-import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { defineAsHook, definePrototype, list, type AsHook } from '@proto.ui/core/authoring';
 import { setupOverlayCommand } from '../behaviors/overlay-command';
-import { TREE_CONTEXT, TREE_FAMILY, entryOf, isExpanded, rootOf } from './shared';
+import { TREE_CONTEXT, TREE_FAMILY, isExpanded } from './shared';
 import type { TreeToggleHookResult } from './types';
 
 export const asTreeToggle: AsHook<TreeToggleHookResult> = defineAsHook<TreeToggleHookResult>({
@@ -24,8 +24,8 @@ export const asTreeToggle: AsHook<TreeToggleHookResult> = defineAsHook<TreeToggl
     const unavailable = def.derive<boolean>('unavailable', (read) => {
       const root = read.get(tree);
       return (
-        (root.kind === 'some' && root.value.disabled) ||
-        entryOf(root, read.get(props.nodeKey))?.disabled === true
+        root.kind === 'some' &&
+        (root.value.disabled || list.contains(root.value.disabledKeys, read.get(props.nodeKey)))
       );
     });
     const command = setupOverlayCommand(def, unavailable);
@@ -41,7 +41,10 @@ export const asTreeToggle: AsHook<TreeToggleHookResult> = defineAsHook<TreeToggl
     const request = def.action('requestToggle', (run) => {
       if (run.get(command.disabledInput) || run.get(unavailable)) return;
       if (run.get(tree).kind === 'none') return;
-      rootOf(run).call('requestExpanded', run.get(props.nodeKey), !run.get(expanded));
+      run.anatomy.order
+        .partsOf(TREE_FAMILY, 'root')
+        .at(0)
+        .call('requestExpanded', run.get(props.nodeKey), !run.get(expanded));
     });
     def.event.on('press.commit', request);
     def.expose.state('expanded', expanded);

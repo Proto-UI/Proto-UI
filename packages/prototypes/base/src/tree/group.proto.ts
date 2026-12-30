@@ -5,7 +5,7 @@ import {
   tw,
   type AsHook,
 } from '@proto.ui/core/authoring';
-import { TREE_CONTEXT, TREE_FAMILY, entryOf, isExpanded } from './shared';
+import { TREE_CONTEXT, TREE_FAMILY, hasChildren, isExpanded, isShown } from './shared';
 import type { TreeGroupHookResult } from './types';
 
 export const asTreeGroup: AsHook<TreeGroupHookResult> = defineAsHook<TreeGroupHookResult>({
@@ -16,8 +16,8 @@ export const asTreeGroup: AsHook<TreeGroupHookResult> = defineAsHook<TreeGroupHo
     const tree = def.context.consumeOptional(TREE_CONTEXT);
     const hidden = def.derive<boolean>('hidden', (read) => {
       const key = read.get(props.nodeKey);
-      const entry = entryOf(read.get(tree), key);
-      return !entry?.branch || !entry.visible || !isExpanded(read.get(tree), key);
+      const root = read.get(tree);
+      return !hasChildren(root, key) || !isShown(root, key) || !isExpanded(root, key);
     });
     const rtl = def.derive<boolean>('rtl', (read) => {
       const root = read.get(tree);

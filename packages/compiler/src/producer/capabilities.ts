@@ -485,7 +485,6 @@ function traitAccessible(ctx: TraitHelpers, cap: IR.CapabilityUse<'accessible'>)
       const at = s.arguments[1] ?? s;
       const h = host.asHandle(x);
       if (!reads(h)) badTrait(at, `accessible.state(${stateKey}) requires a read handle.`);
-      // An absent `expanded` has no printed form yet, so '' is refused here.
       const values = ('values' in spec ? spec.values : []).filter((value) => value !== '');
       const list = values.join(' | ');
       const { types, label } = ACCESSIBLE_STATE_READS[spec.kind];
@@ -495,8 +494,8 @@ function traitAccessible(ctx: TraitHelpers, cap: IR.CapabilityUse<'accessible'>)
       if (!type)
         badTrait(at, `accessible.state(${stateKey}) requires a ${label(list)} read handle.`);
       if (type === 'text' && values.length) {
-        const allowsEmpty = spec.kind === 'enum' && 'allowEmpty' in spec;
-        if (!host.valuesIn(h, allowsEmpty ? ['', ...values] : values))
+        const absent = stateKey === 'expanded' || (spec.kind === 'enum' && 'allowEmpty' in spec);
+        if (!host.valuesIn(h, absent ? ['', ...values] : values))
           badTrait(at, `accessible.state(${stateKey}) requires values in ${list}.`);
       }
       add(stateKey, `acc_${stateKey}`, h, type, at, s);

@@ -2,7 +2,6 @@ import type { DerivedHandle, Focusable, PropHandle, StateHandle } from '@proto.u
 import type { ExposeEvent, ExposeMethod, ExposeState, FocusRequestOptions } from '@proto.ui/core';
 import type { OverlayCommand } from '../behaviors/overlay-command';
 import type { ButtonExposes, ButtonProps } from '../button';
-import type { TreeEntry } from './model';
 export interface TreeRootProps {
   value?: string;
   defaultValue?: string;
@@ -28,7 +27,8 @@ export type TreeRootExposes = {
   invalid: ExposeState<boolean>;
   valueChange: ExposeEvent<{ value: string }>;
   expandedChange: ExposeEvent<{ expandedKeys: string[] }>;
-  getTree: ExposeMethod<() => TreeEntry[]>;
+  /** Every key, parents before their children. Empty while the hierarchy is invalid. */
+  getKeys: ExposeMethod<() => string[]>;
   getExpandedKeys: ExposeMethod<() => string[]>;
   refresh: ExposeMethod<() => void>;
   requestValue: ExposeMethod<(key: string) => boolean>;

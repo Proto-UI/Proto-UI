@@ -16,6 +16,7 @@ import {
   call,
   factory as f,
   identifier as id,
+  LIST_SUPPORT,
   lowerExpression,
   member,
   textType,
@@ -143,6 +144,12 @@ export function lowerBodyExpression(
       return lowerCheckedEquality(data, unit, expr, left, right);
     },
     capability(expr, args) {
+      const operation = LIST_SUPPORT[`${expr.cap}.${expr.op}`];
+      if (operation)
+        return call(
+          id(imports.add('@proto.ui/compiler/support/values', operation, operation)),
+          args
+        );
       if (expr.cap === 'overlay' || expr.cap === 'focusScope') {
         const surface = ctx.overlaySurface;
         if (!surface)

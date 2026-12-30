@@ -2,11 +2,11 @@ import {
   asAccessible,
   defineAsHook,
   definePrototype,
+  list,
   tw,
   type ActionContext,
   type AsHook,
 } from '@proto.ui/core/authoring';
-import { treeEntries, type TreeEntry, type TreeNode } from './model';
 import { TREE_CONTEXT, TREE_FAMILY } from './shared';
 import type { TreeRootHookResult } from './types';
 
@@ -15,12 +15,11 @@ export const asTreeRoot: AsHook<TreeRootHookResult> = defineAsHook<TreeRootHookR
   setup(def) {
     def.anatomy.claim(TREE_FAMILY, { role: 'root' });
     const props = def.props.define({
-      value: { type: 'string', optional: true, controlMode: 'dynamic' },
+      value: { type: 'string', optional: true },
       defaultValue: { type: 'string', default: '' },
       expandedKeys: {
         type: 'string-list',
         optional: true,
-        controlMode: 'dynamic',
         empty: 'fallback',
       },
       defaultExpandedKeys: { type: 'string-list', default: [], empty: 'fallback' },
@@ -38,78 +37,64 @@ export const asTreeRoot: AsHook<TreeRootHookResult> = defineAsHook<TreeRootHookR
     const expanded = def.state.define<string[]>('expanded', {
       initialize: (read) => {
         const controlled = read.get(props.expandedKeys);
-        return [
-          ...(controlled.kind === 'present'
-            ? controlled.value
-            : read.get(props.defaultExpandedKeys)),
-        ];
+        return list.copy(
+          controlled.kind === 'present' ? controlled.value : read.get(props.defaultExpandedKeys)
+        );
       },
     });
     const active = def.state.define<string>('active', { initialize: () => '' });
-    const entries = def.state.define<TreeEntry[]>('entries', { initialize: () => [] });
+    const keys = def.state.define<string[]>('keys', { initialize: () => [] });
+    const parents = def.state.define<string[]>('parents', { initialize: () => [] });
+    const disabledKeys = def.state.define<string[]>('disabledKeys', { initialize: () => [] });
     const invalid = def.state.define<boolean>('invalid', { initialize: () => false });
     def.context.provide(TREE_CONTEXT, (read) => ({
       value: read.get(value),
-      expandedKeys: read.get(expanded),
+      expandedKeys: list.copy(read.get(expanded)),
       disabled: read.get(props.disabled),
       readOnly: read.get(props.readOnly),
       direction: read.get(props.direction),
       active: read.get(active),
-      entries: read.get(entries),
+      keys: list.copy(read.get(keys)),
+      parents: list.copy(read.get(parents)),
+      shown: list.preorder(read.get(keys), read.get(parents), read.get(expanded)),
+      disabledKeys: list.copy(read.get(disabledKeys)),
     }));
 
     const refresh = (run: ActionContext) => {
       const items = run.anatomy.order.partsOf(TREE_FAMILY, 'item');
-      const nodes: TreeNode[] = [];
-      for (let i = 0; i < items.length; i++) {
-        const item = items.at(i);
-        nodes.push({
-          key: item.get('nodeKey'),
-          parentKey: item.get('parentKey'),
-          textValue: item.get('textValue'),
-          disabled: item.get('itemDisabled'),
-        });
-      }
-      const before = run.get(entries);
-      let next: TreeEntry[] = [];
-      try {
-        next = treeEntries(nodes, run.get(expanded));
-        run.set(invalid, false);
-      } catch {
-        run.set(invalid, true);
-      }
-      run.set(entries, next);
-
+      const nextKeys = list.copy(items.values('nodeKey'));
+      const nextParents = list.copy(items.values('parentKey'));
+      const valid =
+        items.length === 0 || list.length(list.preorder(nextKeys, nextParents, nextKeys)) > 0;
       // The Tab key keeps its item. When that one is hidden or gone, its nearest ancestor follows.
-      const enabled = next.filter((entry) => entry.visible && !entry.disabled);
-      const has = (key: string) => enabled.some((entry) => entry.key === key);
       const old = run.get(active);
-      const visited = new Set<string>();
-      let ancestor = old;
-      while (ancestor && !has(ancestor) && !visited.has(ancestor)) {
-        visited.add(ancestor);
-        const known = (entry: TreeEntry) => entry.key === ancestor;
-        ancestor = (next.find(known) ?? before.find(known))?.parentKey ?? '';
-      }
-      const current = has(ancestor)
-        ? ancestor
-        : has(run.get(value))
-          ? run.get(value)
-          : (enabled[0]?.key ?? '');
-      run.set(active, current);
+      const above = list.contains(nextKeys, old)
+        ? list.ancestors(nextKeys, nextParents, old)
+        : list.ancestors(run.get(keys), run.get(parents), old);
+      const blocked = list.copy(items.where('itemDisabled', true).values('nodeKey'));
+      const shown = list.preorder(nextKeys, nextParents, run.get(expanded));
+      const enabled = list.withoutAll(shown, blocked);
+      const wanted = list.append(list.concat([old], above), run.get(value));
+      const kept = list.take(list.retain(list.concat(wanted, enabled), enabled), 1);
+      const holder = items.whereIn('nodeKey', kept);
+      run.set(invalid, !valid);
+      run.set(keys, valid ? nextKeys : []);
+      run.set(parents, valid ? nextParents : []);
+      run.set(disabledKeys, blocked);
+      run.set(active, holder.length > 0 ? holder.at(0).get('nodeKey') : '');
 
       // Focus follows only when an item of this Tree had it and can no longer keep it.
-      const focused = items.indexOfState('focused', true);
-      if (focused < 0 || run.get(props.disabled) || has(items.at(focused).get('nodeKey'))) return;
-      const target = items.indexOfState('nodeKey', current);
-      if (target >= 0) items.at(target).focusSelf({ reason: 'programmatic' });
+      const focused = items.where('focused', true);
+      if (focused.length === 0 || run.get(props.disabled) || holder.length === 0) return;
+      if (list.contains(enabled, focused.at(0).get('nodeKey'))) return;
+      holder.at(0).focusSelf({ reason: 'programmatic' });
     };
     const refreshAction = def.action('refresh', refresh);
     const sync = def.action('syncProps', (run) => {
       const nextValue = run.get(props.value);
       if (nextValue.kind === 'present') run.set(value, nextValue.value);
       const nextExpanded = run.get(props.expandedKeys);
-      if (nextExpanded.kind === 'present') run.set(expanded, [...nextExpanded.value]);
+      if (nextExpanded.kind === 'present') run.set(expanded, list.copy(nextExpanded.value));
       refresh(run);
     });
 
@@ -117,8 +102,8 @@ export const asTreeRoot: AsHook<TreeRootHookResult> = defineAsHook<TreeRootHookR
     const requestValue = def.action<[string], boolean>('requestValue', (run, key) => {
       if (run.get(props.disabled) || run.get(props.readOnly) || key === run.get(value))
         return false;
-      if (!run.get(entries).some((entry) => entry.key === key && entry.visible && !entry.disabled))
-        return false;
+      const shown = list.preorder(run.get(keys), run.get(parents), run.get(expanded));
+      if (!list.contains(shown, key) || list.contains(run.get(disabledKeys), key)) return false;
       if (run.get(props.value).kind === 'omitted') run.set(value, key);
       run.emit(valueChange, { value: key });
       return true;
@@ -128,10 +113,10 @@ export const asTreeRoot: AsHook<TreeRootHookResult> = defineAsHook<TreeRootHookR
       'requestExpanded',
       (run, key, open) => {
         const current = run.get(expanded);
-        if (run.get(props.disabled) || current.includes(key) === open) return false;
-        if (!run.get(entries).some((entry) => entry.key === key && entry.branch && !entry.disabled))
-          return false;
-        const next = open ? [...current, key] : current.filter((other) => other !== key);
+        if (run.get(props.disabled) || list.contains(current, key) === open) return false;
+        if (key === '' || !list.contains(run.get(parents), key)) return false;
+        if (list.contains(run.get(disabledKeys), key)) return false;
+        const next = open ? list.append(current, key) : list.without(current, key);
         if (run.get(props.expandedKeys).kind === 'omitted') {
           run.set(expanded, next);
           refresh(run);
@@ -162,12 +147,12 @@ export const asTreeRoot: AsHook<TreeRootHookResult> = defineAsHook<TreeRootHookR
     def.expose.state('value', value);
     def.expose.state('invalid', invalid);
     def.expose.action(
-      'getTree',
-      def.action('getTree', (run) => run.get(entries).map((entry) => ({ ...entry })))
+      'getKeys',
+      def.action('getKeys', (run) => list.preorder(run.get(keys), run.get(parents), run.get(keys)))
     );
     def.expose.action(
       'getExpandedKeys',
-      def.action('getExpandedKeys', (run) => [...run.get(expanded)])
+      def.action('getExpandedKeys', (run) => list.copy(run.get(expanded)))
     );
     def.expose.action('refresh', refreshAction);
     def.expose.action('setActive', setActive);
