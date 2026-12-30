@@ -61,7 +61,7 @@ class BrutalistAsyncRegionRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "aria-busy"];
+    static observedAttributes = ["class", "data-pui-style", "style", "aria-busy"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -110,7 +110,8 @@ class BrutalistAsyncRegionRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
-            this.#hostRoot.classes("block min-w-0 max-w-full font-sans text-foreground");
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-style", "block min-w-0 max-w-full font-sans text-foreground");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistAsyncRegionRoot.styleProjection")?.(Object.freeze({
                 busy: busy
             })));

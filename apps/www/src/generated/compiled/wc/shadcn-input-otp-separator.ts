@@ -55,7 +55,7 @@ class ShadcnInputOtpSeparator extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "aria-hidden"];
+    static observedAttributes = ["class", "data-pui-style", "aria-hidden"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -90,7 +90,8 @@ class ShadcnInputOtpSeparator extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
-            this.#hostRoot.classes("inline-flex shrink-0 items-center justify-center px-2 text-muted-foreground select-none");
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-style", "inline-flex shrink-0 items-center justify-center px-2 text-muted-foreground select-none");
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
         };
         return this.#view = {

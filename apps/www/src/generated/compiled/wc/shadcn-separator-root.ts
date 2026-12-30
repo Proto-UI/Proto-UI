@@ -113,7 +113,7 @@ class ShadcnSeparatorRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role", "aria-hidden", "aria-orientation"];
+    static observedAttributes = ["class", "data-pui-style", "style", "role", "aria-hidden", "aria-orientation"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -143,7 +143,8 @@ class ShadcnSeparatorRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(["block shrink-0 bg-border", $renderInputs.orientation === "horizontal" ? "h-px w-full" : $renderInputs.orientation === "vertical" ? shadcnStyleSelection($renderInputs.styleProfile, $ctx()) === "new-york-v4" ? "h-full w-px" : "w-px self-stretch" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-style", ["block shrink-0 bg-border", $renderInputs.orientation === "horizontal" ? "h-px w-full" : $renderInputs.orientation === "vertical" ? shadcnStyleSelection($renderInputs.styleProfile, $ctx()) === "new-york-v4" ? "h-full w-px" : "w-px self-stretch" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnSeparatorRoot.styleProjection")?.(Object.freeze({
                 orientation: $renderInputs.orientation,
                 decorative: $renderInputs.decorative

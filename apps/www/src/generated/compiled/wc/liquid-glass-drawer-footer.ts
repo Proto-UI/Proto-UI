@@ -39,7 +39,7 @@ class LiquidGlassDrawerFooter extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -54,7 +54,8 @@ class LiquidGlassDrawerFooter extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const $render = () => {
-            this.#hostRoot.classes("mt-[auto] flex flex-col gap-2 p-4");
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-style", "mt-[auto] flex flex-col gap-2 p-4");
         };
         return this.#view = {
             root: this,

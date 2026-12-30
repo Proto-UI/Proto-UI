@@ -97,7 +97,7 @@ class LiquidGlassSelectSurface extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -209,7 +209,8 @@ class LiquidGlassSelectSurface extends HTMLElement {
                 ...Parameters<typeof $material.update>
             ] = [mergeTwTokensV0(["box-border", "rounded-[32px]", "shadow-xl", "bg-secondary", "text-secondary-foreground", "z-50", "relative", "flex", "flex-col", "min-w-0", "w-[max(var(--proto-ui-anchor-width),250px)]", "max-w-[var(--proto-ui-available-width)]", "max-h-[var(--proto-ui-available-height)]", "overflow-hidden", "outline-none", ...(preference_controlProfile === "fine" ? ["rounded-[13px]", "w-[max(var(--proto-ui-anchor-width),84px)]"] : []), ...(preference_contrast === "more" || preference_forcedColors === "active" ? ["border", "border-muted-foreground"] : [])]).tokens.join(" "), context_base_select_authoring().open, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes($rendered[0]);
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-style", $rendered[0]);
             $motion.sync(1, 0.38, 1, undefined, undefined, preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
             $materialInputs.current = $rendered;
             $material.update($rendered[2], $rendered[3]);

@@ -88,12 +88,12 @@ $owner,ref,()=>$handle.current??=Object.freeze({get value(){return $owner.read()
 disabledRef.current},get readOnly(){return $owner.read(),readOnlyRef.current},get composing(){return $owner.read(),composingRef.current},
 get focused(){return $owner.read(),focusedRef.current},get focusVisible(){return $owner.read(),focusVisibleRef.current},resetValue(value2){
 return $owner.active()?$nativeControl.resetValue(value2):!1},focusSelf(options){$focusTarget.focusSelf(options)},blurSelf(){$focusTarget.
-blurSelf()}}),[$owner],createElement("textarea",{...props.previewRoot,ref:$bindView.view,defaultValue:$published.defaultValue,className:[
-mergeTwTokensV0(["inline-block","box-border","w-[220px]","max-w-full","mb-[10px]","rounded-[4px]","border","border-[#ccc]","bg-white",
-"px-[6px]","py-[4px]","font-sans","text-[14px]","font-normal","leading-[20px]","text-[#555]","placeholder:text-muted-foreground","al\
-ign-middle","shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]","outline-none","transition-[border,box-shadow]","duration-200","ease-linear",
-"h-auto","min-h-16","resize-y",...focused?["border-[rgb(82_168_236/80%)]","shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_16\
-8_236/60%)]"]:[],...focusVisible?["forced-colors-focus-outline"]:[],...disabled||readOnly?["bg-[#eee]","cursor-not-allowed"]:[]]).tokens.
-join(" "),props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,"DuostrapTextareaRoot.styleProjection")?.(
+blurSelf()}}),[$owner],createElement("textarea",{...props.previewRoot,ref:$bindView.view,defaultValue:$published.defaultValue,"data-\
+pui-style":mergeTwTokensV0(["inline-block","box-border","w-[220px]","max-w-full","mb-[10px]","rounded-[4px]","border","border-[#ccc]",
+"bg-white","px-[6px]","py-[4px]","font-sans","text-[14px]","font-normal","leading-[20px]","text-[#555]","placeholder:text-muted-fore\
+ground","align-middle","shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]","outline-none","transition-[border,box-shadow]","duration-200","ea\
+se-linear","h-auto","min-h-16","resize-y",...focused?["border-[rgb(82_168_236/80%)]","shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8p\
+x_rgb(82_168_236/60%)]"]:[],...focusVisible?["forced-colors-focus-outline"]:[],...disabled||readOnly?["bg-[#eee]","cursor-not-allowe\
+d"]:[]]).tokens.join(" "),className:props.className,style:readCallback(props.styleProjection,"DuostrapTextareaRoot.styleProjection")?.(
 Object.freeze({value,disabled,readOnly,composing,focused,focusVisible})),tabIndex:disabled?-1:0,role:"textbox","aria-label":$published.
 ariaLabel||void 0,"aria-disabled":disabled?"true":"false","aria-readonly":readOnly?"true":"false"}))})}export{bind as default};

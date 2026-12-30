@@ -245,7 +245,7 @@ class LiquidGlassImageRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = ["block max-w-full h-auto", $tw.get($renderInputs.radius) ?? ""].filter(Boolean).join(" ");
+            _root.setAttribute("data-pui-style", String(["block max-w-full h-auto", $tw.get($renderInputs.radius) ?? ""].filter(Boolean).join(" ")));
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "LiquidGlassImageRoot.styleProjection")?.(Object.freeze({

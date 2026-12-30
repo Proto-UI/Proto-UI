@@ -78,15 +78,15 @@ _active:1"]?$t.push(40):stateCell_2.value["st_active:1"]&&($t.push(31,32),stateC
 38,39)),stateCell_2.value["st_active:1"]?stateCell_2.value["st_pressed:8"]&&$t.push(31,32,3,41,42,43,36,37,38,39):stateCell_2.value["\
 st_hovered:6"]&&!stateCell_2.value["st_pressed:8"]?$t.push(44,5,3,33,34,35,36,37,38,39):stateCell_2.value["st_pressed:8"]&&$t.push(31,
 32,3,41,42,43,36,37,38,39),stateCell.value["st_focusVisible:11"]&&$t.push(45,46,47,48,49),stateCell_2.value["st_disabled:4"]&&$t.push(
-50,51);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("div",{class:[...$merged.values()].join(
-" "),style:readCallback($frame.value.styleProjection,"BrutalistToggle.styleProjection")?.(Object.freeze({active:stateCell_2.value["s\
-t_active:1"],disabled:stateCell_2.value["st_disabled:4"],hovered:stateCell_2.value["st_hovered:6"],focused:stateCell.value["st_focus\
-ed:10"],focusVisible:stateCell.value["st_focusVisible:11"],pressed:stateCell_2.value["st_pressed:8"]})),attrs:{tabindex:String($renderInputs.
-disabled?-1:0),role:"button","aria-pressed":stateCell_2.value["st_active:1"]?"true":"false","aria-disabled":stateCell_2.value["st_di\
-sabled:4"]?"true":"false","data-pui-a11y-actions":"activate"}},[...$vm.$slots.default??[]])},handle:Object.freeze({get active(){return $owner.
-read(),stateCell_2.value["st_active:1"]},get disabled(){return $owner.read(),stateCell_2.value["st_disabled:4"]},get hovered(){return $owner.
-read(),stateCell_2.value["st_hovered:6"]},get focused(){return $owner.read(),stateCell.value["st_focused:10"]},get focusVisible(){return $owner.
-read(),stateCell.value["st_focusVisible:11"]},get pressed(){return $owner.read(),stateCell_2.value["st_pressed:8"]},focusSelf(options){
+50,51);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("div",{style:readCallback($frame.value.
+styleProjection,"BrutalistToggle.styleProjection")?.(Object.freeze({active:stateCell_2.value["st_active:1"],disabled:stateCell_2.value["\
+st_disabled:4"],hovered:stateCell_2.value["st_hovered:6"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["st_\
+focusVisible:11"],pressed:stateCell_2.value["st_pressed:8"]})),attrs:{"data-pui-style":[...$merged.values()].join(" "),tabindex:String(
+$renderInputs.disabled?-1:0),role:"button","aria-pressed":stateCell_2.value["st_active:1"]?"true":"false","aria-disabled":stateCell_2.
+value["st_disabled:4"]?"true":"false","data-pui-a11y-actions":"activate"}},[...$vm.$slots.default??[]])},handle:Object.freeze({get active(){
+return $owner.read(),stateCell_2.value["st_active:1"]},get disabled(){return $owner.read(),stateCell_2.value["st_disabled:4"]},get hovered(){
+return $owner.read(),stateCell_2.value["st_hovered:6"]},get focused(){return $owner.read(),stateCell.value["st_focused:10"]},get focusVisible(){
+return $owner.read(),stateCell.value["st_focusVisible:11"]},get pressed(){return $owner.read(),stateCell_2.value["st_pressed:8"]},focusSelf(options){
 $focusTarget.focusSelf(options)}}),created(){$vm.$watch(()=>[$frame.value.preferenceSource],()=>$preferences.update($frame.value.preferenceSource),
 {immediate:!0}),$vm.$watch($readInputs,($after,$before)=>observeCallback(dispatchAction($owner,()=>{const previous=$before.active,previous_2=$before.
 disabled,changed=!sameData0(previous,$after.active),changed_2=previous_2!==$after.disabled;changed&&observeCallback(syncActive()),changed_2&&

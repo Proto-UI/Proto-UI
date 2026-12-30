@@ -39,7 +39,7 @@ class DuostrapDrawerHeader extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -54,7 +54,8 @@ class DuostrapDrawerHeader extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const $render = () => {
-            this.#hostRoot.classes("min-w-0 px-[15px] py-[9px] border-b border-border");
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-style", "min-w-0 px-[15px] py-[9px] border-b border-border");
         };
         return this.#view = {
             root: this,

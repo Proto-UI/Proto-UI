@@ -109,7 +109,7 @@ class DuostrapSwitchThumb extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "data-pui-style", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -247,7 +247,8 @@ class DuostrapSwitchThumb extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0(["absolute", "left-0", "top-1/2", "block", "w-5", "h-full", "-translate-y-1/2", "shrink-0", "bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "border", "border-[#ccc]", "pointer-events-none", "rounded-none", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]", "transition-transform", "duration-150", "ease-in-out", "translate-x-[calc((100%_-_2px)_*_var(--pui-percentage)/100)]", ...(direction === "rtl" ? ["left-auto", "right-0", "translate-x-[calc((2px_-_100%)_*_var(--pui-percentage)/100)]"] : []), ...(dragging ? ["transition-none"] : []), ...(preference_reducedMotion === "reduce" ? ["transition-none"] : [])]).tokens.join(" "));
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-style", mergeTwTokensV0(["absolute", "left-0", "top-1/2", "block", "w-5", "h-full", "-translate-y-1/2", "shrink-0", "bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "border", "border-[#ccc]", "pointer-events-none", "rounded-none", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]", "transition-transform", "duration-150", "ease-in-out", "translate-x-[calc((100%_-_2px)_*_var(--pui-percentage)/100)]", ...(direction === "rtl" ? ["left-auto", "right-0", "translate-x-[calc((2px_-_100%)_*_var(--pui-percentage)/100)]"] : []), ...(dragging ? ["transition-none"] : []), ...(preference_reducedMotion === "reduce" ? ["transition-none"] : [])]).tokens.join(" "));
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "DuostrapSwitchThumb.styleProjection")?.(Object.freeze({
                     checked: checked,

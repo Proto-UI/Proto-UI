@@ -98,7 +98,8 @@ size==="icon-lg"&&$t.push(32,33,34),stateCell_2.value["st_hovered:7"]&&$renderIn
 get($renderInputs.color);$m&&$t.push(...$m)}stateCell_2.value["st_pressed:15"]&&$t.push(64)}stateCell_2.value["st_pressed:15"]&&$renderInputs.
 variant!=="noShadow"&&$t.push(72,73,74,68,69,70,71),stateCell.value["st_focusVisible:11"]&&$t.push(75,76,77,78,79),stateCell_2.value["\
 st_disabled:3"]&&$t.push(80,81);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("div",{ref:$bindView,
-class:[...$merged.values()].join(" "),style:readCallback(props.styleProjection,"BrutalistButton.styleProjection")?.(Object.freeze({disabled:stateCell_2.
-value["st_disabled:3"],hovered:stateCell_2.value["st_hovered:7"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["\
-st_focusVisible:11"],pressed:stateCell_2.value["st_pressed:15"]})),tabindex:String($renderInputs.disabled?-1:0),role:"button","aria-\
-disabled":stateCell_2.value["st_disabled:3"]?"true":"false","data-pui-a11y-actions":"activate"},[...$slots.default?.()??[]])}}})}export{bind as default};
+"data-pui-style":[...$merged.values()].join(" "),style:readCallback(props.styleProjection,"BrutalistButton.styleProjection")?.(Object.
+freeze({disabled:stateCell_2.value["st_disabled:3"],hovered:stateCell_2.value["st_hovered:7"],focused:stateCell.value["st_focused:10"],
+focusVisible:stateCell.value["st_focusVisible:11"],pressed:stateCell_2.value["st_pressed:15"]})),tabindex:String($renderInputs.disabled?
+-1:0),role:"button","aria-disabled":stateCell_2.value["st_disabled:3"]?"true":"false","data-pui-a11y-actions":"activate"},[...$slots.
+default?.()??[]])}}})}export{bind as default};

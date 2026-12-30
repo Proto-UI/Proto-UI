@@ -140,13 +140,13 @@ class BrutalistScrollAreaScrollbar extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.className = ["flex select-none touch-none bg-lavender p-0.5", $renderInputs.orientation === "vertical" ? "absolute right-0 top-0 h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))] w-4 border-l-2 border-foreground" : $renderInputs.orientation === "horizontal" ? "absolute bottom-0 left-0 h-4 w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))] border-t-2 border-foreground" : ""].filter(Boolean).join(" ");
+            _root.setAttribute("data-pui-style", String(["flex select-none touch-none bg-lavender p-0.5", $renderInputs.orientation === "vertical" ? "absolute right-0 top-0 h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))] w-4 border-l-2 border-foreground" : $renderInputs.orientation === "horizontal" ? "absolute bottom-0 left-0 h-4 w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))] border-t-2 border-foreground" : ""].filter(Boolean).join(" ")));
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistScrollAreaScrollbar.styleProjection")?.(Object.freeze({
                 orientation: orientation
             })));
-            node.className = ($renderInputs.orientation === "horizontal" ? Object.freeze(["pointer-events-none", "absolute", "left-[100%]", "top-[-2px]", "w-[var(--proto-ui-scroll-track-end-inset,0px)]", "h-[calc(100%_+_2px)]", "overflow-hidden"]) : Object.freeze(["hidden"])).join(" ");
-            node_2.className = "absolute inset-0 bg-lavender border-l-2 border-t-2 border-foreground";
+            node.setAttribute("data-pui-style", String(($renderInputs.orientation === "horizontal" ? Object.freeze(["pointer-events-none", "absolute", "left-[100%]", "top-[-2px]", "w-[var(--proto-ui-scroll-track-end-inset,0px)]", "h-[calc(100%_+_2px)]", "overflow-hidden"]) : Object.freeze(["hidden"])).join(" ")));
+            node_2.setAttribute("data-pui-style", "absolute inset-0 bg-lavender border-l-2 border-t-2 border-foreground");
         };
         return this.#view = {
             root: _root,

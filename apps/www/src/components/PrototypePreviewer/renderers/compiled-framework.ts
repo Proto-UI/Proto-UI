@@ -18,6 +18,13 @@ const registries = {
   vue: () => import('../../../generated/compiled/vue/index.mjs'),
   vue2: () => import('../../../generated/compiled/vue2/index.mjs'),
 };
+// Every compiled part, families included. The parts of a family find each other only
+// among compiled parts, so this list serves a demo that is compiled from end to end.
+const compilers = {
+  react: () => import('../../../generated/compiled/react/compiler.mjs'),
+  vue: () => import('../../../generated/compiled/vue/compiler.mjs'),
+  vue2: () => import('../../../generated/compiled/vue2/compiler.mjs'),
+};
 
 // Never share constructors (or React hook bindings) across runtime instances.
 const caches = new WeakMap<object, Map<HostEntry, CompiledHost>>();
@@ -69,10 +76,21 @@ export async function planCompiledHosts(
   material = false,
   adapter = false
 ) {
-  const registry =
-    ids.length && !adapter ? (await registries[host]()).default : new Map<string, HostEntry>();
-  const grouped = root ? groupedTriggerIds(root, registry) : new Set<string>();
-  // 预览场景通过 Adapter 的 VisualFeedbackSink 为输入框提供背景。
+  let registry: ReadonlyMap<string, HostEntry> = new Map();
+  let grouped = new Set<string>();
+  // 预览场景通过 Adapter 的 VisualFeedbackSink 为玻璃部件提供背景。
+  const needsScene = (id: string) => material && id.startsWith('liquid-glass-');
+  if (ids.length && !adapter) {
+    registry = (await registries[host]()).default;
+    if (root) grouped = groupedTriggerIds(root, registry);
+    if (ids.some((id) => grouped.has(id) || !registry.has(id)) && !ids.some(needsScene)) {
+      const all = (await compilers[host]()).compilerHosts(registry);
+      if (ids.every((id) => all.has(id))) {
+        registry = all;
+        grouped = new Set();
+      }
+    }
+  }
   const isCompiled = (id: string) =>
     !(material && id === 'liquid-glass-input-root') && !grouped.has(id) && registry.has(id);
   // Reuse the imports started for this plan. A new render gets a fresh plan

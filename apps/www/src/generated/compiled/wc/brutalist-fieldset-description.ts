@@ -75,7 +75,7 @@ class BrutalistFieldsetDescription extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "data-pui-style", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -160,7 +160,8 @@ class BrutalistFieldsetDescription extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(["text-left font-sans text-sm font-medium leading-normal text-foreground break-words", disabled ? "opacity-50" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-style", ["text-left font-sans text-sm font-medium leading-normal text-foreground break-words", disabled ? "opacity-50" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistFieldsetDescription.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));

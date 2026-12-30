@@ -24,9 +24,9 @@ $inputs.source,$inputs.a11yMode,$inputs.alternativeText),previousStatus,status})
 sendSignals($owner,pendingEffect===void 0?void 0:$inputs2=>{$inputs2.$signal_loadingStatusChange?.(pendingEffect[0])})})):disposed}const $handle=useRef(
 null);return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get source(){const $inputs=$owner.read();return source(
 $inputs.source,$inputs.a11yMode,$inputs.alternativeText)},get loadingStatus(){return $owner.read(),loadingStatusRef.current},get fit(){
-return $owner.read().fit}}),[$owner],createElement("img",{...props.previewRoot,ref:$bindView,className:[["max-w-full h-auto align-mi\
-ddle",$published.appearance!=="polaroid"?"border-0":"",$published.appearance==="rounded"?"rounded-[6px]":$published.appearance==="po\
-laroid"?"p-[4px] bg-white border border-[rgb(0_0_0/20%)] shadow-[0_1px_3px_rgb(0_0_0/10%)]":$published.appearance==="circle"?"rounde\
-d-[500px]":""].filter(Boolean).join(" "),props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,"Duostr\
-apImageRoot.styleProjection")?.(Object.freeze({source:source($published.source,$published.a11yMode,$published.alternativeText),loadingStatus,
-fit:$published.fit}))}))})}export{bind as default};
+return $owner.read().fit}}),[$owner],createElement("img",{...props.previewRoot,ref:$bindView,"data-pui-style":["max-w-full h-auto al\
+ign-middle",$published.appearance!=="polaroid"?"border-0":"",$published.appearance==="rounded"?"rounded-[6px]":$published.appearance===
+"polaroid"?"p-[4px] bg-white border border-[rgb(0_0_0/20%)] shadow-[0_1px_3px_rgb(0_0_0/10%)]":$published.appearance==="circle"?"rou\
+nded-[500px]":""].filter(Boolean).join(" "),className:props.className,style:readCallback(props.styleProjection,"DuostrapImageRoot.st\
+yleProjection")?.(Object.freeze({source:source($published.source,$published.a11yMode,$published.alternativeText),loadingStatus,fit:$published.
+fit}))}))})}export{bind as default};

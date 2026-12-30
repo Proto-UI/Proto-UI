@@ -24,6 +24,8 @@ import {
 } from './compiled-components-manifest.mjs';
 
 const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
+// The site has the style sheet of the Adapters, where the caller's own classes win.
+const styleTokens = 'attribute';
 const OUT_DIR = path.resolve(REPO_ROOT, COMPILED_WC_DIR);
 
 function componentProgram(entries, watchFile, strict = false) {
@@ -102,7 +104,7 @@ export async function compileExpectedOutputs() {
     const produced = produceEntry(standalone ? isolatedProgram : program, entry);
     if (REQUIRED_WC_LINKS.has(entry)) linked.push({ entry, ...produced });
     const ir = produced.component;
-    const emitted = emitWebComponents(ir, { componentName: entry.componentName });
+    const emitted = emitWebComponents(ir, { componentName: entry.componentName, styleTokens });
     const disk = 'surface' in entry;
     if (disk) outputs.set(`${entry.id}.ts`, printHeader(entry) + emitted);
     // 已有的 Tabs Content 和光学 Surface 由消费方连同完整的展示策略注册。
@@ -255,7 +257,11 @@ export async function planWebsiteComponents(watchFile, standaloneId, publish) {
         { pureFunctions: false, minUsers: 1 }
       );
       for (const module of plan.modules) publish(module);
-      return emitWebComponents(component, { componentName: entry.componentName, ...plan.parts[0] });
+      return emitWebComponents(component, {
+        componentName: entry.componentName,
+        styleTokens,
+        ...plan.parts[0],
+      });
     });
   }
   // Share source analysis and watch coverage, but only emit this independent
@@ -266,7 +272,7 @@ export async function planWebsiteComponents(watchFile, standaloneId, publish) {
       throw new Error(`Missing shared declarations for ${standalone.id}`);
     }
     parts.set(standalone.id, () =>
-      emitWebComponents(component, { componentName: standalone.componentName })
+      emitWebComponents(component, { componentName: standalone.componentName, styleTokens })
     );
   }
   return parts;

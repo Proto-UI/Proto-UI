@@ -774,7 +774,7 @@ class BrutalistTextareaRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0(["flex", "min-h-[80px]", "w-full", "resize-y", "rounded-base", "border-2", "border-border", "bg-secondary-background", "px-3", "py-2", "font-sans", "font-medium", "text-sm", "text-foreground", "placeholder:text-muted-foreground", "outline-none", "selection:bg-main", "selection:text-main-foreground", ...(preference_colorScheme === "dark" ? ["border-foreground"] : []), ...(focusVisible ? ["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"] : []), ...(disabled ? ["cursor-not-allowed", "opacity-50"] : [])]).tokens.join(" ");
+            _root.setAttribute("data-pui-style", String(mergeTwTokensV0(["flex", "min-h-[80px]", "w-full", "resize-y", "rounded-base", "border-2", "border-border", "bg-secondary-background", "px-3", "py-2", "font-sans", "font-medium", "text-sm", "text-foreground", "placeholder:text-muted-foreground", "outline-none", "selection:bg-main", "selection:text-main-foreground", ...(preference_colorScheme === "dark" ? ["border-foreground"] : []), ...(focusVisible ? ["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"] : []), ...(disabled ? ["cursor-not-allowed", "opacity-50"] : [])]).tokens.join(" ")));
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistTextareaRoot.styleProjection")?.(Object.freeze({
                 value: value,

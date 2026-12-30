@@ -97,7 +97,7 @@ class ShadcnMeterIndicator extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "aria-hidden", "style"];
+    static observedAttributes = ["class", "data-pui-style", "aria-hidden", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -191,7 +191,8 @@ class ShadcnMeterIndicator extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
-            this.#hostRoot.classes(["block h-full w-[calc(var(--pui-percentage)*1%)] transition-all duration-200 ease-in-out", status !== "suboptimal" && status !== "critical" ? "bg-primary" : status === "suboptimal" ? "bg-destructive/65" : status === "critical" ? "bg-destructive" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-style", ["block h-full w-[calc(var(--pui-percentage)*1%)] transition-all duration-200 ease-in-out", status !== "suboptimal" && status !== "critical" ? "bg-primary" : status === "suboptimal" ? "bg-destructive/65" : status === "critical" ? "bg-destructive" : ""].filter(Boolean).join(" "));
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "ShadcnMeterIndicator.styleProjection")?.(Object.freeze({

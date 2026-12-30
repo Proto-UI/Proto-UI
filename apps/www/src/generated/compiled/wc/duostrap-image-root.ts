@@ -244,7 +244,7 @@ class DuostrapImageRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = ["max-w-full h-auto align-middle", $renderInputs.appearance !== "polaroid" ? "border-0" : "", $renderInputs.appearance === "rounded" ? "rounded-[6px]" : $renderInputs.appearance === "polaroid" ? "p-[4px] bg-white border border-[rgb(0_0_0/20%)] shadow-[0_1px_3px_rgb(0_0_0/10%)]" : $renderInputs.appearance === "circle" ? "rounded-[500px]" : ""].filter(Boolean).join(" ");
+            _root.setAttribute("data-pui-style", String(["max-w-full h-auto align-middle", $renderInputs.appearance !== "polaroid" ? "border-0" : "", $renderInputs.appearance === "rounded" ? "rounded-[6px]" : $renderInputs.appearance === "polaroid" ? "p-[4px] bg-white border border-[rgb(0_0_0/20%)] shadow-[0_1px_3px_rgb(0_0_0/10%)]" : $renderInputs.appearance === "circle" ? "rounded-[500px]" : ""].filter(Boolean).join(" ")));
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "DuostrapImageRoot.styleProjection")?.(Object.freeze({

@@ -81,7 +81,7 @@ class LiquidGlassProgressLabel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "data-pui-style", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -182,7 +182,8 @@ class LiquidGlassProgressLabel extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes("font-sans text-sm font-medium text-foreground");
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-style", "font-sans text-sm font-medium text-foreground");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassProgressLabel.styleProjection")?.(Object.freeze({
                 value: value,
                 percentage: percentage,

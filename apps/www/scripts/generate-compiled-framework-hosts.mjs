@@ -334,6 +334,8 @@ export async function compileFrameworkHosts() {
         code = emit(ir, {
           ...plan.parts[i],
           componentName,
+          // The site has the style sheet of the Adapters, where the caller's own classes win.
+          styleTokens: 'attribute',
           onWarning(w) {
             throw new Error(`${id}: ${JSON.stringify(w)}`);
           },

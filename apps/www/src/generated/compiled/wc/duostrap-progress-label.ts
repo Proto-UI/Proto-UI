@@ -81,7 +81,7 @@ class DuostrapProgressLabel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "data-pui-style", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -182,7 +182,8 @@ class DuostrapProgressLabel extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes("text-[14px] leading-[20px] font-normal");
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-style", "text-[14px] leading-[20px] font-normal");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapProgressLabel.styleProjection")?.(Object.freeze({
                 value: value,
                 percentage: percentage,

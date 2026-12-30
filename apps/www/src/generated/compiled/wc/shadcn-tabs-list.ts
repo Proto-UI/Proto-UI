@@ -261,7 +261,7 @@ class ShadcnTabsList extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role", "aria-label", "aria-orientation"];
+    static observedAttributes = ["class", "data-pui-style", "style", "role", "aria-label", "aria-orientation"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -450,7 +450,8 @@ class ShadcnTabsList extends HTMLElement {
             const $merged = new Map<number, string>();
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
-            this.#hostRoot.classes([...$merged.values()].join(" "));
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-style", [...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnTabsList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 a11yLabel: a11yLabel

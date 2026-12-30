@@ -183,7 +183,7 @@ class DuostrapCollapsibleRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role"];
+    static observedAttributes = ["class", "data-pui-style", "style", "role"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -437,7 +437,8 @@ class DuostrapCollapsibleRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0(["min-w-0", "max-w-full", "bg-background", "text-foreground", "text-[14px]", "leading-[20px]", "block", "mb-[2px]", "rounded-[4px]", "border", "border-[#e5e5e5]", ...(preference_colorScheme === "dark" ? ["border-border"] : [])]).tokens.join(" "));
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-style", mergeTwTokensV0(["min-w-0", "max-w-full", "bg-background", "text-foreground", "text-[14px]", "leading-[20px]", "block", "mb-[2px]", "rounded-[4px]", "border", "border-[#e5e5e5]", ...(preference_colorScheme === "dark" ? ["border-border"] : [])]).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapCollapsibleRoot.styleProjection")?.(Object.freeze({
                 open: open,
                 disabled: disabled

@@ -39,7 +39,7 @@ class BrutalistAlertDialogFooter extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -54,7 +54,8 @@ class BrutalistAlertDialogFooter extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const $render = () => {
-            this.#hostRoot.classes("flex min-w-0 flex-wrap-reverse gap-3 items-center justify-end");
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-style", "flex min-w-0 flex-wrap-reverse gap-3 items-center justify-end");
         };
         return this.#view = {
             root: this,

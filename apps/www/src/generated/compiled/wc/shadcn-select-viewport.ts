@@ -88,7 +88,7 @@ class ShadcnSelectViewport extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -128,7 +128,8 @@ class ShadcnSelectViewport extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
-            this.#hostRoot.classes(["relative flex-1 min-h-0 overflow-hidden overflow-y-auto", $s === "new-york-v4" ? "p-1" : "p-0", $s === "new-york-v4" && context_shadcn_select_visual_04().position === "popper" ? "w-full min-w-[var(--proto-ui-anchor-width)] scroll-my-1" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-style", ["relative flex-1 min-h-0 overflow-hidden overflow-y-auto", $s === "new-york-v4" ? "p-1" : "p-0", $s === "new-york-v4" && context_shadcn_select_visual_04().position === "popper" ? "w-full min-w-[var(--proto-ui-anchor-width)] scroll-my-1" : ""].filter(Boolean).join(" "));
         };
         return this.#view = {
             root: this,

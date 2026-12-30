@@ -83,7 +83,7 @@ class ShadcnDialogHeader extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -119,7 +119,8 @@ class ShadcnDialogHeader extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
-            this.#hostRoot.classes(["flex min-w-0 flex-col", $s === "vega" || $s === "nova" || $s === "maia" || $s === "sera" ? "gap-2" : $s === "lyra" ? "gap-1 text-start" : $s === "mira" ? "gap-1" : $s === "luma" || $s === "rhea" ? "gap-1.5" : $s === "new-york-v4" ? "gap-2 text-start" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("data-pui-style", ["flex min-w-0 flex-col", $s === "vega" || $s === "nova" || $s === "maia" || $s === "sera" ? "gap-2" : $s === "lyra" ? "gap-1 text-start" : $s === "mira" ? "gap-1" : $s === "luma" || $s === "rhea" ? "gap-1.5" : $s === "new-york-v4" ? "gap-2 text-start" : ""].filter(Boolean).join(" "));
         };
         return this.#view = {
             root: this,
