@@ -103,16 +103,18 @@ export const asDrawerHandle: AsHook<Handle> = defineAsHook<Handle>({
         const current = run.get(content);
         if (current.kind === 'none') return;
         const { snapPoints, snapPoint, side, dismissible } = current.value;
-        const index = snapPoints.indexOf(snapPoint);
+        let index = 0;
+        while (index < snapPoints.length && snapPoints[index] !== snapPoint) index++;
+        if (index === snapPoints.length) index = -1;
         let next: number;
         if (event.key === 'Home') next = snapPoints[0];
         else if (event.key === 'End') next = snapPoints[snapPoints.length - 1];
         else if (event.key === expand[side])
-          next = snapPoints[Math.min(index + 1, snapPoints.length - 1)];
+          next = snapPoints[index + 1 < snapPoints.length ? index + 1 : snapPoints.length - 1];
         else next = index > 0 ? snapPoints[index - 1] : dismissible ? 0 : snapPoints[0];
         if (next === 0) {
           const roots = run.anatomy.order.partsOf(DRAWER_FAMILY, 'root');
-          if (roots.length)
+          if (roots.length > 0)
             roots.at(0).call('requestFromCommand', false, 'handle.dismiss', 'keyboard');
         } else {
           const panels = run.anatomy.order.partsOf(DRAWER_FAMILY, 'content');
@@ -145,9 +147,10 @@ export default definePrototype({
     const { side, focusVisible } = asDrawerHandle();
     def.rule({ when: () => true, style: handleStyle.base });
     def.rule({ when: (read) => read.get(focusVisible), style: handleStyle.focus });
-    for (const [edge, style] of Object.entries(handleStyle.edges)) {
-      def.rule({ when: (read) => read.get(side) === edge, style });
-    }
+    def.rule({ when: (read) => read.get(side) === 'bottom', style: handleStyle.edges.bottom });
+    def.rule({ when: (read) => read.get(side) === 'top', style: handleStyle.edges.top });
+    def.rule({ when: (read) => read.get(side) === 'left', style: handleStyle.edges.left });
+    def.rule({ when: (read) => read.get(side) === 'right', style: handleStyle.edges.right });
     return (r) => r.slot();
   },
 });

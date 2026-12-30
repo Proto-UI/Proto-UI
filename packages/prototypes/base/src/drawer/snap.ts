@@ -16,7 +16,7 @@ import {
 } from './shared';
 import type { DrawerContentProps, DrawerContentExposes } from './types';
 import { drawerExtentModel } from './extent-model';
-import { coast } from '../tools';
+import { coast } from '../tools/coast';
 export { drawerExtentModel } from './extent-model';
 
 /** The sheet of iOS 26.2, `experiments/apple-glass-reference/controls.md`. */

@@ -22,7 +22,8 @@ export const useDrawerAdmission = defineHook<DrawerRootProps, DrawerRootExposes>
       current?.context.update(DRAWER_CONTEXT, (prev) => ({ ...prev, contentAdmitted: admitted }));
     };
     def.expose.method('__admitContent', (instanceId) => {
-      if (!current) throw new Error('[Drawer] Content admission requires a live Root.');
+      if (current === undefined)
+        throw new Error('[Drawer] Content admission requires a live Root.');
       if (contentId !== null && contentId !== instanceId)
         throw new Error('[Drawer] Only one live Content may be admitted by a Root.');
       if (contentId === instanceId) return generation;
@@ -50,7 +51,7 @@ export const useDrawerAdmission = defineHook<DrawerRootProps, DrawerRootExposes>
       return accepted;
     });
     def.expose.method('__releaseContent', (instanceId, lease) => {
-      if (!current || contentId !== instanceId || generation !== lease) return;
+      if (current === undefined || contentId !== instanceId || generation !== lease) return;
       contentId = null;
       generation++;
       publish(false);

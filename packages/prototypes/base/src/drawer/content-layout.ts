@@ -1,7 +1,7 @@
 import { defineHook, type RunHandle } from '@proto.ui/core';
 import { asScrollSurface } from '@proto.ui/hooks';
 import { bindContentLayer } from '../dialog/content-layer';
-import { asTransition } from '../tools';
+import { asTransition } from '../transition/as-transition.proto';
 import { setupDrawerSnap } from './snap';
 import {
   DRAWER_CONTEXT,

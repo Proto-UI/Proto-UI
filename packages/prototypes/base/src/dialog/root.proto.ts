@@ -8,7 +8,6 @@ import {
 import { defineOpenChange } from './open-change';
 import { DIALOG_FAMILY } from './command';
 import {
-  createDialogRootId,
   dialogOwner as DIALOG_CONTEXT,
   requestDialogOpen,
   type DialogContextValue,
@@ -39,7 +38,7 @@ export const asDialogRoot: AsHook<DialogRoot> = defineAsHook<DialogRoot>({
     // P-BASE-DIALOG-CONTEXT：后续输入和请求都在现有 Context 上更新，保留请求序号。
     const initial = def.state.define<DialogContextValue>('initialContext', {
       initialize: (read) => ({
-        rootId: createDialogRootId(),
+        rootId: '',
         open: read.get(open),
         controlled: read.get(props.open).kind === 'present',
         disabled: read.get(props.disabled),
@@ -54,6 +53,12 @@ export const asDialogRoot: AsHook<DialogRoot> = defineAsHook<DialogRoot>({
       }),
     });
     def.context.provide(DIALOG_CONTEXT, (read) => read.get(initial));
+    def.lifecycle.onCreated(
+      def.action('claimRootIdentity', (run) => {
+        const rootId = run.anatomy.order.idOfSelf(DIALOG_FAMILY);
+        run.context.update(DIALOG_CONTEXT, (current) => ({ ...current, rootId }));
+      })
+    );
     const focusVersion = def.state.define<number>('focusVersion', { initialize: () => 0 });
     // P-BASE-DIALOG-CONTROLLED-OWNER
     def.observe(

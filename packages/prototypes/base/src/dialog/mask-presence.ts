@@ -1,6 +1,6 @@
 import { defineHook, tw } from '@proto.ui/core';
 import { asOverlay } from '@proto.ui/hooks';
-import { asTransition } from '../tools';
+import { asTransition } from '../transition/as-transition.proto';
 import type { TransitionHandles, TransitionProps } from '../transition/types';
 
 // Transition 的 isPresent 是借用的 State，不能交给 Authoring 的 read.get。

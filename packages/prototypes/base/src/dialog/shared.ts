@@ -25,18 +25,11 @@ export type DialogContextValue = {
 // 仅 Root 和 Content 依赖完整记录。命令的 IR 只需要 rootId、open 和 disabled。
 export const dialogOwner = commandContext as unknown as ContextKey<DialogContextValue>;
 
-let nextDialogRootId = 0;
-
-export function createDialogRootId(): string {
-  nextDialogRootId += 1;
-  return `pui-dialog-${nextDialogRootId}`;
-}
-
 export function createDialogPartId(
   rootId: string,
   role: 'content' | 'title' | 'description'
 ): string {
-  return `${rootId || 'pui-dialog'}-${role}`;
+  return `${rootId === '' ? 'pui-dialog' : rootId}-${role}`;
 }
 
 export function requestDialogOpen(
@@ -77,8 +70,8 @@ export function requestDialogClose(
   focusReason: DialogOpenFocusReason,
   expectedRootId: string
 ): boolean {
-  if (!run.context.tryReadAncestor(DIALOG_CONTEXT)) {
-    if (!run.context.tryReadProvider(DIALOG_CONTEXT)) return false;
+  if (run.context.tryReadAncestor(DIALOG_CONTEXT) === null) {
+    if (run.context.tryReadProvider(DIALOG_CONTEXT) === null) return false;
     return requestDialogOpen(
       { context: { update: (_, change) => run.context.update(DIALOG_CONTEXT, change) } },
       false,

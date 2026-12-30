@@ -16,7 +16,7 @@ export function defineOpenChange(def: Definition) {
     };
     try {
       publish();
-      if (!previous) {
+      if (previous === undefined) {
         pending(run);
         pending = undefined;
       }

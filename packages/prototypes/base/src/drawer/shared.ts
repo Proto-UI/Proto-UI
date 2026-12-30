@@ -26,19 +26,13 @@ export type DrawerContextValue = {
 
 export const drawerOwner = commandContext as unknown as ContextKey<DrawerContextValue>;
 
-let nextDrawerRootId = 0;
 let nextDrawerContentId = 0;
 export function createDrawerContentInstanceId(): string {
   return `pui-drawer-content-instance-${++nextDrawerContentId}`;
 }
 
-export function createDrawerRootId(): string {
-  nextDrawerRootId += 1;
-  return `pui-drawer-${nextDrawerRootId}`;
-}
-
 export function createDrawerPartId(rootId: string, role: 'content'): string {
-  return `${rootId || 'pui-drawer'}-${role}`;
+  return `${rootId === '' ? 'pui-drawer' : rootId}-${role}`;
 }
 
 export function requestDrawerOpen(

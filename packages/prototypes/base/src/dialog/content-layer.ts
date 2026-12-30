@@ -8,7 +8,7 @@ import {
   type RunHandle,
 } from '@proto.ui/core';
 import { asBoundary, asFocusable, asFocusScope, asOverlay } from '@proto.ui/hooks';
-import { asTransition } from '../tools';
+import { asTransition } from '../transition/as-transition.proto';
 import type { TransitionHandles } from '../transition/types';
 import {
   DIALOG_CONTEXT,
