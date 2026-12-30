@@ -4,7 +4,7 @@ import {
   type AutocompleteItemProps,
   type AutocompleteItemExposes,
 } from '@proto.ui/prototypes-base/autocomplete';
-import { baseFact, useBaseVisual } from '../select/authoring-facts';
+import { useBaseVisual, watchBaseValue } from '../select/authoring-facts';
 
 export default definePrototype({
   name: 'brutalist-autocomplete-item',
@@ -13,7 +13,7 @@ export default definePrototype({
     const disabled = behavior.getState!('disabled')!;
     const active = behavior.getState!('active')!;
     const selectedState = behavior.getState!('selected')!;
-    const selected = baseFact(def, 'selected', selectedState, true);
+    const getSelected = watchBaseValue(def, selectedState);
 
     def.rule({
       when: () => true,
@@ -42,7 +42,7 @@ export default definePrototype({
         renderer.el(
           'span',
           { style: tw('pointer-events-none flex size-4 shrink-0 items-center justify-center') },
-          renderer.get(selected)
+          getSelected()
             ? [
                 renderer.svg.root(
                   {

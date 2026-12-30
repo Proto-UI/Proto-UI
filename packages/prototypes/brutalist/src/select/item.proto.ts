@@ -1,7 +1,7 @@
 import { definePrototype, tw, type Prototype, type Renderer } from '@proto.ui/core/authoring';
 import { asSelectItem } from '@proto.ui/prototypes-base/select';
 import type { BrutalistSelectItemExposes, BrutalistSelectItemProps } from './types';
-import { baseFact, useBaseVisual } from './authoring-facts';
+import { useBaseVisual, watchBaseValue } from './authoring-facts';
 
 function renderCheck(renderer: Pick<Renderer, 'svg' | 'el'>, selected: boolean) {
   return renderer.el(
@@ -39,7 +39,7 @@ const selectItem = definePrototype({
     const state = asSelectItem().stateHandles;
     if (!state) throw new Error('[brutalist-select-item] Select Item must project option states.');
     const { disabled, hovered, focused, focusVisible, pressed, active, selected } = state;
-    const selectedFact = baseFact(def, 'selected', selected, true);
+    const getSelected = watchBaseValue(def, selected);
 
     // P-BRUTALIST-SELECT-ITEM-VISUAL-GRAMMAR: resting sans full-width item surface (font-sans font-medium text-sm, concentric rounded-sm, gap-2).
     def.rule({
@@ -115,7 +115,7 @@ const selectItem = definePrototype({
           { style: tw('flex flex-1 items-center gap-2 whitespace-nowrap') },
           [renderer.slot()]
         ),
-        renderCheck(renderer, renderer.get(selectedFact)),
+        renderCheck(renderer, getSelected()),
       ]);
   },
 }) as unknown as Prototype<BrutalistSelectItemProps, BrutalistSelectItemExposes>;

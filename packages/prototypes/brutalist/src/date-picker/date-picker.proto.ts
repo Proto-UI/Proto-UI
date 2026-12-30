@@ -26,10 +26,10 @@ import {
   asDatePickerValue,
 } from '@proto.ui/prototypes-base/date-picker';
 import {
-  baseFact,
   setupBrutalistActionMotion04,
   setupBrutalistFlatMotion04,
   useBaseVisual,
+  watchBaseValue,
 } from '../select/authoring-facts';
 export type * from '@proto.ui/prototypes-base/date-picker';
 
@@ -108,7 +108,7 @@ export const datePickerDay = definePrototype({
     const states = behavior.getAsHookHandle?.('as-calendar-day')?.stateHandles;
     if (!states)
       throw new Error('[brutalist-date-picker] Required inherited state is unavailable.');
-    const date = baseFact(def, 'date', states.date);
+    const getDate = watchBaseValue(def, states.date);
     // Flat grid day cell aligned with brutalist-calendar-day; no raised press translation.
     def.rule({
       when: () => true,
@@ -187,7 +187,7 @@ export const datePickerDay = definePrototype({
       });
     });
     return (r) => {
-      const value = r.get(date);
+      const value = getDate();
       return value ? r.el('span', {}, [String(Number(value.slice(-2)))]) : null;
     };
   },
@@ -198,12 +198,12 @@ export const datePickerValue = definePrototype({
   name: 'brutalist-date-picker-value',
   setup(def) {
     const behavior = asDatePickerValue();
-    const display = baseFact(def, 'displayValue', behavior.getState!('displayValue')!);
+    const getDisplay = watchBaseValue(def, behavior.getState!('displayValue')!);
     def.rule({
       when: () => true,
       style: tw('min-w-0 max-w-full font-sans font-medium text-sm text-start text-inherit'),
     });
-    return (r) => r.el('span', {}, [r.get(display)]);
+    return (r) => r.el('span', {}, [getDisplay()]);
   },
 }) as unknown as Prototype<DatePickerValueProps, DatePickerValueExposes>;
 export { datePickerValue as brutalistDatePickerValue };

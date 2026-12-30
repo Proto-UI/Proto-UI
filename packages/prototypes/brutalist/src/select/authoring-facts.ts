@@ -1,5 +1,5 @@
 import { defineHook, type DefHandle } from '@proto.ui/core';
-import { tw, type Definition, type ReadHandle } from '@proto.ui/core/authoring';
+import { tw, type Definition } from '@proto.ui/core/authoring';
 import { BRUTALIST_ACTION_MOTION_TOKENS, BRUTALIST_FLAT_MOTION_TOKENS } from '../style';
 
 // 与 Base 公开状态一样，状态驱动的样式需要保留预设选择器。
@@ -14,44 +14,32 @@ export function useBaseVisual<P extends object = {}, E = {}>(
   baseVisual(paint as (def: DefHandle<{}>) => void);
 }
 
-// Base 的旧 hook 只提供借用句柄。保留唯一写入方，在视图更新时采样给规则和渲染器。
-export function baseFact<T extends boolean | string | number>(
+// Base 的旧 hook 只提供借用状态句柄。0.4 渲染直接读取句柄，并在状态变化后
+// 合并到下一个微任务重绘，等 Base 完成同一轮状态同步再渲染。
+export function watchBaseValue<T>(
   def: Definition,
-  name: string,
   source: {
     get(): T;
     watch(listener: (run: { update(): void }, event: { type: string }) => void): () => void;
-  },
-  defer = false
-): ReadHandle<T> {
-  const value = def.state.define<T>(name, { initialize: () => source.get() });
-  const sync = def.action(`sync${name}`, (run) => run.set(value, source.get()));
-  let pending = false;
+  }
+): () => T {
+  let disposed = false;
+  let scheduled = false;
   const off = source.watch((run, event) => {
-    if (event.type !== 'next' || pending) return;
-    if (!defer) return run.update();
-    // 等待 Base 完成同步关闭或重入，避免中途重绘打断焦点交接。
-    pending = true;
+    if (event.type !== 'next' || disposed || scheduled) return;
+    scheduled = true;
     queueMicrotask(() => {
-      if (!pending) return;
-      pending = false;
-      run.update();
+      scheduled = false;
+      if (!disposed) run.update();
     });
   });
-  def.lifecycle.onMounted(sync);
-  def.lifecycle.onUpdated(sync);
-  def.lifecycle.onUnmounted(
-    def.action(`cancel${name}`, () => {
-      pending = false;
-    })
-  );
   def.lifecycle.onBeforeDispose(
-    def.action(`release${name}`, () => {
-      pending = false;
+    def.action('releaseBaseValue', () => {
+      disposed = true;
       off();
     })
   );
-  return value;
+  return () => source.get();
 }
 
 /** Raised controls. Call it before the rules that carry the engage timing. */
