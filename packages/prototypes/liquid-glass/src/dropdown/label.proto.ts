@@ -13,6 +13,7 @@ import {
   MENU_INSET_TICK_ICON_FINE,
   MENU_LABEL,
   MENU_LABEL_FINE,
+  MENU_LABEL_INK,
 } from '../overlay-surface';
 
 export interface DropdownLabelProps {
@@ -47,6 +48,10 @@ const dropdownLabel = definePrototype({
     def.rule({
       when: (read) => read.get(ticks) && read.get(props.inset),
       style: tw(MENU_INSET_TICK_ICON),
+    });
+    def.rule({
+      when: (read) => read.get(contrast) === 'no-preference',
+      style: tw(MENU_LABEL_INK),
     });
     def.rule({ when: (read) => read.get(profile) === 'fine', style: tw(MENU_LABEL_FINE) });
     def.rule({

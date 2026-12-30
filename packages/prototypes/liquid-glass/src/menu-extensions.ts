@@ -18,6 +18,7 @@ import {
   MENU_INK_FAINT_FINE,
   MENU_LABEL,
   MENU_LABEL_FINE,
+  MENU_LABEL_INK,
   MENU_SEPARATOR,
   MENU_SEPARATOR_FINE,
 } from './overlay-surface';
@@ -42,6 +43,10 @@ export function createLiquidGlassMenuExtensions(config: {
     hooks: config.hooks,
     setupLabel(def) {
       def.feedback.style.use(tw(MENU_LABEL));
+      def.rule({
+        when: (w) => w.meta('preference.contrast').eq('no-preference'),
+        intent: (i) => i.feedback.style.use(tw(MENU_LABEL_INK)),
+      });
       pointerForm(def, MENU_LABEL_FINE);
       def.rule({
         when: (w) =>

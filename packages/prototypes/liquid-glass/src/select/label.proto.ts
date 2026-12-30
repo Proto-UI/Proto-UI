@@ -6,6 +6,7 @@ import {
   MENU_INSET_TICK_FINE,
   MENU_LABEL,
   MENU_LABEL_FINE,
+  MENU_LABEL_INK,
 } from '../overlay-surface';
 
 // Group-local accessible name only; family typography mirrors the Dropdown Label.
@@ -18,11 +19,15 @@ const selectLabel = definePrototype({
       style: tw(MENU_LABEL, MENU_INSET_TICK),
     });
     const profile = def.meta.preference('preference.controlProfile');
+    const contrast = def.meta.preference('preference.contrast');
+    def.rule({
+      when: (read) => read.get(contrast) === 'no-preference',
+      style: tw(MENU_LABEL_INK),
+    });
     def.rule({
       when: (read) => read.get(profile) === 'fine',
       style: tw(MENU_LABEL_FINE, MENU_INSET_TICK_FINE),
     });
-    const contrast = def.meta.preference('preference.contrast');
     def.rule({
       when: (read) => read.get(profile) === 'fine' && read.get(contrast) === 'no-preference',
       style: tw(MENU_INK_FAINT_FINE),

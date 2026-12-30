@@ -130,7 +130,9 @@ export function finishMenuRowPaint(
   use(fine(active, usual), MENU_ROW_ACTIVE_FINE);
   use((w) => w.state(focusVisible).eq(true) as any, COMMAND_FOCUS_INSET);
   const off = (w: WhenBuilder<any>) => w.state(disabled).eq(true);
-  use(off as When, `text-muted-foreground ${disabledStyle}`);
+  use(off as When, disabledStyle);
+  // Only one of the two inks: a rule on a single state would win over the other.
+  use((w) => w.all(off(w), w.not(fine(usual)(w))), 'text-muted-foreground');
   use(fine(usual, off), MENU_INK_FAINT_FINE);
 }
 

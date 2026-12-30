@@ -49,6 +49,7 @@ export const colorVars = new Set([
   'dim',
   'selection',
   'selection-glass',
+  'secondary-label',
   'selection-foreground',
   'disabled-fill',
   'disabled-fill-foreground',

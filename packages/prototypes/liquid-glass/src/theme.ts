@@ -18,6 +18,7 @@
 // destructive-glass is red text on glass. Apple mixes its red with what is behind
 // the glass; these values lie between the two backgrounds that were measured and
 // are at most 7 of 255 away from either in any channel.
+// secondary-label is Apple's published secondary label. It heads a group in an iOS menu.
 // selection-glass is the row under the pointer in a macOS menu. Apple mixes its blue with
 // what is behind the glass: #2088f5 to #48a1ff in the light look, #1355b8 to #1f67d3 in
 // the dark one, on four backdrops. These values lie in the middle.
@@ -64,6 +65,7 @@ export const THEME = {
     'dim': 'rgb(0 0 0 / 0.2)',
     'disabled-foreground': '#c4c4c4',
     // The row under the pointer in a macOS menu.
+    'secondary-label': 'rgb(60 60 67 / 0.6)',
     'selection': '#0064e1',
     'selection-glass': '#3494fa',
     'selection-foreground': '#ffffff',
@@ -117,6 +119,7 @@ export const THEME = {
     'fill-pressed': 'rgb(255 255 255 / 0.19)',
     'dim': 'rgb(0 0 0 / 0.48)',
     'disabled-foreground': '#444444',
+    'secondary-label': 'rgb(235 235 245 / 0.6)',
     'selection': '#0052d2',
     'selection-glass': '#195ec5',
     'selection-foreground': '#ffffff',
