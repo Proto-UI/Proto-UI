@@ -32,51 +32,51 @@ export function useOpenState(options: OpenStateOptions = {}) {
   const disabledProp = options.disabledProp ?? 'disabled';
   const requestOpen = options.requestOpen;
   return installOpenState((def) => {
-      const controlled = def.props.define({
-        [prop]: { type: 'boolean', optional: true, empty: 'fallback' },
-      })[prop]!;
-      const defaults = def.props.define({
-        [defaultProp]: { type: 'boolean', default: false, empty: 'fallback' },
-        [disabledProp]: { type: 'boolean', default: false, empty: 'fallback' },
-      });
-      const initial = defaults[defaultProp]!;
-      const disabled = defaults[disabledProp]!;
-      const open = def.state.define<boolean>(options.stateKey ?? 'open', {
-        initialize(read) {
-          const input = read.get(controlled);
-          return input.kind === 'present' ? input.value : read.get(initial);
-        },
-      });
-      def.observe(
-        [controlled, disabled],
-        def.action('syncControlledOpen', (run) => {
-          const input = run.get(controlled);
-          if (input.kind === 'present') run.set(open, input.value);
-        })
-      );
-      const request = (run: ActionContext, next: boolean, reason: string) => {
-        if (typeof requestOpen === 'function') requestOpen(run, next, reason);
-        else run.set(open, next);
-      };
-      def.expose.state(options.exposeStateKey ?? 'open', open);
-      def.expose.action(
-        options.exposeOpenMethodKey ?? 'openDropdown',
-        def.action<[reason?: string], void>('openNow', (run, reason) => {
-          request(run, true, reason ?? 'reason: useOpenState.openNow');
-        })
-      );
-      def.expose.action(
-        options.exposeCloseMethodKey ?? 'close',
-        def.action<[reason?: string], void>('close', (run, reason) => {
-          request(run, false, reason ?? 'reason: useOpenState.close');
-        })
-      );
-      def.expose.action(
-        options.exposeToggleMethodKey ?? 'toggle',
-        def.action<[reason?: string], void>('toggle', (run, reason) => {
-          request(run, !run.get(open), reason ?? 'reason: useOpenState.toggle');
-        })
-      );
-      return { open };
+    const controlled = def.props.define({
+      [prop]: { type: 'boolean', optional: true, empty: 'fallback' },
+    })[prop]!;
+    const defaults = def.props.define({
+      [defaultProp]: { type: 'boolean', default: false, empty: 'fallback' },
+      [disabledProp]: { type: 'boolean', default: false, empty: 'fallback' },
+    });
+    const initial = defaults[defaultProp]!;
+    const disabled = defaults[disabledProp]!;
+    const open = def.state.define<boolean>(options.stateKey ?? 'open', {
+      initialize(read) {
+        const input = read.get(controlled);
+        return input.kind === 'present' ? input.value : read.get(initial);
+      },
+    });
+    def.observe(
+      [controlled, disabled],
+      def.action('syncControlledOpen', (run) => {
+        const input = run.get(controlled);
+        if (input.kind === 'present') run.set(open, input.value);
+      })
+    );
+    const request = (run: ActionContext, next: boolean, reason: string) => {
+      if (typeof requestOpen === 'function') requestOpen(run, next, reason);
+      else run.set(open, next);
+    };
+    def.expose.state(options.exposeStateKey ?? 'open', open);
+    def.expose.action(
+      options.exposeOpenMethodKey ?? 'openDropdown',
+      def.action<[reason?: string], void>('openNow', (run, reason) => {
+        request(run, true, reason ?? 'reason: useOpenState.openNow');
+      })
+    );
+    def.expose.action(
+      options.exposeCloseMethodKey ?? 'close',
+      def.action<[reason?: string], void>('close', (run, reason) => {
+        request(run, false, reason ?? 'reason: useOpenState.close');
+      })
+    );
+    def.expose.action(
+      options.exposeToggleMethodKey ?? 'toggle',
+      def.action<[reason?: string], void>('toggle', (run, reason) => {
+        request(run, !run.get(open), reason ?? 'reason: useOpenState.toggle');
+      })
+    );
+    return { open };
   });
 }
