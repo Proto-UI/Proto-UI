@@ -739,7 +739,7 @@ export default definePrototype({
       return result;
     });
     def.expose.state('log', log);
-    def.expose.action('start', def.action<[id: string], string>('start', (run, id) => run.start(work, id)));
+    def.expose.action('start', def.action<[id: string], void>('start', (run, id) => run.start(work, id)));
     return (view) => view.el('span', {}, [view.get(log)]);
   },
 });
