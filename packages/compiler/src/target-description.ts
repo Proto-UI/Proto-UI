@@ -173,7 +173,13 @@ const gpui = {
     metadata: ['regions'],
     callback: 'declared',
   },
-  scroll: missing('There is no scroll sampling or anchor binding.'),
+  scroll: {
+    ...native,
+    inputs: ['preserveAnchor', 'position'],
+    modes: ['vertical', 'horizontal'],
+    callback: 'declared',
+    roots: ['element'],
+  },
   window: missing('There is no keyed viewport materializer.'),
   // Content can stay while the springs of the root still move. An exit of its own duration has no
   // clock here.

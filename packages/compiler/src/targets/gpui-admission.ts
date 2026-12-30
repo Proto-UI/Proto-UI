@@ -31,6 +31,7 @@ import {
   GPUI_LOCAL_EVENTS,
   GPUI_ROVING_CAP_OPS,
   isGpuiGeometrySampleRecord,
+  isGpuiScrollSampleRecord,
   isGpuiMediaCallback,
   isGpuiTextEditFactsRecord,
 } from './gpui-capabilities.ts';
@@ -487,6 +488,33 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
               [body.id, axis.callback]
             );
         }
+      }
+    }
+    const scroll = capabilityOf(body.capabilities, 'scroll');
+    if (scroll?.callback) {
+      const cb = body.behaviors.find((fn) => fn.binding.id === scroll.callback);
+      if (cb) {
+        if (cb.params.length > 1)
+          reject(
+            'host-lowering',
+            scroll.source,
+            'GPUI: scroll callback accepts at most one ScrollSample parameter.',
+            [body.id, scroll.callback]
+          );
+        if (cb.params.length === 1 && !isGpuiScrollSampleRecord(unit.ir.types, cb.params[0]!.type))
+          reject(
+            'host-lowering',
+            scroll.source,
+            'GPUI: scroll callback parameter must be a ScrollSample record.',
+            [body.id, scroll.callback]
+          );
+        if (unit.bodies.get(body.id)?.serialized && cb.binding.type !== 'unit')
+          reject(
+            'host-lowering',
+            scroll.source,
+            'GPUI: serialized scroll callback must return unit.',
+            [body.id, scroll.callback]
+          );
       }
     }
     const textControl = capabilityOf(body.capabilities, 'text-control');

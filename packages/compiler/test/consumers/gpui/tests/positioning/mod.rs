@@ -88,19 +88,24 @@ fn the_arrow_points_at_the_anchor_or_stays_away_from_the_corners(_: &mut TestApp
         deferred: false,
     };
     let own = size(px(300.), px(200.));
-    for (x, y, tip) in [
-        (800., 40., true),
-        (1580., 40., true),
-        (700., 850., true),
-        (1598., 40., false),
+    // The last anchors are a box of 100 by 20, whose corner is half of it before the tip.
+    for (x, y, width, height, tip) in [
+        (800., 40., 0., 0., true),
+        (1580., 40., 0., 0., true),
+        (700., 850., 0., 0., true),
+        (1598., 40., 0., 0., false),
+        (800., 40., 100., 20., true),
+        (700., 850., 100., 20., true),
+        (1548., 40., 100., 20., true),
+        (1598., 40., 100., 20., false),
     ] {
         let position = Position {
             side: Side::Bottom,
             align: Align::Center,
-            x,
-            y,
-            anchor_width: 0.,
-            anchor_height: 0.,
+            x: x - width / 2.,
+            y: if y < 450. { y - height } else { y },
+            anchor_width: width,
+            anchor_height: height,
             side_offset: 10.,
             align_offset: 0.,
             avoid_collisions: true,
@@ -108,7 +113,7 @@ fn the_arrow_points_at_the_anchor_or_stays_away_from_the_corners(_: &mut TestApp
         };
         let (origin, side) = position.place(own, size(px(1600.), px(900.))).unwrap();
         let shape = arrow.shape(&position, side, Bounds::new(origin, own), px(16.));
-        assert_eq!(shape.is_some(), tip, "{x} {y}");
+        assert_eq!(shape.is_some(), tip, "{x} {y} {width}");
         let Some(shape) = shape else { continue };
         assert_eq!(
             shape.border[0],
