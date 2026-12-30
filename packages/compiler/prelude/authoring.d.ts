@@ -711,6 +711,7 @@ export type FocusScopeOptions = {
 export type FocusScopeActivationOptions = FocusRequestOptions &
   Readonly<{ entry?: 'configured' | 'manual' }>;
 export interface OverlayViewHandle {
+  afterViewReconciled(callback: () => void): () => void;
   registerInputAnchor(anchor: object | null): void;
   registerAnchorId(id: string | null): void;
   openOverlay(reason?: string): void;
@@ -783,6 +784,7 @@ export interface ViewDefinition {
   overlay<R extends PartRoles>(options: {
     open: BoolIn;
     portal?: BoolIn;
+    boundaryStack?: boolean;
     container?: StrIn;
     family?: AnatomyFamily<R>;
     trigger?: keyof R & string;
@@ -922,6 +924,7 @@ export interface ViewDefinition {
 }
 
 export interface NativeDefinition {
+  link(options: {href: StrIn; target: StrIn; rel: StrIn; disabled: BoolIn; onNavigate: ActionHandle<[{href:string;target:string;rel:string;modified:boolean}],void>}): void;
   textControl(options: {
     lineMode: 'single' | 'multiline';
     value?: PropHandle<Presence<string>> | ReadHandle<string>;
@@ -1172,6 +1175,7 @@ export declare function defineAsHook<R>(decl: {
 }): AsHook<R>;
 
 export interface ExposeDefinition {
+  query<T>(name: string, compute: (read: ReadContext) => T): void;
   method(
     name: string,
     command: Identity<
@@ -1253,7 +1257,7 @@ export interface LifecycleDefinition {
   ): void;
 }
 export interface ContextDefinition {
-  provide<V>(key: ContextKey<V>, provider: (read: ReadContext) => V): void;
+  provide<V>(key: ContextKey<V>, provider: (read: ReadContext) => V, options?: {selfRead?:boolean}): void;
   consume<V>(key: ContextKey<V>): ConsumedContext<V>;
   consumeOptional<V>(key: ContextKey<V>): ConsumedContext<Option<V>>;
 }

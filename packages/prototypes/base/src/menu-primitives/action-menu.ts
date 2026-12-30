@@ -62,9 +62,9 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
     requestReason:read.get(state.reason)||null, requestFocusReason:(read.get(state.source)||null) as DropdownFocusReason|null,
     requestEntry:(read.get(state.entry)||null) as MenuFacts['requestEntry'],
     ...(trigger ? {} : {inputAnchorVersion:read.get(state.version)}),
-  }));
+  }),{selfRead:true});
   if (trigger) def.context.provide(trigger, read => ({open:read.get(open), disabled:read.get(disabled),contentId:menu.contentId(rootId),activeValue:read.get(open)?read.get(state.active):''}));
-  else def.expose.action('__getInputAnchor', def.action('inputAnchor', () => anchor));
+  else def.expose.query('__getInputAnchor', () => anchor);
   function request(run:ActionContext, req:Request) {
     if (!live || run.get(disabled)) return false;
     const owned = run.get(controlled).kind === 'omitted';

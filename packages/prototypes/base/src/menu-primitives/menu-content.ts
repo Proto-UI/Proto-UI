@@ -77,7 +77,7 @@ export function menuPanel(def:Definition, family:MenuFamily, open:ReadHandle<boo
   def.expose.action('focusLast',def.action('focusLast',()=>roving.focusLast({defer:true,preventScroll:true})));
   def.expose.action('focusNext',def.action('focusNext',()=>roving.focusNext()));
   def.expose.action('focusPrev',def.action('focusPrev',()=>roving.focusPrev()));
-  const overlay=def.view.overlay({open,portal:true,family,trigger:'trigger'});
+  const overlay=def.view.overlay({open,portal:true,boundaryStack:options.outside,family,trigger:'trigger'});
   def.view.positioning({placement:props.side,align:props.align,sideOffset:props.sideOffset,alignOffset:props.alignOffset,avoidCollisions:props.avoidCollisions,collisionPadding:props.collisionPadding,excludeAnchorTranslation:props.excludeAnchorTranslation,strategy:'fixed'});
   def.view.boundary({closeOnEscape:true,closeOnOutsidePress:options.outside,onDismiss:def.action('dismiss',options.dismiss)});
   def.view.focusScope({entry:'manual',restore:'none'});
@@ -125,7 +125,7 @@ function setupMenuContent(def: Definition, menu:ActionMenu) {
       if(!menu.trigger)overlay.registerInputAnchor(ctx.disabled?null:invoke<object>(parts(run,menu.family,'root')[0],'__getInputAnchor')??null);
       if(!ctx.disabled&&(mount||!wasOpen||changed))enter(run,ctx);
     }else if(wasOpen&&(ctx.requestReason==='escape'||(ctx.requestReason==='item.select'&&parts(run,menu.family,'item').some(focused)))){
-      invoke(parts(run,menu.family,'trigger')[0],'focusSelf',{reason:ctx.requestFocusReason??'programmatic'});
+      const triggers=run.anatomy.order.partsOf(menu.family,"trigger");if(triggers.length)triggers.at(0).call("focusSelf",{reason:ctx.requestFocusReason??"programmatic"} as never);
     }
   };
   def.observe(parent,def.action('syncContent',run=>sync(run)));

@@ -177,6 +177,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
   };
   let anchorById: ((id: string | null) => void) | undefined;
   const overlayHandle: OverlayViewHandle = Object.freeze({
+    afterViewReconciled(callback:()=>void){return overlay.afterViewReconciled(callback);},
     registerInputAnchor(anchor: object | null) { overlay.registerInputAnchor(anchor as Parameters<typeof overlay.registerInputAnchor>[0]); },
     registerAnchorId(id: string | null) { anchorById?.(id); },
     openOverlay(reason = 'programmatic') {
@@ -227,7 +228,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     overlay(options: Options<'overlay'>) {
       layered = true;
       const portal = given(options.portal, (next) => overlay.setPortal(next)) ?? true;
-      overlay.configure({ portal, restore: 'none', entry: 'manual' });
+      overlay.configure({ portal, boundaryStack: options.boundaryStack ?? true, restore: 'none', entry: 'manual' });
       if (presence) port.markPresenceBound();
       const { family } = options;
       const role = options.anchor ?? options.trigger;

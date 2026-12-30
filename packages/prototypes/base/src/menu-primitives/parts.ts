@@ -56,7 +56,7 @@ export function collectionItem(def: Definition, family: MenuFamily, role: string
   const total = def.state.define<number>('collectionTotal', {initialize: () => 0});
   const first = def.state.define<boolean>('collectionFirst', {initialize: () => false});
   const last = def.state.define<boolean>('collectionLast', {initialize: () => false});
-  const read = (run: ActionContext) => position(run.anatomy.order.indexOfSelf(family), run.anatomy.order.partsOf(family, role).length);
+  const read = (run:ActionContext)=>{try{return position(run.anatomy.order.indexOfSelf(family),run.anatomy.order.partsOf(family,role).length);}catch(error){if((error as {code?:string}).code==='ANATOMY_CLAIM_INVALID')return position(-1,0);throw error;}};
   const sync = def.action('syncPosition', run => {
     const next = read(run);
     run.set(index, next.index);
