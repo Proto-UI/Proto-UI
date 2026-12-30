@@ -25,20 +25,29 @@ export default definePrototype({
       style: tw('min-w-0 max-w-full justify-between gap-[2px] whitespace-normal text-start'),
     });
 
-    return (renderer) => [
-      renderer.slot(),
-      renderer.el(
-        'span',
-        {
-          style: tw(
-            'pointer-events-none inline-flex w-[8px] h-[4px] shrink-0 items-center justify-center text-black'
-          ),
-        },
-        renderer.svg.root(
-          { viewBox: '0 0 8 4', 'aria-hidden': 'true', width: 8, height: 4, fill: 'currentColor' },
-          renderer.svg.path({ d: 'M0 0h8L4 4z' })
-        )
-      ),
-    ];
+    return (renderer) =>
+      renderer.el('div', {}, [
+        renderer.slot(),
+        renderer.el(
+          'span',
+          {
+            style: tw(
+              'pointer-events-none inline-flex w-[8px] h-[4px] shrink-0 items-center justify-center text-black'
+            ),
+          },
+          [
+            renderer.svg.root(
+              {
+                viewBox: '0 0 8 4',
+                'aria-hidden': 'true',
+                width: 8,
+                height: 4,
+                fill: 'currentColor',
+              },
+              renderer.svg.path({ d: 'M0 0h8L4 4z' })
+            ),
+          ]
+        ),
+      ]);
   },
 }) as Prototype<DuostrapSelectTriggerProps, DuostrapSelectTriggerExposes>;

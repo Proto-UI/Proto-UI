@@ -168,7 +168,8 @@ export function applyDuostrapCalendarDayPaint(def: Definition, state: DayStates)
     if (value === '') return null;
     const length = text.utf16Length(value);
     const tail = text.sliceUtf16(value, length > 2 ? length - 2 : 0, length);
-    return [text.sliceUtf16(tail, 0, 1) === '0' ? text.sliceUtf16(tail, 1, 2) : tail];
+    const label = text.sliceUtf16(tail, 0, 1) === '0' ? text.sliceUtf16(tail, 1, 2) : tail;
+    return renderer.el('span', {}, [label]);
   };
   return { render };
 }

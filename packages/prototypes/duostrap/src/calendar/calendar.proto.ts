@@ -78,7 +78,7 @@ export const calendarGrid = definePrototype({
     def.rule({ when: () => true, style: tw('grid w-full') });
     return (r) => r.slot();
   },
-}) as Prototype<CalendarGridProps, CalendarGridExposes>;
+}) as unknown as Prototype<CalendarGridProps, CalendarGridExposes>;
 export { calendarGrid as duostrapCalendarGrid };
 
 export const calendarWeekdays: Prototype<CalendarWeekdaysProps, CalendarWeekdaysExposes> =
@@ -133,7 +133,7 @@ export const calendarHeading = definePrototype({
     });
     return (r) => r.el('span', {}, [r.get(display)]);
   },
-}) as Prototype<CalendarHeadingProps, CalendarHeadingExposes>;
+}) as unknown as Prototype<CalendarHeadingProps, CalendarHeadingExposes>;
 export { calendarHeading as duostrapCalendarHeading };
 
 export const calendarPrevious: Prototype<CalendarPreviousProps, CalendarPreviousExposes> =

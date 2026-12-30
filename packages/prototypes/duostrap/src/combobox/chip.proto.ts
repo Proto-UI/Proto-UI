@@ -25,4 +25,4 @@ export default definePrototype({
     ]);
     return (r) => r.slot();
   },
-}) as Prototype<ComboboxChipProps, ComboboxChipExposes>;
+}) as unknown as Prototype<ComboboxChipProps, ComboboxChipExposes>;

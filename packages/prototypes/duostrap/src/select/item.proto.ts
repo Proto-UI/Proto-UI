@@ -38,36 +38,35 @@ export default definePrototype({
     ]);
     // A trailing non-interactive indicator follows logical direction without
     // physical left/right offsets; changing selection retains the slotted label.
-    return (renderer) => [
-      renderer.el(
-        'span',
-        { style: tw('min-w-0 flex-1 whitespace-normal wrap-anywhere') },
-        [renderer.slot()]
-      ),
-      renderer.el(
-        'span',
-        {
-          style: tw('pointer-events-none flex size-4 shrink-0 items-center justify-center'),
-        },
-        renderer.get(selectedFact)
-          ? [
-              renderer.svg.root(
-                {
-                  viewBox: '0 0 24 24',
-                  'aria-hidden': 'true',
-                  width: 16,
-                  height: 16,
-                  fill: 'none',
-                  stroke: 'currentColor',
-                  strokeWidth: 2,
-                  strokeLinecap: 'round',
-                  strokeLinejoin: 'round',
-                },
-                renderer.svg.path({ d: 'm20 6-11 11-5-5' })
-              ),
-            ]
-          : []
-      ),
-    ];
+    return (renderer) =>
+      renderer.el('div', {}, [
+        renderer.el('span', { style: tw('min-w-0 flex-1 whitespace-normal wrap-anywhere') }, [
+          renderer.slot(),
+        ]),
+        renderer.el(
+          'span',
+          {
+            style: tw('pointer-events-none flex size-4 shrink-0 items-center justify-center'),
+          },
+          renderer.get(selectedFact)
+            ? [
+                renderer.svg.root(
+                  {
+                    viewBox: '0 0 24 24',
+                    'aria-hidden': 'true',
+                    width: 16,
+                    height: 16,
+                    fill: 'none',
+                    stroke: 'currentColor',
+                    strokeWidth: 2,
+                    strokeLinecap: 'round',
+                    strokeLinejoin: 'round',
+                  },
+                  renderer.svg.path({ d: 'm20 6-11 11-5-5' })
+                ),
+              ]
+            : []
+        ),
+      ]);
   },
 }) as Prototype<DuostrapSelectItemProps, DuostrapSelectItemExposes>;

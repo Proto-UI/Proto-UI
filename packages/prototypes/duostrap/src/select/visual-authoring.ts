@@ -38,7 +38,8 @@ export function baseFact<T extends boolean | string | number>(
       run.update();
     });
   });
-  def.lifecycle.onMounted(sync);
+  // 延后重绘的事实不在挂载时采样：它和 0.3 视图一样，等 Base 的选中事件延后一拍才换值。
+  if (!defer) def.lifecycle.onMounted(sync);
   def.lifecycle.onUpdated(sync);
   def.lifecycle.onUnmounted(
     def.action(`cancel${name}`, () => {

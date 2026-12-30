@@ -66,11 +66,15 @@ export const datePickerTrigger = definePrototype({
     // Base's trigger hook only forwards to its Popover trigger hook. That hook is
     // a 0.4 hook: under a 0.4 owner it installs into this owner instead of a
     // nested as-hook child, so the trigger hook itself captures its command states.
-    const state = behavior.stateHandles;
-    if (!state)
+    if (!behavior.getState?.('disabled'))
       throw new Error(
         '[duostrap-date-picker] Required inherited Popover command states unavailable.'
       );
+    const disabled = behavior.getState!('disabled')!;
+    const hovered = behavior.getState!('hovered')!;
+    const pressed = behavior.getState!('pressed')!;
+    const focused = behavior.getState!('focused')!;
+    const focusVisible = behavior.getState!('focusVisible')!;
     def.rule({
       when: () => true,
       style: tw(
@@ -82,30 +86,30 @@ export const datePickerTrigger = definePrototype({
       {
         when: (w) =>
           w.all(
-            w.state(state.disabled).eq(false),
-            w.state(state.pressed).eq(false),
-            w.state(state.hovered).eq(false),
-            w.not(w.state(state.focused).eq(true))
+            w.state(disabled).eq(false),
+            w.state(pressed).eq(false),
+            w.state(hovered).eq(false),
+            w.not(w.state(focused).eq(true))
           ),
         style: tw(duostrapButtonRestFill.default),
       },
       {
         when: (w) =>
           w.all(
-            w.state(state.disabled).eq(false),
-            w.state(state.pressed).eq(false),
-            w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
+            w.state(disabled).eq(false),
+            w.state(pressed).eq(false),
+            w.any(w.state(hovered).eq(true), w.state(focused).eq(true))
           ),
         style: tw(duostrapButtonInteractiveFill.default),
       },
       {
         when: (w) =>
           w.any(
-            w.state(state.disabled).eq(true),
+            w.state(disabled).eq(true),
             w.all(
-              w.state(state.pressed).eq(true),
-              w.state(state.hovered).eq(false),
-              w.not(w.state(state.focused).eq(true))
+              w.state(pressed).eq(true),
+              w.state(hovered).eq(false),
+              w.not(w.state(focused).eq(true))
             )
           ),
         style: tw(duostrapButtonFlatFill.default),
@@ -113,22 +117,22 @@ export const datePickerTrigger = definePrototype({
       {
         when: (w) =>
           w.all(
-            w.state(state.disabled).eq(false),
-            w.state(state.pressed).eq(true),
-            w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
+            w.state(disabled).eq(false),
+            w.state(pressed).eq(true),
+            w.any(w.state(hovered).eq(true), w.state(focused).eq(true))
           ),
         style: tw(duostrapButtonPressedFill.default),
       },
       {
-        when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
+        when: (w) => w.all(w.state(pressed).eq(true), w.state(disabled).eq(false)),
         style: tw(duostrapButtonPressed),
       },
       {
-        when: (w) => w.state(state.focusVisible).eq(true),
+        when: (w) => w.state(focusVisible).eq(true),
         style: tw('outline-none ring-2 ring-ring forced-colors-focus-outline'),
       },
       {
-        when: (w) => w.state(state.disabled).eq(true),
+        when: (w) => w.state(disabled).eq(true),
         style: tw('opacity-65 cursor-default shadow-none'),
       },
     ]);
