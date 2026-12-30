@@ -34,12 +34,10 @@ const limit = { timeout: 120_000 };
 let browser, page;
 
 before(async () => {
-  const program = createProtoProgram({
-    rootNames: [...new Set(Object.values(parts))],
-    project,
-  });
   const compiled = {};
   for (const [name, fileName] of Object.entries(parts)) {
+    // One program per part: a part that does not compile may not hide another one.
+    const program = createProtoProgram({ rootNames: [fileName], project });
     const result = produceComponentIR(program, { fileName, publicName: 'Part' });
     assert.equal(result.status, 'produced', `${name}: ${JSON.stringify(result.diagnostics)}`);
     compiled[name] = emitWebComponents(result.component);
