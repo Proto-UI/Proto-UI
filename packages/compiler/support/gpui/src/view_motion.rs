@@ -260,8 +260,11 @@ impl MotionFrame {
         self.moving
     }
 
-    pub fn opacity(&self) -> f32 {
-        self.opacity
+    /// Takes the opacity over while it is below one. At one the root has its own again.
+    pub fn fade(&self, style: &mut StyleRefinement) {
+        if self.opacity < 1. {
+            style.opacity = Some(self.opacity);
+        }
     }
 
     /// Draws `element` at the place that the springs have reached.
@@ -308,9 +311,8 @@ pub struct MotionElement<E> {
 
 impl<E: Element> MotionElement<E> {
     fn way(&self, size: Size<Pixels>) -> Point<Pixels> {
-        let along = |i: usize, size: Pixels| {
-            px((self.offset[i] + self.slide[i] * f64::from(size)) as f32)
-        };
+        let along =
+            |i: usize, size: Pixels| px((self.offset[i] + self.slide[i] * f64::from(size)) as f32);
         point(along(0, size.width), along(1, size.height))
     }
 }
@@ -333,6 +335,14 @@ impl<E: Element> Element for MotionElement<E> {
 
     fn write_a11y_info(&self, node: &mut ak::Node) {
         self.element.write_a11y_info(node);
+    }
+
+    fn a11y_synthetic_children(
+        &mut self,
+        prepaint: &mut Self::PrepaintState,
+        builder: &mut A11ySubtreeBuilder,
+    ) {
+        self.element.a11y_synthetic_children(prepaint, builder);
     }
 
     fn request_layout(
@@ -460,7 +470,14 @@ mod tests {
         assert!(motion.go(away, true, start));
         let frame = motion.frame(true);
         assert_eq!((frame.offset[0], frame.opacity), (30., 1.));
+        let mut style = StyleRefinement {
+            opacity: Some(0.5),
+            ..Default::default()
+        };
+        frame.fade(&mut style);
+        assert_eq!(style.opacity, Some(0.5), "the authored opacity is back");
         assert!(!motion.go(away, true, after(start, 2000)));
-        assert_eq!(motion.frame(false).opacity, 0.);
+        motion.frame(false).fade(&mut style);
+        assert_eq!(style.opacity, Some(0.));
     }
 }

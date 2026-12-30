@@ -404,6 +404,7 @@ export function resolveGpuiCapabilities(
   const rovingCap = capabilityOf(body.capabilities, 'focusRoving');
   const preferences = capabilityOf(body.capabilities, 'preferences')?.meta;
   const positioning = capabilityOf(body.capabilities, 'positioning');
+  const presence = capabilityOf(body.capabilities, 'presence');
   const overlay = capabilityOf(body.capabilities, 'overlay');
   const boundary = capabilityOf(body.capabilities, 'boundary');
   const geometry = capabilityOf(body.capabilities, 'geometry');
@@ -492,7 +493,7 @@ export function resolveGpuiCapabilities(
     percentageWidthFn: styleVariables.find(admitGpuiStyleVariable)?.fn,
     material: slot && { slot: slot.meta?.material ?? {}, rules: materialRules },
     positioning,
-    present: capInput(capabilityOf(body.capabilities, 'presence'), 'present'),
+    present: capInput(presence, 'present'),
     overlay: overlay
       ? { open: capInput(overlay, 'open'), portal: capInput(overlay, 'portal') }
       : undefined,
@@ -509,7 +510,7 @@ export function resolveGpuiCapabilities(
           }
         : undefined,
     motion: capabilityOf(body.capabilities, 'motion'),
-    leavesWithMotion: capabilityOf(body.capabilities, 'presence')?.policies?.until === 'motion',
+    leavesWithMotion: presence?.mode === 'transition' && presence.policies?.until === 'motion',
     axis:
       axis && axis.callback
         ? {
@@ -1681,7 +1682,7 @@ export function applyGpuiPreChildCapabilities(
       )
     );
   if (root && capInput(caps.motion, 'opacity'))
-    lines.push(setNode(rMethod(node, 'opacity', [rMethod(rPath('__pui_motion'), 'opacity')])));
+    lines.push(gpuiStmt(rMethod(rPath('__pui_motion'), 'fade', [rMethod(node, 'style')])));
   // The wrapper of the view gives it its place.
   if (root && caps.positioning) lines.push(setNode(rMethod(node, 'absolute')));
   const tabIndex = rPath('tab_index');

@@ -332,15 +332,19 @@ test('Flutter paints the size of the root and GPUI reports it', () => {
 
 test('GPUI leads the place and the opacity, and content leaves when they rest', () => {
   const warnings = [];
-  const part = component(
-    `{ scale: 1, slideY: def.derive('away', (read) => (read.get(held) ? 0 : 1)),
-       opacity: 1, response: 0.3, damping: 1 }`,
-    'false',
-    `def.view.presence({ present: held, mode: 'transition', until: 'motion' });`
-  );
-  const rust = emitGpui(part, { onWarning: (warning) => warnings.push(warning) });
+  const emit = (mode) =>
+    emitGpui(
+      component(
+        `{ scale: 1, slideY: def.derive('away', (read) => (read.get(held) ? 0 : 1)),
+           opacity: 1, response: 0.3, damping: 1 }`,
+        'false',
+        `def.view.presence({ present: held, mode: '${mode}', until: 'motion' });`
+      ),
+      { onWarning: (warning) => warnings.push(warning) }
+    );
+  assert.match(emit('transition'), /\|\| __pui_motion\.moving\(\)/);
+  assert.doesNotMatch(emit('immediate'), /__pui_motion\.moving\(\)/);
   assert.deepEqual(warnings, []);
-  assert.match(rust, /\|\| __pui_motion\.moving\(\)/);
 });
 
 test('GPUI has no clock for a leave of its own duration', () => {
