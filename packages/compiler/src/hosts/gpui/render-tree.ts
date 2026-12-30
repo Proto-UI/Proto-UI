@@ -167,6 +167,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
   // A handle that stops being focusable also gives up the focus it has.
   const hostStmts: Stmt[] = [
     ...gpuiPreferenceStmts(caps, (fnId, args, owner) => dispatchEntry(ctx, fnId, args, owner)),
+    ...(caps.media ? [stmt(rMethod(selfPath, '__pui_sync_media', [cx]))] : []),
     ...(caps.textControl
       ? [
           stmt(rMethod(selfPath, '__pui_sync_text_control', [cx])),
@@ -612,6 +613,12 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       lines.push(setNode(rMethod(node, 'on_key_down', [rMethod(cx, 'listener', [listener])])));
     }
     lines.push(...applyGpuiPostChildCapabilities(b, root, caps));
+    if (root && caps.media) {
+      lines.push(setNode(rMethod(rField(selfPath, 'media'), 'render', [
+        node, rPath('window'), cx,
+        caps.media.callback ? rCall('Some', [rPath('Self::__pui_media_event')]) : rPath('None'),
+      ])));
+    }
     const associationGuard = [
       ...(scoped ? [inactive(rPath('view'))] : []),
       ...(disabledFn ? [b.value(disabledFn, 'view').e] : []),

@@ -238,7 +238,8 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
     b.provides.some((p) => !p.fixed),
     hasGeometry,
     hasAxis,
-    hasTextControl
+    hasTextControl,
+    Boolean(caps.media)
   );
 
   // One accepted publication of new inputs, a new scope or a changed context value.

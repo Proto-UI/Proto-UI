@@ -22,6 +22,7 @@ import {
   gpuiClosure as closure,
   gpuiReportFailure as report,
   gpuiRootPresses,
+  gpuiMediaConfigExpr,
   gpuiTextControlConfigExpr,
 } from '../gpui-bindings.ts';
 import { controlLabelMethods } from '../gpui-control-label.ts';
@@ -357,6 +358,38 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
         { stmts: sampleStmts }
       )
     );
+  }
+  if (caps.media) {
+    const media = caps.media;
+    methods.push(fn('__pui_sync_media', [selfRef(true), param('cx', cxType)], undefined, {
+      stmts: [
+        { kind: 'let', pat: rIdent('config'), init: gpuiMediaConfigExpr(b, media) },
+        stmt(rMethod(rField(selfPath, 'media'), 'sync', [rPath('config'), cx])),
+      ],
+    }));
+    if (media.callback) {
+      const facts = rPath('facts');
+      let payload: Expr = facts;
+      if (media.kind === 'file-picker') {
+        const type = body.behaviors.find((f) => f.binding.id === media.callback)!.params[0]!.type;
+        const index = b.types.index(type);
+        payload = {
+          kind: 'struct',
+          path: path(b.types.names[index]!),
+          fields: b.types.record(type).fields.map((field, j) => ({
+            name: b.types.members[index]![j]!,
+            value: rField(facts, field.name === 'totalBytes' ? 'total_bytes' : field.name),
+          })),
+        };
+      }
+      methods.push(fn('__pui_media_event', [
+        selfRef(true), param('cx', cxType),
+        param('facts', rType(media.kind === 'image-view' ? 'String' : 'p::media::FileSelection')),
+      ], undefined, { stmts: [
+        ...(scoped ? [retiredGuard()] : []),
+        dispatchEntry(ctx, media.callback, [payload], selfPath),
+      ] }));
+    }
   }
   if (caps.textControl) {
     const tc = caps.textControl;
