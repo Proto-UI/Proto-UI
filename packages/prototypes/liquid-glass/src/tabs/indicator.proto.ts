@@ -19,6 +19,7 @@ export default definePrototype({
     const { offset, placed, moved, held, dragging, direction } = asTabsIndicator();
     const list = def.context.consumeOptional(LIQUID_GLASS_TABS_LIST_VARIANT);
     const colorScheme = def.meta.preference('preference.colorScheme');
+    const contrast = def.meta.preference('preference.contrast');
     const reducedMotion = def.meta.preference('preference.reducedMotion');
     const bar = def.derive('bar', (read) => {
       const own = read.get(list);
@@ -68,7 +69,11 @@ export default definePrototype({
     // What it falls back to when the glass is refused. The lens grows out of the fill above.
     def.rule({
       when: (read) => read.get(bar) && read.get(lifted),
-      style: tw('bg-bar-selected text-foreground'),
+      style: tw('bg-bar-selected text-primary-ink'),
+    });
+    def.rule({
+      when: (read) => read.get(bar) && read.get(lifted) && read.get(contrast) === 'no-preference',
+      style: tw('text-primary-bar'),
     });
 
     const slides = def.derive(
@@ -124,6 +129,7 @@ export default definePrototype({
         thickness: 'thin',
         // Fitted to Apple's held bar over a picture with hard edges, light and dark.
         minify: { x: 0.96, y: 0.888, rest: 94 / 116 },
+        labels: 'bend',
         fade: FADE,
       },
     });

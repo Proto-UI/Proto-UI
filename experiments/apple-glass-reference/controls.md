@@ -428,7 +428,9 @@ A touched tab bar lifts its selected part to clear glass, and this lens moves to
 - The mark at rest changes the bar by about 23 levels in light and 31 in dark, also where the bar is dark. A flat fill cannot do that. Ours is 9 % black and 18 % white, within 8 levels.
 - The lens grows out of the translucent mark and turns back into it.
 - The blue of the selected tab is (0, 110, 229) in light and (67, 210, 252) in dark. Over a plain page it was #007ef5 and #1bacff, so it depends on what lies behind.
-- Apple bends the labels at the edge of the lens. Ours lie above it.
+- **Labels under the lens**: blue inside its outline, black or white outside. At its edge they come from further in, over the outer 13.2 pt and by up to 13 pt: `13 · (1 − (1 − t^1.6)^(1/1.6))`, with `t` from 0 to 1 at the edge. This is fitted to the red of the frames at 880 and 1813 ms; the squared error of the coverage falls from 0.206 with the bend of the thick lens to 0.027.
+- Bent labels are blurred by about 0.8 pt. Red and green fit the same bend within 0.5 pt, so the colours at their edges, 10 % apart in ours, are by eye. The labels end with the bar: its own edge mirrors none of them.
+- **Still different**: Apple shows every label under the lens grown by 1.16, ours only the one of the chosen tab, and that one also outside. The light on a held bar lifts the black labels from 19 to 30 in Apple's film and from 0 to 62 in ours.
 - At both ends our lens is up to 4 pt further in, and it does not take over the speed at the release.
 
 ### Light

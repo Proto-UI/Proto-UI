@@ -1,4 +1,5 @@
 import { RootMotion, shownTouchLight } from '@proto.ui/module-feedback/web';
+import { isBentLabel } from './lens-labels';
 import { readPaintedGlass, type PaintedGlass } from './painted-glass';
 
 type Corner = Readonly<{ x: number; y: number }>;
@@ -397,7 +398,9 @@ export function createFlatBoxes(
       const css = style(node) as unknown as Record<string, string | undefined>;
       return (
         !!node.shadowRoot ||
-        ORDER_EFFECTS.some(([key, initial]) => set(css[key], initial)) ||
+        ORDER_EFFECTS.some(
+          ([key, initial]) => set(css[key], initial) && !(key === 'filter' && isBentLabel(node))
+        ) ||
         /matrix3d/.test(css.transform ?? '') ||
         TOP_LAYER.some((state) => matches(node, state))
       );
