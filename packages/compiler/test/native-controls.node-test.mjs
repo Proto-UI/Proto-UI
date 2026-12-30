@@ -255,7 +255,7 @@ test('authored controls select the declared DOM element and reject missing nativ
       assert.equal(unit.bodies.get(ir.id).realizations.get(control.kind).role, 'translated');
     }
     if (name === 'Picker') {
-      for (const target of ['gpui', 'flutter'])
+      for (const target of ['flutter'])
         assert.throws(
           () => analyzeComponent(ir, target),
           (error) => {
@@ -345,14 +345,12 @@ test('TypeScript 校验错误声明并验证 GPUI 原生控制诊断与任务/�
       } else if (nc(unit).kind === 'text-control') {
         assert.match(emitGpui(unit), /ProtoTextControl::new/);
       } else {
-        assert.throws(
-          () => emitGpui(unit),
-          (e) => {
-            assert.equal(e.code, 'host-lowering', e.message);
-            assert.ok(e.bindings.includes(unit.id));
-            return true;
-          }
-        );
+        const rust = emitGpui(unit);
+        if (name === 'Picture') assert.match(rust, /ImageView/);
+        else {
+          assert.match(rust, /FilePicker/);
+          assert.match(rust, /pub fn resetSelection\(/);
+        }
       }
       for (const [i, mutate] of mutations.entries()) {
         const copy = structuredClone(unit),
