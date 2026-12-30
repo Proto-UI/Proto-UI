@@ -55,6 +55,8 @@ export type OverlayConfigPatch = Readonly<{
   /** With `y`, a point of the viewport that takes the place of the anchor. */
   x?: number;
   y?: number;
+  anchorWidth?: number;
+  anchorHeight?: number;
   arrowWidth?: number;
   arrowHeight?: number;
   arrowPadding?: number;
@@ -90,6 +92,8 @@ export type OverlayConfig = Readonly<{
   overAnchor: boolean;
   x?: number;
   y?: number;
+  anchorWidth?: number;
+  anchorHeight?: number;
   arrowWidth?: number;
   arrowHeight?: number;
   arrowPadding?: number;
@@ -117,6 +121,8 @@ export type OverlayPositionPatch = Readonly<
     | 'overAnchor'
     | 'x'
     | 'y'
+    | 'anchorWidth'
+    | 'anchorHeight'
     | 'arrowWidth'
     | 'arrowHeight'
     | 'arrowPadding'

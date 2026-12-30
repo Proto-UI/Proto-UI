@@ -798,8 +798,12 @@ export interface ViewDefinition {
     arrowHeight?: NumIn;
     /** The least distance from the arrow to the ends of the edge. Without that room there is no arrow. */
     arrowPadding?: NumIn;
+    /** With `y`, a point of the viewport that takes the place of the anchor. */
     x?: NumIn;
     y?: NumIn;
+    /** With `x` and `y`, the size of an anchor whose top left corner is that point. */
+    anchorWidth?: NumIn;
+    anchorHeight?: NumIn;
     onSample?: Handler<PositionSample>;
     targetAlignment?: Handler<TargetAlignmentStatus>;
   }): void;

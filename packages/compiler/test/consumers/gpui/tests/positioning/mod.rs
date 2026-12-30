@@ -1,4 +1,4 @@
-//! A panel at a point of the window: beside it, centred, kept inside, and on the other side.
+//! A panel at a point or a box of the window: beside it, aligned, kept inside, and on the other side.
 use generated_gpui_consumer::placed::{Placed, PlacedProps};
 use gpui::{
     Bounds, Context, Entity, Pixels, StyleRefinement, TestAppContext, VisualTestContext, Window,
@@ -38,16 +38,25 @@ fn shown(cx: &mut TestAppContext, props: PlacedProps) -> Bounds<Pixels> {
 }
 
 #[gpui::test]
-fn a_panel_stands_beside_its_point_and_flips_or_stays_inside_at_the_edges(cx: &mut TestAppContext) {
+fn a_panel_stands_beside_its_anchor_and_flips_or_stays_inside_at_the_edges(
+    cx: &mut TestAppContext,
+) {
     for portal in [false, true] {
-        for (side, align, (x, y), place) in [
-            ("bottom", "center", (800., 40.), (650., 50.)),
-            ("bottom", "center", (1580., 40.), (1296., 50.)),
-            ("bottom", "center", (700., 850.), (550., 640.)),
-            ("bottom", "start", (100., 40.), (100., 50.)),
-            ("top", "end", (800., 40.), (500., 50.)),
-            ("right", "start", (1500., 100.), (1190., 100.)),
-            ("left", "center", (500., 20.), (190., 4.)),
+        for (side, align, (x, y, width, height), place) in [
+            ("bottom", "center", (800., 40., 0., 0.), (650., 50.)),
+            ("bottom", "center", (1580., 40., 0., 0.), (1296., 50.)),
+            ("bottom", "center", (700., 850., 0., 0.), (550., 640.)),
+            ("bottom", "start", (100., 40., 0., 0.), (100., 50.)),
+            ("top", "end", (800., 40., 0., 0.), (500., 50.)),
+            ("right", "start", (1500., 100., 0., 0.), (1190., 100.)),
+            ("left", "center", (500., 20., 0., 0.), (190., 4.)),
+            ("bottom", "start", (100., 40., 80., 30.), (100., 80.)),
+            ("bottom", "start", (100., 700., 80., 30.), (100., 490.)),
+            ("bottom", "center", (800., 40., 100., 20.), (700., 70.)),
+            ("top", "end", (800., 400., 100., 20.), (600., 190.)),
+            ("right", "start", (1300., 100., 120., 28.), (990., 100.)),
+            ("right", "start", (200., 850., 120., 28.), (330., 696.)),
+            ("left", "center", (500., 100., 100., 60.), (190., 30.)),
         ] {
             let bounds = shown(
                 cx,
@@ -56,11 +65,13 @@ fn a_panel_stands_beside_its_point_and_flips_or_stays_inside_at_the_edges(cx: &m
                     align: align.into(),
                     x,
                     y,
+                    width,
+                    height,
                     portal,
                 },
             );
             let place = Bounds::new(point(px(place.0), px(place.1)), size(px(300.), px(200.)));
-            assert_eq!(bounds, place, "{x} {y} portal {portal}");
+            assert_eq!(bounds, place, "{x} {y} {width} {height} portal {portal}");
         }
     }
 }
@@ -88,6 +99,8 @@ fn the_arrow_points_at_the_anchor_or_stays_away_from_the_corners(_: &mut TestApp
             align: Align::Center,
             x,
             y,
+            anchor_width: 0.,
+            anchor_height: 0.,
             side_offset: 10.,
             align_offset: 0.,
             avoid_collisions: true,

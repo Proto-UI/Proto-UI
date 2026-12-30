@@ -752,6 +752,8 @@ export function gpuiPositioned(b: RustBody, caps: GpuiCapabilities, view: Expr):
         { name: 'align', value: choice('Align', 'align', 'center') },
         { name: 'x', value: input('x', zero) },
         { name: 'y', value: input('y', zero) },
+        { name: 'anchor_width', value: input('anchorWidth', zero) },
+        { name: 'anchor_height', value: input('anchorHeight', zero) },
         { name: 'side_offset', value: input('sideOffset', zero) },
         { name: 'align_offset', value: input('alignOffset', zero) },
         { name: 'avoid_collisions', value: input('avoidCollisions', rBool(true)) },

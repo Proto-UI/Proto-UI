@@ -60,8 +60,8 @@ criteria:
       zh-CN: '启用 overAnchor 时浮层覆盖 anchor：两者共用远离 side 的那条边，sideOffset 不参与计算。avoidCollisions 启用时，若对侧空间更大则向对侧展开，取代 C-ANCHORED-POSITIONING-0001-C 的 flip。对齐、shift、可用尺寸与返回的 side 不变。'
   - id: C-ANCHORED-POSITIONING-0001-POINT
     text:
-      en: 'With x and y the anchor is a point of the viewport. The surface stands below it and centred unless the options say otherwise, and avoidCollisions is on. For the same point, options, surface size and viewport size every host gives the same place, in the same frame that lays the surface out. The part around the surface has no say in it. A host that cannot find an anchor part refuses positioning without a point.'
-      zh-CN: '给出 x 与 y 时，anchor 是 viewport 中的一个点。未另行指定时，浮层位于该点下方并居中，且 avoidCollisions 启用。对于相同的点、选项、浮层尺寸与 viewport 尺寸，各宿主必须在布局该浮层的同一帧给出相同位置，与外围部件无关。无法找到 anchor 部件的宿主必须拒绝没有点的定位。'
+      en: 'With x and y the anchor is a point of the viewport, or, with anchorWidth and anchorHeight, a box whose top left corner is that point. The surface stands below it and centred unless the options say otherwise, and avoidCollisions is on. For the same anchor, options, surface size and viewport size every host gives the same place, in the same frame that lays the surface out. The part around the surface has no say in it. A host that cannot find an anchor part refuses positioning without a point.'
+      zh-CN: '给出 x 与 y 时，anchor 是 viewport 中的一个点；再给出 anchorWidth 与 anchorHeight 时，anchor 是以该点为左上角的矩形。未另行指定时，浮层位于 anchor 下方并居中，且 avoidCollisions 启用。对于相同的 anchor、选项、浮层尺寸与 viewport 尺寸，各宿主必须在布局该浮层的同一帧给出相同位置，与外围部件无关。无法找到 anchor 部件的宿主必须拒绝没有点的定位。'
   - id: C-ANCHORED-POSITIONING-0001-ARROW
     text:
       en: 'With arrowWidth and arrowHeight the surface has an arrow on its edge towards the anchor, in the frame that places it. The tip points at the middle of the anchor and stands arrowHeight away from the surface. The arrow takes the background, the border colour and the border width of the surface, also while they change. It is drawn only where its base keeps arrowPadding from both ends of the edge, and not with overAnchor. It takes no room and no input and has no accessible node. The author leaves its room with sideOffset. A surface that clips its content clips the arrow on the Web.'
@@ -83,6 +83,9 @@ verifies:
   tests:
     - T-ANCHORED-POSITIONING-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: extended
+    summary: Give the anchor at a point a size, so a menu can stand beside a control or a row that the host measured.
   - version: 0.4.0-alpha.0
     change: extended
     summary: State the place of a surface at a point, which GPUI now shares with the Web, and its arrow.

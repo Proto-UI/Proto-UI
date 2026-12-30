@@ -136,6 +136,8 @@ const gpui = {
       'align',
       'x',
       'y',
+      'anchorWidth',
+      'anchorHeight',
       'sideOffset',
       'alignOffset',
       'avoidCollisions',
