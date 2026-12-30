@@ -65,6 +65,12 @@ export default definePrototype({
       when: (read) => read.get(bar) && read.get(direction) === 'rtl',
       style: tw('left-auto right-[calc(4px_+_(100%_-_16px)_*_var(--pui-offset)_/_100)]'),
     });
+    // The lens fades out of an opaque fill.
+    def.rule({
+      when: (read) => read.get(bar) && read.get(lifted),
+      style: tw('bg-muted text-foreground'),
+    });
+
     const slides = def.derive(
       'slides',
       (read) => read.get(moved) && read.get(reducedMotion) === 'no-preference'

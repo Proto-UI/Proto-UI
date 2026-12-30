@@ -17,6 +17,7 @@ interface Base_tabsParts {
         readonly requestValue: (a0: string) => void;
         readonly setActiveValue: (a0: string) => void;
         readonly validateSelection: () => void;
+        readonly relabel: () => void;
     };
     readonly list: {
         readonly take: (a0: string) => void;
@@ -69,10 +70,11 @@ type Data0 = {
     readonly activeValue: string;
     readonly controlled: boolean;
     readonly orientation: string;
+    readonly relabelled: number;
     readonly value: string;
 };
 function sameData0(a: Data0, b: Data0): boolean {
-    return a.activationMode === b.activationMode && a.activeValue === b.activeValue && a.controlled === b.controlled && a.orientation === b.orientation && a.value === b.value;
+    return a.activationMode === b.activationMode && a.activeValue === b.activeValue && a.controlled === b.controlled && a.orientation === b.orientation && Object.is(a.relabelled, b.relabelled) && a.value === b.value;
 }
 type Data1 = {
     readonly direction: string;
@@ -252,15 +254,19 @@ class BaseTabsTrigger extends HTMLElement {
                     const previous_3 = $before.disabled;
                     const previous_4 = $before.value;
                     const previous_5 = $before.disabled;
+                    const previous_6 = $before.value;
                     const changed = !sameData0(previous, $after.context_base_tabsValue);
                     const changed_2 = !(previous_2 === $after.value);
                     const changed_3 = !(previous_3 === $after.disabled);
                     const changed_4 = !(previous_4 === $after.value);
                     const changed_5 = !(previous_5 === $after.disabled);
+                    const changed_6 = !(previous_6 === $after.value);
                     if (changed || changed_2 || changed_3)
                         observeCallback(syncContext());
                     if (changed_4 || changed_5)
                         observeCallback(notifyValidation());
+                    if (changed_6)
+                        observeCallback(relabel());
                 })))($after_2, $before_2);
             };
         };
@@ -318,6 +324,21 @@ class BaseTabsTrigger extends HTMLElement {
                 const sourceView = readConnection();
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
                     sourceView === readConnection() && pendingEffect![0]().validateSelection();
+                });
+            });
+        }
+        function relabel(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let pendingEffect: [
+                    Data6
+                ] | undefined;
+                const roots = $part_fam_0.partsOf("root");
+                if (roots.length > 0) {
+                    pendingEffect = [roots[0]!];
+                }
+                const sourceView = readConnection();
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    sourceView === readConnection() && pendingEffect![0]().relabel();
                 });
             });
         }

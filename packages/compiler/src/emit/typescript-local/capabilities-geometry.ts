@@ -196,8 +196,7 @@ export function createFollowerHelpers(ctx: LowerBodyContext): FollowerHelpers {
       ...followed,
       attach: (rootName: string, signalName: string, report: ts.Expression = id('undefined')) => [
         exprStmt(call(member(geometry, 'attach'), [id(rootName), id(signalName), report])),
-        // Its own block: another capability of the view may read the inputs beside it.
-        ...(followed.fresh().length ? [block(followed.latest())] : followed.latest()),
+        ...followed.latest(),
       ],
       commit(viewCommit: NativeViewCommit, before: readonly ts.Statement[] = []) {
         const name = names.take(numbered ? '$revision' : '$rendered');

@@ -18,6 +18,7 @@ interface Base_tabsParts {
         readonly requestValue: (a0: string) => void;
         readonly setActiveValue: (a0: string) => void;
         readonly validateSelection: () => void;
+        readonly relabel: () => void;
     };
     readonly list: {
         readonly take: (a0: string) => void;
@@ -79,10 +80,11 @@ type Data0 = {
     readonly activeValue: string;
     readonly controlled: boolean;
     readonly orientation: string;
+    readonly relabelled: number;
     readonly value: string;
 };
 function sameData0(a: Data0, b: Data0): boolean {
-    return a.activationMode === b.activationMode && a.activeValue === b.activeValue && a.controlled === b.controlled && a.orientation === b.orientation && a.value === b.value;
+    return a.activationMode === b.activationMode && a.activeValue === b.activeValue && a.controlled === b.controlled && a.orientation === b.orientation && Object.is(a.relabelled, b.relabelled) && a.value === b.value;
 }
 type Data1 = {
     readonly direction: string;
@@ -147,9 +149,13 @@ type Data6 = Lease<Base_tabsParts["root"]>;
 type Data9 = Lease<Base_tabsParts["list"]>;
 type Data11 = Lease<Liquid_glass_barParts["root"]>;
 type Data17 = readonly Lease<Base_tabsParts["indicator"]>[];
+function underHand(value_2: string, base_tabs_hold: Data4): boolean {
+    const hold = base_tabs_hold;
+    return hold.kind === "some" && hold.value.over !== "" && hold.value.over === value_2;
+}
 function marked(value_2: string, selected_2: boolean, base_tabs_hold: Data4): boolean {
     const hold = base_tabs_hold;
-    return hold.kind === "some" && hold.value.over !== "" ? hold.value.over === value_2 : selected_2;
+    return hold.kind === "some" && hold.value.over !== "" ? underHand(value_2, base_tabs_hold) : selected_2;
 }
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data7): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
@@ -170,8 +176,8 @@ export interface LiquidGlassTabsTriggerHandle extends LiquidGlassTabsTriggerProj
     activate(): ActionDispatch<void>;
     focusSelf(options?: FocusRequestOptions): void;
 }
-const $tokens = ["relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-sm", "font-medium", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "cursor-pointer", "transition-colors", "duration-150", "w-full", "justify-start", "border-l-2", "pl-3", "py-1.5", "justify-center", "border-b-2", "px-0", "border-primary", "text-foreground", "cursor-default", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "z-10", "box-border", "min-w-0", "w-[94px]", "h-[54px]", "mx-[-4px]", "flex-col", "gap-0.5", "rounded-full", "text-[0.625rem]", "leading-[0.75rem]", "font-semibold", "text-primary-ink", "bg-foreground/7", "bg-foreground/15", "text-primary-bar", "ring-inset", "gap-2", "px-3.5", "transition-[color,box-shadow,background-color]", "rounded-xl", "min-h-6", "rounded-[6px]", "px-3", "py-1", "text-[0.8125rem]", "leading-[1rem]", "bg-primary", "text-primary-foreground", "bg-segmented-selected", "shadow-sm", "bg-fill", "bg-fill-pressed", "bg-primary/80", "bg-primary-strong", "text-strong-foreground", "ring-1", "ring-foreground", "transition-none"];
-const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 21, 25, 26, 9, 13, 17, 27, 28, 29, 30, 31, 32, 33, 34, 35, 20, 3, 36, 37, 5, 7, 11, 38, 12, 13, 10, 10, 13, 39, 5, 26, 18, 7, 40, 7, 26, 24, 11, 38, 10, 13, 10, 14, 10, 10, 10, 10, 13, 41, 42, 18];
+const $tokens = ["relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-sm", "font-medium", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "cursor-pointer", "transition-colors", "duration-150", "w-full", "justify-start", "border-l-2", "pl-3", "py-1.5", "justify-center", "border-b-2", "px-0", "border-primary", "text-foreground", "cursor-default", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "pointer-events-none", "z-10", "box-border", "min-w-0", "w-[94px]", "h-[54px]", "mx-[-4px]", "flex-col", "gap-0.5", "rounded-full", "text-[0.625rem]", "leading-[0.75rem]", "font-semibold", "text-primary-ink", "bg-foreground/7", "bg-foreground/15", "text-primary-bar", "ring-inset", "transition-transform", "duration-200", "scale-[1.16]", "gap-2", "px-3.5", "transition-[color,box-shadow,background-color]", "rounded-xl", "min-h-6", "rounded-[6px]", "px-3", "py-1", "text-[0.8125rem]", "leading-[1rem]", "bg-primary", "text-primary-foreground", "bg-segmented-selected", "shadow-sm", "bg-fill", "bg-fill-pressed", "bg-primary/80", "bg-primary-strong", "text-strong-foreground", "ring-1", "ring-foreground", "transition-none"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 21, 25, 26, 9, 13, 17, 27, 28, 29, 30, 31, 32, 33, 34, 35, 20, 3, 36, 37, 5, 7, 11, 38, 12, 13, 10, 10, 13, 39, 18, 19, 40, 5, 26, 18, 7, 41, 7, 26, 24, 11, 38, 10, 13, 10, 14, 10, 10, 10, 10, 13, 42, 43, 18];
 type LiquidGlassTabsTriggerView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -387,20 +393,24 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                     const previous_3 = $before.disabled;
                     const previous_4 = $before.value;
                     const previous_5 = $before.disabled;
-                    const previous_6 = $before.$ctx_2Value;
-                    const previous_7 = $before.$ctx_3Value;
+                    const previous_6 = $before.value;
+                    const previous_7 = $before.$ctx_2Value;
+                    const previous_8 = $before.$ctx_3Value;
                     const changed = !sameData0(previous, $after.context_base_tabsValue);
                     const changed_2 = !(previous_2 === $after.value);
                     const changed_3 = !(previous_3 === $after.disabled);
                     const changed_4 = !(previous_4 === $after.value);
                     const changed_5 = !(previous_5 === $after.disabled);
-                    const changed_6 = !sameData13(previous_6, $after.$ctx_2Value);
-                    const changed_7 = !sameData16(previous_7, $after.$ctx_3Value);
+                    const changed_6 = !(previous_6 === $after.value);
+                    const changed_7 = !sameData13(previous_7, $after.$ctx_2Value);
+                    const changed_8 = !sameData16(previous_8, $after.$ctx_3Value);
                     if (changed || changed_2 || changed_3)
                         observeCallback(syncContext());
                     if (changed_4 || changed_5)
                         observeCallback(notifyValidation());
-                    if (changed_6 || changed_7)
+                    if (changed_6)
+                        observeCallback(relabel());
+                    if (changed_7 || changed_8)
                         observeCallback(syncTabsContext());
                 })))($after_2, $before_2);
             };
@@ -459,6 +469,21 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                 const sourceView = readConnection();
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
                     sourceView === readConnection() && pendingEffect![0]().validateSelection();
+                });
+            });
+        }
+        function relabel(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let pendingEffect: [
+                    Data6
+                ] | undefined;
+                const roots = $part_fam_0.partsOf("root");
+                if (roots.length > 0) {
+                    pendingEffect = [roots[0]!];
+                }
+                const sourceView = readConnection();
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    sourceView === readConnection() && pendingEffect![0]().relabel();
                 });
             });
         }
@@ -869,34 +894,34 @@ class LiquidGlassTabsTrigger extends HTMLElement {
             const $t: number[] = [];
             if ($renderInputs.appearance === "default") {
                 if (variant === "default") {
-                    $t.push(1, 38, 2, 4, 25, 54, 6, 55, 24, 11, 12, 13, 15, 16, 17, 56, 19);
+                    $t.push(1, 38, 2, 4, 25, 57, 6, 58, 24, 11, 12, 13, 15, 16, 17, 59, 19);
                     if (orientation === "horizontal")
                         $t.push(45);
                     else if (orientation === "vertical")
-                        $t.push(20, 21, 57);
+                        $t.push(20, 21, 60);
                     if (preference_controlProfile === "fine")
-                        $t.push(58, 59, 60, 61, 62, 63);
+                        $t.push(61, 62, 63, 64, 65, 66);
                     if (hovered && !selected && !pressed && !disabled)
-                        $t.push(29, 68);
+                        $t.push(29, 71);
                     else if (selected) {
                         if (!$s)
-                            $t.push(66, 29, 48, 67, 30);
+                            $t.push(69, 29, 48, 70, 30);
                         else
-                            $t.push(64, 65, 48, 14, 30);
+                            $t.push(67, 68, 48, 14, 30);
                     }
                     if (pressed) {
                         if (!disabled) {
                             if (!(selected && $s))
-                                $t.push(69);
+                                $t.push(72);
                             if (selected && $s)
-                                $t.push(70);
+                                $t.push(73);
                         }
                     }
                     if (selected) {
                         if (!$s && (preference_contrast === "more" || preference_forcedColors === "active"))
-                            $t.push(73, 53, 74);
+                            $t.push(76, 53, 77);
                         else if ($s && preference_contrast === "more")
-                            $t.push(71, 72);
+                            $t.push(74, 75);
                     }
                     if (focusVisible)
                         $t.push(16, 31, 32, 33, 53);
@@ -923,6 +948,11 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                         $t.push(16, 31, 32, 33, 53);
                     if (disabled)
                         $t.push(36, 30, 14, 13);
+                    if (preference_reducedMotion === "no-preference") {
+                        $t.push(54, 55);
+                        if (underHand($renderInputs.value, $ctx()))
+                            $t.push(56);
+                    }
                 }
                 else if (variant === "line") {
                     $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19);
@@ -943,7 +973,7 @@ class LiquidGlassTabsTrigger extends HTMLElement {
             else if ($renderInputs.appearance === "underline")
                 $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19);
             if (preference_reducedMotion === "reduce")
-                $t.push(75);
+                $t.push(78);
             if ($renderInputs.appearance === "underline") {
                 if (orientation === "horizontal")
                     $t.push(25, 26, 27, 24);

@@ -65,13 +65,17 @@ export const asTabsIndicator: AsHook<TabsIndicatorHookResult> =
       def.observe([moved, dragging], arrive);
       const select = (run: ActionContext, chosen: boolean) => {
         const next = run.get(context);
+        const turned = next.value !== run.get(value);
         run.set(value, next.value);
         run.set(activeValue, next.activeValue);
         run.set(orientation, next.orientation);
         const triggers = run.anatomy.order.partsOf(TABS_FAMILY, 'trigger');
+        const at = next.value === '' ? -1 : triggers.indexOfState('value', next.value);
+        // A move of the focus alone must not stop the mark on its way.
+        if (!turned && at === run.get(index) && triggers.length === run.get(count)) return;
         run.set(count, triggers.length);
-        run.set(index, next.value === '' ? -1 : triggers.indexOfState('value', next.value));
-        show(run, chosen);
+        run.set(index, at);
+        show(run, chosen && turned);
       };
       const follow = def.action('followSelection', (run) => select(run, true));
       def.observe(context, follow);
