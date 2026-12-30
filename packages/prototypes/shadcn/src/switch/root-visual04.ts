@@ -145,7 +145,7 @@ export function setupSwitchRootVisual04(
       style: tw(PROFILE_UNCHECKED_DARK_BG[profile]),
     });
     const uncheckedBorder = PROFILE_UNCHECKED_BORDER[profile];
-    if (uncheckedBorder) {
+    if (typeof uncheckedBorder === 'string') {
       def.rule({
         when: (read) => read.get(style) === profile && !read.get(state.checked),
         style: tw(uncheckedBorder),

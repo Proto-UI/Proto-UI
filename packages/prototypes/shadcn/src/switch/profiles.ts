@@ -100,7 +100,13 @@ export const PROFILE_UNCHECKED_BORDER: Partial<Readonly<Record<ShadcnStyleId, st
 };
 
 /** Profiles whose checked track paints `data-checked:border-primary`. */
-export const PROFILE_CHECKED_BORDER: Partial<Readonly<Record<ShadcnStyleId, true>>> = {
+export const PROFILE_CHECKED_BORDER: Readonly<Record<ShadcnStyleId, boolean>> = {
+  'new-york-v4': false,
+  vega: false,
+  nova: false,
+  maia: false,
+  lyra: false,
+  mira: false,
   luma: true,
   sera: true,
   rhea: true,

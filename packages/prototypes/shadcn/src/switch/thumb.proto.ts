@@ -138,13 +138,13 @@ const switchThumb = definePrototype({
     const syncParts = (run: ActionContext, parts: RootPartList) => {
       run.set(rootAvailable, parts.length === 1);
       const root = parts.length > 0 ? parts.at(0) : undefined;
-      const readSize = root?.getExpose<() => unknown>('getVisualSize');
-      const readStyle = root?.getExpose<() => unknown>('getVisualStyle');
+      const readSize = root?.getExpose<() => ShadcnSwitchSize>('getVisualSize');
+      const readStyle = root?.getExpose<() => ShadcnStyleId>('getVisualStyle');
       const nextStyle = typeof readStyle === 'function' ? readStyle() : 'new-york-v4';
-      if (!(SHADCN_STYLE_IDS as readonly unknown[]).includes(nextStyle))
+      if (!SHADCN_STYLE_IDS.includes(nextStyle))
         throw new Error('[shadcn-switch-thumb] Unsupported actual Root style');
-      run.set(style, nextStyle as ShadcnStyleId);
-      run.set(size, normalizeSwitchSize(typeof readSize === 'function' ? readSize() : undefined));
+      run.set(style, nextStyle);
+      run.set(size, normalizeSwitchSize(typeof readSize === 'function' ? readSize() : 'default'));
     };
     const syncCurrentRoot = def.action('syncCurrentRoot', (run) => {
       if (run.get(mounted) && run.get(rootAvailable))
