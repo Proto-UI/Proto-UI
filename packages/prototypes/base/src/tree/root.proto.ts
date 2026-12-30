@@ -43,6 +43,8 @@ export const asTreeRoot: AsHook<TreeRootHookResult> = defineAsHook<TreeRootHookR
       },
     });
     const active = def.state.define<string>('active', { initialize: () => '' });
+    // The item that had the focus last. Before that, the chosen item takes the Tab key, or the first.
+    const visited = def.state.define<string>('visited', { initialize: () => '' });
     const keys = def.state.define<string[]>('keys', { initialize: () => [] });
     const parents = def.state.define<string[]>('parents', { initialize: () => [] });
     const disabledKeys = def.state.define<string[]>('disabledKeys', { initialize: () => [] });
@@ -67,7 +69,7 @@ export const asTreeRoot: AsHook<TreeRootHookResult> = defineAsHook<TreeRootHookR
       const valid =
         items.length === 0 || list.length(list.preorder(nextKeys, nextParents, nextKeys)) > 0;
       // The Tab key keeps its item. When that one is hidden or gone, its nearest ancestor follows.
-      const old = run.get(active);
+      const old = run.get(visited);
       const above = list.contains(nextKeys, old)
         ? list.ancestors(nextKeys, nextParents, old)
         : list.ancestors(run.get(keys), run.get(parents), old);
@@ -82,6 +84,7 @@ export const asTreeRoot: AsHook<TreeRootHookResult> = defineAsHook<TreeRootHookR
       run.set(parents, valid ? nextParents : []);
       run.set(disabledKeys, blocked);
       run.set(active, holder.length > 0 ? holder.at(0).get('nodeKey') : '');
+      if (old !== '') run.set(visited, run.get(active));
 
       // Focus follows only when an item of this Tree had it and can no longer keep it.
       const focused = items.where('focused', true);
@@ -125,7 +128,10 @@ export const asTreeRoot: AsHook<TreeRootHookResult> = defineAsHook<TreeRootHookR
         return true;
       }
     );
-    const setActive = def.action<[string], void>('setActive', (run, key) => run.set(active, key));
+    const setActive = def.action<[string], void>('setActive', (run, key) => {
+      run.set(active, key);
+      run.set(visited, key);
+    });
 
     def.observe([props.value, props.expandedKeys, props.disabled], sync);
     def.anatomy.subscribeParts(TREE_FAMILY, 'item', refreshAction);

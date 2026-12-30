@@ -63,6 +63,24 @@ it.each(['ltr', 'rtl'])(
   }
 );
 
+it('gives the Tab key to the chosen item, also when the items arrive one by one', async () => {
+  const root = create('root', { defaultValue: 'b' });
+  document.body.append(root);
+  const items = ['a', 'b', 'c'].map((nodeKey) => create('item', { nodeKey }));
+  for (const item of items) {
+    root.append(item);
+    await flush();
+  }
+  expect(items.map((item) => item.tabIndex)).toEqual([-1, 0, -1]);
+  // An item that had the focus keeps it, whatever is chosen or added.
+  items[2].getExposes().focusSelf({ reason: 'keyboard' });
+  await flush();
+  items[2].blur();
+  root.append(create('item', { nodeKey: 'd' }));
+  await flush();
+  expect(items.map((item) => item.tabIndex)).toEqual([-1, -1, 0]);
+});
+
 it('binds each materialized group to its own item and withdraws missing targets', async () => {
   const { root, first, second, firstGroup, secondGroup } = await fixture({
     defaultExpandedKeys: ['first', 'second'],

@@ -1140,7 +1140,7 @@ const compositions = {
     },
     tree: node(
       'Root',
-      {},
+      { defaultValue: 'plans' },
       [
         treeItem('Files', { nodeKey: 'files' }, ['Files']),
         node('Toggle', { nodeKey: 'files' }, ['Open']),
@@ -1161,12 +1161,12 @@ const compositions = {
       Plans: '[role="group"] + [role="treeitem"]',
     },
     steps: [
-      { is: { role: 'tree' }, state: { invalid: false, value: '' } },
+      { is: { role: 'tree' }, state: { invalid: false, value: 'plans' } },
       {
         at: 'Files',
-        is: { 'aria-expanded': 'false', 'aria-level': '1', 'aria-setsize': '2', tabindex: '0' },
+        is: { 'aria-expanded': 'false', 'aria-level': '1', 'aria-setsize': '2', tabindex: '-1' },
       },
-      { at: 'Plans', is: { 'aria-expanded': null, 'aria-posinset': '2', tabindex: '-1' } },
+      { at: 'Plans', is: { 'aria-expanded': null, 'aria-posinset': '2', tabindex: '0' } },
       { at: 'Report', is: { 'aria-level': '2' }, has: ['hidden'], state: { hidden: true } },
       { at: 'Toggle', ...press, events: [{ expandedKeys: ['files'] }] },
       { at: 'Report', lacks: ['hidden'], state: { hidden: false } },
