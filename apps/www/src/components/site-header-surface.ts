@@ -25,7 +25,7 @@ import {
   type MaterializedProjectionCandidate,
 } from './PrototypePreviewer/projection-materializer';
 import { watchProjectionThemeSurfaceStyle } from './PrototypePreviewer/projection-theme';
-import { resolveSiteLibraryFamily } from './site-library-family';
+import { isSiteLibraryFamily, resolveSiteLibraryFamily } from './site-library-family';
 import { reserveDocsHeaderPreparation } from './docs-header-preparation';
 
 type HeaderTransitionFact<Value> = {
@@ -39,6 +39,7 @@ const HEADER_TRANSITION_TIMING = {
   shadcn: Object.freeze({ enterDuration: 180, leaveDuration: 140 }),
   brutalist: Object.freeze({ enterDuration: 130, leaveDuration: 100 }),
   'duostrap': Object.freeze({ enterDuration: 150, leaveDuration: 150 }),
+  'liquid-glass': Object.freeze({ enterDuration: 200, leaveDuration: 160 }),
 } as const;
 
 const controls = {
@@ -102,8 +103,7 @@ export function headerSurfaceParticipant(header: HTMLElement) {
       request: ProjectionScopeMaterializeRequest
     ): Promise<MaterializedProjectionCandidate> {
       const family = request.selection.projectionFamilyId;
-      if (family !== 'shadcn' && family !== 'brutalist' && family !== 'duostrap')
-        throw new Error('Header surface family is unavailable');
+      if (!isSiteLibraryFamily(family)) throw new Error('Header surface family is unavailable');
       const timing = HEADER_TRANSITION_TIMING[family];
       const existingDisclosure = getSiteHeaderDisclosure(header);
       const disclosureEnhanced =

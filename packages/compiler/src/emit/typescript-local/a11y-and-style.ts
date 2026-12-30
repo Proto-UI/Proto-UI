@@ -1,6 +1,7 @@
 /** Root accessibility attributes, style-rule class merging, and style variables for local TypeScript views. */
 import { getSemanticGroupKeyV0 } from '@proto.ui/core';
 import ts from 'typescript';
+import { createExposeStateWebNameMap } from '@proto.ui/core/internal';
 import {
   AUTHORING_ACCESSIBLE_ARIA,
   AUTHORING_ACCESSIBLE_STATE_SPECS,
@@ -62,7 +63,11 @@ export function rootA11yFacts(
       if (key === 'hidden') out.push({ name: 'hidden', fn, mode: 'flag' });
     } else if (spec.kind === 'bool-or-enum') {
       const fnType = behaviors.find((behavior) => behavior.binding.id === fn)?.binding.type;
-      out.push({ name: aria, fn, mode: fnType === 'bool' ? 'bool' : 'text' });
+      out.push({
+        name: aria,
+        fn,
+        mode: fnType === 'bool' ? 'bool' : key === 'expanded' ? 'nonempty-text' : 'text',
+      });
     } else if (spec.kind === 'enum') {
       out.push({
         name: aria,
@@ -543,9 +548,20 @@ export function lowerRootA11yAttributes(ctx: LowerBodyContext): [string, ts.Expr
   return out;
 }
 
-/** The number states a style reads, as text. A `--*` attribute is a custom property. */
+/**
+ * The number states a style reads, as text. A `--*` attribute is a custom property. Beside the
+ * Adapters' style sheet the caller's own style sheet may read any of them, so all are written.
+ */
 export function lowerStyleVariables(ctx: LowerBodyContext): [string, ts.Expression][] {
-  return ctx.unit.styleVariables
-    .get(ctx.ir.id)!
-    .map(({ name, fn }) => [name, call(id('String'), [invokeBehavior(ctx, fn, [], ctx.rendered)])]);
+  const read = new Map(
+    ctx.unit.styleVariables.get(ctx.ir.id)!.map(({ name, fn }) => [name, fn] as const)
+  );
+  if (ctx.styleKey === 'data-pui-style' && ctx.ir.view.kind !== 'slot')
+    for (const { name, fn } of ctx.ir.projections)
+      if (ctx.functions.get(fn)?.binding.type === 'number')
+        read.set(createExposeStateWebNameMap(name).cssVar, fn);
+  return [...read].map(([name, fn]) => [
+    name,
+    call(id('String'), [invokeBehavior(ctx, fn, [], ctx.rendered)]),
+  ]);
 }

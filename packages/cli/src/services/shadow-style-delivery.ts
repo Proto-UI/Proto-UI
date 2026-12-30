@@ -3,8 +3,7 @@ import {
   PROTO_SHADOW_STYLE_ARTIFACT_KIND,
   PROTO_SHADOW_STYLE_ARTIFACT_VERSION,
   PROTO_SHADOW_STYLE_ENVIRONMENT,
-  renderProtoShadowSplitStyleArtifact,
-  renderProtoStyleTokenCss,
+  renderProtoStyleSheets,
   type ShadowStyleTokenUsage,
 } from './proto-style-css';
 import { factory, printSourceFile } from './emission/typescript-printer.js';
@@ -43,8 +42,7 @@ export function renderShadowStyleDelivery(
   if (!/^[A-Za-z_$][\w$]*$/.test(exportName) || exportName === 'default') {
     throw new Error('[shadow delivery] expected a named JavaScript export identifier');
   }
-  const closure = [...tokens];
-  const artifact = renderProtoShadowSplitStyleArtifact(closure, usage);
+  const { artifact, documentCss } = renderProtoStyleSheets(tokens, usage);
 
   const moduleStatements: ts.Statement[] = [
     factory.createVariableStatement(
@@ -152,7 +150,7 @@ export function renderShadowStyleDelivery(
   const shadowModule = printCompanion(moduleStatements, 'module');
   const shadowDeclaration = printCompanion(declarationStatements, 'declaration');
   return Object.freeze({
-    documentCss: renderProtoStyleTokenCss(closure),
+    documentCss,
     shadowModule,
     shadowDeclaration,
   });

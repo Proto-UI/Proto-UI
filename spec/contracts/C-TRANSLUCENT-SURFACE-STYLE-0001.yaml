@@ -12,6 +12,9 @@ criteria:
   - id: C-TRANSLUCENT-SURFACE-STYLE-0001-VOCABULARY
     text:
       en: Exact supported additions are backdrop-filter-[blur(40px)_saturate(1.5)], -z-1, isolate, rounded-[inherit], and min-w-36. The first token emits the complete blur(40px) saturate(1.5) filter. No arbitrary filter values, URLs, expressions or lists are admitted by this slice. Other unsupported tokens retain renderer diagnostics.
+  - id: C-TRANSLUCENT-SURFACE-STYLE-0001-CONTINUOUS-CORNER
+    text:
+      en: rounded-continuous-[Npx] is a corner of radius N with the flatter outline of Apple's panels. It belongs to the radius group, so another radius replaces it. A browser with corner-shape draws the outline within 0.5 % of N, and glass in that surface has the same outline. A host without it draws a circular corner of radius N, which lies at most 1.62 % of N beside it.
   - id: C-TRANSLUCENT-SURFACE-STYLE-0001-MERGE
     text:
       en: The supported -z-1, z-10, z-40 and z-50 values share one finite last-wins group that does not absorb unknown z values. The complete filter and existing backdrop-blur-xs share a separate finite last-wins group, without absorbing unknown filters or unrelated foreground/background paint. Rule withdrawal restores the previous choice on the same style surface. The inherited radius follows CSS inheritance, not an inferred ancestor DOM query.
@@ -33,4 +36,7 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Added five finite generic presentation mappings without enabling a production consumer.
+  - version: 0.4.0-alpha.0
+    change: extended
+    summary: Added the continuous corner of Apple's panels.
 tags: [feedback, style, css]

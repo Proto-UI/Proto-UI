@@ -1,10 +1,19 @@
 ---
 import SiteTypographyBootstrap from '../SiteTypographyBootstrap.astro';
-import SiteCopyBootstrap from '../SiteCopyBootstrap.astro';
+import '../../styles/site-note-surface.css';
 ---
 
-<SiteCopyBootstrap />
 <SiteTypographyBootstrap />
 <div class="docs-content-flow" data-doc-flow>
   <slot />
 </div>
+
+<script>
+  import { initSiteControls } from '../site-shadcn-controls';
+  import { initCode } from '../code/code-client';
+  import { enhanceDocumentation } from '../docs-preview-startup';
+  enhanceDocumentation(document, async () => (doc) => {
+    initSiteControls(doc);
+    initCode(doc);
+  });
+</script>

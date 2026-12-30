@@ -324,6 +324,32 @@ describe('module-positioning: Floating UI host', () => {
     lease.dispose();
   });
 
+  it.each([
+    ['above', 420, 'top', 420 + 34 - 200],
+    ['below', 100, 'bottom', 100],
+  ] as const)(
+    'lies over its anchor and opens to the side with more room: %s',
+    async (_, at, side, top) => {
+      const page = document.documentElement;
+      Object.defineProperty(page, 'clientHeight', { configurable: true, value: 768 });
+      const anchor = document.createElement('button');
+      const floating = document.createElement('div');
+      document.body.append(anchor, floating);
+      setRect(anchor, rect(100, at, 90, 34));
+      setRect(floating, rect(0, 0, 250, 200));
+      const lease = createFloatingUiAnchoredPositionHost().attach({
+        anchor,
+        floating,
+        config: { ...baseConfig, avoidCollisions: true, overAnchor: true },
+      });
+      await flush();
+      expect(floating.dataset.side).toBe(side);
+      expect(floating.style.top).toBe(`${top}px`);
+      lease.dispose();
+      Reflect.deleteProperty(page, 'clientHeight');
+    }
+  );
+
   it('reconsiders intrinsic content after its previous available-space cap', async () => {
     const anchor = document.createElement('button');
     const floating = document.createElement('div');

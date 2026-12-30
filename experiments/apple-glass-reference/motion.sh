@@ -42,6 +42,12 @@ if [ "$set" = panels ]; then
   record_motion panels-reduced-slow PanelsTouch/testSlow film
   exit
 fi
+if [ "$set" = sheets ]; then
+  # Sheets that follow a finger and lie on each other, and notifications, the nearest thing that iOS has to a toast.
+  record_motion sheets PanelsTouch/testSheets film
+  record_motion banners PanelsTouch/testBanners film
+  exit
+fi
 if [ "$set" != flick ]; then
   record_motion normal MotionTouch/testNormal film
   record_motion slow MotionTouch/testSlow film

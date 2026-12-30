@@ -213,19 +213,16 @@ class BrutalistImageRoot extends HTMLElement {
             readText(status, "BrutalistImageRoot.handleStatus.status");
             return dispatchAction($owner, $inputs => {
                 let loadingStatus_2: string = loadingStatus;
-                let pendingEffect: [
-                    Data0
-                ] | undefined;
                 const previousStatus = loadingStatus_2;
                 if (previousStatus === status) {
                     return;
                 }
                 loadingStatus_2 = status;
-                pendingEffect = [Object.freeze({ source: source($inputs.source, $inputs.a11yMode, $inputs.alternativeText), previousStatus: previousStatus, status: status })];
+                const operand = Object.freeze({ source: source($inputs.source, $inputs.a11yMode, $inputs.alternativeText), previousStatus: previousStatus, status: status });
                 if (!Object.is(loadingStatus, loadingStatus = loadingStatus_2))
                     $invalidate();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("loadingStatusChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("loadingStatusChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }

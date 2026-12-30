@@ -241,9 +241,6 @@ const CompositeProbe = Vue.extend({
             return dispatchAction($owner, $inputs => {
                 let current_2: Data5 = stateCell.value["st_current:1"];
                 let lastOutcome_2: Data8 = stateCell.value["st_lastOutcome:3"];
-                let pendingEffect: [
-                    Data12
-                ] | undefined;
                 const gate_2 = $inputs.gate;
                 if (gate_2.kind === "present") {
                     if (gate_2.value === "locked") {
@@ -262,10 +259,10 @@ const CompositeProbe = Vue.extend({
                         break;
                     }
                 }
-                pendingEffect = [summary($inputs.leftNum, $inputs.leftText, current_2, lastOutcome_2)];
+                const operand = summary($inputs.leftNum, $inputs.leftText, current_2, lastOutcome_2);
                 stateCell.value = Object.freeze({ "st_current:1": current_2, "st_lastOutcome:3": lastOutcome_2 });
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $vm.$emit("changed", pendingEffect![0]);
+                return sendSignals($owner, () => {
+                    $vm.$emit("changed", operand);
                 });
             });
         }

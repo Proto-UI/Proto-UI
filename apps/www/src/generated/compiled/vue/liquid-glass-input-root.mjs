@@ -123,9 +123,9 @@ ll","min-w-0","rounded-[24px]","border","border-transparent","bg-secondary","px-
 eground"]:[],...stateCell.value["st_focusVisible:13"]?["outline-none","forced-colors-focus-outline","ring-2","ring-ring"]:[],...stateCell_2.
 value["st_disabled:6"]?["bg-muted","text-muted-foreground","cursor-not-allowed"]:[]]).tokens.join(" "),$renderInputs.material==="aut\
 o"&&!stateCell_2.value["st_disabled:6"]&&preference_contrast.value!=="more"&&preference_forcedColors.value!=="active"&&preference_reducedTransparency.
-value!=="reduce",$renderInputs.preferenceSource,$renderInputs.materialProvider],$geometry.land(),h("input",{ref:$bindView,class:$rendered[0],
-style:readCallback(props.styleProjection,"LiquidGlassInputRoot.styleProjection")?.(Object.freeze({value:stateCell_2.value["st_value:\
-3"],disabled:stateCell_2.value["st_disabled:6"],readOnly:stateCell_2.value["st_readOnly:8"],composing:stateCell_2.value["st_composin\
-g:10"],focused:stateCell.value["st_focused:12"],focusVisible:stateCell.value["st_focusVisible:13"]})),tabindex:String(stateCell_2.value["\
-st_disabled:6"]?-1:0),role:"textbox","aria-label":$renderInputs.ariaLabel||void 0,"aria-disabled":stateCell_2.value["st_disabled:6"]?
-"true":"false","aria-readonly":stateCell_2.value["st_readOnly:8"]?"true":"false"},[])}}})}export{bind as default};
+value!=="reduce",$renderInputs.preferenceSource,$renderInputs.materialProvider],$geometry.land(),h("input",{ref:$bindView,"data-pui-\
+style":$rendered[0],style:readCallback(props.styleProjection,"LiquidGlassInputRoot.styleProjection")?.(Object.freeze({value:stateCell_2.
+value["st_value:3"],disabled:stateCell_2.value["st_disabled:6"],readOnly:stateCell_2.value["st_readOnly:8"],composing:stateCell_2.value["\
+st_composing:10"],focused:stateCell.value["st_focused:12"],focusVisible:stateCell.value["st_focusVisible:13"]})),tabindex:String(stateCell_2.
+value["st_disabled:6"]?-1:0),role:"textbox","aria-label":$renderInputs.ariaLabel||void 0,"aria-disabled":stateCell_2.value["st_disab\
+led:6"]?"true":"false","aria-readonly":stateCell_2.value["st_readOnly:8"]?"true":"false"},[])}}})}export{bind as default};

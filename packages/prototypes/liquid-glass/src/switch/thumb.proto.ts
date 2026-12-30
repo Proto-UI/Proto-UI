@@ -1,5 +1,6 @@
 import { definePrototype, delay, tw } from '@proto.ui/core/authoring';
 import { asSwitchThumb } from '@proto.ui/prototypes-base/switch/thumb/proto';
+import { SHOWN_ON } from './paint';
 
 // Held, the knob is glass of 58 x 38 about the same middle. The springs are fitted to the layers of
 // the iOS 26.2 simulator, as those of the slider's knob are.
@@ -15,7 +16,7 @@ const FADE = { in: { response: 0.26, damping: 0.6 }, out: { response: 0.5, dampi
 const switchThumb = definePrototype({
   name: 'liquid-glass-switch-thumb',
   setup(def) {
-    const { checked, direction, disabled, dragging, pressed } = asSwitchThumb();
+    const { direction, disabled, dragging, percentage, pressed } = asSwitchThumb();
     const props = def.props.define({
       material: {
         type: 'enum',
@@ -52,7 +53,8 @@ const switchThumb = definePrototype({
 
     // Apple's strong green is light in dark mode, so the knob on it is black there.
     def.rule({
-      when: (read) => read.get(checked) && !read.get(disabled) && read.get(contrast) === 'more',
+      when: (read) =>
+        read.get(percentage) >= SHOWN_ON && !read.get(disabled) && read.get(contrast) === 'more',
       style: tw('bg-strong-foreground'),
     });
 

@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Brutalist Toggle Group 采用 `rounded-base` 圆角、2px 黑色描边、DM Sans 粗体字形与持久 2px 激活内框，支持单选或多选及方向键焦点漫游。
+Brutalist Toggle Group 把所有选项放进一个带硬阴影的 2px 黑框，选中项以主色填充，支持单选、多选及方向键焦点漫游。
 
 ## 预览
 
@@ -29,7 +29,6 @@ Brutalist Toggle Group 采用 `rounded-base` 圆角、2px 黑色描边、DM Sans
 
 <CodeExample
   usage={getPrototypeUsage('brutalist/components/toggle-group')}
-  layout="browser"
   initialHost="wc"
   label="Toggle Group 用法示例"
 />
@@ -42,14 +41,14 @@ ToggleGroupRoot
 └── ToggleGroupItem
 ```
 
-- **外观契约**：分组容器保留 3px 前景硬阴影而不产生按压位移；内部按钮遵循扁平切换控件规范，悬停与激活态维持黑色边框，激活态持续显示 2px 黑色内框作为非颜色区分信号。
+- **外观契约**：所有选项共用一个外框。`spacing={0}` 时选项之间以 2px 黑线分隔；有间距时选中项自带描边。`outline` 加间距时，每个选项各有外框和阴影。按下时不位移，文字粗细与 Button 一致。
 - **选择与键盘**：`value` / `defaultValue` 均为字符串数组；方向键仅在组内移动焦点，`Space` 或 `Enter` 切换当前项；传入 `value` 进入受控模式并监听 `valueChange`。
 
 ## 示例
 
 ### 描边单选（Outline）
 
-使用 `variant="outline"` 为每个选项显示独立的 2px 黑色描边，单选模式下可再次点击清空。
+使用 `variant="outline"` 让每个选项各有外框和阴影，单选模式下可再次点击清空。
 
 <PrototypePreviewer
   demoId="demo-brutalist-toggle-group-outline"
@@ -59,7 +58,7 @@ ToggleGroupRoot
 
 ### 尺寸（Size）
 
-支持 `sm`（36px）、`default`（40px）与 `lg`（44px）三档尺寸，与 Brutalist Toggle 保持一致。
+支持 `sm`（36px）、`default`（40px）与 `lg`（44px）三档尺寸，含外框的高度与 Brutalist Button 一致。
 
 <PrototypePreviewer
   demoId="demo-brutalist-toggle-group-sizes"
@@ -126,7 +125,6 @@ ToggleGroupRoot
   rows={[
     { name: 'value', type: 'string', default: "''（组内唯一）" },
     { name: 'disabled', type: 'boolean', default: 'false' },
-    { name: 'variant', type: "'default' | 'outline'", default: '继承 Root' },
     { name: 'size', type: "'default' | 'sm' | 'lg'", default: '继承 Root' },
   ]}
 />

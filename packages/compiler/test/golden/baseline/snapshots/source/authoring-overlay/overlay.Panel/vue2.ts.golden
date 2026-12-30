@@ -175,7 +175,9 @@ const Panel = (Vue as VueConstructor<Vue & {
                         }
                     }, [h("section", {
                             ref: "overlaySurface",
-                            class: "layer"
+                            class: ["layer", $vm.$vnode?.data?.staticClass, $vm.$vnode?.data?.class],
+                            style: ([$vm.$vnode?.data?.staticStyle] as (object | string | undefined)[]).concat($vm.$vnode?.data?.style),
+                            attrs: { ...$vm.$attrs }
                         }, [...($presence.keepsContent(context_open(), $overlay.isOpen(context_open())) ? [h(Label, { key: ":caption" }), ...$vm.$slots.default ?? []] : [])])]);
                 },
                 provide() {
@@ -225,7 +227,8 @@ const Panel = (Vue as VueConstructor<Vue & {
     },
     beforeDestroy() {
         readPanelOwner(this).beforeDestroy();
-    }
+    },
+    inheritAttrs: false
 });
 export { Panel };
 const LabelKey = Symbol();

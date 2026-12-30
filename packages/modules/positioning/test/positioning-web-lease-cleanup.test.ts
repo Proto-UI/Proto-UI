@@ -59,6 +59,7 @@ describe('module-positioning web transform lease cleanup', () => {
         minimum: { unit: 'logical', value: 0 },
         maximum: { unit: 'available-minus-root-text', value: 6 },
         displacement: 0,
+        settle: null,
       },
     };
     const rect = { x: 0, y: 0, width: 800, height: 600 };

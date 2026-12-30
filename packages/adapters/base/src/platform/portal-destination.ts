@@ -1,6 +1,11 @@
 import { hasViewportFixedInlineSize } from './portal-inline-size';
 
-type Registration = { destination: HTMLElement; document: Document; token: object };
+type Registration = {
+  destination: HTMLElement;
+  document: Document;
+  token: object;
+  screen: boolean;
+};
 type Signal = { generation: number; notifying: boolean; listeners: Set<() => void> };
 type MaterialEpochState = Signal & { owner: object | null; suspended: boolean };
 
@@ -33,12 +38,17 @@ const materialEpochs = new WeakMap<HTMLElement, MaterialEpochState>();
  * Replacing a registration retires its old disposer; disposal resolves afresh
  * against the nearest remaining scene, including an explicitly registered outer
  * scene. An invalid nearest registration instead falls back to document.body.
+ *
+ * With `screen` the scope is a small screen of its own: it must contain fixed
+ * boxes (`contain: paint`), and panels are meant to end at its edge. Clipping is
+ * then checked only between the overlay mount and the scope.
  */
 export function registerWebPortalDestination(
   originScope: Element,
-  destination: HTMLElement
+  destination: HTMLElement,
+  { screen = false }: Readonly<{ screen?: boolean }> = {}
 ): () => void {
-  const entry = { destination, document: originScope.ownerDocument, token: {} };
+  const entry = { destination, document: originScope.ownerDocument, token: {}, screen };
   destinations.set(originScope, entry);
   notify(registry);
   return () => {
@@ -144,7 +154,12 @@ export function resolveWebPortalDestinationBinding(
     };
     let inlineSize = false;
     try {
-      for (const ancestor of destinationChain) {
+      if (entry.screen && !/paint|strict|content/.test(view.getComputedStyle(scope).contain))
+        return unavailable();
+      const checked = entry.screen
+        ? destinationChain.slice(0, destinationChain.indexOf(scope))
+        : destinationChain;
+      for (const ancestor of checked) {
         if (ancestor.nodeType !== 1) continue;
         const css = view.getComputedStyle(ancestor as Element);
         if (!safe(ancestor as Element, css)) return unavailable();
@@ -154,7 +169,7 @@ export function resolveWebPortalDestinationBinding(
         if (!hasViewportFixedInlineSize(doc)) return unavailable();
         // Fixture insertion/removal can alter :has() or :last-child selectors.
         // Read actual eligibility again after cleanup, even for cached support.
-        for (const ancestor of destinationChain) {
+        for (const ancestor of checked) {
           if (
             ancestor.nodeType === 1 &&
             !safe(ancestor as Element, view.getComputedStyle(ancestor as Element))

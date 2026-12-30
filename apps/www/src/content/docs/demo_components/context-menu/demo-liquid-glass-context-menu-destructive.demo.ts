@@ -32,11 +32,7 @@ export default {
                 props: { value: 'share', textValue: 'Share', inset: true },
                 children: ['Share'],
               },
-              {
-                kind: 'box',
-                attrs: { role: 'separator' },
-                className: 'mx-[14px] my-2.5 h-px bg-foreground/8',
-              },
+              { kind: 'proto', prototypeId: 'liquid-glass-context-menu-separator' },
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-context-menu-item',

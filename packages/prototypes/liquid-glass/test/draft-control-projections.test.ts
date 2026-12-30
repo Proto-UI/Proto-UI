@@ -405,7 +405,7 @@ describe('Liquid Glass draft control projections through the real Web Component 
   it.each(['ltr', 'rtl'] as const)(
     'transports Switch %s directional preview to one passive Thumb, without committing refused proposals',
     async (direction) => {
-      const root = make(switchRoot, { checked: false, draggable: true, direction });
+      const root = make(switchRoot, { checked: false, direction });
       const thumb = make(switchThumb);
       root.append(thumb);
       // Synthetic host geometry only. Input, Axis/Trigger, context, expose
@@ -439,7 +439,12 @@ describe('Liquid Glass draft control projections through the real Web Component 
       const half = 16;
       const end = direction === 'rtl' ? 9 : 23;
       send('pointerdown', start, thumb);
+      // Short of the middle the track keeps its colour. At the middle it turns, with the value kept.
+      const track = () => (root.getAttribute('data-pui-style') ?? '').match(/(?<=^| )bg-\S+/g);
+      send('pointermove', half - Math.sign(end - start));
+      expect(track()).toEqual(['bg-switch-off']);
       send('pointermove', half);
+      expect(track()).toEqual(['bg-switch-on']);
       expect(root.getExposes().dragging.get()).toBe(true);
       expect(root.getExposes().percentage.get()).toBe(50);
       expect(thumb.getExposes().percentage.get()).toBe(50);
@@ -453,13 +458,14 @@ describe('Liquid Glass draft control projections through the real Web Component 
       expect(changes).toEqual([{ checked: true }]);
       expect(root.getExposes().checked.get()).toBe(false);
       expect(thumb.getExposes().percentage.get()).toBe(0);
+      expect(track()).toEqual(['bg-switch-off']);
       send('pointerdown', start);
       send('pointermove', half);
       send('pointercancel', half);
       expect(root.getExposes().dragging.get()).toBe(false);
       expect(root.getExposes().percentage.get()).toBe(0);
       expect(changes).toHaveLength(1);
-      setElementProps(root, { checked: true, draggable: true, direction });
+      setElementProps(root, { checked: true, direction });
       await flush();
       expect(thumb.getExposes().checked.get()).toBe(true);
       expect(thumb.getExposes().percentage.get()).toBe(100);

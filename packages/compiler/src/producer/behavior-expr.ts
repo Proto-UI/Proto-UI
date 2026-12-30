@@ -4,7 +4,7 @@
 import ts from 'typescript';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import { isCanonicalTsPath, PRELUDE_PATH, staticPropertyName, unwrap } from '../frontend.ts';
-import { lookupDataType } from '../ir.ts';
+import { LIST_ARGUMENTS, lookupDataType } from '../ir.ts';
 import type * as IR from '../ir.ts';
 import {
   BIN_OPS,
@@ -617,9 +617,12 @@ function lowerCallExpr(
               method === 'take' ||
               method === 'concat' ||
               method === 'retain' ||
-              method === 'withoutAll'
+              method === 'withoutAll' ||
+              method === 'indexOf'
             ? 2
-            : 0;
+            : method === 'children' || method === 'ancestors' || method === 'preorder'
+              ? 3
+              : 0;
       if (arity > 0) {
         checkArguments(expr, arity);
         const values = lowerExpr(env, expr.arguments[0]!);
@@ -630,19 +633,23 @@ function lowerCallExpr(
         const itemType = 'text';
         const args = [values.expr];
         if (method === 'take') args.push(lowerExpr(env, expr.arguments[1]!, 'number').expr);
-        else if (method === 'concat' || method === 'retain' || method === 'withoutAll') {
-          const other = lowerExpr(env, expr.arguments[1]!);
-          if (lookupDataType(host.types, other.type)?.kind !== 'text-list')
-            fail('producer/type', expr, `List operation ${method} requires a text list.`);
-          args.push(other.expr);
-        } else if (arity === 2) args.push(lowerExpr(env, expr.arguments[1]!, itemType).expr);
+        else {
+          const lists = LIST_ARGUMENTS[method] ?? 1;
+          for (const [index, argument] of expr.arguments.entries()) {
+            if (index === 0) continue;
+            const other = lowerExpr(env, argument, index < lists ? undefined : itemType);
+            if (index < lists && lookupDataType(host.types, other.type)?.kind !== 'text-list')
+              fail('producer/type', expr, `List operation ${method} requires a text list.`);
+            args.push(other.expr);
+          }
+        }
         return capExpr(
           env,
           expr,
           'list',
           method,
           args,
-          method === 'contains' ? 'bool' : values.type
+          method === 'contains' ? 'bool' : method === 'indexOf' ? 'number' : values.type
         );
       }
     }

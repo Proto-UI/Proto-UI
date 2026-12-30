@@ -1,4 +1,4 @@
-import { defineHook, tw, type RunHandle } from '@proto.ui/core';
+import { defineHook, type RunHandle } from '@proto.ui/core';
 import { asScrollSurface } from '@proto.ui/hooks';
 import { bindContentLayer } from '../dialog/content-layer';
 import { asTransition } from '../tools';
@@ -33,19 +33,6 @@ export const useDrawerLayout = defineHook<
     });
     transition.transitionState.watch((_run, event) => {
       if (event.type === 'next' && event.next === 'entered') sizing.settleDismissal();
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(transition.transitionState).eq('entered'),
-          w.state(sizing.dragging).eq(false),
-          w.state(sizing.settleLayout).eq(true),
-          w.meta('preference.reducedMotion').eq('no-preference')
-        ),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('transition-[translate,width,height] duration-380 ease-[cubic-bezier(0.32,0.72,0,1)]')
-        ),
     });
     def.context.provide(DRAWER_PRESENTATION_CONTEXT, { rootId: '', side: '' });
     const admitted = () => sizing.hasAccepted() && sizing.admitted.get();

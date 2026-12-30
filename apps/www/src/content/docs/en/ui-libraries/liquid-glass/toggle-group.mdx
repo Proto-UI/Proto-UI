@@ -29,7 +29,6 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/toggle-group')}
-  layout="browser"
   initialHost="wc"
   label="Toggle Group usage example"
 />
@@ -37,6 +36,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 ### Material Hierarchy & Accessibility
 
 - **Glass only in motion**: The track and the resting mark are opaque or tinted. The `Indicator` becomes a lens while the selected item is held and while it moves to a new one.
+- **Drag**: Hold the selected item and drag it. The lens follows your finger and the nearest item is chosen on release. One item always stays selected; set `disallowEmptySelection={false}` to let a second tap clear it. Groups with `multiple` have no drag.
 - **Sizes**: The default track is 32px high with a 28px mark. With pointer controls (macOS) it is 24px high with 6px corners, and the mark is flat in the accent colour.
 - **Fallbacks & reduced motion**: `material="opaque"` keeps the motion without glass. With reduced motion the mark is at its new place at once. The track is not material, so reduced transparency and forced colors leave it readable.
 
@@ -96,6 +96,8 @@ Compare explicit `material="opaque"` fallback surfaces alongside a disabled togg
     { name: 'size', type: "'default' | 'sm' | 'lg'", default: "'default'" },
     { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
     { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'" },
+    { name: 'direction', type: "'ltr' | 'rtl'", default: "'ltr'" },
+    { name: 'disallowEmptySelection', type: 'boolean', default: 'true (single)' },
     { name: 'disabled', type: 'boolean', default: 'false' },
     { name: 'readOnly', type: 'boolean', default: 'false' },
     { name: 'loop', type: 'boolean', default: 'true' },
