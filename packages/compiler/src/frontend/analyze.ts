@@ -498,6 +498,7 @@ function collectTypescriptDiagnostics(
     ...semanticDiagnostics(program, checks),
   ]) {
     const file = diag.file;
+    if (!file && diag.code === 2318) continue;
     if (file && isTrustedRuntimeImplementationSource(file)) continue;
     const targetNode = file && diag.start !== undefined ? nodeAt(file, diag.start) : undefined,
       access = targetNode ? accessAt(targetNode) : undefined;

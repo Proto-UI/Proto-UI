@@ -1,15 +1,18 @@
+import { projectBase } from '../field/base-projection';
 import type { FormRootProps, FormRootExposes } from '@proto.ui/prototypes-base/form';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asFormRoot } from '@proto.ui/prototypes-base/form';
 
-export default definePrototype<FormRootProps, FormRootExposes>({
+const prototype = definePrototype({
   name: 'duostrap-form-root',
-  modules: asFormRoot.modules,
   setup(def) {
-    const inherited = asFormRoot();
-    def.feedback.style.use(
-      tw('block min-w-0 m-0 mb-[20px] text-foreground text-[14px] leading-[20px]')
-    );
-    return inherited.render;
+    asFormRoot();
+    def.rule({
+      when: () => true,
+      style: tw('block min-w-0 m-0 mb-[20px] text-foreground text-[14px] leading-[20px]'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default projectBase<FormRootProps, FormRootExposes>(prototype, asFormRoot.modules);

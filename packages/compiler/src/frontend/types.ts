@@ -61,6 +61,14 @@ export const TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT = path.resolve(
   path.dirname(PRELUDE_PATH),
   '../../modules/table-structure/src'
 );
+const MODULES_RUNTIME_SOURCE_ROOT = path.resolve(path.dirname(PRELUDE_PATH), '../../modules');
+
+const isModuleRuntimeSource = (resolved: string): boolean => {
+  const relative = path.relative(MODULES_RUNTIME_SOURCE_ROOT, resolved);
+  if (!relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return false;
+  const parts = relative.split(path.sep);
+  return parts.length >= 3 && parts[1] === 'src';
+};
 
 const isRuntimeSourceDescendant = (root: string, resolved: string): boolean => {
   const relative = path.relative(root, resolved);
@@ -92,7 +100,8 @@ export function isRuntimeImplementationPath(resolved: string): boolean {
     isRuntimeSourceDescendant(COLLECTION_RUNTIME_SOURCE_ROOT, resolved) ||
     isRuntimeSourceDescendant(EXPOSE_RUNTIME_SOURCE_ROOT, resolved) ||
     isRuntimeSourceDescendant(STATE_RUNTIME_SOURCE_ROOT, resolved) ||
-    isRuntimeSourceDescendant(TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT, resolved)
+    isRuntimeSourceDescendant(TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT, resolved) ||
+    isModuleRuntimeSource(resolved)
   );
 }
 
