@@ -91,10 +91,12 @@ export const gpuiManagesFocus = (root: boolean, caps: GpuiCapabilities): boolean
   root &&
   Boolean(
     caps.focusDisabled ||
+    caps.focusParticipates ||
     caps.focusPublish ||
     caps.focusHeld ||
     caps.rovingMember ||
-    caps.textControl
+    caps.textControl ||
+    caps.media?.kind === 'file-picker'
   );
 
 /** The preferences GPUI can tell. Every other one keeps its initial `unknown`. */
@@ -147,6 +149,13 @@ export function gpuiPreferenceStmts(
 /** Entity storage of the focus handle, of the listeners that publish its state and of the last
  * published preferences. */
 export const gpuiHostFields = (caps: GpuiCapabilities) => [
+  ...(caps.media
+    ? [{
+        name: 'media',
+        type: rType(`p::media::${mediaType(caps.media)}`),
+        value: rCall(`p::media::${mediaType(caps.media)}::default`),
+      }]
+    : []),
   ...(caps.material
     ? [
         {
@@ -254,6 +263,7 @@ interface GpuiCapabilities {
   readonly focusHeld: boolean;
   /** While this value holds, the root is neither a tab stop nor focusable. */
   readonly focusDisabled: string | undefined;
+  readonly focusParticipates: string | undefined;
   /** The action that receives each focus change. */
   readonly focusPublish: string | undefined;
   /** The declared preferences and the action that receives them. */
@@ -342,6 +352,7 @@ interface GpuiCapabilities {
   readonly rovingMember:
     | { readonly selected: string | undefined; readonly active: string | undefined }
     | undefined;
+  readonly media: CapabilityUse<'image-view'> | CapabilityUse<'file-picker'> | undefined;
   readonly textControl:
     | {
         readonly multiline: boolean;
@@ -392,6 +403,7 @@ export function resolveGpuiCapabilities(
   const geometryRevision = capInput(geometry, 'revision');
   const axis = capabilityOf(body.capabilities, 'axis');
   const textControlCap = capabilityOf(body.capabilities, 'text-control');
+  const picker = capabilityOf(body.capabilities, 'file-picker');
   const styleRules = body.capabilities.flatMap((cap) => {
     if (cap.kind !== 'style-rule') return [];
     const when = capInput(cap, 'when');
@@ -419,13 +431,15 @@ export function resolveGpuiCapabilities(
   const rootDisabled =
     (body.view.kind === 'element' ? body.view.disabled : undefined) ??
     capInput(accessible, 'disabled');
-  const textDisabled = capInput(textControlCap, 'disabled');
-  const focusDisabled = focusHeld ? rootDisabled : (capInput(focus, 'disabled') ?? textDisabled);
+  const controlDisabled = capInput(textControlCap ?? picker, 'disabled');
+  const focusDisabled = focusHeld ? rootDisabled : (capInput(focus, 'disabled') ?? controlDisabled);
   const hidden = capInput(accessible, 'hidden');
   return {
-    focus: focusHeld || Boolean(textControlCap) || info.realizations.has('focus'),
+    media: picker ?? capabilityOf(body.capabilities, 'image-view'),
+    focus: focusHeld || Boolean(textControlCap ?? picker) || info.realizations.has('focus'),
     focusHeld,
     focusDisabled,
+    focusParticipates: capInput(focus, 'participates'),
     focusPublish: focus?.meta?.publish,
     focusCommand: focus?.meta?.command,
     focusBlurCommand: focus?.meta?.blurCommand,
@@ -465,7 +479,7 @@ export function resolveGpuiCapabilities(
     treeHidden: capInput(accessible, 'treeHidden'),
     hidden,
     focusBlocks: [
-      ...new Set([focusDisabled, textDisabled, hidden].filter((fn) => fn !== undefined)),
+      ...new Set([focusDisabled, controlDisabled, hidden].filter((fn) => fn !== undefined)),
     ],
     styleRules,
     percentageWidthFn: styleVariables.find(admitGpuiStyleVariable)?.fn,
@@ -529,7 +543,7 @@ export function resolveGpuiCapabilities(
           multiline: textControlCap.mode === 'multiline',
           value: capInput(textControlCap, 'value'),
           defaultValue: capInput(textControlCap, 'defaultValue'),
-          disabled: textDisabled,
+          disabled: controlDisabled,
           readOnly: capInput(textControlCap, 'readOnly'),
           placeholder: capInput(textControlCap, 'placeholder'),
           required: capInput(textControlCap, 'required'),
@@ -546,6 +560,36 @@ export function resolveGpuiCapabilities(
           resetCommand: textControlCap.meta?.reset,
         }
       : undefined,
+  };
+}
+
+type Media = NonNullable<GpuiCapabilities['media']>;
+const mediaType = (media: Media) => media.kind === 'image-view' ? 'ImageView' : 'FilePicker';
+
+export function gpuiMediaConfigExpr(b: RustBody, media: Media): Expr {
+  const text = (name: string) => {
+    const id = capInput(media, name);
+    return id ? b.x.own(b.value(id, 'self'), 'text') : rCall('String::new');
+  };
+  const flag = (name: string) => {
+    const id = capInput(media, name);
+    return id ? b.value(id, 'self').e : rBool(false);
+  };
+  return {
+    kind: 'struct',
+    path: path(`p::media::${mediaType(media)}Config`),
+    fields: media.kind === 'image-view'
+      ? [
+          { name: 'src', value: text('src') },
+          { name: 'alt', value: text('alt') },
+          { name: 'decorative', value: flag('decorative') },
+          { name: 'fit', value: text('fit') },
+        ]
+      : [
+          { name: 'accept', value: text('accept') },
+          { name: 'multiple', value: flag('multiple') },
+          { name: 'disabled', value: flag('disabled') },
+        ],
   };
 }
 
@@ -880,6 +924,7 @@ export function gpuiNeedsStatefulId(
     gpuiElementRole(el, root, presses, caps) !== undefined ||
     (root &&
       (caps.focus ||
+        Boolean(caps.media) ||
         Boolean(caps.roving) ||
         Boolean(caps.boundary) ||
         Boolean(caps.controlLabel) ||
@@ -893,6 +938,7 @@ export const gpuiElementRole = (
   presses: readonly EventConnection[],
   caps: GpuiCapabilities
 ) => {
+  if (root && caps.media?.kind === 'file-picker' && !caps.accessible?.meta?.role) return 'Button';
   if (root && el.tag === 'native-control' && caps.textControl) {
     const authored = caps.accessible?.meta?.role;
     if (!authored || (authored === 'textbox' && caps.textControl.multiline))
@@ -998,7 +1044,7 @@ export function gpuiDisabledFn(
   caps: GpuiCapabilities
 ): string | undefined {
   return (
-    el.disabled ?? (root ? (caps.accessibleDisabled ?? caps.textControl?.disabled) : undefined)
+    el.disabled ?? (root ? (caps.accessibleDisabled ?? caps.textControl?.disabled ?? capInput(caps.media, 'disabled')) : undefined)
   );
 }
 
@@ -1350,9 +1396,24 @@ function applyGpuiAccessible(
     );
   }
   if (root && caps.accessibleExpanded) {
-    lines.push(
-      setNode(rMethod(node, 'aria_expanded', [b.value(caps.accessibleExpanded, 'self').e]))
-    );
+    const expanded = (value: Expr) => setNode(rMethod(node, 'aria_expanded', [value]));
+    const type = b.body.behaviors.find((fn) => fn.binding.id === caps.accessibleExpanded)?.binding
+      .type;
+    if (type === 'bool') lines.push(expanded(b.value(caps.accessibleExpanded, 'self').e));
+    else {
+      const says = (value: boolean): Expr => ({
+        kind: 'block',
+        block: { stmts: [expanded({ kind: 'bool', value })] },
+      });
+      const [bind, match] = matchText(
+        b,
+        caps.accessibleExpanded,
+        '__pui_expanded',
+        { true: says(true), false: says(false) },
+        { kind: 'block', block: { stmts: [] } }
+      );
+      lines.push(bind, gpuiStmt(match));
+    }
   }
   if (root && caps.accessibleOrientation) {
     const oriented = (orientation: string): Expr => ({
@@ -1558,10 +1619,14 @@ export function applyGpuiPreChildCapabilities(
       );
   }
   const tabIndex = rPath('tab_index');
+  // Out of the tab order, a root still takes the focus from a press or a command.
+  const participates =
+    root && caps.focusParticipates ? b.value(caps.focusParticipates, 'self').e : undefined;
   // A negative index leaves the tab order. GPUI would only sort it first.
+  const ordered = rBin('>=', tabIndex, { kind: 'int', value: 0 });
   const tabStop = (on: Expr): Expr =>
-    rMethod(rMethod(on, 'tab_index', [tabIndex]), 'tab_stop', [
-      rBin('>=', tabIndex, { kind: 'int', value: 0 }),
+    rMethod(el.tabIndex ? rMethod(on, 'tab_index', [tabIndex]) : on, 'tab_stop', [
+      !participates ? ordered : el.tabIndex ? rBin('&&', ordered, participates) : participates,
     ]);
   if (el.tabIndex)
     lines.push({
@@ -1575,7 +1640,9 @@ export function applyGpuiPreChildCapabilities(
     const handle = rField(self, 'focus_handle');
     const focusable = setNode(
       rMethod(node, 'track_focus', [
-        rBorrow(managed && el.tabIndex ? tabStop(rMethod(handle, 'clone')) : handle),
+        rBorrow(
+          managed && (el.tabIndex || participates) ? tabStop(rMethod(handle, 'clone')) : handle
+        ),
       ])
     );
     lines.push(
@@ -1732,7 +1799,7 @@ export function bindGpuiElementEvents(
         },
       },
     };
-    inputs.push(setNode(rMethod(node, 'on_click', [rMethod(gpuiCx, 'listener', [listener])])));
+    inputs.push(setNode(rCall('p::on_press', [node, rMethod(gpuiCx, 'listener', [listener])])));
   }
   const dismiss = caps.boundary?.callback;
   if (root && dismiss) {
@@ -1815,6 +1882,13 @@ export function applyGpuiPostChildCapabilities(
   ];
 }
 
+/** Admission refuses `lens`, so no such candidate arrives here. */
+const GLASS_VARIANTS: Record<string, string> = {
+  regular: 'Regular',
+  clear: 'Clear',
+  frosted: 'Frosted',
+};
+
 /** Paints glass around the styled root. Other wrappers hide its style, so this one goes first. */
 function glassElement(b: RustBody, { slot, rules }: NonNullable<GpuiCapabilities['material']>) {
   const struct = (name: string, fields: Record<string, Expr>): Expr => ({
@@ -1835,9 +1909,7 @@ function glassElement(b: RustBody, { slot, rules }: NonNullable<GpuiCapabilities
         items: [
           b.value(when, 'self').e,
           struct('Candidate', {
-            variant: rPath(
-              `p::glass::Variant::${candidate.variant === 'clear' ? 'Clear' : 'Regular'}`
-            ),
+            variant: rPath(`p::glass::Variant::${GLASS_VARIANTS[candidate.variant ?? 'regular']!}`),
             tint: rBool(candidate.tint === 'style-fill'),
             press: rBool(Boolean(candidate.deformation)),
           }),

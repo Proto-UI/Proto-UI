@@ -23,6 +23,11 @@ export type AnchoredPositionConfig = Readonly<{
    * floating element where the user sees the anchor.
    */
   excludeAnchorTranslation?: boolean;
+  /**
+   * Lays the box over the anchor: both share the edge that is away from `side`, and `sideOffset` does
+   * not count. The box opens to `side`, or to the opposite side when that has more room.
+   */
+  overAnchor?: boolean;
 }>;
 
 export type AnchoredPositionSnapshot = Readonly<{
@@ -63,6 +68,8 @@ export type TargetAlignmentConnection = Readonly<{
   atStart: boolean;
   atEnd: boolean;
   constraints: TargetAlignmentConstraints;
+  /** Puts the start of `inlineTarget` on that of `inlineReference`. Ignored with `sizeMatch`. */
+  inlineStart?: 'target';
   /** Optional neutral used-border-box matching, owned by this geometry lease. */
   sizeMatch?: Readonly<{ reference: unknown; targets: readonly unknown[] }>;
 }>;
@@ -125,6 +132,12 @@ export type AvailableLayoutBinding = Readonly<{
   minimum?: AvailableLayoutLengthBinding;
   maximum?: AvailableLayoutLengthBinding;
   displacement?: State<number>;
+  /**
+   * How `fraction` and `displacement` reach a new value. While `when` is true they settle on this
+   * spring, from the place drawn now and with the speed that they had last. Otherwise they are there
+   * at once, as a hand needs it.
+   */
+  settle?: Readonly<{ when: AvailableLayoutValue<boolean>; response: number; damping: number }>;
 }>;
 export type AvailableLayoutSnapshot = Readonly<{
   edge: AvailableLayoutEdge;
@@ -133,6 +146,8 @@ export type AvailableLayoutSnapshot = Readonly<{
   minimum: AvailableLayoutLength;
   maximum: AvailableLayoutLength;
   displacement: number;
+  /** Null while a new value is there at once. */
+  settle: Readonly<{ response: number; damping: number }> | null;
 }>;
 export type AvailableLayoutFrame =
   | Readonly<{ status: 'ready'; value: AvailableLayoutSnapshot }>

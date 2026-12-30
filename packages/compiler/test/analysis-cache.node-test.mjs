@@ -148,7 +148,7 @@ test('GPUI re-emission rejects press.start after a cached press.commit on the sa
   const connection = (event) => ({ event, fn: 'noop', source: component.source });
   component.connections = [connection('press.commit')];
   const emitted = emitGpui(component);
-  assert.match(emitted, /node\.on_click\(/);
+  assert.match(emitted, /node = p::on_press\(/);
   assert.equal(emitGpui(component), emitted);
 
   component.connections = [connection('press.start')];

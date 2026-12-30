@@ -1,11 +1,13 @@
 import { observePreviewerRemoval } from './previewer-removal';
 import { createPreviewProfile } from './preview-profile';
+import { createPreviewSettings } from './preview-settings';
 import { createRuntimeTabs, type RuntimeTabsFocusLease } from './runtime-tabs';
 // src/next-www/src/components/PrototypePreviewer/previewer-client.ts
 import { loadPrototype, loadPrototypes } from './preview-prototype-loader';
 import { loadDemo } from './demo-modules';
-import { renderDemo } from './demo-renderer';
+import { prepareDemoRuntime, renderDemo } from './demo-renderer';
 import type { DemoSpec } from './demo-types';
+import { collectPrototypeIds } from './demo-types';
 import { previewSources } from './preview-sources';
 import { createRuntimePreviewSurface } from './runtime-preview-surface';
 import { runtimePreviewFamily } from '../site-library-family';
@@ -111,9 +113,7 @@ export function initPreviewer(options: PreviewerOptions) {
   // mounted demo or the preset profile toolbar are independent consumers.
   const nativeSelect = selectRoot
     ? null
-    : root.querySelector<HTMLSelectElement>(
-        'select:not([data-preview-profile-select]):not(.host, .host *)'
-      );
+    : root.querySelector<HTMLSelectElement>('select:not(.host, .host *)');
 
   const readSelectValue = () =>
     selectRoot ? selectValue(selectRoot) : (nativeSelect?.value ?? initialRuntime);
@@ -154,7 +154,7 @@ export function initPreviewer(options: PreviewerOptions) {
       ? createRuntimeTabs({
           mount: tabsMount,
           panel: previewPanel,
-          profileMount: profile?.mount,
+          aside: root.querySelector<HTMLElement>('[data-preview-engine]') ?? undefined,
           family: runtimePreviewFamily(root),
           runtimes: targets,
           value: selectedInitialRuntime,
@@ -182,6 +182,11 @@ export function initPreviewer(options: PreviewerOptions) {
           },
         })
       : null;
+  const settings = createPreviewSettings(root, runtimePreviewFamily(root), () => {
+    const target = requestedRuntime ?? currentDemo?.id;
+    // Flutter and GPUI have one engine. The choice counts once a framework is shown again.
+    if (target && !isNativeTarget(target)) void switchTo(target, { force: true });
+  });
   const nativeSelectUsesPagePreference = Boolean(nativeSelect?.closest('[data-adapter-select]'));
 
   let currentDemo: { id: string; destroy: () => Promise<void> | void } | null = null;
@@ -352,6 +357,7 @@ export function initPreviewer(options: PreviewerOptions) {
     requestedRuntime = runtime;
     // Native scenes own their startup status and do not need the web recipe.
     const native = isNativeTarget(runtime);
+    settings.setNative(native);
     if (native) progress.done(version);
     const myVersion = ++version;
     // Invalidate a runtime that is still awaiting its loader before this
@@ -376,6 +382,11 @@ export function initPreviewer(options: PreviewerOptions) {
           runtime,
           theme: () => progressTheme ?? {},
         });
+        // The framework runtime chunk never depends on the recipe, so start its
+        // download now instead of after source acquisition. Only the runtime is
+        // warmed here: the Adapter module stays unloaded until this composition's
+        // plan explicitly declares an Adapter host.
+        void prepareDemoRuntime(runtime, true).catch(() => {});
       }
       // Recipe acquisition is pure module work; overlap it with tearing down the
       // previous runtime tree instead of serializing network/chunk latency.
@@ -419,18 +430,24 @@ export function initPreviewer(options: PreviewerOptions) {
         let family = runtimePreviewFamily(root);
         const profiled = profile?.prepare(demo);
         progressTheme = resolveProjectionThemeSurfaceStyle(family, root);
+        const demoParts = new Set<string>();
+        collectPrototypeIds(demo.root, demoParts);
         const surface = createRuntimePreviewSurface(
           profiled?.demo ?? demo,
           family,
           progressTheme,
           runtime
         );
-        const { ids, compiledOnly } = await previewSources(surface.demo.root, runtime);
+        const { engine } = settings;
+        const { ids, stages } = await previewSources(
+          surface.demo.root,
+          runtime,
+          engine === 'adapter'
+        );
         if (destroyed || myVersion !== version) return;
-        const stagePlan = compiledOnly
-          ? (['load', 'render'] as const)
-          : (['load', 'adapt', 'render'] as const);
-        progress.update(myVersion, { plan: stagePlan, stage: 'load' });
+        progress.update(myVersion, { plan: stages, stage: 'load' });
+        // Loading below consumes the set. The shell of the page is not a part of the demo.
+        const adapterParts = [...ids].filter((id) => demoParts.has(id));
         if (!demoId && prototypeId && ids.has(prototypeId)) {
           await ensurePrototypeLoaded();
           if (destroyed || myVersion !== version) return;
@@ -438,18 +455,20 @@ export function initPreviewer(options: PreviewerOptions) {
         }
         if (ids.size) await loadPrototypes(Array.from(ids));
         if (destroyed || myVersion !== version) return;
-        const stageRank = { load: 0, adapt: 1, render: 2 } as const;
         let maxStageRank = 0;
         const result = await renderDemo({
           runtime,
+          engine,
           demo: surface.demo,
           host,
           isCurrent: () => !destroyed && myVersion === version,
-          onProgress: ({ stage }) => {
-            // Material-scene re-entry can restart renderDemo. Advance only once per stage.
-            if (stageRank[stage] <= maxStageRank) return;
-            maxStageRank = stageRank[stage];
-            progress.update(myVersion, { plan: stagePlan, stage });
+          onProgress: ({ plan, stage }) => {
+            // The renderer owns the plan; this generation only forwards it.
+            // Material-scene re-entry can restart renderDemo, so advance once per stage.
+            const rank = plan.indexOf(stage);
+            if (rank <= maxStageRank) return;
+            maxStageRank = rank;
+            progress.update(myVersion, { plan, stage });
           },
         });
         const themeWatch: {
@@ -532,6 +551,7 @@ export function initPreviewer(options: PreviewerOptions) {
         }
         stopFamilyObserver = () => familyObserver.disconnect();
         profiled?.commit();
+        settings.report(adapterParts);
         void sourcePanel?.select(runtime);
       }
       committed = true;
@@ -658,6 +678,7 @@ export function initPreviewer(options: PreviewerOptions) {
       sourcePanel?.cancel();
       nativeOwner?.abort();
       profile?.dispose();
+      settings.dispose();
       releaseHostMount(host);
       document.removeEventListener('proto-adapter:change', onAdapterChange);
       if (selectRoot && !usesSharedAdapterSelect) {

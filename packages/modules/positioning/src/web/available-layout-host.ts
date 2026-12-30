@@ -1,10 +1,11 @@
 import { webMotionScales } from '@proto.ui/module-base';
-import { parentOf, screenElement, screenOrigin } from './screen-element';
+import { parentOf, screenElement } from './screen-element';
 import { acquireWebTranslation } from './translation-composition';
 import type { AvailableLayoutFrame, AvailableSpaceRect } from '@proto.ui/core';
 import { resolveAvailableExtent } from '../available-layout';
+import { createLayoutSettle, type LayoutShares } from './layout-settle';
 
-// 只在当前几何目标的布局过渡被按下时采样，避免将像素或 DOM 暴露给原型。
+// 只在布局还在路上时给出进度，避免将像素或 DOM 暴露给原型。
 const progressReaders = new WeakMap<HTMLElement, () => number | undefined>();
 export function readWebLayoutProgress(target: HTMLElement) {
   return progressReaders.get(target)?.();
@@ -20,6 +21,13 @@ export function createWebAvailableLayout(target: HTMLElement) {
   let disposed = false;
   let status = 'disabled';
   let readProgress: (() => number | undefined) | undefined;
+  let place: ((shares: LayoutShares) => void) | null = null;
+  const settle = createLayoutSettle(
+    () => target.ownerDocument.defaultView,
+    (shares) => {
+      if (!disposed && status === 'ready') place?.(shares);
+    }
+  );
   const read = (name: string): Written => ({
     value: target.style.getPropertyValue(name),
     priority: target.style.getPropertyPriority(name),
@@ -57,12 +65,16 @@ export function createWebAvailableLayout(target: HTMLElement) {
     }
   };
   const hide = (reason: string) => {
+    settle.reset();
+    place = null;
     write('display', 'none');
     status = relinquished.size ? 'ownership-lost' : reason;
   };
   function apply(frame: AvailableLayoutFrame | undefined, rect: AvailableSpaceRect | null) {
     if (disposed) return;
     if (!frame || frame.status === 'disabled') {
+      settle.reset();
+      place = null;
       restore();
       status = 'disabled';
       return;
@@ -168,18 +180,19 @@ export function createWebAvailableLayout(target: HTMLElement) {
     write(horizontal ? 'height' : 'width', px(cross));
     write(horizontal ? 'max-height' : 'max-width', px(cross));
     write(horizontal ? 'min-height' : 'min-width', '0px');
-    write(
-      horizontal ? 'width' : 'height',
-      value.extent === 'intrinsic' ? 'auto' : px(bounds.extent)
-    );
     write(horizontal ? 'max-width' : 'max-height', px(bounds.cap));
     write(horizontal ? 'min-width' : 'min-height', px(bounds.minimum));
-    if (!relinquished.has('translate')) {
+    place = ({ fraction, displacement }) => {
+      write(
+        horizontal ? 'width' : 'height',
+        value.extent === 'intrinsic' ? 'auto' : px(fraction * bounds.cap)
+      );
+      if (relinquished.has('translate')) return;
       const trailing = value.edge === 'bottom' || value.edge === 'right';
-      const offset = (trailing ? value.displacement - 1 : -value.displacement) * 100;
+      const offset = (trailing ? displacement - 1 : -displacement) * 100;
       translation ??= acquireWebTranslation(target, 'layout');
       const zero = { px: 0, rootText: 0, ownBox: 0 };
-      const outward = trailing ? value.displacement : -value.displacement;
+      const outward = trailing ? displacement : -displacement;
       const shifted = { px: 0, rootText: 0, ownBox: offset / 100 };
       if (
         !translation.set(
@@ -191,35 +204,16 @@ export function createWebAvailableLayout(target: HTMLElement) {
         translation.release();
         translation = null;
       }
-    }
+    };
+    place(settle.aim({ fraction: value.fraction, displacement: value.displacement }, value.settle));
     restore('display');
     status = relinquished.size ? 'ownership-lost' : 'ready';
     readProgress = () => {
       if (disposed || status !== 'ready') return;
-      const intrinsic = value.extent === 'intrinsic';
-      const property = intrinsic ? 'translate' : horizontal ? 'width' : 'height';
-      if (
-        !target
-          .getAnimations?.()
-          .some((a) => 'transitionProperty' in a && a.transitionProperty === property)
-      )
-        return;
-      const box = target.getBoundingClientRect();
-      const origin = screenOrigin(target);
-      const left = rect.x + origin.x;
-      const top = rect.y + origin.y;
-      const scale = Number(webMotionScales.get(target) ?? 1);
-      const span = (horizontal ? box.width : box.height) / scale;
-      const visible =
-        value.edge === 'bottom'
-          ? top + rect.height - box.top
-          : value.edge === 'top'
-            ? box.bottom - top
-            : value.edge === 'right'
-              ? left + rect.width - box.left
-              : box.right - left;
-      const progress = intrinsic ? visible / span - (scale - 1) / 2 : span / bounds.cap;
-      return Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : undefined;
+      const shares = settle.running();
+      if (!shares) return;
+      const size = value.extent === 'intrinsic' ? 1 : shares.fraction;
+      return Math.min(1, size) * Math.max(0, 1 - shares.displacement);
     };
     progressReaders.set(target, readProgress);
   }
@@ -228,6 +222,7 @@ export function createWebAvailableLayout(target: HTMLElement) {
     getStatus: () => status,
     dispose() {
       if (disposed) return;
+      settle.reset();
       restore();
       if (progressReaders.get(target) === readProgress) progressReaders.delete(target);
       disposed = true;

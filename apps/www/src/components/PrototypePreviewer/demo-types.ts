@@ -381,12 +381,16 @@ export function collectPrototypeIds(node: DemoChild, out: Set<string>) {
   for (const child of kids) collectPrototypeIds(child, out);
 }
 
-export type DemoProgressStage = 'load' | 'adapt' | 'render';
+export type DemoProgressStage = 'load' | 'adapt' | 'compile' | 'render';
+
+export type PreviewEngine = 'compiler' | 'adapter';
 
 export type DemoRenderOptions = {
   /** Controls of the page itself lie on the page and get no stage. */
   automaticMaterialScene?: boolean;
   runtime: RuntimeId;
+  /** Compiler output where it exists, or the Adapter for every part. */
+  engine?: PreviewEngine;
   demo: DemoSpec;
   host: HTMLElement;
   /** Reports real stage transitions without delaying module loads or mount. */

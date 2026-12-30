@@ -161,6 +161,26 @@ test('Flutter exposes a blur command through the focus node with disposal guard'
   assert.match(dart, /void blur\(\)[\s\S]*?if \(!_state\.mounted[\s\S]*?\.unfocus\(\)/);
 });
 
+test('Flutter keeps the authored parameter order when a default stands before a required parameter', () => {
+  const component = createParts([], {
+    'base/parameter-order-probe': `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({
+        name: 'parameter-order-probe',
+        setup(def) {
+          const total = def.state.define<number>('total', { initialize: () => 0 });
+          def.expose.action('early', def.action('early', (run, step: number = 1, by: number) => run.set(total, step + by)));
+          def.expose.action('late', def.action('late', (run, by: number, step: number = 1) => run.set(total, step + by)));
+          return (r) => r.el('div', {}, ['Text']);
+        },
+      });
+    `,
+  });
+  const dart = emitFlutter(component('base/parameter-order-probe'));
+  assert.match(dart, /> early\(double step, double by\)/);
+  assert.match(dart, /> late\(double by, \[double step = 1(?:\.0)?\]\)/);
+});
+
 test('Flutter keeps extern diagnostics distinct from missing native lowering', () => {
   assert.throws(
     () => emitFlutter(capturedPair()),
@@ -806,6 +826,8 @@ export default definePrototype({
     const deltaY = def.expose.event<number>('deltaY');
     const totalX = def.expose.event<number>('totalX');
     const totalY = def.expose.event<number>('totalY');
+    const contact = def.expose.event<number>('contact');
+    const pointer = def.expose.event<string>('pointer');
     def.view.axis({
       mode: 'both',
       direction: props.direction,
@@ -819,6 +841,13 @@ export default definePrototype({
         run.emit(deltaY, sample.deltaY);
         run.emit(totalX, sample.totalX);
         run.emit(totalY, sample.totalY);
+        run.emit(pointer, sample.pointerType);
+        run.emit(contact, sample.x);
+        run.emit(contact, sample.y);
+        run.emit(contact, sample.distanceX);
+        run.emit(contact, sample.distanceY);
+        run.emit(contact, sample.pressCount);
+        run.emit(contact, sample.shiftKey ? 1 : 0);
       }),
     });
     return (view) => view.el('div', {}, []);
@@ -875,6 +904,8 @@ void main() {
     final deltaY = <double>[];
     final totalX = <double>[];
     final totalY = <double>[];
+    final contact = <double>[];
+    final pointer = <String>[];
     Widget probe({String direction = 'ltr'}) => app(SizedBox(
       width: 200,
       height: 50,
@@ -888,6 +919,8 @@ void main() {
         onDeltaY: deltaY.add,
         onTotalX: totalX.add,
         onTotalY: totalY.add,
+        onContact: contact.add,
+        onPointer: pointer.add,
       ),
     ));
     await tester.pumpWidget(probe());
@@ -895,7 +928,9 @@ void main() {
     final rect = tester.getRect(find.byType(AxisImmediate));
     final gesture = await tester.startGesture(rect.topLeft + const Offset(20, 10));
     await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
     await gesture.moveBy(const Offset(60, 20));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     await tester.pump();
     await gesture.up();
     await tester.pump();
@@ -908,7 +943,10 @@ void main() {
     expect(totalX.map((value) => value.toStringAsFixed(2)), ['0.00', '0.30', '0.30']);
     expect(totalY.map((value) => value.toStringAsFixed(2)), ['0.00', '0.40', '0.40']);
 
-    for (final list in [phases, reasons, ratioX, ratioY, deltaX, deltaY, totalX, totalY]) {
+    expect(contact, [20, 10, 0, 0, 1, 0, 80, 30, 60, 20, 1, 1, 80, 30, 60, 20, 1, 0]);
+    expect(pointer, ['touch', 'touch', 'touch']);
+
+    for (final list in [phases, reasons, ratioX, ratioY, deltaX, deltaY, totalX, totalY, contact]) {
       list.clear();
     }
     await tester.pumpWidget(probe(direction: 'rtl'));
@@ -925,6 +963,7 @@ void main() {
     expect(ratioY.map((value) => value.toStringAsFixed(2)), ['0.20', '0.20', '0.20']);
     expect(deltaX.map((value) => value.toStringAsFixed(2)), ['0.00', '-0.30', '0.00']);
     expect(totalX.map((value) => value.toStringAsFixed(2)), ['0.00', '-0.30', '-0.30']);
+    expect(contact, [20, 10, 0, 0, 2, 0, 80, 10, 60, 0, 2, 0, 80, 10, 60, 0, 2, 0]);
   });
 
   testWidgets('directional axis rejects cross-axis drags, drags along its axis and leaves press alone', (tester) async {

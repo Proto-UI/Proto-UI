@@ -28,9 +28,8 @@ function fixture(appearance?: 'default' | 'embedded') {
 it('preserves default recipes and toggles embedded presentation without replacing Tree ownership', async () => {
   const { root, file } = fixture();
   await flush();
-  for (const token of ['rounded-lg', 'border', 'bg-background', 'shadow-sm', 'p-3'])
-    expect(styleContains(root, token)).toBe(true);
-  for (const token of ['rounded-md', 'px-3', 'py-2', 'bg-primary', 'text-primary-foreground'])
+  expect(styleContains(root, 'gap-0.5')).toBe(true);
+  for (const token of ['rounded-md', 'ps-7', 'pe-2', 'bg-accent', 'text-accent-foreground'])
     expect(styleContains(file, token)).toBe(true);
   setElementProps(root, { appearance: 'embedded', value: 'src/app.tsx', expandedKeys: ['src'] });
   setElementProps(file, {
@@ -40,17 +39,10 @@ it('preserves default recipes and toggles embedded presentation without replacin
     textValue: 'app.tsx',
   });
   await flush();
-  for (const token of ['border-0', 'rounded-none', 'bg-transparent', 'shadow-none', 'p-0'])
-    expect(styleContains(root, token)).toBe(true);
-  for (const token of [
-    'min-h-8',
-    'text-sm',
-    'rounded-none',
-    'bg-muted-foreground/15',
-    'font-medium',
-  ])
+  expect(styleContains(root, 'gap-0')).toBe(true);
+  for (const token of ['min-h-8', 'text-sm', 'rounded-md', 'bg-muted-foreground/15', 'font-medium'])
     expect(styleContains(file, token)).toBe(true);
-  expect(styleContains(file, 'bg-primary')).toBe(false);
+  expect(styleContains(file, 'bg-accent')).toBe(false);
   expect(file.getAttribute('role')).toBe('treeitem');
   expect(file.getAttribute('aria-selected')).toBe('true');
   expect(file.getAttribute('aria-level')).toBe('2');
@@ -62,8 +54,8 @@ it('preserves default recipes and toggles embedded presentation without replacin
     textValue: 'app.tsx',
   });
   await flush();
-  expect(styleContains(root, 'shadow-sm')).toBe(true);
-  expect(styleContains(file, 'bg-primary')).toBe(true);
+  expect(styleContains(root, 'gap-0.5')).toBe(true);
+  expect(styleContains(file, 'bg-accent')).toBe(true);
   expect(styleContains(file, 'bg-muted-foreground/15')).toBe(false);
 });
 it('paints hover without changing selection, and clears on disabled, cancellation and detach', async () => {
@@ -72,7 +64,7 @@ it('paints hover without changing selection, and clears on disabled, cancellatio
   folder.dispatchEvent(new PointerEvent('pointerenter'));
   await flush();
   expect(styleContains(folder, 'bg-muted-foreground/10')).toBe(true);
-  expect(root.getExposes().value.get()).toBe('src/app.tsx');
+  expect((root.getExposes().value as { get(): string }).get()).toBe('src/app.tsx');
   file.dispatchEvent(new PointerEvent('pointerenter'));
   file.dispatchEvent(new PointerEvent('pointerleave'));
   await flush();
@@ -86,7 +78,7 @@ it('paints hover without changing selection, and clears on disabled, cancellatio
   });
   await flush();
   expect(styleContains(folder, 'bg-muted-foreground/10')).toBe(false);
-  expect(styleContains(folder, 'data-[disabled]:opacity-50')).toBe(true);
+  expect(styleContains(folder, 'opacity-50')).toBe(true);
   expect(folder.hasAttribute('data-disabled')).toBe(true);
   expect(folder.getAttribute('aria-disabled')).toBe('true');
   setElementProps(folder, {
@@ -107,10 +99,11 @@ it('paints hover without changing selection, and clears on disabled, cancellatio
   await flush();
   expect(styleContains(folder, 'bg-muted-foreground/10')).toBe(false);
   expect(styleContains(folder, 'rounded-md')).toBe(true);
+  // The pointer is still on the row.
   setElementProps(folder, { appearance: 'embedded', nodeKey: 'src', textValue: 'src' });
   await flush();
-  expect(styleContains(folder, 'bg-muted-foreground/10')).toBe(false);
-  expect(root.getExposes().value.get()).toBe('src/app.tsx');
+  expect(styleContains(folder, 'bg-muted-foreground/10')).toBe(true);
+  expect((root.getExposes().value as { get(): string }).get()).toBe('src/app.tsx');
   folder.dispatchEvent(new PointerEvent('pointerenter'));
   await flush();
   folder.remove();
@@ -140,7 +133,7 @@ it('collects embedded tokens through the existing public style compiler without 
   }
 });
 
-it('keeps selected weight and square row geometry in generated CSS, not token names alone', async () => {
+it('keeps the weight and the space for the arrow in generated CSS, not token names alone', async () => {
   const { collectProtoStyleTokens } =
     await import('../../../cli/src/services/prototype-style-tokens');
   const { renderProtoStyleTokenCss } = await import('../../../cli/src/services/proto-style-css');
@@ -162,7 +155,8 @@ it('keeps selected weight and square row geometry in generated CSS, not token na
     expect(getComputedStyle(root).display).toBe('flex');
     expect(getComputedStyle(file).fontWeight).toBe('500');
     expect(getComputedStyle(folder).fontWeight).toBe('400');
-    expect(getComputedStyle(file).borderRadius).toBe('0px');
+    for (const row of [folder, file])
+      expect(getComputedStyle(row).paddingInlineStart).toBe('1.75rem');
   } finally {
     style.remove();
   }

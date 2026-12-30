@@ -7,6 +7,9 @@
   [data-site-family-scope][data-site-library-family='shadcn'],
   [data-site-control-family='shadcn'] {
     --font-sans: var(--site-shadcn-font-sans);
+    --font-mono: var(--site-shadcn-font-mono);
+    --default-mono-font-family: var(--font-mono);
+    --pui-font-heading: var(--site-shadcn-font-heading);
     font-family: var(--site-shadcn-font-sans);
   }
 
@@ -16,13 +19,48 @@
   [data-site-family-scope][data-site-library-family='brutalist'],
   [data-site-control-family='brutalist'] {
     --font-sans: var(--site-brutalist-font-sans);
+    --font-mono: var(--site-brutalist-font-mono);
+    --default-mono-font-family: var(--font-mono);
+    --pui-font-heading: var(--site-brutalist-font-heading);
     font-family: var(--site-brutalist-font-sans);
+  }
+
+  [data-site-family-scope][data-site-library-family='duostrap'],
+  [data-site-control-family='duostrap'] {
+    --font-sans: var(--site-bootstrap-font-sans);
+    --font-mono: var(--site-bootstrap-font-mono);
+    --default-mono-font-family: var(--font-mono);
+    --pui-font-heading: var(--site-bootstrap-font-heading);
+    font-family: var(--site-bootstrap-font-sans);
   }
 
   [data-site-family-scope][data-site-library-family='liquid-glass'],
   [data-site-control-family='liquid-glass'] {
     --font-sans: var(--site-liquid-glass-font-sans);
+    --font-mono: var(--site-liquid-glass-font-mono);
+    --default-mono-font-family: var(--font-mono);
+    --pui-font-heading: var(--site-liquid-glass-font-heading);
     font-family: var(--site-liquid-glass-font-sans);
+  }
+
+  /* Weight and spacing of headings. siteTextRecipe gives the same after enhancement.
+     Tight spacing belongs to Geist. The files and system fonts of the other
+     families bring their own spacing. */
+  [data-site-library-family] {
+    --site-heading-weight: 600;
+    --site-subheading-weight: 600;
+    --site-heading-tracking: normal;
+  }
+  [data-site-library-family='shadcn'] {
+    --site-heading-tracking: -0.025em;
+  }
+  [data-site-library-family='brutalist'],
+  [data-site-library-family='duostrap'] {
+    --site-heading-weight: 700;
+    --site-subheading-weight: 700;
+  }
+  [data-site-library-family='liquid-glass'] {
+    --site-heading-weight: 700;
   }
 
   /* These are generic authored theme boundaries, not component-name paint.
@@ -33,6 +71,8 @@
   .pui-runtime-preview-surface,
   .pui-runtime-preview-owned-surface {
     --font-sans: var(--pui-font-sans);
+    --font-mono: var(--pui-font-mono);
+    --default-mono-font-family: var(--font-mono);
     font-family: var(--pui-font-sans);
   }
 
@@ -45,6 +85,13 @@
     --font-sans: var(--site-font-sans);
     font-family: var(--site-font-sans);
   }
+}
+
+/* macOS draws native text with darker stems. Apple's controls and Bootstrap
+   keep that; only the site's own look switches it off. */
+:is([data-site-library-family='liquid-glass'], [data-site-library-family='duostrap']) body {
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
 }
 
 /* Resolve the ordinary site font at the root before descendant family scopes
@@ -91,7 +138,6 @@
   --color-sidebar-accent-foreground: var(--site-brutalist-accent-foreground);
   --color-sidebar-border: var(--site-brutalist-border);
   --color-sidebar-ring: var(--site-brutalist-ring);
-  --docs-code-radius: 0px;
   --sl-color-text: var(--site-brutalist-foreground);
   --sl-color-text-accent: var(--site-brutalist-foreground);
   --sl-color-text-invert: var(--site-brutalist-background);
@@ -140,7 +186,7 @@
   a:not([data-site-link-enhanced])[aria-current='page'] {
   outline: 2px solid var(--site-brutalist-border);
   outline-offset: -2px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 /* The current marker above is unlayered, so its inset outline otherwise
@@ -171,7 +217,7 @@
   border-radius: 0;
   border-inline-start: 3px solid var(--site-brutalist-main);
   padding-inline-start: 0.5rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 [data-site-library-family='brutalist'] :is(site-search kbd, .docs-table-scroll > table) {
@@ -192,7 +238,6 @@
 [data-site-family-scope][data-site-library-family='duostrap'] {
   --site-surface-radius: 4px;
   --site-surface-border-width: 1px;
-  --docs-code-radius: 4px;
   --color-background: var(--site-bootstrap-background);
   --color-foreground: var(--site-bootstrap-foreground);
   --color-secondary: var(--site-bootstrap-secondary);
@@ -213,7 +258,6 @@
 [data-site-family-scope][data-site-library-family='liquid-glass'] {
   --site-surface-radius: 1rem;
   --site-surface-border-width: 1px;
-  --docs-code-radius: 1rem;
   --color-background: var(--site-liquid-glass-background);
   --color-sidebar: var(--site-liquid-glass-background);
   --color-sidebar-foreground: var(--site-liquid-glass-foreground);
@@ -243,19 +287,16 @@
 [data-projection-family='brutalist'] {
   --site-surface-radius: 0;
   --site-surface-border-width: 2px;
-  --docs-code-radius: 0px;
 }
 
 [data-projection-family='duostrap'] {
   --site-surface-radius: 4px;
   --site-surface-border-width: 1px;
-  --docs-code-radius: 4px;
 }
 
 [data-projection-family='liquid-glass'] {
   --site-surface-radius: 1rem;
   --site-surface-border-width: 1px;
-  --docs-code-radius: 1rem;
 }
 
 /* Prototype hover/press hit envelopes add `relative`; keep a caller's explicit

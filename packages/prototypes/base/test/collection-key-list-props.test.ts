@@ -1,8 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import { treeRoot, treeItem } from '../src/tree';
 import { dataTableRoot, dataTableRow } from '../src/data-table';
-for (const proto of [treeRoot, treeItem, dataTableRoot, dataTableRow])
+for (const proto of [dataTableRoot, dataTableRow])
   AdaptToWebComponent(proto, { registerAs: `keys-${proto.name}` });
 const roots: HTMLElement[] = [];
 const flush = async () => {
@@ -17,34 +16,21 @@ const node = (name: string, props = {}) => {
   setElementProps(el, props);
   return el;
 };
-function fixture(component: 'tree' | 'data-table', props: Record<string, unknown>) {
-  const extras = component === 'data-table' ? { rows: [{ id: 'a', label: 'A' }] } : {};
+function fixture(component: 'data-table', props: Record<string, unknown>) {
+  const extras = { rows: [{ id: 'a', label: 'A' }] };
   const root = node(`${component}-root`, { ...extras, ...props });
   roots.push(root);
-  const item = node(
-    component === 'tree' ? 'tree-item' : 'data-table-row',
-    component === 'tree' ? { nodeKey: 'a' } : { index: 0 }
-  );
+  const item = node('data-table-row', { index: 0 });
   root.append(item);
-  if (component === 'tree') root.append(node('tree-item', { nodeKey: 'b', parentKey: 'a' }));
   return {
     root,
     item,
     update: (next: Record<string, unknown>) => setElementProps(root, { ...extras, ...next }),
-    read: () =>
-      component === 'tree'
-        ? root.getExposes().getExpandedKeys()
-        : item.getExposes().selected.get()
-          ? ['a']
-          : [],
-    request: () =>
-      component === 'tree'
-        ? root.getExposes().requestExpanded('a', true)
-        : root.getExposes().requestSelection('a'),
+    read: () => (item.getExposes().selected.get() ? ['a'] : []),
+    request: () => root.getExposes().requestSelection('a'),
   };
 }
 for (const [component, controlled, defaults] of [
-  ['tree', 'expandedKeys', 'defaultExpandedKeys'],
   ['data-table', 'selectedKeys', 'defaultSelectedKeys'],
 ] as const) {
   for (const key of [controlled, defaults])

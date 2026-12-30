@@ -254,12 +254,12 @@ test('each compilation gets fresh module state while imports within one run shar
   assert.equal(rejected.status, 'unavailable');
   assert.equal(rejected.diagnostics[0].capabilityKey, 'producer/setup');
   assert.match(rejected.diagnostics[0].message, /changes data after the compiler read it/);
-  for (const [body, message] of [
+  for (const [body, message, transient] of [
     ['try { Math.random(); } catch {}', /cannot read the machine/],
     ['try { Date.now(); } catch {}', /cannot read the machine/],
     ['throw 0;', /Setup threw: 0/],
     ['throw undefined;', /Setup threw: undefined/],
-    ['while (true) {}', /did not finish within the time limit/],
+    ['while (true) {}', /did not finish within the time limit/, true],
   ]) {
     const other = programFor(`
       import { definePrototype } from '@proto.ui/core/authoring';
@@ -271,6 +271,7 @@ test('each compilation gets fresh module state while imports within one run shar
     assert.equal(result.status, 'unavailable', body);
     assert.equal(result.diagnostics[0].capabilityKey, 'producer/setup');
     assert.match(result.diagnostics[0].message, message);
+    assert.equal(result.transient, transient, body);
     assert.deepEqual(compile(), first);
   }
 });

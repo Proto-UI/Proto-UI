@@ -20,17 +20,16 @@ vnode.props,"fit")),publishedProps.value.fit,prevProp($prev,"fit"),"contain",["c
 "idle"),$nativeControl=createImageView();watch(()=>[$owner.read()],()=>{const $inputs=$owner.read();$nativeControl.update({src:$inputs.
 source,alt:$inputs.alternativeText,decorative:decorative($inputs.a11yMode),fit:$inputs.fit})},{immediate:!0});function handleStatus(status){
 return $owner.active()?(readText(status,"DuostrapImageRoot.handleStatus.status"),dispatchAction($owner,$inputs=>{let loadingStatus_2=loadingStatus.
-value,pendingEffect;const previousStatus=loadingStatus_2;if(previousStatus!==status)return loadingStatus_2=status,pendingEffect=[Object.
-freeze({source:source($inputs.source,$inputs.a11yMode,$inputs.alternativeText),previousStatus,status})],loadingStatus.value=loadingStatus_2,
-sendSignals($owner,pendingEffect===void 0?void 0:()=>{$emit("loadingStatusChange",pendingEffect[0])})})):disposed}const $viewEpoch=bindViewEpoch(
-(_root,$signal)=>{$nativeControl.attach(_root,$signal,$facts=>{observeNativeAction(handleStatus($facts))})}),$bindView=shallowRef(null);
-return onMounted(()=>{$viewEpoch($bindView.value)}),onBeforeUpdate(()=>{const $nextVnodeProps=$vueInst?.vnode.props;$nextVnodeProps!==
-$lastVnodeProps&&($lastVnodeProps=$nextVnodeProps,$propTick.value++)}),onActivated(()=>{$viewEpoch($bindView.value)}),onDeactivated(
-()=>{$viewEpoch(null)}),onBeforeUnmount(()=>{$viewEpoch(null),$owner.release()}),$expose({get source(){const $inputs=$owner.read();return source(
-$inputs.source,$inputs.a11yMode,$inputs.alternativeText)},get loadingStatus(){return $owner.read(),loadingStatus.value},get fit(){return $owner.
-read().fit}}),()=>{const $renderInputs=$owner.read();return h("img",{ref:$bindView,class:["max-w-full h-auto align-middle",$renderInputs.
-appearance!=="polaroid"?"border-0":"",$renderInputs.appearance==="rounded"?"rounded-[6px]":$renderInputs.appearance==="polaroid"?"p-\
-[4px] bg-white border border-[rgb(0_0_0/20%)] shadow-[0_1px_3px_rgb(0_0_0/10%)]":$renderInputs.appearance==="circle"?"rounded-[500px\
-]":""].filter(Boolean).join(" "),style:readCallback(publishedProps.value.styleProjection,"DuostrapImageRoot.styleProjection")?.(Object.
-freeze({source:source($renderInputs.source,$renderInputs.a11yMode,$renderInputs.alternativeText),loadingStatus:loadingStatus.value,fit:$renderInputs.
-fit}))},[])}}})}export{bind as default};
+value;const previousStatus=loadingStatus_2;if(previousStatus===status)return;loadingStatus_2=status;const operand=Object.freeze({source:source(
+$inputs.source,$inputs.a11yMode,$inputs.alternativeText),previousStatus,status});return loadingStatus.value=loadingStatus_2,sendSignals(
+$owner,()=>{$emit("loadingStatusChange",operand)})})):disposed}const $viewEpoch=bindViewEpoch((_root,$signal)=>{$nativeControl.attach(
+_root,$signal,$facts=>{observeNativeAction(handleStatus($facts))})}),$bindView=shallowRef(null);return onMounted(()=>{$viewEpoch($bindView.
+value)}),onBeforeUpdate(()=>{const $nextVnodeProps=$vueInst?.vnode.props;$nextVnodeProps!==$lastVnodeProps&&($lastVnodeProps=$nextVnodeProps,
+$propTick.value++)}),onActivated(()=>{$viewEpoch($bindView.value)}),onDeactivated(()=>{$viewEpoch(null)}),onBeforeUnmount(()=>{$viewEpoch(
+null),$owner.release()}),$expose({get source(){const $inputs=$owner.read();return source($inputs.source,$inputs.a11yMode,$inputs.alternativeText)},
+get loadingStatus(){return $owner.read(),loadingStatus.value},get fit(){return $owner.read().fit}}),()=>{const $renderInputs=$owner.
+read();return h("img",{ref:$bindView,"data-pui-style":["max-w-full h-auto align-middle",$renderInputs.appearance!=="polaroid"?"borde\
+r-0":"",$renderInputs.appearance==="rounded"?"rounded-[6px]":$renderInputs.appearance==="polaroid"?"p-[4px] bg-white border border-[\
+rgb(0_0_0/20%)] shadow-[0_1px_3px_rgb(0_0_0/10%)]":$renderInputs.appearance==="circle"?"rounded-[500px]":""].filter(Boolean).join(" "),
+style:readCallback(publishedProps.value.styleProjection,"DuostrapImageRoot.styleProjection")?.(Object.freeze({source:source($renderInputs.
+source,$renderInputs.a11yMode,$renderInputs.alternativeText),loadingStatus:loadingStatus.value,fit:$renderInputs.fit}))},[])}}})}export{bind as default};

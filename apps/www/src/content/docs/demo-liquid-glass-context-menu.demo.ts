@@ -27,9 +27,8 @@ export default {
                 children: [
                   'Back',
                   {
-                    kind: 'box',
-                    tag: 'span',
-                    className: 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
+                    kind: 'proto',
+                    prototypeId: 'liquid-glass-context-menu-shortcut',
                     children: ['⌘['],
                   },
                 ],
@@ -41,9 +40,8 @@ export default {
                 children: [
                   'Forward',
                   {
-                    kind: 'box',
-                    tag: 'span',
-                    className: 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
+                    kind: 'proto',
+                    prototypeId: 'liquid-glass-context-menu-shortcut',
                     children: ['⌘]'],
                   },
                 ],
@@ -55,18 +53,13 @@ export default {
                 children: [
                   'Reload',
                   {
-                    kind: 'box',
-                    tag: 'span',
-                    className: 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
+                    kind: 'proto',
+                    prototypeId: 'liquid-glass-context-menu-shortcut',
                     children: ['⌘R'],
                   },
                 ],
               },
-              {
-                kind: 'box',
-                attrs: { role: 'separator' },
-                className: 'mx-[14px] my-2.5 h-px bg-foreground/8',
-              },
+              { kind: 'proto', prototypeId: 'liquid-glass-context-menu-separator' },
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-context-menu-item',
@@ -79,11 +72,7 @@ export default {
                 props: { value: 'devtools', textValue: 'Developer Tools' },
                 children: ['Developer Tools'],
               },
-              {
-                kind: 'box',
-                attrs: { role: 'separator' },
-                className: 'mx-[14px] my-2.5 h-px bg-foreground/8',
-              },
+              { kind: 'proto', prototypeId: 'liquid-glass-context-menu-separator' },
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-context-menu-item',
@@ -91,9 +80,8 @@ export default {
                 children: [
                   'Delete',
                   {
-                    kind: 'box',
-                    tag: 'span',
-                    className: 'ml-auto text-[0.9375rem] leading-5',
+                    kind: 'proto',
+                    prototypeId: 'liquid-glass-context-menu-shortcut',
                     children: ['⌫'],
                   },
                 ],
