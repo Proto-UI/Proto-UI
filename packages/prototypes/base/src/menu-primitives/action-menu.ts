@@ -5,6 +5,9 @@ import {
   type ActionContext,
   type ContextKey,
   type Definition,
+  type ReadContext,
+  type ReadHandle,
+  type Option,
   type PointerFacts,
   type PressCommitFacts,
 } from '@proto.ui/core/authoring';
@@ -23,13 +26,27 @@ export type MenuFacts = DropdownContextValue & { inputAnchorVersion?: number };
 type Request = MenuSubOpenRequest & { inputAnchor?: InputOriginAnchor | null };
 export type ActionMenu = {
   family: MenuFamily;
-  context: ContextKey<MenuFacts>;
-  sub: ContextKey<MenuSubContext>;
   trigger?: ContextKey<DropdownAuthoringContextValue>;
+  context: {
+    consume(def: Definition): ReadHandle<Option<MenuFacts>>;
+    read(run: ActionContext): MenuFacts | null;
+    provide(def: Definition, facts: (read: ReadContext) => DropdownContextValue, version: ReadHandle<number>): void;
+  };
+  sub: ContextKey<MenuSubContext>;
   items?: ContextKey<DropdownItemAuthoringContextValue>[];
   rootId(): string;
   contentId(id: string): string;
 };
+
+export function menuContext<T extends MenuFacts>(key: ContextKey<T>, project: (value: DropdownContextValue, version: number) => T): ActionMenu["context"] {
+  return {
+    consume: def => def.context.consumeOptional(key),
+    read: run => run.context.tryRead(key),
+    provide(def, facts, version) {
+      def.context.provide(key, read => project(facts(read), read.get(version)), {selfRead: true});
+    },
+  };
+}
 
 // 请求状态归属于内部钩子。旧包装层只在根捕获帧上读取 collectionCount。
 const asMenuRequests = defineAsHook({
@@ -62,7 +79,7 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
   });
   const state = asMenuRequests();
   const { open, controlled, disabled } = useOpenState({
-    exposeOpenMethodKey: trigger ? 'openDropdown' : 'openContextMenu',
+    exposeOpenMethodKey: trigger !== undefined ? 'openDropdown' : 'openContextMenu',
     requestOpen(run, next, reason) {
       request(run, { open: next, reason, focusReason: 'programmatic' });
     },
@@ -81,9 +98,7 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
     anchor = next;
     run.set(state.version, run.get(state.version) + 1);
   }
-  def.context.provide(
-    context,
-    (read) => ({
+  const facts = (read: ReadContext): DropdownContextValue => ({
       rootId,
       open: read.get(open),
       controlled: read.get(controlled).kind === 'present',
@@ -99,11 +114,9 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
       requestEntry: (read.get(state.entry) === ''
         ? null
         : read.get(state.entry)) as MenuFacts['requestEntry'],
-      ...(trigger ? {} : { inputAnchorVersion: read.get(state.version) }),
-    }),
-    { selfRead: true }
-  );
-  if (trigger)
+  });
+  context.provide(def, facts, state.version);
+  if (trigger !== undefined)
     def.context.provide(trigger, (read) => ({
       open: read.get(open),
       disabled: read.get(disabled),
@@ -204,7 +217,7 @@ export function setupMenuItem(def: Definition, menu: ActionMenu) {
     textValue: { type: 'string', default: '', empty: 'fallback' },
     closeOnCommit: { type: 'boolean', optional: true, empty: 'fallback' },
   });
-  const parent = def.context.consumeOptional(menu.context);
+  const parent = menu.context.consume(def);
   const sub = def.context.consumeOptional(menu.sub);
   const active = def.state.define<boolean>('active', { initialize: () => false });
   const open = def.derive('levelOpen', (read) => {
@@ -239,7 +252,7 @@ export function setupMenuItem(def: Definition, menu: ActionMenu) {
       disabled: read.get(command.disabled),
     }));
   const sync = def.action('syncItem', (run) => {
-    const ctx = run.context.tryRead(menu.context),
+    const ctx = menu.context.read(run),
       level = run.context.tryRead(menu.sub),
       value = run.get(props.value);
     run.set(
@@ -276,7 +289,7 @@ export function setupMenuItem(def: Definition, menu: ActionMenu) {
     })
   );
   const commit = (run: ActionContext, event?: PressCommitFacts) => {
-    const ctx = run.context.tryRead(menu.context);
+    const ctx = menu.context.read(run);
     if (ctx === null || !run.get(open) || run.get(command.disabled)) return;
     const reason: DropdownFocusReason = (event?.key ?? '') !== '' ? 'keyboard' : 'pointer';
     if (run.get(props.value) !== '') activate(run);

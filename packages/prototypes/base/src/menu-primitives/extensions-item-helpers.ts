@@ -134,7 +134,11 @@ export function extensionItem<P extends object>(
     const sub = run.context.tryRead(env.subContext);
     return (isSubTrigger ? sub?.parentSubId : sub?.subId) ?? '';
   };
-  def.expose.action('__subOwnerId', def.action('readOwner', owner));
+  def.expose.query("__subOwnerId", read => {
+    const context = read.get(level.sub);
+    if (context.kind === "none") return "";
+    return isSubTrigger ? context.value.parentSubId : context.value.subId;
+  });
   def.expose.action(
     '__menuItem',
     def.action('readRow', (run) => ({

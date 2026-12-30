@@ -55,14 +55,8 @@ export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensi
     entrySeq: read.get(seq),
   }));
   def.expose.state('open', open);
-  def.expose.action(
-    '__subId',
-    def.action('subId', () => subId)
-  );
-  def.expose.action(
-    '__parentSubId',
-    def.action('parentSubId', (run) => run.get(parentId))
-  );
+  def.expose.query("__subId", () => subId);
+  def.expose.query("__parentSubId", read => read.get(parentId));
   const change = def.expose.event<{
     open: boolean;
     reason: string;
@@ -97,7 +91,7 @@ export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensi
     if (
       !live ||
       (req.open && (run.get(disabled) || !run.get(level.open))) ||
-      (previous === req.open && !req.entry)
+      (previous === req.open && (req.entry ?? "") === "")
     )
       return false;
     run.set(reason, req.reason);
@@ -240,10 +234,7 @@ export function setupMenuSubContent<P extends object>(def: Definition, env: Menu
   asAccessible().id(
     def.derive('subContentId', (read) => (read.get(id) !== '' ? `${read.get(id)}-content` : ''))
   );
-  def.expose.action(
-    '__subId',
-    def.action('readSubId', (run) => run.get(id))
-  );
+  def.expose.query("__subId", read => read.get(id));
   def.expose.action(
     '__closeFromArrowLeft',
     def.action(
@@ -298,9 +289,10 @@ export function setupMenuSubContent<P extends object>(def: Definition, env: Menu
     getCurrentIndex: (_run, entries) => entries.findIndex(focused),
     getText: (part) => {
       const meta = invoke<{ textValue: string; value: string }>(part, 'getCollectionItem');
-      return (
-        invoke<{ text: string }>(part, '__menuItem')?.text || meta?.textValue || meta?.value || ''
-      );
+      const text = invoke<{ text: string }>(part, "__menuItem")?.text ?? "";
+      if (text !== "") return text;
+      const label = meta?.textValue ?? "";
+      return label !== "" ? label : (meta?.value ?? "");
     },
     onMatch: (_run, part) => invoke(part, 'focusSelf', { reason: 'keyboard' }),
   });
@@ -311,7 +303,7 @@ export function setupMenuSubContent<P extends object>(def: Definition, env: Menu
         if (
           event.key !== 'ArrowLeft' ||
           !run.get(open) ||
-          run.context.tryRead(env.subContext)?.parentSubId
+          (run.context.tryRead(env.subContext)?.parentSubId ?? "") !== ""
         )
           return;
         closeFocusedSubmenu(run, env.family);

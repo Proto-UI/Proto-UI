@@ -113,7 +113,7 @@ export function menuPanel(
 
 function setupMenuContent(def: Definition, menu: ActionMenu) {
   def.anatomy.claim(menu.family, { role: 'content' });
-  const parent = def.context.consumeOptional(menu.context);
+  const parent = menu.context.consume(def);
   const open = def.state.define<boolean>('open', {
     initialize: (read) => {
       const ctx = read.get(parent);
@@ -127,7 +127,7 @@ function setupMenuContent(def: Definition, menu: ActionMenu) {
   });
   asAccessible().id(id);
   const dismiss = (run: ActionContext, reason: string) => {
-    const ctx = run.context.tryRead(menu.context);
+    const ctx = menu.context.read(run);
     if (ctx?.open === true && !ctx.disabled)
       requestMenu(run, menu.family, {
         open: false,
@@ -137,8 +137,8 @@ function setupMenuContent(def: Definition, menu: ActionMenu) {
   };
   const { roving, overlay, presence } = menuPanel(def, menu.family, open, {
     side: 'bottom',
-    align: menu.trigger ? 'center' : 'start',
-    offset: menu.trigger ? 4 : 0,
+    align: menu.trigger !== undefined ? 'center' : 'start',
+    offset: menu.trigger !== undefined ? 4 : 0,
     dismiss,
     outside: true,
   });
@@ -154,7 +154,7 @@ function setupMenuContent(def: Definition, menu: ActionMenu) {
   useTypeaheadNavigation({
     isEnabled: (run) =>
       run.get(open) &&
-      run.context.tryRead(menu.context)?.disabled !== true &&
+      menu.context.read(run)?.disabled !== true &&
       rows(run).some(focused),
     getEntries: entries,
     getCurrentIndex: (_run, items) => items.findIndex((item) => focused(item.part)),
@@ -182,14 +182,14 @@ function setupMenuContent(def: Definition, menu: ActionMenu) {
   }
   let version = -1;
   const sync = (run: ActionContext, mount = false) => {
-    const ctx = run.context.tryRead(menu.context);
+    const ctx = menu.context.read(run);
     const wasOpen = run.get(open);
     run.set(open, ctx?.open === true);
     if (ctx === null) return;
     const changed = version !== (ctx.inputAnchorVersion ?? 0);
     version = ctx.inputAnchorVersion ?? 0;
     if (ctx.open) {
-      if (!menu.trigger)
+      if (menu.trigger === undefined)
         overlay.registerInputAnchor(
           ctx.disabled
             ? null
@@ -209,7 +209,7 @@ function setupMenuContent(def: Definition, menu: ActionMenu) {
     def.action('syncContent', (run) => sync(run))
   );
   def.lifecycle.onMounted(def.action('mountContent', (run) => sync(run, true)));
-  if (!menu.trigger) {
+  if (menu.trigger === undefined) {
     def.observe(
       presence.presentHandle,
       def.action('releaseInput', (run) => {

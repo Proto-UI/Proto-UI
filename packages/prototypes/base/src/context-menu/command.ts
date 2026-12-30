@@ -5,7 +5,7 @@ import {
 } from '@proto.ui/core/authoring';
 import type { InputOriginAnchor } from '@proto.ui/core';
 import { setupInteractiveCommand } from '../behaviors/command-substrate';
-import { requestMenu, type ActionMenu } from '../menu-primitives/action-menu';
+import { menuContext, requestMenu, type ActionMenu } from '../menu-primitives/action-menu';
 import { invoke, parts } from '../menu-primitives/parts';
 import {
   CONTEXT_MENU_CONTEXT,
@@ -17,7 +17,7 @@ import {
 
 export const contextMenu: ActionMenu = {
   family: CONTEXT_MENU_FAMILY,
-  context: CONTEXT_MENU_CONTEXT as ActionMenu['context'],
+  context: menuContext(CONTEXT_MENU_CONTEXT, (facts, inputAnchorVersion) => ({...facts, inputAnchorVersion})),
   sub: CONTEXT_MENU_EXTENSIONS.subContext,
   rootId: createContextMenuRootId,
   contentId: createContextMenuContentId,
