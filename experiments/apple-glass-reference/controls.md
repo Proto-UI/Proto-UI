@@ -139,6 +139,7 @@ Positions from Apple's own layout, `stills-menu-*` captures, iOS 26.2. The menu 
 | Tick | own column in front of the label: box 13.3 wide and 12.3 high at 13.3 |
 | Icon | about 17 wide, its middle 24 in front of the label |
 | Submenu arrow | 9.3 × 12.7, ends 26.3 before the right edge |
+| Section header | 13 medium, 2 below the top padding or the line, 28 high; `#3c3c43` at 60 %, in dark `#ebebf5` at 60 % |
 | Line between sections | from 24 to 226, 1 high, with 10 above and below; black at 8 %, white at 8 % in dark |
 
 A chosen row has only the tick: no fill and no colour. A red row is red in label and icon, also without a fill.
@@ -153,7 +154,26 @@ Colours without loss, read from the darkest or brightest pixels of the text:
 
 The system mixes text with what is behind the glass, so one fixed colour cannot match all four pictures. Proto UI uses `#f8343a` and `#ff525a` for red and its secondary label colour for disabled rows.
 
-Beside Apple's picture, Proto UI's menu has the same place and size, 250 × 293. The ink of the labels "One" and "Two" is within 0.3 pt, the top of "Three" 0.7 pt lower, the tick within 1 pt. Not matched yet: only rows that can be chosen keep the tick column, so other rows of such a menu start 12 pt too far left.
+Beside Apple's picture, Proto UI's menu has the same place and size, 250 × 293. The ink of the labels "One" and "Two" is within 0.3 pt, the top of "Three" 0.7 pt lower, the tick within 1 pt. One row with a place for a tick moves the labels of its whole menu.
+
+### On macOS
+
+macOS 26.7.3, `popup` set, pages `pointed` and `sections`, one point is one pixel. The hosted Mac starts with "reduce transparency" on, which draws menus as flat grey. `styles-mac.sh` turns it off first and prints the state. Colours of macOS glass from captures before that change show the flat form.
+
+| Part | Apple | Proto UI before | Proto UI now |
+| --- | --- | --- | --- |
+| Row, padding, line | 24, 5, zone 11 with a line of 1 | the same | the same |
+| Label from the panel's edge | 16.5 without a tick in the menu, 23 with one | 23 in both | 16, 23 |
+| Radius of panel and row | 13 and 8, concentric | 13 and 8 | 13 and 8 |
+| Shortcut | 13, as the label, on the right | 15 in two demos | 13 |
+| Ink of labels | black at 85 %, white at 85 % | 100 % | 85 % |
+| Ink of shortcut, header, disabled row | black at 26 %, white at 25 % | `#626267`, `#aeaeb2` | 26 % |
+| Line | black at 10 %, white at 14 % | 8 % | 12 % |
+| Row under the pointer, light | `#2088f5` to `#48a1ff`, mixed with the glass | `#0064e1` | `#3494fa` |
+| Row under the pointer, dark | `#1355b8` to `#1f67d3` | `#0052d2` | `#195ec5` |
+| Everything in that row | white, also the tick and the shortcut | shortcut stays grey | white |
+
+White on that blue reaches 3:1 and the faint inks 2:1. They stand only where the page can tell that nobody asked for more contrast. All others keep the strong blue and the secondary label colour.
 
 On a phone a submenu opens over its parent, at the row that was tapped. Its first row repeats that row in semibold with the arrow turned down; a line and the items follow. The parent stays visible behind it, a little smaller and with faded text. Proto UI does not do this yet.
 
