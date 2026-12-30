@@ -1,6 +1,21 @@
 import type { AsHookCaller, Prototype } from '@proto.ui/core';
 import dialogRootProto, { asDialogRoot as asDialogRootProto } from './root.proto';
-import type { DialogRootAsHookContract, DialogRootExposes, DialogRootProps } from './types';
+import dialogContentProto, { asDialogContent as content } from './content.proto';
+import dialogMaskProto, { asDialogMask as asDialogMaskProto } from './overlay.proto';
+import { projectHook, projectMask } from './projection';
+import type {
+  DialogContentAsHookContract,
+  DialogContentExposes,
+  DialogContentHandles,
+  DialogContentProps,
+  DialogMaskAsHookContract,
+  DialogMaskExposes,
+  DialogMaskHandles,
+  DialogMaskProps,
+  DialogRootAsHookContract,
+  DialogRootExposes,
+  DialogRootProps,
+} from './types';
 import dialogTitleProto, { asDialogTitle as asDialogTitleProto } from './title.proto';
 import dialogDescriptionProto, {
   asDialogDescription as asDialogDescriptionProto,
@@ -65,16 +80,23 @@ export const dialogTrigger = dialogTriggerProto as Prototype<
   DialogTriggerProps,
   DialogTriggerExposes
 >;
-import dialogMaskProto, { asDialogMask as asDialogMaskProto } from './overlay.proto';
-import type { DialogMaskProps, DialogMaskExposes, DialogMaskAsHookContract, DialogMaskHandles } from './types';
-export const asDialogMask = asDialogMaskProto as unknown as AsHookCaller<
+export const asDialogMask = projectMask(asDialogMaskProto) as unknown as AsHookCaller<
   DialogMaskProps,
   DialogMaskExposes,
   DialogMaskAsHookContract,
   DialogMaskHandles
 >;
 export const dialogMask = dialogMaskProto as Prototype<DialogMaskProps, DialogMaskExposes>;
-export { asDialogContent, default as dialogContent } from './content.proto';
+export const asDialogContent = projectHook(content, ({ stateHandles, asTransition }) => ({
+  stateHandles,
+  asTransition,
+})) as unknown as AsHookCaller<
+  DialogContentProps,
+  DialogContentExposes,
+  DialogContentAsHookContract,
+  DialogContentHandles
+>;
+export const dialogContent = dialogContentProto as Prototype<DialogContentProps, DialogContentExposes>;
 export const asDialogTitle: AsHookCaller<
   DialogTitleProps,
   DialogTitleExposes,

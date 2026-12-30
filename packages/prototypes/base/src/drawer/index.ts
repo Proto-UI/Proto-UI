@@ -1,5 +1,13 @@
 import type { AsHookCaller, DefHandle, Prototype } from '@proto.ui/core';
+import { projectHook, projectMask } from '../dialog/projection';
+import drawerContentProto, { asDrawerContent as content } from './content.proto';
 import drawerHandleProto, { allEdges, asDrawerHandle as handle, otherEdges } from './handle.proto';
+import type {
+  DrawerContentAsHookContract,
+  DrawerContentProps,
+  DrawerContentExposes,
+  DrawerContentHandles,
+} from './types';
 import drawerMaskProto, { asDrawerMask as asDrawerMaskProto } from './overlay.proto';
 import type {
   DrawerHandleAsHookContract,
@@ -94,14 +102,24 @@ export const asDrawerTrigger: AsHookCaller<
 >;
 export const drawerTrigger: Prototype<DrawerTriggerProps, DrawerTriggerExposes> =
   drawerTriggerProto as Prototype<DrawerTriggerProps, DrawerTriggerExposes>;
-export const asDrawerMask = asDrawerMaskProto as unknown as AsHookCaller<
+export const asDrawerMask = projectMask(asDrawerMaskProto) as unknown as AsHookCaller<
   DrawerMaskProps,
   DrawerMaskExposes,
   DrawerMaskAsHookContract,
   DrawerMaskHandles
 >;
 export const drawerMask = drawerMaskProto as Prototype<DrawerMaskProps, DrawerMaskExposes>;
-export { asDrawerContent, default as drawerContent } from './content.proto';
+export const asDrawerContent = projectHook(content, ({ acceptedSide, stateHandles, asTransition }) => ({
+  acceptedSide,
+  stateHandles,
+  asTransition,
+})) as unknown as AsHookCaller<
+  DrawerContentProps,
+  DrawerContentExposes,
+  DrawerContentAsHookContract,
+  DrawerContentHandles
+>;
+export const drawerContent = drawerContentProto as Prototype<DrawerContentProps, DrawerContentExposes>;
 export const asDrawerTitle: AsHookCaller<
   DrawerTitleProps,
   DrawerTitleExposes,
@@ -179,18 +197,9 @@ export const drawerFooter: Prototype<DrawerFooterProps, DrawerFooterExposes> =
 export type { DrawerFooterProps, DrawerFooterExposes, DrawerFooterAsHookContract } from './types';
 
 // 公开入口只返回冻结的观察接口，不透传桥接层的可写状态和 getState。
-const observations = new WeakMap<object, DrawerAcceptedSideObservation>();
-export const asDrawerAcceptedSide = Object.assign(
-  (): DrawerAcceptedSideObservation => {
-    const capture = captureDrawerSide();
-    const cached = observations.get(capture);
-    if (cached) return cached;
-    const side = capture.getState?.('acceptedSide');
-    if (!side) throw new Error('[as-drawer-accepted-side] missing captured direction.');
-    const observation = observeDrawerSide(side);
-    observations.set(capture, observation);
-    return observation;
-  },
-  { kind: captureDrawerSide.kind, definition: captureDrawerSide.definition, modules: captureDrawerSide.modules }
-);
+export const asDrawerAcceptedSide = projectHook(captureDrawerSide, (capture): DrawerAcceptedSideObservation => {
+  const side = capture.getState?.('acceptedSide');
+  if (!side) throw new Error('[as-drawer-accepted-side] missing captured direction.');
+  return observeDrawerSide(side);
+});
 export type { DrawerSide, DrawerAcceptedSideObservation } from './types';
