@@ -1201,6 +1201,20 @@ test('well-formed Unicode literal checks distinguish scalar pairs from lone surr
   assert.equal(errors(result).filter((item) => item.code === 'PUI_UNICODE_LITERAL').length, 2);
 });
 
+test('public type projections keep their selected keys and readonly modifiers', (t) => {
+  const source = `
+    type State = { value: string; pending?: boolean; internal: number };
+    type Public = Readonly<Pick<State, 'value' | 'pending'>>;
+    const state: Public = { value: 'ready' };
+  `;
+  assert.deepEqual(fixture(t, { 'entry.ts': source }).analyze().diagnostics, []);
+  const invalid = fixture(t, {
+    'entry.ts': `${source} state.value = 'other'; state.internal;`,
+  }).analyze();
+  assert.ok(invalid.diagnostics.some((item) => item.code === 'PUI_TYPESCRIPT_2540'));
+  assert.ok(errors(invalid).some((item) => item.code === 'PUI_TYPESCRIPT_2339'));
+});
+
 test('known user type violations are errors; absent authoring APIs and prelude members are capability debt', (t) => {
   const broken = fixture(t, {
     'entry.ts': 'const name: string = 1; const record = { value: 1 }; record.misspelled;',
