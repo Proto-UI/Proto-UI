@@ -13,6 +13,7 @@ const SPLIT = 0.1;
 /** Rows of the map. It is scaled to the lens. */
 const ROWS = 220;
 let made = 0;
+type Maps = Readonly<{ bend: string; shrink: string }>;
 
 export type LabelBend = Readonly<{
   /** The lens as it is shown, in px of the window, and the radius of its corners. */
@@ -20,6 +21,8 @@ export type LabelBend = Readonly<{
   radius: number;
   /** 0 at rest, 1 when the lens has its full size. */
   share: number;
+  /** How many times as large a label is under the full lens. */
+  grow: number;
   /** CSS colours, under the lens and beside it. */
   ink: string;
   plain: string;
@@ -65,8 +68,26 @@ function drawMap(document: Document, aspect: number, corner: number): string | n
   return canvas.toDataURL();
 }
 
+/** Moves each place away from the middle in proportion: the picture gets smaller. */
+function drawShrink(document: Document): string | null {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const context = canvas.getContext('2d');
+  if (!context) return null;
+  const picture = context.createImageData(128, 128);
+  for (let row = 0, at = 0; row < 128; row++)
+    for (let column = 0; column < 128; column++, at += 4) {
+      picture.data[at] = 128 + 127 * ((column + 0.5) / 64 - 1);
+      picture.data[at + 1] = 128 + 127 * ((row + 0.5) / 64 - 1);
+      picture.data[at + 2] = 128;
+      picture.data[at + 3] = 255;
+    }
+  context.putImageData(picture, 0, 0);
+  return canvas.toDataURL();
+}
+
 /** The filter of one label. Only its numbers change while the lens moves. */
-function createLabelFilter(document: Document, holder: Element, url: string) {
+function createLabelFilter(document: Document, holder: Element, { bend: url, shrink }: Maps) {
   const add = (parent: Element, name: string, values: Record<string, string | number> = {}) => {
     const node = parent.appendChild(document.createElementNS(SVG, name));
     for (const key in values) node.setAttribute(key, String(values[key]));
@@ -132,8 +153,19 @@ function createLabelFilter(document: Document, holder: Element, url: string) {
   const inner = add(filter, 'feFlood', {});
   add(filter, 'feComposite', { operator: 'in', in2: 'SourceAlpha' });
   add(filter, 'feComposite', { operator: 'in', in2: 'even part', result: 'under' });
+  // Beside the lens the label has its own size. A little blur stands in for the missing smoothing.
+  const back = add(filter, 'feOffset', { in: 'SourceAlpha', result: 'large' });
+  const middle = add(filter, 'feImage', { preserveAspectRatio: 'none', href: shrink });
+  middle.setAttribute('result', 'middle');
+  const small = add(filter, 'feDisplacementMap', {
+    in: 'large',
+    in2: 'middle',
+    xChannelSelector: 'R',
+    yChannelSelector: 'G',
+  });
+  const fine = add(filter, 'feGaussianBlur', { result: 'small' });
   const plain = add(filter, 'feFlood', {});
-  add(filter, 'feComposite', { operator: 'in', in2: 'SourceAlpha' });
+  add(filter, 'feComposite', { operator: 'in', in2: 'small' });
   add(filter, 'feComposite', { operator: 'out', in2: 'inside', result: 'beside' });
   add(filter, 'feComposite', { ...sum, in: 'rim', in2: 'under', result: 'lens' });
   add(filter, 'feComposite', { ...sum, in: 'lens', in2: 'beside' });
@@ -166,6 +198,16 @@ function createLabelFilter(document: Document, holder: Element, url: string) {
         height: parent.height / scale,
       });
       set(soft, { stdDeviation: ((SOFT * lens.height) / scale) * share });
+      const [width, height] = [box.width / scale, box.height / scale];
+      const half = Math.max(width, height) / 2 + PAD;
+      set(middle, { x: width / 2 - half, y: height / 2 - half, width: 2 * half, height: 2 * half });
+      const less = (half * (bend.grow - 1) * share * 255) / 127;
+      const even = (128 / 255 - 0.5) * less;
+      set(fine, {
+        stdDeviation: less ? 0.5 / (label.ownerDocument.defaultView!.devicePixelRatio || 1) : 0,
+      });
+      set(back, { dx: even, dy: even });
+      set(small, { scale: less });
       const most = ((REACH * lens.height) / scale) * share;
       for (const { far, level, shift } of rays) {
         const reach = (most * far * 255) / 127;
@@ -220,9 +262,10 @@ export function createLensLabels(
   const holder = document.createElementNS(SVG, 'svg');
   holder.setAttribute('aria-hidden', 'true');
   holder.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none';
-  type Label = { filter: ReturnType<typeof createLabelFilter>; shown: Animation };
+  type Label = { filter: ReturnType<typeof createLabelFilter>; shown: Animation; grown: string };
   const labels = new Map<Element, Label>();
-  let map: string | null = null;
+  /** Null before the first use, false while they are not decoded. */
+  let maps: Maps | false | null = null;
   let last: LabelBend | null = null;
   let ground: readonly number[] | null = null;
   let frame = 0;
@@ -237,23 +280,27 @@ export function createLensLabels(
   function update(bend: LabelBend) {
     last = bend;
     const { lens, radius } = bend;
-    if (map === null) {
+    if (maps === null) {
       const url = drawMap(document, lens.width / lens.height, radius / lens.height);
-      if (!url) return;
-      map = '';
+      const shrink = drawShrink(document);
+      if (!url || !shrink) return;
+      maps = false;
       host.append(holder);
-      const picture = new window.Image();
-      picture.src = url;
-      // Until the map is there the labels look as their style says.
-      picture.decode().then(
+      const ready = [url, shrink].map((src) => {
+        const picture = new window.Image();
+        picture.src = src;
+        return picture.decode();
+      });
+      // Until the maps are there the labels look as their style says.
+      Promise.all(ready).then(
         () => {
-          map = url;
+          maps = { bend: url, shrink };
           if (last) update(last);
         },
         () => {}
       );
     }
-    if (!map) return;
+    if (!maps) return;
     const ink = resolve(bend.ink);
     ground ??= resolve(bend.ground());
     if (!ink || !ground) return;
@@ -265,12 +312,18 @@ export function createLensLabels(
     for (const element of over) {
       let label = labels.get(element);
       if (!label) {
-        const filter = createLabelFilter(document, holder, map);
+        const filter = createLabelFilter(document, holder, maps);
         const value = { filter: filter.value };
         const shown = element.animate([value, value], { duration: 1, fill: 'both' });
         shown.pause();
-        labels.set(element, (label = { filter, shown }));
+        labels.set(element, (label = { filter, shown, grown: '' }));
         bent.add(element);
+      }
+      const grown = `${1 + (bend.grow - 1) * bend.share}`;
+      if (label.grown !== grown) {
+        label.grown = grown;
+        const value = { filter: label.filter.value, scale: grown };
+        (label.shown.effect as KeyframeEffect).setKeyframes([value, value]);
       }
       label.filter.update(element, bend, ink, ground);
       moving ||= element.getAnimations().some((one) => one.playState === 'running');
@@ -291,7 +344,7 @@ export function createLensLabels(
     clear() {
       last = null;
       ground = null;
-      map = null;
+      maps = null;
       window.cancelAnimationFrame(frame);
       frame = 0;
       for (const [element, label] of labels) drop(element, label);
