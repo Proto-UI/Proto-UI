@@ -155,6 +155,7 @@ it('admits only complete homepage family compositions', () => {
   expect(requireSiteLibraryFamily('shadcn')).toBe('shadcn');
   expect(requireSiteLibraryFamily('brutalist')).toBe('brutalist');
   expect(requireSiteLibraryFamily('duostrap')).toBe('duostrap');
-  for (const family of ['liquid-glass', 'unknown', undefined, null])
+  expect(requireSiteLibraryFamily('liquid-glass')).toBe('liquid-glass');
+  for (const family of ['unknown', undefined, null])
     expect(() => requireSiteLibraryFamily(family)).toThrow(/unsupported whole-site family/);
 });

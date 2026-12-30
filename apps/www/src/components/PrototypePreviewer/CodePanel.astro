@@ -7,7 +7,7 @@ import SiteCopyBootstrap from '../SiteCopyBootstrap.astro';
 import {
   resolvePreviewControlFamily,
   siteButtonTag,
-  type PreviewControlFamily,
+  type SiteLibraryFamily,
 } from '../site-library-family';
 const isChinese = Astro.url.pathname.startsWith('/zh-cn/');
 import type { CodeLang, HighlightLinesInput } from './code-highlight';
@@ -31,7 +31,7 @@ interface Props {
   collapseLabel?: string;
   sourceHref?: string;
   sourceLabel?: string;
-  controlFamily?: PreviewControlFamily;
+  controlFamily?: SiteLibraryFamily;
   title?: string;
   scrollableTitle?: boolean;
   titleIcon?: 'terminal' | 'folder-tree' | CodeFileIcon;
@@ -67,9 +67,10 @@ const {
 } = Astro.props;
 const effectiveControlFamily = resolvePreviewControlFamily(Astro.url.pathname, controlFamily);
 const Button = siteButtonTag(effectiveControlFamily);
-const deferred = import.meta.env.PREVIEW_SOURCE_DIR && code && (hidden || Astro.props.deferHighlight)
-  ? await highlightAsset(code, lang, highlightLines)
-  : undefined;
+const deferred =
+  import.meta.env.PREVIEW_SOURCE_DIR && code && (hidden || Astro.props.deferHighlight)
+    ? await highlightAsset(code, lang, highlightLines)
+    : undefined;
 const highlighted = deferred ? undefined : await highlightInline(code, lang, highlightLines);
 ---
 
@@ -147,13 +148,17 @@ const highlighted = deferred ? undefined : await highlightInline(code, lang, hig
       limit={scrollLimit}
       label={title ?? (isChinese ? '示例代码' : 'Example source')}
     >
-      {deferred ? (
-        <div class="min-w-0 max-w-full" data-code-content>
-          <pre class="proto-previewer__code shiki" tabindex="0" data-highlight-src={deferred}><code data-raw-code={code?.includes('\r') ? code : undefined}>{code}</code></pre>
-        </div>
-      ) : (
-        <div class="min-w-0 max-w-full" data-code-content set:html={highlighted} />
-      )}
+      {
+        deferred ? (
+          <div class="min-w-0 max-w-full" data-code-content>
+            <pre class="proto-previewer__code shiki" tabindex="0" data-highlight-src={deferred}>
+              <code data-raw-code={code?.includes('\r') ? code : undefined}>{code}</code>
+            </pre>
+          </div>
+        ) : (
+          <div class="min-w-0 max-w-full" data-code-content set:html={highlighted} />
+        )
+      }
     </CodeScrollArea>
 
     {
@@ -351,7 +356,11 @@ const highlighted = deferred ? undefined : await highlightInline(code, lang, hig
     font-weight: 500;
     white-space: nowrap;
     color: var(--color-foreground, var(--foreground, #171717));
-    background-color: color-mix(in srgb, var(--color-background, var(--background, #ffffff)) 58%, transparent);
+    background-color: color-mix(
+      in srgb,
+      var(--color-background, var(--background, #ffffff)) 58%,
+      transparent
+    );
     background-image: linear-gradient(
       180deg,
       color-mix(in srgb, var(--color-background, var(--background, #ffffff)) 65%, transparent) 0%,

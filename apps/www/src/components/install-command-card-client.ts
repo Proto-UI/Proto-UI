@@ -2,7 +2,7 @@ import { enhanceInstallCommandTabs, type InstallCommandTabsProjection } from './
 import { enhanceVisibleCodeScrollArea } from './PrototypePreviewer/code-scroll-area-client';
 import { isSiteButtonActivation } from './site-button-activation';
 import { mapSiteButtonProps } from './site-button-props';
-import type { PreviewControlFamily } from './site-library-family';
+import type { SiteLibraryFamily } from './site-library-family';
 
 const cards = new WeakMap<HTMLElement, () => void>();
 
@@ -29,7 +29,7 @@ function initInstallCommandCard(card: HTMLElement): void {
       const family = (item.dataset.siteControlFamily ??
         (item.localName.startsWith('wc-site-')
           ? item.localName.slice('wc-site-'.length, -'-button'.length)
-          : undefined)) as PreviewControlFamily | undefined;
+          : undefined)) as SiteLibraryFamily | undefined;
       const rawVariant =
         family === 'brutalist' ? (active ? 'solid' : 'surface') : active ? 'secondary' : 'ghost';
       const compiled = item as HTMLElement & {
