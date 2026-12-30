@@ -1,4 +1,6 @@
-import { createAnatomyFamily, createContextKey, type InputOriginAnchor } from '@proto.ui/core';
+import type {InputOriginAnchor} from '@proto.ui/core';
+import { requestMenu } from "../menu-primitives/action-menu";
+import { createAnatomyFamily, createContextKey } from '@proto.ui/core/authoring';
 import { createMenuExtensions } from '../menu-primitives/extensions';
 import type { ContextMenuOpenEntry } from './types';
 
@@ -38,49 +40,34 @@ export function createContextMenuContentId(rootId: string): string {
   return `${rootId || 'pui-contextMenu'}-content`;
 }
 
-export function requestContextMenuOpen(
-  run: any,
-  nextOpen: boolean,
-  reason: string,
-  focusReason: ContextMenuFocusReason | null,
-  entry: 'first' | 'last' | null = null,
-  inputAnchor: InputOriginAnchor | null = null
-): boolean {
-  try {
-    const root = run.anatomy.partsOf(CONTEXT_MENU_FAMILY, 'root')[0] ?? null;
-    const requestOpen = root?.getExpose('requestOpen') as
-      | ((request: ContextMenuOpenRequest) => boolean)
-      | null;
-    return (
-      requestOpen?.({
-        open: nextOpen,
-        reason,
-        focusReason,
-        entry: nextOpen ? entry : null,
-        inputAnchor: nextOpen ? inputAnchor : null,
-      }) ?? false
-    );
-  } catch (error) {
-    const code = (error as { code?: string })?.code;
-    if (code === 'CONTEXT_DISCONNECTED' || code === 'ANATOMY_CLAIM_INVALID') return false;
-    throw error;
-  }
-}
 
 export const CONTEXT_MENU_FAMILY = createAnatomyFamily('base-context-menu', {
   roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    trigger: { cardinality: { min: 0, max: 1 } },
-    content: { cardinality: { min: 0, max: 1 } },
-    item: { cardinality: { min: 0, max: 100 } },
-    group: { cardinality: { min: 0, max: 100 } },
-    label: { cardinality: { min: 0, max: 100 } },
-    separator: { cardinality: { min: 0, max: 100 } },
-    radioGroup: { cardinality: { min: 0, max: 100 } },
-    sub: { cardinality: { min: 0, max: 100 } },
-    subTrigger: { cardinality: { min: 0, max: 100 } },
-    subContent: { cardinality: { min: 0, max: 100 } },
-  },
+      root: {actions:{requestFromTrigger:["boolean","string","string","string"],clearActive:[]}},
+      trigger: {},
+      content: {},
+      item: {},
+      group: {},
+      label: {},
+      separator: {},
+      radioGroup: {},
+      sub: {},
+      subTrigger: {},
+      subContent: {},
+    },
+    cardinality: {
+    root: { min: 1, max: 1 },
+    trigger: { min: 0, max: 1 },
+    content: { min: 0, max: 1 },
+    item: { min: 0, max: 100 },
+    group: { min: 0, max: 100 },
+    label: { min: 0, max: 100 },
+    separator: { min: 0, max: 100 },
+    radioGroup: { min: 0, max: 100 },
+    sub: { min: 0, max: 100 },
+    subTrigger: { min: 0, max: 100 },
+    subContent: { min: 0, max: 100 },
+    },
   relations: [
     { kind: 'contains', parent: 'root', child: 'trigger' },
     { kind: 'contains', parent: 'root', child: 'content' },
@@ -103,7 +90,7 @@ export const CONTEXT_MENU_EXTENSIONS = createMenuExtensions({
   isParentOpen: (ctx) => ctx.open,
   isParentDisabled: (ctx) => ctx.disabled,
   requestParentClose: (run, reason, focusReason) => {
-    requestContextMenuOpen(run, false, reason, focusReason);
+    requestMenu(run, CONTEXT_MENU_FAMILY, {open:false,reason,focusReason});
   },
   useParentCollection: true,
   focusableWhenDisabled: true,

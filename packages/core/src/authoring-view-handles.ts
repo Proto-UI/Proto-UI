@@ -140,8 +140,8 @@ export function createFocusRoving(
     }
   }
   return Object.freeze({
-    focusFirst: () => roving?.focusFirst(),
-    focusLast: () => roving?.focusLast(),
+    focusFirst: (options?: Parameters<FocusRoving["focusFirst"]>[0]) => roving?.focusFirst(options),
+    focusLast: (options?: Parameters<FocusRoving["focusLast"]>[0]) => roving?.focusLast(options),
     focusNext: () => roving?.focusNext(),
     focusPrev: () => roving?.focusPrev(),
     focusSelected: () => roving?.focusSelected(),

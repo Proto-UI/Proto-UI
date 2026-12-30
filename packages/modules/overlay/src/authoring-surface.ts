@@ -175,7 +175,10 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     keepView();
     if (next) enter();
   };
+  let anchorById: ((id: string | null) => void) | undefined;
   const overlayHandle: OverlayViewHandle = Object.freeze({
+    registerInputAnchor(anchor: object | null) { overlay.registerInputAnchor(anchor as Parameters<typeof overlay.registerInputAnchor>[0]); },
+    registerAnchorId(id: string | null) { anchorById?.(id); },
     openOverlay(reason = 'programmatic') {
       setOpen(true, reason);
     },
@@ -231,10 +234,13 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       if (role !== undefined) {
         if (!family || !host.hasRole(family, role))
           throw new TypeError(`[Authoring] view.overlay unknown anatomy role ${String(role)}`);
+        let selectedId: string | null | undefined;
         const anchor = (part: AnatomyPartView | undefined) =>
           part ? overlay.registerAnchorPart(part) : overlay.registerAnchor(null);
-        def.anatomy?.subscribeParts(family, role, (_run, parts) => anchor(parts[0]));
-        def.lifecycle.onMounted?.((run) => anchor(run.anatomy.partsOf(family, role)[0]));
+        const pick = (parts: readonly AnatomyPartView[]) => anchor(selectedId === undefined ? parts[0] : parts.find(part => part.id === selectedId));
+        anchorById = (id) => {selectedId=id; pick(host.run()?.anatomy.order.partsOf(family, role) ?? []);};
+        def.anatomy?.subscribeParts(family,role,(_run, parts)=>pick(parts));
+        def.lifecycle.onMounted?.((run) => pick(run.anatomy.partsOf(family, role)));
       }
       def.lifecycle.onMounted?.((run) => {
         const target = (run as { host?: { get?(): unknown } }).host?.get?.();
@@ -268,6 +274,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         'sideOffset',
         'alignOffset',
         'avoidCollisions',
+        'excludeAnchorTranslation',
         'collisionPadding',
         'x',
         'y',

@@ -1,7 +1,6 @@
+import {createAnatomyFamily, createContextKey} from "@proto.ui/core/authoring";
 import {
-  createAnatomyFamily,
-  createContextKey,
-  defineAsHook,
+    defineAsHook,
   definePrototype,
   tw,
   type DefHandle,
@@ -74,16 +73,24 @@ export function createMenuExtensions<ParentCtx extends Record<string, any>>(
 
   const groupScopeFamily = createAnatomyFamily(`base-${slug}-group-scope`, {
     roles: {
-      root: { cardinality: { min: 1, max: 1 } },
-      label: { cardinality: { min: 0, max: 1 } },
+      root: {},
+      label: {},
+    },
+    cardinality: {
+      root: { min: 1, max: 1 },
+      label: { min: 0, max: 1 },
     },
     relations: [{ kind: 'contains', parent: 'root', child: 'label' }],
   });
 
   const radioGroupFamily = createAnatomyFamily(`base-${slug}-radio-group`, {
     roles: {
-      root: { cardinality: { min: 1, max: 1 } },
-      radioItem: { cardinality: { min: 0, max: '*' } },
+      root: {},
+      radioItem: {},
+    },
+    cardinality: {
+      root: { min: 1, max: 1 },
+      radioItem: { min: 0, max: '*' },
     },
     relations: [{ kind: 'contains', parent: 'root', child: 'radioItem' }],
   });
@@ -91,9 +98,14 @@ export function createMenuExtensions<ParentCtx extends Record<string, any>>(
 
   const subFamily = createAnatomyFamily(`base-${slug}-sub`, {
     roles: {
-      root: { cardinality: { min: 1, max: 1 } },
-      trigger: { cardinality: { min: 0, max: 1 } },
-      content: { cardinality: { min: 0, max: 1 } },
+      root: {},
+      trigger: {},
+      content: {},
+    },
+    cardinality: {
+      root: { min: 1, max: 1 },
+      trigger: { min: 0, max: 1 },
+      content: { min: 0, max: 1 },
     },
     relations: [
       { kind: 'contains', parent: 'root', child: 'trigger' },

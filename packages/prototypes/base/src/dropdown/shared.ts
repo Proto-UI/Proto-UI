@@ -1,4 +1,5 @@
-import { createContextKey } from '@proto.ui/core';
+import { requestMenu } from "../menu-primitives/action-menu";
+import { createContextKey } from '@proto.ui/core/authoring';
 import { createMenuExtensions } from '../menu-primitives/extensions';
 import {
   DROPDOWN_AUTHORING_CONTEXT,
@@ -58,33 +59,6 @@ export function createDropdownContentId(rootId: string): string {
   return `${rootId || 'pui-dropdown'}-content`;
 }
 
-export function requestDropdownOpen(
-  run: any,
-  nextOpen: boolean,
-  reason: string,
-  focusReason: DropdownFocusReason | null,
-  entry: 'first' | 'last' | null = null
-): boolean {
-  // P-BASE-DROPDOWN-MENU-REQUESTS, P-BASE-DROPDOWN-MENU-CONTROLLED-OWNER
-  try {
-    const root = run.anatomy.partsOf(DROPDOWN_FAMILY, 'root')[0] ?? null;
-    const requestOpen = root?.getExpose('requestOpen') as
-      | ((request: DropdownOpenRequest) => boolean)
-      | null;
-    return (
-      requestOpen?.({
-        open: nextOpen,
-        reason,
-        focusReason,
-        entry: nextOpen ? entry : null,
-      }) ?? false
-    );
-  } catch (error) {
-    const code = (error as { code?: string })?.code;
-    if (code === 'CONTEXT_DISCONNECTED' || code === 'ANATOMY_CLAIM_INVALID') return false;
-    throw error;
-  }
-}
 
 export const DROPDOWN_CONTEXT = createContextKey<DropdownContextValue>('base-dropdown');
 
@@ -101,7 +75,7 @@ export const DROPDOWN_EXTENSIONS = createMenuExtensions({
   isParentOpen: (ctx) => ctx.open,
   isParentDisabled: (ctx) => ctx.disabled,
   requestParentClose: (run, reason, focusReason) => {
-    requestDropdownOpen(run, false, reason, focusReason);
+    requestMenu(run, DROPDOWN_FAMILY, {open:false,reason,focusReason});
   },
   useParentCollection: true,
   focusableWhenDisabled: true,

@@ -2,7 +2,7 @@ import {
   defineAsHook,
   type ActionContext,
   type AsHook,
-  type StateHandle,
+  type PropHandle, type Presence, type StateHandle,
 } from '@proto.ui/core/authoring';
 
 export type OpenStateOptions = {
@@ -17,7 +17,7 @@ export type OpenStateOptions = {
   requestOpen?: (run: ActionContext, nextOpen: boolean, reason: string) => void;
 };
 
-export type OpenStateHandles = { open: StateHandle<boolean> };
+export type OpenStateHandles = { open: StateHandle<boolean>; controlled: PropHandle<Presence<boolean>>; disabled: PropHandle<boolean> };
 type OpenMethod = { kind: 'method'; fn: (reason?: string) => void };
 export type OpenStateExposes = {
   open: AsHook<OpenStateHandles> extends () => { stateHandles?: { open: infer S } }
@@ -81,7 +81,7 @@ function createOpenState(options: OpenStateOptions) {
           request(run, !run.get(open), reason ?? 'reason: useOpenState.toggle');
         })
       );
-      return { open };
+      return { open, controlled, disabled };
     },
   });
 }

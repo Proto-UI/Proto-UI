@@ -711,6 +711,8 @@ export type FocusScopeOptions = {
 export type FocusScopeActivationOptions = FocusRequestOptions &
   Readonly<{ entry?: 'configured' | 'manual' }>;
 export interface OverlayViewHandle {
+  registerInputAnchor(anchor: object | null): void;
+  registerAnchorId(id: string | null): void;
   openOverlay(reason?: string): void;
   close(reason?: string): void;
   toggle(reason?: string): void;
@@ -745,8 +747,8 @@ export type FocusRovingOptions = {
   selectOnFocus?: BoolIn;
 };
 export interface FocusRoving {
-  focusFirst(): void;
-  focusLast(): void;
+  focusFirst(options?: FocusRequestOptions & {defer?: boolean}): void;
+  focusLast(options?: FocusRequestOptions & {defer?: boolean}): void;
   focusNext(): void;
   focusPrev(): void;
   focusSelected(): void;
@@ -793,6 +795,7 @@ export interface ViewDefinition {
     sideOffset?: NumIn;
     alignOffset?: NumIn;
     avoidCollisions?: BoolIn;
+    excludeAnchorTranslation?: BoolIn;
     collisionPadding?: NumIn;
     /** An arrow of the surface, on its edge towards the anchor. `sideOffset` leaves its room. */
     arrowWidth?: NumIn;
