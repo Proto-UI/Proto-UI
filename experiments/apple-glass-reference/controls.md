@@ -609,11 +609,14 @@ Capture set `sheets`, iPhone 16e with iOS 26.2, `motion-sheets.log`: the layer o
 | Down, slow, finger rests   | +180   | 546                  | medium  |
 | Down from large, slow      | +260   | 305                  | medium  |
 | Up, 513 pt/s at release    | -90    | 317                  | medium  |
+| Up, 80 in 133 ms           | -80    |                      | medium  |
+| Up, 80 in 100 ms           | -80    |                      | large   |
+| Up, 80 in 67 ms            | -80    |                      | large   |
 | Down, 385 pt/s at release  | +90    | 455                  | medium  |
 | Down, 2180 pt/s at release | +423   | 613                  | closed  |
 
 - The finger moves 12 to 36 before the sheet starts, that way is not made up for. Then the sheet follows 1 : 1. Below medium it moves down as a whole, between medium and large only its upper edge moves.
-- The rest place nearest to the sheet wins. A speed of 513 pt/s did not carry it over the middle, so the speed counts for less than 0.19 s of way. The free scroll of iOS would be 0.5 s.
+- The rest place nearest to the sheet wins. A speed of 513 pt/s did not carry it over the middle, so the speed counts for less than 0.19 s of way. A pull of 80 in 100 ms (800 pt/s) did, from about 350 to beyond 220, which needs more than 0.13 to 0.16 s, depending on the unmeasured place at release. Proto UI uses 0.16 s. The free scroll of iOS would be 0.5 s.
 - It goes to its place with a spring of 0.344 / 1.00 and keeps the speed of the finger.
 - The width grows with the height, from 374 at medium to 390 at large.
 - A second sheet of medium height on a medium one: the first stays where it is, both are the same box. A large one over a medium one: the same.

@@ -108,23 +108,10 @@ final class PanelsTouch: XCTestCase {
         Thread.sleep(forTimeInterval: 7)
         if dy == 200 { app.activate() }
       }
-      // The list of the system: a pile of all messages that opens with a tap. The last one is pushed away.
+      // Four in a row: the system shows one at a time.
       for _ in 0..<4 { send(1) }
+      print("MEASURED row \(scheme) \(notes.allElementsBoundByIndex.map { "\($0.frame) \($0.label)" })")
       Thread.sleep(forTimeInterval: 7)
-      try finger([(CGPoint(x: 60, y: 2), 0), (CGPoint(x: 60, y: 600), 0.5)])
-      Thread.sleep(forTimeInterval: 2)
-      func list(_ name: String) {
-        print("MEASURED \(name) \(scheme) \(notes.allElementsBoundByIndex.map { "\($0.frame) \($0.label)" })")
-      }
-      list("pile")
-      let pile = box()
-      try finger([(CGPoint(x: pile.midX, y: pile.midY), 0), (CGPoint(x: pile.midX, y: pile.midY), 0.06)])
-      Thread.sleep(forTimeInterval: 2)
-      list("list")
-      let second = notes.count > 1 ? notes.element(boundBy: 1).frame : box()
-      try finger([(CGPoint(x: second.midX, y: second.midY), 0), (CGPoint(x: second.midX - 320, y: second.midY), 0.2)])
-      Thread.sleep(forTimeInterval: 2)
-      list("pushed")
       XCUIDevice.shared.press(.home)
     }
   }
