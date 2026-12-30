@@ -145,7 +145,7 @@ function sevenRays(read) {
  * where red and blue part. `sharp` and `soft` give the backdrop and its blur at a place, which counts
  * from the centre of the shape. `view` is how many times as far it reads across and down, which makes
  * the backdrop look smaller. The look is the same in both schemes, and the rim is part of it. A
- * `thin` lens bends in a narrower band, adds no haze and has no dark side of the rim. It parts the
+ * `thin` lens bends in a narrower band, adds no haze and has the rim of clear glass. It parts the
  * light into seven rays, whose shares give red, green and blue, where the thick lens has three.
  */
 export function lens(size, place, sharp, soft, { view = [1, 1], thin = false } = {}) {
@@ -193,10 +193,11 @@ export function lens(size, place, sharp, soft, { view = [1, 1], thin = false } =
   let glass = local.map(
     (channel) => clamp(lift + ofLuma * near + ofChroma * (channel - near)) * dim
   );
+  if (thin) return withRim({ variant: 'clear' }, glass, { local: glass }, rim(inside, inward));
   const turn = (k['rim-angle'] * Math.PI) / 180;
   const facing = -(inward.x * Math.cos(turn) + inward.y * Math.sin(turn));
   for (const [name, faces] of [
-    ['dark', thin ? 0 : -facing],
+    ['dark', -facing],
     ['light', facing + k['lens-rim-shift']],
   ]) {
     const of = (part) => k[`lens-rim-${name}${part}`];

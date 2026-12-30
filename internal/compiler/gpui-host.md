@@ -93,6 +93,12 @@ A part names nothing in a frame that reuses its cached view, because GPUI leaves
 
 [原生消费端测试](../../packages/compiler/test/consumers/gpui/tests/scroll/mod.rs)
 
+## Images and file pickers
+
+`def.native.imageView` 用 GPUI 的 `ImageAssetLoader` 解码 URI 或应用内嵌资源，再把结果交给 `img`。应用为网络图片配置 HTTP 客户端。信息图片以 `alt` 命名，装饰图片要求空 `alt`。无效组合保持 `idle`。切换源或卸载会取消请求并回收图像，单独修改 `fit` 沿用已解码的图像。
+
+`def.native.filePicker` 用 `App::prompt_for_paths` 选择文件。GPUI 0.3.0 的 `PathPromptOptions` 支持多选，`accept` 只能显示为提示。后台读取元数据后，动作收到文件数、文件名和字节总数。取消、禁用、重置或卸载后，旧对话框的返回值不会触发选择动作。重置还会清空已显示的文件名。[原生消费端测试](../../packages/compiler/test/consumers/gpui/tests/media/mod.rs)
+
 ## Types with one text value
 
 A type such as `'warm'` is a unit struct on GPUI, so it costs nothing to store or copy. Expressions read it as its text, and callers use `as_str()`. Flutter prints a `String`. [Authored fixture](../../packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt) · [GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/literal_values/mod.rs)

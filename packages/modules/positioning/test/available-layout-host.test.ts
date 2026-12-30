@@ -10,6 +10,7 @@ const layout = (patch: Partial<AvailableLayoutSnapshot> = {}): AvailableLayoutSn
   minimum: { unit: 'logical', value: 0 },
   maximum: { unit: 'available-minus-root-text', value: 6 },
   displacement: 0,
+  settle: null,
   ...patch,
 });
 const leases: { dispose(): void }[] = [];
@@ -406,16 +407,71 @@ it('treats an ancestor with paint containment as the screen', () => {
   watched.get(screen)!();
   expect(target.style.width).toBe('260px');
 
-  // Shown at half its size, a sheet that is halfway in is still halfway in.
-  target.getAnimations = () => [{ transitionProperty: 'translate' }] as never;
-  screen.getBoundingClientRect = () => new DOMRect(20, 10, 130, 100);
-  target.getBoundingClientRect = () => new DOMRect(20, 85, 130, 50);
-  expect(readWebLayoutProgress(target)).toBeCloseTo(0.5);
-  // Each axis may have its own scale.
-  screen.getBoundingClientRect = () => new DOMRect(20, 10, 520, 200);
-  target.getBoundingClientRect = () => new DOMRect(20, 160, 520, 100);
-  expect(readWebLayoutProgress(target)).toBeCloseTo(0.5);
-
   lease.dispose();
   expect(watched.has(screen)).toBe(false);
+});
+
+it('settles on a spring from the drawn place and with the speed of the hand', () => {
+  let now = 0;
+  let next: FrameRequestCallback | null = null;
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    next = callback;
+    return 1;
+  });
+  vi.stubGlobal('cancelAnimationFrame', () => (next = null));
+  const { target, lease } = fixture();
+  const settle = { response: 0.344, damping: 1 };
+  const send = (displacement: number, by: typeof settle | null, fraction = 0.5) =>
+    lease.updateLayout?.({
+      status: 'ready',
+      value: layout({ edge: 'bottom', extent: 'fraction', fraction, displacement, settle: by }),
+    });
+  const shift = () =>
+    Number(/(-?[\d.]+)%/.exec(target.style.getPropertyValue('translate').split(' ')[1]!)![1]) /
+      100 +
+    1;
+  const pass = (ms: number) => {
+    now += ms;
+    const run = next;
+    next = null;
+    run?.(now);
+  };
+  send(0, null);
+  expect(readWebLayoutProgress(target)).toBeUndefined();
+  now = 1000;
+  send(0.1, null);
+  now = 1040;
+  send(0.3, null);
+  expect(shift()).toBeCloseTo(0.3);
+
+  // Let go at 5 heights per second: it goes on before it turns.
+  send(0, settle);
+  expect(shift()).toBeCloseTo(0.3);
+  pass(16);
+  const on = shift();
+  expect(on).toBeGreaterThan(0.33);
+  for (let i = 0; i < 8; i++) pass(16);
+  const caught = shift();
+  expect(caught).toBeLessThan(on);
+  expect(caught).toBeGreaterThan(0.01);
+  // A hand that catches it learns where it is.
+  expect(readWebLayoutProgress(target)).toBeCloseTo(0.5 * (1 - caught));
+
+  for (let i = 0; i < 80; i++) pass(16);
+  expect(shift()).toBe(0);
+  expect(next).toBeNull();
+  expect(readWebLayoutProgress(target)).toBeUndefined();
+
+  // The size takes the same way, and nothing moves for a reader who wants no motion.
+  const height = () => Number.parseFloat(target.style.height);
+  const small = height();
+  send(0, settle, 1);
+  pass(50);
+  expect(height()).toBeGreaterThan(small);
+  expect(height()).toBeLessThan(small * 2);
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  send(0, settle, 0.5);
+  expect(height()).toBe(small);
 });

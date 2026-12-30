@@ -274,6 +274,12 @@ function hasTextIn(
   });
 }
 
+/**
+ * The glass is a picture inside its host, so a plain blur of the host blurs both alike.
+ */
+export const isBlurred = (css: { filter?: string }): boolean =>
+  /^blur\([\d.]+px\)$/.test(css.filter ?? '');
+
 /** What makes a layer besides position, level, opacity, scale and place, with its initial value. */
 const ORDER_EFFECTS = [
   ['filter', 'none'],

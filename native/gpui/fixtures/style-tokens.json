@@ -1128,7 +1128,7 @@
       "font-weight": "500"
     },
     "font-mono": {
-      "font-family": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace"
+      "font-family": "var(--pui-font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace)"
     },
     "font-normal": {
       "font-weight": "400"
@@ -3093,11 +3093,6 @@
       "--pui-scale-y": "0.98",
       "transform": "translate(var(--pui-translate-x, 0), var(--pui-translate-y, 0)) scale(var(--pui-scale-x, 1), var(--pui-scale-y, 1))"
     },
-    "scale-[1.16]": {
-      "--pui-scale-x": "1.16",
-      "--pui-scale-y": "1.16",
-      "transform": "translate(var(--pui-translate-x, 0), var(--pui-translate-y, 0)) scale(var(--pui-scale-x, 1), var(--pui-scale-y, 1))"
-    },
     "scale-[1.18]": {
       "--pui-scale-x": "1.18",
       "--pui-scale-y": "1.18",
@@ -3836,9 +3831,6 @@
       "transition-property": "transform, opacity, height, visibility",
       "transition-duration": "350ms",
       "transition-timing-function": "cubic-bezier(0.22, 1, 0.36, 1)"
-    },
-    "transition-[translate,width,height]": {
-      "transition-property": "translate, width, height"
     },
     "transition-[width]": {
       "transition-property": "width",
@@ -5162,7 +5154,6 @@
     "rounded-xs",
     "scale-[0.95]",
     "scale-[0.98]",
-    "scale-[1.16]",
     "scale-[1.18]",
     "scale-[1]",
     "scale-[calc(1_-_var(--pui-stack-index)*0.04)]",
@@ -5375,7 +5366,6 @@
     "transition-[right]",
     "transition-[top]",
     "transition-[transform,opacity,height,visibility]",
-    "transition-[translate,width,height]",
     "transition-[width]",
     "transition-all",
     "transition-colors",

@@ -129,7 +129,10 @@ describe('website library family scope', () => {
 
   it('does not overwrite the canonical projection theme with application family tokens', () => {
     const css = readFileSync('apps/www/src/styles/site-library-family.css', 'utf8');
-    expect(css).not.toMatch(/--pui-[\w-]+\s*:/);
+    // The heading font is the one input that the site's own Text reads from its family scope.
+    // Every projection brings its own.
+    const written = css.match(/--pui-[\w-]+(?=\s*:)/g) ?? [];
+    expect([...new Set(written)]).toEqual(['--pui-font-heading']);
     expect(css).toContain('--color-background: var(--site-brutalist-background)');
     expect(css).toContain('--site-surface-radius: 0');
   });

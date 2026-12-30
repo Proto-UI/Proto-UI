@@ -653,7 +653,7 @@ export type MaterialCandidate =
       tint?: 'style-fill';
       fade?: Record<'in' | 'out', { response: number; damping: number }>;
       minify?: { x: number; y: number; rest: number };
-      labels?: 'bend';
+      labels?: { grow: number };
       deformation?: { kind: 'press'; phase: 'rest' | 'pressed'; contact?: 'pointer' };
     }
   | { intent: 'adaptive-blur'; tone?: 'system' | 'light' | 'dark' };
@@ -876,6 +876,8 @@ export interface ViewDefinition {
       slideY?: NumIn;
       followX?: NumIn;
       followY?: NumIn;
+      sizeDelay?: NumIn;
+      blur?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */

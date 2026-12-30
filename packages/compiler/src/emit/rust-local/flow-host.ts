@@ -102,7 +102,8 @@ export function createBodyFlowContext(input: BodyStorageContext & BodyObserverCo
           hasGeometry,
           hasAxis,
           hasTextControl,
-          hasScroll
+          hasScroll,
+          body.capabilities.some((c) => c.kind === 'image-view' || c.kind === 'file-picker')
         );
         return Array.isArray(value) ? value : [value];
       };

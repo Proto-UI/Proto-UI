@@ -44,6 +44,10 @@ export type RootMotionValues = Readonly<{
   /** Above 0 while a hand moves the root along that axis: it is there at once, and its speed stays. */
   followX?: number;
   followY?: number;
+  /** Seconds that a new size waits before its spring leads there. The place does not wait. */
+  sizeDelay?: number;
+  /** Blur of the whole root, in CSS px. It follows the spring of the place. */
+  blur?: number;
   /** Opacity of the root, from 0 to 1. It moves with reduced motion too. */
   opacity?: number;
   response: number;

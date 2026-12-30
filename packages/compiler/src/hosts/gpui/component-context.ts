@@ -241,7 +241,8 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
     hasGeometry,
     hasAxis,
     hasTextControl,
-    hasScroll
+    hasScroll,
+    Boolean(caps.media)
   );
 
   // One accepted publication of new inputs, a new scope or a changed context value.

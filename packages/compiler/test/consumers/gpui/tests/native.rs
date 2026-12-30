@@ -21,6 +21,7 @@ mod observer_probe;
 mod official_button;
 mod official_checkbox;
 mod lifecycle_probe;
+mod media;
 mod native_button;
 mod native_inputs;
 mod public_action_values;

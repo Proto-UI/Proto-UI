@@ -94,7 +94,8 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
     hasGeometry ||
     hasAxis ||
     hasTextControl ||
-    hasScroll;
+    hasScroll ||
+    Boolean(caps.media);
 
   const preflight = (span: SourceSpan | undefined): Stmt[] => [
     ...b.requirements.map((req) =>
@@ -161,6 +162,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
     ...(hasAxis ? [stmt(rMethod(rField(selfPath, 'view_axis'), 'dispose'))] : []),
     ...(hasTextControl ? [stmt(rMethod(rField(selfPath, 'text_control'), 'dispose'))] : []),
     ...(hasScroll ? [stmt(rMethod(rField(selfPath, 'scroll'), 'dispose'))] : []),
+    ...(caps.media ? [stmt(rMethod(rField(selfPath, 'media'), 'dispose', [app]))] : []),
     ...b.tasks.map((t) =>
       stmt(rMethod(rField(selfPath, `owned_task_${t.index}`), 'retire', [app]))
     ),
@@ -536,6 +538,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
                 ? [stmt(rMethod(rField(selfPath, 'text_control'), 'dispose'))]
                 : []),
               ...(hasScroll ? [stmt(rMethod(rField(selfPath, 'scroll'), 'dispose'))] : []),
+              ...(caps.media ? [stmt(rMethod(rField(selfPath, 'media'), 'dispose', [cx]))] : []),
               ...b.tasks.map((t) =>
                 stmt(rMethod(rField(selfPath, `owned_task_${t.index}`), 'retire', [cx]))
               ),

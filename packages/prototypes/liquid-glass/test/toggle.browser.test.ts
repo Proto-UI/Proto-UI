@@ -59,19 +59,27 @@ it.each([
           const frames: {
             active: boolean;
             color: string;
-            image: string;
             light: boolean;
             filled: boolean;
             quality: string | null;
           }[] = [];
           const deadline = performance.now() + 5000;
           let seenLight = false;
+          // Only the selected glass is blue on this neutral backdrop. Keep the middle pixel of the
+          // glass itself, independent of aria-pressed and the authored style tokens, and read
+          // the pixels only after the sampling, so that no frame of the fade is skipped.
+          const glass = document.createElement('canvas');
+          glass.width = 1000;
+          glass.height = 1;
+          const middle = glass.getContext('2d')!;
           do {
             const css = getComputedStyle(root);
+            const layer = root.querySelector<HTMLCanvasElement>(':scope > [data-pui-glass-layer]')!;
+            const [x, y] = [layer.width >> 1, layer.height >> 1];
+            middle.drawImage(layer, x, y, 1, 1, frames.length, 0, 1, 1);
             frames.push({
               active: root.getAttribute('aria-pressed') === 'true',
               color: css.color,
-              image: css.backgroundImage,
               light: root.hasAttribute('data-touch-light'),
               filled: getComputedStyle(root, '::after').backgroundImage.includes('linear-gradient'),
               quality: root.getAttribute('data-material-reason'),
@@ -79,37 +87,16 @@ it.each([
             if (root.hasAttribute('data-touch-light')) seenLight = true;
             else if (seenLight) break;
             await new Promise(requestAnimationFrame);
-          } while (performance.now() < deadline);
-          // Decode after sampling so that image decoding cannot skip a frame of the fade.
+          } while (performance.now() < deadline && frames.length < glass.width);
           const ctx = document.createElement('canvas').getContext('2d')!;
-          // Only the selected glass is blue on this neutral backdrop. Inspect the actual
-          // optical image, independent of aria-pressed and the authored style tokens.
-          const tints = new Map<string, boolean>();
-          for (const image of new Set(frames.map((frame) => frame.image))) {
-            const picture = new Image();
-            picture.src = /url\("(.*?)"\)/.exec(image)?.[1] ?? '';
-            await picture.decode();
-            ctx.drawImage(
-              picture,
-              Math.floor(picture.width / 2),
-              Math.floor(picture.height / 2),
-              1,
-              1,
-              0,
-              0,
-              1,
-              1
-            );
-            const [r, , b] = ctx.getImageData(0, 0, 1, 1).data;
-            tints.set(image, b! - r! > 100);
-          }
-          return frames.map(({ image, color, ...frame }) => {
+          return frames.map(({ color, ...frame }, at) => {
+            const [r, , b] = middle.getImageData(at, 0, 1, 1).data;
             ctx.clearRect(0, 0, 1, 1);
             ctx.fillStyle = color;
             ctx.fillRect(0, 0, 1, 1);
             return {
               ...frame,
-              tinted: tints.get(image),
+              tinted: b! - r! > 100,
               white: ctx.getImageData(0, 0, 1, 1).data[0]! > 128,
             };
           });

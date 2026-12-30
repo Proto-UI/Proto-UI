@@ -267,6 +267,7 @@ export function buildScopedSyncAndChildrenMethods(
           ...(hasAxis ? [stmt(rMethod(selfPath, '__pui_publish_axis'))] : []),
           ...(hasTextControl ? [stmt(rMethod(selfPath, '__pui_sync_text_control', [cx]))] : []),
           ...(hasScroll ? [stmt(rMethod(selfPath, '__pui_publish_scroll'))] : []),
+          ...(caps.media ? [stmt(rMethod(selfPath, '__pui_sync_media', [cx]))] : []),
           ...b.provides
             .filter((pr) => !pr.fixed)
             .map((pr) =>
