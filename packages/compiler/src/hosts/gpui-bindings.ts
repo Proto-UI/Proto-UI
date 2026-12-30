@@ -360,7 +360,9 @@ interface GpuiCapabilities {
     | undefined;
   readonly scroll:
     | {
-        readonly axis: 'vertical' | 'horizontal';
+        readonly axis: 'vertical' | 'horizontal' | 'both';
+        /** The action that receives the facts of a surface with two axes. */
+        readonly publish: string | undefined;
         readonly preserveAnchor: string | undefined;
         readonly position: string | undefined;
         readonly callback: string | undefined;
@@ -557,7 +559,11 @@ export function resolveGpuiCapabilities(
       focusSelected || focusActive ? { selected: focusSelected, active: focusActive } : undefined,
     scroll: scrollCap
       ? {
-          axis: scrollCap.mode === 'horizontal' ? 'horizontal' : 'vertical',
+          axis:
+            scrollCap.mode === 'horizontal' || scrollCap.mode === 'both'
+              ? scrollCap.mode
+              : 'vertical',
+          publish: scrollCap.meta?.publish,
           preserveAnchor: capInput(scrollCap, 'preserveAnchor'),
           position: capInput(scrollCap, 'position'),
           callback: scrollCap.callback,
@@ -613,10 +619,11 @@ export function gpuiScrollConfigExpr(
 
 export function gpuiScrollInitStmts(b: RustBody, caps: GpuiCapabilities): Stmt[] {
   if (!caps.scroll) return [];
-  const axis =
-    caps.scroll.axis === 'horizontal'
-      ? 'p::scroll::ScrollAxis::Horizontal'
-      : 'p::scroll::ScrollAxis::Vertical';
+  const axis = {
+    horizontal: 'p::scroll::ScrollAxis::Horizontal',
+    vertical: 'p::scroll::ScrollAxis::Vertical',
+    both: 'p::scroll::ScrollAxis::Both',
+  }[caps.scroll.axis];
   return [
     {
       kind: 'let',

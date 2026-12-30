@@ -35,6 +35,7 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'text.utf16Length': 1,
   'text.sliceUtf16': 3,
   'text.trim': 1,
+  'text.lowercase': 1,
   'text.fold': 1,
   'text.contains': 2,
   'text.fromNumber': 1,

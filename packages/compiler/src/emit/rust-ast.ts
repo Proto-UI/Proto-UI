@@ -478,7 +478,7 @@ function assign(lhs: string, e: Expr, c: Ctx, field = false): string {
     return `${lhs} ${same}`;
   };
   if (same !== undefined && (fits(`${lhs} ${same}`, c) || lhs.includes('\n'))) return finishSame();
-  const nextCtx: Ctx = { ind: c.ind + 1, trail: c.trail };
+  const nextCtx: Ctx = { ind: c.ind + 1, trail: c.trail, noStruct: c.noStruct };
   const next = expr(e, nextCtx)!;
   const nextMarks = takeMarks();
   const brokenPrefix = `${lhs}\n${pad(c.ind + 1)}`;
@@ -723,6 +723,8 @@ function block(
 function cond(k: Cond, c: Ctx): Out {
   const head = { ind: c.ind, flat: c.flat, noStruct: true, used: c.used, trail: c.trail };
   if (k.kind !== 'let') return operand(k, 0, head);
+  if (!c.flat && prec(k.expr) >= 5 && k.expr.kind !== 'struct')
+    return assign(`let ${pat(k.pat)} =`, k.expr, head);
   const value = operand(k.expr, 5, head);
   if (value === undefined) {
     if (tracking) lastMarks = [];
