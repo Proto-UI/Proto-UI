@@ -12,11 +12,23 @@ The protocol contracts own Component behavior. The [authoring contract](../../sp
 | 2 | Switch, Tabs, Collapsible | Anatomy, slots, logical Context and ordered parts |
 | 3 | Dialog, Popover | Overlay, focus scopes and anchored positioning |
 
-## Official source inventory and admission probes
+## Public bindings across six targets
 
-The [official gap map](prototype-03-gap-map.md#source-and-public-exports) counts 3,082 public Prototype identities, 429 package export keys and 1,146 `.proto.ts` files at [ca389ff8](https://github.com/Proto-UI/Proto-UI/commit/ca389ff8b3b01df14e1c0165073f19cce20c44cc). The original 0.3 baseline recorded zero outputs from six probes. At the linked revision the inventory generated all 36 outputs from five Buttons and Lucide Activity across six targets.
+The [official inventory](../../packages/compiler/test/benchmarks/official-library-inventory.mjs) covers 3,082 public Prototype identities across six families and six targets, or **18,492 pairs**. The [456 package export keys](prototype-03-gap-map.md#compile-individual-tabs-and-checkbox-group-parts) expand to 2,151 entries. Aliases of one exported object share a row. The source tree contains 1,146 `.proto.ts` files.
 
-Five probes generated without warnings on every target. GPUI reported `host-unexpressed` for Liquid Glass Button. Its size stays fixed during the press. The inventory verified zero native builds and zero independent traces. A source output alone leaves both checks open.
+```sh
+node packages/compiler/test/benchmarks/official-library-inventory.mjs --measure --verify-web --out inventory.json
+```
+
+`--plan` lists each selected binding and its aliases. `--measure` records the source closure, resolution configuration, source legality, producer diagnostics and six emission results. Schema 4 counts pairs in `coverage.totals`, `byFamily` and `byTarget`. With `--shard 1/8`, `unmeasuredPairs` keeps the other seven partitions in the denominator. The default command only probes five Buttons and Lucide Activity.
+
+A source violation yields `invalid`. Incomplete analysis without a violation yields `unknown`. `producerReasons` counts the first blocking capability or code. `targetRejections` groups emitter diagnostics by code. Warnings stay on the emitted module. Each row retains its diagnostic details and output digests.
+
+`--verify-web` type-checks the emitted modules against each installed Web SDK and bundles them with esbuild. Failed batches split until each failure has its own diagnostic. `nativeBuildsVerified` counts successful builds. GPUI and Flutter stay `not-run` until their SDKs build those outputs.
+
+`independentTracesVerified` counts pairs where both the React Adapter and generated component satisfy the [Toggle expectations](../../spec/prototypes/P-BASE-TOGGLE.yaml) in happy-dom. The scenario checks initial state, press, disabled suppression, controlled requests and owner updates. The report distinguishes missing output, build failure, missing scenario, trace failure and checks left unrun.
+
+### Official authoring parts
 
 The [official part test](../../packages/compiler/test/official-native-coverage.node-test.mjs) checks a different population. The [Checkbox Group migration](prototype-03-gap-map.md#migration-by-source-file) adds eight parts. Each new Item and All emits on the four Web targets and Flutter. GPUI still reports a source-bound `host-lowering` diagnostic for those parts.
 
@@ -32,11 +44,8 @@ In each of the five families, [GPUI with shared modules](gpui-host.md#order-and-
 Both GPUI rows describe the same target under different bindings. For every rejection the test requires a diagnostic tied to the source. Record native builds and interaction traces separately for each public identity.
 
 ```sh
-node packages/compiler/test/benchmarks/official-library-inventory.mjs
-node --test packages/compiler/test/official-native-coverage.node-test.mjs
+node --test packages/compiler/test/official-library-inventory.node-test.mjs packages/compiler/test/official-native-coverage.node-test.mjs
 ```
-
-`--plan` on the inventory command lists all public bindings. `--measure --shard 1/8` measures the first partition in schema 3, including `targets.flutter`. Failed targets stay visible.
 
 See [application consumers](application-consumers.md) for the handwritten host cost baseline.
 
