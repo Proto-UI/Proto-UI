@@ -222,7 +222,7 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.match(badTextRecordRejected.error.message, /TextEditFacts record/);
 
   const scroll = authoredSource(
-    new URL('./fixtures/authoring-scroll/scroll.proto.ts.txt', import.meta.url),
+    new URL('./fixtures/authoring-presentation/presentation.proto.ts.txt', import.meta.url),
     'ScrollBox',
     'ScrollBox'
   );
@@ -232,7 +232,7 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.match(scrollAdmitted.error.message, /GPUI printer entered/);
 
   const horizontal = authoredSource(
-    new URL('./fixtures/authoring-scroll/scroll.proto.ts.txt', import.meta.url),
+    new URL('./fixtures/authoring-presentation/presentation.proto.ts.txt', import.meta.url),
     'HorizontalScroll',
     'HorizontalScroll'
   );

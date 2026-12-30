@@ -680,16 +680,6 @@
       "deletable": false,
       "requiresBrowser": false,
       "generatorInput": false,
-      "id": "compiler-authoring-scroll-fixture",
-      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-scroll/"],
-      "behavior": "Authored source program fixture (scroll.proto.ts.txt) with TypeScript project config exercising single-axis GPUI scroll capability declarations, consumed by compiler node tests."
-    },
-    {
-      "productLayer": "compiler",
-      "permanentContract": false,
-      "deletable": false,
-      "requiresBrowser": false,
-      "generatorInput": false,
       "id": "compiler-authoring-shelf-fixture",
       "pathPrefixes": ["packages/compiler/test/fixtures/authoring-shelf/"],
       "behavior": "Authored source program fixture (shelf.proto.ts.txt) with TypeScript project config exercising shelf layout structure declarations, consumed by compiler node tests and enrolled in golden baseline coverage."

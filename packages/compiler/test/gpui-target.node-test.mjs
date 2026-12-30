@@ -33,7 +33,7 @@ import {
   authoredPairSource,
   authoredParts,
   authoredRovingSource,
-  authoredSource,
+  authoredScrollSources, authoredSource,
   authoredSyncRetirementSource,
   authoredTaskPolicySource,
   authoredUtf16OrderSource,
@@ -912,15 +912,7 @@ test('external Rust consumer renders and interacts with generated views in headl
   const geometryLater = authoredSource(presentationFile, 'Later', 'Later');
   assert.equal(geometryLater.status, 'produced', JSON.stringify(geometryLater.diagnostics));
   const viewAxisBoth = authoredSource(presentationFile, 'Axis', 'Axis');
-  assert.equal(viewAxisBoth.status, 'produced', JSON.stringify(viewAxisBoth.diagnostics));
-  const scrollFile = new URL(
-    './fixtures/authoring-scroll/scroll.proto.ts.txt',
-    import.meta.url
-  );
-  const scrollBox = authoredSource(scrollFile, 'ScrollBox', 'ScrollBox');
-  assert.equal(scrollBox.status, 'produced', JSON.stringify(scrollBox.diagnostics));
-  const horizontalScroll = authoredSource(scrollFile, 'HorizontalScroll', 'HorizontalScroll');
-  assert.equal(horizontalScroll.status, 'produced', JSON.stringify(horizontalScroll.diagnostics));
+  assert.equal(viewAxisBoth.status, 'produced', JSON.stringify(viewAxisBoth.diagnostics)); const { scrollBox, horizontalScroll } = authoredScrollSources();
   writeFileSync(
     join(crate, 'tests', 'equals_parity', 'cases.rs'),
     equalsCases([
@@ -1135,9 +1127,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['geometry_later', geometryLater.component],
     ['view_axis_both', viewAxisBoth.component],
     ['view_axis_surface', axisGestureSurfaceProbe()],
-    ['view_axis_vertical', verticalAxisProbe()],
-    ['scroll_box', scrollBox.component],
-    ['horizontal_scroll', horizontalScroll.component],
+    ['view_axis_vertical', verticalAxisProbe()], ['scroll_box', scrollBox.component], ['horizontal_scroll', horizontalScroll.component],
     ['selection_control', controlledSelection()],
     ['dynamic_selection', dynamicSelection()],
     ['failure_reader', failureReader, keyedFileBinding],
@@ -1623,10 +1613,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test view_geometry::rapid_detach_and_remount_before_executor_flush_clears_pending_and_advances_generation \.\.\. ok\r?$/m,
     /^test view_axis::both_axis_captured_drag_matches_canonical_ratios_deltas_and_outside_bounds_capture \.\.\. ok\r?$/m,
     /^test view_axis::disabled_read_only_rtl_and_epoch_cancel_active_drag_and_directional_activation_recognizes_axis \.\.\. ok\r?$/m,
-    /^test view_axis::vertical_axis_hidden_geometry_window_blur_and_detach_remount_generation \.\.\. ok\r?$/m,
-    /^test scroll::vertical_position_revision_preserve_anchor_and_detach_remount_generation \.\.\. ok\r?$/m,
-    /^test scroll::user_scroll_event_updates_offset_and_emits_a_position_sample \.\.\. ok\r?$/m,
-    /^test scroll::horizontal_position_uses_x_axis_and_samples_viewport_ratio \.\.\. ok\r?$/m,
+    /^test view_axis::vertical_axis_hidden_geometry_window_blur_and_detach_remount_generation \.\.\. ok\r?$/m, /^test scroll::vertical_position_revision_preserve_anchor_and_detach_remount_generation \.\.\. ok\r?$/m, /^test scroll::user_scroll_event_updates_offset_and_emits_a_position_sample \.\.\. ok\r?$/m, /^test scroll::horizontal_position_uses_x_axis_and_samples_viewport_ratio \.\.\. ok\r?$/m,
     /^test list_detail_edit::workspace_list_detail_tabs_and_leave_during_pending_request \.\.\. ok\r?$/m,
     /^test list_detail_edit::record_editor_validation_failure_recovery_retry_and_retire_cancel \.\.\. ok\r?$/m,
     /^test list_detail_edit::shared_rule_edit_propagates_to_gpui_compiled_editor \.\.\. ok\r?$/m,
