@@ -341,6 +341,7 @@ export function makeAuthoringLib(host: ProducerHost): object {
           .replace(/[\uD800-\uDFFF]/gu, '\uFFFD')
       ),
       trim: host.run.fn((v: unknown) => textOf(host, v).trim()),
+      lowercase: host.run.fn((v: unknown) => textOf(host, v).toLowerCase()),
       fold: host.run.fn((v: unknown) =>
         textOf(host, v).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
       ),

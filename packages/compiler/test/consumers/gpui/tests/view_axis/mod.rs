@@ -316,6 +316,80 @@ fn send_touch(
     cx.run_until_parked();
 }
 
+/// Hears the fingers that nothing over it has taken.
+struct Ground(gpui::Entity<Axis>, Rc<Cell<usize>>);
+
+impl Render for Ground {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let heard = self.1.clone();
+        let below = gpui::canvas(
+            |_, _, _| {},
+            move |_, _, window, _| {
+                window.on_mouse_event(move |event: &gpui::TouchDragEvent, phase, _, _| {
+                    if phase == gpui::DispatchPhase::Bubble && event.phase == TouchPhase::Started {
+                        heard.set(heard.get() + 1);
+                    }
+                });
+            },
+        );
+        div().child(below).child(self.0.clone())
+    }
+}
+
+#[gpui::test]
+fn the_host_refuses_a_press_which_then_goes_on_and_starts_no_contact(cx: &mut TestAppContext) {
+    let axis = cx.new(|_| {
+        Axis::new(AxisProps {
+            reverse: false,
+            disabled: false,
+        })
+        .with_style_projection(|_, style: &mut StyleRefinement| {
+            style.size.width = Some(px(160.0).into());
+            style.size.height = Some(px(60.0).into());
+        })
+    });
+    // The left half is empty ground.
+    let asked = Rc::new(RefCell::new(Vec::new()));
+    let log = asked.clone();
+    axis.read_with(cx, |axis, _| {
+        axis.axis_handle().admit(move |press, _, _| {
+            log.borrow_mut()
+                .push((press.pointer_type, press.local, press.press_count));
+            press.local.x >= px(80.0)
+        })
+    });
+    let phases = Rc::new(RefCell::new(Vec::<String>::new()));
+    let log = phases.clone();
+    let _sub = cx.update(|app| {
+        app.subscribe(&axis, move |_, event: &AxisSignal, _| {
+            let AxisSignal::dragged(sample) = event;
+            log.borrow_mut().push(sample.phase.to_string());
+        })
+    });
+    let heard = Rc::new(Cell::new(0));
+    let ground = cx.new(|_| Ground(axis.clone(), heard.clone()));
+    let window = cx.add_window(|_, _| Surface {
+        views: vec![ground.into()],
+        hidden: false,
+    });
+    cx.run_until_parked();
+
+    for (id, x) in [(1, 100.0), (2, 20.0)] {
+        send_touch(cx, window, id, TouchPhase::Started, point(px(x), px(10.0)));
+        send_touch(cx, window, id, TouchPhase::Moved, point(px(x + 30.0), px(10.0)));
+        send_touch(cx, window, id, TouchPhase::Ended, point(px(x + 30.0), px(10.0)));
+        assert_eq!(heard.get(), id as usize - 1, "only the refused finger goes on");
+        assert_eq!(*phases.borrow(), ["start", "move", "end"]);
+    }
+    assert_eq!(
+        *asked.borrow(),
+        [
+            ("touch", point(px(100.0), px(10.0)), 1.0),
+            ("touch", point(px(20.0), px(10.0)), 1.0)
+        ]
+    );
+}
+
 #[gpui::test]
 fn contact_facts_are_physical_pixels_with_keys_and_press_count_for_mouse_and_touch(
     cx: &mut TestAppContext,

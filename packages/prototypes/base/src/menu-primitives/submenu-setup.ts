@@ -490,8 +490,12 @@ export function setupMenuSubContent<ParentCtx extends Record<string, any>>(
   };
 
   useTypeaheadNavigation({
-    isEnabled: (run) => open.get() && getOwnedItems(run).some((entry) => entry.focused),
-    getEntries: (run) => getOwnedItems(run).filter((entry) => !entry.disabled && !!entry.focusSelf),
+    isEnabled: () =>
+      !!mountedRun && open.get() && getOwnedItems(mountedRun).some((entry) => entry.focused),
+    getEntries: () =>
+      (mountedRun ? getOwnedItems(mountedRun) : []).filter(
+        (entry) => !entry.disabled && !!entry.focusSelf
+      ),
     getCurrentIndex: (_run, entries) => entries.findIndex((entry) => entry.focused),
     getText: (entry) => entry.text,
     onMatch: (_run, entry) => entry.focusSelf?.({ reason: 'keyboard' }),

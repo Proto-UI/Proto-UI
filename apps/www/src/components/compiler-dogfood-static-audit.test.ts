@@ -69,7 +69,8 @@ const exceptions: Record<string, Exception> = {
   ),
   'src/components/PrototypePreviewer/preview-material-sink.ts': allow(
     scene,
-    'base:subscribeWebPortalProjection,isWebPortalMaterialSuspended,subscribeWebPortalMaterialSuspension'
+    'base:subscribeWebPortalProjection,isWebPortalMaterialSuspended,subscribeWebPortalMaterialSuspension',
+    'base/web-material:createWebMaterialProvider'
   ),
   'src/components/PrototypePreviewer/preview-material-scene.ts': allow(
     scene,

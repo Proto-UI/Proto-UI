@@ -37,13 +37,13 @@ export default definePrototype({
 
     def.anatomy.claim(SEGMENTS_FAMILY, { role: 'root' });
     const single = def.state.define<boolean>('single', { initialize: () => false });
-    def.observe(
-      value,
-      def.action('countSelected', (run) => {
-        const items = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item');
-        run.set(single, items.whereIn('value', run.get(value)).length === 1);
-      })
-    );
+    const countSelected = def.action('countSelected', (run) => {
+      const items = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item');
+      run.set(single, items.whereIn('value', run.get(value)).length === 1);
+    });
+    def.observe(value, countSelected);
+    // A framework can attach the items first. The subscription reports only what follows.
+    def.lifecycle.onCreated(countSelected);
     def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', (run, items) =>
       run.set(single, items.whereIn('value', run.get(value)).length === 1)
     );
