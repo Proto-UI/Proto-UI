@@ -6,6 +6,7 @@ import {
   bin,
   call,
   capInputExpr,
+  disabledExpr,
   createHostLocals,
   gateExpr,
   member,
@@ -319,7 +320,7 @@ export function wrapFocusAndKeys(
   let tree = initialTree;
   const hasLocalKeys = keyDown.length > 0 || keyUp.length > 0;
   if (!focusCap && !hasLocalKeys) return tree;
-  const focusDisabled = capInputExpr(lowered, focusCap, 'disabled');
+  const focusDisabled = disabledExpr(lowered, focusCap);
   const args: Arg[] = [];
   if (focusDisabled)
     args.push(named('canRequestFocus', { kind: 'unary', op: '!', expr: focusDisabled }));
@@ -500,7 +501,7 @@ export function buildGlobalInputMethods(ctx: FlutterBodyContext): Member[] {
 /** Both public commands and committed effects ask the real FocusNode. Flutter owns
  * highlight modality, and has no preventScroll option for a focus request. */
 export function requestFocusBody(ctx: FlutterBodyContext, receiver?: Expr): Stmt[] {
-  const disabled = capInputExpr(ctx.lowered, ctx.focusCap, 'disabled', receiver);
+  const disabled = disabledExpr(ctx.lowered, ctx.focusCap, receiver);
   const on = (key: string) => (receiver ? member(receiver, key) : name(key));
   const body: Stmt[] = [];
   if (disabled) body.push({ kind: 'if', cond: disabled, then: [{ kind: 'return' }] });
@@ -528,7 +529,7 @@ export function buildFocusSyncMethods(ctx: FlutterBodyContext): Member[] {
     });
   if (!syncFocus || !focusPublish) return methods;
   const focused = createHostLocals(ctx).take('focused');
-  const disabled = capInputExpr(lowered, ctx.focusCap, 'disabled');
+  const disabled = disabledExpr(lowered, ctx.focusCap);
   // Disabling siblings together can make Flutter restore the previously focused
   // sibling after it too became disabled. Let the host release it and notify us.
   const releaseDisabled: Stmt[] = disabled
