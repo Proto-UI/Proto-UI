@@ -515,17 +515,17 @@ test('enumerable descriptor changes on cached IR policies cannot return stale ta
   ir.capabilities.push({
     kind: 'positioning',
     inputs: [],
-    policies: { placement: 'top' },
+    policies: { strategy: 'absolute' },
     source: ir.source,
   });
   const policies = ir.capabilities[0].policies;
-  Object.defineProperty(policies, 'placement', { enumerable: false });
+  Object.defineProperty(policies, 'strategy', { enumerable: false });
 
   const hidden = analyzeComponent(ir, 'gpui');
   assert.equal(analyzeComponent(ir, 'gpui'), hidden);
 
   // Only the enumerable flag changes; property names and values stay identical.
-  Object.defineProperty(policies, 'placement', { enumerable: true });
+  Object.defineProperty(policies, 'strategy', { enumerable: true });
   const expectedError = captureThrow(() => analyzeComponent(withFreshRoot(ir), 'gpui'));
   assertDiagnostic(expectedError, { code: expectedError.code, category: expectedError.category });
   assert.throws(

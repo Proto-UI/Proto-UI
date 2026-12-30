@@ -1545,6 +1545,15 @@ export const MANIFEST = [
     exportName: 'Search',
   },
   {
+    id: 'source/authoring-overlay/placed.Placed',
+    kind: 'source',
+    origin: 'gpui-target.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-overlay/tsconfig.json',
+    publicName: 'Placed',
+    exportName: 'Placed',
+  },
+  {
     id: 'source/authoring-ownership/owner.LifecycleProbe',
     kind: 'source',
     origin: 'gpui-target.node-test.mjs',
