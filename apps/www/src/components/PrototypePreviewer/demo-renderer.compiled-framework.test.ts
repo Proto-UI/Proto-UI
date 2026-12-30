@@ -74,7 +74,7 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
       expect([...grouped.ids]).toEqual(['brutalist-dialog-close', 'brutalist-button']);
     });
 
-    it('exposes compound backgrounds through native class selectors', async () => {
+    it('names compound backgrounds that the site can draw', async () => {
       const host = document.createElement('div');
       document.body.append(host);
       const entries = Object.entries(duostrapButtonRestFill);
@@ -99,7 +99,7 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
       );
       for (const [variant, fill] of entries) {
         const button = host.querySelector(`[data-demo-ref="${variant}"]`)!;
-        expect(button.classList.contains(fill)).toBe(true);
+        expect(button.getAttribute('data-pui-style')?.split(' ')).toContain(fill);
         for (const recipe of [
           duostrapButtonRestFill,
           duostrapButtonInteractiveFill,

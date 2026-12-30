@@ -561,7 +561,7 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            _root.setAttribute("data-pui-style", String([...$merged.values()].join(" ")));
+            _root.className = [...$merged.values()].join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "LiquidGlassCollapsibleTrigger.styleProjection")?.(Object.freeze({
                 expanded: expanded,
@@ -574,7 +574,7 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
             _root.setAttribute("tabindex", String(disabled ? -1 : 0));
             _root.setAttribute("aria-disabled", disabled ? "true" : "false");
             _root.setAttribute("aria-expanded", expanded ? "true" : "false");
-            node.setAttribute("data-pui-style", String((preference_controlProfile === "fine" ? expanded ? Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "text-muted-foreground", "order-first", "rotate-90"]) : Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "text-muted-foreground", "order-first", "rotate-0"]) : expanded ? Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "ms-auto", "rotate-90"]) : Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "ms-auto", "rotate-0"])).join(" ")));
+            node.className = (preference_controlProfile === "fine" ? expanded ? Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "text-muted-foreground", "order-first", "rotate-90"]) : Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "text-muted-foreground", "order-first", "rotate-0"]) : expanded ? Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "ms-auto", "rotate-90"]) : Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "ms-auto", "rotate-0"])).join(" ");
             node_2.setAttribute("viewBox", "0 0 14 14");
             node_2.setAttribute("width", String(preference_controlProfile === "fine" ? 10 : 14));
             node_2.setAttribute("height", String(preference_controlProfile === "fine" ? 10 : 14));

@@ -42,7 +42,7 @@ class BrutalistScrollAreaRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style"];
+    static observedAttributes = ["class"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -58,8 +58,7 @@ class BrutalistScrollAreaRoot extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const $render = () => {
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", "relative block overflow-hidden rounded-base border-2 border-foreground bg-background text-foreground font-sans font-medium");
+            this.#hostRoot.classes("relative block overflow-hidden rounded-base border-2 border-foreground bg-background text-foreground font-sans font-medium");
         };
         return this.#view = {
             root: this,

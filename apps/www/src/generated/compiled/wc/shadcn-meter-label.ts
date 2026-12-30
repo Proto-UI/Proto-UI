@@ -118,7 +118,7 @@ class ShadcnMeterLabel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style", "style"];
+    static observedAttributes = ["class", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -232,8 +232,7 @@ class ShadcnMeterLabel extends HTMLElement {
             $renderInputs = $owner.read();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
             this.#sync?.();
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", $s === "lyra" ? "text-xs" : $s === "mira" ? "text-xs leading-relaxed font-medium" : $s === "sera" ? "text-xs font-semibold tracking-wide uppercase" : "text-sm font-medium");
+            this.#hostRoot.classes($s === "lyra" ? "text-xs" : $s === "mira" ? "text-xs leading-relaxed font-medium" : $s === "sera" ? "text-xs font-semibold tracking-wide uppercase" : "text-sm font-medium");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnMeterLabel.styleProjection")?.(Object.freeze({
                 value: value,
                 percentage: percentage,

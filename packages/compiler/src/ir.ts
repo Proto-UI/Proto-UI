@@ -207,10 +207,14 @@ export type Stmt = WithSource &
     | { kind: 'commit'; fields: readonly string[]; effects: readonly CommitEffect[] }
   );
 
+/** The host may omit a public action's argument that has a default. */
+export interface Parameter extends Binding {
+  default?: LiteralValue;
+}
 export interface Behavior {
   binding: Binding;
   phase: 'init' | 'pure' | 'action' | 'task';
-  params: readonly Binding[];
+  params: readonly Parameter[];
   body: readonly Stmt[];
   dependencies: readonly string[];
 }

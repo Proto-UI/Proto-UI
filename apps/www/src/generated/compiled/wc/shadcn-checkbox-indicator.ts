@@ -185,7 +185,7 @@ class ShadcnCheckboxIndicator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            _root.setAttribute("data-pui-style", "flex size-3.5 items-center justify-center transition-none");
+            _root.className = "flex size-3.5 items-center justify-center transition-none";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "ShadcnCheckboxIndicator.styleProjection")?.(Object.freeze({
                 checked: checked,

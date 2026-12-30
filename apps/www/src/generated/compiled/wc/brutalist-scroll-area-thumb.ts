@@ -58,7 +58,7 @@ class BrutalistScrollAreaThumb extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style"];
+    static observedAttributes = ["class"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -117,8 +117,7 @@ class BrutalistScrollAreaThumb extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", ["relative h-full w-full rounded-full bg-lavender-foreground", preference_forcedColors === "active" ? "box-border border border-current" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes(["relative h-full w-full rounded-full bg-lavender-foreground", preference_forcedColors === "active" ? "box-border border border-current" : ""].filter(Boolean).join(" "));
         };
         return this.#view = {
             root: this,

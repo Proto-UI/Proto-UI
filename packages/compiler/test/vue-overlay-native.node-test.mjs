@@ -464,6 +464,9 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
                   open: state.open,
                   portal: state.portal,
                   container: state.container,
+                  class: ['wide', state.open && 'shown'],
+                  style: { color: 'red' },
+                  'data-mark': 'mine',
                 },
                 () => [Vue.h('p', null, 'portal body')]
               ),
@@ -492,6 +495,9 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
                     portal: this.portal,
                     container: this.container,
                   },
+                  class: ['wide', this.open && 'shown'],
+                  style: { color: 'red' },
+                  attrs: { 'data-mark': 'mine' },
                 },
                 [h('p', 'portal body')]
               );
@@ -528,6 +534,10 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
         const surface = directSurface(win.document.body);
         assert.equal(surface, closed);
         assert.equal(surface.hidden, false);
+        // What the caller gives the part reaches the element that is drawn, open or closed.
+        assert.deepEqual([...surface.classList], ['layer', 'wide', 'shown']);
+        assert.equal(surface.style.color, 'red');
+        assert.equal(surface.getAttribute('data-mark'), 'mine');
         assert.equal(surface.querySelector('p')?.textContent, 'portal body');
         assert.equal(host.querySelector('section.layer'), null);
 

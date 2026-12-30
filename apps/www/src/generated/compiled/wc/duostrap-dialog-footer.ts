@@ -39,7 +39,7 @@ class DuostrapDialogFooter extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style"];
+    static observedAttributes = ["class"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -54,8 +54,7 @@ class DuostrapDialogFooter extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const $render = () => {
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", "flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-secondary text-secondary-foreground px-[15px] pt-[14px] pb-[15px] rounded-b-[6px] shadow-none");
+            this.#hostRoot.classes("flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-secondary text-secondary-foreground px-[15px] pt-[14px] pb-[15px] rounded-b-[6px] shadow-none");
         };
         return this.#view = {
             root: this,

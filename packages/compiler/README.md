@@ -122,6 +122,8 @@ An unbound reached extern reports `extern-unbound` with its source and binding c
 
 ### Host options
 
+The Web targets write style tokens as the class of an element, for a project with Tailwind. `{ styleTokens: 'attribute' }` writes them to `data-pui-style` instead, for the style sheet that the Proto UI CLI generates. The caller's own classes then win over the tokens, as with the Adapters.
+
 TypeScript targets validate external inputs by default. `--trusted-host-types` or `{ trustedHostTypes: true }` omits selected scalar and callback checks when the host guarantees the emitted types. Unicode validation, immutable composite boundaries and controlled-mode constraints have their own requirements.
 
 React supports a minimum-host option: `--minimum-react 19.2` or `{ minimumReact: '19.2' }`. Earlier supported React versions use the retained-instance compatibility hooks from `/support/react/earlier`. This changes hook bindings, not Proto transaction semantics.

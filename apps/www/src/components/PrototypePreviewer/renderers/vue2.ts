@@ -83,7 +83,15 @@ export async function renderDemoVue2(
   let adapter: ReturnType<NonNullable<typeof createVue2Adapter>> | undefined;
 
   const componentRefs = new Map<string, DemoInstance>();
-  const instances = compiledInstances(componentRefs, () => publicInstances?.schedule());
+  const instances = compiledInstances(
+    componentRefs,
+    () => publicInstances?.schedule(),
+    (read, publish) => {
+      const observer = new (Vue.extend({}))();
+      observer.$watch(read, publish);
+      return () => observer.$destroy();
+    }
+  );
   const compiledRefs = new Map<string, CompiledHost>();
   const componentRefNames = new Set<string>();
   const surfaceStyles = new Map<string, DemoSurfaceStyle>();

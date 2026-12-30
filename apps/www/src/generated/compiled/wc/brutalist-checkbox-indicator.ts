@@ -249,7 +249,7 @@ class BrutalistCheckboxIndicator extends HTMLElement {
             const $merged = new Map<number, string>();
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
-            _root.setAttribute("data-pui-style", String([...$merged.values()].join(" ")));
+            _root.className = [...$merged.values()].join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistCheckboxIndicator.styleProjection")?.(Object.freeze({
                 checked: checked,

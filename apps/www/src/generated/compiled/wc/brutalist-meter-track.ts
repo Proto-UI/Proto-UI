@@ -78,7 +78,7 @@ class BrutalistMeterTrack extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style", "style", "aria-hidden"];
+    static observedAttributes = ["class", "style", "aria-hidden"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -165,8 +165,7 @@ class BrutalistMeterTrack extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", "block h-4 w-full overflow-hidden rounded-base border-2 border-black bg-secondary-background");
+            this.#hostRoot.classes("block h-4 w-full overflow-hidden rounded-base border-2 border-black bg-secondary-background");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistMeterTrack.styleProjection")?.(Object.freeze({
                 value: value,
                 percentage: percentage,

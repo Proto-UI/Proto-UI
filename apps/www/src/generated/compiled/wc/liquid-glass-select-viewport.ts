@@ -64,7 +64,7 @@ class LiquidGlassSelectViewport extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style"];
+    static observedAttributes = ["class"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -123,8 +123,7 @@ class LiquidGlassSelectViewport extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", mergeTwTokensV0(["relative", "flex-1", "min-w-0", "min-h-0", "overflow-x-hidden", "overflow-y-auto", "p-2.5", ...(preference_controlProfile === "fine" ? ["p-[5px]"] : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0(["relative", "flex-1", "min-w-0", "min-h-0", "overflow-x-hidden", "overflow-y-auto", "p-2.5", ...(preference_controlProfile === "fine" ? ["p-[5px]"] : [])]).tokens.join(" "));
         };
         return this.#view = {
             root: this,

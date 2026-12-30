@@ -332,7 +332,7 @@ class LiquidGlassTabsList extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style", "style", "role", "aria-label", "aria-orientation"];
+    static observedAttributes = ["class", "style", "role", "aria-label", "aria-orientation"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -662,8 +662,7 @@ class LiquidGlassTabsList extends HTMLElement {
                 ...Parameters<typeof $material.update>
             ] = [[...$merged.values()].join(" "), $renderInputs.appearance === "default" && ($renderInputs.variant === "default" && $renderInputs.prominence === "regular" || $renderInputs.variant === "bar") && $renderInputs.material === "auto", $renderInputs.appearance === "default" && $renderInputs.variant === "default" && $renderInputs.material === "auto" && $renderInputs.prominence === "prominent", $renderInputs.preferenceSource, $renderInputs.materialProvider];
             $geometry.land();
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", $rendered[0]);
+            this.#hostRoot.classes($rendered[0]);
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassTabsList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 a11yLabel: a11yLabel

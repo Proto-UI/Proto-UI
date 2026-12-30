@@ -64,7 +64,7 @@ class LiquidGlassSelectSeparator extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style", "aria-hidden"];
+    static observedAttributes = ["class", "aria-hidden"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -123,8 +123,7 @@ class LiquidGlassSelectSeparator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", mergeTwTokensV0(["mx-[14px]", "my-2.5", "h-px", "bg-foreground/8", ...(preference_controlProfile === "fine" ? ["mx-[11px]", "my-[5px]"] : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0(["mx-[14px]", "my-2.5", "h-px", "bg-foreground/8", ...(preference_controlProfile === "fine" ? ["mx-[11px]", "my-[5px]"] : [])]).tokens.join(" "));
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
         };
         return this.#view = {

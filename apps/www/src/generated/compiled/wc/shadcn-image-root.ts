@@ -318,7 +318,7 @@ class ShadcnImageRoot extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            _root.setAttribute("data-pui-style", String([...$merged.values()].join(" ")));
+            _root.className = [...$merged.values()].join(" ");
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "ShadcnImageRoot.styleProjection")?.(Object.freeze({

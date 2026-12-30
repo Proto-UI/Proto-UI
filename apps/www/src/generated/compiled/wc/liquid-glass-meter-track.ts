@@ -78,7 +78,7 @@ class LiquidGlassMeterTrack extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style", "style", "aria-hidden"];
+    static observedAttributes = ["class", "style", "aria-hidden"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -165,8 +165,7 @@ class LiquidGlassMeterTrack extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", "block h-2.5 w-full overflow-hidden rounded-full border border-border bg-muted text-foreground shadow-inner");
+            this.#hostRoot.classes("block h-2.5 w-full overflow-hidden rounded-full border border-border bg-muted text-foreground shadow-inner");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassMeterTrack.styleProjection")?.(Object.freeze({
                 value: value,
                 percentage: percentage,

@@ -272,7 +272,7 @@ class BrutalistImageRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.setAttribute("data-pui-style", String(mergeTwTokensV0(["block", "max-w-full", "h-auto", "rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", ...(preference_colorScheme === "dark" ? ["border-foreground", "shadow-[4px_4px_0_0_var(--pui-foreground)]"] : [])]).tokens.join(" ")));
+            _root.className = mergeTwTokensV0(["block", "max-w-full", "h-auto", "rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", ...(preference_colorScheme === "dark" ? ["border-foreground", "shadow-[4px_4px_0_0_var(--pui-foreground)]"] : [])]).tokens.join(" ");
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "BrutalistImageRoot.styleProjection")?.(Object.freeze({

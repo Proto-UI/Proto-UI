@@ -774,7 +774,7 @@ class LiquidGlassTextareaRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.setAttribute("data-pui-style", String(mergeTwTokensV0(["block", "min-h-24", "w-full", "min-w-0", "resize-y", "rounded-[24px]", "border", "border-transparent", "bg-field", "px-[14px]", "py-3", "text-[1.0625rem]", "leading-[1.375rem]", "text-foreground", "placeholder:text-placeholder", "outline-none", ...(preference_contrast === "more" ? ["border", "border-muted-foreground"] : []), ...(focusVisible ? ["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring"] : []), ...(disabled ? ["bg-field-disabled", "cursor-not-allowed"] : [])]).tokens.join(" ")));
+            _root.className = mergeTwTokensV0(["block", "min-h-24", "w-full", "min-w-0", "resize-y", "rounded-[24px]", "border", "border-transparent", "bg-field", "px-[14px]", "py-3", "text-[1.0625rem]", "leading-[1.375rem]", "text-foreground", "placeholder:text-placeholder", "outline-none", ...(preference_contrast === "more" ? ["border", "border-muted-foreground"] : []), ...(focusVisible ? ["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring"] : []), ...(disabled ? ["bg-field-disabled", "cursor-not-allowed"] : [])]).tokens.join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "LiquidGlassTextareaRoot.styleProjection")?.(Object.freeze({
                 value: value,

@@ -167,7 +167,7 @@ class BrutalistProgressValue extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            _root.setAttribute("data-pui-style", "ms-auto font-sans text-sm font-medium tabular-nums text-muted-foreground");
+            _root.className = "ms-auto font-sans text-sm font-medium tabular-nums text-muted-foreground";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistProgressValue.styleProjection")?.(Object.freeze({
                 value: value,

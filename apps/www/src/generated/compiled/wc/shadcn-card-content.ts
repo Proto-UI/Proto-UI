@@ -59,7 +59,7 @@ class ShadcnCardContent extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style"];
+    static observedAttributes = ["class"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -101,8 +101,7 @@ class ShadcnCardContent extends HTMLElement {
             const styleProfile = this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnCardContent.styleProfile");
             const $s = shadcnStyleSelection(styleProfile, $ctx());
             const $s_2 = cardPartDensity($ctx_2());
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", $s === "new-york-v4" ? "px-6" : $s === "rhea" ? $s_2 === "default" ? "px-5" : $s_2 === "sm" ? "px-4" : "" : $s === "luma" ? $s_2 === "default" ? "px-6" : $s_2 === "sm" ? "px-4" : "" : "");
+            this.#hostRoot.classes($s === "new-york-v4" ? "px-6" : $s === "rhea" ? $s_2 === "default" ? "px-5" : $s_2 === "sm" ? "px-4" : "" : $s === "luma" ? $s_2 === "default" ? "px-6" : $s_2 === "sm" ? "px-4" : "" : "");
         };
         this.#rerender = () => {
             if (!$stale)

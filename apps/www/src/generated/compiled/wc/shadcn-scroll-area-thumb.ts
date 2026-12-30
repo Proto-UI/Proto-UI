@@ -94,7 +94,7 @@ class ShadcnScrollAreaThumb extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style"];
+    static observedAttributes = ["class"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -166,8 +166,7 @@ class ShadcnScrollAreaThumb extends HTMLElement {
             $renderInputs = $owner.read();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
             this.#sync?.();
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", ["relative h-full w-full bg-border", preference_forcedColors === "active" ? "box-border border border-current" : "", $s === "lyra" || $s === "sera" ? "rounded-none" : "rounded-full"].filter(Boolean).join(" "));
+            this.#hostRoot.classes(["relative h-full w-full bg-border", preference_forcedColors === "active" ? "box-border border border-current" : "", $s === "lyra" || $s === "sera" ? "rounded-none" : "rounded-full"].filter(Boolean).join(" "));
         };
         return this.#view = {
             root: this,

@@ -44,7 +44,7 @@ class BrutalistCardRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style"];
+    static observedAttributes = ["class"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -73,8 +73,7 @@ class BrutalistCardRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", ["flex flex-col rounded-base border-2 border-black bg-background text-foreground font-sans font-medium shadow-[4px_4px_0_0_#000]", $renderInputs.size === "default" ? "gap-6 py-6" : $renderInputs.size === "sm" ? "gap-4 py-4" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes(["flex flex-col rounded-base border-2 border-black bg-background text-foreground font-sans font-medium shadow-[4px_4px_0_0_#000]", $renderInputs.size === "default" ? "gap-6 py-6" : $renderInputs.size === "sm" ? "gap-4 py-4" : ""].filter(Boolean).join(" "));
         };
         return this.#view = {
             root: this,

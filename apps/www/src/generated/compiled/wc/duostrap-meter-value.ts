@@ -167,7 +167,7 @@ class DuostrapMeterValue extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            _root.setAttribute("data-pui-style", "ms-auto text-[14px] leading-[20px] font-normal tabular-nums text-foreground");
+            _root.className = "ms-auto text-[14px] leading-[20px] font-normal tabular-nums text-foreground";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "DuostrapMeterValue.styleProjection")?.(Object.freeze({
                 value: value,

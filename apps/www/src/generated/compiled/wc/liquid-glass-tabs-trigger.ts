@@ -276,7 +276,7 @@ class LiquidGlassTabsTrigger extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style", "style", "role", "aria-disabled", "aria-selected", "data-pui-a11y-actions"];
+    static observedAttributes = ["class", "style", "role", "aria-disabled", "aria-selected", "data-pui-a11y-actions"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -849,8 +849,7 @@ class LiquidGlassTabsTrigger extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", [...$merged.values()].join(" "));
+            this.#hostRoot.classes([...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassTabsTrigger.styleProjection")?.(Object.freeze({
                 value: $renderInputs.value,
                 disabled: disabled,

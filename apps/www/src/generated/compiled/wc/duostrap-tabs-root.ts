@@ -221,7 +221,7 @@ class DuostrapTabsRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style", "style", "role"];
+    static observedAttributes = ["class", "style", "role"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -497,8 +497,7 @@ class DuostrapTabsRoot extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             const $s = $renderInputs.orientation;
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", ["flex min-w-0 gap-3 text-foreground", $s === "horizontal" ? "flex-col" : $s === "vertical" ? "flex-row items-start" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes(["flex min-w-0 gap-3 text-foreground", $s === "horizontal" ? "flex-col" : $s === "vertical" ? "flex-row items-start" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapTabsRoot.styleProjection")?.(Object.freeze({
                 value: value,
                 activeValue: activeValue,

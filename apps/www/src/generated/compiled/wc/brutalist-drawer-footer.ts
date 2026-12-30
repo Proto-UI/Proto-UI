@@ -39,7 +39,7 @@ class BrutalistDrawerFooter extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style"];
+    static observedAttributes = ["class"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -54,8 +54,7 @@ class BrutalistDrawerFooter extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const $render = () => {
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", "mt-[auto] flex flex-col gap-2 pt-2 font-sans");
+            this.#hostRoot.classes("mt-[auto] flex flex-col gap-2 pt-2 font-sans");
         };
         return this.#view = {
             root: this,

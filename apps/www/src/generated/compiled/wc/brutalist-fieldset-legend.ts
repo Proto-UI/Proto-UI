@@ -94,7 +94,7 @@ class BrutalistFieldsetLegend extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style", "style"];
+    static observedAttributes = ["class", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -187,8 +187,7 @@ class BrutalistFieldsetLegend extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", ["mb-1.5 font-heading font-bold text-foreground", $renderInputs.variant === "legend" ? "text-base" : $renderInputs.variant === "label" ? "text-sm" : "", disabled ? "opacity-50" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes(["mb-1.5 font-heading font-bold text-foreground", $renderInputs.variant === "legend" ? "text-base" : $renderInputs.variant === "label" ? "text-sm" : "", disabled ? "opacity-50" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistFieldsetLegend.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));

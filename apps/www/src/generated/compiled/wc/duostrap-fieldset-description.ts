@@ -75,7 +75,7 @@ class DuostrapFieldsetDescription extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style", "style"];
+    static observedAttributes = ["class", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -160,8 +160,7 @@ class DuostrapFieldsetDescription extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", ["block mb-[10px] text-[14px] font-normal leading-[20px] text-muted-foreground break-words", disabled ? "opacity-50" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes(["block mb-[10px] text-[14px] font-normal leading-[20px] text-muted-foreground break-words", disabled ? "opacity-50" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapFieldsetDescription.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));

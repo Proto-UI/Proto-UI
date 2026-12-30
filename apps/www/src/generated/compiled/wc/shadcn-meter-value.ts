@@ -214,7 +214,7 @@ class ShadcnMeterValue extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
-            _root.setAttribute("data-pui-style", String(["ms-auto tabular-nums text-muted-foreground", $s === "lyra" || $s === "mira" || $s === "sera" ? "text-xs" : "", $s === "mira" ? "leading-relaxed" : $s !== "lyra" && $s !== "sera" ? "text-sm" : ""].filter(Boolean).join(" ")));
+            _root.className = ["ms-auto tabular-nums text-muted-foreground", $s === "lyra" || $s === "mira" || $s === "sera" ? "text-xs" : "", $s === "mira" ? "leading-relaxed" : $s !== "lyra" && $s !== "sera" ? "text-sm" : ""].filter(Boolean).join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "ShadcnMeterValue.styleProjection")?.(Object.freeze({
                 value: value,

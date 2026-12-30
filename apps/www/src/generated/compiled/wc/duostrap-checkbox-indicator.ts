@@ -185,7 +185,7 @@ class DuostrapCheckboxIndicator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            _root.setAttribute("data-pui-style", "inline-flex w-3 h-3 items-center justify-center text-current pointer-events-none");
+            _root.className = "inline-flex w-3 h-3 items-center justify-center text-current pointer-events-none";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "DuostrapCheckboxIndicator.styleProjection")?.(Object.freeze({
                 checked: checked,

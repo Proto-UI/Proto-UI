@@ -88,7 +88,7 @@ class ShadcnScrollAreaRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style"];
+    static observedAttributes = ["class"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -129,8 +129,7 @@ class ShadcnScrollAreaRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", "relative overflow-hidden");
+            this.#hostRoot.classes("relative overflow-hidden");
         };
         return this.#view = {
             root: this,

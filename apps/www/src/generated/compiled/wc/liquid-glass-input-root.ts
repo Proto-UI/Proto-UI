@@ -836,7 +836,7 @@ class LiquidGlassInputRoot extends HTMLElement {
                 ...Parameters<typeof $material.update>
             ] = [mergeTwTokensV0(["block", "h-12", "w-full", "min-w-0", "rounded-[24px]", "border", "border-transparent", "bg-secondary", "px-[14px]", "py-3", "text-[1.0625rem]", "leading-[1.375rem]", "text-foreground", "placeholder:text-placeholder", "outline-none", ...(preference_contrast === "more" ? ["border", "border-muted-foreground"] : []), ...(focusVisible ? ["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring"] : []), ...(disabled ? ["bg-muted", "text-muted-foreground", "cursor-not-allowed"] : [])]).tokens.join(" "), $renderInputs.material === "auto" && !disabled && preference_contrast !== "more" && preference_forcedColors !== "active" && preference_reducedTransparency !== "reduce", $renderInputs.preferenceSource, $renderInputs.materialProvider];
             $geometry.land();
-            _root.setAttribute("data-pui-style", String($rendered[0]));
+            _root.className = $rendered[0];
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "LiquidGlassInputRoot.styleProjection")?.(Object.freeze({

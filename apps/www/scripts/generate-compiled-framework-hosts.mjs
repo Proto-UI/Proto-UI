@@ -369,6 +369,7 @@ export async function compileFrameworkHosts() {
         facts: ir.projections.map((p) => p.name),
         events: ir.signals.map((s) => s.name),
         associations: code.includes('instanceAssociations'),
+        ...(ir.view.kind === 'slot' ? { fragment: true } : {}),
       };
       (independent.has(id) ? registries : extensions)[host].push(
         `  ['${id}', { ...${JSON.stringify(meta)}, load: () => import('./${id}.mjs') }],`

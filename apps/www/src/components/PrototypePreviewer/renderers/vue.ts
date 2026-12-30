@@ -71,7 +71,11 @@ export async function renderDemoVue(
   let adapter: ReturnType<NonNullable<typeof createVueAdapter>> | undefined;
 
   const componentRefs = new Map<string, DemoInstance>();
-  const instances = compiledInstances(componentRefs, () => publicInstances?.schedule());
+  const instances = compiledInstances(
+    componentRefs,
+    () => publicInstances?.schedule(),
+    (read, publish) => Vue.watch(read, publish, { flush: 'post' }) as () => void
+  );
   const propsMap = Vue.reactive<Record<string, Record<string, unknown>>>(Object.create(null));
   const surfaceStyles = Vue.reactive<Record<string, DemoSurfaceStyle>>(Object.create(null));
   const pendingEqualValueUpdates = new Map<string, object>();

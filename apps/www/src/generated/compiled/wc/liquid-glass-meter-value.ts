@@ -167,7 +167,7 @@ class LiquidGlassMeterValue extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            _root.setAttribute("data-pui-style", "ms-auto font-sans text-sm tabular-nums text-muted-foreground");
+            _root.className = "ms-auto font-sans text-sm tabular-nums text-muted-foreground";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "LiquidGlassMeterValue.styleProjection")?.(Object.freeze({
                 value: value,

@@ -185,7 +185,7 @@ class LiquidGlassCheckboxIndicator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            _root.setAttribute("data-pui-style", "flex size-[16px] shrink-0 items-center justify-center");
+            _root.className = "flex size-[16px] shrink-0 items-center justify-center";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "LiquidGlassCheckboxIndicator.styleProjection")?.(Object.freeze({
                 checked: checked,

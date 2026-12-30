@@ -118,7 +118,7 @@ class ShadcnMeterTrack extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style", "style", "aria-hidden"];
+    static observedAttributes = ["class", "style", "aria-hidden"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -212,8 +212,7 @@ class ShadcnMeterTrack extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", ["relative flex w-full items-center overflow-hidden", $tw.get(shadcnStyleSelection($renderInputs.styleProfile, $ctx())) ?? ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes(["relative flex w-full items-center overflow-hidden", $tw.get(shadcnStyleSelection($renderInputs.styleProfile, $ctx())) ?? ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnMeterTrack.styleProjection")?.(Object.freeze({
                 value: value,
                 percentage: percentage,

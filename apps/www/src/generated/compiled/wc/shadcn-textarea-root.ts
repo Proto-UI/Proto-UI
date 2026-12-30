@@ -939,7 +939,7 @@ class ShadcnTextareaRoot extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            _root.setAttribute("data-pui-style", String([...$merged.values()].join(" ")));
+            _root.className = [...$merged.values()].join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "ShadcnTextareaRoot.styleProjection")?.(Object.freeze({
                 value: value,

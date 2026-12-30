@@ -74,7 +74,7 @@ class LiquidGlassSelectLabel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "data-pui-style"];
+    static observedAttributes = ["class"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -154,8 +154,7 @@ class LiquidGlassSelectLabel extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes("");
-            this.#hostRoot.attribute("data-pui-style", mergeTwTokensV0(["pr-[18px]", "py-1.5", "font-sans", "font-normal", "text-muted-foreground", "text-[0.9375rem]", "leading-[1.25rem]", "pl-[30px]", ...(preference_controlProfile === "fine" ? ["pr-2.5", "py-[5px]", "font-semibold", "text-[0.6875rem]", "leading-[0.875rem]", "pl-[18px]"] : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0(["pr-[18px]", "py-1.5", "font-sans", "font-normal", "text-muted-foreground", "text-[0.9375rem]", "leading-[1.25rem]", "pl-[30px]", ...(preference_controlProfile === "fine" ? ["pr-2.5", "py-[5px]", "font-semibold", "text-[0.6875rem]", "leading-[0.875rem]", "pl-[18px]"] : [])]).tokens.join(" "));
         };
         return this.#view = {
             root: this,
