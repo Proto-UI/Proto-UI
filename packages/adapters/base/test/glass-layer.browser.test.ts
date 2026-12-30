@@ -53,13 +53,29 @@ it('keeps the layer under all content, at the outside of the border and through 
       const other = createGlassLayer(given);
       other.show(getComputedStyle(given), '1');
       const lent = given.style.cssText;
+      other.canvas.remove();
       other.remove();
       const after = [lent.includes('isolate'), given.style.position, given.style.isolation];
-      return { after, own, shown, gone, back, can, mine: isGlassLayer(layer.canvas) };
+      const kind = (style: string, shadow?: string) => {
+        const host = document.createElement('div');
+        host.style.cssText = style;
+        if (shadow !== undefined) host.attachShadow({ mode: 'open' }).innerHTML = shadow;
+        document.body.append(host);
+        return host;
+      };
+      const kinds = [
+        kind('border: 2px solid red'),
+        kind('border: 2px solid transparent'),
+        kind('', '<b></b>'),
+        kind('', '<slot></slot>'),
+      ].map((host) => canHoldGlassLayer(host, getComputedStyle(host)));
+      return { kinds, after, own, shown, gone, back, can, mine: isGlassLayer(layer.canvas) };
     });
     expect(seen.shown).toEqual(seen.own);
     expect(seen.after).toEqual([true, 'relative', '']);
     expect([seen.gone, seen.back, seen.mine]).toEqual([true, true, true]);
+    // Draws a border, shows no children, shows them.
+    expect(seen.kinds).toEqual([false, true, false, true]);
     // Scrolls now, cuts inside its border, only could scroll, takes no children.
     expect(seen.can).toEqual([false, false, true, false]);
     const shot = (await page.locator('#part').screenshot()).toString('base64');

@@ -679,7 +679,7 @@ function bindDocument(
       report('materialNotes', admission.notes.join(' ') || undefined);
     };
     const direct =
-      canHoldGlassLayer(host, window!.getComputedStyle(host)) &&
+      canHoldGlassLayer(host, window!.getComputedStyle(host), admission.hairline) &&
       (layer = layer === undefined ? createGlassLayer(host) : layer);
     // New content can make a part scroll, which would take the canvas along.
     if (painted?.key === admission.key && (direct || painted.image !== layer?.canvas)) {

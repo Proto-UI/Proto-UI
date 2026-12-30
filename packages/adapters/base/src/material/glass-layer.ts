@@ -7,15 +7,30 @@ export const isGlassLayer = (node: Node): boolean => layers.has(node);
 const LEAVES = 'input, textarea, select, img, video, audio, canvas, iframe, object, embed, hr, br';
 
 /** Whether a layer in this part would show the whole of its glass and stay where the part is. */
-export function canHoldGlassLayer(host: HTMLElement, css: CSSStyleDeclaration): boolean {
+export function canHoldGlassLayer(
+  host: HTMLElement,
+  css: CSSStyleDeclaration,
+  /** Whether the border of the part gives way to the glass. */
+  hairline = false
+): boolean {
   if (host.matches(LEAVES) || ['inline', 'contents', 'none'].includes(css.display)) return false;
+  // A shadow tree only shows children that it has a place for.
+  if (host.shadowRoot && !host.shadowRoot.querySelector('slot:not([name])')) return false;
+  const bordered = ['top', 'right', 'bottom', 'left'].filter((side) =>
+    parseFloat(css.getPropertyValue(`border-${side}-width`))
+  );
+  // Children lie over the border of their parent, and the glass reaches under it.
+  const clear = /^(transparent|rgba\(.*, 0\)|.*\/ 0\))$/;
+  if (
+    !hairline &&
+    bordered.some((side) => !clear.test(css.getPropertyValue(`border-${side}-color`)))
+  )
+    return false;
   const cut = [css.overflowX, css.overflowY].some((value) => value && value !== 'visible');
   if (!cut) return true;
   // The part cuts at the inner side of its border, and what scrolls takes the layer along.
   return (
-    ['Top', 'Right', 'Bottom', 'Left'].every(
-      (side) => !parseFloat(css.getPropertyValue(`border-${side.toLowerCase()}-width`))
-    ) &&
+    !bordered.length &&
     host.scrollWidth <= host.clientWidth &&
     host.scrollHeight <= host.clientHeight
   );
@@ -74,7 +89,6 @@ export function createGlassLayer(host: HTMLElement) {
     },
     remove() {
       keeper.disconnect();
-      if (canvas.parentNode !== host) return;
       canvas.remove();
       for (const [name, value] of before)
         if (host.style[name] === lent[name]) host.style[name] = value;
