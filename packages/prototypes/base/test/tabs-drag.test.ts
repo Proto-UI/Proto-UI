@@ -134,6 +134,22 @@ describe('Tabs, held drag', () => {
     expect([t.value(), t.changes]).toEqual(['b', []]);
   });
 
+  it('ends the hold when the owner chooses before the hand has moved', async () => {
+    const t = await tabs({ value: 'b' });
+    await t.send('pointerdown', 60);
+    setElementProps(t.root, { value: 'a' });
+    await settle();
+    await t.send('pointermove', 100, t.root);
+    expect([t.dragging(), t.at()]).toEqual([false, 0]);
+    await t.send('pointerup', 100, t.root);
+    expect([t.at(), t.changes]).toEqual([0, []]);
+    // The next press begins anew.
+    await t.send('pointerdown', 60);
+    await t.send('pointermove', 100, t.root);
+    await t.send('pointerup', 100, t.root);
+    expect(t.changes).toEqual(['c']);
+  });
+
   it('has no drag unless the list asks for it', async () => {
     const t = await tabs({}, [], { draggable: undefined });
     await t.send('pointerdown', 60);

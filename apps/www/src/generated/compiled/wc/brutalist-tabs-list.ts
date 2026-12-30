@@ -608,7 +608,7 @@ class BrutalistTabsList extends HTMLElement {
                 let epoch_2: number = epoch;
                 let dragging_2: boolean = dragging;
                 let held_2: boolean = held;
-                if (dragging_2) {
+                if (held_2) {
                     epoch_2 = epoch_2 + 1;
                 }
                 dragging_2 = false;
@@ -654,7 +654,7 @@ class BrutalistTabsList extends HTMLElement {
                 let epoch_2: number = epoch;
                 let dragging_2: boolean = dragging;
                 let held_2: boolean = held;
-                if (dragging_2) {
+                if (held_2) {
                     epoch_2 = epoch_2 + 1;
                 }
                 dragging_2 = false;

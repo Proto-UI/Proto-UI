@@ -124,6 +124,18 @@ describe('Base Toggle Group drag of the selected mark', () => {
     expect([offset(), g.changes, g.value()]).toEqual([start, [['a']], ['b']]);
   });
 
+  it('takes no mark along when the owner chooses before the hand has moved', async () => {
+    const g = await group({ value: ['b'] });
+    await g.drag(60);
+    g.set({ value: ['a'] });
+    await settle();
+    g.send('pointermove', 100, g.root);
+    await settle();
+    expect(g.mark.getExposes().dragging.get()).toBe(false);
+    await g.drop(100);
+    expect([g.mark.getExposes().offset.get(), g.changes]).toEqual([0, []]);
+  });
+
   it('keeps a drag through a new render and drops it when the owner chooses', async () => {
     const g = await group({ value: ['b'] });
     await g.drag(60, 80);
