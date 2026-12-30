@@ -497,8 +497,11 @@ function pinAnchoredStrategy(
     : side === 'top'
       ? anchor.top - height - sideOffset
       : anchor.bottom + sideOffset;
+  const root = floating.getRootNode() as Document | ShadowRoot;
+  // A hidden element cannot keep focus. A reopened surface may already have it when it is placed.
+  const hide = !floating.contains(root.activeElement ?? null);
   for (const [name, value] of [
-    ['visibility', 'hidden'],
+    ...(hide ? [['visibility', 'hidden']] : []),
     ['position', config.strategy],
     ['left', `${x}px`],
     ['top', `${y}px`],
