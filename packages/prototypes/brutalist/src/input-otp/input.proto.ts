@@ -3,14 +3,14 @@ import type { InputOtpInputExposes, InputOtpInputProps } from '@proto.ui/prototy
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asInputOtpInput } from '@proto.ui/prototypes-base/input-otp';
 import { BRUTALIST_FOCUS_TOKENS } from '../style';
-import { OTP_INPUT_STYLE, useOtpVisual } from './visual';
+import { OTP_INPUT_STYLE, useOtpInputVisual } from './visual';
 
 const prototype = definePrototype({
   name: 'brutalist-input-otp-input',
   setup(def) {
     const inherited = asInputOtpInput();
     def.rule({ when: () => true, style: OTP_INPUT_STYLE });
-    const { invalid } = useOtpVisual('input').stateHandles!;
+    const { brutalistOtpInputInvalid: invalid } = useOtpInputVisual().stateHandles!;
     useBaseVisual((base) => {
     base.rule({
       when: (w) =>
