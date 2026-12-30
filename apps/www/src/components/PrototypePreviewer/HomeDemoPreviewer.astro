@@ -548,8 +548,7 @@ const projectionOwner = `${id}-projection-${Math.random().toString(36).slice(2)}
     min-width: 0;
   }
   .home-demo-previewer :global([data-projection-family='brutalist'] .home-gallery__chart-label) {
-    font-family:
-      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+    font-family: var(--font-mono, monospace);
     font-weight: 700;
     letter-spacing: 0.02em;
     color: var(--pui-foreground, #000000);

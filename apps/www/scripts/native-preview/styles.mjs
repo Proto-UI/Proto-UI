@@ -44,19 +44,33 @@ const FONTS = [
   { family: 'DM Sans', file: 'dm-sans/DMSans-Variable.ttf', license: 'dm-sans/OFL.txt' },
   { family: 'Inter', file: 'inter/Inter-latin.ttf', license: 'inter/OFL.txt' },
   { family: 'Geist Mono', file: 'geist-mono/GeistMono-latin.ttf', license: 'geist-mono/OFL.txt' },
+  {
+    family: 'Space Mono',
+    file: 'space-mono/SpaceMono-400-latin.ttf',
+    license: 'space-mono/OFL.txt',
+  },
 ];
 const assets = join(root, 'apps/www/src/styles/assets/font');
 export const nativeFonts = FONTS.map(({ family, file, license }) => ({
   family,
-  file: join(assets, file),
+  // A name with a weight stands for the two files of a family that is not variable.
+  files: file.includes('-400')
+    ? [400, 700].map((weight) => ({ weight, file: join(assets, file.replace('400', weight)) }))
+    : [{ file: join(assets, file) }],
   license: readFileSync(join(assets, license), 'utf8'),
 }));
 
-/** The first family of the theme that the engine carries. A theme without fonts has the site's. A
- * theme that only names fonts of the device gets Inter for them. */
-export function themeFont(theme) {
-  const stack = fixture[theme].light['--pui-font-sans'];
-  return !stack ? 'Geist' : (FONTS.find(({ family }) => stack.includes(family))?.family ?? 'Inter');
+/** The first families of the theme that the engine carries. A theme without fonts has the site's. A
+ * theme that only names fonts of the device gets Inter and Geist Mono for them. */
+export function themeFonts(theme) {
+  const first = (name, site, device) => {
+    const stack = fixture[theme].light[name];
+    return !stack ? site : (FONTS.find(({ family }) => stack.includes(family))?.family ?? device);
+  };
+  return {
+    sans: first('--pui-font-sans', 'Geist', 'Inter'),
+    mono: first('--pui-font-mono', 'Geist Mono', 'Geist Mono'),
+  };
 }
 
 const declaration = (line) => {

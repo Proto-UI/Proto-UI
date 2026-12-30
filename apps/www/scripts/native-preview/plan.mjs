@@ -4,7 +4,7 @@ import {
   nativeStyleDiagnostics,
   stylesFor,
 } from '@proto.ui/compiler/native-style';
-import { createRules, nativeThemes, siteToken, themeFont } from './styles.mjs';
+import { createRules, nativeThemes, siteToken, themeFonts } from './styles.mjs';
 import { createBridge } from './bridge.ts';
 import { nodes } from './catalog.mjs';
 import { moduleName, reasonOf, typeName } from './compile.mjs';
@@ -310,7 +310,7 @@ export function planDemos(target, demos, parts) {
     if (!drawn.length) continue;
     accepted.push(...drawn);
     const table = lower(drawn.flatMap((demo) => [...tokens(demo)]));
-    styles[theme] = { ...table, font: themeFont(theme) };
+    styles[theme] = { ...table, fonts: themeFonts(theme) };
     // The cascade of the site's classes. A part resolves its own tokens at run time.
     for (const { root } of drawn)
       (function sort(node) {

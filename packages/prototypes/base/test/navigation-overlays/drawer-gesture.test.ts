@@ -209,10 +209,11 @@ describe('Drawer Handle normalized input', () => {
       await flush();
       return [p.root.getExposes().open.get(), p.content.getExposes().snapPoint.get()];
     };
-    // 6 px of 200 in 40 ms are 0.75 of the height per second: from 1 to the middle.
-    expect(await flick(6)).toEqual([true, 0.5]);
-    expect(await flick(-12)).toEqual([true, 1]);
-    expect(await flick(20)).toEqual([false, 1]);
+    // 6 px of 200 in 40 ms do not carry the sheet to the middle, 20 px do. Lengths count in sizes of the sheet.
+    expect(await flick(6)).toEqual([true, 1]);
+    expect(await flick(20)).toEqual([true, 0.5]);
+    expect(await flick(-60)).toEqual([true, 1]);
+    expect(await flick(60)).toEqual([false, 1]);
   });
   it('requests controlled snap and close without replacing refused owner values', async () => {
     const p = fixture({ snapPoint: 1 }, { open: true });
@@ -407,12 +408,4 @@ it('releases a detached contact and removes continuous state projection on dispo
   expect(events).toEqual([]);
   expect(p.content.style.getPropertyValue('--pui-offset-percentage')).toBe('');
   expect(p.handle.style.touchAction).toBe('');
-});
-
-it('lowers the release curve for both document and shadow layout axes', () => {
-  for (const css of drawerStyles.sheets) {
-    expect(css).toContain('transition-property: translate, width, height;');
-    expect(css).toContain('transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);');
-    expect(css).toContain('transition-duration: 380ms;');
-  }
 });

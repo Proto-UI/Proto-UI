@@ -11,9 +11,10 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { root } from '../catalog.mjs';
 import { buildPage, planTarget, printSummary, writeFiles } from '../generate.mjs';
+import { nativeFonts } from '../styles.mjs';
 import { writeNotices } from './notices.mjs';
 import { printGpuiDemos } from './print.mjs';
 
@@ -36,11 +37,16 @@ try {
   copyFileSync(join(support, 'Cargo.toml'), join(cwd, 'support/Cargo.toml'));
   mkdirSync(join(cwd, 'src'));
   for (const file of ['lib.rs', 'host.rs']) copyFileSync(join(here, file), join(cwd, 'src', file));
-  const names = readdirSync(join(here, 'fonts'));
-  for (const name of names) copyFileSync(join(here, 'fonts', name), join(cwd, 'src', name));
+  const fonts = [
+    ...readdirSync(join(here, 'fonts')).map((name) => join(here, 'fonts', name)),
+    ...nativeFonts.flatMap(({ files }) =>
+      files.flatMap(({ file, weight }) => (weight ? file : []))
+    ),
+  ];
+  for (const file of fonts) copyFileSync(file, join(cwd, 'src', basename(file)));
   writeFileSync(
     join(cwd, 'src/fonts.rs'),
-    `pub const FONTS: &[&[u8]] = &[${names.map((name) => `include_bytes!("${name}")`).join(', ')}];\n`
+    `pub const FONTS: &[&[u8]] = &[${fonts.map((file) => `include_bytes!("${basename(file)}")`).join(', ')}];\n`
   );
   writeFiles(join(cwd, 'src/parts'), {
     ...files,

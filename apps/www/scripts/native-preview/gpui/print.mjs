@@ -136,11 +136,11 @@ use wasm_bindgen::JsValue;
 
 pub fn find(id: &str) -> Option<(Styles, &'static str, Build)> {
     Some(match id {
-${demos.map(({ id, theme }, index) => `        ${text(id)} => ((${constant(theme, 'light')}, ${constant(theme, 'dark')}), ${text(styles[theme].font)}, demo_${index}),`).join('\n')}
+${demos.map(({ id, theme }, index) => `        ${text(id)} => ((${constant(theme, 'light')}, ${constant(theme, 'dark')}), ${text(styles[theme].fonts.sans)}, demo_${index}),`).join('\n')}
         _ => return None,
     })
 }
 
 ${functions.map(({ source }) => source).join('\n')}
-${themes.flatMap((theme) => ['light', 'dark'].map((scheme) => printGpuiStyles(constant(theme, scheme), styles[theme][scheme], { sans: styles[theme].font, mono: 'Geist Mono' }))).join('\n')}`;
+${themes.flatMap((theme) => ['light', 'dark'].map((scheme) => printGpuiStyles(constant(theme, scheme), styles[theme][scheme], styles[theme].fonts))).join('\n')}`;
 }

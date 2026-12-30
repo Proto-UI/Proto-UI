@@ -17,6 +17,7 @@ import { runAllSteps } from '../host/synchronous-steps';
 import { observeMaterialGeometry } from './geometry-watch';
 import { composeFlatBackdrop } from './flat-boxes';
 import { createContentLens, type ContentBend } from './content-lens';
+import { createLensLabels, type LensLabels } from './lens-labels';
 import { canHoldGlassLayer, createGlassLayer } from './glass-layer';
 import { acquireGlassProgram, glassReach, type GlassFrame, type GlassPaint } from './glass-program';
 import { setPaintedGlass, watchPaintedGlass } from './painted-glass';
@@ -220,6 +221,8 @@ type Admission =
       /** The style fill, if it fades over the glass. */
       veil: ReturnType<typeof resolveRestFill>;
       notes: readonly string[];
+      /** The colour and the growth under the lens of what it bends over it, if it does. */
+      labels: Readonly<{ ink: string; grow: number }> | null;
     }>;
 
 function bindDocument(
@@ -269,6 +272,9 @@ function bindDocument(
   /** Another layer shows this glass now, in an outline that changes with every frame. */
   let melting = false;
   let shadow: GlassPaint['shadow'] = null;
+  /** What lies over this lens, and how it shows it. */
+  let labels: LensLabels | null | undefined;
+  let bend: { radius: number; ink: string; grow: number; veil: boolean } | null = null;
 
   const owned = new Map<string, { before: [string, string]; applied: [string, string] }>();
   const reported = new Map<string, { before?: string; applied?: string }>();
@@ -286,6 +292,20 @@ function bindDocument(
     if (current[0] !== value || current[1]) host.style.setProperty(name, value);
     owned.set(name, { before, applied: inline(name) });
   }
+  /** Shows what lies over the lens as the lens bends it. It grows with the glass that comes out. */
+  function bendLabels() {
+    if (!bend || !labels || !painted) return;
+    const { radius, ink, grow, veil } = bend;
+    labels.update({
+      lens: host.getBoundingClientRect(),
+      radius,
+      grow,
+      share: veil ? 1 - cover.position : 1,
+      ink,
+      ground: () => meanColor(painted!.image as HTMLCanvasElement),
+      plain: window!.getComputedStyle(host.parentElement ?? host).color,
+    });
+  }
   function restore() {
     painted = null;
     leaving = null;
@@ -293,6 +313,8 @@ function bindDocument(
     fading = null;
     setGlassFill(host, null);
     setPaintedGlass(host, null);
+    bend = null;
+    labels?.clear();
     layer?.remove();
     for (const [name, value] of owned)
       if (!same(inline(name), value.applied)) foreignPaint.add(name);
@@ -360,7 +382,9 @@ function bindDocument(
     // WCAG asks nothing of the label of an inactive control. The fill of tinted glass is its
     // opaque fallback, at most a little darker, so refusing it would not help the label.
     const inactive = host.matches(':disabled, [aria-disabled="true"]');
-    const contrast = inactive ? 1 : tinted ? 3 : 4.5;
+    // The colour of bent labels is that of a selected control, with its icon.
+    const accent = candidate?.intent === 'liquid-glass' && !!candidate.labels;
+    const contrast = inactive ? 1 : tinted || accent ? 3 : 4.5;
     const read = (of: readonly string[]) => resolveMaterialStyle(of, palette.colors, contrast);
     const plain = read(tokens);
     // The rest style may be see-through. It comes just before the glass is given up, or after it.
@@ -539,6 +563,7 @@ function bindDocument(
       // The rim takes the place of the neutral hairline that separates the opaque fallback.
       hairline: tokens.includes('border-border'),
       notes: policy.diagnostics,
+      labels: glass.labels ? { ink: rgbaCss(foreground), grow: glass.labels.grow } : null,
       veil: glass.fade ? (resolveRestFill(restTokens, palette.colors) ?? fill) : null,
     };
   }
@@ -659,7 +684,7 @@ function bindDocument(
     if (admission.hairline) own('border-color', 'transparent');
     report('materialQuality', 'self-optical');
     report('materialReason', 'rendered');
-    report('materialNotes', admission.notes.join(' ') || undefined);
+    report('materialNotes', noted(admission));
     report('materialBackend', 'self-optical');
     report('materialProfile', PROFILE);
     report('materialSource', admission.place.reason);
@@ -678,6 +703,9 @@ function bindDocument(
       setPaintedGlass(host, { image, color: paint.color || 'transparent' });
   }
 
+  function noted({ notes, labels: asked }: Extract<Admission, { kind: 'glass' }>) {
+    return [...notes, ...(asked && !labels ? ['labels-unavailable'] : [])].join(' ') || undefined;
+  }
   /** Lets the style fill fade away from the glass that is asked for, or over the one that is not. */
   function fade() {
     const glass = leaving ?? last?.material.candidates[0];
@@ -707,6 +735,7 @@ function bindDocument(
     const mine = host.getAttribute('style') === ownStyle;
     own(COVER, String(cover.position));
     if (mine) remember();
+    bendLabels();
     if (!there) {
       fading = { to, spring, since: now, frame: window!.requestAnimationFrame(step) };
       return;
@@ -747,12 +776,16 @@ function bindDocument(
       if (reason && admission.passing && hold(reason)) return;
       return admission.kind === 'ordinary' ? ordinary(reason) : fallback(admission.fill, reason!);
     }
+    if (admission.labels && labels === undefined)
+      labels = createLensLabels(host, (color) => resolvePaletteColor(color, {}));
+    const { veil, frame: optical } = admission;
+    bend = admission.labels && { ...admission.labels, radius: optical.radius, veil: !!veil };
     const refuse = (reason: string) => void (hold(reason) || fallback(admission.fill, reason));
     if (failed === admission.key) return refuse('optical-image-decode-failed');
     const resume = () => {
       if (held === null) return;
       settle();
-      report('materialNotes', admission.notes.join(' ') || undefined);
+      report('materialNotes', noted(admission));
     };
     const direct =
       canHoldGlassLayer(host, window!.getComputedStyle(host), admission.hairline) &&
@@ -761,7 +794,7 @@ function bindDocument(
     if (painted?.key === admission.key && (direct || painted.image !== layer?.canvas)) {
       resume();
       if (pending !== painted) pending = null;
-      return;
+      return bendLabels();
     }
     // One picture at a time. A part that never rests would otherwise drop each one for the next.
     if (pending?.look === admission.look) return;
@@ -779,6 +812,7 @@ function bindDocument(
       pending = null;
       painted = { look, colors, key, image: direct.canvas };
       install(admission, paint, direct.canvas);
+      bendLabels();
       return fade();
     }
     const image = new window!.Image();
@@ -814,6 +848,7 @@ function bindDocument(
             publish(now, paint, image);
           } else install(now, paint, image);
           remember();
+          bendLabels();
           fade();
         }
         if (now.kind !== 'glass' || now.key !== ticket.key) refresh(now);

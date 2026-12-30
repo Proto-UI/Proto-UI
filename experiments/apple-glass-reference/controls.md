@@ -428,7 +428,10 @@ A touched tab bar lifts its selected part to clear glass, and this lens moves to
 - The mark at rest changes the bar by about 23 levels in light and 31 in dark, also where the bar is dark. A flat fill cannot do that. Ours is 9 % black and 18 % white, within 8 levels.
 - The lens grows out of the translucent mark and turns back into it.
 - The blue of the selected tab is (0, 110, 229) in light and (67, 210, 252) in dark. Over a plain page it was #007ef5 and #1bacff, so it depends on what lies behind.
-- Apple bends the labels at the edge of the lens. Ours lie above it.
+- **Labels under the lens**: blue inside its outline, black or white outside. At its edge they come from further in, over the outer 13.2 pt and by up to 13 pt: `13 · (1 − (1 − t^1.6)^(1/1.6))`, with `t` from 0 to 1 at the edge. This is fitted to the red of the frames at 880 and 1813 ms; the squared error of the coverage falls from 0.206 with the bend of the thick lens to 0.027.
+- Bent labels are blurred by about 0.8 pt. Red and green fit the same bend within 0.5 pt, so the colours at their edges, 10 % apart in ours, are by eye. The labels end with the bar: its own edge mirrors none of them.
+- Ours draws a label that the lens touches 1.16 times as large and shrinks its part outside again, so the letters inside stay sharp.
+- **Still different**: the light on a held bar lifts black icons from 19 to 38 in Apple's film, and black labels from 0 to 62 in ours.
 - At both ends our lens is up to 4 pt further in, and it does not take over the speed at the release.
 
 ### Light
@@ -619,6 +622,32 @@ Later the same change was filmed at a tenth of its speed, with a second pair of 
 | Menu from a button | the same as without it | the same as without it |
 
 So the sheet still slides, and the menu still grows out of the button. In 16 runs of the menu the scale misses by 0.039 once and by at most 0.025 otherwise. The setting "prefer cross-fade transitions" was not switched on.
+
+### A sheet under a finger, and two sheets
+
+Capture set `sheets`, iPhone 16e with iOS 26.2, `motion-sheets.log`: the layer of the sheet in every frame and each event of the finger. In a screen of 390 x 844 the upper edge lies at 393.6 for the medium height and at 47 for the large one.
+
+| Drag                       | Finger | The sheet at release | Goes to |
+| -------------------------- | ------ | -------------------- | ------- |
+| Up, slow, finger rests     | -60    | 347                  | medium  |
+| Up, slow, finger rests     | -120   | 279                  | medium  |
+| Up, slow, finger rests     | -260   | 137                  | large   |
+| Down, slow, finger rests   | +180   | 546                  | medium  |
+| Down from large, slow      | +260   | 305                  | medium  |
+| Up, 513 pt/s at release    | -90    | 317                  | medium  |
+| Up, 80 in 133 ms           | -80    |                      | medium  |
+| Up, 80 in 100 ms           | -80    |                      | large   |
+| Up, 80 in 67 ms            | -80    |                      | large   |
+| Down, 385 pt/s at release  | +90    | 455                  | medium  |
+| Down, 2180 pt/s at release | +423   | 613                  | closed  |
+
+- The finger moves 12 to 36 before the sheet starts, that way is not made up for. Then the sheet follows 1 : 1. Below medium it moves down as a whole, between medium and large only its upper edge moves.
+- The rest place nearest to the sheet wins. A speed of 513 pt/s did not carry it over the middle, so the speed counts for less than 0.19 s of way. A pull of 80 in 100 ms (800 pt/s) did, from about 350 to beyond 220, which needs more than 0.13 to 0.16 s, depending on the unmeasured place at release. Proto UI uses 0.16 s. The free scroll of iOS would be 0.5 s.
+- It goes to its place with a spring of 0.344 / 1.00 and keeps the speed of the finger.
+- The width grows with the height, from 374 at medium to 390 at large.
+- A second sheet of medium height on a medium one: the first stays where it is, both are the same box. A large one over a medium one: the same.
+- A large sheet over a large one: the first gets 32 narrower (0.918) and keeps its upper edge at 47; the second one stops at 57.5. Both use the same spring. While the second one is pulled down by 81, the first goes from 0.918 to 0.924.
+- The page behind the sheets keeps its size and place in every case. Only the dimming changes.
 
 ### Notification banner
 

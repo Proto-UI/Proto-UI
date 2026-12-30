@@ -132,6 +132,12 @@ export type AvailableLayoutBinding = Readonly<{
   minimum?: AvailableLayoutLengthBinding;
   maximum?: AvailableLayoutLengthBinding;
   displacement?: State<number>;
+  /**
+   * How `fraction` and `displacement` reach a new value. While `when` is true they settle on this
+   * spring, from the place drawn now and with the speed that they had last. Otherwise they are there
+   * at once, as a hand needs it.
+   */
+  settle?: Readonly<{ when: AvailableLayoutValue<boolean>; response: number; damping: number }>;
 }>;
 export type AvailableLayoutSnapshot = Readonly<{
   edge: AvailableLayoutEdge;
@@ -140,6 +146,8 @@ export type AvailableLayoutSnapshot = Readonly<{
   minimum: AvailableLayoutLength;
   maximum: AvailableLayoutLength;
   displacement: number;
+  /** Null while a new value is there at once. */
+  settle: Readonly<{ response: number; damping: number }> | null;
 }>;
 export type AvailableLayoutFrame =
   | Readonly<{ status: 'ready'; value: AvailableLayoutSnapshot }>

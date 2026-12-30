@@ -78,10 +78,10 @@ export function printFlutterDemos({ demos, styles, used }, modules) {
     '};',
     '',
     // The records are data. JSON keeps the program small, and the page reads one theme of them.
-    'const styles = <String, (String, String)>{',
+    'const styles = <String, (Map<String, String>, String)>{',
     ...Object.entries(styles).map(
-      ([theme, { font, light, dark }]) =>
-        `  ${text(theme)}: (${text(font)}, ${text(JSON.stringify({ light, dark }))}),`
+      ([theme, { fonts, light, dark }]) =>
+        `  ${text(theme)}: ({'sans': ${text(fonts.sans)}, 'mono': ${text(fonts.mono)}}, ${text(JSON.stringify({ light, dark }))}),`
     ),
     '};',
     '',

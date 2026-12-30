@@ -40,9 +40,12 @@ try {
   copyFileSync(join(here, 'host.dart'), join(cwd, 'lib/host.dart'));
   copyFileSync(join(here, 'index.html'), join(cwd, 'web/index.html'));
   copyFileSync(join(here, 'flutter_bootstrap.js.in'), join(cwd, 'web/flutter_bootstrap.js'));
-  const fonts = nativeFonts.map(({ family, file }) => {
-    copyFileSync(file, join(cwd, basename(file)));
-    return `    - family: ${family}\n      fonts:\n        - asset: ${basename(file)}\n`;
+  const fonts = nativeFonts.map(({ family, files }) => {
+    const assets = files.map(({ file, weight }) => {
+      copyFileSync(file, join(cwd, basename(file)));
+      return `        - asset: ${basename(file)}\n${weight ? `          weight: ${weight}\n` : ''}`;
+    });
+    return `    - family: ${family}\n      fonts:\n${assets.join('')}`;
   });
   // The engine downloads Roboto from another origin when no family has this name.
   fonts.push(fonts[0].replace(/family: .*/, 'family: Roboto'));
