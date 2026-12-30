@@ -1,8 +1,8 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { defineBaseVisual, projectBase } from '../field/base-projection';
-import { SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
-import type { BrutalistSwitchThumbExposes, BrutalistSwitchThumbProps, BrutalistSwitchThumbStateHandles } from './types';
-import { BRUTALIST_SWITCH_VISUAL, normalizeBrutalistSwitchSize, useThumbFacts, type AnatomyPartView, type RunHandle } from './visual';
+import { asSwitchThumb, SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
+import { projectBase, useBaseVisual } from '../field/base-projection';
+import type { BrutalistSwitchThumbExposes, BrutalistSwitchThumbProps, BrutalistSwitchSize } from './types';
+import { BRUTALIST_SWITCH_VISUAL, normalizeBrutalistSwitchSize } from './visual';
 
 // Paper-cut square-ish thumb: rounded-base white paper tab with its own 2px hard
 // shadow. Physical placement keeps identical 6px end insets even in an RTL
@@ -22,73 +22,40 @@ const THUMB_TOKENS = [
   'translate-x-0',
 ].join(' ');
 
-// Anatomy 的实际 Root 和常驻 translate 动效依赖 Core 的部件视图。
-const useThumbMotion = defineBaseVisual<BrutalistSwitchThumbProps, BrutalistSwitchThumbExposes, [BrutalistSwitchThumbStateHandles['checked']]>(
-  'brutalist-switch-thumb-motion',
-  (def, checked) => {
-    const size = def.state.enum('switchVisualSize', 'default', { options: ['default', 'sm'] });
-    let mounted = false;
-    let rootAvailable = false;
-    const syncParts = (parts: readonly AnatomyPartView[]) => {
-      rootAvailable = parts.length === 1;
-      const readSize = parts[0]?.getExpose('getVisualSize');
-      size.set(
-        normalizeBrutalistSwitchSize(typeof readSize === 'function' ? readSize() : undefined),
-        'reason: brutalist switch Thumb actual Root visual size'
-      );
-    };
-    const syncCurrentRoot = (run: RunHandle<BrutalistSwitchThumbProps>) => {
-      if (mounted && rootAvailable) syncParts(run.anatomy.partsOf(SWITCH_FAMILY, 'root'));
-    };
-    def.anatomy.subscribeParts(SWITCH_FAMILY, 'root', (_run, parts) => {
-      if (mounted) syncParts(parts);
-    });
-    def.context.trySubscribe(BRUTALIST_SWITCH_VISUAL, syncCurrentRoot);
-    def.lifecycle.onMounted((run) => {
-      mounted = true;
-      syncParts(run.anatomy.partsOf(SWITCH_FAMILY, 'root'));
-    });
-    def.lifecycle.onUpdated(syncCurrentRoot);
-    def.lifecycle.onUnmounted(() => {
-      mounted = false;
-      rootAvailable = false;
-      size.set('default', 'reason: brutalist switch Thumb visual detach');
-    });
-
-    // P-BRUTALIST-SWITCH-THUMB-RESIDENT-MOTION: the draft family timing,
-    // not an explicit duration in the upstream switch.tsx source.
+// 常驻 translate 曲线需要 Core 的反馈接口，尺寸和选中位置由 Authoring 决定。
+function useThumbMotion() {
+  useBaseVisual((def) => {
     def.feedback.style.transition({
       properties: ['translate'],
       durationMs: 150,
       easing: [0.4, 0, 0.2, 1],
     });
-    def.rule({
-      when: (w) => w.state(size).eq('default'),
-      intent: (i) => i.feedback.style.use(tw('size-4')),
-    });
-    def.rule({
-      when: (w) => w.state(size).eq('sm'),
-      intent: (i) => i.feedback.style.use(tw('size-3')),
-    });
-    // P-BRUTALIST-SWITCH-THUMB-SINGLE-MOVEMENT — checked: one 20px transform delta (12px for sm).
-    def.rule({
-      when: (w) => w.state(checked).eq(true),
-      intent: (i) => i.feedback.style.use(tw('translate-x-5')),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(checked).eq(true), w.state(size).eq('sm')),
-      intent: (i) => i.feedback.style.use(tw('translate-x-3')),
-    });
-  }
-);
+  });
+}
 
 const switchThumb = definePrototype({
   name: 'brutalist-switch-thumb',
   setup(def) {
-    const { stateHandles } = useThumbFacts();
-    if (!stateHandles) throw new Error('[brutalist-switch-thumb] Missing Base Switch facts.');
+    const { checked } = asSwitchThumb();
+    const visual = def.context.consumeOptional(BRUTALIST_SWITCH_VISUAL);
+    const size = def.state.define<BrutalistSwitchSize>('switchVisualSize', { initialize: () => 'default' });
+    // 嵌套其他库的 Switch 时，尺寸只取实际所属 Root 的公开值。
+    const sync = def.action('syncVisualSize', (run) => {
+      const roots = run.anatomy.order.partsOf(SWITCH_FAMILY, 'root');
+      const readSize = roots.length === 1 ? roots.at(0).getExpose('getVisualSize') : undefined;
+      run.set(size, normalizeBrutalistSwitchSize(typeof readSize === 'function' ? readSize() : undefined));
+    });
+    def.anatomy.subscribeParts(SWITCH_FAMILY, 'root', sync);
+    def.observe(visual, sync);
+    def.lifecycle.onMounted(sync);
+    def.lifecycle.onUpdated(sync);
+    def.lifecycle.onUnmounted(def.action('resetVisualSize', (run) => run.set(size, 'default')));
+    useThumbMotion();
     def.rule({ when: () => true, style: tw(THUMB_TOKENS) });
-    useThumbMotion(stateHandles.checked);
+    def.rule({ when: (read) => read.get(size) === 'default', style: tw('size-4') });
+    def.rule({ when: (read) => read.get(size) === 'sm', style: tw('size-3') });
+    def.rule({ when: (read) => read.get(checked), style: tw('translate-x-5') });
+    def.rule({ when: (read) => read.get(checked) && read.get(size) === 'sm', style: tw('translate-x-3') });
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
