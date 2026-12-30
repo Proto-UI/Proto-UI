@@ -117,7 +117,7 @@ function setupSelectContent(def: Definition) {
     partsOf:(run,role)=>run.anatomy.order.partsOf(SELECT_FAMILY,role),
     descendantsOf:(run,row,role)=>run.anatomy.order.descendantsOf(SELECT_FAMILY,row,role),
     readItem:(_run,row)=>({row,rowId:row.id(),text:null,value:row.get('liveValue'),textValue:row.get('liveTextValue'),disabled:row.get('liveDisabled'),hasSnapshot:row.get("snapshotEntry") !== ""}),
-    canRegister:run=>run.get(mounted),registerAlignment:(run,request)=>run.targetAlignment(request),
+    canRegister:run=>run.get(mounted)&&run.get(visible),registerAlignment:(run,request)=>run.targetAlignment(request),
     changed(run,controller){
       run.set(alignmentFull,controller.getSurfacePaint());
       run.set(placedBy,controller.getMode(run));
@@ -141,6 +141,11 @@ function setupSelectContent(def: Definition) {
     if(!hasContext(ctx)||!ctx.open||(ctx.disabled && reason==='outside.press'))return;
     requestSelectOpen(run,false,reason,reason==='escape'?'keyboard':'pointer','');
   });
+  def.view.boundary({onFocusOutside:def.action("outsideFocus",run=>{
+    if(!run.get(open))return;
+    const roots=run.anatomy.order.partsOf(SELECT_FAMILY,"root");
+    if(roots.length===1)roots.at(0).call("__recordFocusHandoff");
+  })});
   def.view.boundary({closeOnEscape:true,closeOnOutsidePress:true,closeOnFocusOutside:false,onDismiss:dismiss});
   def.view.focusScope({entry:'manual',restore:'none'});
   const roving=def.view.focusRoving({navigation:'arrow',orientation:'vertical',entry:'manual'});
@@ -198,7 +203,7 @@ function setupSelectContent(def: Definition) {
     present(run,alignment);
     reportPlacement(run);
   });
-  def.observe([context,props.position,props.overAnchor,profile],sync);
+  def.observe([context,visible,props.position,props.overAnchor,profile],sync);
   def.lifecycle.onCreated(sync);
   const changed=def.action('selectPartsChanged',run=>alignment.structureChanged(run));
   def.anatomy.subscribeParts(SELECT_FAMILY,'surface',changed);

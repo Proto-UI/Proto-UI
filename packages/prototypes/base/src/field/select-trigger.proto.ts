@@ -1,4 +1,4 @@
-import { asAccessible, asControlLabel, defineAsHook, definePrototype, delay, type ActionContext, type Definition } from '@proto.ui/core/authoring';
+import { asAccessible, asControlLabel, defineAsHook, definePrototype, delay, type ActionContext, type ReadContext, type Definition } from '@proto.ui/core/authoring';
 import type { ExposeState } from '@proto.ui/core';
 import { FIELD_CONTEXT, FIELD_FAMILY, FIELD_LABEL_PAIR } from './authoring';
 import { asFieldSelectTriggerCore } from '../select/trigger.proto';
@@ -42,13 +42,12 @@ function setupFieldSelectTrigger(def:Definition){
   def.expose.state('fieldReadOnly',fieldReadOnly);
   def.expose.state('fieldRequired',fieldRequired);
   def.expose.value('__fieldLease',{});
-  const snapshot=(run:ActionContext)=>({
+  const snapshot=(run:ReadContext)=>({
     value:run.get(trigger.fieldValue),initialValue:run.get(initialValue),focused:run.get(trigger.focused),composing:false,
     disabled:run.get(trigger.localDisabled)||run.get(trigger.controlDisabled),
     readOnly:run.get(props.readOnly)||run.get(trigger.controlReadOnly), required:run.get(props.required),active:run.get(active),
   });
-  let current={value:"",initialValue:"",focused:false,composing:false,disabled:false,readOnly:false,required:false,active:false};
-  def.expose.value("__fieldSnapshot",()=>({...current}));
+  def.expose.state("__fieldSnapshot",def.derive("fieldSnapshot",snapshot));
   const notify=(run:ActionContext,reason:string)=>{
     if(run.get(context).kind==="none")return;
     const roots=run.anatomy.order.partsOf(FIELD_FAMILY,'root');
@@ -57,7 +56,6 @@ function setupFieldSelectTrigger(def:Definition){
   const sync=def.action('syncField',run=>{
     const field=run.get(context);
     const local=snapshot(run);
-    current=local;
     const disabled=local.disabled||(field.kind==='some'&&field.value.disabled);
     const readOnly=local.readOnly||(field.kind==='some'&&field.value.readOnly);
     run.set(fieldDisabled,disabled);
@@ -72,9 +70,9 @@ function setupFieldSelectTrigger(def:Definition){
   def.observe([context,props.readOnly,props.required,trigger.fieldReportTick,trigger.localDisabled],sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(def.action('mountControl',run=>{
-    run.set(initialValue,run.get(trigger.fieldValue));run.set(active,true);current=snapshot(run);notify(run,'sync');
+    run.set(initialValue,run.get(trigger.fieldValue));run.set(active,true);notify(run,'sync');
   }));
-  def.lifecycle.onUnmounted(def.action('unmountControl',run=>{run.set(active,false);current=snapshot(run);notify(run,'sync');}));
+  def.lifecycle.onUnmounted(def.action('unmountControl',run=>{run.set(active,false);notify(run,'sync');}));
   const reported=def.state.define<number>('fieldReported',{initialize:()=>0});
   const change=def.task<[],void>('reportChange',{policy:'parallel',lifetime:'view'},async task=>{
     const waited=await task.await(delay,0);

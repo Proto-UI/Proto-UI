@@ -60,6 +60,8 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
   let disposed = false;
   let lifecycleOwned = false;
   let active: boolean | undefined;
+  let measuresTarget = false;
+  let presenceShown = false;
   let kept = true;
   let styleDispose: (() => void) | undefined;
   let presenceConfig: {
@@ -102,6 +104,9 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     return undefined;
   };
   const show = (shown: boolean) => {
+    presenceShown = shown;
+    // 对齐目标必须能在入场之前参与布局，离场结束后才释放视图。
+    if (measuresTarget && open) shown = true;
     if (layered) {
       port.setViewActive(shown);
       if (shown) port.reconcileViewResourcesAfterCallback();
@@ -172,6 +177,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       overlay.openOverlay(why);
     }
     if (!presence) show(next);
+    else if (measuresTarget) show(presenceShown);
     keepView();
     if (next) enter();
   };
@@ -256,7 +262,8 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     get alignmentHost() {
       return open && mounted ? overlay : undefined;
     },
-    positioning(options: Options<'positioning'>) {
+    positioning(options: Options<"positioning">) {
+      measuresTarget = options.targetAlignment !== undefined;
       overlay.configure({
         anchored: true,
         strategy: options.strategy ?? 'fixed',

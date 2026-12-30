@@ -60,7 +60,7 @@ const owner = definePrototype<SelectContentProps>({
         if (admission.accept()) applied++;
       },
     }});
-    def.context.subscribe(SELECT_CONTEXT, (run) => controller.reconcile(run));
+    def.context.trySubscribe(SELECT_CONTEXT, (run) => controller.reconcile(run));
     def.props.watch(['position'], (run) => controller.reconcile(run));
     // Match real Content wiring, rather than manually invoking a replacement.
     for (const role of ['surface', 'viewport', 'item', 'item-text', 'trigger', 'value']) {
@@ -77,7 +77,7 @@ const owner = definePrototype<SelectContentProps>({
     def.expose.method('snapshot', () => ({
       phase: controller.getPhase(),
       diagnostic: controller.getDiagnostic(),
-      value: currentRun.context.read(SELECT_CONTEXT).value,
+      value: currentRun.context.tryRead(SELECT_CONTEXT)!.value,
     }));
     def.expose.method('deliverFirst', () => bindings[0]?.onAlignment({ status: 'applied' }));
     def.expose.method('deliverLast', () => bindings.at(-1)?.onAlignment({ status: 'applied' }));

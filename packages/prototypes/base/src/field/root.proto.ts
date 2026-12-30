@@ -119,8 +119,8 @@ function setupFieldRoot(def: DefHandle<FieldRootProps, FieldRootExposes>) {
     const parts = run.anatomy.partsOf(FIELD_FAMILY, 'control');
     if (parts.length !== 1) return null;
     const read = parts[0].getExpose('__fieldSnapshot');
-    if (typeof read !== 'function') return null;
-    const snapshot = read() as FieldControlSnapshot;
+    const snapshot = typeof read === "function" ? read() as FieldControlSnapshot
+      : (read as { get?(): FieldControlSnapshot } | null)?.get?.();
     return snapshot?.active ? { source: parts[0].getExpose('__fieldLease'), snapshot } : null;
   };
   let publicationDepth = 0;
