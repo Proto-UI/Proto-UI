@@ -20,11 +20,7 @@ const editor = definePrototype({
     const disabled = baseFact(def, "disabled", behavior.getState!("disabled")!);
     const focusVisible = baseFact(def, "focusVisible", behavior.getState!("focusVisible")!);
     const props = def.props.define({ invalid: { default: false, type: 'boolean', empty: 'fallback' } });
-    setupSearchInputPaint(def, { disabled, focusVisible, invalid: props.invalid });
-    def.rule({
-      when: () => true,
-      style: tw('h-auto min-h-16 py-2 flex-1 resize-y'),
-    });
+    setupSearchInputPaint(def, { disabled, focusVisible, invalid: props.invalid }, "multiline");
     def.rule({
       when: (read) => read.get(props.invalid) === true,
       style: tw('border-destructive ring-destructive/20'),

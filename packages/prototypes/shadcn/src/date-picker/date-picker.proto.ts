@@ -1,4 +1,6 @@
 import { createContextKey, definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { asPopoverRoot } from "@proto.ui/prototypes-base/popover/root/proto";
+import { asPopoverTrigger } from "@proto.ui/prototypes-base/popover/trigger/proto";
 import datePickerContentProto from './content.proto';
 import {
   asDatePickerRoot,
@@ -52,9 +54,9 @@ export const datePickerRoot = definePrototype({
   setup(def) {
     const behavior = asDatePickerRoot();
     const calendar = behavior.getAsHookHandle?.('as-calendar-root')?.stateHandles;
-    const popover = behavior.getAsHookHandle?.('as-popover-root')?.stateHandles;
-    if (!calendar || !popover) throw new Error('[shadcn-date-picker] Root facts unavailable.');
-    const open = baseFact(def, 'open', popover.open);
+    // Base 已安装同一 0.4 Hook，直接取回该实例的句柄。
+    const { open } = asPopoverRoot();
+    if (!calendar) throw new Error('[shadcn-date-picker] Root facts unavailable.');
     const count = baseFact(def, 'selectedCount', calendar.selectedCount);
     const direction = baseFact(def, 'direction', calendar.direction);
     def.context.provide(DATE_PICKER_PRESENTATION, (read) => ({ open: read.get(open), empty: read.get(count) === 0 }));
@@ -70,12 +72,8 @@ export { datePickerRoot as shadcnDatePickerRoot };
 export const datePickerTrigger = definePrototype({
   name: 'shadcn-date-picker-trigger',
   setup(def) {
-    const behavior = asDatePickerTrigger();
-    const state = behavior.getAsHookHandle?.('as-popover-trigger')?.stateHandles;
-    if (!state) throw new Error('[shadcn-date-picker] Trigger state unavailable.');
-    const disabled = baseFact(def, 'disabled', state.disabled);
-    const hovered = baseFact(def, 'hovered', state.hovered);
-    const focus = baseFact(def, 'focusVisible', state.focusVisible);
+    asDatePickerTrigger();
+    const { disabled, hovered, focusVisible: focus } = asPopoverTrigger();
     const presentation = def.context.consumeOptional(DATE_PICKER_PRESENTATION);
     const open = def.derive('datePickerExpandedPaint', (read) => {
       const value = read.get(presentation);

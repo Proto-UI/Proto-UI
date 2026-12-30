@@ -1,6 +1,6 @@
 import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { asSelectContent } from '@proto.ui/prototypes-base/select';
-import { baseFact } from '../combobox/base-facts';
+import { baseFact } from './visual-authoring';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import { SELECT_VISUAL_04 } from './visual-authoring';
 import { useSelectContentPolicy } from './style';
@@ -18,9 +18,9 @@ const selectContent = definePrototype({
     });
     // P-SHADCN-SELECT-CONTENT-TRANSITION
     select.asTransition.configure({ enterDuration: 150, leaveDuration: 0, interrupt: 'reverse' });
-    const open = baseFact(def, 'open', select.stateHandles.open);
-    const full = baseFact(def, 'alignmentFull', select.stateHandles.alignmentFull);
-    const phase = baseFact(def, 'transitionState', select.asTransition.transitionState);
+    const open = baseFact(def, 'open', select.stateHandles.open, true);
+    const full = baseFact(def, 'alignmentFull', select.stateHandles.alignmentFull, true);
+    const phase = baseFact(def, 'transitionState', select.asTransition.transitionState, true);
     def.context.provide(SELECT_VISUAL_04, (read) => ({
       phase: read.get(phase),
       position: read.get(position),

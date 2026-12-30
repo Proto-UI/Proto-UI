@@ -1,5 +1,5 @@
 import { setupShadcnStyleSelection04 } from "../style-scope/authoring";
-import { baseFact } from "../combobox/base-facts";
+import { baseFact } from "./visual-authoring";
 import { type ShadcnStyleId } from '../style-scope';
 import { definePrototype, tw, type Prototype, type Renderer } from '@proto.ui/core/authoring';
 import { asSelectItem } from '@proto.ui/prototypes-base/select';
@@ -53,7 +53,7 @@ const selectItem = definePrototype({
     const focusVisible = baseFact(def, "focusVisible", state.focusVisible);
     const pressed = baseFact(def, "pressed", state.pressed);
     const active = baseFact(def, "active", state.active);
-    const selected = baseFact(def, "selected", state.selected);
+    const selected = baseFact(def, "selected", state.selected, true);
     const highlighted = def.derive("highlighted", (read) => read.get(active) || read.get(focused) || read.get(focusVisible));
 
     // P-SHADCN-SELECT-ITEM-CURRENT-VISUAL-SURFACE

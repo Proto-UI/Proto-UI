@@ -14,7 +14,8 @@ export function inputGrouped(def: Definition) {
 
 export function setupSearchInputPaint(
   def: Definition,
-  state: { disabled: ReadHandle<boolean>; focusVisible: ReadHandle<boolean>; invalid: ReadHandle<boolean> }
+  state: { disabled: ReadHandle<boolean>; focusVisible: ReadHandle<boolean>; invalid: ReadHandle<boolean> },
+  mode: "single" | "multiline" = "single"
 ) {
   const style = setupShadcnStyleSelection04(def, 'new-york-v4');
   const grouped = inputGrouped(def);
@@ -24,7 +25,7 @@ export function setupSearchInputPaint(
   def.rule({ when: () => true, style: tw('min-w-0 w-full grow text-foreground outline-none placeholder:text-muted-foreground') });
   for (const id of SHADCN_STYLE_IDS) {
     const recipe = PROFILES[id];
-    def.rule({ when: (read) => read.get(style) === id, style: tw(recipe.input) });
+    def.rule({ when: (read) => read.get(style) === id, style: mode === "multiline" ? tw(recipe.input, "h-auto min-h-16 py-2 flex-1 resize-y") : tw(recipe.input) });
     def.rule({ when: (read) => read.get(style) === id && !read.get(grouped), style: tw('border', recipe.shape) });
     def.rule({
       when: (read) => read.get(style) === id && !read.get(grouped) && read.get(state.focusVisible) && !read.get(state.invalid),

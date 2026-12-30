@@ -1,6 +1,6 @@
 import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { asSelectTrigger } from '@proto.ui/prototypes-base/select';
-import { baseFact } from '../combobox/base-facts';
+import { baseFact } from './visual-authoring';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import type { ShadcnSelectTriggerProps, ShadcnSelectTriggerExposes } from './types';
 import { renderChevron } from './trigger-visual';

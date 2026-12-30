@@ -1,4 +1,4 @@
-import { createContextKey } from '@proto.ui/core/authoring';
+import { createContextKey, type Definition, type ReadHandle } from '@proto.ui/core/authoring';
 
 export type SelectVisualContextValue = {
   phase: string;
@@ -45,3 +45,34 @@ export const SELECT_SEPARATOR_RECIPES = [
   ['sera', 'pointer-events-none mx-0 my-1.5 h-px bg-foreground/5'],
   ['rhea', 'pointer-events-none mx-0 my-1 h-px bg-foreground/5'],
 ] as const;
+
+// Base 的旧 hook 只提供借用句柄。保留唯一写入方，在视图更新时采样给规则和渲染器。
+export function baseFact<T extends boolean | string | number>(
+  def: Definition,
+  name: string,
+  source: {
+    get(): T;
+    watch(listener: (run: { update(): void }, event: { type: string }) => void): () => void;
+  },
+  defer = false
+): ReadHandle<T> {
+  const value = def.state.define<T>(name, { initialize: () => source.get() });
+  const sync = def.action(`sync${name}`, (run) => run.set(value, source.get()));
+  let pending = false;
+  const off = source.watch((run, event) => {
+    if (event.type !== "next" || pending) return;
+    if (!defer) return run.update();
+    // 等待 Base 完成同步关闭或重入，避免中途重绘打断焦点交接。
+    pending = true;
+    queueMicrotask(() => {
+      if (!pending) return;
+      pending = false;
+      run.update();
+    });
+  });
+  def.lifecycle.onMounted(sync);
+  def.lifecycle.onUpdated(sync);
+  def.lifecycle.onUnmounted(def.action(`cancel${name}`, () => { pending = false; }));
+  def.lifecycle.onBeforeDispose(def.action(`release${name}`, () => { pending = false; off(); }));
+  return value;
+}
