@@ -1,12 +1,11 @@
 import { useBaseVisual } from '../field/base-projection';
 import { tw } from '@proto.ui/core';
-import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype } from '@proto.ui/core/authoring';
 import { asRadioGroupItem } from '@proto.ui/prototypes-base/radio-group';
 import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
 import { ITEM_MOTION, ITEM_SURFACE } from './item-visual';
-import type { BrutalistRadioGroupItemExposes, BrutalistRadioGroupItemProps } from './types';
 
-const prototype = definePrototype({
+export default definePrototype({
   name: 'brutalist-radio-group-item',
   setup(def) {
     const inherited = asRadioGroupItem();
@@ -43,9 +42,3 @@ const prototype = definePrototype({
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
-
-// Base 要求必填的 value，Authoring 返回的通用原型类型不携带此约束。
-export default prototype as unknown as Prototype<
-  BrutalistRadioGroupItemProps,
-  BrutalistRadioGroupItemExposes
->;
