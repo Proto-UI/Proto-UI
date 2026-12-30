@@ -733,7 +733,10 @@ test('module sources stay in the closure without leaking runtime or global diagn
     path.join(src, 'impl.ts'),
     path.join(ANATOMY_RUNTIME_SOURCE_ROOT, 'impl.ts'),
   ]) {
-    assert.ok(result.sourceClosure.files.some((item) => item.path === file), file);
+    assert.ok(
+      result.sourceClosure.files.some((item) => item.path === file),
+      file
+    );
     assert.equal(isTrustedRuntimeImplementationSource(file), true);
     assert.equal(isTrustedRuntimeImplementationSource(program.getSourceFile(file)), true);
   }
@@ -746,6 +749,20 @@ test('module sources stay in the closure without leaking runtime or global diagn
     path.join(modules, '../src/entry.ts'),
   ])
     assert.equal(isTrustedRuntimeImplementationSource(file), false, file);
+});
+
+test('an authored generator still reports a missing global alongside runtime imports', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `import '@proto.ui/module-anatomy'; export function* values() { yield 1; }`,
+  });
+  const result = f.analyze({ project: path.resolve(import.meta.dirname, '../../../tsconfig.json') });
+  assert.equal(result.sourceClosure.complete, true);
+  assert.equal(result.analysisComplete, false);
+  assert.ok(
+    result.diagnostics.some(
+      (item) => item.code === 'PUI_TYPESCRIPT_2318' && item.message.includes('IterableIterator')
+    )
+  );
 });
 
 test('authored iteration, array methods and Set still report their source locations', (t) => {
