@@ -14,6 +14,8 @@ export type GlassFrame = Readonly<{
   width: number;
   height: number;
   radius: number;
+  /** The corners have the flatter outline of the system, as an element with `corner-shape` has. */
+  continuous?: boolean;
   dpr: number;
   variant: GlassVariant;
   /** How much larger the shape is shown than its element is laid out. A shadow grows with it. */
@@ -106,7 +108,7 @@ uniform float average;
 uniform bool dark;
 uniform bool clear;
 uniform bool lens;
-uniform bool thin;
+uniform bool continuous;
 uniform vec2 view;
 uniform bool tinted;
 uniform vec3 tint;
@@ -193,7 +195,7 @@ void main() {
   vec2 place = point - size * 0.5;
   float side = min(size.x, size.y);
   vec2 inward;
-  float depth = lens ? lensEdge(place, inward) : edge(place, inward);
+  float depth = lens || continuous ? lensEdge(place, inward) : edge(place, inward);
   float covered = clamp(depth * dpr + 0.5, 0.0, 1.0);
   // Keep all lens fragments on the same sampling path, including the helper
   // lanes that provide derivatives at a partially covered edge.
@@ -657,7 +659,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
       gl.uniform1i(glassing.at('dark'), scheme === 'dark' ? 1 : 0);
       gl.uniform1i(glassing.at('clear'), clearGlass ? 1 : 0);
       gl.uniform1i(glassing.at('lens'), lens ? 1 : 0);
-      gl.uniform1i(glassing.at('thin'), frame.thin ? 1 : 0);
+      gl.uniform1i(glassing.at('continuous'), frame.continuous ? 1 : 0);
       gl.uniform2f(glassing.at('view'), ...(frame.view ?? ([1, 1] as const)));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       counts.paints++;

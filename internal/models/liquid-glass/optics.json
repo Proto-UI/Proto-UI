@@ -21,6 +21,11 @@
     ],
     "corner-sink-at": [0.885, "of the radius, from the end of the side: where that is deepest"],
     "corner-sink-width": [0.424, "of the radius: how far it reaches to both sides of that place"],
+    "corner-css-box": [
+      1.37,
+      "of the radius: the `border-radius` that draws the outline of the system with corner-shape"
+    ],
+    "corner-css-shape": [1.55, "the number of its `superellipse()`; off by 0.5 % of the radius"],
     "lens-pull": [
       0.9,
       "large regular glass only: weight of the direction to the centre beside the inward direction"
