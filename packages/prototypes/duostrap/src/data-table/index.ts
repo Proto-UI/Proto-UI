@@ -26,7 +26,7 @@ import {
 } from './data-table.proto';
 import previousProto from './previous.proto';
 import nextProto from './next.proto';
-import headerRowProto from './header-row.proto';
+import { dataTableHeaderRow as headerRowProto } from './header-row.proto';
 
 export const dataTableRoot: Prototype<DataTableRootProps, DataTableRootExposes> =
   dataTableRootProto as unknown as Prototype<DataTableRootProps, DataTableRootExposes>;
