@@ -1,6 +1,5 @@
 /**
- * Source closure digest calculation and settled-program semantic diagnostics
- * for closed-world Proto 0.4 TypeScript programs.
+ * 计算 Proto 0.4 源码闭包摘要，并选择需要检查的源码。
  */
 import path from 'node:path';
 import ts from 'typescript';

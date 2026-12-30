@@ -745,8 +745,7 @@ function shadowedPlatformMembers(code) {
         (clause) =>
           clause.token === ts.SyntaxKind.ExtendsKeyword &&
           clause.types.some(
-            (type) =>
-              ts.isIdentifier(type.expression) && type.expression.text === 'HTMLElement'
+            (type) => ts.isIdentifier(type.expression) && type.expression.text === 'HTMLElement'
           )
       );
       if (extendsElement)
