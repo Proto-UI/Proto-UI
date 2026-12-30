@@ -58,7 +58,7 @@ class DemoStage extends StatefulWidget {
 }
 
 class _DemoStageState extends State<DemoStage> {
-  late final _font = styles[widget.demo.theme]!.$1;
+  late final _fonts = styles[widget.demo.theme]!.$1;
   late final _records =
       jsonDecode(styles[widget.demo.theme]!.$2) as Map<String, dynamic>;
 
@@ -84,7 +84,7 @@ class _DemoStageState extends State<DemoStage> {
     final styles = ProtoStyles(
       _records[scheme.name] as Map<String, dynamic>,
       scheme,
-      families: {'sans': _font, 'mono': 'Geist Mono'},
+      families: _fonts,
       viewport: host.width,
     );
     return MediaQuery(
@@ -108,7 +108,7 @@ class _DemoStageState extends State<DemoStage> {
                 styles: styles,
                 child: DefaultTextStyle(
                   style: TextStyle(
-                    fontFamily: _font,
+                    fontFamily: _fonts['sans'],
                     // Letters that the subset of a library's font does not have.
                     fontFamilyFallback: const ['Geist'],
                   ),
