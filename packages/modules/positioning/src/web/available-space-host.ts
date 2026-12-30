@@ -1,10 +1,15 @@
 import { createWebAvailableLayout } from './available-layout-host';
 import { observeRootSpace } from './root-space-observer';
+import { screenElement } from './screen-element';
 import { isHtmlElement } from './target-alignment-host';
 import type { AvailableSpaceFrame, AvailableSpaceRect } from '@proto.ui/core';
 import type { AvailableSpaceHost, AvailableSpaceHostConnection } from '../caps';
 
-type Reader = (document: Document, probe: HTMLElement) => AvailableSpaceRect | null;
+type Reader = (
+  document: Document,
+  probe: HTMLElement,
+  target: HTMLElement
+) => AvailableSpaceRect | null;
 const properties = ['width', 'height', 'center-x', 'center-y'] as const;
 const cssName = (name: string) => `--proto-ui-available-region-${name}`;
 const finite = (value: number) => Number.isFinite(value);
@@ -19,9 +24,11 @@ function valid(rect: AvailableSpaceRect | null): rect is AvailableSpaceRect {
 
 // Browser details stay in this Web realization. These are host logical CSS px,
 // not Proto Props/State or a portable visualViewport/CSS-env data model.
-const readWebRegion: Reader = (document, probe) => {
+const readWebRegion: Reader = (document, probe, target) => {
   const view = document.defaultView;
   if (!view) return null;
+  const screen = screenElement(target);
+  if (screen) return { x: 0, y: 0, width: screen.clientWidth, height: screen.clientHeight };
   const style = view.getComputedStyle(probe);
   const root = document.documentElement;
   const rootBox = root.getBoundingClientRect();
@@ -222,7 +229,7 @@ export function createWebAvailableSpaceHost(
           }
           let measured: AvailableSpaceRect | null = null;
           try {
-            measured = read(lease.tracker.document, lease.tracker.probe);
+            measured = read(lease.tracker.document, lease.tracker.probe, target);
           } catch {
             /* Unknown host facts revoke projection; they are never zero geometry. */
           }

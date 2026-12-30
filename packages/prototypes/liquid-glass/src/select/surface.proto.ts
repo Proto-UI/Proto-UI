@@ -36,7 +36,7 @@ const selectSurface = definePrototype({
     const profile = def.meta.preference('preference.controlProfile');
     def.rule({
       when: (read) => read.get(profile) === 'fine',
-      style: tw(MENU_SURFACE_FINE, 'w-[max(var(--proto-ui-anchor-width),84px)]'),
+      style: tw(MENU_SURFACE_FINE, 'w-max min-w-[max(var(--proto-ui-anchor-width),84px)]'),
     });
     // The glass draws its own edge. Without it the shape needs a line.
     def.rule({

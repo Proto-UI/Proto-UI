@@ -16,7 +16,7 @@ import { LiquidGlassTabsRoot } from '../generated/compiled/wc/liquid-glass-tabs-
 import { LiquidGlassTabsList } from '../generated/compiled/wc/liquid-glass-tabs-list';
 import { LiquidGlassTabsTrigger } from '../generated/compiled/wc/liquid-glass-tabs-trigger';
 import { LiquidGlassTabsContent } from 'virtual:proto-ui/wc/liquid-glass-tabs-content';
-import { runtimePreviewFamily, type PreviewControlFamily } from './site-library-family';
+import { runtimePreviewFamily, type SiteLibraryFamily } from './site-library-family';
 import {
   UNDERLINE_TAB_TRIGGER_SURFACE_STYLE,
   underlineTabsListSurfaceStyle,
@@ -61,7 +61,7 @@ export type SiteTabTrigger =
 
 export function tabElements(
   doc: Document,
-  family: PreviewControlFamily,
+  family: SiteLibraryFamily,
   scope: 'code-example' | 'install-command' | 'runtime'
 ) {
   const registry = doc.defaultView!.customElements;

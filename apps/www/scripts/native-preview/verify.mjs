@@ -108,12 +108,12 @@ try {
     await page.evaluate(() => (window.nativeSignals.length = 0));
     await frame.click();
     await active(true);
-    await panel.locator('[data-preview-setting="glassLevel"][value="off"]').click();
+    await panel.locator('[data-preview-segments="glassLevel"] [data-value="off"]').click();
     await frame
       .contentFrame()
       .locator('html[data-material]:not([data-material="glass"])')
       .waitFor({ state: 'attached' });
-    await panel.locator('[data-preview-setting="glassLevel"][value=""]').click();
+    await panel.locator('[data-preview-segments="glassLevel"] [data-value="auto"]').click();
     await material('glass');
     // The selection has survived both changes of the material.
     await frame.click();
@@ -194,9 +194,9 @@ try {
     await page.keyboard.press('Space');
     await signals(2);
     assert(!before.equals(await frame.screenshot()), 'the demo shows its count');
-    await panel.locator('[data-preview-setting="glassLevel"][value="off"]').click();
+    await panel.locator('[data-preview-segments="glassLevel"] [data-value="off"]').click();
     await material.waitFor({ state: 'detached' });
-    await panel.locator('[data-preview-setting="glassLevel"][value=""]').click();
+    await panel.locator('[data-preview-segments="glassLevel"] [data-value="auto"]').click();
     await material.waitFor({ state: 'attached' });
     await press(frame);
     await signals(3);

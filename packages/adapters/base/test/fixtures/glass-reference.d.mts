@@ -20,6 +20,7 @@ export function reference(input: {
   width: number;
   height: number;
   radius: number;
+  continuous?: boolean;
   scale: number;
   scheme: 'light' | 'dark';
   variant: 'regular' | 'clear' | 'lens';

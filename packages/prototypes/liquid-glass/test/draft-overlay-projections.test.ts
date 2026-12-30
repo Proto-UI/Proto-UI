@@ -258,7 +258,7 @@ describe('liquid-glass dialog projection', () => {
       expect(f.content.exposes.open.get()).toBe(true);
       expect(f.content.frame().material.candidates).toEqual([{ intent: 'liquid-glass' }]);
       expect(f.content.frame().style.tokens).toEqual(
-        expect.arrayContaining(['fixed', 'rounded-[34px]', 'bg-secondary'])
+        expect.arrayContaining(['fixed', 'rounded-continuous-[34px]', 'bg-secondary'])
       );
       // Neutral label parts stay style-only with no expose authority.
       expect(f.title.exposes).toEqual({});

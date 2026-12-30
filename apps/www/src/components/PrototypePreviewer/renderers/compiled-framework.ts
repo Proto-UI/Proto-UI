@@ -66,9 +66,11 @@ export async function planCompiledHosts(
   host: Framework,
   ids: readonly string[],
   root?: DemoChild,
-  material = false
+  material = false,
+  adapter = false
 ) {
-  const registry = ids.length ? (await registries[host]()).default : new Map<string, HostEntry>();
+  const registry =
+    ids.length && !adapter ? (await registries[host]()).default : new Map<string, HostEntry>();
   const grouped = root ? groupedTriggerIds(root, registry) : new Set<string>();
   // 预览场景通过 Adapter 的 VisualFeedbackSink 为输入框提供背景。
   const isCompiled = (id: string) =>

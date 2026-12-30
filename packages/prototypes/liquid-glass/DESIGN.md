@@ -28,7 +28,7 @@ Apple uses one language of shapes on both systems and changes the density.
 | Form row | 52 high, text 16 from the card edge | 37 high, text 10 from the card edge |
 | Alert | 320 wide, buttons 48 high, all grey (main action too) | 260 wide, buttons 28 high, main action blue |
 | Delete in an alert | red text on grey | red text on pale red |
-| Menu row | 42 high, no highlight before a press | 24 high, the row under the pointer is blue |
+| Menu row | 42 high, no highlight before a press | 24 high, the row under the pointer is blue and everything in it white |
 | Field on its own | only in alerts: grey capsule, 48 high, no border | 24 high, nearly invisible hairline, blue ring on focus |
 | Search | capsule | capsule |
 | Checkbox and radio | do not exist: a switch or a tick at the end of a row | 16, grey fill, no border |

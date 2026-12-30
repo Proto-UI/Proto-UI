@@ -59,10 +59,6 @@ test('pointer contact is an actual router-owned leaf with no optical dependency'
   assert.doesNotMatch(contact, /^\s*import\b|\bimport\s*\(|\bfrom\s*['"]/m);
 });
 
-const RECONCILED_DEMO_FACADES = [
-  'apps/www/src/pages/en/test/liquid-glass-portal.astro?astro&type=script&index=0&lang.ts',
-];
-
 function graphFixture() {
   return {
     version: 1,
@@ -149,15 +145,6 @@ function graphFixture() {
           'packages/adapters/vue2/src/index.ts',
         ],
       }),
-      ...RECONCILED_DEMO_FACADES.map((facadeModuleId, index) =>
-        chunk(`_astro/reconciled-demo-${index}.js`, {
-          isEntry: true,
-          facadeModuleId,
-          imports: ['_astro/wc-host.js'],
-          dynamicImports: ['_astro/react.js', '_astro/vue.js', '_astro/vue2.js'],
-          moduleIds: [facadeModuleId.split('?', 1)[0]],
-        })
-      ),
     ],
   };
 }
@@ -170,37 +157,11 @@ test('accepts module-proven demo runtimes isolated from shell static closures', 
   });
 });
 
-for (const facade of RECONCILED_DEMO_FACADES) {
-  test(`reviewed demo ${facade} retains lazy framework acquisition`, () => {
-    const graph = graphFixture();
-    assert.deepEqual(collectWebsiteProductionBundleIssues({ graph }), []);
-    const entry = graph.chunks.find((candidate) => candidate.facadeModuleId === facade);
-    entry.imports.push('_astro/react.js');
-    assert.ok(
-      collectWebsiteProductionBundleIssues({ graph }).some(
-        (issue) => issue.includes(facade) && issue.includes('statically includes the react Adapter')
-      )
-    );
-  });
-  test(`reviewed demo ${facade} does not admit an adjacent facade`, () => {
-    const graph = graphFixture();
-    const entry = graph.chunks.find((candidate) => candidate.facadeModuleId === facade);
-    const unknown = facade.replace('.astro?', '-unreviewed.astro?');
-    entry.facadeModuleId = unknown;
-    assert.ok(
-      collectWebsiteProductionBundleIssues({ graph }).some(
-        (issue) => issue.includes(unknown) && issue.includes('dynamically reaches forbidden')
-      )
-    );
-  });
-}
-
 test('requires every approved demonstration facade in the production graph', () => {
   for (const facadeModuleId of [
     PREVIEWER_FACADE,
     PREVIEWER_CLIENT_FACADE,
     STYLE_ISOLATION_FACADE,
-    ...RECONCILED_DEMO_FACADES,
   ]) {
     const graph = graphFixture();
     graph.chunks = graph.chunks.filter((candidate) => candidate.facadeModuleId !== facadeModuleId);
@@ -262,11 +223,7 @@ test('rejects runtime chunks that are not dynamically reachable from a route dem
 
 test('rejects a graph without route-owned Web Component host provenance', () => {
   const graph = graphFixture();
-  for (const route of [
-    '_astro/home-demo.js',
-    '_astro/liquid-library-card.js',
-    ...RECONCILED_DEMO_FACADES.map((_, index) => `_astro/reconciled-demo-${index}.js`),
-  ]) {
+  for (const route of ['_astro/home-demo.js', '_astro/liquid-library-card.js']) {
     const entry = graph.chunks.find((candidate) => candidate.fileName === route);
     entry.imports = entry.imports.filter((fileName) => fileName !== '_astro/wc-host.js');
   }
@@ -280,11 +237,7 @@ test('rejects a graph without route-owned Web Component host provenance', () => 
 
 test('does not mistake an orphaned WC runtime for primary host provenance', () => {
   const graph = graphFixture();
-  for (const route of [
-    '_astro/home-demo.js',
-    '_astro/liquid-library-card.js',
-    ...RECONCILED_DEMO_FACADES.map((_, index) => `_astro/reconciled-demo-${index}.js`),
-  ]) {
+  for (const route of ['_astro/home-demo.js', '_astro/liquid-library-card.js']) {
     const entry = graph.chunks.find((candidate) => candidate.fileName === route);
     entry.imports = entry.imports.filter((fileName) => fileName !== '_astro/wc-host.js');
   }

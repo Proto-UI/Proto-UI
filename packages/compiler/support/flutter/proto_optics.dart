@@ -31,6 +31,12 @@ const glassCornerSinkAt = 0.885;
 /// of the radius: how far it reaches to both sides of that place
 const glassCornerSinkWidth = 0.424;
 
+/// of the radius: the `border-radius` that draws the outline of the system with corner-shape
+const glassCornerCssBox = 1.37;
+
+/// the number of its `superellipse()`; off by 0.5 % of the radius
+const glassCornerCssShape = 1.55;
+
 /// large regular glass only: weight of the direction to the centre beside the inward direction
 const glassLensPull = 0.9;
 
@@ -108,6 +114,18 @@ const glassLensRimDarkGain = 1.5872;
 
 /// gain of its luma
 const glassLensRimDarkLuma = -1.1966;
+
+/// thin lens, of the shorter side: width of the band that bends
+const glassLensThinZone = 0.163;
+
+/// thin lens, of the shorter side: shift at the edge
+const glassLensThinReach = 0.267;
+
+/// thin lens: gain of the backdrop, without a lift
+const glassLensThinGain = 0.975;
+
+/// thin lens: share of the light lost inside the edge
+const glassLensThinInner = 0.065;
 
 /// strength of the grey under the lens
 const glassLensShadow = 0.2078;

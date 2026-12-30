@@ -92,7 +92,6 @@ function initPassiveSurface(root: HTMLElement, purpose: 'code' | 'note'): CodeSu
         const family = resolvePreviewControlFamily('/', request.selection.projectionFamilyId);
         return materializeProjectionCandidate(request, {
           mount,
-          automaticMaterialScene: false,
           yieldAfterPaint: purpose === 'code',
           backgroundPreparation:
             preparation &&

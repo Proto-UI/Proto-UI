@@ -208,6 +208,18 @@ export function renderRoundedUtility(utility: string): string[] | null {
   if (utility === 'rounded-sm') return ['border-radius: var(--pui-radius-sm);'];
   const pixels = utility.match(/^rounded-\[(\d+px)\]$/);
   if (pixels) return [`border-radius: ${pixels[1]};`];
+  // The flatter corner of Apple's panels. The curve starts farther from the corner than in a circle,
+  // so its box is larger. A browser without corner-shape keeps the circle, which lies at most
+  // 1.6 % of the radius beside it. The two numbers are measured: internal/models/liquid-glass/optics.json.
+  const continuous = utility.match(/^rounded-continuous-\[(\d+)px\]$/);
+  if (continuous) {
+    const box = Number((Number(continuous[1]) * 1.37).toFixed(2));
+    return [
+      `border-radius: ${continuous[1]}px;`,
+      `border-radius: if(supports(corner-shape: superellipse(1.55)): ${box}px; else: ${continuous[1]}px);`,
+      'corner-shape: superellipse(1.55);',
+    ];
+  }
   if (
     utility === 'rounded-[min(var(--radius-md),10px)]' ||
     utility === 'rounded-[min(var(--pui-radius-md),10px)]'

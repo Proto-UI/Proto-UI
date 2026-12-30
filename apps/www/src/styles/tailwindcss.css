@@ -81,6 +81,34 @@
   --color-selection-foreground: var(--pui-selection-foreground);
 }
 
+/* The colours that only Liquid Glass has. Compiled parts paint with these utilities. */
+@theme inline {
+  --color-destructive-glass: var(--pui-destructive-glass);
+  --color-destructive-strong: var(--pui-destructive-strong);
+  --color-dim: var(--pui-dim);
+  --color-disabled-fill: var(--pui-disabled-fill);
+  --color-disabled-fill-foreground: var(--pui-disabled-fill-foreground);
+  --color-disabled-foreground: var(--pui-disabled-foreground);
+  --color-field: var(--pui-field);
+  --color-field-disabled: var(--pui-field-disabled);
+  --color-fill: var(--pui-fill);
+  --color-fill-pressed: var(--pui-fill-pressed);
+  --color-placeholder: var(--pui-placeholder);
+  --color-primary-bar: var(--pui-primary-bar);
+  --color-primary-ink: var(--pui-primary-ink);
+  --color-primary-strong: var(--pui-primary-strong);
+  --color-segmented: var(--pui-segmented);
+  --color-segmented-selected: var(--pui-segmented-selected);
+  --color-slider-track: var(--pui-slider-track);
+  --color-stepper: var(--pui-stepper);
+  --color-stepper-divider: var(--pui-stepper-divider);
+  --color-strong-foreground: var(--pui-strong-foreground);
+  --color-switch-off: var(--pui-switch-off);
+  --color-switch-on: var(--pui-switch-on);
+  --color-switch-on-disabled: var(--pui-switch-on-disabled);
+  --color-switch-on-strong: var(--pui-switch-on-strong);
+}
+
 /* @theme inline omits theme variable emission; keep :root custom properties
    available for site stylesheets that read var(--color-*). */
 @layer theme {
@@ -169,7 +197,7 @@
   font-display: swap;
 }
 
-/* Inter fitted to the text of Apple's controls: optical size 21, set at 98 %.
+/* Inter fitted to the text of Apple's controls: set at 98 %, spaced per text size.
    Apple devices never load it, because the Liquid Glass theme names their own
    system font first. How it was measured: assets/font/inter/README.md. */
 @font-face {
@@ -179,6 +207,7 @@
   font-weight: 400 700;
   font-display: swap;
   size-adjust: 98%;
+  ascent-override: 98.5%;
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
     U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
@@ -192,6 +221,7 @@
   font-weight: 400 700;
   font-display: swap;
   size-adjust: 98%;
+  ascent-override: 98.5%;
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
