@@ -27,6 +27,15 @@ function validLength(value: unknown): value is AvailableLayoutLength {
     (value.unit !== 'available' || value.value <= 1)
   );
 }
+function validSpring(value: unknown): boolean {
+  return (
+    record(value) &&
+    finite(value.response) &&
+    value.response > 0 &&
+    finite(value.damping) &&
+    value.damping > 0
+  );
+}
 export function validAvailableLayout(value: unknown): value is AvailableLayoutSnapshot {
   return (
     record(value) &&
@@ -35,7 +44,8 @@ export function validAvailableLayout(value: unknown): value is AvailableLayoutSn
     ratio(value.fraction) &&
     validLength(value.minimum) &&
     validLength(value.maximum) &&
-    ratio(value.displacement)
+    ratio(value.displacement) &&
+    (value.settle == null || validSpring(value.settle))
   );
 }
 export function readAvailableLayout(
@@ -53,6 +63,10 @@ export function readAvailableLayout(
       ? { unit: read(binding.maximum.unit), value: read(binding.maximum.value) }
       : { unit: 'available', value: 1 },
     displacement: binding.displacement ? binding.displacement.get() : 0,
+    settle:
+      binding.settle && read(binding.settle.when)
+        ? { response: binding.settle.response, damping: binding.settle.damping }
+        : null,
   };
   const enabled = read(binding.enabled ?? true);
   if (typeof enabled !== 'boolean') return { status: 'invalid' };
@@ -71,6 +85,7 @@ export function availableLayoutStates(binding: AvailableLayoutBinding): State<un
     binding.maximum?.unit,
     binding.maximum?.value,
     binding.displacement,
+    binding.settle?.when,
   ];
   return [...new Set(values.filter(isAvailableLayoutState))];
 }
