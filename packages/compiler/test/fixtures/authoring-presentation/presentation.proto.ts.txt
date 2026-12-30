@@ -149,6 +149,14 @@ export const ScrollBox = definePrototype({
   },
 });
 
+export const DualScroll = definePrototype({
+  name: 'dual-scroll',
+  setup(def) {
+    def.view.scroll({ mode: 'both' });
+    return (view) => view.el('section', {}, [view.slot()]);
+  },
+});
+
 export const HorizontalScroll = definePrototype({
   name: 'horizontal-scroll',
   setup(def) {

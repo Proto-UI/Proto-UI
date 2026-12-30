@@ -241,9 +241,13 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.equal(horizontalAdmitted.entered, true);
   assert.match(horizontalAdmitted.error.message, /GPUI printer entered/);
 
-  const dualScroll = structuredClone(scroll.component);
-  dualScroll.capabilities.find((c) => c.kind === 'scroll').mode = 'both';
-  const dualScrollRejected = rejected(dualScroll);
+  const dualScroll = authoredSource(
+    new URL('./fixtures/authoring-presentation/presentation.proto.ts.txt', import.meta.url),
+    'DualScroll',
+    'DualScroll'
+  );
+  assert.equal(dualScroll.status, 'produced', JSON.stringify(dualScroll.diagnostics));
+  const dualScrollRejected = rejected(dualScroll.component);
   assert.equal(dualScrollRejected.entered, false);
   assert.equal(dualScrollRejected.error.code, 'host-lowering');
   assert.match(dualScrollRejected.error.message, /scroll mode both/);
