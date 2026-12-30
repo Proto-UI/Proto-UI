@@ -186,8 +186,11 @@ class RenderProtoBox extends RenderShiftedBox {
         ),
       );
 
-  bool get _clips =>
-      _style['overflowX'] != null && _style['overflowX'] != 'visible';
+  /// CSS clips both axes as soon as one of them hides what is outside.
+  bool get _clips => [
+    _style['overflowX'],
+    _style['overflowY'],
+  ].any((value) => value != null && value != 'visible');
 
   final _clip = LayerHandle<ClipPathLayer>();
 

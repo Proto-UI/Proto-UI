@@ -11,6 +11,7 @@ on:
             rest,
             controls,
             stills,
+            popup,
             refraction,
             motion,
             flick,
@@ -66,15 +67,16 @@ jobs:
           path: ${{ runner.temp }}/frames
 
   styles:
-    if: inputs.set == 'styles'
+    # The set popup shows the pop-up menus of both systems.
+    if: inputs.set == 'styles' || inputs.set == 'popup'
     strategy:
       fail-fast: false
       matrix:
-        system: [ios, macos]
+        system: ${{ fromJSON(inputs.set == 'popup' && '["macos"]' || '["ios", "macos"]') }}
     runs-on: macos-26
     timeout-minutes: 60
     env:
-      PAGES: ${{ inputs.pages }}
+      PAGES: ${{ inputs.set == 'popup' && 'pointed pointed-plain sections sections-plain' || inputs.pages }}
       SYSTEM: ${{ matrix.system }}
     steps:
       - uses: actions/checkout@v4

@@ -144,7 +144,9 @@ function extractRules(
     const bodies = wanted.get(token) ?? [];
     const declarations: Record<string, string> = {};
     for (const body of bodies) {
-      for (const entry of body.split(';')) {
+      // A value that asks what the browser can do follows the plain value that native hosts use.
+      const plain = body.replace(/[\w-]+: if\(.*\);/g, '');
+      for (const entry of plain.split(';')) {
         const index = entry.indexOf(':');
         if (index < 0) continue;
         const property = entry.slice(0, index).trim();

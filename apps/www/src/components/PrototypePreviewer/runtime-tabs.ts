@@ -26,7 +26,8 @@ export type RuntimeTabsFocusLease = Readonly<{ restore(): void; cancel(): void }
 export function createRuntimeTabs<T extends PreviewTarget>(options: {
   mount: HTMLElement;
   panel: HTMLElement;
-  profileMount?: HTMLElement;
+  /** Stands beside the tabs, outside their roving focus. */
+  aside?: HTMLElement;
   family: ProjectionFamilyId;
   runtimes: readonly T[];
   value: T;
@@ -62,11 +63,10 @@ export function createRuntimeTabs<T extends PreviewTarget>(options: {
   list.style.overflowX = 'auto';
   list.style.overflowY = 'hidden';
   list.style.scrollbarWidth = 'none';
-  if (options.profileMount) {
-    // The Select lives beside the tablist, outside its roving focus group.
+  if (options.aside) {
     const toolbar = mount.ownerDocument.createElement('div');
     toolbar.dataset.runtimeToolbar = '';
-    toolbar.append(list, options.profileMount);
+    toolbar.append(list, options.aside);
     root.append(toolbar);
   } else root.append(list);
   const panels = new Map<T, HTMLElement>();

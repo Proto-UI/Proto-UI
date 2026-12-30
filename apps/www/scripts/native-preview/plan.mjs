@@ -84,13 +84,24 @@ const ATTRIBUTES = {
 const siteTokens = (tag, className) =>
   ['*', ...(tag === 'span' ? ['inline'] : []), ...classesOf(className)].map(siteToken);
 
+/** An item of a flex or grid container is never inline. */
+const blockify = (child) => ({
+  ...child,
+  tokens: child.tokens?.filter((token) => token !== siteToken('inline')),
+});
+const isContainer = (className) =>
+  classesOf(className).some((name) => /^(inline-)?(flex|grid)$/.test(name));
+
 /** The children take the place of a box with only `contents`, as in CSS. */
+const isContents = (className) => classesOf(className).join() === 'contents';
 const flatten = (plan) => (plan.kind === 'box' && plan.contents ? plan.children : [plan]);
 
 function planNode(node, context) {
   if (typeof node === 'string') return { kind: 'text', text: node };
   if (node.kind === 'text') return { kind: 'text', text: node.text };
-  const children = (node.children ?? []).flatMap((child) => flatten(planNode(child, context)));
+  const planned = (node.children ?? []).flatMap((child) => flatten(planNode(child, context)));
+  const children =
+    node.kind === 'box' && isContainer(node.className) ? planned.map(blockify) : planned;
   const ref = context.setup ? node.ref : undefined;
   if (node.kind === 'box') {
     for (const feature of ['dynamicChildren', 'materialStage'])
@@ -109,7 +120,9 @@ function planNode(node, context) {
       // A span is inline until a class says otherwise.
       tokens: siteTokens(node.tag, node.className),
       contents:
-        classesOf(node.className).join() === 'contents' && !ref && !Object.keys(attrs).length,
+        isContents(node.className) &&
+        !ref &&
+        Object.keys(attrs).every((name) => name.startsWith('data-')),
       children,
       ref: ref in context.texts ? ref : undefined,
       live: attrs.role === 'status' || 'aria-live' in attrs,
@@ -130,7 +143,10 @@ function planNode(node, context) {
   context.used.add(part);
   // A part without tokens has no box of its own that could take the classes.
   const styled = part.tokens.length > 0;
-  const tokens = siteTokens(node.rootTag, node.className);
+  const tokens = siteTokens(
+    node.rootTag,
+    !styled && isContents(node.className) ? '' : node.className
+  );
   return {
     kind: 'part',
     id: node.prototypeId,

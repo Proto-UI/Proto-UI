@@ -244,7 +244,10 @@ class _StyleView extends StatelessWidget {
       },
       child: ProtoBox(
         style: style,
-        decoration: decoration.paints || style['overflowX'] != null
+        decoration:
+            decoration.paints ||
+                style['overflowX'] != null ||
+                style['overflowY'] != null
             ? decoration
             : null,
         child: ProtoFlowStyle(
@@ -274,6 +277,15 @@ class _StyleView extends StatelessWidget {
     if (style['rotate'] case final num degrees) {
       box = Transform.rotate(angle: degrees * math.pi / 180, child: box);
     }
+    final cursor = switch (style['cursor']) {
+      'pointer' => SystemMouseCursors.click,
+      'not-allowed' => SystemMouseCursors.forbidden,
+      'text' => SystemMouseCursors.text,
+      'default' => SystemMouseCursors.basic,
+      _ => null,
+    };
+    if (cursor != null)
+      box = MouseRegion(cursor: cursor, opaque: false, child: box);
     if (style['pointerEvents'] == 'none') box = IgnorePointer(child: box);
     // TokenStyle takes over the root opacity during a motion, so it has to be the outer widget.
     if (style['opacity'] case final num opacity) {

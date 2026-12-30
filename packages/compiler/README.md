@@ -187,7 +187,7 @@ flutter:
 A native target asks its host what a style token means. `@proto.ui/compiler/native-style` answers this from the CSS of the token vocabulary and the values of a theme:
 
 - `lowerNativeStyles(tokens, { rule, themes })` gives one table for the light and one for the dark scheme. A record holds resolved longhands: lengths as pixels plus a fraction, colors as ARGB, shadows as data. `rejected` names each token without a native form and the reason.
-- `stylesFor('gpui' | 'flutter', styles)` also rejects what that target cannot draw, for example a rotation on GPUI or `calc(100% - 4px)` on either.
+- `stylesFor('gpui' | 'flutter', styles)` also rejects what that target cannot draw. `DRAWN` lists the longhands and the values that `proto_style.dart` and `style.rs` draw, and everything else is a reason, for example `absolute` or `overflow-hidden` on Flutter, a rotation on GPUI or `calc(100% - 4px)` on either. Extend the list together with the renderer.
 - A record keeps its position in the cascade, and both interpreters let the greater one win, whatever the order of the tokens.
 - `nativeStyleDiagnostics(component, styles)` gives a located `style-token` diagnostic for each rejected token of a component.
 
