@@ -12,21 +12,23 @@ export type ProtoStyleCssTarget = 'document' | 'shadow' | 'shadow-split';
 export type CssRule = {
   token: string;
   css: string[];
+  utility: string;
+  variants: readonly string[];
+  dark: boolean;
+  motionReduce: boolean;
+  priority: number;
 };
 
-export function isReducedMotionTransition(rule: CssRule): boolean {
-  const utility = splitVariants(rule.token).at(-1);
+export function isReducedMotionTransition({ utility }: CssRule): boolean {
   return utility === 'transition-transform' || utility === 'transition-[background-position]';
 }
 
-export function buildSplitHostSelector(token: string): string {
-  const variants = splitVariants(token).slice(0, -1);
+export function buildSplitHostSelector(rule: CssRule): string {
+  const { token, variants, dark } = rule;
   let selector = `[${SPLIT_ROOT_ATTR}~="${escapeCssString(token)}"]`;
-  let dark = false;
   for (const variant of variants) {
-    if (variant === 'dark') dark = true;
-    else if (variant === 'motion-reduce') continue;
-    else if (variant === 'selection' && isStaticSelectionToken(token)) continue;
+    if (variant === 'dark' || variant === 'motion-reduce') continue;
+    if (variant === 'selection' && isStaticSelectionToken(rule)) continue;
     else if (variant === 'placeholder' && isStaticPlaceholderColorToken(token)) continue;
     else {
       if (
@@ -44,7 +46,7 @@ export function buildSplitHostSelector(token: string): string {
   return `${dark ? `:where(:host([${PUI_COLOR_SCHEME_ATTR}='dark']))` : ''}:host(${selector})`;
 }
 
-export function sortUtilityOverrides(rules: CssRule[]): void {
+export function overridePriority(utility: string, css: string[]): number {
   // Tailwind cascade ordering: `transition-*` utilities carry the default
   // duration/timing, so explicit `duration-*`/`ease-*`/`delay-*` overrides must
   // be emitted after them. Explicit `leading-*` utilities also override the
@@ -53,35 +55,20 @@ export function sortUtilityOverrides(rules: CssRule[]): void {
   // their all-edge shorthands, regardless of token spelling or input order.
   // Explicit outline longhands follow the transparent outline-none shorthand;
   // authors can keep its boundary suppression while painting a 1px focus line.
-  const overridePriority = (rule: CssRule): number => {
-    const utility = splitVariants(rule.token).at(-1) ?? '';
-    if (/^(duration|ease|delay)-/.test(utility)) return 1;
-    if (/^rounded-[trbl]-/.test(utility)) return 1;
-    if (/^border-b-(?:[a-z]|\[#)/.test(utility)) return 1;
-    if (
-      rule.css.some((declaration) => /^outline-(?:style|width|color|offset):/.test(declaration)) &&
-      !rule.css.some((declaration) => declaration.startsWith('outline:'))
-    )
-      return 1;
-    if (/^leading-/.test(utility)) return 2;
-    return 0;
-  };
-  // Dark context deliberately has zero specificity. Its declarations must
-  // follow unconditioned utilities, before the more specific state recipes.
-  // Keep shorthand/longhand priority and existing ties within each group.
-  const conditionPriority = (rule: CssRule): number => {
-    const variants = splitVariants(rule.token).slice(0, -1);
-    if (variants.length === 0) return 0;
-    return variants.length === 1 && variants[0] === 'dark' ? 1 : 2;
-  };
-  rules.sort(
-    (a, b) =>
-      conditionPriority(a) - conditionPriority(b) || overridePriority(a) - overridePriority(b)
-  );
+  if (/^(duration|ease|delay)-/.test(utility)) return 1;
+  if (/^rounded-[trbl]-/.test(utility)) return 1;
+  if (/^border-b-(?:[a-z]|\[#)/.test(utility)) return 1;
+  if (
+    css.some((declaration) => /^outline-(?:style|width|color|offset):/.test(declaration)) &&
+    !css.some((declaration) => declaration.startsWith('outline:'))
+  )
+    return 1;
+  if (/^leading-/.test(utility)) return 2;
+  return 0;
 }
 
 export function buildSelectors(
-  token: string,
+  rule: CssRule,
   {
     target = 'document',
     systemPreferenceFallback = false,
@@ -90,26 +77,18 @@ export function buildSelectors(
     systemPreferenceFallback?: boolean;
   } = {}
 ): string[] {
+  const { token, variants, dark } = rule;
   if (target === 'shadow-split') {
-    const selector = `${buildSplitHostSelector(token)} > [${SPLIT_SURFACE_ATTR}][${PUI_STYLE_ATTR}~="${escapeCssString(token)}"]`;
-    if (isStaticSelectionToken(token)) return applyVariant(selector, 'selection');
+    const selector = `${buildSplitHostSelector(rule)} > [${SPLIT_SURFACE_ATTR}][${PUI_STYLE_ATTR}~="${escapeCssString(token)}"]`;
+    if (isStaticSelectionToken(rule)) return applyVariant(selector, 'selection');
     if (isStaticPlaceholderColorToken(token)) return applyVariant(selector, 'placeholder');
-    if (isHitEnvelopeToken(token)) return [`${selector}::before`];
+    if (isHitEnvelopeToken(rule)) return [`${selector}::before`];
     return [selector];
   }
-  const parts = splitVariants(token);
-  const variants = parts.slice(0, -1);
   let selectors = [`:where([${PUI_STYLE_ATTR}~="${escapeCssString(token)}"])`];
-  let dark = false;
 
   for (const variant of variants) {
-    if (variant === 'dark') {
-      dark = true;
-      continue;
-    }
-    if (variant === 'motion-reduce') {
-      continue;
-    }
+    if (variant === 'dark' || variant === 'motion-reduce') continue;
     selectors = selectors.flatMap((selector) => applyVariant(selector, variant));
   }
 
@@ -132,16 +111,12 @@ export function buildSelectors(
     ]);
   }
 
-  if (isHitEnvelopeToken(token)) selectors = selectors.map((selector) => `${selector}::before`);
+  if (isHitEnvelopeToken(rule)) selectors = selectors.map((selector) => `${selector}::before`);
   return selectors;
 }
 
-export function isHitEnvelopeToken(token: string): boolean {
-  return splitVariants(token).at(-1) === 'hit-envelope-translate-1';
-}
-
-export function hasDarkVariant(token: string): boolean {
-  return splitVariants(token).slice(0, -1).includes('dark');
+export function isHitEnvelopeToken({ utility }: CssRule): boolean {
+  return utility === 'hit-envelope-translate-1';
 }
 
 export function isStaticPlaceholderColorToken(token: string): boolean {
@@ -150,14 +125,8 @@ export function isStaticPlaceholderColorToken(token: string): boolean {
   );
 }
 
-export function isStaticSelectionToken(token: string): boolean {
-  if (!token.startsWith('selection:')) return false;
-  const parts = splitVariants(token);
-  return parts.length === 2 && token === `selection:${parts[1]}`;
-}
-
-export function hasMotionReduceVariant(token: string): boolean {
-  return splitVariants(token).slice(0, -1).includes('motion-reduce');
+export function isStaticSelectionToken({ token, variants, utility }: CssRule): boolean {
+  return variants.length === 1 && token === `selection:${utility}`;
 }
 
 export function applyVariant(selector: string, variant: string): string[] {
@@ -194,6 +163,7 @@ export function applyVariant(selector: string, variant: string): string[] {
 }
 
 export function splitVariants(token: string): string[] {
+  if (!token.includes(':')) return token ? [token] : [];
   const parts: string[] = [];
   let current = '';
   let depth = 0;
