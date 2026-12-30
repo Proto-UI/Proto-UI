@@ -10,6 +10,7 @@ import { TOUCH_LIGHT_MARK, setGlassFill } from '@proto.ui/module-feedback/web';
 import { runAllSteps } from '../host/synchronous-steps';
 import { observeMaterialGeometry } from './geometry-watch';
 import { composeFlatBackdrop } from './flat-boxes';
+import { canHoldGlassLayer, createGlassLayer } from './glass-layer';
 import { acquireGlassProgram, glassReach, type GlassFrame, type GlassPaint } from './glass-program';
 import { setPaintedGlass, watchPaintedGlass } from './painted-glass';
 import { resolveWebMaterialPreferences, type WebMaterialPreferences } from './preferences';
@@ -52,6 +53,18 @@ const RINGS = ['--pui-ring-offset-shadow', '--pui-ring-shadow'].map(
 /** The colours in the value of a shadow. */
 const COLOUR = /#[\da-f]+|[a-z]+\([^()]*\)/gi;
 
+/** The mean colour of a picture whose edge can be clear, from its middle. */
+function meanColor(picture: HTMLCanvasElement): string {
+  const canvas = picture.ownerDocument.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const context = canvas.getContext('2d')!;
+  context.imageSmoothingQuality = 'high';
+  const { width, height } = picture;
+  context.drawImage(picture, 0.3 * width, 0.3 * height, 0.4 * width, 0.4 * height, 0, 0, 1, 1);
+  const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+  return `rgb(${red}, ${green}, ${blue})`;
+}
+
 /** How much smaller the lens shows its backdrop while the part has this size, as reading distances. */
 function lensView(
   candidate: MaterialCandidate | null,
@@ -65,9 +78,9 @@ function lensView(
 }
 
 /**
- * Paints the glass of one part over the visible canvas of its scene. The picture is the background
- * of the part itself, so no node, event or layout is added. Everything else stays with the ordinary
- * style, which is also the complete opaque fallback.
+ * Paints the glass of one part over the visible canvas of its scene. The picture is on a canvas under
+ * the content, or the background of the part if that cannot hold one. It takes no events and no room.
+ * Everything else stays with the ordinary style, which is also the complete opaque fallback.
  */
 export function createWebMaterialSink(
   host: HTMLElement,
@@ -170,7 +183,10 @@ function bindDocument(
   let ownTokens: string | null = null;
   let painting = false;
   let again = false;
-  type Ticket = { look: string; colors: string; key: string; image: HTMLImageElement };
+  type Picture = HTMLImageElement | HTMLCanvasElement;
+  type Ticket = { look: string; colors: string; key: string; image: Picture };
+  /** The canvas that shows the glass, if the part can hold one. */
+  let layer: ReturnType<typeof createGlassLayer> | undefined;
   let painted: Ticket | null = null;
   let pending: Ticket | null = null;
   /** The other glasses that this one refracts. */
@@ -210,6 +226,7 @@ function bindDocument(
     fading = null;
     setGlassFill(host, null);
     setPaintedGlass(host, null);
+    layer?.remove();
     for (const [name, value] of owned)
       if (!same(inline(name), value.applied)) foreignPaint.add(name);
       else if (value.before[0]) host.style.setProperty(name, ...value.before);
@@ -506,22 +523,41 @@ function bindDocument(
   function install(
     admission: Extract<Admission, { kind: 'glass' }>,
     paint: GlassPaint,
-    image: HTMLImageElement | null
+    image: Picture | null
   ) {
-    setGlassFill(host, { color: paint.color, tinted: !!admission.frame.tint });
     const { veil } = admission;
     if (veil) own(COVER, String(cover.position));
     const [r, g, b] = (veil ?? []).map((part) => Math.round(part * 255));
-    own(
-      'background-image',
-      (veil ? `linear-gradient(rgb(${r} ${g} ${b} / var(${COVER})) 0 0), ` : '') +
-        `url("${paint.image}")`
-    );
-    own('background-color', image ? 'transparent' : paint.color);
-    own('background-origin', 'border-box');
-    own('background-clip', 'border-box');
-    own('background-size', '100% 100%');
-    own('background-repeat', 'no-repeat');
+    const direct = image && image === layer?.canvas;
+    const color = direct ? undefined : paint.color;
+    setGlassFill(host, {
+      get color() {
+        return color ?? meanColor(image as HTMLCanvasElement);
+      },
+      tinted: !!admission.frame.tint,
+    });
+    if (direct) {
+      const css = window!.getComputedStyle(host);
+      own('background-image', 'none');
+      // The fill lies under the canvas, which fades. At the edge it must be gone with the fade.
+      own(
+        'background-color',
+        veil ? `rgb(${r} ${g} ${b} / calc(1000 * var(${COVER})))` : 'transparent'
+      );
+      layer!.show(css, veil ? `calc(1 - var(${COVER}))` : '1');
+    } else {
+      layer?.remove();
+      own(
+        'background-image',
+        (veil ? `linear-gradient(rgb(${r} ${g} ${b} / var(${COVER})) 0 0), ` : '') +
+          `url("${paint.image}")`
+      );
+      own('background-color', image ? 'transparent' : paint.color);
+      own('background-origin', 'border-box');
+      own('background-clip', 'border-box');
+      own('background-size', '100% 100%');
+      own('background-repeat', 'no-repeat');
+    }
     const shadows = [...RINGS];
     const cast = [
       paint.line ? { shape: '0 0 0 1px', color: [0, 0, 0], alpha: paint.line } : null,
@@ -558,11 +594,12 @@ function bindDocument(
   function publish(
     admission: Extract<Admission, { kind: 'glass' }>,
     paint: GlassPaint,
-    image: HTMLImageElement | null
+    image: Picture | null
   ) {
     report('materialFrame', String(++paints));
     // No glass may lie over a lens, so a third layer stays refused.
-    if (admission.frame.variant !== 'lens') setPaintedGlass(host, { image, color: paint.color });
+    if (admission.frame.variant !== 'lens')
+      setPaintedGlass(host, { image, color: paint.color || 'transparent' });
   }
 
   /** Lets the style fill fade away from the glass that is asked for, or over the one that is not. */
@@ -641,7 +678,11 @@ function bindDocument(
       settle();
       report('materialNotes', admission.notes.join(' ') || undefined);
     };
-    if (painted?.key === admission.key) {
+    const direct =
+      canHoldGlassLayer(host, window!.getComputedStyle(host), admission.hairline) &&
+      (layer = layer === undefined ? createGlassLayer(host) : layer);
+    // New content can make a part scroll, which would take the canvas along.
+    if (painted?.key === admission.key && (direct || painted.image !== layer?.canvas)) {
       resume();
       if (pending !== painted) pending = null;
       return;
@@ -650,15 +691,22 @@ function bindDocument(
     if (pending?.look === admission.look) return;
     let paint: GlassPaint;
     try {
-      paint = program.render(withFlatBoxes(admission));
+      paint = program.render(withFlatBoxes(admission), direct ? direct.draw : undefined);
     } catch (error) {
       pending = null;
       return refuse(error instanceof Error ? error.message : 'optical-render-failed');
     }
     resume();
-    const image = new window!.Image();
-    image.src = paint.image;
     const { look, colors, key } = admission;
+    if (direct) {
+      if (!painted) cover = { position: admission.veil ? 1 : 0, velocity: 0 };
+      pending = null;
+      painted = { look, colors, key, image: direct.canvas };
+      install(admission, paint, direct.canvas);
+      return fade();
+    }
+    const image = new window!.Image();
+    image.src = paint.image!;
     const ticket = { look, colors, key, image };
     pending = ticket;
     // The browser paints a background only once it is decoded; until then the last picture stays.

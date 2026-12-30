@@ -7,6 +7,7 @@ import {
   signFlatBoxes,
   type OverGlassPolicy,
 } from './flat-boxes';
+import { isGlassLayer } from './glass-layer';
 import { readBorderOutline, rectangleInsideBorder } from './border-outline';
 import { TOUCH_LIGHT_MARK } from '@proto.ui/module-feedback/web';
 /** A bounded source is the visible application canvas itself. No DOM capture,
@@ -417,7 +418,7 @@ export function inspectCanvasBackdrop(
   const stack: Element[] = Array.from(root.children);
   while (stack.length) {
     const element = stack.pop()!;
-    if (element === frame?.canvas || element === host) continue;
+    if (element === frame?.canvas || element === host || isGlassLayer(element)) continue;
     if (!element.contains(host)) {
       const css = win.getComputedStyle(element);
       if (css.display === 'none' || Number(css.opacity || '1') === 0) continue;

@@ -39,6 +39,7 @@ export const BROWSER_SUITES = Object.freeze([
   'packages/prototypes/base/test/dropdown-submenu.browser.test.ts',
   'packages/prototypes/base/test/toast-pointer.browser.test.ts',
   'packages/adapters/base/test/focus-intent-retries.browser.test.ts',
+  'packages/adapters/base/test/glass-layer.browser.test.ts',
   'packages/adapters/base/test/glass-program.browser.test.ts',
   'packages/adapters/base/test/web-material-flat-boxes.browser.test.ts',
   'packages/adapters/base/test/web-material-motion.browser.test.ts',
