@@ -385,6 +385,7 @@ it('treats an ancestor with paint containment as the screen', () => {
     clientWidth: { get: () => width },
     offsetWidth: { get: () => width },
     clientHeight: { value: 200 },
+    offsetHeight: { value: 200 },
   });
   page.append(screen);
   document.body.append(page);
@@ -409,6 +410,10 @@ it('treats an ancestor with paint containment as the screen', () => {
   target.getAnimations = () => [{ transitionProperty: 'translate' }] as never;
   screen.getBoundingClientRect = () => new DOMRect(20, 10, 130, 100);
   target.getBoundingClientRect = () => new DOMRect(20, 85, 130, 50);
+  expect(readWebLayoutProgress(target)).toBeCloseTo(0.5);
+  // Each axis may have its own scale.
+  screen.getBoundingClientRect = () => new DOMRect(20, 10, 520, 200);
+  target.getBoundingClientRect = () => new DOMRect(20, 160, 520, 100);
   expect(readWebLayoutProgress(target)).toBeCloseTo(0.5);
 
   lease.dispose();
