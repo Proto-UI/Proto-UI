@@ -165,14 +165,35 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
 
   const processFocus = def.action('fieldControlFocus', (run) => {
     const pending = pendingFocus;
-    pendingFocus = null;
     if (!pending) return;
-    if (!mounted || pending.view !== viewEpoch) return;
-    if (binding.readPolicy(run).disabled) return;
+    if (!mounted || pending.view !== viewEpoch) {
+      pendingFocus = null;
+      return;
+    }
+    if (binding.readPolicy(run).disabled) {
+      queueMicrotask(() => {
+        if (pendingFocus === pending) pendingFocus = null;
+      });
+      return;
+    }
+    pendingFocus = null;
     if (pending.options !== undefined) run.focusSelf(pending.options);
     else run.focusSelf();
   });
   def.observe(focusSignal, processFocus);
+  const retryFocus = def.action('fieldControlRetryFocus', (run) => {
+    const pending = pendingFocus;
+    if (!pending) return;
+    if (!mounted || pending.view !== viewEpoch) {
+      pendingFocus = null;
+      return;
+    }
+    if (run.get(focusDisabled) || binding.readPolicy(run).disabled) return;
+    pendingFocus = null;
+    if (pending.options !== undefined) run.focusSelf(pending.options);
+    else run.focusSelf();
+  });
+  def.observe(focusDisabled, retryFocus);
 
   const focusSelfAction = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
     pendingFocus = options !== undefined ? { options, view: viewEpoch } : { view: viewEpoch };

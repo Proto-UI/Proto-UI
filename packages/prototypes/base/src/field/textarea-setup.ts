@@ -204,14 +204,35 @@ export function setupTextareaRoot(
 
   const processFocus = def.action('fieldTextareaFocus', (run) => {
     const pending = pendingFocus;
-    pendingFocus = null;
     if (!pending) return;
-    if (!mounted || pending.view !== viewEpoch) return;
-    if (readPolicy(run).disabled) return;
+    if (!mounted || pending.view !== viewEpoch) {
+      pendingFocus = null;
+      return;
+    }
+    if (readPolicy(run).disabled) {
+      queueMicrotask(() => {
+        if (pendingFocus === pending) pendingFocus = null;
+      });
+      return;
+    }
+    pendingFocus = null;
     if (pending.options !== undefined) run.focusSelf(pending.options);
     else run.focusSelf();
   });
   def.observe(focusSignal, processFocus);
+  const retryFocus = def.action('fieldTextareaRetryFocus', (run) => {
+    const pending = pendingFocus;
+    if (!pending) return;
+    if (!mounted || pending.view !== viewEpoch) {
+      pendingFocus = null;
+      return;
+    }
+    if (run.get(focusDisabled) || readPolicy(run).disabled) return;
+    pendingFocus = null;
+    if (pending.options !== undefined) run.focusSelf(pending.options);
+    else run.focusSelf();
+  });
+  def.observe(focusDisabled, retryFocus);
 
   const focusSelfAction = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
     pendingFocus = options !== undefined ? { options, view: viewEpoch } : { view: viewEpoch };
