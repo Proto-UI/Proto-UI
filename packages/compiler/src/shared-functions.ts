@@ -357,8 +357,12 @@ export function planSharedPureFunctions(
   for (const key of [...enums.keys()].sort()) {
     const uses = enums.get(key)!;
     const users = new Set(uses.map((use) => use.componentIndex));
-    // 短列表原地展开更小。只在重复字面量足以抵消导出和导入开销时共享。
-    if (users.size < minUsers || (users.size - 1) * key.length < 96) continue;
+    if (users.size < minUsers) continue;
+    // 每处省去类型和校验两份字面量。估算声明约 50 字符，类型查询和引用约 32，
+    // 追加导入约 10，首次导入约 50。短枚举保留内联，避免引入更大的共享模块。
+    let overhead = 50 + 32 * uses.length;
+    for (const index of users) overhead += byComponent[index]!.size ? 10 : 50;
+    if ((2 * uses.length - 1) * key.length <= overhead) continue;
     const exportName = exportNames.take('$options');
     moduleItems.push({ exportName, options: uses[0]!.options });
     for (const use of uses) byComponent[use.componentIndex]!.set(use.options, exportName);

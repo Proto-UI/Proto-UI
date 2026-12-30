@@ -96,7 +96,9 @@ export function initInputsAndContexts(ctx: LowerBodyContext): void {
           f.createTypeQueryNode(choices),
           f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword)
         )
-      : input.options ? f.createUnionTypeNode(input.options.map(textType)) : typeOf(inner);
+      : input.options
+        ? f.createUnionTypeNode(input.options.map(textType))
+        : typeOf(inner);
     const raw = host.input({
       name: input.name,
       domain,

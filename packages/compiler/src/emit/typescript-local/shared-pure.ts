@@ -18,23 +18,32 @@ export function emitSharedPureFunctionsModule(
   const localNames = items.map((item) => names.take(item.exportName));
   const modules = new Map<ComponentIR, ReturnType<typeof moduleData>>();
   for (const item of items) {
-    if ('ir' in item && !modules.has(item.ir)) modules.set(item.ir, moduleData(item.ir, names, imports));
+    if ('ir' in item && !modules.has(item.ir))
+      modules.set(item.ir, moduleData(item.ir, names, imports));
   }
 
   const declarations: ts.Statement[] = [];
   for (const [index, item] of items.entries()) {
     const localName = localNames[index]!;
+    if (localName !== item.exportName)
+      declarations.push(
+        f.createExportDeclaration(
+          undefined,
+          false,
+          f.createNamedExports([f.createExportSpecifier(false, id(localName), id(item.exportName))])
+        )
+      );
     if ('options' in item) {
-      const values = f.createArrayLiteralExpression(item.options.map((s) => f.createStringLiteral(s)));
+      const values = f.createArrayLiteralExpression(
+        item.options.map((s) => f.createStringLiteral(s))
+      );
       const frozen = call(member(id('Object'), 'freeze'), [
         f.createAsExpression(values, f.createTypeReferenceNode('const')),
       ]);
-      const declaration = tsVariable(localName, frozen);
       declarations.push(
-        f.updateVariableStatement(
-          declaration,
-          [f.createModifier(ts.SyntaxKind.ExportKeyword)],
-          declaration.declarationList
+        f.createVariableStatement(
+          localName === item.exportName ? [f.createModifier(ts.SyntaxKind.ExportKeyword)] : undefined,
+          tsVariable(localName, frozen).declarationList
         )
       );
       continue;
@@ -64,14 +73,6 @@ export function emitSharedPureFunctionsModule(
     declarations.push(
       lowerPureFunctionDeclaration(context, item.fn, localName, localName === item.exportName)
     );
-    if (localName !== item.exportName)
-      declarations.push(
-        f.createExportDeclaration(
-          undefined,
-          false,
-          f.createNamedExports([f.createExportSpecifier(false, id(localName), id(item.exportName))])
-        )
-      );
   }
 
   const dataStatements = [...modules.values()].flatMap((mod) => lowerDataDeclarations(mod.data));
