@@ -1,4 +1,4 @@
-import { defineHook, tw, type AsHookResult, type StyleHandle } from '@proto.ui/core';
+import { defineHook, tw, type AsHookResult } from '@proto.ui/core';
 import type {
   MenubarTriggerAsHookContract,
   MenubarTriggerProps,
@@ -32,44 +32,73 @@ export const useMenubarTriggerPaint = defineHook<
 >({
   name: 'useDuostrapMenubarTriggerPaint',
   setup(def, behavior) {
-    const { disabled, expanded, focused, focusVisible } = behavior.stateHandles!;
-    const palette = (dark: boolean, rest: StyleHandle, focus: StyleHandle, open: StyleHandle) => {
-      const closed = (hasFocus: boolean, style: StyleHandle) => {
-        def.rule({
-          when: (w) =>
-            w.all(
-              dark ? w.meta('colorScheme').eq('dark') : w.not(w.meta('colorScheme').eq('dark')),
-              w.state(disabled).eq(false),
-              w.state(expanded).eq(false),
-              w.state(focused).eq(hasFocus)
-            ),
-          intent: (i) => i.feedback.style.use(style),
-        });
-      };
-      closed(false, rest);
-      closed(true, focus);
-      def.rule({
-        when: (w) =>
-          w.all(
-            dark ? w.meta('colorScheme').eq('dark') : w.not(w.meta('colorScheme').eq('dark')),
-            w.state(expanded).eq(true),
-            w.state(disabled).eq(false)
-          ),
-        intent: (i) => i.feedback.style.use(open),
-      });
-    };
-    palette(
-      false,
-      tw('text-[#555]'),
-      tw('bg-[#e5e5e5] text-[#333]'),
-      tw('bg-[#e5e5e5] text-[#333] shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]')
-    );
-    palette(
-      true,
-      tw('text-foreground'),
-      tw('bg-muted text-foreground'),
-      tw('bg-primary text-primary-foreground')
-    );
+    const disabled = behavior.getState!('disabled')!;
+    const expanded = behavior.getState!('expanded')!;
+    const focused = behavior.getState!('focused')!;
+    const focusVisible = behavior.getState!('focusVisible')!;
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.not(w.meta('colorScheme').eq('dark')),
+          w.state(disabled).eq(false),
+          w.state(expanded).eq(false),
+          w.state(focused).eq(false)
+        ),
+      intent: (i) => i.feedback.style.use(tw('text-[#555]')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.meta('colorScheme').eq('dark'),
+          w.state(disabled).eq(false),
+          w.state(expanded).eq(false),
+          w.state(focused).eq(false)
+        ),
+      intent: (i) => i.feedback.style.use(tw('text-foreground')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.not(w.meta('colorScheme').eq('dark')),
+          w.state(disabled).eq(false),
+          w.state(expanded).eq(false),
+          w.state(focused).eq(true)
+        ),
+      intent: (i) => i.feedback.style.use(tw('bg-[#e5e5e5] text-[#333]')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.meta('colorScheme').eq('dark'),
+          w.state(disabled).eq(false),
+          w.state(expanded).eq(false),
+          w.state(focused).eq(true)
+        ),
+      intent: (i) => i.feedback.style.use(tw('bg-muted text-foreground')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.not(w.meta('colorScheme').eq('dark')),
+          w.state(expanded).eq(true),
+          w.state(disabled).eq(false)
+        ),
+      intent: (i) =>
+        i.feedback.style.use(
+          tw(
+            'bg-[#e5e5e5] text-[#333] shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]'
+          )
+        ),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.meta('colorScheme').eq('dark'),
+          w.state(expanded).eq(true),
+          w.state(disabled).eq(false)
+        ),
+      intent: (i) => i.feedback.style.use(tw('bg-primary text-primary-foreground')),
+    });
     def.rule({
       when: (w) => w.state(disabled).eq(true),
       intent: (i) =>
