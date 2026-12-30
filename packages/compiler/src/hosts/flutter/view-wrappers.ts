@@ -3,7 +3,16 @@ import { lookupDataType, type CapabilityUse, type ComponentBody, type ViewNode }
 import { NameAllocator } from '../../emit/names.ts';
 import { CLASS_RESERVED, LOCAL_RESERVED } from '../../emit/dart-names.ts';
 import type { Arg, Expr, Member, Stmt } from '../../emit/dart-ast.ts';
-import { bin, call, capInputExpr, member, name, named, type FlutterBodyContext } from './ast.ts';
+import {
+  bin,
+  call,
+  capInputExpr,
+  disabledExpr,
+  member,
+  name,
+  named,
+  type FlutterBodyContext,
+} from './ast.ts';
 import { wrapFocusAndKeys } from './events.ts';
 import { FLUTTER_SEMANTICS_ROLES } from '../../ir/flutter-roles.ts';
 import { textChoices } from '../../semantic/text-choices.ts';
@@ -383,7 +392,7 @@ function applyFlutterCapabilityWrapper(
     case 'focusEntry': {
       // Without a fallback the region itself is never a stop.
       if (cap.policies?.fallback === 'none') break;
-      const disabled = capInputExpr(lowered, cap, 'disabled');
+      const disabled = disabledExpr(lowered, cap);
       state.tree = call(name(host.support('ProtoFocus')), [
         ...(disabled ? [named('canRequestFocus', { kind: 'unary', op: '!', expr: disabled })] : []),
         ...(entryNode ? [named('focusNode', name(entryNode))] : []),

@@ -16,6 +16,7 @@ mod number_format;
 #[allow(dead_code)]
 mod optics;
 pub mod owned_tasks;
+pub mod positioning;
 mod preferences;
 mod press;
 pub mod roving;

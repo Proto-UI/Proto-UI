@@ -121,14 +121,9 @@ test('target analysis checks supplied capability inputs and policies', () => {
     'gpui'
   );
   missing(
-    component({ kind: 'positioning', inputs: [input('sideOffset', 'offset')] }),
+    component({ kind: 'positioning', policies: { strategy: 'absolute' } }),
     'gpui',
-    /positioning input sideOffset/
-  );
-  missing(
-    component({ kind: 'positioning', policies: { placement: 'top' } }),
-    'gpui',
-    /placement=top/
+    /strategy=absolute/
   );
   selected(
     component({
@@ -137,6 +132,14 @@ test('target analysis checks supplied capability inputs and policies', () => {
       policies: { placement: 'top' },
     }),
     'react'
+  );
+  selected(
+    component({
+      kind: 'positioning',
+      inputs: [input('sideOffset', 'offset'), input('arrowWidth', 'offset')],
+      policies: { placement: 'top' },
+    }),
+    'gpui'
   );
 });
 
@@ -409,13 +412,17 @@ test('authored viewport options reserve the renderer only on hosts with a render
 });
 
 test('portable capability inputs retain group and data-type constraints', () => {
-  for (const name of ['x', 'y']) {
+  for (const [name, issue] of [
+    ['x', /requires inputs x, y together/],
+    ['y', /requires inputs x, y together/],
+    ['anchorWidth', /anchorWidth requires input x/],
+  ]) {
     const ir = component({ kind: 'positioning', inputs: [input(name, 'offset')] });
     assert.throws(
       () => validateComponent(ir),
       (error) => {
         assert.equal(error.category, 'invalid-ir');
-        assert.match(error.message, /requires inputs x, y together/);
+        assert.match(error.message, issue);
         return true;
       }
     );

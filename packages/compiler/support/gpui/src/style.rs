@@ -578,6 +578,43 @@ mod tests {
 
     /// The order in which generated code styles a root and a `span` inside it.
     #[test]
+    fn a_background_can_end_at_the_border() {
+        const TABLE: &[Record] = &[
+            (
+                "bg-clip-padding",
+                2,
+                0.,
+                &[("backgroundClip", Value::Text("padding-box"))],
+            ),
+            (
+                "bg-red",
+                1,
+                0.,
+                &[("background", Value::Number(4294901760.))],
+            ),
+            (
+                "border-4",
+                0,
+                0.,
+                &[
+                    ("borderTopWidth", Value::Length(4., 0.)),
+                    ("borderRightWidth", Value::Length(4., 0.)),
+                    ("borderBottomWidth", Value::Length(4., 0.)),
+                    ("borderLeftWidth", Value::Length(4., 0.)),
+                ],
+            ),
+        ];
+        let (cascade, mut style) = (Cascade::default(), StyleRefinement::default());
+        for token in ["bg-clip-padding", "border-4", "bg-red"] {
+            cascade.apply(TABLE, 390., token, &mut style);
+        }
+        cascade.stated().fill_padding_box(&mut style);
+        assert!(style.background.is_none());
+        let fill = &style.box_shadow.unwrap()[0];
+        assert_eq!((fill.spread_radius, fill.color.a), (px(-4.), 1.));
+    }
+
+    #[test]
     fn a_row_keeps_its_own_cascade() {
         let cascade = Cascade::default();
         let (mut root, mut child) = (StyleRefinement::default(), StyleRefinement::default());

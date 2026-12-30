@@ -171,6 +171,8 @@ const records = <String, dynamic>{
       'textShadow': [{'inset': false, 'x': 0, 'y': 1, 'blur': 0, 'spread': 0, 'color': 0xff000000}],
     },
   },
+  'centred': {'order': 1, 'set': {'gridColumns': 1, 'height': [80, 0], 'alignItems': 'center'}},
+  'self-auto': {'order': 2, 'set': {'alignSelf': 'auto'}},
   'one-line': {'order': 0, 'set': {'whiteSpace': 'nowrap'}},
   'as-written': {'order': 0, 'set': {'whiteSpace': 'pre-wrap'}},
   'half-high': {'order': 0, 'set': {'height': [0, 0.5]}},
@@ -357,6 +359,9 @@ void main() {
     final grid = const TokenStyle(tokens: ['pair'], child: ProtoFlow(children: two));
     await last(['middle', 'column', 'short'], [grid]);
     expect(tester.getSize(find.byType(TokenStyle).last).height, closeTo(30, 0.01));
+    // An item without an alignment of its own takes the one of the grid.
+    const mid = TokenStyle(tokens: ['self-auto'], child: SizedBox(width: 10, height: 10));
+    expect((await last(['pair', 'centred'], [mid])).top, 35);
     // The rows of a grid fill its height.
     await last(['tall'], [const TokenStyle(tokens: [], child: box)]);
     expect(tester.getSize(find.byType(TokenStyle).last).height, closeTo(80, 0.01));

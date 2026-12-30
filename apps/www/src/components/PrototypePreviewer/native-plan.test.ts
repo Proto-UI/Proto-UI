@@ -50,6 +50,24 @@ it('leaves out a demo whose absolute box belongs to a box around its parent', ()
   }
 });
 
+it('takes an inline box on GPUI only as the one text of a block', () => {
+  const text = (className: string) => ({ kind: 'box', className, children: ['x'] });
+  const roots = {
+    one: { kind: 'box', children: [text('inline text-xs')] },
+    two: { kind: 'box', children: [text('inline'), text('inline')] },
+    padded: { kind: 'box', children: [text('inline p-2')] },
+    moved: { kind: 'box', children: [text('translate-y-1')] },
+    placed: { kind: 'box', className: 'relative', children: [text('absolute translate-y-1')] },
+  };
+  const demos = Object.entries(roots).map(([id, root]) => [id, { id, file: '', spec: { root } }]);
+  const { reasons } = planDemos('gpui', new Map(demos as never), new Map());
+  expect(Object.fromEntries(reasons)).toEqual({
+    two: 'inline: GPUI draws an inline box only as the one text of a block.',
+    padded: 'inline: GPUI draws an inline box only as the one text of a block.',
+    placed: 'translate-y-1: GPUI cannot move a box that has a place of its own.',
+  });
+});
+
 it('puts a part with a span as its root on a line', () => {
   const part = (tokens: string[]) => ({
     id: 'part',
@@ -97,6 +115,7 @@ it('leaves out a part with listeners whose own class takes its input or itself a
     own: { kind: 'box', children: [{ ...part, className: none }] },
     around: { kind: 'box', className: none, children: [part] },
     gone: { kind: 'box', children: [{ ...part, className: 'hidden' }] },
+    dark: { kind: 'box', children: [{ ...part, className: 'dark:hidden' }] },
   };
   const demos = new Map(
     Object.entries(roots).map(([id, root]) => [id, { id, file: '', spec: { root } }])
@@ -104,7 +123,7 @@ it('leaves out a part with listeners whose own class takes its input or itself a
   const left = (target: string) => [
     ...planDemos(target, demos, new Map([['part', listener]])).reasons.keys(),
   ];
-  expect(left('flutter')).toEqual(['own', 'gone']);
+  expect(left('flutter')).toEqual(['own', 'gone', 'dark']);
   expect(left('gpui')).toEqual(['own', 'around']);
 });
 

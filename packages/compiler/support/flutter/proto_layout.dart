@@ -1028,8 +1028,9 @@ class RenderProtoFlow extends RenderBox
 
     void place(List<(_Item, int, int)> row, double y, double tall) {
       for (final (item, start, span) in row) {
+        final own = item.style['alignSelf'];
         final align =
-            item.style['alignSelf'] ?? _style['alignItems'] ?? 'stretch';
+            (own == 'auto' ? null : own) ?? _style['alignItems'] ?? 'stretch';
         final height = item.style['height'];
         final stretched =
             align == 'stretch' &&

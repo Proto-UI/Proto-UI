@@ -401,26 +401,28 @@ export function planDemos(target, demos, parts) {
       const [located] = [...demo.used].flatMap(({ component }) =>
         nativeStyleDiagnostics(component, all, target)
       );
-      const own = 'letters of the own text of a part.';
+      const name = target === 'gpui' ? 'GPUI' : 'Flutter';
       const checks = [
         [excluded, 'a native target cannot take the input of this part away.'],
-        [rewritten, `${target === 'gpui' ? 'GPUI' : 'Flutter'} does not change the ${own}`],
+        [rewritten, `${name} does not change the letters of a part's own text.`],
         [transformedTwice, 'a native box has one transform, and another token states it too.'],
         [misplaced, 'a native box is placed in its parent, which has no position here.'],
         ...(target === 'gpui'
           ? [
-              [uncoloured, 'GPUI needs a colour for a ring.'],
-              [outOfLine, 'GPUI draws an inline box only as the one text of a block.'],
-              [movedTwice, 'GPUI cannot move a box that has a place of its own.'],
+              [uncoloured, `${name} needs a colour for a ring.`],
+              [outOfLine, `${name} draws an inline box only as the one text of a block.`],
+              [movedTwice, `${name} cannot move a box that has a place of its own.`],
             ]
-          : [[hiddenInput, 'Flutter cannot take the input of a hidden part away.']]),
+          : [[hiddenInput, `${name} cannot take the input of a hidden part away.`]]),
       ];
-      for (const [check, reason] of token || located ? [] : checks) {
-        const found = check(demo.root, all.light, target);
-        if (!found) continue;
-        reasons.set(demo.id, `${found.replace('~', '')}: ${reason}`);
-        return false;
-      }
+      // A class can hold in one colour scheme only.
+      for (const [check, reason] of token || located ? [] : checks)
+        for (const table of [all.light, all.dark]) {
+          const found = check(demo.root, table, target);
+          if (!found) continue;
+          reasons.set(demo.id, `${found.replace('~', '')}: ${reason}`);
+          return false;
+        }
       if (!token && !located) return true;
       reasons.set(
         demo.id,

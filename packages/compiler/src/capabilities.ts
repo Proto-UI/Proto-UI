@@ -81,6 +81,8 @@ interface CapabilityDeclaration {
   required?: readonly string[];
   /** An optional group must be supplied together; a partial group has no portable meaning. */
   inputsTogether?: readonly (readonly string[])[];
+  /** Inputs that mean nothing without another one. */
+  inputNeeds?: Readonly<Record<string, string>>;
   policies?: Readonly<Record<string, readonly string[]>>;
   callbackKey?: string;
   /** Extra authored options are normalized into the declared IR metadata keys. */
@@ -107,15 +109,21 @@ const CAPABILITY_ROWS = {
   positioning: {
     category: 'presentation',
     inputsTogether: [['x', 'y']],
+    inputNeeds: { anchorWidth: 'x', anchorHeight: 'x' },
     inputs: {
       placement: 'text',
       align: 'text',
       x: 'number',
       y: 'number',
+      anchorWidth: 'number',
+      anchorHeight: 'number',
       sideOffset: 'number',
       alignOffset: 'number',
       avoidCollisions: 'bool',
       collisionPadding: 'number',
+      arrowWidth: 'number',
+      arrowHeight: 'number',
+      arrowPadding: 'number',
     },
     policies: {
       placement: ['top', 'right', 'bottom', 'left'],
@@ -397,6 +405,9 @@ export function capabilityInputIssue(
   for (const group of spec.inputsTogether ?? [])
     if (group.some((name) => supplied.has(name)) && !group.every((name) => supplied.has(name)))
       return `${kind} requires inputs ${group.join(', ')} together.`;
+  for (const [name, other] of Object.entries(spec.inputNeeds ?? {}))
+    if (supplied.has(name) && !supplied.has(other))
+      return `${kind} input ${name} requires input ${other}.`;
   return undefined;
 }
 
