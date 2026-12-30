@@ -42,7 +42,7 @@ One line of light inside the edge, 1 pt wide, by one rule for every glass, fill 
 
 The light may fall below 0. Clamp the result, not the light: a clamped light makes the dark edge of a green fill up to 28 levels too bright.
 
-**Direction of the light.** `rim-angle` is the axis of the light. The strongest lines are where the edge faces it, on both sides: top left and bottom right. The generated functions take the angle as an input, so that a host with a motion sensor can turn it; without one, pass `rim-angle`.
+**Direction of the light.** `rim-angle` is the axis of the light. The strongest lines are where the edge faces it, on both sides: top left and bottom right. The generated functions take the angle, so that a motion sensor can turn it; without one, pass `rim-angle`.
 
 Only the rim depends on it. Shadows point straight down in every frame. How the system maps the tilt of a device to the angle is unknown, because the simulator has no sensor.
 
@@ -50,7 +50,7 @@ There is no glow outside regular glass or tinted fills: next to them, a black pa
 
 ## The lens of a held control
 
-`lens` is the glass of a knob under a finger, the same in both schemes. The backdrop stays sharp and only its outer fifth bends; red and blue part there. Rim and inner shade are included; one grey shadow lies below. Fit and errors: [`controls.md`](../../../experiments/apple-glass-reference/controls.md#knob-from-white-to-glass-and-back).
+`lens` is the glass of a control under a finger, the same in both schemes. The backdrop stays sharp and only its outer fifth bends; red and blue part there. Rim, inner shade and one grey shadow belong to it. A **thin** lens, the held segment, bends less and has neither haze nor a dark side of the rim. Fit and errors: [`controls.md`](../../../experiments/apple-glass-reference/controls.md#knob-from-white-to-glass-and-back).
 
 ## Output range
 
@@ -62,7 +62,7 @@ There is no glow outside regular glass or tinted fills: next to them, a black pa
 | Regular light       | 0.29 to 1 | 0.61 to 1    |
 | Regular dark        | 0 to 0.79 | 0.04 to 0.68 |
 
-Small regular glass turns: light glass becomes dark over a dark backdrop, and dark glass becomes light over a very bright one. Its label then stands on the other range. The shorter side decides: in the iOS 26.2 simulator, shapes of 64 (240 × 64) and 65 (86 × 65) turn, shapes of 67 (67 × 102) and 68 (240 × 68) do not. `turn-side` is 66, the middle.
+Small regular glass turns: light glass becomes dark over a dark backdrop, and dark glass becomes light over a very bright one. Its label then stands on the other range. The shorter side decides: 240 × 64 and 86 × 65 turn, 67 × 102 and 240 × 68 do not. `turn-side` is 66, the middle.
 
 Light glass is still dark over a grey of luma 0.188 and already light over pure red, luma 0.212. The limit lies between them. Dark glass is still dark over a grey of 0.878 and light over yellow, 0.928.
 

@@ -165,7 +165,6 @@ const gpui = [
   'base/separator/root',
   'base/switch/root',
   'base/switch/thumb',
-  'base/tabs/indicator',
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
     (library) => `${library}/tabs/list`
   ),
@@ -178,7 +177,6 @@ const gpui = [
   'duostrap/scroll-area/thumb',
   'duostrap/separator/root',
   'duostrap/switch/root',
-  'duostrap/tabs/indicator',
   // These ask for glass.
   'liquid-glass/button/button',
   'liquid-glass/meter/track',
@@ -190,13 +188,11 @@ const gpui = [
   'liquid-glass/scroll-area/root',
   'liquid-glass/scroll-area/scrollbar',
   'liquid-glass/separator/root',
-  'liquid-glass/tabs/indicator',
   'liquid-glass/surface/root',
   'shadcn/scroll-area/root',
   'shadcn/scroll-area/scrollbar',
   'shadcn/scroll-area/thumb',
   'shadcn/separator/root',
-  'shadcn/tabs/indicator',
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/alert-dialog/description`,
     `${library}/alert-dialog/title`,
@@ -291,6 +287,9 @@ const targets = {
         ...numberFieldSteps,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/toggle-group/root`
+        ),
+        ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/tabs/indicator`
         ),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/accordion/root`
@@ -445,6 +444,9 @@ const targets = {
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/group`),
       'duostrap/collapsible/content',
       'base/toggle-group/indicator',
+      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/tabs/indicator`
+      ),
     ],
   },
   flutter: {
