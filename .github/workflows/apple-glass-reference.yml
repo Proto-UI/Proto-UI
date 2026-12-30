@@ -24,6 +24,7 @@ on:
             styles,
             panels,
             droplets,
+            tabs,
             probe-all,
             probe-ios,
             probe-ipados,
