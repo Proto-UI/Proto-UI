@@ -175,6 +175,20 @@ macOS 26.7.3, `popup` set, pages `pointed` and `sections`, one point is one pixe
 
 White on that blue reaches 3:1 and the faint inks 2:1. They stand only where the page can tell that nobody asked for more contrast. All others keep the strong blue and the secondary label colour.
 
+#### Pop-up button on macOS
+
+A pop-up button 192 wide with six rows in two sections, the first row chosen, page `sections-busy`. Places are x, y from the window, sizes in points.
+
+| Part | Apple | Proto UI before | Proto UI now |
+| --- | --- | --- | --- |
+| Button | 416, 317, 192 × 24 | 28 high | 416, 317, 192 × 24 |
+| Menu | 404, 288, 192 × 213 | below the button, 4 away | 405, 288, 192 × 213 |
+| Rows, from the top | 317, 341, 365, 424, 448, 472 | below the button | the same |
+| Label of the chosen row, x | 427 | 23 from the edge of the panel | 428, as the button's own label |
+| Button while the menu is open | its end sticks out by 12 on the right | visible | not drawn |
+
+The menu lies on the button with the chosen row where the button has its label. Its width is that of the button or of its longest row, not of the button plus the indent. Proto UI takes the button away, because its glass does not draw over text that lies just below it.
+
 #### Glass of menus and popovers on macOS
 
 macOS draws these panels with another glass than iOS: the backdrop is blurred twice as much, nothing bends at the edge, and the edge is one even line instead of a light from the top left. The material asks for it as `variant: 'frosted'`; the menus, Select and Popover use it in their pointer form. Measured on macOS 26.7.3 over the coloured wallpaper (`pointed`, `sections`) and over lines, text and colour fields (run 52685532699, pages `pointed-busy`, `short-busy`, `sections-busy`, `popover-busy`), one point is one pixel. Levels of 255:
@@ -346,20 +360,26 @@ The knob of a **switch** has the same glass, but shows everything behind it smal
 
 ### Lens of a held segment
 
-The held segment is a thinner glass than the knobs. Fitted with [`segment.py`](fit/segment.py) to the held stills over `refraction.png`, light and dark, and checked against the film over white:
+The held segment and the held tab are a thinner glass than the knobs. The numbers come from the slow film of the tab bar (set `tabs`, 465 light and 525 dark frames) and the held stills of the segment over `refraction.png`. [`segment.py`](fit/segment.py) still fits the older form with three rays, so it does not give the last two columns. The program for them is not in the repository yet.
 
-|  | Knob of slider and switch | Held segment |
-| --- | --- | --- |
-| Band that bends, of the shorter side | 0.195 | 0.163 |
-| Shift at the edge, of the shorter side | 0.486 | 0.267 |
-| Colour inside | lifted by 0.098, gain 0.87 | no lift, gain 0.975 |
-| Light lost inside the edge | 11 % | 6.5 % |
-| Dark side of the rim | yes | none |
-| What it shows | slider full size, switch 0.88 wide and 0.77 high | 0.965 wide and 0.81 high |
+|  | Knob of slider and switch | Held segment, 44 pt | Held tab, 72.5 pt |
+| --- | --- | --- | --- |
+| Band that bends | 0.195 of the shorter side | 5.6 pt | 6.1 pt |
+| Shift at the edge | 0.486 of the shorter side | 8.3 pt | 21 pt |
+| Colour inside | lifted by 0.098, gain 0.87 | lifted by 0.005, gain 0.961 | lifted by 0.04, gain 0.935 |
+| Light lost inside the edge | 11 % | 7.6 % | none |
+| Dark side of the rim | yes | none | none |
+| What it shows | slider full size, switch 0.88 wide and 0.77 high | 0.965 wide and 0.81 high | 0.96 wide and 0.888 high |
+
+**The colours are seven rays**, k = −3 to 3, not three. Ray k reads at `x + k·f·sx·y` and `y + k·f·sy·x` from the middle of the lens. For the tab sx is 0.059 and sy 0.014, for the segment 0.041 and 0.
+
+The factor f is 1 up to half of 13.9 pt (segment: 7.7 pt) from the edge and falls to 0 at its end.
+
+Red takes 0.04, 0.04, 0.03, 0.35, 0.13, 0.20 and 0.22 of the rays, blue the same in reverse, green 0.02, 0.06, 0.15, 0.54, 0.15, 0.06 and 0.02. The light and the dark film, fitted apart, agree. With three rays several depths fitted equally well.
 
 Over a white page the upper edge goes from the page's 253 through 248, 239 and 231 to 228, in levels of 255 and steps of a third of a point. The formula of the knob gave 173, 6, 92 and 177 there. Inside, the page shows as a strip above and below the track.
 
-In Chrome over `refraction.png` the mean difference to the held still is 29 levels, light and dark; the lens of the knob gave 64. Still different: the outermost band is crisper and the lines near the ends curve more in the system, and the glass bends the labels, which here lie above it.
+Still different: the lines near the two round ends, and the glass bends the labels, which here lie above it.
 
 After the finger lifts, the slider knob does not stop at once:
 
@@ -400,10 +420,13 @@ A touched tab bar lifts its selected part to clear glass, and this lens moves to
 
 **Over `refraction.png`** (set `tabs`, light and dark, run 52692843168), at the same time steps as ours:
 
-- Apple's lens is clear. In the middle the bar keeps its brightness, within 3 levels. Ours is 12 to 17 levels darker.
-- Where the lens passes over the edge of the bar, a band of about 8 pt shows the sharp page with strong colour fringes. Ours shows the blurred bar there, because the thin lens shifts by 0.267 of its height, here 20 pt, and never reads outside the bar.
+- Apple's lens is clear. In the middle the bar keeps its brightness, within 3 levels.
+- Where the lens passes over the edge of the bar, a band of about 7 pt shows the sharp page with strong colour fringes. It is what lies beyond the edge of the bar in a picture that is 0.888 as high.
+- That picture begins at full size and shrinks as the lens grows, so the band opens from nothing.
+- The held bar is lit by the finger, and the lens shows the lit bar.
+- Inside the lens and without the labels, our film differs from Apple's by 17.6 levels in light and 17.8 in dark, as the mean of 17 time steps. Before the rays it was 29.0 and 33.1. Most of the rest lies in the outer 8 pt and in time steps without a frame of Apple's.
 - The mark at rest changes the bar by about 23 levels in light and 31 in dark, also where the bar is dark. A flat fill cannot do that. Ours is 9 % black and 18 % white, within 8 levels.
-- Our lens begins with an opaque grey for about 0.1 s, Apple's with the translucent mark.
+- The lens grows out of the translucent mark and turns back into it.
 - The blue of the selected tab is (0, 110, 229) in light and (67, 210, 252) in dark. Over a plain page it was #007ef5 and #1bacff, so it depends on what lies behind.
 - Apple bends the labels at the edge of the lens. Ours lie above it.
 - At both ends our lens is up to 4 pt further in, and it does not take over the speed at the release.
