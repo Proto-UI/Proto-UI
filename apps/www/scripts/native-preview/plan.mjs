@@ -157,6 +157,7 @@ function planNode(node, context) {
     ref,
     material: component.capabilities.some(({ kind }) => kind === 'material'),
     props,
+    listens: Boolean(component.connections?.length),
     children,
     signals: component.signals.map(({ name, type }) => ({ name, type: shape(component, type) })),
   };
@@ -185,6 +186,14 @@ function checkSetup(spec, { texts, props }) {
   } catch (error) {
     refuse(error.message);
   }
+}
+
+/** A class that takes the pointer away from a part with listeners at or inside its element. */
+function excluded(node, table) {
+  const listens = (at) => at.listens || at.children?.some(listens);
+  const own = node.tokens?.find((token) => table[token].set.pointerEvents === 'none');
+  if (own && listens(node)) return own;
+  return node.children?.map((child) => excluded(child, table)).find(Boolean);
 }
 
 /** The plans of `demos` for one target, the parts and styles they use, and the reasons of the rest. */
@@ -239,6 +248,14 @@ export function planDemos(target, demos, parts) {
       const [located] = [...demo.used].flatMap(({ component }) =>
         nativeStyleDiagnostics(component, all, target)
       );
+      const untouched = target === 'gpui' && !token && excluded(demo.root, all.light);
+      if (untouched) {
+        reasons.set(
+          demo.id,
+          `${untouched.replace('~', '')}: GPUI cannot take the input of a part away.`
+        );
+        return false;
+      }
       if (!token && !located) return true;
       reasons.set(
         demo.id,

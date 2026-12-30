@@ -33,6 +33,13 @@ const css = {
   edges: { declarations: [['border-color', '#0f0']], order: 1 },
   gone: { declarations: [['display', 'none']] },
   least: { declarations: [['width', 'calc(8px*max(1,2))']] },
+  half: {
+    declarations: [
+      ['--pui-scale-x', '50%'],
+      ['--pui-scale-y', 'calc(1/4)'],
+    ],
+  },
+  wrong: { declarations: [['--pui-scale-x', '8px']] },
   through: { declarations: [['pointer-events', 'none']] },
 };
 const rule = (token) => css[token] && { variants: [], order: 0, ...css[token] };
@@ -40,11 +47,13 @@ const themes = { light: { '--fill': '#ff000080' }, dark: { '--fill': '#000' } };
 const lower = (...tokens) => lowerNativeStyles(tokens, { rule, themes });
 
 test('style tokens become typed records for each scheme', () => {
-  const { light, dark, rejected } = lower('p-2', 'tall', 'least', 'fill', 'dark:fill');
+  const { light, dark, rejected } = lower('p-2', 'tall', 'least', 'half', 'fill', 'dark:fill');
   assert.deepEqual([...rejected], []);
   assert.deepEqual(light['p-2'].set.paddingLeft, [8, 0]);
   assert.deepEqual(light.tall.set.height, [-4, 1]);
   assert.deepEqual(light.least.set.width, [16, 0]);
+  assert.deepEqual(light.half.set, { scaleX: 0.5, scaleY: 0.25 });
+  assert(lower('wrong').rejected.has('wrong'));
   assert.equal(light.fill.set.background, 0x80ff0000);
   assert.equal(dark.fill.set.background, 0xff000000);
   assert.equal(light['dark:fill']?.set.background, undefined);

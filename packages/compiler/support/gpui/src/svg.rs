@@ -1,6 +1,6 @@
 use gpui::{
-    black, canvas, point, px, rgb, Bounds, FillOptions, FillRule, Hsla, LineCap, LineJoin, Path,
-    PathBuilder, PathStyle, Pixels, StrokeOptions, Styled, Window,
+    black, canvas, point, px, relative, rgb, Bounds, DefiniteLength, FillOptions, FillRule, Hsla,
+    LineCap, LineJoin, Path, PathBuilder, PathStyle, Pixels, StrokeOptions, Styled, Window,
 };
 use std::fmt::Display;
 use svgtypes::{PathParser, PathSegment, TransformListParser, TransformListToken};
@@ -211,8 +211,8 @@ impl SvgBuilder {
     }
 
     pub fn build(self) -> impl gpui::IntoElement + gpui::Styled {
-        let width = number_attr(&self.node, "width");
-        let height = number_attr(&self.node, "height");
+        let width = attr(&self.node, "width").and_then(parse_extent);
+        let height = attr(&self.node, "height").and_then(parse_extent);
         let viewport = self
             .node
             .attrs
@@ -229,10 +229,10 @@ impl SvgBuilder {
             },
         );
         if let Some(width) = width {
-            element = element.w(px(width));
+            element = element.w(width);
         }
         if let Some(height) = height {
-            element = element.h(px(height));
+            element = element.h(height);
         }
         element
     }
@@ -801,6 +801,14 @@ fn number_attr(node: &SvgNode, name: &str) -> Option<f32> {
     attr(node, name).and_then(parse_number)
 }
 
+/// The size of the root is a number of pixels or a share of the box around it.
+fn parse_extent(value: &str) -> Option<DefiniteLength> {
+    match value.trim().strip_suffix('%') {
+        Some(share) => Some(relative(parse_number(share)? / 100.0)),
+        None => Some(px(parse_number(value)?).into()),
+    }
+}
+
 fn parse_number(value: &str) -> Option<f32> {
     value.trim().trim_end_matches("px").parse().ok()
 }
@@ -1169,6 +1177,13 @@ mod tests {
             ],
             1e-5,
         );
+    }
+
+    #[test]
+    fn the_root_takes_pixels_or_a_share_of_the_box_around_it() {
+        assert_eq!(parse_extent("16px"), Some(px(16.).into()));
+        assert_eq!(parse_extent("50%"), Some(relative(0.5)));
+        assert_eq!(parse_extent("auto"), None);
     }
 
     #[test]

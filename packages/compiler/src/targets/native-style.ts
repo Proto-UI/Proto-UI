@@ -179,9 +179,9 @@ function composedInput(name: string, value: string): [string, NativeStyleValue] 
     case '--pui-translate-y':
       return ['translateY', length(name, value)];
     case '--pui-scale-x':
-      return ['scaleX', Number(value)];
+      return ['scaleX', factor(name, value)];
     case '--pui-scale-y':
-      return ['scaleY', Number(value)];
+      return ['scaleY', factor(name, value)];
     default:
       return undefined;
   }
@@ -226,6 +226,12 @@ function tracks(property: string, value: string): NativeTrack[] {
 function color(property: string, value: string): number | null {
   const parsed = parseColor(value);
   return parsed === undefined ? unsupported(property, value) : parsed;
+}
+
+/** A plain number or a percentage. */
+function factor(property: string, value: string): number {
+  const [px, share] = evaluateLength(value) ?? [0, evaluateNumber(value)];
+  return px === 0 && share !== undefined ? share : unsupported(property, value);
 }
 
 /** The longhands of one declaration whose variables are already replaced. */

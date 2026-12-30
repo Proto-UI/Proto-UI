@@ -29,8 +29,13 @@ class ProtoStyles {
   /// The width that a `from` of a record is compared with.
   final double viewport;
 
-  /// The longhands of [tokens]. A higher order wins, and then the later token.
-  Map<String, dynamic> resolve(List<String> tokens) {
+  /// The longhands of an element with [tokens]. The record `~*` is the rule that a website has for
+  /// each element.
+  Map<String, dynamic> resolve(List<String> tokens) =>
+      _merge([if (records.containsKey('~*')) '~*', ...tokens]);
+
+  /// A higher order wins, and then the later token.
+  Map<String, dynamic> _merge(List<String> tokens) {
     final found = [
       for (final token in tokens)
         records[token] as Map<String, dynamic>? ??
@@ -158,6 +163,9 @@ class _MovingStyleState extends State<_MovingStyle>
   Map<String, dynamic>? _target;
   var _from = const <String, dynamic>{};
   List<String> _root = const [];
+
+  /// Keeps the content when a style adds or takes away a widget around it.
+  final _content = GlobalKey();
   bool _faded = false;
   Curve _curve = Curves.linear;
   bool Function(String longhand) _moves = _nothing;
@@ -198,7 +206,7 @@ class _MovingStyleState extends State<_MovingStyle>
     _faded = faded;
     final next = {
       ...widget.styles.resolve(widget.tokens),
-      ...widget.styles.resolve(_root),
+      ...widget.styles._merge(_root),
     };
     if (faded) next.remove('opacity');
     if (_target == null) {
@@ -239,8 +247,8 @@ class _MovingStyleState extends State<_MovingStyle>
     animation: _clock,
     // The tokens belong to this root and not to the parts inside it.
     child: _root.isEmpty
-        ? widget.child
-        : ProtoRootStyle(tokens: const [], child: widget.child),
+        ? KeyedSubtree(key: _content, child: widget.child)
+        : ProtoRootStyle(key: _content, tokens: const [], child: widget.child),
     builder: (_, child) => _StyleView(widget.styles, _now, child!),
   );
 }
@@ -430,7 +438,9 @@ class _StyleView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (style['display'] == 'none') return const ProtoHidden();
+    if (style['display'] == 'none') {
+      return ProtoHidden(child: ExcludeFocus(child: child));
+    }
     final inherited = DefaultTextStyle.of(context);
     final text = _text(inherited.style);
     final current = text.color ?? const Color(0xff000000);

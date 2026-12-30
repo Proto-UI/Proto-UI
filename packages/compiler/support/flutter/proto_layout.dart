@@ -263,20 +263,31 @@ class ProtoFlow extends MultiChildRenderObjectWidget {
 }
 
 /// A box with `display: none`. It takes no place in a flow, and no gap.
-class ProtoHidden extends LeafRenderObjectWidget {
-  const ProtoHidden({super.key});
+class ProtoHidden extends SingleChildRenderObjectWidget {
+  const ProtoHidden({super.key, super.child});
 
   @override
   RenderProtoHidden createRenderObject(BuildContext context) =>
       RenderProtoHidden();
 }
 
-class RenderProtoHidden extends RenderBox {
-  @override
-  bool get sizedByParent => true;
-
+/// The content keeps its state, but nobody sees, touches or hears it.
+class RenderProtoHidden extends RenderBox
+    with RenderObjectWithChildMixin<RenderBox> {
   @override
   Size computeDryLayout(BoxConstraints constraints) => constraints.smallest;
+
+  @override
+  void performLayout() {
+    child?.layout(const BoxConstraints());
+    size = constraints.smallest;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {}
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {}
 }
 
 class ProtoFlowParentData extends ContainerBoxParentData<RenderBox> {}
@@ -680,13 +691,11 @@ class RenderProtoFlow extends RenderBox
       }
       final size = item.style[column ? 'width' : 'height'];
       if (cross != null && (size == null || size == 'auto')) {
-        final fixed = math.max(0.0, cross - across(item.margin));
-        own = column
-            ? own.copyWith(
-                minWidth: math.min(fixed, own.maxWidth),
-                maxWidth: math.min(fixed, own.maxWidth),
-              )
-            : own.copyWith(minHeight: fixed, maxHeight: fixed);
+        final fixed = cross - across(item.margin);
+        own = own.tighten(
+          width: column ? fixed : null,
+          height: column ? null : fixed,
+        );
       }
       return own;
     }
@@ -899,10 +908,7 @@ class RenderProtoFlow extends RenderBox
         if (align == 'stretch' && (height == null || height == 'auto')) {
           final cell = left(start + span) - gap - left(start);
           item.layout(
-            _cell(item, cell).copyWith(
-              minHeight: tall - item.margin.vertical,
-              maxHeight: tall - item.margin.vertical,
-            ),
+            _cell(item, cell).tighten(height: tall - item.margin.vertical),
           );
         }
         final free = tall - item.size.height;
@@ -966,20 +972,31 @@ class RenderProtoFlow extends RenderBox
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      defaultHitTestChildren(result, position: position);
+      _ordered().reversed.any((item) {
+        final at = (item.child.parentData! as BoxParentData).offset;
+        return result.addWithPaintOffset(
+          offset: at,
+          position: position,
+          hitTest: (result, position) =>
+              item.child.hitTest(result, position: position),
+        );
+      });
 
   /// A box with a z-index is above the others, whatever its place in the list.
-  @override
-  void paint(PaintingContext context, Offset offset) {
+  List<_Item> _ordered() {
     final items = _items();
     int layer(_Item item) => (item.style['zIndex'] as num? ?? 0).toInt();
-    final ordered = items.every((item) => layer(item) == 0)
+    return items.every((item) => layer(item) == 0)
         ? items
         : [
             for (final value in {...items.map(layer)}.toList()..sort())
               ...items.where((item) => layer(item) == value),
           ];
-    for (final item in ordered) {
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    for (final item in _ordered()) {
       context.paintChild(
         item.child,
         offset + (item.child.parentData! as BoxParentData).offset,

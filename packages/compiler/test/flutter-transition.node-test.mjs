@@ -135,6 +135,10 @@ const records = <String, dynamic>{
   'opacity-50': {'order': 0, 'set': {'opacity': 0.5}},
   'row': {'order': 0, 'set': {'display': 'flex', 'width': [256, 0], 'height': [80, 0]}},
   'list': {'order': 0, 'set': {'display': 'grid', 'width': [256, 0]}},
+  'low': {'order': 0, 'set': {'maxHeight': [20, 0]}},
+  'gone': {'order': 0, 'set': {'display': 'none'}},
+  'front': {'order': 0, 'set': {'zIndex': 1, 'width': [40, 0]}},
+  'over': {'order': 0, 'set': {'marginLeft': [-40, 0], 'width': [40, 0]}},
   'all': {'order': 0, 'set': {'width': [0, 1]}},
   'wide': {'order': 0, 'set': {'paddingLeft': [40, 0]}},
   'fixed': {'order': 0, 'set': {'width': [64, 0], 'height': [50, 0]}},
@@ -239,6 +243,44 @@ void main() {
       ),
     );
     expect(tester.getSize(find.byType(TokenStyle).last), const Size(256, 80));
+    await tester.pumpWidget(
+      app(
+        const ['row'],
+        child: const ProtoFlow(children: [TokenStyle(tokens: ['low'], child: SizedBox(width: 10))]),
+      ),
+    );
+    expect(tester.getSize(find.byType(TokenStyle).last), const Size(10, 20));
+  });
+
+  testWidgets('the box in front takes the press', (tester) async {
+    final pressed = <String>[];
+    Widget part(String name) => TokenStyle(
+      tokens: [name],
+      child: GestureDetector(
+        onTap: () => pressed.add(name),
+        behavior: HitTestBehavior.opaque,
+        child: const SizedBox(height: 80),
+      ),
+    );
+    await tester.pumpWidget(
+      app(const ['row'], child: ProtoFlow(children: [part('front'), part('over')])),
+    );
+    await tester.tapAt(tester.getTopLeft(find.byType(TokenStyle).first) + const Offset(20, 20));
+    expect(pressed, ['front']);
+  });
+
+  testWidgets('a change of style keeps the state of the content', (tester) async {
+    final builds = <State>{};
+    final child = StatefulBuilder(
+      builder: (context, _) {
+        builds.add((context as StatefulElement).state);
+        return const SizedBox(width: 10, height: 10);
+      },
+    );
+    for (final tokens in [<String>[], ['opacity-50'], ['moved'], ['gone'], <String>[]]) {
+      await tester.pumpWidget(app(tokens, child: child));
+    }
+    expect(builds, hasLength(1));
   });
 
   testWidgets('a stretched box grows with its content', (tester) async {

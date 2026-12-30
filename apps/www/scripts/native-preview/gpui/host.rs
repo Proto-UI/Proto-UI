@@ -70,7 +70,10 @@ impl Host {
         let (viewport, cascade) = (self.viewport.clone(), Cascade::default());
         move |token, style| {
             let table = if scheme.get() { dark } else { light };
-            cascade.apply(table, viewport.get(), token, style)
+            // The `*` rule of the website is also under the style of each element of a part.
+            for token in ["~*", token] {
+                cascade.apply(table, viewport.get(), token, style);
+            }
         }
     }
 
