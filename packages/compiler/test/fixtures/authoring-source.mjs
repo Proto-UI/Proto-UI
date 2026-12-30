@@ -31,6 +31,15 @@ export function authoredSource(fileName, publicName, exportName = 'default', tra
   return compileSource(new URL(fileName, examples), publicName, exportName, transform);
 }
 
+export function authoredScrollSources() {
+  const file = new URL('./authoring-presentation/presentation.proto.ts.txt', import.meta.url);
+  const scrollBox = authoredSource(file, 'ScrollBox', 'ScrollBox');
+  assert.equal(scrollBox.status, 'produced', JSON.stringify(scrollBox.diagnostics));
+  const horizontalScroll = authoredSource(file, 'HorizontalScroll', 'HorizontalScroll');
+  assert.equal(horizontalScroll.status, 'produced', JSON.stringify(horizontalScroll.diagnostics));
+  return { scrollBox, horizontalScroll };
+}
+
 export function authoredContextSource(publicName = 'LevelOwner', exportName = 'default') {
   return compileSource(
     new URL('./authoring-context/owner.proto.ts.txt', import.meta.url),
