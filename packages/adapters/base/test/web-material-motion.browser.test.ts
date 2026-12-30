@@ -169,6 +169,11 @@ it('shows glass in every frame while a part opens, moves, changes its theme and 
       steps.grow = () => (host.style.scale = '1.25');
       steps.move = () => (wrapper.style.transform = 'translate(80px, 30px)');
       steps.fade = () => (host.style.opacity = '0.5');
+      // A part that comes in blurred is blurred with its glass, while it moves.
+      steps.blur = () => {
+        wrapper.style.transform = 'translate(20px, 10px)';
+        host.animate({ filter: ['blur(8px)', 'blur(0px)'] }, 300);
+      };
       steps.theme = () => {
         document.documentElement.className = 'dark';
         palette = { revision: 2, scheme: 'dark', colors: schemes.dark };

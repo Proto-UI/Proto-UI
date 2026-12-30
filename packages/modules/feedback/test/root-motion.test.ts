@@ -255,6 +255,46 @@ describe('root motion', () => {
     expect(translate()).toBe('');
   });
 
+  it('lets the size wait while place and blur are on their way', () => {
+    const { root, motion } = mount();
+    const spring = { response: 0.6, damping: 0.68 };
+    root.style.filter = 'saturate(1.2)';
+    const move = (scale: number, offsetY: number, blur: number, delay: number) => {
+      const none = undefined;
+      const { response, damping } = spring;
+      const place = { offsetY, blur };
+      motion.sync(scale, response, damping, 0, none, none, 1, none, none, none, none, place, delay);
+    };
+    const css = (name: string) => root.style.getPropertyValue(name);
+    const blur = () => Number(/^blur\(([\d.]+)px\)$/.exec(css('filter'))?.[1] ?? 0);
+    const share = (seconds: number) =>
+      advanceSpring({ position: 1, velocity: 0 }, 0, spring, seconds).position;
+    move(0.5, -100, 8, 0);
+    for (let i = 0; i < 300 && frames.size; i++) frame(16);
+    expect([css('scale'), blur()]).toEqual(['0.5', 8]);
+    move(1, 0, 0, 0.09);
+    frame(80);
+    expect(css('scale')).toBe('0.5');
+    expect(blur()).toBeCloseTo(8 * share(0.08), 3);
+    // The frame in which the wait ends has the part of the way that belongs to its time.
+    frame(50);
+    expect(Number(css('scale'))).toBeCloseTo(1 - 0.5 * share(0.04), 4);
+    expect(blur()).toBeCloseTo(8 * share(0.13), 3);
+    // The same target again, as another state of the part asks for it, does not start the wait anew.
+    move(1, 0, 0, 0.09);
+    frame(50);
+    expect(Number(css('scale'))).toBeCloseTo(1 - 0.5 * share(0.09), 4);
+    // Past its place there is no blur, and the filter of the author is there again before the rest.
+    frame(200);
+    expect(css('translate')).not.toBe('');
+    expect(css('filter')).toBe('saturate(1.2)');
+    for (let i = 0; i < 300 && frames.size; i++) frame(16);
+    reduced = true;
+    move(0.5, 0, 8, 0.09);
+    frame(16);
+    expect(css('scale')).toBe('0.5');
+  });
+
   it('gives the property back at size 1, on release and to another writer', () => {
     const { root, motion, lifetime } = mount();
     expect(root.getAttribute('style')).toBeNull();

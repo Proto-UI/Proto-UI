@@ -274,6 +274,13 @@ function hasTextIn(
   });
 }
 
+/**
+ * The glass is a picture inside its host, so a plain blur of the host blurs both alike. It makes a
+ * layer, but changes neither the place nor what lies behind.
+ */
+export const isBlurred = (css: { filter?: string }): boolean =>
+  /^blur\([\d.]+px\)$/.test(css.filter ?? '');
+
 /** What makes a layer besides position, level, opacity, scale and place, with its initial value. */
 const ORDER_EFFECTS = [
   ['filter', 'none'],
@@ -365,6 +372,7 @@ export function createFlatBoxes(
         level !== null ||
         Number(css.opacity || '1') < 1 ||
         css.isolation === 'isolate' ||
+        isBlurred(css) ||
         ['fixed', 'sticky'].includes(css.position) ||
         [css.transform, css.scale, css.translate].some((value) => set(value)) ||
         /transform|opacity|scale|translate/.test(css.willChange || '');
@@ -399,7 +407,8 @@ export function createFlatBoxes(
       return (
         !!node.shadowRoot ||
         ORDER_EFFECTS.some(
-          ([key, initial]) => set(css[key], initial) && !(key === 'filter' && isBentLabel(node))
+          ([key, initial]) =>
+            set(css[key], initial) && !(key === 'filter' && (isBentLabel(node) || isBlurred(css)))
         ) ||
         /matrix3d/.test(css.transform ?? '') ||
         TOP_LAYER.some((state) => matches(node, state))
