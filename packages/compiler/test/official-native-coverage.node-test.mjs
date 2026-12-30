@@ -47,6 +47,8 @@ const virtualListContents = ['base', 'brutalist', 'duostrap', 'liquid-glass', 's
 const both = [
   ...searchChips,
   ...virtualListContents,
+  'liquid-glass/context-menu/shortcut',
+  'liquid-glass/menubar/shortcut',
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/calendar/caption`,
     `${library}/calendar/weekdays`,
@@ -707,7 +709,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 717;
+const partCount = 719;
 const withoutIR = [
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
