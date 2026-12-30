@@ -1265,7 +1265,7 @@ const shells = Object.fromEntries(
 );
 const ids = Object.keys(parts);
 const component = createParts(
-  [...ids, 'base/text/root', 'base/surface/root'],
+  [...ids, 'base/text/root', 'base/surface/root', 'liquid-glass/surface/root'],
   Object.fromEntries(Object.entries(shells).map(([id, uses]) => [id, shellSource(id, uses)]))
 );
 const irs = new Map(ids.map((id) => [id, component(id, 'part')]));
@@ -1356,16 +1356,22 @@ test('an exposed hidden state preserves native hidden attribute assignment', asy
 });
 
 test('Liquid Glass parts keep their material on every target', () => {
-  for (const id of ['liquid-glass/button/button'])
+  const facts = {
+    'liquid-glass/button/button': [
+      /intent:\s*"liquid-glass"/,
+      /tint:\s*"style-fill"/,
+      /phase:\s*"pressed"/,
+      /kind:\s*"in-app-backdrop"/,
+    ],
+    // The single-line editor keeps its regular candidate on the host-owned text root.
+    'liquid-glass/input/root': [/intent:\s*"liquid-glass"/, /kind:\s*"in-app-backdrop"/],
+    // The passive surface keeps its opt-in candidate on a root it draws itself.
+    'liquid-glass/surface/root': [/intent:\s*"liquid-glass"/, /kind:\s*"in-app-backdrop"/],
+  };
+  for (const [id, expected] of Object.entries(facts))
     for (const [target, emit] of Object.entries(webEmitters)) {
-      const code = emit(irs.get(id));
-      for (const fact of [
-        /intent:\s*"liquid-glass"/,
-        /tint:\s*"style-fill"/,
-        /phase:\s*"pressed"/,
-        /kind:\s*"in-app-backdrop"/,
-      ])
-        assert.match(code, fact, `${id}, ${target}`);
+      const code = emit(component(id));
+      for (const fact of expected) assert.match(code, fact, `${id}, ${target}`);
     }
 });
 
