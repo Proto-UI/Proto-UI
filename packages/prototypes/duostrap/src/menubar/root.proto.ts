@@ -18,7 +18,9 @@ export default definePrototype({
     });
     def.rule({
       when: (read) => read.get(scheme) !== 'dark',
-      style: tw('border-border bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x] text-[#333]'),
+      style: tw(
+        'border-border bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x] text-[#333]'
+      ),
     });
     def.rule({
       when: (read) => read.get(scheme) === 'dark',

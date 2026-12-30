@@ -55,15 +55,24 @@ type ItemPaint = {
 };
 
 // 旧 Base hook 借出的 State 只能用于 Core 规则。仅监听对应部件实际拥有的高亮来源。
-export const useMenuItemPaint = defineHook<{ variant?: 'default' | 'destructive' }, {}, {}, ItemPaint>({
+export const useMenuItemPaint = defineHook<
+  { variant?: 'default' | 'destructive' },
+  {},
+  {},
+  ItemPaint
+>({
   name: 'useDuostrapMenuItemPaint',
-  setup(def, { disabled, focused, focusVisible, active, hovered, destructive, disabledStyle, focusStyle }) {
+  setup(
+    def,
+    { disabled, focused, focusVisible, active, hovered, destructive, disabledStyle, focusStyle }
+  ) {
     def.rule({
-      when: (w) => w.all(
-        w.prop('variant').eq('destructive'),
-        w.state(disabled).eq(false),
-        active ? w.t() : w.state(focused).eq(false)
-      ),
+      when: (w) =>
+        w.all(
+          w.prop('variant').eq('destructive'),
+          w.state(disabled).eq(false),
+          active ? w.t() : w.state(focused).eq(false)
+        ),
       intent: (i) => i.feedback.style.use(tw('text-destructive')),
     });
     for (const [variant, fill] of [
@@ -71,15 +80,16 @@ export const useMenuItemPaint = defineHook<{ variant?: 'default' | 'destructive'
       ['destructive', destructive],
     ] as const) {
       def.rule({
-        when: (w) => w.all(
-          w.prop('variant').eq(variant),
-          w.state(disabled).eq(false),
-          w.any(
-            w.state(focused).eq(true),
-            active ? w.state(active).eq(true) : w.f(),
-            hovered ? w.state(hovered).eq(true) : w.f()
-          )
-        ),
+        when: (w) =>
+          w.all(
+            w.prop('variant').eq(variant),
+            w.state(disabled).eq(false),
+            w.any(
+              w.state(focused).eq(true),
+              active ? w.state(active).eq(true) : w.f(),
+              hovered ? w.state(hovered).eq(true) : w.f()
+            )
+          ),
         intent: (i) => i.feedback.style.use(fill),
       });
     }

@@ -17,11 +17,21 @@ export const useMenubarTriggerPaint = defineHook<
         false,
         tw('text-[#555]'),
         tw('bg-[#e5e5e5] text-[#333]'),
-        tw('bg-[#e5e5e5] text-[#333] shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]'),
+        tw(
+          'bg-[#e5e5e5] text-[#333] shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]'
+        ),
       ],
-      [true, tw('text-foreground'), tw('bg-muted text-foreground'), tw('bg-primary text-primary-foreground')],
+      [
+        true,
+        tw('text-foreground'),
+        tw('bg-muted text-foreground'),
+        tw('bg-primary text-primary-foreground'),
+      ],
     ] as const) {
-      for (const [hasFocus, style] of [[false, rest], [true, focus]] as const) {
+      for (const [hasFocus, style] of [
+        [false, rest],
+        [true, focus],
+      ] as const) {
         def.rule({
           when: (w) =>
             w.all(

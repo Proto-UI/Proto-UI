@@ -27,7 +27,9 @@ export default definePrototype({
       disabled: state.disabled,
       focused: state.focused,
       focusVisible: state.focusVisible,
-      destructive: tw('bg-[#da4f49_linear-gradient(#ee5f5b,#bd362f)_0_0_repeat-x] text-primary-foreground'),
+      destructive: tw(
+        'bg-[#da4f49_linear-gradient(#ee5f5b,#bd362f)_0_0_repeat-x] text-primary-foreground'
+      ),
       disabledStyle: tw('text-muted-foreground cursor-default pointer-events-none'),
       focusStyle: tw('ring-2 ring-inset ring-ring'),
     });
