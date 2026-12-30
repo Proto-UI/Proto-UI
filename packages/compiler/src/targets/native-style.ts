@@ -292,51 +292,155 @@ function record(rule: TokenRule, theme: Readonly<Record<string, string>>): Nativ
   return { order: rule.order, set };
 }
 
-/** Longhands that the support code of a target cannot draw. */
-const UNDRAWN = {
+/** Whether a target draws a value of one longhand. */
+type Draws = (value: NativeStyleValue) => boolean;
+
+const any: Draws = () => true;
+const oneOf =
+  (...values: readonly NativeStyleValue[]): Draws =>
+  (value) =>
+    values.includes(value);
+const either =
+  (...draws: readonly Draws[]): Draws =>
+  (value) =>
+    draws.some((draw) => draw(value));
+const inPixels: Draws = (value) => typeof value === 'number' || (isLength(value) && value[1] === 0);
+const inPixelsFrom0: Draws = (value) =>
+  inPixels(value) && (isLength(value) ? value[0] : (value as number)) >= 0;
+/** Pixels or a share of the container, but not a sum of both. */
+const inOneUnit: Draws = (value) => isLength(value) && (value[0] === 0 || value[1] === 0);
+const isFull: Draws = (value) => isLength(value) && value[0] === 0 && value[1] === 1;
+/** `null` is `currentColor`, which not every place of a target can take. */
+const isColor: Draws = (value) => typeof value === 'number';
+
+const each = (names: readonly string[], draws: Draws) =>
+  Object.fromEntries(names.map((name) => [name, draws]));
+const sides = (name: string, draws: Draws, end = '') =>
+  each(
+    SIDES.map((side) => `${name}${side}${end}`),
+    draws
+  );
+
+/** What both renderers draw in the same way. */
+const COMMON: Readonly<Record<string, Draws>> = {
+  background: isColor,
+  color: any,
+  opacity: any,
+  fontSize: inPixels,
+  fontWeight: any,
+  fontFamily: any,
+  textAlign: any,
+  textDecoration: any,
+  justifyContent: any,
+  shadow: any,
+  ringWidth: any,
+  ringOffsetWidth: any,
+  ringInset: any,
+  ringFallback: any,
+  ringOffsetFallback: any,
+  ...sides('padding', inPixels),
+  ...sides('border', inPixels, 'Width'),
+  ...each(
+    CORNERS.map((corner) => `radius${corner}`),
+    inPixels
+  ),
+};
+
+/**
+ * What the support code of a target draws: `proto_style.dart` and `style.rs`. A longhand that is
+ * not here, and a value that its entry does not take, is a reason to reject the token.
+ */
+const DRAWN: Readonly<
+  Record<'flutter' | 'gpui', { name: string; draws: Readonly<Record<string, Draws>> }>
+> = {
   flutter: {
     name: 'Flutter',
-    longhands: [],
-    // A share of the container is the whole of it, or a part of the box for a move.
-    draws: (longhand, [pixels, share]) =>
-      /^(lineHeight|translate[XY])$/.test(longhand) ||
-      (pixels === 0 && share === 1 && /^(width|height|maxWidth|maxHeight)$/.test(longhand)),
+    draws: {
+      ...COMMON,
+      display: oneOf('block', 'flex', 'inline-flex', 'none'),
+      position: oneOf('static', 'relative'),
+      flexDirection: oneOf('row', 'column'),
+      flexWrap: oneOf('nowrap', 'wrap'),
+      alignItems: oneOf('flex-start', 'flex-end', 'center', 'baseline'),
+      alignSelf: oneOf('auto'),
+      // An item keeps the size of its content.
+      flexGrow: oneOf(0),
+      flexShrink: oneOf(0),
+      flexBasis: oneOf('auto'),
+      rowGap: inPixels,
+      columnGap: inPixels,
+      ...each(['width', 'height'], either(oneOf('auto', 'content'), inPixels, isFull)),
+      ...each(['minWidth', 'minHeight'], either(oneOf('auto'), inPixels)),
+      ...each(['maxWidth', 'maxHeight'], either(oneOf('auto'), inPixels, isFull)),
+      ...sides('margin', inPixelsFrom0),
+      borderColor: any,
+      ...sides('border', any, 'Color'),
+      ringColor: any,
+      ringOffsetColor: any,
+      whiteSpace: any,
+      lineHeight: any,
+      letterSpacing: any,
+      ...each(['translateX', 'translateY', 'scaleX', 'scaleY', 'rotate'], any),
+      ...each(['overflowX', 'overflowY'], oneOf('visible')),
+      cursor: any,
+      pointerEvents: any,
+    },
   },
   gpui: {
     name: 'GPUI',
-    longhands: [
-      'letterSpacing',
-      'rotate',
-      'scaleX',
-      'scaleY',
-      'translateX',
-      'translateY',
-      ...SIDES.map((side) => `border${side}Color`),
-    ],
-    // GPUI has pixels or a share, and only pixels for a border and a corner.
-    draws: (longhand, [pixels]) => pixels === 0 && !/^(border|radius)/.test(longhand),
+    draws: {
+      ...COMMON,
+      display: oneOf('block', 'flex', 'inline-flex', 'none'),
+      position: any,
+      flexDirection: any,
+      flexWrap: any,
+      alignItems: any,
+      alignSelf: any,
+      flexGrow: any,
+      flexShrink: any,
+      flexBasis: either(oneOf('auto'), inOneUnit),
+      rowGap: inPixels,
+      columnGap: inPixels,
+      ...each(
+        ['width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight'],
+        either(oneOf('auto'), inOneUnit)
+      ),
+      ...each(['top', 'right', 'bottom', 'left'], either(oneOf('auto'), inOneUnit)),
+      ...sides('margin', either(oneOf('auto'), inOneUnit)),
+      borderColor: isColor,
+      ringColor: isColor,
+      ringOffsetColor: isColor,
+      whiteSpace: oneOf('normal', 'nowrap'),
+      lineHeight: inOneUnit,
+      ...each(['overflowX', 'overflowY'], any),
+      cursor: any,
+      pointerEvents: any,
+    },
   },
-} satisfies Record<
-  string,
-  {
-    name: string;
-    longhands: readonly string[];
-    /** Whether the target has this length, which is not only pixels. */
-    draws: (longhand: string, length: NativeLength) => boolean;
-  }
->;
+};
+
+const printed = (value: NativeStyleValue) =>
+  value === null
+    ? 'currentColor'
+    : isLength(value)
+      ? [value[1] && `${value[1] * 100}%`, value[0] && `${value[0]}px`]
+          .filter(Boolean)
+          .join(' + ') || '0'
+      : typeof value === 'object'
+        ? 'this value'
+        : `${value}`;
 
 /** The styles that a target can draw, with a reason for each token that it cannot. */
-export function stylesFor(target: keyof typeof UNDRAWN, styles: NativeStyles): NativeStyles {
-  const { name, longhands, draws } = UNDRAWN[target];
+export function stylesFor(target: keyof typeof DRAWN, styles: NativeStyles): NativeStyles {
+  const { name, draws } = DRAWN[target];
   const rejected = new Map(styles.rejected);
-  for (const [token, { set }] of Object.entries(styles.dark)) {
-    const missing = longhands.find((longhand) => longhand in set);
-    if (missing) rejected.set(token, `${name} has no ${missing} on an element.`);
-    for (const [longhand, value] of Object.entries(set))
-      if (isLength(value) && value[1] !== 0 && !draws(longhand, value))
-        rejected.set(token, `${name} has no ${longhand} of ${value[1] * 100}% and ${value[0]}px.`);
-  }
+  for (const table of [styles.light, styles.dark])
+    for (const [token, { set }] of Object.entries(table))
+      for (const [longhand, value] of Object.entries(set)) {
+        const draw = Object.hasOwn(draws, longhand) ? draws[longhand] : undefined;
+        if (!draw?.(value))
+          rejected.set(token, `${name} does not draw ${longhand}: ${printed(value)}.`);
+      }
   const kept = (table: NativeStyleTable) =>
     Object.fromEntries(Object.entries(table).filter(([token]) => !rejected.has(token)));
   return { light: kept(styles.light), dark: kept(styles.dark), rejected };
