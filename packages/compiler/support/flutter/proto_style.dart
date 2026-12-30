@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'proto_layout.dart';
 import 'proto_support.dart';
 
-export 'proto_layout.dart' show ProtoFlow;
+export 'proto_layout.dart' show ProtoFlow, ProtoFlowStyle;
 
 /// The style records that `lowerNativeStyles` of the compiler wrote, for one colour scheme.
 ///

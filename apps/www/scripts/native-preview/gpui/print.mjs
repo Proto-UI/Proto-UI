@@ -10,11 +10,12 @@ const text = (value) =>
 function literal(type, value) {
   if (type.kind === 'presence')
     return value === undefined ? 'None' : `Some(${literal(type.of, value)})`;
+  if (type.kind === 'texts') return `texts(&[${value.map(text).join(', ')}])`;
   if (type.kind === 'text') return `${text(value)}.into()`;
   return type.kind === 'number' && Number.isInteger(value) ? `${value}.` : `${value}`;
 }
 
-const READ = { bool: 'read_bool', number: 'read_number', text: 'read_text' };
+const READ = { bool: 'read_bool', number: 'read_number', text: 'read_text', texts: 'read_texts' };
 
 /** `values` is what the setup has set. A property that it has not set keeps the demo's value. */
 function property({ name, type, value, optional, dynamic }) {
@@ -56,23 +57,56 @@ export function printGpuiDemos({ demos, styles, used }, modules) {
       ];
     }
     const module = `crate::parts::${modules.get(plan.id)}`;
-    const kids = plan.children.map((child) => node(child, `&${own}_shared`));
+    const { entry, takes, accepts } = plan.construction;
+    const mounted = entry === 'mount';
+    const kids = plan.children.map((child) => node(child, mounted ? `&${own}_shared` : scope));
     const props = plan.props.map(property).join(', ');
     const arms = plan.signals.map(
       ({ name, type }) =>
         `${module}::${plan.type}Signal::${name}(value) => report_signal(${text(plan.id)}, ${text(plan.ref ?? '')}, "${name}", &${type ? detail(type, 'value') : 'String::new()'})`
     );
+    const classes = `&[${plan.tokens.map(text).join(', ')}]`;
+    const children = `vec![${kids.map(([, value]) => value).join(', ')}]`;
+    const styled = accepts.includes('style_projection');
+    // A part that is only a slot draws no element, so a box inside it takes the classes.
+    const inner =
+      styled || !plan.tokens.length
+        ? children
+        : `vec![boxed(host, ${classes}, ${children}, false, false)]`;
+    const fill =
+      plan.slot && plan.children.length + plan.tokens.length > 0 && accepts.includes('content');
+    const closures = [
+      ...(styled ? ['.style_projection(move |_, style| layout.restyle(style))'] : []),
+      ...(fill ? ['.content(move |window, cx| inner.content(window, cx))'] : []),
+    ].map((call) => (mounted ? `view${call.replace('.', '.set_').slice(0, -1)}, cx);` : call));
+    const layout = `let layout = Layout::new(host, ${styled ? classes : '&[]'}, ${fill ? inner : 'vec![]'});
+        let inner = layout.clone();`;
+    const values = `${own}_props(&JsValue::NULL)`;
+    const extra = takes.map((name) => (name === 'resolve_token' ? ', host.tokens()' : ', cx'));
     const code = `
     let ${own}_props = |values: &JsValue| ${module}::${plan.type}Props { ${props}${props ? ', ' : ''}..${module}::${plan.type}Props::new() };
-    let ${own} = {
+    ${
+      mounted
+        ? `let ${own} = {
         let scope = ${module}::ContextScope::new(host.tokens()).with_shared(${scope});
-        ${module}::${plan.type}::mount(${own}_props(&JsValue::NULL), &scope, cx).map_err(|missing| format!("{missing:?}"))?
+        ${module}::${plan.type}::mount(${values}, &scope, cx).map_err(|missing| format!("{missing:?}"))?
     };
     ${plan.children.length ? `let ${own}_shared = ${own}.read(cx).child_scope().shared().clone();` : ''}
+    ${kids.map(([inner]) => inner).join('')}
+    {
+        ${layout}
+        ${own}.update(cx, |view, cx| {
+            ${closures.join('\n            ')}
+        });
+    }`
+        : `${kids.map(([inner]) => inner).join('')}
+    let ${own} = {
+        ${layout}
+        cx.new(|cx| ${module}::${plan.type}::new(${values}${extra.join('')})${closures.map((call) => call.replace('.', '.with_')).join('')})
+    };`
+    }
     ${arms.length ? `cx.subscribe(&${own}, |_, event, _| match event { ${arms.join(', ')} }).detach();` : ''}
     ${plan.ref ? `{ let view = ${own}.clone(); host.on_props(${text(plan.ref)}, move |values, cx| { view.update(cx, |view, cx| { let _ = view.set_props(${own}_props(values), cx); }) }); }` : ''}
-    ${kids.map(([inner]) => inner).join('')}
-    ${plan.children.length || plan.tokens.length ? `fill!(host, ${own}, cx, &[${plan.tokens.map(text).join(', ')}], vec![${kids.map(([, value]) => value).join(', ')}], ${plan.slot});` : ''}
     ${plan.material ? `{ let view = ${own}.clone(); host.on_paint(move |cx| view.read(cx).glass_report()); }` : ''}`;
     return [code, `view(&${own})`];
   }

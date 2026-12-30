@@ -49,7 +49,8 @@ type Quantity = readonly [px: number, fraction: number, number: number];
 
 /** `calc`, `min` and `max` over px, rem, percent and plain numbers. */
 function evaluate(text: string): Quantity | undefined {
-  const tokens = text.match(/-?(?:\d+\.?\d*|\.\d+)(?:px|rem|%)?|[a-z]+(?=\()|[-+*/(),]|\S/gi) ?? [];
+  const tokens =
+    text.match(/-?(?:\d+\.?\d*|\.\d+)(?:px|rem|%)?|[a-z]+(?=\()|infinity|[-+*/(),]|\S/gi) ?? [];
   let at = 0;
   let valid = true;
   const fail = (): Quantity => {
@@ -71,7 +72,7 @@ function evaluate(text: string): Quantity | undefined {
       const inner = sum();
       return tokens[at++] === ')' ? inner : fail();
     }
-    if (/^[a-z]+$/i.test(token)) {
+    if (/^[a-z]+$/i.test(token) && token !== 'infinity') {
       if (tokens[at++] !== '(') return fail();
       const items = [sum()];
       while (tokens[at] === ',') {
@@ -86,6 +87,8 @@ function evaluate(text: string): Quantity | undefined {
       const pick = token === 'min' ? Math.min : Math.max;
       return [pick(...items.map((item) => item[0])), 0, 0];
     }
+    // CSS makes a corner as round as it can be with this. It is the largest length of a browser.
+    if (token === 'infinity') return [0, 0, 2 ** 25];
     const match = /^(-?[\d.]+)(px|rem|%)?$/.exec(token);
     if (!match) return fail();
     const value = Number(match[1]);

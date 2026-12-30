@@ -85,6 +85,7 @@ extension DemoValues on DemoHost {
     final props = _props[ref];
     if (props == null || !props.containsKey(name)) return own;
     final value = props[name];
+    if (value is List) return value.cast<String>() as T;
     // The page has one kind of number.
     return (value is int && own is! int ? value.toDouble() : value) as T;
   }

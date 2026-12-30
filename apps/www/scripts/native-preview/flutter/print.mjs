@@ -4,13 +4,15 @@ const text = (value) =>
 const literal = (value) =>
   value === undefined
     ? 'null'
-    : typeof value === 'string'
-      ? text(value)
-      : typeof value === 'number'
-        ? `${Number.isInteger(value) ? value.toFixed(1) : value}`
-        : `${value}`;
+    : Array.isArray(value)
+      ? `<String>[${value.map(text).join(', ')}]`
+      : typeof value === 'string'
+        ? text(value)
+        : typeof value === 'number'
+          ? `${Number.isInteger(value) ? value.toFixed(1) : value}`
+          : `${value}`;
 
-const DART = { bool: 'bool', number: 'double', text: 'String' };
+const DART = { bool: 'bool', number: 'double', text: 'String', texts: 'List<String>' };
 const typeOf = ({ kind, of }) => (kind === 'presence' ? `${typeOf(of)}?` : DART[kind]);
 
 function property(ref, { name, type, value, optional, dynamic }) {
@@ -35,6 +37,9 @@ function node(plan) {
     return plan.hidden ? `ExcludeSemantics(child: ${live})` : live;
   }
   const { id, ref = '', signals } = plan;
+  const tokens = `tokens: const [${plan.tokens.map(text).join(', ')}]`;
+  const inside = plan.slot && !plan.styled && plan.tokens.length > 0;
+  const content = `ProtoFlow(children: ${children})`;
   const items = [
     ...plan.props.map((prop) => property(ref, prop)),
     ...signals.map(({ name, type }) => {
@@ -42,12 +47,15 @@ function node(plan) {
       const value = !type || type.kind === 'unit' ? 'null' : detail(type, 'detail');
       return `on${name[0].toUpperCase()}${name.slice(1)}: (${takes}) => h.signal(${text(id)}, ${text(ref)}, '${name}', ${value})`;
     }),
-    ...(plan.slot && plan.children.length ? [`child: ProtoFlow(children: ${children})`] : []),
+    ...(inside
+      ? [`child: TokenStyle(${tokens}, child: ${content})`]
+      : plan.slot && plan.children.length
+        ? [`child: ${content}`]
+        : []),
   ];
   const part = `${plan.module}.${plan.type}(${items.join(', ')})`;
-  return plan.tokens.length
-    ? `ProtoRootStyle(tokens: const [${plan.tokens.map(text).join(', ')}], child: ${part})`
-    : part;
+  if (!plan.tokens.length || inside) return part;
+  return `${plan.styled ? 'ProtoRootStyle' : 'TokenStyle'}(${tokens}, child: ${part})`;
 }
 
 export function printFlutterDemos({ demos, styles, used }, modules) {

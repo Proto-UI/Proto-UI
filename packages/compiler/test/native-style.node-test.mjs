@@ -13,11 +13,13 @@ import { produceComponentIR } from '../src/producer.ts';
 const css = {
   'p-2': { declarations: [['padding', '0.5rem']] },
   tall: { declarations: [['height', 'calc(100% - 4px)']] },
+  inset: { declarations: [['padding', '50%']] },
+  full: { declarations: [['width', '100%']] },
   fill: { declarations: [['background-color', 'var(--fill)']] },
   'dark:fill': { declarations: [['background-color', '#fff']], variants: ['dark'], order: 1 },
   'hover:fill': { declarations: [['background-color', '#fff']], variants: ['hover'] },
   turn: { declarations: [['rotate', '45deg']] },
-  grid: { declarations: [['display', 'grid']] },
+  float: { declarations: [['float', 'left']] },
 };
 const rule = (token) => css[token] && { variants: [], order: 0, ...css[token] };
 const themes = { light: { '--fill': '#ff000080' }, dark: { '--fill': '#000' } };
@@ -32,14 +34,22 @@ test('style tokens become typed records for each scheme', () => {
   assert.equal(dark.fill.set.background, 0xff000000);
   assert.equal(light['dark:fill']?.set.background, undefined);
   assert.equal(dark['dark:fill'].set.background, 0xffffffff);
-  assert.match(printGpuiStyles('T', light, {}), /"height", Value::Length\(-4\., 1\.\)/);
+  assert.match(
+    printGpuiStyles('T', light, {}),
+    /"tall", 0, 0\., &\[\("height", Value::Length\(-4\., 1\.\)/
+  );
 });
 
 test('a token without a native form is refused, and the diagnostic is at its place', () => {
-  const styles = lower('p-2', 'nothing', 'grid', 'hover:fill', 'turn');
-  assert.deepEqual([...styles.rejected.keys()].sort(), ['grid', 'hover:fill', 'nothing']);
+  const styles = lower('p-2', 'nothing', 'float', 'hover:fill', 'turn');
+  assert.deepEqual([...styles.rejected.keys()].sort(), ['float', 'hover:fill', 'nothing']);
   assert(stylesFor('gpui', styles).rejected.has('turn'));
   assert(!stylesFor('flutter', styles).rejected.has('turn'));
+  const refused = (target) => [
+    ...stylesFor(target, lower('tall', 'full', 'inset')).rejected.keys(),
+  ];
+  assert.deepEqual(refused('gpui'), ['tall']);
+  assert.deepEqual(refused('flutter'), ['inset']);
   const entry = path.join(import.meta.dirname, '__native_style.proto.ts');
   const source = `import { definePrototype, tw } from '@proto.ui/core/authoring';
 export default definePrototype({

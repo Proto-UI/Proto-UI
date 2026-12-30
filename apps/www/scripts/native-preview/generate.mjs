@@ -7,7 +7,7 @@ import { compileParts, moduleName } from './compile.mjs';
 import { planDemos } from './plan.mjs';
 
 /** The demos that the engines are built from. */
-export const DEMOS = ['demo-liquid-glass-button-targets', 'demo-liquid-glass-toggle-targets'];
+export const DEMOS = process.env.PUI_NATIVE_DEMOS?.split(',');
 
 /** The plan of one target, with the compiled sources of the parts and the modules they share. */
 export async function planTarget(target, extension) {

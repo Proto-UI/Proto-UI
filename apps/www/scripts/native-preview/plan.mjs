@@ -31,6 +31,7 @@ function shape(component, type) {
   if (type === 'unit') return { kind: 'unit' };
   const declared = /^data:(\d+)$/.exec(type);
   const data = declared && component.types[Number(declared[1])];
+  if (data?.kind === 'text-list') return { kind: 'texts' };
   if (data?.kind === 'presence') {
     const of = shape(component, data.value);
     return of && { kind: 'presence', of };
@@ -42,10 +43,12 @@ function shape(component, type) {
   return undefined;
 }
 
-const fits = (value, { kind, of }) =>
-  kind === 'presence'
-    ? fits(value, of)
-    : typeof value === { bool: 'boolean', text: 'string' }[kind] || typeof value === kind;
+function fits(value, { kind, of }) {
+  if (kind === 'presence') return fits(value, of);
+  if (kind === 'texts')
+    return Array.isArray(value) && value.every((item) => typeof item === 'string');
+  return typeof value === { bool: 'boolean', text: 'string', number: 'number' }[kind];
+}
 
 function planProps(node, component, dynamic) {
   const given = node.props ?? {};
@@ -58,7 +61,7 @@ function planProps(node, component, dynamic) {
     if (value === undefined && (!dynamic || !type)) return [];
     if (!type || (value !== undefined && !fits(value, type)))
       refuse(`${node.prototypeId} takes ${prop.name} as a value that a demo cannot give yet.`);
-    const fallback = value ?? prop.default?.value;
+    const fallback = value ?? prop.default?.value ?? prop.default?.values;
     return [
       { name: prop.name, type, value: fallback, optional: prop.empty === 'fallback', dynamic },
     ];
@@ -124,6 +127,9 @@ function planNode(node, context) {
     tokens: [...(node.rootTag === 'span' ? ['inline'] : []), ...classesOf(node.className)].map(
       siteToken
     ),
+    // A part without tokens has no box of its own that could take the classes.
+    styled: part.tokens.length > 0,
+    construction: part[context.target].construction,
     ref,
     material: component.capabilities.some(({ kind }) => kind === 'material'),
     props,

@@ -7,7 +7,7 @@ import { analyzeProtoProgram, createProtoProgram } from '@proto.ui/compiler/fron
 import { componentTokens } from '@proto.ui/compiler/native-style';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitFlutter, emitFlutterDeclaration } from '@proto.ui/compiler/targets/flutter';
-import { emitGpui, emitGpuiDeclaration } from '@proto.ui/compiler/targets/gpui';
+import { emitGpuiDeclaration, emitGpuiPart } from '@proto.ui/compiler/targets/gpui';
 import { ComponentIRDiagnostic } from '@proto.ui/compiler/targets/validate';
 import { root } from './catalog.mjs';
 
@@ -15,8 +15,13 @@ import { root } from './catalog.mjs';
 export const typeName = (id) => id.replace(/(?:^|-)(\w)/g, (_, letter) => letter.toUpperCase());
 export const moduleName = (id) => `part_${id.replaceAll('-', '_')}`;
 
-// Two parts name one Context or family by the same id, so its module has a name of its own.
-const sharedName = (id) => `shared_${createHash('sha256').update(id).digest('hex').slice(0, 12)}`;
+/** The module of a Context or family. Its id counts from zero in each part, so the name comes from the
+ * place of the declaration. */
+const sharedName = ({ fileName, name }) =>
+  `shared_${createHash('sha256')
+    .update(`${relative(root, fileName)} ${name}`)
+    .digest('hex')
+    .slice(0, 12)}`;
 
 export const reasonOf = (diagnostic) =>
   `${diagnostic.code}: ${diagnostic.message}`.replaceAll(`${root}/`, '');
@@ -28,8 +33,8 @@ const emitters = {
   flutter(component, declarations) {
     const shared = new Map();
     const modules = {};
-    for (const id of declarations.keys()) {
-      const name = sharedName(id);
+    for (const [id, site] of declarations) {
+      const name = sharedName(site);
       modules[`${name}.dart`] = emitFlutterDeclaration(component, id);
       shared.set(id, `${name}.dart`);
     }
@@ -38,12 +43,12 @@ const emitters = {
   gpui(component, declarations) {
     const shared = new Map();
     const modules = {};
-    for (const id of declarations.keys()) {
-      const name = sharedName(id);
+    for (const [id, site] of declarations) {
+      const name = sharedName(site);
       modules[`${name}.rs`] = emitGpuiDeclaration(component, id);
       shared.set(id, `super::${name}`);
     }
-    return { source: emitGpui(component, { shared, onWarning }), modules };
+    return { ...emitGpuiPart(component, { shared, onWarning }), modules };
   },
 };
 

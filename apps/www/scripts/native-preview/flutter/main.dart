@@ -119,7 +119,18 @@ class _DemoStageState extends State<DemoStage> {
                         : const Color(0xff121216),
                   ),
                   child: Center(
-                    child: ProtoFlow(children: [widget.demo.build(host)]),
+                    // A share of the width is a share of the frame.
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ProtoFlowStyle(
+                        style: const {
+                          'display': 'flex',
+                          'flexDirection': 'column',
+                          'alignItems': 'center',
+                        },
+                        child: ProtoFlow(children: [widget.demo.build(host)]),
+                      ),
+                    ),
                   ),
                 ),
               ),

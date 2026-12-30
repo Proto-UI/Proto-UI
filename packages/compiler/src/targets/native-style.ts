@@ -229,6 +229,8 @@ function longhands(property: string, value: string): [string, NativeStyleValue][
     if (value === 'fit-content' || value === 'max-content') return [[camel(property), 'content']];
     return [[camel(property), length(property, value)]];
   }
+  if (property === 'opacity' && /^[\d.]+%$/.test(value))
+    return [['opacity', Number(value.slice(0, -1)) / 100]];
   if (NUMBERS.has(property) && Number.isFinite(Number(value)))
     return [[camel(property), Number(value)]];
   const spacing = /^(padding|margin)(-.+)?$/.exec(property);
@@ -381,7 +383,14 @@ function record(rule: TokenRule, theme: Readonly<Record<string, string>>): Nativ
 
 /** Longhands that the support code of a target cannot draw. */
 const UNDRAWN = {
-  flutter: { name: 'Flutter', longhands: [] },
+  flutter: {
+    name: 'Flutter',
+    longhands: [],
+    draws: (longhand) =>
+      /^(lineHeight|letterSpacing|translate[XY]|(min|max)?(width|height)|top|right|bottom|left|flexBasis)$/i.test(
+        longhand
+      ),
+  },
   gpui: {
     name: 'GPUI',
     longhands: [
@@ -398,16 +407,29 @@ const UNDRAWN = {
       'translateY',
       ...SIDES.map((side) => `border${side}Color`),
     ],
+    // GPUI has pixels or a share, and only pixels for a border and a corner.
+    draws: (longhand, [pixels]) => pixels === 0 && !/^(border|radius)/.test(longhand),
   },
-} satisfies Record<string, { name: string; longhands: readonly string[] }>;
+} satisfies Record<
+  string,
+  {
+    name: string;
+    longhands: readonly string[];
+    /** Whether the target has this length, which is not only pixels. */
+    draws: (longhand: string, length: NativeLength) => boolean;
+  }
+>;
 
 /** The styles that a target can draw, with a reason for each token that it cannot. */
 export function stylesFor(target: keyof typeof UNDRAWN, styles: NativeStyles): NativeStyles {
-  const { name, longhands } = UNDRAWN[target];
+  const { name, longhands, draws } = UNDRAWN[target];
   const rejected = new Map(styles.rejected);
   for (const [token, { set }] of Object.entries(styles.dark)) {
     const missing = longhands.find((longhand) => longhand in set);
     if (missing) rejected.set(token, `${name} has no ${missing} on an element.`);
+    for (const [longhand, value] of Object.entries(set))
+      if (isLength(value) && value[1] !== 0 && !draws(longhand, value))
+        rejected.set(token, `${name} has no ${longhand} of ${value[1] * 100}% and ${value[0]}px.`);
   }
   const kept = (table: NativeStyleTable) =>
     Object.fromEntries(Object.entries(table).filter(([token]) => !rejected.has(token)));
@@ -483,10 +505,11 @@ export function nativeStyleDiagnostics(
   return out;
 }
 
+const isLength = (value: NativeStyleValue): value is NativeLength =>
+  Array.isArray(value) && value.length === 2 && value.every((part) => typeof part === 'number');
+
 const rustNumber = (value: number) => (Number.isInteger(value) ? `${value}.` : `${value}`);
 
-const isLength = (value: readonly unknown[]): value is NativeLength =>
-  value.length === 2 && value.every((part) => typeof part === 'number');
 const isShadow = (value: object): value is NativeShadow => 'blur' in value;
 
 function rustValue(value: NativeStyleValue): string {
@@ -513,13 +536,12 @@ export function printGpuiStyles(
   const rows = Object.entries(table)
     // Rust orders strings by their bytes. So does this, for the ASCII names of tokens.
     .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([token, { from, set }]) => {
-      const start: Record<string, NativeStyleValue> = from ? { from } : {};
-      const pairs = Object.entries({ ...start, ...set }).map(
+    .map(([token, { order, from = 0, set }]) => {
+      const pairs = Object.entries(set).map(
         ([property, value]) =>
           `(${JSON.stringify(property)}, ${rustValue(property === 'fontFamily' ? (fonts[value as string] ?? value) : value)})`
       );
-      return `    (${JSON.stringify(token)}, &[${pairs.join(', ')}]),`;
+      return `    (${JSON.stringify(token)}, ${order}, ${rustNumber(from)}, &[${pairs.join(', ')}]),`;
     });
   return `pub const ${name}: &[Record] = &[\n${rows.join('\n')}\n];\n`;
 }

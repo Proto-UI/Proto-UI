@@ -2,7 +2,7 @@
 use gpui::*;
 use proto_ui_gpui_support::{
     glass,
-    style::{self, Record},
+    style::{Cascade, Record},
 };
 use std::{
     cell::{Cell, RefCell},
@@ -64,10 +64,26 @@ impl Host {
     /// The style resolver of the compiled parts.
     pub fn tokens(&self) -> impl Fn(&str, &mut StyleRefinement) + 'static {
         let ((light, dark), scheme) = (self.styles, self.dark.clone());
-        let viewport = self.viewport.clone();
+        let (viewport, cascade) = (self.viewport.clone(), Cascade::default());
         move |token, style| {
             let table = if scheme.get() { dark } else { light };
-            style::apply(table, viewport.get(), token, style)
+            cascade.apply(table, viewport.get(), token, style)
+        }
+    }
+
+    /// Adds the classes of a demo to a style that the part has made. They come in their order.
+    pub fn classes(
+        &self,
+        tokens: &'static [&'static str],
+    ) -> impl Fn(&mut StyleRefinement) + 'static {
+        let ((light, dark), scheme) = (self.styles, self.dark.clone());
+        let viewport = self.viewport.clone();
+        move |style| {
+            let table = if scheme.get() { dark } else { light };
+            let cascade = Cascade::default();
+            for token in tokens {
+                cascade.apply(table, viewport.get(), token, style);
+            }
         }
     }
 
@@ -152,43 +168,35 @@ pub fn boxed(
     })
 }
 
-/// Gives the root of a part the classes of the demo, and gives the part its content. A part has one
-/// slot, so several children need a box in it that lays them out as the part's own style says.
-macro_rules! fill {
-    ($host:expr, $view:expr, $cx:expr, $tokens:expr, $children:expr, $slot:tt) => {{
-        let tokens: &'static [&'static str] = $tokens;
-        let resolve = $host.tokens();
-        let children: Vec<$crate::host::Node> = $children;
-        let layout = std::rc::Rc::new(std::cell::RefCell::new(gpui::StyleRefinement::default()));
-        let seen = layout.clone();
-        $view.update($cx, |view, cx| {
-            view.set_style_projection(
-                move |_, style| {
-                    for token in tokens {
-                        resolve(token, style);
-                    }
-                    *seen.borrow_mut() = style.clone();
-                },
-                cx,
-            );
-            $crate::host::fill!(@slot $slot, view, children, layout, cx);
-        });
-    }};
-    (@slot true, $view:ident, $children:ident, $layout:ident, $cx:ident) => {
-        if !$children.is_empty() {
-            $view.set_content(
-                move |window, cx| $crate::host::content(&$children, &$layout.borrow(), window, cx),
-                $cx,
-            );
-        }
-    };
-    (@slot false, $view:ident, $children:ident, $layout:ident, $cx:ident) => {
-        let _ = (&$children, &$layout);
-    };
+/// The classes that a demo gives to the root of a part, and the content that it gives to the part.
+pub struct Layout {
+    restyle: Box<dyn Fn(&mut StyleRefinement)>,
+    children: Vec<Node>,
+    style: RefCell<StyleRefinement>,
 }
-pub(crate) use fill;
+impl Layout {
+    pub fn new(host: &Host, classes: &'static [&'static str], children: Vec<Node>) -> Rc<Self> {
+        Rc::new(Self {
+            restyle: Box::new(host.classes(classes)),
+            children,
+            style: RefCell::default(),
+        })
+    }
 
-pub fn content(
+    /// Runs when the part has made its own style.
+    pub fn restyle(&self, style: &mut StyleRefinement) {
+        (self.restyle)(style);
+        *self.style.borrow_mut() = style.clone();
+    }
+
+    /// A part has one slot, so several children need a box in it that lays them out as the part's
+    /// own style says.
+    pub fn content(&self, window: &mut Window, cx: &mut App) -> AnyElement {
+        content(&self.children, &self.style.borrow(), window, cx)
+    }
+}
+
+fn content(
     children: &[Node],
     part: &StyleRefinement,
     window: &mut Window,
@@ -239,6 +247,15 @@ pub fn read_number(values: &JsValue, name: &str) -> Option<Option<f64>> {
 pub fn read_text(values: &JsValue, name: &str) -> Option<Option<String>> {
     read(values, name).map(|value| value.as_string())
 }
+pub fn read_texts(values: &JsValue, name: &str) -> Option<Option<Vec<String>>> {
+    read(values, name).map(|value| {
+        let items = value.dyn_ref::<js_sys::Array>()?;
+        items.iter().map(|item| item.as_string()).collect()
+    })
+}
+pub fn texts(items: &[&str]) -> Vec<String> {
+    items.iter().map(|item| item.to_string()).collect()
+}
 
 /// The detail of a signal as JSON, for the page.
 pub trait Json {
@@ -268,6 +285,12 @@ impl Json for String {
 impl Json for SharedString {
     fn json(&self) -> String {
         self.to_string().json()
+    }
+}
+impl Json for Vec<String> {
+    fn json(&self) -> String {
+        let items: Vec<_> = self.iter().map(Json::json).collect();
+        format!("[{}]", items.join(","))
     }
 }
 impl<T: Json> Json for Option<T> {

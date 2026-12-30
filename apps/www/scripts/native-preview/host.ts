@@ -30,12 +30,18 @@ export function fail(error: unknown) {
   send('error', { message: String(error).split('\n')[0] });
 }
 
+/** A press before the setup has run would find no callback, so the page waits for both. */
+const pending = new Set(['frame', 'setup']);
+function done(part: string) {
+  if (pending.delete(part) && !pending.size) send('ready');
+}
+
 let signal: ((ref: string, name: string, detail: unknown) => void) | undefined;
 
 /** What the engine calls. */
 export const host = {
   demo,
-  ready: () => send('ready'),
+  ready: () => done('frame'),
   fail,
   material(state: string) {
     document.documentElement.dataset.material = state;
@@ -102,11 +108,12 @@ export const host = {
     update();
 
     const found = setups[demo];
-    if (!found) return;
+    if (!found) return done('setup');
     try {
       const bridge = createBridge({ texts: found.texts, document, engine });
       signal = bridge.signal;
       (await found.load()).default.setup(bridge.context);
+      done('setup');
     } catch (error) {
       fail(error);
     }
