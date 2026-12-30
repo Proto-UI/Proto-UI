@@ -362,9 +362,9 @@ function bindDocument(
     const inactive = host.matches(':disabled, [aria-disabled="true"]');
     const contrast = inactive ? 1 : tinted ? 3 : 4.5;
     const read = (of: readonly string[]) => resolveMaterialStyle(of, palette.colors, contrast);
+    const plain = read(tokens);
     // The rest style may be see-through. It comes just before the glass is given up, or after it.
     borrowed = !!painted && !plain.fill && !leaving;
-    const plain = read(tokens);
     const resolved = painted && !plain.fill ? read(glassTokens) : plain;
     const { fill, foreground } = resolved;
     if (
