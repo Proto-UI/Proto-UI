@@ -14,7 +14,7 @@ import type {
   TreeToggleExposes,
 } from '@proto.ui/prototypes-base/tree';
 import { defineAsHook, definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import { useToggleFeedback } from './toggle-feedback';
+import { useItemSelection, useToggleFeedback } from './feedback';
 import { baseState } from '../transition/base-state';
 import { asTreeRoot, asTreeItem, asTreeGroup, asTreeToggle } from '@proto.ui/prototypes-base/tree';
 export type * from '@proto.ui/prototypes-base/tree';
@@ -74,10 +74,7 @@ export const treeItem = definePrototype({
       when: (w) => w.get(hovered) && !w.get(disabled) && !w.get(selected),
       style: tw('bg-secondary-background border-black'),
     });
-    def.rule({
-      when: (w) => w.get(selected),
-      style: tw('bg-main text-main-foreground border-black font-heading font-bold'),
-    });
+    useItemSelection(state.selected);
     def.rule({
       when: (w) => w.get(focusVisible),
       style: tw(`${BRUTALIST_FOCUS_TOKENS} forced-colors-focus-outline`),
