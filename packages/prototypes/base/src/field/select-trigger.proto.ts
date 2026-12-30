@@ -18,6 +18,8 @@ function setupFieldSelectTrigger(def:Definition){
   const trigger=asFieldSelectTriggerCore();
   const props=def.props.define({readOnly:{type:'boolean',default:false,empty:'fallback'},required:{type:'boolean',default:false,empty:'fallback'}});
   const context=def.context.consumeOptional(FIELD_CONTEXT);
+  const connected=def.state.define<boolean>('fieldConnected',{initialize:()=>true});
+  def.anatomy.subscribeParts(FIELD_FAMILY,'root',(run,roots)=>run.set(connected,roots.length===1));
   const invalid=def.state.define<boolean>('invalid',{initialize:()=>false});
   const pending=def.state.define<boolean>('pending',{initialize:()=>false});
   const fieldRequired=def.state.define<boolean>('fieldRequired',{initialize:()=>false});
@@ -53,7 +55,7 @@ function setupFieldSelectTrigger(def:Definition){
   });
   def.expose.state("__fieldSnapshot",def.derive("fieldSnapshot",snapshot));
   const notify=(run:ActionContext,reason:string)=>{
-    if(run.get(context).kind==="none")return;
+    if(!run.get(connected)||run.get(context).kind==="none")return;
     const roots=run.anatomy.order.partsOf(FIELD_FAMILY,'root');
     if(roots.length===1)roots.at(0).call('__fieldNotify',reason);
   };
