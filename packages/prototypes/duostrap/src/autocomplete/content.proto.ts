@@ -5,7 +5,7 @@ import {
   type AutocompleteContentProps,
   type AutocompleteContentExposes,
 } from '@proto.ui/prototypes-base/autocomplete';
-import { useSearchContentOffset } from '../combobox/content-policy';
+import { useSearchContentOffset } from '../combobox/content-offset';
 
 export default definePrototype({
   name: 'duostrap-autocomplete-content',

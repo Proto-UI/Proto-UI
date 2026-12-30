@@ -5,7 +5,7 @@ import {
   type ComboboxContentProps,
   type ComboboxContentExposes,
 } from '@proto.ui/prototypes-base/combobox';
-import { useSearchContentOffset } from './content-policy';
+import { useSearchContentOffset } from './content-offset';
 
 export default definePrototype({
   name: 'duostrap-combobox-content',
