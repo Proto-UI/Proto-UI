@@ -10,16 +10,16 @@ import type {
   VirtualListContentAsHookContract,
 } from './types';
 export type * from './types';
+import type { AsHookCaller, Prototype } from '@proto.ui/core';
 import {
+  asAccessible,
   defineAsHook,
   definePrototype,
-  type AsHookCaller,
-  type DefHandle,
-  type Prototype,
-  type RunHandle,
-} from '@proto.ui/core';
-import { asAccessible } from '@proto.ui/hooks';
-import { asScrollAreaRoot, asScrollAreaViewport } from '../scroll-area';
+  type Definition,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
+import { asScrollAreaRoot } from '../scroll-area/root.proto';
+import { asScrollAreaViewport } from '../scroll-area/viewport.proto';
 import { VIRTUAL_LIST_FAMILY } from './authoring';
 import virtualListContentProto, {
   asVirtualListContent as asVirtualListContentProto,
@@ -27,87 +27,118 @@ import virtualListContentProto, {
 import { createWindowedCollection } from './model';
 export * from './model';
 export { VIRTUAL_LIST_FAMILY };
-function setupRoot(def: DefHandle<VirtualListRootProps, VirtualListRootExposes>) {
+
+/**
+ * The Root owns complete logical keys and the finite window policy. The keyed
+ * window itself stays in the shared model, which every host materializes
+ * through the single lease it grants.
+ */
+export type VirtualListRootHookResult = {
+  readonly a11yLabel: StateHandle<string>;
+  readonly logicalCount: StateHandle<number>;
+};
+
+function setupRoot(def: Definition): VirtualListRootHookResult {
   asScrollAreaRoot();
   def.anatomy.claim(VIRTUAL_LIST_FAMILY, { role: 'root' });
-  def.props.define({
-    itemKeys: { type: 'object' },
-    overscanItems: { type: 'number' },
-    maxMaterializedItems: { type: 'number' },
-    a11yLabel: { type: 'string' },
+  const props = def.props.define({
+    itemKeys: { type: 'string-list', default: [], empty: 'fallback' },
+    overscanItems: { type: 'number', default: 2, empty: 'fallback' },
+    maxMaterializedItems: { type: 'number', default: 100, empty: 'fallback' },
+    a11yLabel: { type: 'string', default: 'Virtual list', empty: 'fallback' },
   });
-  def.props.setDefaults({
-    itemKeys: [],
-    overscanItems: 2,
-    maxMaterializedItems: 100,
-    a11yLabel: 'Virtual list',
-  });
+
   const a11y = asAccessible();
-  const label = def.state.string('a11yLabel', 'Virtual list');
+  const label = def.state.define<string>('a11yLabel', { initialize: () => 'Virtual list' });
   a11y.role('region');
   a11y.name(label);
-  const collection = createWindowedCollection(),
-    count = def.state.numberDiscrete('logicalCount', 0);
+
+  const collection = createWindowedCollection();
+  const count = def.state.define<number>('logicalCount', { initialize: () => 0 });
   def.expose.state('logicalCount', count);
-  def.expose.method('getCollection', () => collection);
-  def.expose.method('getWindow', () => collection.snapshot());
-  const syncCount = () => {
-    count.set(collection.snapshot().keys.length, 'logical collection count');
-  };
-  const unsubscribeCollection = collection.subscribe(syncCount);
-  const syncLabel = (run: RunHandle<VirtualListRootProps>) => {
-    label.set(run.props.get().a11yLabel ?? 'Virtual list', 'virtual list name');
-  };
-  const syncPolicy = (run: RunHandle<VirtualListRootProps>) => {
-    const p = run.props.get();
+  def.expose.action(
+    'getCollection',
+    def.action('getCollection', () => collection)
+  );
+  def.expose.action(
+    'getWindow',
+    def.action('getWindow', () => collection.snapshot())
+  );
+
+  // One owner action keeps policy, keys and the published count in the order the
+  // model requires: policy first, then keys, then the count they produce.
+  const sync = def.action('syncVirtualList', (run) => {
+    run.set(label, run.get(props.a11yLabel));
     collection.configure({
-      overscanItems: p.overscanItems,
-      maxMaterializedItems: p.maxMaterializedItems,
+      overscanItems: run.get(props.overscanItems),
+      maxMaterializedItems: run.get(props.maxMaterializedItems),
     });
-  };
-  const syncItems = (run: RunHandle<VirtualListRootProps>) => {
-    collection.setItems(run.props.get().itemKeys ?? []);
-  };
-  def.lifecycle.onCreated((run) => {
-    syncLabel(run);
-    syncPolicy(run);
-    syncItems(run);
-    syncCount();
+    collection.setItems(run.get(props.itemKeys));
+    run.set(count, collection.snapshot().keys.length);
   });
-  def.props.watch(['a11yLabel'], syncLabel);
-  def.props.watch(['overscanItems', 'maxMaterializedItems'], syncPolicy);
-  def.props.watch(['itemKeys'], syncItems);
-  def.lifecycle.onUnmounted(() => collection.retireMaterializer());
-  def.lifecycle.onBeforeDispose(() => {
-    unsubscribeCollection();
-    collection.retireMaterializer();
-  });
+  def.observe(
+    [props.itemKeys, props.overscanItems, props.maxMaterializedItems, props.a11yLabel],
+    sync
+  );
+  def.lifecycle.onCreated(sync);
+  def.lifecycle.onUnmounted(
+    def.action('retireVirtualListMaterializer', () => collection.retireMaterializer())
+  );
+  def.lifecycle.onBeforeDispose(
+    def.action('disposeVirtualList', () => collection.retireMaterializer())
+  );
+  return { a11yLabel: label, logicalCount: count };
 }
-export const asVirtualListRoot = defineAsHook<
+
+const asVirtualListRootHook = defineAsHook<VirtualListRootHookResult>({
+  name: 'as-virtual-list-root',
+  setup: setupRoot,
+});
+export const asVirtualListRoot = asVirtualListRootHook as unknown as AsHookCaller<
   VirtualListRootProps,
   VirtualListRootExposes,
   VirtualListRootAsHookContract
->({ name: 'as-virtual-list-root', setup: setupRoot });
-export const virtualListRoot = definePrototype({
+>;
+
+const virtualListRootProto = definePrototype({
   name: 'base-virtual-list-root',
-  setup: setupRoot,
+  setup() {
+    asVirtualListRootHook();
+    return (r) => r.slot();
+  },
 });
-function setupViewport(def: DefHandle<VirtualListViewportProps, VirtualListViewportExposes>) {
+export const virtualListRoot = virtualListRootProto as unknown as Prototype<
+  VirtualListRootProps,
+  VirtualListRootExposes
+>;
+
+function setupViewport(def: Definition): void {
   asScrollAreaViewport();
   def.anatomy.claim(VIRTUAL_LIST_FAMILY, { role: 'viewport' });
 }
-export const asVirtualListViewport = defineAsHook<
-  VirtualListViewportProps,
-  VirtualListViewportExposes,
-  VirtualListViewportAsHookContract
->({
+
+const asVirtualListViewportHook = defineAsHook<void>({
   name: 'as-virtual-list-viewport',
   setup: setupViewport,
 });
-export const virtualListViewport = definePrototype({
+export const asVirtualListViewport = asVirtualListViewportHook as unknown as AsHookCaller<
+  VirtualListViewportProps,
+  VirtualListViewportExposes,
+  VirtualListViewportAsHookContract
+>;
+
+const virtualListViewportProto = definePrototype({
   name: 'base-virtual-list-viewport',
-  setup: setupViewport,
+  setup() {
+    asVirtualListViewportHook();
+    return (r) => r.slot();
+  },
 });
+export const virtualListViewport = virtualListViewportProto as unknown as Prototype<
+  VirtualListViewportProps,
+  VirtualListViewportExposes
+>;
+
 export const asVirtualListContent: AsHookCaller<
   VirtualListContentProps,
   VirtualListContentExposes,
