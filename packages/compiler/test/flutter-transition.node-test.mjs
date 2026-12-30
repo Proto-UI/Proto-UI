@@ -173,6 +173,11 @@ const records = <String, dynamic>{
   },
   'centred': {'order': 1, 'set': {'gridColumns': 1, 'height': [80, 0], 'alignItems': 'center'}},
   'self-auto': {'order': 2, 'set': {'alignSelf': 'auto'}},
+  'w-15': {'order': 1, 'set': {'width': [15, 0]}},
+  'inline-block': {'order': 0, 'set': {'display': 'inline-block'}},
+  'raised': {'order': 0, 'set': {'zIndex': 10}},
+  'relative': {'order': 1, 'set': {'position': 'relative'}},
+  'clip-x': {'order': 0, 'set': {'overflowX': 'clip', 'width': [20, 0], 'height': [20, 0]}},
   'one-line': {'order': 0, 'set': {'whiteSpace': 'nowrap'}},
   'as-written': {'order': 0, 'set': {'whiteSpace': 'pre-wrap'}},
   'half-high': {'order': 0, 'set': {'height': [0, 0.5]}},
@@ -362,11 +367,42 @@ void main() {
     // An item without an alignment of its own takes the one of the grid.
     const mid = TokenStyle(tokens: ['self-auto'], child: SizedBox(width: 10, height: 10));
     expect((await last(['pair', 'centred'], [mid])).top, 35);
+    // A box without line breaks keeps its inline boxes on one line.
+    const inline = TokenStyle(tokens: ['inline-block'], child: box);
+    expect((await last(['block', 'w-15'], [inline, inline])).left, 0);
+    expect((await last(['block', 'w-15', 'one-line'], [inline, inline])).left, 10);
     // The rows of a grid fill its height.
     await last(['tall'], [const TokenStyle(tokens: [], child: box)]);
     expect(tester.getSize(find.byType(TokenStyle).last).height, closeTo(80, 0.01));
     await last(['tall'], [const TokenStyle(tokens: ['half-high'], child: box)]);
     expect(tester.getSize(find.byType(TokenStyle).last).height, closeTo(40, 0.01));
+  });
+
+  testWidgets('a box is over its neighbours and clips as in CSS', (tester) async {
+    var seen = '';
+    Widget box(String name, List<String> tokens) => TokenStyle(
+      tokens: tokens,
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (_) => seen = name,
+        child: const SizedBox(width: 20, height: 20),
+      ),
+    );
+    Future<String> front(List<String> tokens) async {
+      final items = [box('first', tokens), box('second', const ['up'])];
+      await tester.pumpWidget(app(const ['block'], child: ProtoFlow(children: items)));
+      final corner = tester.getTopLeft(find.byType(TokenStyle).first);
+      await tester.tapAt(corner + const Offset(5, 15));
+      return seen;
+    }
+
+    expect(await front(const ['raised']), 'second');
+    expect(await front(const ['raised', 'relative']), 'first');
+    expect(await front(const ['relative']), 'first');
+
+    await tester.pumpWidget(app(const ['clip-x']));
+    final open = isPathThat(includes: const [Offset(5, 50)], excludes: const [Offset(50, 5)]);
+    expect(find.byType(ProtoBox), paints..clipPath(pathMatcher: open));
   });
 
   testWidgets('a line height in pixels stays for smaller text', (tester) async {
