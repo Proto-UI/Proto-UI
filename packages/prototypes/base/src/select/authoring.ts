@@ -90,7 +90,6 @@ const SELECT_FAMILY_SPEC = {
         effectiveDisabled: 'boolean',
         snapshotEntry: 'string',
         alignmentEntry: 'string',
-        textCount: 'number',
         collectionIndex: 'number',
         collectionTotal: 'number',
         collectionFirst: 'boolean',

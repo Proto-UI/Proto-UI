@@ -75,7 +75,6 @@ function setupSelectItem(def: Definition) {
   });
   const snapshotEntry = def.state.define<string>('snapshotEntry', { initialize: () => '' });
   const alignmentEntry = def.state.define<string>('alignmentEntry', { initialize: () => '' });
-  const textCount = def.state.define<number>('textCount', { initialize: () => 0 });
   const collectionIndex = def.state.define<number>('collectionIndex', { initialize: () => -1 });
   const collectionTotal = def.state.define<number>('collectionTotal', { initialize: () => 0 });
   const collectionFirst = def.state.define<boolean>('collectionFirst', { initialize: () => false });
@@ -170,11 +169,6 @@ function setupSelectItem(def: Definition) {
     const selfId = run.anatomy.order.idOfSelf(SELECT_FAMILY);
     const index = selfId === '' ? -1 : items.indexOfId(selfId);
     const total = items.length;
-    const ownTexts =
-      index >= 0
-        ? run.anatomy.order.descendantsOf(SELECT_FAMILY, items.at(index), 'item-text').length
-        : 0;
-    run.set(textCount, ownTexts);
     run.set(collectionIndex, index);
     run.set(collectionTotal, total);
     run.set(collectionFirst, index === 0 && total > 0);
@@ -384,8 +378,7 @@ function setupSelectItem(def: Definition) {
     })
   );
 
-  def.anatomy.subscribeParts(SELECT_FAMILY, 'item', (run) => updateCollectionPosition(run));
-  def.anatomy.subscribeParts(SELECT_FAMILY, 'item-text', (run) => updateCollectionPosition(run));
+  def.anatomy.subscribeParts(SELECT_FAMILY, "item", (run,parts) => { if(parts.length>0)updateCollectionPosition(run); });
 
   def.expose.state('disabled', disabled);
   def.expose.state('hovered', hovered);
@@ -404,7 +397,6 @@ function setupSelectItem(def: Definition) {
   def.expose.state('effectiveDisabled', effectiveDisabled);
   def.expose.state('snapshotEntry', snapshotEntry);
   def.expose.state('alignmentEntry', alignmentEntry);
-  def.expose.state('textCount', textCount);
   def.expose.state('collectionIndex', collectionIndex);
   def.expose.state('collectionTotal', collectionTotal);
   def.expose.state('collectionFirst', collectionFirst);

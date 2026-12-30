@@ -26,6 +26,7 @@ function setupSelectContent(def: Definition) {
     const ctx = run.get(context);
     return ctx.kind === 'some' ? ctx.value : null;
   };
+  function hasContext<T>(value: T | null): value is T {return !Object.is(value,null);}
   const contentId = def.state.define<string>('selectContentId',{initialize:()=>''});
   const orientation = def.state.define<'vertical'>('selectOrientation',{initialize:()=> 'vertical'});
   const accessible = asAccessible();
@@ -66,7 +67,7 @@ function setupSelectContent(def: Definition) {
   def.expose.action('__cancelPendingEntry',cancelEntry);
   const focusEntry = def.action('focusEntry',run=>{
     const ctx = readContext(run);
-    if(ctx === null || !ctx.open || run.get(cancelled) || !run.get(ready) || ctx.focusHandoff > ctx.focusHandoffBaseline)return;
+    if(!hasContext(ctx) || !ctx.open || run.get(cancelled) || !run.get(ready) || ctx.focusHandoff > ctx.focusHandoffBaseline)return;
     const items = run.anatomy.order.partsOf(SELECT_FAMILY,'item').where('disabled',false);
     if(items.length===0)return;
     const selected = ctx.value === '' ? -1 : items.indexOfState('liveValue',ctx.value);
@@ -82,13 +83,13 @@ function setupSelectContent(def: Definition) {
   const reportPlacement = (run:ActionContext) => {
     const ctx=readContext(run);
     const over=run.get(placedBy)==='item-aligned'||run.get(props.overAnchor);
-    if(ctx === null || ctx.overTrigger===over)return;
+    if(!hasContext(ctx) || ctx.overTrigger===over)return;
     const roots=run.anatomy.order.partsOf(SELECT_FAMILY,'root');
     if(roots.length===1)roots.at(0).call('__reportPlacement',over);
   };
   const present = (run:ActionContext, controller:SelectAlignmentController<ActionContext>)=>{
     const ctx=readContext(run);
-    if(ctx === null)return;
+    if(!hasContext(ctx))return;
     const phase=controller.getPhase();
     const blocked=phase==='structure-invalid'||phase==='unsupported-selection'||phase==='geometry-unavailable';
     const show=ctx.open && !blocked;
@@ -126,7 +127,7 @@ function setupSelectContent(def: Definition) {
     },
     applied(run,rowId,current,admission){
       if(!current()||!admission.accept()||admission.preserveFocus||run.get(cancelled))return;
-      if(rowId === null){run.start(entry);return;}
+      if(rowId === ""){run.start(entry);return;}
       const rows=run.anatomy.order.partsOf(SELECT_FAMILY,'item');
       const index=rows.indexOfId(rowId);
       if(index>=0)rows.at(index).focusSelf({reason:'programmatic',preventScroll:true});
@@ -137,7 +138,7 @@ function setupSelectContent(def: Definition) {
   def.view.positioning({placement:props.side,align:props.align,sideOffset:props.sideOffset,alignOffset:props.alignOffset,avoidCollisions:props.avoidCollisions,collisionPadding:props.collisionPadding,overAnchor:props.overAnchor,strategy:'fixed',targetAlignment:aligned});
   const dismiss = def.action<[DismissReason],void>('dismiss',(run,reason)=>{
     const ctx=readContext(run);
-    if(ctx === null||!ctx.open||(ctx.disabled && reason==='outside.press'))return;
+    if(!hasContext(ctx)||!ctx.open||(ctx.disabled && reason==='outside.press'))return;
     requestSelectOpen(run,false,reason,reason==='escape'?'keyboard':'pointer','');
   });
   def.view.boundary({closeOnEscape:true,closeOnOutsidePress:true,closeOnFocusOutside:false,onDismiss:dismiss});
@@ -189,10 +190,10 @@ function setupSelectContent(def: Definition) {
   const configure=presence.configure;
   const sync = def.action('syncSelectContent',run=>{
     const ctx=readContext(run);
-    if(ctx === null)return;
+    if(!hasContext(ctx))return;
     run.set(contentId,createSelectContentId(ctx.rootId));
     run.set(open,ctx.open);
-    if(ctx === null.open){run.set(cancelled,false);run.set(query,'');}
+    if(!ctx.open){run.set(cancelled,false);run.set(query,'');}
     alignment.reconcile(run);
     present(run,alignment);
     reportPlacement(run);
@@ -212,16 +213,16 @@ function setupSelectContent(def: Definition) {
   }));
   def.lifecycle.onUpdated(def.action('updateSelectContent',run=>alignment.updated(run)));
   def.lifecycle.onUnmounted(def.action('unmountSelectContent',run=>{run.set(mounted,false);alignment.unmounted();}));
-  def.lifecycle.onBeforeDispose(def.action('disposeSelectContent',()=>alignment.dispose()));
+  def.lifecycle.onBeforeDispose(def.action("disposeSelectContent",run=>alignment.dispose(run)));
   def.rule({when:read=>read.get(visible)&&!read.get(ready),style:tw('invisible pointer-events-none')});
   def.rule({when:read=>!read.get(visible)&&!read.get(isPresent),style:tw('hidden')});
-  return { open,alignmentFull,placedBy,asTransition:{transitionState,isPresent,configure,controls:presence.controls} };
+  return { open,alignmentFull,placedBy,transitionState,isPresent,asTransition:{configure,controls:presence.controls} };
 }
 
 export const asSelectContent = defineAsHook({
   name:'as-select-content',setup:setupSelectContent,
   projectHandle(captured,result){
-    return {...result,asTransition:{...result.asTransition,transitionState:captured.getState?.("transitionState") as typeof result.asTransition.transitionState,isPresent:captured.getState?.("isPresent") as typeof result.asTransition.isPresent}};
+    return {...result,asTransition:{...result.asTransition,transitionState:captured.getState?.("transitionState"),isPresent:captured.getState?.("isPresent")}};
   },
 });
 

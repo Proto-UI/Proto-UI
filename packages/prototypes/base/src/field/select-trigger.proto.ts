@@ -47,14 +47,17 @@ function setupFieldSelectTrigger(def:Definition){
     disabled:run.get(trigger.localDisabled)||run.get(trigger.controlDisabled),
     readOnly:run.get(props.readOnly)||run.get(trigger.controlReadOnly), required:run.get(props.required),active:run.get(active),
   });
-  def.expose.action('__fieldSnapshot',def.action('__fieldSnapshot',snapshot));
+  let current={value:"",initialValue:"",focused:false,composing:false,disabled:false,readOnly:false,required:false,active:false};
+  def.expose.value("__fieldSnapshot",()=>({...current}));
   const notify=(run:ActionContext,reason:string)=>{
+    if(run.get(context).kind==="none")return;
     const roots=run.anatomy.order.partsOf(FIELD_FAMILY,'root');
     if(roots.length===1)roots.at(0).call('__fieldNotify',reason);
   };
   const sync=def.action('syncField',run=>{
     const field=run.get(context);
     const local=snapshot(run);
+    current=local;
     const disabled=local.disabled||(field.kind==='some'&&field.value.disabled);
     const readOnly=local.readOnly||(field.kind==='some'&&field.value.readOnly);
     run.set(fieldDisabled,disabled);
@@ -69,9 +72,9 @@ function setupFieldSelectTrigger(def:Definition){
   def.observe([context,props.readOnly,props.required,trigger.fieldReportTick,trigger.localDisabled],sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(def.action('mountControl',run=>{
-    run.set(initialValue,run.get(trigger.fieldValue));run.set(active,true);notify(run,'sync');
+    run.set(initialValue,run.get(trigger.fieldValue));run.set(active,true);current=snapshot(run);notify(run,'sync');
   }));
-  def.lifecycle.onUnmounted(def.action('unmountControl',run=>{run.set(active,false);notify(run,'sync');}));
+  def.lifecycle.onUnmounted(def.action('unmountControl',run=>{run.set(active,false);current=snapshot(run);notify(run,'sync');}));
   const reported=def.state.define<number>('fieldReported',{initialize:()=>0});
   const change=def.task<[],void>('reportChange',{policy:'parallel',lifetime:'view'},async task=>{
     const waited=await task.await(delay,0);
@@ -85,7 +88,7 @@ function setupFieldSelectTrigger(def:Definition){
 export const asFieldSelectTrigger=defineAsHook({
   name:'as-field-select-trigger',setup:setupFieldSelectTrigger,
   projectHandle(captured,result){
-    const binding={state:captured.stateHandles,report:captured.getMethod('reportField'),setPolicy:captured.getMethod('__applyFieldPolicy')};
+    const binding={state:captured.stateHandles,report:captured.getMethod?.('reportField'),setPolicy:captured.getMethod?.('__applyFieldPolicy')};
     return {...result,getAsHookHandle:(name:string)=>name==='as-optional-field-control'?binding:captured.getAsHookHandle?.(name)};
   },
 });

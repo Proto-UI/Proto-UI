@@ -50,7 +50,7 @@ const owner = definePrototype<SelectContentProps>({
       if(current()) controller.handleAlignmentStatus(currentRun,status);
     });
     const controller = createSelectAlignmentController<RunHandle<SelectContentProps>>({host:{
-      readContext:run=>run.context.read(SELECT_CONTEXT),position:run=>run.props.get().position??'item-aligned',precise:()=>true,
+      readContext:run=>run.context.tryRead(SELECT_CONTEXT),position:run=>run.props.get().position??'item-aligned',precise:()=>true,
       partsOf:(run,role)=>order(run).partsOf(SELECT_FAMILY,role),
       descendantsOf:(run,row,role)=>order(run).descendantsOf(SELECT_FAMILY,row,role),
       readItem:(_run,row)=>({row,rowId:row.id(),text:null,value:row.get('liveValue'),textValue:row.get('liveTextValue'),disabled:row.get('liveDisabled'),hasSnapshot:!!row.get('snapshotEntry')}),
