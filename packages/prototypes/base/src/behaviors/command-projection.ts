@@ -24,9 +24,8 @@ export function projectInteractiveCommand(
   options?: InteractiveCommandOptions
 ): InteractiveCommandSubstrate {
   const focus = asFocusable<CommandSubstrateProps>();
-  const command = asInteractiveCommand(options);
-  if (!command.stateHandles) throw new Error('Missing interactive command state handles');
-  const { disabled, hovered, pressed } = command.stateHandles;
+  focus.configure({ disabled: false });
+  const { disabled, hovered, pressed } = asInteractiveCommand().stateHandles!;
   const { focused, focusVisible } = focus;
   const focusSelf = (request?: FocusRequestOptions) => {
     if (!disabled.get() || options?.focusableWhenDisabled) focus.focusSelf(request);
@@ -53,6 +52,7 @@ export function projectInteractiveCommand(
     },
     syncDisabled(next) {
       disabled.set(next, `reason: ${reasonPrefix} disabled sync`);
+      focus.setDisabled(next && !options?.focusableWhenDisabled);
     },
   };
 }
