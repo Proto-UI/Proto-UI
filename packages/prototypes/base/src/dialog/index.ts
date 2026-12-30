@@ -65,7 +65,15 @@ export const dialogTrigger = dialogTriggerProto as Prototype<
   DialogTriggerProps,
   DialogTriggerExposes
 >;
-export { asDialogMask, default as dialogMask } from './overlay.proto';
+import dialogMaskProto, { asDialogMask as asDialogMaskProto } from './overlay.proto';
+import type { DialogMaskProps, DialogMaskExposes, DialogMaskAsHookContract, DialogMaskHandles } from './types';
+export const asDialogMask = asDialogMaskProto as unknown as AsHookCaller<
+  DialogMaskProps,
+  DialogMaskExposes,
+  DialogMaskAsHookContract,
+  DialogMaskHandles
+>;
+export const dialogMask = dialogMaskProto as Prototype<DialogMaskProps, DialogMaskExposes>;
 export { asDialogContent, default as dialogContent } from './content.proto';
 export const asDialogTitle: AsHookCaller<
   DialogTitleProps,

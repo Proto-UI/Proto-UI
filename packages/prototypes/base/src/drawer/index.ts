@@ -77,7 +77,15 @@ export const asDrawerTrigger: AsHookCaller<
 >;
 export const drawerTrigger: Prototype<DrawerTriggerProps, DrawerTriggerExposes> =
   drawerTriggerProto as Prototype<DrawerTriggerProps, DrawerTriggerExposes>;
-export { asDrawerMask, default as drawerMask } from './overlay.proto';
+import drawerMaskProto, { asDrawerMask as asDrawerMaskProto } from './overlay.proto';
+import type { DrawerMaskProps, DrawerMaskExposes, DrawerMaskAsHookContract, DrawerMaskHandles } from './types';
+export const asDrawerMask = asDrawerMaskProto as unknown as AsHookCaller<
+  DrawerMaskProps,
+  DrawerMaskExposes,
+  DrawerMaskAsHookContract,
+  DrawerMaskHandles
+>;
+export const drawerMask = drawerMaskProto as Prototype<DrawerMaskProps, DrawerMaskExposes>;
 export { asDrawerContent, default as drawerContent } from './content.proto';
 export const asDrawerTitle: AsHookCaller<
   DrawerTitleProps,
