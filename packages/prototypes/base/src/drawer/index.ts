@@ -178,13 +178,24 @@ export function useDrawerHandleEdgeStyle(
     when: (w) => w.state(focusVisible).eq(true),
     intent: (i) => i.feedback.style.use(handleStyle.focus),
   });
-  for (const [edge, style] of Object.entries(handleStyle.edges)) {
-    if (edge === 'bottom' && options.bottom === false) continue;
+  // 静态样式收集器需要每条规则对应的方向和样式。
+  if (options.bottom !== false)
     def.rule({
-      when: (w) => w.state(side).eq(edge),
-      intent: (i) => i.feedback.style.use(style),
+      when: (w) => w.state(side).eq('bottom'),
+      intent: (i) => i.feedback.style.use(handleStyle.edges.bottom),
     });
-  }
+  def.rule({
+    when: (w) => w.state(side).eq('top'),
+    intent: (i) => i.feedback.style.use(handleStyle.edges.top),
+  });
+  def.rule({
+    when: (w) => w.state(side).eq('left'),
+    intent: (i) => i.feedback.style.use(handleStyle.edges.left),
+  });
+  def.rule({
+    when: (w) => w.state(side).eq('right'),
+    intent: (i) => i.feedback.style.use(handleStyle.edges.right),
+  });
 }
 
 export default drawerRoot;
