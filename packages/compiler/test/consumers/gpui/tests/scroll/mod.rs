@@ -1,4 +1,5 @@
 //! Real GPUI scroll sampling through the generated components and their persistent ScrollHandle.
+use generated_gpui_consumer::dual_scroll::{DualScroll, DualScrollProps};
 use generated_gpui_consumer::horizontal_scroll::{
     HorizontalScroll, HorizontalScrollData0, HorizontalScrollProps, HorizontalScrollSignal,
 };
@@ -422,4 +423,66 @@ fn appending_below_the_viewport_does_not_trigger_anchor_compensation(cx: &mut Te
         assert_approx(ratio, 60.0 / 340.0, "viewport ratio after append");
         assert_eq!((at_start, at_end), (false, false));
     }
+}
+
+#[gpui::test]
+fn both_axes_report_their_facts_and_take_the_scroll_keys(cx: &mut TestAppContext) {
+    let scroll = cx.new(|cx| {
+        DualScroll::new(DualScrollProps {}, cx)
+            .with_style_projection(|_, style: &mut StyleRefinement| {
+                style.size.width = Some(px(100.0).into());
+                style.size.height = Some(px(80.0).into());
+            })
+            .with_content(|_, _| div().w(px(200.0)).h(px(320.0)).into_any_element())
+    });
+    let window = cx.add_window(|_, _| Surface {
+        views: vec![scroll.clone().into()],
+        hidden: false,
+    });
+    cx.run_until_parked();
+    let handle = scroll.read_with(cx, |view, _| view.scroll_handle());
+    scroll.read_with(cx, |view, _| {
+        let facts = view.projection();
+        assert_eq!((facts.axes(), facts.projection(), facts.scrolling()), ("both", "system", false));
+        assert_eq!((facts.x(), facts.xRatio(), facts.xBefore(), facts.xAfter()), (0.0, 0.5, false, true));
+        assert_eq!((facts.y(), facts.yRatio(), facts.yBefore(), facts.yAfter()), (0.0, 0.25, false, true));
+    });
+
+    let mut ui = gpui::VisualTestContext::from_window(window.into(), cx);
+    ui.simulate_click(point(px(10.0), px(10.0)), gpui::Modifiers::default());
+    ui.simulate_keystrokes("right down");
+    ui.run_until_parked();
+    assert_eq!(handle.offset(), point(px(-40.0), px(-40.0)));
+    scroll.read_with(&ui, |view, _| {
+        let facts = view.projection();
+        assert_approx(facts.x(), 0.4, "x after a key");
+        assert_approx(facts.y(), 40.0 / 240.0, "y after a key");
+        assert!(facts.scrolling() && facts.xBefore() && facts.yBefore());
+    });
+    let after = |ui: &mut gpui::VisualTestContext, millis| {
+        ui.executor().advance_clock(std::time::Duration::from_millis(millis));
+        ui.run_until_parked();
+        scroll.read_with(ui, |view, _| view.projection().scrolling())
+    };
+    // It ends 120 ms after the last move, however soon that followed the one before.
+    assert!(after(&mut ui, 1));
+    ui.simulate_keystrokes("down");
+    assert!(after(&mut ui, 119));
+    assert!(!after(&mut ui, 2));
+    // A move that no frame has shown when the time is up starts the wait again.
+    ui.simulate_keystrokes("up");
+    handle.set_offset(point(px(-40.0), px(-50.0)));
+    assert!(after(&mut ui, 121));
+    assert!(!after(&mut ui, 121));
+    handle.set_offset(point(px(-40.0), px(-40.0)));
+
+    ui.simulate_keystrokes("pagedown");
+    assert_eq!(handle.offset().y, px(-110.0));
+    // A modified key belongs to the application, and no key leaves the range.
+    ui.simulate_keystrokes("ctrl-end");
+    assert_eq!(handle.offset().y, px(-110.0));
+    ui.simulate_keystrokes("end down");
+    assert_eq!(handle.offset(), point(px(-40.0), px(-240.0)));
+    ui.simulate_keystrokes("home");
+    assert_eq!(handle.offset(), point(px(-40.0), px(0.0)));
 }

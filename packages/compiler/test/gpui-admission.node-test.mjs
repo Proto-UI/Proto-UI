@@ -247,10 +247,9 @@ test('an admitted program reaches the GPUI printer', () => {
     'DualScroll'
   );
   assert.equal(dualScroll.status, 'produced', JSON.stringify(dualScroll.diagnostics));
-  const dualScrollRejected = rejected(dualScroll.component);
-  assert.equal(dualScrollRejected.entered, false);
-  assert.equal(dualScrollRejected.error.code, 'host-lowering');
-  assert.match(dualScrollRejected.error.message, /scroll mode both/);
+  const dualScrollAdmitted = rejected(dualScroll.component);
+  assert.equal(dualScrollAdmitted.entered, true);
+  assert.match(dualScrollAdmitted.error.message, /GPUI printer entered/);
 
   const badScrollArity = structuredClone(scroll.component);
   const scrollCap = badScrollArity.capabilities.find((c) => c.kind === 'scroll');
