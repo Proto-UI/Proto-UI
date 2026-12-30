@@ -1,8 +1,8 @@
 import { defineHook, tw, type PresencePresentationDeclaration } from '@proto.ui/core';
 import {
+  asDrawerHandle,
   useDrawerHandleEdgeStyle,
   type asDrawerContent,
-  type asDrawerHandle,
   type DrawerHandleExposes,
   type DrawerHandleProps,
 } from '@proto.ui/prototypes-base/drawer';
@@ -55,14 +55,11 @@ export const useSheetMotion = defineHook<{}, {}, {}, ReturnType<typeof asDrawerC
   },
 });
 
-export const useSheetHandle = defineHook<
-  DrawerHandleProps,
-  DrawerHandleExposes,
-  {},
-  ReturnType<typeof asDrawerHandle>
->({
+export const useSheetHandle = defineHook<DrawerHandleProps, DrawerHandleExposes>({
   name: 'liquid-glass-sheet-handle',
-  setup(def, behavior) {
+  setup(def) {
+    // 让样式提取器从规则直接追溯到 Base 暴露的 side。
+    const behavior = asDrawerHandle();
     const side = behavior.getState!('side')!;
     const focusVisible = behavior.getState!('focusVisible')!;
     useDrawerHandleEdgeStyle(def, { bottom: false });
