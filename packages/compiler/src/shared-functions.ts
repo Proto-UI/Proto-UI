@@ -25,7 +25,6 @@ export interface SharedFunctionImport {
   readonly exportName: string;
 }
 
-/** 函数按行为 ID 查找，枚举表按当前 IR 的选项数组查找，两者不会重名。 */
 type SharedKey = string | readonly string[];
 export type SharedFunctions = ReadonlyMap<SharedKey, SharedFunctionImport>;
 
@@ -358,11 +357,12 @@ export function planSharedPureFunctions(
     const uses = enums.get(key)!;
     const users = new Set(uses.map((use) => use.componentIndex));
     if (users.size < minUsers) continue;
-    // 每处省去类型和校验两份字面量。估算声明约 50 字符，类型查询和引用约 32，
-    // 追加导入约 10，首次导入约 50。短枚举保留内联，避免引入更大的共享模块。
-    let overhead = 50 + 32 * uses.length;
-    for (const index of users) overhead += byComponent[index]!.size ? 10 : 50;
-    if ((2 * uses.length - 1) * key.length <= overhead) continue;
+    const inlineTypeAndValue = 2 * uses.length * key.length;
+    const frozenDeclaration = 50 + key.length;
+    const typeQueriesAndReferences = 32 * uses.length;
+    let imports = 0;
+    for (const index of users) imports += byComponent[index]!.size ? 10 : 50;
+    if (inlineTypeAndValue <= frozenDeclaration + typeQueriesAndReferences + imports) continue;
     const exportName = exportNames.take('$options');
     moduleItems.push({ exportName, options: uses[0]!.options });
     for (const use of uses) byComponent[use.componentIndex]!.set(use.options, exportName);

@@ -4,8 +4,7 @@
  * Pure behavior helpers (`__pui_fn_N`) take every read as an explicit parameter and cannot write
  * state, publish context, or run effects. This pass therefore drops forwarding wrappers and
  * unreachable helpers, and shares repeated pure expressions that read snapshots or call helpers
- * inside one lexical block. 共享从无条件求值的位置开始，短路分支只能复用已求出的值。
- * 若中间的语句可能修改依赖，则保留原来的求值顺序、失败位置和借用。
+ * inside one lexical block.
  */
 import {
   copyRustOrigin,
@@ -936,8 +935,8 @@ function applyCseToBlock(
   const occurrences = new Map<string, Occurrence>();
   scanBlockCandidates(b, helpers, (c, stmtIdx, eager) => {
     const cur = occurrences.get(c.key);
-    // 短路右侧只复用同一语句中已经无条件求值的结果，不能单独触发提前求值。
-    if (!eager && cur?.lastStmt !== stmtIdx) return;
+    const reusesEagerReadInStatement = cur?.lastStmt === stmtIdx;
+    if (!eager && !reusesEagerReadInStatement) return;
     const site = { expr: c.expr, stmtIdx };
     if (cur) {
       cur.sites.push(site);
