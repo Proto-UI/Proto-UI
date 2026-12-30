@@ -230,7 +230,7 @@ export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
         family: TOGGLE_GROUP_FAMILY,
         inputRole: 'root',
         geometryRole: 'root',
-        travelRole: 'indicator',
+        travelRole: 'item',
         disabled: def.derive(
           'axisDisabled',
           (read) => read.get(disabled) || read.get(props.multiple) || !read.get(hasIndicator)

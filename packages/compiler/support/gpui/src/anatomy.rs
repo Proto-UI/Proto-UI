@@ -218,14 +218,15 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         self.list.get_or_init(|| list().collect()).clone()
     }
 
-    /// The one part below this root that has a drawn place in `window`, with its bounds.
-    pub fn only_surface(&self, window: WindowId) -> Option<(EntityId, Bounds<Pixels>)> {
+    /// The first and the last part below this root with a drawn place in `window`, with their
+    /// bounds. Both are the same where there is one.
+    pub fn end_surfaces(&self, window: WindowId) -> Option<[(EntityId, Bounds<Pixels>); 2]> {
         let shown = self.windows.iter().find(|shown| shown.window == window)?;
-        if shown.members.len() != 1 {
-            return None;
-        }
-        let (&owner, member) = shown.members.iter().next()?;
-        Some((owner, member.bounds))
+        let place = |part: &(&EntityId, &Member)| self.places.get(part.0).copied();
+        let end = |part: (&EntityId, &Member)| (*part.0, part.1.bounds);
+        let first = shown.members.iter().min_by_key(place)?;
+        let last = shown.members.iter().max_by_key(place)?;
+        Some([end(first), end(last)])
     }
 
     pub fn index_of(&self, owner: EntityId) -> f64 {

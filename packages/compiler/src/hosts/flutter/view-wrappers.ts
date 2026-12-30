@@ -303,7 +303,7 @@ function wrapAxisCapability(
     args.push(
       named('travel', {
         kind: 'arrow',
-        value: call(member(ctx.roleParts(regions.family, regions.travelRole), 'onlyContext')),
+        value: call(member(ctx.roleParts(regions.family, regions.travelRole), 'contexts')),
       })
     );
   const cb = body.behaviors.find((behavior) => behavior.binding.id === cap.callback);

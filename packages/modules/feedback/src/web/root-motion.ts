@@ -1,4 +1,4 @@
-import { webMotionScales } from '@proto.ui/module-base';
+import { webMotionScales, webMotionBoxes } from '@proto.ui/module-base';
 import { TOUCH, advanceSpring, isAtRest, touchBack, touchGive, touchPull } from '@proto.ui/core';
 import type { Spring, SpringState } from '@proto.ui/core';
 import { anchorOf, openAnchorMorph, overlayStyle, type AnchorMorphView } from './anchor-morph-view';
@@ -805,6 +805,7 @@ function createMotion() {
         `${shift(ownX, (1 - across) * x + dx + away.x)} ${shift(ownY, (1 - down) * y + dy + away.y)}`
       );
     }
+    if (element) webMotionBoxes.set(element, { across, down, x: dx + away.x, y: dy + away.y });
     if (
       element &&
       placement.translate === 'none' &&
@@ -973,6 +974,7 @@ function createMotion() {
   function restore(): void {
     if (element) {
       webMotionScales.delete(element);
+      webMotionBoxes.delete(element);
       pulled.delete(element);
     }
     for (const [name, { baseline, written }] of applied)
