@@ -30,7 +30,7 @@ function lowerWebComponentsFile(authored: ComponentIR, options: WebComponentsEmi
       ...(options.componentName === undefined ? {} : { publicName: options.componentName }),
       localName: spec.localName,
       sharedFunctions: options.sharedFunctions,
-    styleTokens: options.styleTokens,
+      styleTokens: options.styleTokens,
     });
   const blocker = webComponentsBlocker(unit);
   if (blocker)

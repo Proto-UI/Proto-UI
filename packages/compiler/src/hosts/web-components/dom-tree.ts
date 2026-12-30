@@ -191,7 +191,7 @@ export function lowerDomView(
                       ? assign(member(id(local), 'className'), value)
                       : key === 'data-pui-style'
                         ? setAttribute(id(local), key, value)
-                      : refuseWc(`the ${key} attribute inside a conditional HTML element`)
+                        : refuseWc(`the ${key} attribute inside a conditional HTML element`)
               ),
               ...(shape.children.length
                 ? [
