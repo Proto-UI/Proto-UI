@@ -41,7 +41,13 @@ export function requestDrawerOpen(
     const request = root?.getExpose('requestFromCommand');
     if (typeof request !== 'function') return false;
     if (focusReason === 'programmatic') request(nextOpen, reason, focusReason);
-    else request(nextOpen, reason, focusReason, expectedRootId ?? run.context.read(DRAWER_CONTEXT).rootId);
+    else
+      request(
+        nextOpen,
+        reason,
+        focusReason,
+        expectedRootId ?? run.context.read(DRAWER_CONTEXT).rootId
+      );
     return true;
   } catch (error) {
     if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;

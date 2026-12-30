@@ -9,10 +9,18 @@ import {
   DRAWER_PRESENTATION_CONTEXT,
   requestDrawerOpen,
 } from './shared';
-import type { DrawerContentAsHookContract, DrawerContentExposes, DrawerContentProps } from './types';
+import type {
+  DrawerContentAsHookContract,
+  DrawerContentExposes,
+  DrawerContentProps,
+} from './types';
 
 // Snap 提供同步准入、可用布局绑定和真实的拖动状态。只发布已接纳的方向。
-export const useDrawerLayout = defineHook<DrawerContentProps, DrawerContentExposes, DrawerContentAsHookContract>({
+export const useDrawerLayout = defineHook<
+  DrawerContentProps,
+  DrawerContentExposes,
+  DrawerContentAsHookContract
+>({
   name: 'useDrawerLayout',
   setup(def) {
     const transition = asTransition();
@@ -27,15 +35,17 @@ export const useDrawerLayout = defineHook<DrawerContentProps, DrawerContentExpos
       if (event.type === 'next' && event.next === 'entered') sizing.settleDismissal();
     });
     def.rule({
-      when: (w) => w.all(
-        w.state(transition.transitionState).eq('entered'),
-        w.state(sizing.dragging).eq(false),
-        w.state(sizing.settleLayout).eq(true),
-        w.meta('preference.reducedMotion').eq('no-preference')
-      ),
-      intent: (i) => i.feedback.style.use(
-        tw('transition-[translate,width,height] duration-380 ease-[cubic-bezier(0.32,0.72,0,1)]')
-      ),
+      when: (w) =>
+        w.all(
+          w.state(transition.transitionState).eq('entered'),
+          w.state(sizing.dragging).eq(false),
+          w.state(sizing.settleLayout).eq(true),
+          w.meta('preference.reducedMotion').eq('no-preference')
+        ),
+      intent: (i) =>
+        i.feedback.style.use(
+          tw('transition-[translate,width,height] duration-380 ease-[cubic-bezier(0.32,0.72,0,1)]')
+        ),
     });
     def.context.provide(DRAWER_PRESENTATION_CONTEXT, { rootId: '', side: '' });
     const admitted = () => sizing.hasAccepted() && sizing.admitted.get();

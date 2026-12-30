@@ -96,7 +96,10 @@ export const asDialogContent = projectHook(content, ({ stateHandles, asTransitio
   DialogContentAsHookContract,
   DialogContentHandles
 >;
-export const dialogContent = dialogContentProto as Prototype<DialogContentProps, DialogContentExposes>;
+export const dialogContent = dialogContentProto as Prototype<
+  DialogContentProps,
+  DialogContentExposes
+>;
 export const asDialogTitle: AsHookCaller<
   DialogTitleProps,
   DialogTitleExposes,

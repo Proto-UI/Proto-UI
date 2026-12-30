@@ -8,7 +8,12 @@ type SyncInput = (model: Model | undefined, disabled: boolean) => void;
 
 // AxisInput 保留按下时的布局进度，切换尺寸模型时必须取消进行中的手势。
 // 装饰模式还需撤销范围属性，0.4 的 accessible.state 尚不接受 when。
-const useHandleInput = defineHook<DrawerHandleProps, DrawerHandleExposes, {}, (sync: SyncInput) => void>({
+const useHandleInput = defineHook<
+  DrawerHandleProps,
+  DrawerHandleExposes,
+  {},
+  (sync: SyncInput) => void
+>({
   name: 'useDrawerHandleInput',
   setup(def, bind) {
     const input = asAxisInput<DrawerHandleProps>();
@@ -67,6 +72,8 @@ const useHandleInput = defineHook<DrawerHandleProps, DrawerHandleExposes, {}, (s
 
 export function bindHandleInput(): SyncInput {
   let sync!: SyncInput;
-  useHandleInput((callback) => { sync = callback; });
+  useHandleInput((callback) => {
+    sync = callback;
+  });
   return sync;
 }

@@ -75,4 +75,5 @@ export type DrawerContentContextValue = {
 };
 
 export const DRAWER_CONTEXT = createContextKey<DrawerContextValue>('base-drawer');
-export const DRAWER_CONTENT_CONTEXT = createContextKey<DrawerContentContextValue>('base-drawer-content');
+export const DRAWER_CONTENT_CONTEXT =
+  createContextKey<DrawerContentContextValue>('base-drawer-content');

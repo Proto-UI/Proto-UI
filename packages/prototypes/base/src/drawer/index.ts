@@ -109,17 +109,23 @@ export const asDrawerMask = projectMask(asDrawerMaskProto) as unknown as AsHookC
   DrawerMaskHandles
 >;
 export const drawerMask = drawerMaskProto as Prototype<DrawerMaskProps, DrawerMaskExposes>;
-export const asDrawerContent = projectHook(content, ({ acceptedSide, stateHandles, asTransition }) => ({
-  acceptedSide,
-  stateHandles,
-  asTransition,
-})) as unknown as AsHookCaller<
+export const asDrawerContent = projectHook(
+  content,
+  ({ acceptedSide, stateHandles, asTransition }) => ({
+    acceptedSide,
+    stateHandles,
+    asTransition,
+  })
+) as unknown as AsHookCaller<
   DrawerContentProps,
   DrawerContentExposes,
   DrawerContentAsHookContract,
   DrawerContentHandles
 >;
-export const drawerContent = drawerContentProto as Prototype<DrawerContentProps, DrawerContentExposes>;
+export const drawerContent = drawerContentProto as Prototype<
+  DrawerContentProps,
+  DrawerContentExposes
+>;
 export const asDrawerTitle: AsHookCaller<
   DrawerTitleProps,
   DrawerTitleExposes,
@@ -197,9 +203,12 @@ export const drawerFooter: Prototype<DrawerFooterProps, DrawerFooterExposes> =
 export type { DrawerFooterProps, DrawerFooterExposes, DrawerFooterAsHookContract } from './types';
 
 // 公开入口只返回冻结的观察接口，不透传桥接层的可写状态和 getState。
-export const asDrawerAcceptedSide = projectHook(captureDrawerSide, (capture): DrawerAcceptedSideObservation => {
-  const side = capture.getState?.('acceptedSide');
-  if (!side) throw new Error('[as-drawer-accepted-side] missing captured direction.');
-  return observeDrawerSide(side);
-});
+export const asDrawerAcceptedSide = projectHook(
+  captureDrawerSide,
+  (capture): DrawerAcceptedSideObservation => {
+    const side = capture.getState?.('acceptedSide');
+    if (!side) throw new Error('[as-drawer-accepted-side] missing captured direction.');
+    return observeDrawerSide(side);
+  }
+);
 export type { DrawerSide, DrawerAcceptedSideObservation } from './types';

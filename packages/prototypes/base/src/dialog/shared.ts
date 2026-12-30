@@ -22,7 +22,10 @@ export function createDialogPartId(
 export function requestDialogOpen(
   run: {
     context: {
-      update(key: typeof commandContext, change: (prev: DialogContextValue) => DialogContextValue): void;
+      update(
+        key: typeof commandContext,
+        change: (prev: DialogContextValue) => DialogContextValue
+      ): void;
     };
   },
   nextOpen: boolean,

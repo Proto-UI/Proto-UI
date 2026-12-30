@@ -10,8 +10,17 @@ import {
 import { asBoundary, asFocusable, asFocusScope, asOverlay } from '@proto.ui/hooks';
 import { asTransition } from '../tools';
 import type { TransitionHandles } from '../transition/types';
-import { DIALOG_CONTEXT, requestDialogClose, type DialogContextValue, type DialogOpenFocusReason } from './shared';
-import type { DialogContentAsHookContract, DialogContentExposes, DialogContentProps } from './types';
+import {
+  DIALOG_CONTEXT,
+  requestDialogClose,
+  type DialogContextValue,
+  type DialogOpenFocusReason,
+} from './shared';
+import type {
+  DialogContentAsHookContract,
+  DialogContentExposes,
+  DialogContentProps,
+} from './types';
 
 type LayerOptions<P extends DialogContentProps, C extends DialogContextValue> = {
   context: ReturnType<typeof createContextKey<C>>;
@@ -19,7 +28,12 @@ type LayerOptions<P extends DialogContentProps, C extends DialogContextValue> = 
   layout?: AvailableLayoutBinding;
   contentEntry?: boolean;
   active: (owner: C) => boolean;
-  dismiss: (run: RunHandle<P>, reason: string, source: DialogOpenFocusReason, rootId: string) => boolean;
+  dismiss: (
+    run: RunHandle<P>,
+    reason: string,
+    source: DialogOpenFocusReason,
+    rootId: string
+  ) => boolean;
 };
 
 // 真实的 Overlay 和 Transition 共享同步的 open。焦点激活只能发生在挂载后，
@@ -69,8 +83,12 @@ export function bindContentLayer<P extends DialogContentProps, E, C extends Dial
     owner = next;
     const run = live;
     let version = revision;
-    const current = () => version === revision && live === run && owner?.rootId === next.rootId &&
-      owner.open === next.open && open.get() === nextOpen;
+    const current = () =>
+      version === revision &&
+      live === run &&
+      owner?.rootId === next.rootId &&
+      owner.open === next.open &&
+      open.get() === nextOpen;
     const reason = (nextOpen ? next.openFocusReason : next.returnFocusReason) ?? 'programmatic';
     open.set(nextOpen, 'reason: content context sync');
     if (!current()) return;
@@ -130,7 +148,9 @@ export function bindContentLayer<P extends DialogContentProps, E, C extends Dial
     mounted = run;
     sync(run.context.read(context));
   });
-  def.lifecycle.onUnmounted(() => { mounted = undefined; });
+  def.lifecycle.onUnmounted(() => {
+    mounted = undefined;
+  });
   def.lifecycle.onBeforeDispose(() => {
     revision++;
     live = mounted = undefined;
@@ -154,15 +174,22 @@ export function bindContentLayer<P extends DialogContentProps, E, C extends Dial
   });
   def.rule({
     // Drawer 首次进入时需要在 isPresent 发布前测量自然高度。
-    when: (w) => options.layout
-      ? w.all(w.state(open).eq(false), w.state(transition.isPresent).eq(false))
-      : w.state(transition.isPresent).eq(false),
+    when: (w) =>
+      options.layout
+        ? w.all(w.state(open).eq(false), w.state(transition.isPresent).eq(false))
+        : w.state(transition.isPresent).eq(false),
     intent: (i) => i.feedback.style.use(tw('hidden')),
   });
-  return (next = owner) => { if (next) sync(next); };
+  return (next = owner) => {
+    if (next) sync(next);
+  };
 }
 
-export const useDialogLayer = defineHook<DialogContentProps, DialogContentExposes, DialogContentAsHookContract>({
+export const useDialogLayer = defineHook<
+  DialogContentProps,
+  DialogContentExposes,
+  DialogContentAsHookContract
+>({
   name: 'useDialogLayer',
   setup(def) {
     const open = def.state.bool('open', false);

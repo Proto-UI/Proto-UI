@@ -46,8 +46,12 @@ export function setupMask<T>(
     props.passthrough,
     def.action('syncPassthrough', (run) => run.set(passthrough, run.get(props.passthrough)))
   );
-  def.event.on('pointer.down', def.action('preserveFocus', () => {}), {
-    preventDefault: (read) => !read.get(passthrough) && presence.transition.isPresent.get(),
-  });
+  def.event.on(
+    'pointer.down',
+    def.action('preserveFocus', () => {}),
+    {
+      preventDefault: (read) => !read.get(passthrough) && presence.transition.isPresent.get(),
+    }
+  );
   return { open, asTransition: presence.transition };
 }

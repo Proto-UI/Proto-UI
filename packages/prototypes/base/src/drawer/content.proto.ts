@@ -28,8 +28,17 @@ export const asDrawerContent: AsHook<DrawerContentHandles> = defineAsHook<Drawer
     const offsetPercentage = layout.getState?.('offsetPercentage');
     const extentValid = layout.getState?.('extentValid');
     const asTransition = layout.getAsHookHandle?.('asTransition');
-    if (!side || !open || !snapPoint || !dragging || !dragProgress || !offsetPercentage ||
-      !extentValid || !asTransition) throw new Error('[as-drawer-content] missing layout handles.');
+    if (
+      !side ||
+      !open ||
+      !snapPoint ||
+      !dragging ||
+      !dragProgress ||
+      !offsetPercentage ||
+      !extentValid ||
+      !asTransition
+    )
+      throw new Error('[as-drawer-content] missing layout handles.');
     return {
       acceptedSide: observeDrawerSide(side),
       stateHandles: { open, snapPoint, dragging, dragProgress, offsetPercentage, extentValid },
