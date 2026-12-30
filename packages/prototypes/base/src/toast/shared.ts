@@ -37,6 +37,8 @@ export type ToastViewportContextValue = {
   gap: number;
   /** Open toast roots currently hovered by a pointer. */
   hoveredIds: string[];
+  /** A finger cannot hover: its tap on the pile spreads it until the next press elsewhere. */
+  tapped: boolean;
 };
 
 export function resolveToastGap(raw: unknown): number {

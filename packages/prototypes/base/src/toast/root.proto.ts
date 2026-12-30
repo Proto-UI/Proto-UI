@@ -687,6 +687,7 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     currentRun = run;
     if (!mounted || !open.get()) return;
     if (sample.phase === 'start') {
+      swiped = true;
       setSwiping(true);
       swipeOffset.set(0, 'reason: toast swipe offset');
       syncPaused();
@@ -726,11 +727,22 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     }
   });
 
-  def.event.on('pointer.enter', () => {
+  def.event.on('pointer.enter', (_run, event) => {
     if (!open.get()) return;
     hovered = true;
     syncPaused();
+    // A finger only comes to press or swipe.
+    if (event.pointerType === 'touch') return;
     syncHoveredRegistration(currentRun, true);
+  });
+  let swiped = false;
+  def.event.on('pointer.up', (run, event) => {
+    const taps = event.pointerType === 'touch' && !swiped;
+    swiped = false;
+    if (!taps || !open.get() || expanded.get()) return;
+    run.context.tryUpdate(TOAST_VIEWPORT_CONTEXT, (prev) =>
+      prev.tapped || prev.openIds.length < 2 ? prev : { ...prev, tapped: true }
+    );
   });
   def.event.on('pointer.leave', () => {
     hovered = false;
@@ -738,6 +750,7 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     syncHoveredRegistration(currentRun, false);
   });
   def.event.on('pointer.cancel', () => {
+    swiped = false;
     hovered = false;
     syncPaused();
     syncHoveredRegistration(currentRun, false);

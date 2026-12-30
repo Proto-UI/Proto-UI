@@ -63,6 +63,7 @@ export const colorVars = new Set([
   'strong-foreground',
   'segmented',
   'segmented-selected',
+  'segmented-mark',
   'bar-selected',
   'slider-track',
   'switch-off',
