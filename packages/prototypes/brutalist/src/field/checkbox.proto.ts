@@ -1,5 +1,5 @@
-import { type Prototype, useBaseVisual } from './base-projection';
-import { definePrototype } from '@proto.ui/core/authoring';
+import { useBaseVisual } from './base-projection';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import {
   asFieldCheckbox,
   type FieldCheckboxProps,

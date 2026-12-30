@@ -1,9 +1,8 @@
-import type { Prototype } from '../field/base-projection';
 import type {
   CheckboxGroupRootProps,
   CheckboxGroupRootExposes,
 } from '@proto.ui/prototypes-base/checkbox-group';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { asCheckboxGroupRoot } from '@proto.ui/prototypes-base/checkbox-group';
 
 type BrutalistCheckboxGroupRootProps = CheckboxGroupRootProps & {

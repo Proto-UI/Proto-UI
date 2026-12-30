@@ -1,9 +1,9 @@
-import { type Prototype, useBaseVisual } from '../field/base-projection';
+import { useBaseVisual } from '../field/base-projection';
 import type { InputOtpSlotExposes } from '@proto.ui/prototypes-base/input-otp';
 import { tw } from '@proto.ui/core';
-import { definePrototype, tw as authoringTw } from '@proto.ui/core/authoring';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import { asInputOtpSlot } from '@proto.ui/prototypes-base/input-otp';
-import { useOtpSlotVisual, type BrutalistInputOtpSlotProps } from './visual';
+import { OTP_SLOT_STYLE, useOtpSlotVisual, type BrutalistInputOtpSlotProps } from './visual';
 
 const prototype = definePrototype({
   name: 'brutalist-input-otp-slot',
@@ -12,12 +12,7 @@ const prototype = definePrototype({
     def.props.define({ invalid: { type: 'boolean', default: false, empty: 'fallback' } });
     const { brutalistOtpSlotInvalid: invalid, brutalistOtpSlotDisabled: disabled } =
       useOtpSlotVisual().stateHandles!;
-    def.rule({
-      when: () => true,
-      style: authoringTw(
-        'relative inline-flex size-10 shrink-0 items-center justify-center rounded-base border-2 border-border bg-secondary-background shadow-[2px_2px_0_0_var(--pui-border)] font-sans text-sm leading-5 font-medium tabular-nums text-foreground outline-none'
-      ),
-    });
+    def.rule({ when: () => true, style: OTP_SLOT_STYLE });
     useBaseVisual((base) => {
       base.rule({
         when: (w) => w.all(w.state(active).eq(true), w.state(invalid).eq(false)),

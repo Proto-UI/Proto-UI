@@ -3,15 +3,19 @@ import {
   tw,
   type ActionContext,
   type OrderedParts,
+  type Prototype,
 } from '@proto.ui/core/authoring';
-import { asSwitchThumb, SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
-import { type Prototype, useBaseVisual } from '../field/base-projection';
+import { asSwitchThumb } from '@proto.ui/prototypes-base/switch/thumb/proto';
+import { SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
+import { useBaseVisual } from '../field/base-projection';
 import type {
   BrutalistSwitchThumbExposes,
   BrutalistSwitchThumbProps,
   BrutalistSwitchSize,
 } from './types';
 import { BRUTALIST_SWITCH_VISUAL } from './visual';
+
+type ReadVisualSize = () => BrutalistSwitchSize | { status: 'queued' };
 
 // Paper-cut square-ish thumb: rounded-base white paper tab with its own 2px hard
 // shadow. Physical placement keeps identical 6px end insets even in an RTL
@@ -46,9 +50,7 @@ const switchThumb = definePrototype({
         run.set(size, 'default');
         return;
       }
-      const readSize = roots.at(0).getExpose<() => BrutalistSwitchSize | { status: 'queued' }>(
-        'getVisualSize'
-      );
+      const readSize = roots.at(0).getExpose<ReadVisualSize>('getVisualSize');
       if (typeof readSize !== 'function') {
         run.set(size, 'default');
         return;

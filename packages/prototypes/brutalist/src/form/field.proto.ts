@@ -1,8 +1,9 @@
-import { type Prototype, useBaseVisual } from '../field/base-projection';
+import { useBaseVisual } from '../field/base-projection';
 import type { FormFieldProps, FormFieldExposes } from '@proto.ui/prototypes-base/form';
 import { tw } from '@proto.ui/core';
-import { definePrototype, tw as authoringTw } from '@proto.ui/core/authoring';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import { asFormField } from '@proto.ui/prototypes-base/form';
+import { FORM_FIELD_LAYOUT } from '../field/layout';
 
 const prototype = definePrototype({
   name: 'brutalist-form-field',
@@ -10,7 +11,7 @@ const prototype = definePrototype({
     const inherited = asFormField();
     def.rule({
       when: () => true,
-      style: authoringTw('flex w-full min-w-0 flex-col gap-2 font-sans font-medium'),
+      style: FORM_FIELD_LAYOUT,
     });
     const field = inherited.getAsHookHandle?.('as-field-root');
     if (typeof field === 'undefined')

@@ -1,22 +1,18 @@
 import { useBaseVisual } from './base-projection';
 import { tw } from '@proto.ui/core';
-import { definePrototype, tw as authoringTw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import {
   asFieldTextControl,
   type FieldControlProps,
   type FieldControlExposes,
 } from '@proto.ui/prototypes-base/field';
+import { FIELD_CONTROL_STYLE } from './layout';
 
 const prototype = definePrototype({
   name: 'brutalist-field-control',
   setup(def) {
     const inherited = asFieldTextControl();
-    def.rule({
-      when: () => true,
-      style: authoringTw(
-        'h-10 w-full min-w-0 rounded-base border-2 border-border bg-secondary-background px-3 py-2 font-sans text-sm font-medium text-foreground placeholder:text-muted-foreground outline-none'
-      ),
-    });
+    def.rule({ when: () => true, style: FIELD_CONTROL_STYLE });
     const state = inherited.stateHandles!;
     const binding = inherited.getAsHookHandle?.('as-field-control');
     if (typeof binding === 'undefined')

@@ -1,10 +1,9 @@
 import { defineHook, tw, type DefHandle, type ObservedStateHandle } from '@proto.ui/core';
-import { tw as authoringTw, type Definition } from '@proto.ui/core/authoring';
-import { asFieldSwitch } from '@proto.ui/prototypes-base/field';
-import { asSwitchRoot, type SwitchRootStateHandles } from '@proto.ui/prototypes-base/switch';
+import type { Definition } from '@proto.ui/core/authoring';
+import type { SwitchRootStateHandles } from '@proto.ui/prototypes-base/switch';
+import { asSwitchRoot } from '@proto.ui/prototypes-base/switch/root/proto';
 import { useBaseVisual } from '../field/base-projection';
 import {
-  BRUTALIST_ACTION_MOTION_TOKENS,
   BRUTALIST_DISABLED_TOKENS,
   BRUTALIST_FOCUS_TOKENS,
   BRUTALIST_HOVER_LIFT_TOKENS,
@@ -13,12 +12,7 @@ import {
 } from '../style';
 import type { BrutalistSwitchRootProps, BrutalistSwitchRootExposes } from './types';
 import { BRUTALIST_SWITCH_VISUAL } from './visual';
-
-// Paper-cut rocker slot: 24x48 rounded-base track on a 4px hard shadow.
-// Hover half-presses the track and press bottoms it out along the shadow axis,
-// while the paper Thumb remains the only checked-motion source.
-const ROOT_BASE_TOKENS =
-  'peer inline-flex relative h-6 w-12 shrink-0 items-center rounded-base border-2 border-black bg-secondary-background p-0 outline-none select-none font-sans font-medium shadow-[4px_4px_0_0_#000]';
+import { TRACK_MOTION, TRACK_SMALL, TRACK_STATIC, TRACK_STYLE } from './track';
 
 // 保留公开状态选择器，Field 和独立 Switch 共用同一组视觉规则。
 export const useSwitchFacts = defineHook<
@@ -37,14 +31,6 @@ export const useSwitchFacts = defineHook<
   },
 });
 
-export function setupFieldSwitchVisual(def: Definition) {
-  const control = asFieldSwitch();
-  const binding = control.getAsHookHandle!('as-optional-field-control');
-  if (typeof control.stateHandles === 'undefined' || typeof binding === 'undefined')
-    throw new Error('[brutalist-field-switch] Missing Base/Field facts.');
-  setupSwitchRootVisual(def, control.stateHandles, binding.state.invalid);
-}
-
 export function setupSwitchRootVisual(
   def: Definition,
   switchState: SwitchRootStateHandles,
@@ -59,16 +45,16 @@ export function setupSwitchRootVisual(
     def.action('getVisualSize', (run) => run.get(size))
   );
   const motion = def.meta.preference('preference.reducedMotion');
-  def.rule({ when: () => true, style: authoringTw(ROOT_BASE_TOKENS) });
+  def.rule({ when: () => true, style: TRACK_STYLE });
   def.rule({
     when: (read) => read.get(motion) === 'no-preference',
-    style: authoringTw(BRUTALIST_ACTION_MOTION_TOKENS),
+    style: TRACK_MOTION,
   });
   def.rule({
     when: (read) => read.get(motion) !== 'no-preference',
-    style: authoringTw('transition-none'),
+    style: TRACK_STATIC,
   });
-  def.rule({ when: (read) => read.get(size) === 'sm', style: authoringTw('h-5 w-9') });
+  def.rule({ when: (read) => read.get(size) === 'sm', style: TRACK_SMALL });
   useBaseVisual((base) => setupTrack(base, switchState, invalid));
 }
 

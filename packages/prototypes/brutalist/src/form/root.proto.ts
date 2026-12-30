@@ -1,6 +1,5 @@
-import type { Prototype } from '../field/base-projection';
 import type { FormRootProps, FormRootExposes } from '@proto.ui/prototypes-base/form';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { asFormRoot } from '@proto.ui/prototypes-base/form';
 
 const prototype = definePrototype({

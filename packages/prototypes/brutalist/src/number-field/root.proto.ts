@@ -1,9 +1,8 @@
-import type { Prototype } from '../field/base-projection';
 import type {
   NumberFieldRootProps,
   NumberFieldRootExposes,
 } from '@proto.ui/prototypes-base/number-field';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { asNumberFieldRoot } from '@proto.ui/prototypes-base/number-field';
 const prototype = definePrototype({
   name: 'brutalist-number-field-root',

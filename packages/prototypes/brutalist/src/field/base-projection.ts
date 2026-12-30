@@ -1,7 +1,5 @@
 import { defineHook, type DefHandle } from '@proto.ui/core';
 
-export type { Prototype } from '@proto.ui/core';
-
 // 仅对仍依赖 Core 句柄的共享视觉函数及常驻动效使用。
 export function defineBaseVisual<P extends object, E, Args extends unknown[]>(
   name: string,

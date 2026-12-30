@@ -74,6 +74,12 @@ export const useOtpSlotVisual = defineHook<
   },
 });
 
+export const OTP_ROOT_STYLE = tw(
+  'flex w-full min-w-0 flex-wrap items-center gap-2 font-sans font-medium text-foreground'
+);
+export const OTP_SLOT_STYLE = tw(
+  'relative inline-flex size-10 shrink-0 items-center justify-center rounded-base border-2 border-border bg-secondary-background shadow-[2px_2px_0_0_var(--pui-border)] font-sans text-sm leading-5 font-medium tabular-nums text-foreground outline-none'
+);
 export const OTP_INPUT_STYLE = tw(
   'block min-h-10 min-w-0 flex-1 rounded-base border-2 border-border bg-secondary-background shadow-[2px_2px_0_0_var(--pui-border)] px-3 py-2 font-sans text-sm leading-5 font-medium tabular-nums text-foreground placeholder:text-muted-foreground outline-none'
 );

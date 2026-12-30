@@ -1,20 +1,10 @@
-import { type Prototype, useBaseVisual } from '../field/base-projection';
+import { useBaseVisual } from '../field/base-projection';
 import { tw } from '@proto.ui/core';
-import { definePrototype, tw as authoringTw } from '@proto.ui/core/authoring';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import { asRadioGroupItem } from '@proto.ui/prototypes-base/radio-group';
-import {
-  BRUTALIST_DISABLED_TOKENS,
-  BRUTALIST_FLAT_MOTION_TOKENS,
-  BRUTALIST_FOCUS_TOKENS,
-} from '../style';
+import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
+import { ITEM_MOTION, ITEM_SURFACE } from './item-visual';
 import type { BrutalistRadioGroupItemExposes, BrutalistRadioGroupItemProps } from './types';
-
-// Source: neobrutalism-components radio-group.tsx@3306a802 RadioPrimitive.Root.
-// The pinned item is a 16px circular 2px-bordered control; checked changes only
-// the indicator dot, never the item fill or border. Dark mode switches ink and
-// ring color to foreground so the dot and outline remain legible on dark surfaces.
-const ITEM_SURFACE_TOKENS =
-  'inline-flex aspect-square size-4 shrink-0 items-center justify-center rounded-full border-2 border-border bg-transparent text-black cursor-pointer outline-none select-none transition-none';
 
 const prototype = definePrototype({
   name: 'brutalist-radio-group-item',
@@ -29,10 +19,10 @@ const prototype = definePrototype({
     const { disabled, focusVisible } = state;
 
     const motion = def.meta.preference('preference.reducedMotion');
-    def.rule({ when: () => true, style: authoringTw(ITEM_SURFACE_TOKENS) });
+    def.rule({ when: () => true, style: ITEM_SURFACE });
     def.rule({
       when: (read) => read.get(motion) === 'no-preference',
-      style: authoringTw(BRUTALIST_FLAT_MOTION_TOKENS),
+      style: ITEM_MOTION,
     });
     useBaseVisual((base) => {
       // 与 Base 公开状态一样，暗色样式需要保留预设选择器。

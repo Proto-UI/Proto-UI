@@ -4,21 +4,18 @@ import type {
   NumberFieldPartProps,
 } from '@proto.ui/prototypes-base/number-field';
 import { tw } from '@proto.ui/core';
-import { definePrototype, tw as authoringTw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import { asNumberFieldControl } from '@proto.ui/prototypes-base/number-field';
 import { BRUTALIST_FOCUS_TOKENS } from '../style';
+import { NUMBER_CONTROL_STYLE } from './input-visual';
+
 const prototype = definePrototype({
   name: 'brutalist-number-field-control',
   setup(def) {
     const inherited = asNumberFieldControl();
     const state = inherited.stateHandles!;
     const binding = inherited.getAsHookHandle?.('as-field-control');
-    def.rule({
-      when: () => true,
-      style: authoringTw(
-        'block min-h-10 min-w-0 flex-1 rounded-base border-2 border-border bg-secondary-background px-3 py-2 font-sans text-sm font-medium tabular-nums text-foreground placeholder:text-muted-foreground outline-none'
-      ),
-    });
+    def.rule({ when: () => true, style: NUMBER_CONTROL_STYLE });
     useBaseVisual((base) => {
       base.rule({
         when: (w) => w.state(state.focusVisible).eq(true),

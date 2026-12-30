@@ -1,5 +1,4 @@
-import { definePrototype } from '@proto.ui/core/authoring';
-import type { Prototype } from '../field/base-projection';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import type { BrutalistSwitchRootProps, BrutalistSwitchRootExposes } from './types';
 import { setupSwitchRootVisual, useSwitchFacts } from './root-visual';
 

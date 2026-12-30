@@ -1,9 +1,8 @@
-import type { Prototype } from '../field/base-projection';
 import type {
   NumberFieldLabelExposes,
   NumberFieldPartProps,
 } from '@proto.ui/prototypes-base/number-field';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { asNumberFieldLabel } from '@proto.ui/prototypes-base/number-field';
 const prototype = definePrototype({
   name: 'brutalist-number-field-label',

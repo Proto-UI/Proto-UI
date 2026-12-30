@@ -1,5 +1,5 @@
-import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { defineBaseVisual, type Prototype } from '../field/base-projection';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { defineBaseVisual } from '../field/base-projection';
 import { asTransition, type TransitionHandles } from '@proto.ui/prototypes-base/transition';
 import {
   asAccordionContent,

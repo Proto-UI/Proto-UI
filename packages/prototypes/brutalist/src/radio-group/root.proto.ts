@@ -1,5 +1,4 @@
-import type { Prototype } from '../field/base-projection';
-import { definePrototype } from '@proto.ui/core/authoring';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import { asRadioGroupRoot } from '@proto.ui/prototypes-base/radio-group';
 import type { BrutalistRadioGroupRootProps, BrutalistRadioGroupRootExposes } from './types';
 import { setupRadioGroupRootVisual } from './root-visual';

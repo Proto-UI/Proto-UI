@@ -1,5 +1,4 @@
-import type { Prototype } from './base-projection';
-import { definePrototype } from '@proto.ui/core/authoring';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import {
   asFieldRadioGroup,
   type FieldRadioGroupProps,

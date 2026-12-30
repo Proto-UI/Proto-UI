@@ -30,6 +30,7 @@ export function setupTextareaVisual(
   });
   def.rule({
     when: (w) => w.state(invalid).eq(true),
-    intent: (i) => i.feedback.style.use(tw('border-2 border-destructive ring-2 ring-destructive/20')),
+    intent: (i) =>
+      i.feedback.style.use(tw('border-2 border-destructive ring-2 ring-destructive/20')),
   });
 }

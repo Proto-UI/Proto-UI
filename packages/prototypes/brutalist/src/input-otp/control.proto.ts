@@ -14,38 +14,36 @@ const prototype = definePrototype({
   setup(def) {
     const inherited = asInputOtpControl();
     const binding = inherited.getAsHookHandle?.('as-field-control');
+    if (typeof binding === 'undefined')
+      throw new Error('[brutalist-input-otp-control] Missing Field binding.');
     def.rule({ when: () => true, style: OTP_INPUT_STYLE });
     useBaseVisual((base) => {
       base.rule({
         when: (w) =>
-          typeof binding !== 'undefined'
-            ? w.all(
-                w.state(inherited.stateHandles!.focusVisible).eq(true),
-                w.state(binding.state.invalid).eq(false)
-              )
-            : w.state(inherited.stateHandles!.focusVisible).eq(true),
+          w.all(
+            w.state(inherited.stateHandles!.focusVisible).eq(true),
+            w.state(binding.state.invalid).eq(false)
+          ),
         intent: (i) =>
           i.feedback.style.use(tw(`${BRUTALIST_FOCUS_TOKENS} forced-colors-focus-outline`)),
       });
-      if (typeof binding !== 'undefined') {
-        base.rule({
-          when: (w) => w.state(binding.state.invalid).eq(true),
-          intent: (i) => i.feedback.style.use(tw('border-destructive text-destructive-ink')),
-        });
-        base.rule({
-          when: (w) =>
-            w.all(
-              w.state(inherited.stateHandles!.focusVisible).eq(true),
-              w.state(binding.state.invalid).eq(true)
-            ),
-          intent: (i) =>
-            i.feedback.style.use(
-              tw(
-                'ring-2 ring-destructive ring-offset-2 ring-offset-background forced-colors-focus-outline'
-              )
-            ),
-        });
-      }
+      base.rule({
+        when: (w) => w.state(binding.state.invalid).eq(true),
+        intent: (i) => i.feedback.style.use(tw('border-destructive text-destructive-ink')),
+      });
+      base.rule({
+        when: (w) =>
+          w.all(
+            w.state(inherited.stateHandles!.focusVisible).eq(true),
+            w.state(binding.state.invalid).eq(true)
+          ),
+        intent: (i) =>
+          i.feedback.style.use(
+            tw(
+              'ring-2 ring-destructive ring-offset-2 ring-offset-background forced-colors-focus-outline'
+            )
+          ),
+      });
       base.rule({
         when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
         intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed shadow-none')),
