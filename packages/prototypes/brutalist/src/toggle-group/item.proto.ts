@@ -20,21 +20,21 @@ const SIZES = ['default', 'sm', 'lg'] as const;
 
 type Look = 'bar' | 'tray' | 'keys';
 
-/** With its frame, a group is as high as a Button: 40, 32 and 44 px. */
+/** With its frame, a group is as high as a Button: 40, 36 and 44 px. */
 const SIZE_TOKENS: Record<Look, Record<BrutalistToggleGroupSize, string>> = {
   bar: {
     default: 'h-9 min-w-9 px-3 text-sm',
-    sm: 'h-7 min-w-7 px-2.5 text-[0.8125rem]',
+    sm: 'h-8 min-w-8 px-2.5 text-[0.8125rem]',
     lg: 'h-10 min-w-10 px-4 text-sm',
   },
   tray: {
     default: 'h-8 min-w-8 px-2.5 text-sm',
-    sm: 'h-6 min-w-6 px-2 text-[0.8125rem]',
+    sm: 'h-7 min-w-7 px-2 text-[0.8125rem]',
     lg: 'h-9 min-w-9 px-3.5 text-sm',
   },
   keys: {
     default: 'h-10 min-w-10 px-3 text-sm',
-    sm: 'h-8 min-w-8 px-2.5 text-[0.8125rem]',
+    sm: 'h-9 min-w-9 px-2.5 text-[0.8125rem]',
     lg: 'h-11 min-w-11 px-4 text-sm',
   },
 };
