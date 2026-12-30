@@ -632,10 +632,15 @@ test('GPUI 短路分支只复用已无条件求值的纯调用', () => {
       kind: 'impl',
       self: ty('Switch'),
       items: [
-        fnItem('__pui_fn_0', [param('flag', ty('bool'))], ty('bool'), block([], ref('flag'))),
-        probe('reuse', bin('&&', read(), bin('||', field(self, 'other'), read()))),
+        fnItem('__pui_fn_0', [param('flag', ty('bool'))], ty('bool'), block([], ref('flag')), {
+          vis: undefined,
+        }),
+        probe(
+          'reuse',
+          bin('&&', bin('==', read(), read()), bin('||', field(self, 'other'), read()))
+        ),
         probe('lazy', bin('||', field(self, 'other'), bin('&&', read(), read()))),
-        probe('effect', bin('&&', read(), bin('||', call('observe'), read()))),
+        probe('effect', bin('&&', bin('==', read(), read()), bin('||', call('observe'), read()))),
       ],
     },
   ]);
@@ -643,11 +648,11 @@ test('GPUI 短路分支只复用已无条件求值的纯调用', () => {
   const reuse = body('reuse');
   assert.equal(reuse.stmts.length, 1);
   assert.equal(reuse.stmts[0].init.kind, 'call');
-  assert.deepEqual(reuse.tail.left, reuse.tail.right.right);
-  for (const name of ['lazy', 'effect']) {
-    assert.equal(body(name).stmts.length, 0, name);
-    assert.equal(body(name).tail.right.right.kind, 'call', name);
-  }
+  assert.equal(reuse.tail.right.right.kind, 'path');
+  assert.deepEqual(reuse.tail.left.left, reuse.tail.right.right);
+  assert.equal(body('lazy').stmts.length, 0);
+  assert.equal(body('lazy').tail.right.right.kind, 'call');
+  assert.equal(body('effect').tail.right.right.kind, 'call');
 });
 
 test('GPUI keeps reads separate across mutations in call arguments', (t) => {

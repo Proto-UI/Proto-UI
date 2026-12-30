@@ -690,7 +690,7 @@ type Candidate = {
 };
 
 type Occurrence = Candidate & {
-  sites: { expr: Expr; stmtIdx: number }[];
+  sites: { expr: Expr; stmtIdx: number; eager: boolean }[];
   firstStmt: number;
   lastStmt: number;
 };
@@ -937,7 +937,7 @@ function applyCseToBlock(
     const cur = occurrences.get(c.key);
     const reusesEagerReadInStatement = cur?.lastStmt === stmtIdx;
     if (!eager && !reusesEagerReadInStatement) return;
-    const site = { expr: c.expr, stmtIdx };
+    const site = { expr: c.expr, stmtIdx, eager };
     if (cur) {
       cur.sites.push(site);
       cur.lastStmt = stmtIdx;
@@ -948,7 +948,7 @@ function applyCseToBlock(
   const selected = [...occurrences.values()]
     .filter(
       (v) =>
-        v.sites.length >= 2 &&
+        v.sites.some((site, i) => i > 0 && site.eager) &&
         !blockMutates(
           {
             stmts: b.stmts.slice(v.firstStmt, v.lastStmt + 1),
