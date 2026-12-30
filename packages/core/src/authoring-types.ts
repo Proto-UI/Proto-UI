@@ -1123,7 +1123,8 @@ export interface ExposeDefinition {
     command: Handle<'focus-command' | 'blur-command' | 'file-reset' | 'text-reset' | 'text-select'>
   ): void;
   state<T>(name: string, handle: ReadHandle<T>): void;
-  action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>): void;
+  /** The legacy Runtime projects a synchronous request and reports subscriber errors to its caller. */
+  action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>, options?: {legacyRequest:true}): void;
   value<T>(name: string, value: T): void;
   event<T>(name: string): EventHandle<T>;
   controlled<T>(

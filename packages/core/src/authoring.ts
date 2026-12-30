@@ -161,6 +161,7 @@ import {
   createQueue,
   deliver,
   observeDelivery,
+  throwLegacyDeliveryError,
   unchanged,
   type Changes,
   type Effect,
@@ -1115,14 +1116,15 @@ function createAuthoringOwner(
     shouldEmit: (() => boolean) | undefined,
     action: ActionHandle<A, R>,
     args: A,
-    generation = viewGeneration
+    generation = viewGeneration,
+    legacyRequest = false
   ): Outcome {
     if (!alive || generation !== viewGeneration) return { status: 'disposed' };
     const isLifecycleCleanup = cleanup.has(action);
     const tx = segment();
     if (isLifecycleCleanup) lifecycleCleanupDepth++;
     try {
-      return tx.publish(actions.get(action)(tx.run, ...args), shouldEmit);
+      return tx.publish(actions.get(action)(tx.run, ...args), shouldEmit, legacyRequest);
     } finally {
       if (isLifecycleCleanup) lifecycleCleanupDepth--;
       tx.discard();
@@ -1335,9 +1337,15 @@ function createAuthoringOwner(
       refs,
       check,
       bindReply,
-      publish(result?: unknown, shouldEmit?: () => boolean) {
+      publish(result?: unknown, shouldEmit?: () => boolean, legacyRequest = false) {
         check();
         open = false;
+        // 旧同步请求先交付状态，再允许成功的请求通知调用方。两个阶段各自完整交付。
+        if (legacyRequest) {
+          const published = publish(writes, [], result);
+          if (published.status !== 'committed') return published;
+          return publish(new Map(), effects, result, false, shouldEmit);
+        }
         return publish(writes, effects, result, false, shouldEmit);
       },
       discard() {
@@ -2756,20 +2764,22 @@ function createAuthoringOwner(
         exposedCommands.add(command);
         def.expose.method(name, (...args: unknown[]) => (alive ? invoke(...args) : undefined));
       },
-      action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>) {
+      action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>, options?: { legacyRequest: true }) {
         claimExposeName(name);
+        const legacyRequest = options?.legacyRequest === true;
         actions.get(action);
         def.expose.method(name, (...args: A) => {
           const captured = snapshot(args) as A;
           const generation = viewGeneration;
           const result = dispatch(() => {
-            if (!requestNames?.has(name)) return runSegment(undefined, action, captured);
+            if (!requestNames?.has(name)) return runSegment(undefined, action, captured, viewGeneration, legacyRequest);
             if (generation !== viewGeneration) return { status: 'disposed' };
             const outcome = runSegment(undefined, action, captured);
             return outcome.status === 'committed' && (!alive || generation !== viewGeneration)
               ? { status: 'disposed' }
               : outcome;
           });
+          if (legacyRequest && result.status === 'effect-failed') throwLegacyDeliveryError(result.errors);
           // Disposal during delivery retires later work, but the action already committed.
           if (result.status !== 'committed') return result;
           return result.value !== undefined ? result.value : result;

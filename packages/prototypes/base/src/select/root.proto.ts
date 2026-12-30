@@ -928,8 +928,8 @@ function setupSelectRoot(def: Definition) {
   def.expose.state('pendingOpen', pendingOpen);
   def.expose.state('rootId', rootId);
   def.expose.state('count', count);
-  def.expose.action('requestOpen', requestOpen);
-  def.expose.action('requestValue', requestValue);
+  def.expose.action('requestOpen', requestOpen, {legacyRequest:true});
+  def.expose.action('requestValue', requestValue, {legacyRequest:true});
   def.expose.action('commit', commit);
   def.expose.action('__requestOpen', __requestOpen);
   def.expose.action('__requestValue', __requestValue);
@@ -942,9 +942,9 @@ function setupSelectRoot(def: Definition) {
   def.expose.action('__flushEvents', flushEvents);
   def.expose.action('__afterValueEvent', afterValueEvent);
   def.expose.action('__refreshSelectedText', refresh);
-  def.expose.action('openDropdown', openDropdown);
-  def.expose.action('close', close);
-  def.expose.action('toggle', toggle);
+  def.expose.action('openDropdown', openDropdown, {legacyRequest:true});
+  def.expose.action('close', close, {legacyRequest:true});
+  def.expose.action('toggle', toggle, {legacyRequest:true});
   def.expose.action('getCollectionCount', getCollectionCount);
   const itemAt=def.action<[number],RootRecord>("collectionItemAt",(run,index)=>{
     const items=run.anatomy.order.partsOf(SELECT_FAMILY,"item");

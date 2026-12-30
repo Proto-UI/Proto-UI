@@ -1177,7 +1177,8 @@ export interface ExposeDefinition {
     >
   ): void;
   state<V>(name: string, handle: ReadHandle<V>): void;
-  action<Args extends readonly unknown[], Out>(name: string, action: ActionHandle<Args, Out>): void;
+  /** The legacy Runtime projects a synchronous request and reports subscriber errors to its caller. */
+  action<Args extends readonly unknown[], Out>(name: string, action: ActionHandle<Args, Out>, options?: {legacyRequest:true}): void;
   value<T>(name: string, value: T): void;
   event<P>(name: string): EventHandle<P>;
   controlled<V>(

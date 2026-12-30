@@ -250,7 +250,7 @@ export function lowerDomView(
           stmt(call(member(node, 'setAttribute'), [attribute, call(id('String'), [id(next)])]))
         )
       );
-    } else if (constant || key.startsWith('aria-'))
+    } else if (constant || key === 'id' || key.startsWith('aria-'))
       (constant ? build : patch).push(stmt(call(member(node, 'setAttribute'), [attribute, value])));
     else return false;
     return true;
@@ -698,7 +698,7 @@ export function lowerDomView(
             ),
           ])
         );
-      else if (key === 'tabIndex' || key === 'role' || /^(aria|data-pui)-/.test(key))
+      else if (key === 'tabIndex' || key === 'role' || key === 'id' || /^(aria|data-pui)-/.test(key))
         patch.push(write('attribute', [f.createStringLiteral(key.toLowerCase()), value]));
       else refuseWc(`the ${key} attribute on a root that is the element`);
     // Without a class rule, the root still needs its default display.
