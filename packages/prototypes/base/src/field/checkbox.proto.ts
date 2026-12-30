@@ -1,11 +1,13 @@
-import { defineAsHook, definePrototype, type ExposeState } from '@proto.ui/core';
-import { setupCheckboxRoot } from './checkbox-legacy';
+import { defineAsHook, type AsHook, type Prototype } from '@proto.ui/core/authoring';
+import type { ExposeState } from '@proto.ui/core';
+import { setupCheckboxRoot, type CheckboxHookResult } from './checkbox-legacy';
 import type {
   CheckboxRootProps,
   CheckboxRootExposes,
   CheckboxRootAsHookContract,
 } from '../checkbox/types';
 import type { FieldControlBindingProps, FieldControlBindingHandles } from './types';
+
 export type FieldCheckboxProps = CheckboxRootProps & FieldControlBindingProps;
 export type FieldCheckboxExposes = CheckboxRootExposes & {
   invalid: ExposeState<boolean>;
@@ -14,15 +16,28 @@ export type FieldCheckboxExposes = CheckboxRootExposes & {
 export type FieldCheckboxAsHookContract = CheckboxRootAsHookContract & {
   asHooks: { 'as-optional-field-control': FieldControlBindingHandles };
 };
-export const asFieldCheckbox = defineAsHook<
-  FieldCheckboxProps,
-  FieldCheckboxExposes,
-  FieldCheckboxAsHookContract
->({
+
+export const asFieldCheckbox: AsHook<CheckboxHookResult> = defineAsHook<CheckboxHookResult>({
   name: 'as-field-checkbox',
   setup: (def) => setupCheckboxRoot(def, { fieldBinding: true }),
+  projectHandle(captured, result) {
+    const state = (captured as { stateHandles?: Record<string, unknown> } | null)?.stateHandles;
+    result.__bindCheckedState?.(state?.checked);
+    return {
+      ...captured,
+      ...result,
+      render: result.render,
+    } as unknown as CheckboxHookResult;
+  },
 });
-export default definePrototype<FieldCheckboxProps, FieldCheckboxExposes>({
+
+const fieldCheckbox = {
   name: 'base-field-checkbox',
-  setup: (def) => setupCheckboxRoot(def, { fieldBinding: true }),
-});
+  modules: (asFieldCheckbox as unknown as { modules?: readonly unknown[] }).modules,
+  setup() {
+    const result = asFieldCheckbox() as unknown as CheckboxHookResult;
+    return result.render;
+  },
+} as unknown as Prototype<FieldCheckboxProps, FieldCheckboxExposes>;
+
+export default fieldCheckbox;

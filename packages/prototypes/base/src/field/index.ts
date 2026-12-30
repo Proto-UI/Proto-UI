@@ -113,14 +113,46 @@ export type {
   FieldSelectTriggerAsHookContract,
 } from './select-trigger.proto';
 
-export { default as fieldSwitch, asFieldSwitch } from './switch.proto';
+import fieldSwitchProto, { asFieldSwitch as asFieldSwitchProto } from './switch.proto';
+import type {
+  FieldSwitchProps,
+  FieldSwitchExposes,
+  FieldSwitchAsHookContract,
+} from './switch.proto';
+export const asFieldSwitch: AsHookCaller<
+  FieldSwitchProps,
+  FieldSwitchExposes,
+  FieldSwitchAsHookContract
+> = asFieldSwitchProto as unknown as AsHookCaller<
+  FieldSwitchProps,
+  FieldSwitchExposes,
+  FieldSwitchAsHookContract
+>;
+export const fieldSwitch: Prototype<FieldSwitchProps, FieldSwitchExposes> =
+  fieldSwitchProto as unknown as Prototype<FieldSwitchProps, FieldSwitchExposes>;
 export type {
   FieldSwitchProps,
   FieldSwitchExposes,
   FieldSwitchAsHookContract,
 } from './switch.proto';
 
-export { default as fieldCheckbox, asFieldCheckbox } from './checkbox.proto';
+import fieldCheckboxProto, { asFieldCheckbox as asFieldCheckboxProto } from './checkbox.proto';
+import type {
+  FieldCheckboxProps,
+  FieldCheckboxExposes,
+  FieldCheckboxAsHookContract,
+} from './checkbox.proto';
+export const asFieldCheckbox: AsHookCaller<
+  FieldCheckboxProps,
+  FieldCheckboxExposes,
+  FieldCheckboxAsHookContract
+> = asFieldCheckboxProto as unknown as AsHookCaller<
+  FieldCheckboxProps,
+  FieldCheckboxExposes,
+  FieldCheckboxAsHookContract
+>;
+export const fieldCheckbox: Prototype<FieldCheckboxProps, FieldCheckboxExposes> =
+  fieldCheckboxProto as unknown as Prototype<FieldCheckboxProps, FieldCheckboxExposes>;
 export type {
   FieldCheckboxProps,
   FieldCheckboxExposes,
