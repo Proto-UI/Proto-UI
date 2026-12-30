@@ -227,7 +227,7 @@ class BrutalistTabsRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role"];
+    static observedAttributes = ["class", "data-pui-style", "style", "role"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -514,7 +514,7 @@ class BrutalistTabsRoot extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             const $s = $renderInputs.orientation;
-            this.#hostRoot.classes(["flex gap-3 text-foreground", $s === "horizontal" ? "flex-col" : $s === "vertical" ? "flex-row items-start" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", ["flex gap-3 text-foreground", $s === "horizontal" ? "flex-col" : $s === "vertical" ? "flex-row items-start" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistTabsRoot.styleProjection")?.(Object.freeze({
                 value: value,
                 activeValue: activeValue,
@@ -522,6 +522,7 @@ class BrutalistTabsRoot extends HTMLElement {
                 activationMode: $renderInputs.activationMode
             })));
             this.#hostRoot.attribute("role", "group");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

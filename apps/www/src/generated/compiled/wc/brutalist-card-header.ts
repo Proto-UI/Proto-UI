@@ -46,7 +46,7 @@ class BrutalistCardHeader extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -83,7 +83,8 @@ class BrutalistCardHeader extends HTMLElement {
         const $render = () => {
             const $renderInputs = $admitInputs();
             const $s = brutalistCardPartDensity($ctx());
-            this.#hostRoot.classes([$s === "default" ? "px-6" : $s === "sm" ? "px-4" : "", "flex items-start justify-between gap-4", $renderInputs.divider ? ["border-b-2 border-foreground", $s === "default" ? "pb-6" : $s === "sm" ? "pb-4" : ""].filter(Boolean).join(" ") : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", [$s === "default" ? "px-6" : $s === "sm" ? "px-4" : "", "flex items-start justify-between gap-4", $renderInputs.divider ? ["border-b-2 border-foreground", $s === "default" ? "pb-6" : $s === "sm" ? "pb-4" : ""].filter(Boolean).join(" ") : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes("");
         };
         this.#rerender = () => {
             if (!$stale)

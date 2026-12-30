@@ -140,7 +140,7 @@ type LiquidGlassInputRootView = {
 class LiquidGlassInputRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "required", "name", "autoComplete", "minLength", "maxLength", "labelledBy", "describedBy", "material", "preferenceSource", "materialProvider", "styleProjection", "instanceAssociations"]);
+        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "required", "name", "autoComplete", "minLength", "maxLength", "labelledBy", "describedBy", "material", "preferenceSource", "materialProvider", "styleProjection", "instanceAssociations", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -314,6 +314,14 @@ class LiquidGlassInputRoot extends HTMLElement {
         this.#in_instanceAssociations = value;
         this.#invalidate?.();
     }
+    #in_surfaceClass: string | undefined;
+    get surfaceClass(): string | undefined {
+        return this.#in_surfaceClass;
+    }
+    set surfaceClass(value: string | undefined) {
+        this.#in_surfaceClass = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         value: string | undefined;
         defaultValue: string | undefined;
@@ -335,6 +343,7 @@ class LiquidGlassInputRoot extends HTMLElement {
         materialProvider: MaterialHostProvider | undefined;
         styleProjection: ((projection: LiquidGlassInputRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
+        surfaceClass: string | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "value"))
             this.value = $nextProps["value"] as string | undefined;
@@ -497,6 +506,12 @@ class LiquidGlassInputRoot extends HTMLElement {
             this.instanceAssociations = $nextProps["instanceAssociations"] as InstanceAssociations | undefined;
         else if (this.#in_instanceAssociations !== undefined) {
             this.#in_instanceAssociations = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceClass"))
+            this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
+        else if (this.#in_surfaceClass !== undefined) {
+            this.#in_surfaceClass = undefined;
             this.#invalidate?.();
         }
     }
@@ -836,7 +851,8 @@ class LiquidGlassInputRoot extends HTMLElement {
                 ...Parameters<typeof $material.update>
             ] = [mergeTwTokensV0(["block", "h-12", "w-full", "min-w-0", "rounded-[24px]", "border", "border-transparent", "bg-secondary", "px-[14px]", "py-3", "text-[1.0625rem]", "leading-[1.375rem]", "text-foreground", "placeholder:text-placeholder", "outline-none", ...(preference_contrast === "more" ? ["border", "border-muted-foreground"] : []), ...(focusVisible ? ["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring"] : []), ...(disabled ? ["bg-muted", "text-muted-foreground", "cursor-not-allowed"] : [])]).tokens.join(" "), $renderInputs.material === "auto" && !disabled && preference_contrast !== "more" && preference_forcedColors !== "active" && preference_reducedTransparency !== "reduce", $renderInputs.preferenceSource, $renderInputs.materialProvider];
             $geometry.land();
-            _root.className = $rendered[0];
+            _root.setAttribute("data-pui-style", String($rendered[0]));
+            _root.className = this.#in_surfaceClass ?? "";
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "LiquidGlassInputRoot.styleProjection")?.(Object.freeze({
