@@ -6,6 +6,13 @@ import type * as TS from 'typescript';
  * Native Promise reactions do not carry an owner identity. Core therefore
  * installs only the generator returned by `taskOperators.body`. Other async
  * functions in the module stay native and cannot acquire a task segment.
+ *
+ * An async helper declared inside a task callback is lowered into a generator
+ * composed with `yield*` when every reference to it is an owned `await` or
+ * `return` call. Its awaits and `task.await` commands then share the callback's
+ * scheduler segment instead of losing ownership across native Promise
+ * reactions. Helpers with any other reference stay native and keep their
+ * original Promise semantics.
  */
 export function authoringTasks(
   ts: typeof TS,
@@ -45,6 +52,31 @@ export function authoringTasks(
     const operator = (name: string, args: readonly TS.Expression[]) =>
       f.createCallExpression(f.createPropertyAccessExpression(operators, name), undefined, args);
 
+    const isWrapper = (node: TS.Node): boolean =>
+      ts.isParenthesizedExpression(node) ||
+      ts.isAsExpression(node) ||
+      ts.isTypeAssertionExpression(node) ||
+      ts.isSatisfiesExpression(node) ||
+      ts.isNonNullExpression(node);
+
+    function unwrapNode(expr: TS.Expression): TS.Expression {
+      let current = expr;
+      while (isWrapper(current)) current = (current as TS.ParenthesizedExpression).expression;
+      return current;
+    }
+
+    function skipWrappers(node: TS.Node): TS.Node {
+      let current = node;
+      while (current.parent && isWrapper(current.parent)) current = current.parent;
+      return current;
+    }
+
+    function isAsyncNonGenerator(node: TS.FunctionLikeDeclaration): boolean {
+      const async = ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword);
+      const asterisk = (node as { asteriskToken?: TS.Node }).asteriskToken;
+      return async === true && asterisk === undefined;
+    }
+
     function checkArrowCaptures(callback: TS.ArrowFunction) {
       // A generator owns its this/arguments/new.target. Do not silently move
       // lexical reads (including those inside nested arrows) across that boundary.
@@ -68,10 +100,209 @@ export function authoringTasks(
       check(callback);
     }
 
-    function lowerBody(body: TS.ConciseBody, execution: TS.Identifier): TS.Block {
-      const visit = (node: TS.Node): TS.VisitResult<TS.Node> => {
-        // Nested helpers retain their own native calls and Promise reactions.
-        if (ts.isFunctionLike(node)) return node;
+    type HelperNode = TS.FunctionDeclaration | TS.ArrowFunction | TS.FunctionExpression;
+    interface HelperCandidate {
+      readonly symbol: TS.Symbol;
+      readonly node: HelperNode;
+      readonly nameNode: TS.Node;
+    }
+    interface HelperReference {
+      readonly owned: boolean;
+      readonly enclosing: HelperCandidate | null | undefined;
+      readonly inFunction: boolean;
+    }
+
+    function collectCandidates(body: TS.ConciseBody): Map<TS.Symbol, HelperCandidate> {
+      const candidates = new Map<TS.Symbol, HelperCandidate>();
+      const add = (node: HelperNode, nameNode: TS.Node) => {
+        const symbol = checker.getSymbolAtLocation(nameNode);
+        if (!symbol || candidates.has(symbol)) return;
+        candidates.set(symbol, { symbol, node, nameNode });
+      };
+      const walk = (node: TS.Node): void => {
+        if (ts.isFunctionDeclaration(node)) {
+          if (isAsyncNonGenerator(node) && node.body) {
+            add(node, node.name ?? node);
+            walk(node.body);
+          }
+          return;
+        }
+        if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+          const init = unwrapNode(node.initializer);
+          if (
+            (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) &&
+            isAsyncNonGenerator(init)
+          ) {
+            add(init, node.name);
+            walk(init.body);
+            return;
+          }
+        }
+        if (ts.isFunctionLike(node)) return;
+        ts.forEachChild(node, walk);
+      };
+      walk(body);
+      return candidates;
+    }
+
+    function isOwnedCallReference(identifier: TS.Identifier): boolean {
+      const callee = skipWrappers(identifier);
+      const call = callee.parent;
+      if (!call || !ts.isCallExpression(call) || call.expression !== callee) return false;
+      const outer = skipWrappers(call);
+      const parent = outer.parent;
+      if (!parent) return false;
+      if (ts.isAwaitExpression(parent) && parent.expression === outer) return true;
+      if (ts.isReturnStatement(parent) && parent.expression === outer) return true;
+      return false;
+    }
+
+    function computeLowered(
+      body: TS.ConciseBody,
+      candidates: Map<TS.Symbol, HelperCandidate>,
+      byNode: Map<TS.Node, HelperCandidate>
+    ): Set<TS.Symbol> {
+      const references = new Map<TS.Symbol, HelperReference[]>();
+      const stack: (HelperCandidate | null)[] = [];
+      const walk = (node: TS.Node): void => {
+        if (
+          ts.isTypeNode(node) ||
+          ts.isInterfaceDeclaration(node) ||
+          ts.isTypeAliasDeclaration(node)
+        )
+          return;
+        if (ts.isFunctionLike(node)) {
+          stack.push(byNode.get(node) ?? null);
+          ts.forEachChild(node, walk);
+          stack.pop();
+          return;
+        }
+        if (ts.isIdentifier(node)) {
+          const symbol = checker.getSymbolAtLocation(node);
+          const candidate = symbol ? candidates.get(symbol) : undefined;
+          if (symbol && candidate && node !== candidate.nameNode) {
+            const list = references.get(symbol) ?? [];
+            list.push({
+              owned: isOwnedCallReference(node),
+              enclosing: stack.length > 0 ? stack[stack.length - 1] : undefined,
+              inFunction: stack.length > 0,
+            });
+            references.set(symbol, list);
+          }
+        }
+        ts.forEachChild(node, walk);
+      };
+      walk(body);
+
+      const lowered = new Set<TS.Symbol>();
+      for (const candidate of candidates.values()) {
+        if ((references.get(candidate.symbol)?.length ?? 0) > 0)
+          lowered.add(candidate.symbol);
+      }
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const symbol of [...lowered]) {
+          const refs = references.get(symbol) ?? [];
+          const keep = refs.every((ref) => {
+            if (!ref.owned) return false;
+            if (!ref.inFunction) return true;
+            return ref.enclosing != null && lowered.has(ref.enclosing.symbol);
+          });
+          if (!keep) {
+            lowered.delete(symbol);
+            changed = true;
+          }
+        }
+      }
+      return lowered;
+    }
+
+    function lowerBody(
+      body: TS.ConciseBody,
+      execution: TS.Identifier,
+      visit: (node: TS.Node) => TS.VisitResult<TS.Node>
+    ): TS.Block {
+      const visited = ts.isBlock(body)
+        ? ts.visitNode(body, visit, ts.isBlock)
+        : f.createBlock(
+            [f.createReturnStatement(ts.visitNode(body, visit, ts.isExpression))],
+            true
+          );
+      if (!visited || !ts.isBlock(visited))
+        throw new Error(`${source.fileName}: failed to lower the task body`);
+      return visited;
+    }
+
+    function lowerOwnedBody(body: TS.ConciseBody, execution: TS.Identifier): TS.Block {
+      const candidates = collectCandidates(body);
+      const byNode = new Map<TS.Node, HelperCandidate>();
+      for (const candidate of candidates.values()) byNode.set(candidate.node, candidate);
+      const lowered = computeLowered(body, candidates, byNode);
+
+      const loweredHelperCall = (call: TS.CallExpression): boolean => {
+        const callee = unwrapNode(call.expression);
+        if (!ts.isIdentifier(callee)) return false;
+        const symbol = checker.getSymbolAtLocation(callee);
+        return symbol !== undefined && lowered.has(symbol);
+      };
+
+      let visit: (node: TS.Node) => TS.VisitResult<TS.Node> = (node) => node;
+
+      const lowerHelperCall = (call: TS.CallExpression): TS.CallExpression => {
+        const args = call.arguments.map((arg) => ts.visitNode(arg, visit, ts.isExpression) ?? arg);
+        return f.updateCallExpression(call, call.expression, call.typeArguments, args);
+      };
+
+      const lowerHelperNode = (node: HelperNode): TS.Node => {
+        const helperBody = lowerBody(node.body!, execution, visit);
+        const modifiers = node.modifiers?.filter(
+          (modifier) => modifier.kind !== ts.SyntaxKind.AsyncKeyword
+        );
+        if (ts.isFunctionDeclaration(node)) {
+          return f.updateFunctionDeclaration(
+            node,
+            modifiers,
+            f.createToken(ts.SyntaxKind.AsteriskToken),
+            node.name,
+            node.typeParameters,
+            node.parameters,
+            undefined,
+            helperBody
+          );
+        }
+        if (ts.isFunctionExpression(node)) {
+          return f.updateFunctionExpression(
+            node,
+            modifiers,
+            f.createToken(ts.SyntaxKind.AsteriskToken),
+            node.name,
+            node.typeParameters,
+            node.parameters,
+            undefined,
+            helperBody
+          );
+        }
+        if (ts.isArrowFunction(node)) checkArrowCaptures(node);
+        return f.createFunctionExpression(
+          undefined,
+          f.createToken(ts.SyntaxKind.AsteriskToken),
+          undefined,
+          node.typeParameters,
+          node.parameters,
+          undefined,
+          helperBody
+        );
+      };
+
+      visit = (node: TS.Node): TS.VisitResult<TS.Node> => {
+        if (ts.isFunctionLike(node)) {
+          const candidate = byNode.get(node);
+          if (candidate && lowered.has(candidate.symbol))
+            return lowerHelperNode(candidate.node);
+          // Nested helpers outside the owned set retain their native calls and Promise reactions.
+          return node;
+        }
         if (ts.isForOfStatement(node) && node.awaitModifier) {
           throw new Error(
             `${source.fileName}:${node.getStart(source)}: for-await is unsupported in an owned task`
@@ -86,22 +317,36 @@ export function authoringTasks(
           );
         }
         if (ts.isAwaitExpression(node)) {
+          const inner = unwrapNode(node.expression);
+          if (ts.isCallExpression(inner) && loweredHelperCall(inner)) {
+            const call = lowerHelperCall(inner);
+            const delegated = f.createYieldExpression(
+              f.createToken(ts.SyntaxKind.AsteriskToken),
+              call
+            );
+            return f.createYieldExpression(
+              undefined,
+              operator('suspend', [execution, delegated])
+            );
+          }
           const operand = ts.visitNode(node.expression, visit, ts.isExpression);
           if (!operand)
             throw new Error(`${source.fileName}:${node.getStart(source)}: missing await operand`);
           return f.createYieldExpression(undefined, operator('suspend', [execution, operand]));
         }
+        if (ts.isReturnStatement(node) && node.expression) {
+          const inner = unwrapNode(node.expression);
+          if (ts.isCallExpression(inner) && loweredHelperCall(inner)) {
+            const call = lowerHelperCall(inner);
+            return f.createReturnStatement(
+              f.createYieldExpression(f.createToken(ts.SyntaxKind.AsteriskToken), call)
+            );
+          }
+        }
         return ts.visitEachChild(node, visit, context);
       };
-      const visited = ts.isBlock(body)
-        ? ts.visitNode(body, visit, ts.isBlock)
-        : f.createBlock(
-            [f.createReturnStatement(ts.visitNode(body, visit, ts.isExpression))],
-            true
-          );
-      if (!visited || !ts.isBlock(visited))
-        throw new Error(`${source.fileName}: failed to lower the task body`);
-      return visited;
+
+      return lowerBody(body, execution, visit);
     }
 
     function lowerCallback(node: TS.ArrowFunction | TS.FunctionExpression): TS.Expression {
@@ -111,7 +356,7 @@ export function authoringTasks(
         );
       if (ts.isArrowFunction(node)) checkArrowCaptures(node);
       const execution = f.createUniqueName('execution');
-      const body = lowerBody(node.body, execution);
+      const body = lowerOwnedBody(node.body, execution);
       const generator = f.createFunctionExpression(
         undefined,
         f.createToken(ts.SyntaxKind.AsteriskToken),
