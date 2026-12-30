@@ -64,13 +64,13 @@ import { renderThemeCss } from '../../../../../../packages/prototypes/liquid-gla
       const host = document.querySelector<HTMLElement>('[data-portal-fixture-host]')!;
       host.dataset.runtime = runtime;
       const scene = createPreviewMaterialScene(host);
-      scene.pause(true);
       // The application fixture explicitly owns this registration generation so
       // it can exercise the public registration/release lifetime. It never
       // calls private projection notifications or reparents a renderer host.
       let destinationRegistration: (() => void) | undefined = registerWebPortalDestination(
         scene.scope,
-        scene.overlayMount
+        scene.overlayMount,
+        { screen: true }
       );
       let record: DemoRenderResult | undefined;
       let overlapping: HTMLElement | undefined;
@@ -229,7 +229,11 @@ import { renderThemeCss } from '../../../../../../packages/prototypes/liquid-gla
         },
         destination(value: boolean) {
           if (value) {
-            destinationRegistration = registerWebPortalDestination(scene.scope, scene.overlayMount);
+            destinationRegistration = registerWebPortalDestination(
+              scene.scope,
+              scene.overlayMount,
+              { screen: true }
+            );
           } else {
             destinationRegistration?.();
             destinationRegistration = undefined;

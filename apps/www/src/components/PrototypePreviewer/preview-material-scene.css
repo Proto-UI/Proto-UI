@@ -32,12 +32,7 @@
 :is([data-preview-stage='panel'], [data-preview-stage='screen']) [data-material-mount] {
   align-self: start;
 }
+/* Its panels are placed against the stage, not against a box of its own. */
 [data-material-overlay-mount] {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 2;
-  height: 0;
-}
-[data-material-overlay-mount]:empty {
-  opacity: 0;
+  display: contents;
 }

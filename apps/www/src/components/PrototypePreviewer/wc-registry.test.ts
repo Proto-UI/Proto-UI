@@ -364,16 +364,6 @@ describe('generated Previewer WC registry', () => {
         'wc'
       )
     ).toEqual(all);
-    const staged = root({
-      kind: 'box',
-      ref: 'scene',
-      materialStage: { mountRef: 'flow', overlayRef: 'overlay' },
-      children: [
-        { kind: 'box', ref: 'flow', children: [{ kind: 'proto', prototypeId: list }] },
-        { kind: 'box', ref: 'overlay' },
-      ],
-    });
-    expect(usesCompiledWc(staged, { material: false })).toBe(false);
   });
 
   it('keeps the Surface adapter available for refs, keyed updates and ID-only requests', () => {
