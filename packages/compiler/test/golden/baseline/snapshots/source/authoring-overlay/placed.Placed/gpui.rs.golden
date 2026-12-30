@@ -24,6 +24,8 @@ mod __pui_generated {
         pub align: String,
         pub x: f64,
         pub y: f64,
+        pub width: f64,
+        pub height: f64,
         pub portal: bool,
     }
 
@@ -34,6 +36,8 @@ mod __pui_generated {
                 align: String::from("center"),
                 x: 0.0,
                 y: 0.0,
+                width: 0.0,
+                height: 0.0,
                 portal: false,
             }
         }
@@ -92,6 +96,8 @@ mod __pui_generated {
                 || self.props.align != props.align
                 || p::diff_f64(self.props.x, props.x)
                 || p::diff_f64(self.props.y, props.y)
+                || p::diff_f64(self.props.width, props.width)
+                || p::diff_f64(self.props.height, props.height)
                 || self.props.portal != props.portal;
             self.props = props;
             if changed {
@@ -133,6 +139,8 @@ mod __pui_generated {
                     align: p::positioning::Align::named(self.props.align.as_str()),
                     x: self.props.x,
                     y: self.props.y,
+                    anchor_width: self.props.width,
+                    anchor_height: self.props.height,
                     side_offset: 10.0,
                     align_offset: 0.0,
                     avoid_collisions: true,
