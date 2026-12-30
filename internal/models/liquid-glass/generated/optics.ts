@@ -77,14 +77,64 @@ export const LIQUID_GLASS_OPTICS = {
   lensRimDarkGain: 1.5872,
   /** gain of its luma */
   lensRimDarkLuma: -1.1966,
-  /** thin lens, of the shorter side: width of the band that bends */
-  lensThinZone: 0.163,
-  /** thin lens, of the shorter side: shift at the edge */
-  lensThinReach: 0.267,
-  /** thin lens: gain of the backdrop, without a lift */
-  lensThinGain: 0.975,
-  /** thin lens: share of the light lost inside the edge */
-  lensThinInner: 0.065,
+  /** pt, shorter side of the thin-lens values that end in -a: the held segment */
+  lensThinSideA: 44,
+  /** pt, shorter side of the thin-lens values that end in -b: the held tab */
+  lensThinSideB: 73,
+  /** pt, width of the band that bends */
+  lensThinZoneA: 5.6,
+  /** pt */
+  lensThinZoneB: 6.07,
+  /** pt, shift at the edge */
+  lensThinReachA: 6.8,
+  /** pt */
+  lensThinReachB: 19,
+  /** of the height above the middle: how far each of the seven rays lies beside the last, to the side */
+  lensThinSplitAcrossA: 0.041,
+  /** of the same */
+  lensThinSplitAcrossB: 0.0593,
+  /** of the distance from the middle to the side: how far each ray lies above the last */
+  lensThinSplitAlongA: 0,
+  /** of the same */
+  lensThinSplitAlongB: 0.0138,
+  /** pt below the edge where the rays meet; from half of it outwards they are fully apart */
+  lensThinSplitFadeA: 7.7,
+  /** pt */
+  lensThinSplitFadeB: 13.9,
+  /** level */
+  lensThinLiftA: 0.005,
+  /** level */
+  lensThinLiftB: 0.04,
+  /** gain of the backdrop */
+  lensThinGainA: 0.961,
+  /** gain of the backdrop */
+  lensThinGainB: 0.935,
+  /** share of the light lost inside the edge */
+  lensThinInnerA: 0.076,
+  /** share of the light lost inside the edge */
+  lensThinInnerB: 0,
+  /** share of the first of the seven rays in red; blue has them in the other order */
+  lensThinRed1: 0.038,
+  /** second ray */
+  lensThinRed2: 0.044,
+  /** third ray */
+  lensThinRed3: 0.032,
+  /** middle ray */
+  lensThinRed4: 0.346,
+  /** fifth ray */
+  lensThinRed5: 0.128,
+  /** sixth ray */
+  lensThinRed6: 0.196,
+  /** last ray */
+  lensThinRed7: 0.216,
+  /** share of the first and the last ray in green */
+  lensThinGreen1: 0.021,
+  /** second and sixth ray */
+  lensThinGreen2: 0.063,
+  /** third and fifth ray */
+  lensThinGreen3: 0.148,
+  /** middle ray */
+  lensThinGreen4: 0.536,
   /** strength of the grey under the lens */
   lensShadow: 0.2078,
   /** level */

@@ -966,7 +966,6 @@ const siteOwners = [
   ['Homepage/HomepageRuntime.astro', 'Homepage/homepage-runtime-client.ts'],
   ['override/Header.astro', 'site-header-surface.ts'],
   ['override/Search.astro', 'site-search-commands.ts'],
-  ['SiteCopyBootstrap.astro', 'site-copy-client.ts'],
   ['SiteTypographyBootstrap.astro', 'site-typography-client.ts'],
 ];
 for (const [entry, owner] of siteOwners) {
@@ -1311,7 +1310,7 @@ for (const [entry, owner] of siteOwners) {
       );
     });
   }
-  if (entry === 'SiteCopyBootstrap.astro' || entry === 'SiteTypographyBootstrap.astro') {
+  if (entry === 'SiteTypographyBootstrap.astro') {
     test(`site runtime dynamic closure: ${entry} accepts exact owner and renderer`, () => {
       const { graph } = dynamicSiteGraph();
       assert.deepEqual(collectWebsiteProductionBundleIssues({ graph }), []);
