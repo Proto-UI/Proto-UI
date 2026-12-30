@@ -15,7 +15,8 @@ import type {
   DataTableNextProps,
   DataTableNextExposes,
 } from '@proto.ui/prototypes-base/data-table';
-import { definePrototype, tw, type DefHandle, type Prototype } from '@proto.ui/core';
+import { definePrototype, tw, type Definition } from '@proto.ui/core/authoring';
+import { baseState, type Prototype } from '../transition/base-bridge';
 import {
   asDataTableRoot,
   asDataTableRow,
@@ -27,169 +28,169 @@ import dataTablePreviousProto from './previous.proto';
 import dataTableNextProto from './next.proto';
 export type * from '@proto.ui/prototypes-base/data-table';
 
-function setupPointerHover(def: DefHandle<any, any>) {
-  const hovered = def.state.bool('dataTablePointerHover', false);
-  const clear = () => hovered.set(false, 'brutalist data table pointer hover reset');
-  def.event.on('pointer.enter', () =>
-    hovered.set(true, 'brutalist data table pointer hover enter')
-  );
+function setupPointerHover(def: Definition) {
+  const hovered = def.state.define('dataTablePointerHover', { initialize: () => false });
+  const clear = def.action('clearHover', (run) => run.set(hovered, false));
+  const enter = def.action('enterHover', (run) => run.set(hovered, true));
+  def.event.on('pointer.enter', enter);
   def.event.on('pointer.leave', clear);
   def.event.on('pointer.cancel', clear);
   def.lifecycle.onUnmounted(clear);
   return hovered;
 }
 
-export const dataTableRoot = definePrototype<DataTableRootProps, DataTableRootExposes>({
+export const dataTableRoot = definePrototype({
   name: 'brutalist-data-table-root',
-  modules: asDataTableRoot.modules,
   setup(def) {
-    const behavior = asDataTableRoot();
-    def.feedback.style.use(
-      tw(
+    asDataTableRoot();
+    def.rule({
+      when: () => true,
+      style: tw(
         `table w-full min-w-0 max-w-full caption-bottom bg-secondary-background text-foreground ${BRUTALIST_STRUCTURE_TOKENS}`
-      )
-    );
-    return behavior.render;
+      ),
+    });
+    return (r) => r.slot();
   },
-});
+}) as Prototype<DataTableRootProps, DataTableRootExposes>;
 export { dataTableRoot as brutalistDataTableRoot };
 
-export const dataTableRow = definePrototype<DataTableRowProps, DataTableRowExposes>({
+export const dataTableRow = definePrototype({
   name: 'brutalist-data-table-row',
-  modules: asDataTableRow.modules,
   setup(def) {
     const behavior = asDataTableRow();
     const state = behavior.stateHandles;
-    if (!state) throw new Error('[brutalist-data-table] Row state unavailable.');
+    if (state === undefined) throw new Error('[brutalist-data-table] Row state unavailable.');
+    const { header } = def.props.define({
+      header: { type: 'boolean', default: false, empty: 'fallback' },
+    });
+    const hidden = baseState(def, 'hidden', state.hidden);
+    const selected = baseState(def, 'selected', state.selected);
+    const collectionLast = baseState(def, 'collectionLast', state.collectionLast);
+    const focusVisible = baseState(def, 'focusVisible', state.focusVisible);
     const hovered = setupPointerHover(def);
-    def.feedback.style.use(tw('min-w-0 max-w-full font-sans font-medium'));
     def.rule({
-      when: (w) => w.state(state.hidden).eq(false),
-      intent: (i) => i.feedback.style.use(tw('table-row')),
+      when: () => true,
+      style: tw('min-w-0 max-w-full font-sans font-medium'),
     });
     def.rule({
-      when: (w) => w.state(state.collectionLast).eq(false),
-      intent: (i) => i.feedback.style.use(tw('border-b-2 border-black')),
+      when: (w) => !w.get(hidden),
+      style: tw('table-row'),
     });
     def.rule({
-      when: (w) => w.state(state.collectionLast).eq(true),
-      intent: (i) => i.feedback.style.use(tw('border-b-0')),
+      when: (w) => !w.get(collectionLast),
+      style: tw('border-b-2 border-black'),
     });
     def.rule({
-      when: (w) => w.all(w.state(state.hidden).eq(false), w.prop('header').eq(false)),
-      intent: (i) => i.feedback.style.use(tw('cursor-pointer')),
+      when: (w) => w.get(collectionLast),
+      style: tw('border-b-0'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.selected).eq(false),
-          w.any(
-            w.state(hovered).eq(false),
-            w.state(state.hidden).eq(true),
-            w.prop('header').eq(true)
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-secondary-background text-foreground')),
+      when: (w) => !w.get(hidden) && !w.get(header),
+      style: tw('cursor-pointer'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(hovered).eq(true),
-          w.state(state.selected).eq(false),
-          w.state(state.hidden).eq(false),
-          w.prop('header').eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-background text-foreground')),
+      when: (w) => !w.get(selected) && (!w.get(hovered) || w.get(hidden) || w.get(header)),
+      style: tw('bg-secondary-background text-foreground'),
     });
     def.rule({
-      when: (w) => w.state(state.selected).eq(true),
-      intent: (i) => i.feedback.style.use(tw('bg-main text-main-foreground')),
+      when: (w) => w.get(hovered) && !w.get(selected) && !w.get(hidden) && !w.get(header),
+      style: tw('bg-background text-foreground'),
     });
     def.rule({
-      when: (w) => w.state(state.focusVisible).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw(`${BRUTALIST_FOCUS_TOKENS} forced-colors-focus-outline`)),
+      when: (w) => w.get(selected),
+      style: tw('bg-main text-main-foreground'),
     });
-    return behavior.render;
+    def.rule({
+      when: (w) => w.get(focusVisible),
+      style: tw(`${BRUTALIST_FOCUS_TOKENS} forced-colors-focus-outline`),
+    });
+    return (r) => r.slot();
   },
-});
+}) as Prototype<DataTableRowProps, DataTableRowExposes>;
 export { dataTableRow as brutalistDataTableRow };
 
-export const dataTableCell = definePrototype<DataTableCellProps, DataTableCellExposes>({
+export const dataTableCell = definePrototype({
   name: 'brutalist-data-table-cell',
-  modules: asDataTableCell.modules,
   setup(def) {
     const behavior = asDataTableCell();
     const state = behavior.stateHandles;
-    if (!state) throw new Error('[brutalist-data-table] Cell state unavailable.');
-    def.feedback.style.use(
-      tw(
-        'min-w-0 max-w-full px-4 py-3 text-left align-middle text-sm font-sans font-medium text-inherit'
-      )
-    );
-    def.rule({
-      when: (w) => w.state(state.hidden).eq(false),
-      intent: (i) => i.feedback.style.use(tw('table-cell')),
+    if (state === undefined) throw new Error('[brutalist-data-table] Cell state unavailable.');
+    const hidden = baseState(def, 'hidden', state.hidden);
+    const value = baseState(def, 'displayValue', state.displayValue);
+    const { renderValue } = def.props.define({
+      renderValue: { type: 'boolean', default: true, empty: 'fallback' },
     });
-    return behavior.render;
+    def.rule({
+      when: () => true,
+      style: tw(
+        'min-w-0 max-w-full px-4 py-3 text-left align-middle text-sm font-sans font-medium text-inherit'
+      ),
+    });
+    def.rule({
+      when: (w) => !w.get(hidden),
+      style: tw('table-cell'),
+    });
+    return (r) => (r.get(renderValue) ? r.el('div', {}, [r.get(value)]) : r.slot());
   },
-});
+}) as Prototype<DataTableCellProps, DataTableCellExposes>;
 export { dataTableCell as brutalistDataTableCell };
 
-export const dataTableHeader = definePrototype<DataTableHeaderProps, DataTableHeaderExposes>({
+export const dataTableHeader = definePrototype({
   name: 'brutalist-data-table-header',
-  modules: asDataTableHeader.modules,
   setup(def) {
     const behavior = asDataTableHeader();
     const state = behavior.stateHandles;
-    if (!state) throw new Error('[brutalist-data-table] Header state unavailable.');
+    if (state === undefined) throw new Error('[brutalist-data-table] Header state unavailable.');
+    const hidden = baseState(def, 'hidden', state.hidden);
+    const sort = baseState(def, 'sort', state.sort);
+    const { sortable } = def.props.define({
+      sortable: { type: 'boolean', default: true, empty: 'fallback' },
+    });
     const hovered = setupPointerHover(def);
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'min-w-0 max-w-full px-4 py-3 text-left align-middle text-sm font-heading font-bold text-foreground select-none'
-      )
-    );
-    def.rule({
-      when: (w) => w.state(state.hidden).eq(false),
-      intent: (i) => i.feedback.style.use(tw('table-cell')),
+      ),
     });
     def.rule({
-      when: (w) => w.prop('sortable').eq(true),
-      intent: (i) => i.feedback.style.use(tw('cursor-pointer')),
+      when: (w) => !w.get(hidden),
+      style: tw('table-cell'),
     });
     def.rule({
-      when: (w) => w.prop('sortable').eq(false),
-      intent: (i) => i.feedback.style.use(tw('cursor-default')),
+      when: (w) => w.get(sortable),
+      style: tw('cursor-pointer'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('sortable').eq(true),
-          w.state(hovered).eq(true),
-          w.state(state.hidden).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-main/20')),
+      when: (w) => !w.get(sortable),
+      style: tw('cursor-default'),
     });
     def.rule({
-      when: (w) => w.any(w.state(state.sort).eq('ascending'), w.state(state.sort).eq('descending')),
-      intent: (i) => i.feedback.style.use(tw('underline underline-offset-4')),
+      when: (w) => w.get(sortable) && w.get(hovered) && !w.get(hidden),
+      style: tw('bg-main/20'),
     });
-    return behavior.render;
+    def.rule({
+      when: (w) => w.get(sort) === 'ascending' || w.get(sort) === 'descending',
+      style: tw('underline underline-offset-4'),
+    });
+    return (r) => r.slot();
   },
-});
+}) as Prototype<DataTableHeaderProps, DataTableHeaderExposes>;
 export { dataTableHeader as brutalistDataTableHeader };
 
-export const dataTableCaption = definePrototype<DataTableCaptionProps, DataTableCaptionExposes>({
+export const dataTableCaption = definePrototype({
   name: 'brutalist-data-table-caption',
-  modules: asDataTableCaption.modules,
   setup(def) {
-    const behavior = asDataTableCaption();
-    def.feedback.style.use(
-      tw('table-caption mt-3 px-2 py-1 text-left text-sm font-heading font-bold text-foreground')
-    );
-    return behavior.render;
+    asDataTableCaption();
+    def.rule({
+      when: () => true,
+      style: tw(
+        'table-caption mt-3 px-2 py-1 text-left text-sm font-heading font-bold text-foreground'
+      ),
+    });
+    return (r) => r.slot();
   },
-});
+}) as unknown as Prototype<DataTableCaptionProps, DataTableCaptionExposes>;
 export { dataTableCaption as brutalistDataTableCaption };
 
 export const dataTablePrevious: Prototype<DataTablePreviousProps, DataTablePreviousExposes> =

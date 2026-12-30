@@ -1,44 +1,24 @@
+import type { Prototype } from '../transition/base-bridge';
 import type { SliderValuesPartExposes } from '@proto.ui/prototypes-base/slider';
 import type { SliderValuesPartProps } from '@proto.ui/prototypes-base/slider';
-import { definePrototype, tw } from '@proto.ui/core';
+import { valuesIndicatorPlacement, useSliderPlacement } from './placement';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asSliderValuesIndicator } from '@proto.ui/prototypes-base/slider';
-export default definePrototype<SliderValuesPartProps, SliderValuesPartExposes>({
+export default definePrototype({
   name: 'brutalist-slider-values-indicator',
   setup(def) {
-    const inherited = asSliderValuesIndicator();
-    def.feedback.style.use(
-      tw('pointer-events-none absolute h-full w-[calc(var(--pui-extent)*1%)] rounded-sm bg-primary')
-    );
+    const state = asSliderValuesIndicator().stateHandles!;
     def.rule({
-      when: (w) => w.state(inherited.stateHandles!.orientation).eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('top-0')),
+      when: () => true,
+      style: tw(
+        'pointer-events-none absolute h-full w-[calc(var(--pui-extent)*1%)] rounded-sm bg-primary'
+      ),
     });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(inherited.stateHandles!.direction).eq('ltr'),
-          w.state(inherited.stateHandles!.orientation).eq('horizontal')
-        ),
-      intent: (i) => i.feedback.style.use(tw('left-[calc(var(--pui-start-percentage)*1%)]')),
+    useSliderPlacement({
+      orientation: state.orientation,
+      direction: state.direction,
+      ...valuesIndicatorPlacement,
     });
-    def.rule({
-      when: (w) => w.state(inherited.stateHandles!.orientation).eq('vertical'),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(
-            'left-0 top-auto bottom-[calc(var(--pui-start-percentage)*1%)] h-[calc(var(--pui-extent)*1%)] w-full'
-          )
-        ),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(inherited.stateHandles!.direction).eq('rtl'),
-          w.state(inherited.stateHandles!.orientation).eq('horizontal')
-        ),
-      intent: (i) =>
-        i.feedback.style.use(tw('left-auto right-[calc(var(--pui-start-percentage)*1%)]')),
-    });
-    return inherited.render;
+    return (r) => r.slot();
   },
-});
+}) as Prototype<SliderValuesPartProps, SliderValuesPartExposes>;

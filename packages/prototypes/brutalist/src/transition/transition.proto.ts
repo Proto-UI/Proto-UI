@@ -1,4 +1,5 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { baseState, type Prototype } from './base-bridge';
 import {
   asTransition,
   type TransitionExposes,
@@ -13,33 +14,27 @@ import {
  * added. Base keeps phase sequencing, presence, controls, interrupts, fallback
  * completion and the reduced-motion duration collapse.
  */
-export const transition = definePrototype<TransitionProps, TransitionExposes>({
+export const transition = definePrototype({
   name: 'brutalist-transition',
-  modules: asTransition.modules,
   setup(def) {
-    const behavior = asTransition();
+    const { transitionState } = asTransition();
+    const phase = baseState(def, 'phase', transitionState);
     // P-BRUTALIST-TRANSITION-FLAT-FADE-BOUNDARY: endpoint visibility only.
     def.rule({
-      when: (w) =>
-        w.any(
-          w.state(behavior.transitionState).eq('entering'),
-          w.state(behavior.transitionState).eq('entered')
-        ),
-      intent: (i) => i.feedback.style.use(tw('opacity-100')),
+      when: (read) => read.get(phase) === 'entering' || read.get(phase) === 'entered',
+      style: tw('opacity-100'),
     });
     def.rule({
-      when: (w) =>
-        w.any(
-          w.state(behavior.transitionState).eq('closed'),
-          w.state(behavior.transitionState).eq('preparing'),
-          w.state(behavior.transitionState).eq('leaving')
-        ),
-      intent: (i) => i.feedback.style.use(tw('opacity-0')),
+      when: (read) =>
+        read.get(phase) === 'closed' ||
+        read.get(phase) === 'preparing' ||
+        read.get(phase) === 'leaving',
+      style: tw('opacity-0'),
     });
     // The caller's authored content is preserved transparently; this part owns
     // no slot of its own and no native anchor ownership is intercepted.
     return (render) => render.slot();
   },
-});
+}) as Prototype<TransitionProps, TransitionExposes>;
 
 export default transition;
