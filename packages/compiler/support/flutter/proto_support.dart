@@ -2092,6 +2092,7 @@ final class ProtoTextController extends TextEditingController {
   bool _silent = false;
   bool _dirty = false;
   bool _emitting = false;
+  bool _selectedWhileEmitting = false;
   bool _disposed = false;
   TextEditingValue? _previous;
 
@@ -2124,6 +2125,7 @@ final class ProtoTextController extends TextEditingController {
     _applyOwnerText(next);
     _dirty = false;
     _emit('reset', next, false, null, null, _selectionOf(this.value));
+    _reportSelection();
     return !controlled;
   }
 
@@ -2144,7 +2146,13 @@ final class ProtoTextController extends TextEditingController {
     final from = place(anchor);
     final to = place(focus);
     if (from == null || to == null) return false;
+    final before = selection;
     selection = TextSelection(baseOffset: from, extentOffset: to);
+    // An observer that selects hears of it once the edit it was told about is reported.
+    if (_emitting && !_sameSelection(before, selection)) {
+      _selectedWhileEmitting = true;
+      _previous = value;
+    }
     return true;
   }
 
@@ -2184,6 +2192,7 @@ final class ProtoTextController extends TextEditingController {
       null,
       _selectionOf(current),
     );
+    _reportSelection();
   }
 
   @override
@@ -2277,6 +2286,20 @@ final class ProtoTextController extends TextEditingController {
     }
   }
 
+  void _reportSelection() {
+    while (_selectedWhileEmitting && !_emitting && !_disposed) {
+      _selectedWhileEmitting = false;
+      _emit(
+        'selectionChange',
+        text,
+        _composing(value),
+        null,
+        null,
+        _selectionOf(value),
+      );
+    }
+  }
+
   void _changed() {
     if (_silent || _emitting) return;
     final current = value;
@@ -2344,6 +2367,7 @@ final class ProtoTextController extends TextEditingController {
         selection,
       );
     }
+    _reportSelection();
     if (wasComposing && !isComposing && _pendingText != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final latest = _pendingText;

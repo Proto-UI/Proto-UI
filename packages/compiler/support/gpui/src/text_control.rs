@@ -246,6 +246,8 @@ struct HistoryEntry {
 struct History {
     undo: Vec<HistoryEntry>,
     redo: Vec<HistoryEntry>,
+    /// What could be done again before a composition began. It comes back if that changes nothing.
+    held_redo: Vec<HistoryEntry>,
     /// Where the caret was left by typing that the next typed character continues.
     typing_at: Option<usize>,
 }
@@ -319,7 +321,7 @@ impl Inner {
         let continues = typed
             .as_ref()
             .is_some_and(|range| self.history.typing_at == Some(range.start));
-        self.history.redo.clear();
+        self.history.held_redo = std::mem::take(&mut self.history.redo);
         self.history.typing_at = typed.map(|range| range.end);
         if continues && !self.history.undo.is_empty() {
             return;
@@ -339,10 +341,14 @@ impl Inner {
             .is_some_and(|step| step.text == self.text)
         {
             self.history.undo.pop();
+            self.history.redo = std::mem::take(&mut self.history.held_redo);
         }
+        self.history.held_redo.clear();
     }
 
     fn step_history(&mut self, back: bool) -> Vec<ProtoTextEditFacts> {
+        // A composition can also end without another edit, as when focus moves away.
+        self.drop_empty_step();
         let next = if back {
             self.history.undo.pop()
         } else {
@@ -2285,8 +2291,16 @@ mod tests {
         assert_eq!(state.text, "");
         assert!(state.step_history(true).is_empty());
         state.step_history(false);
+        // A composition that changes nothing keeps what can be done again.
+        state.apply_marked_replacement(None, "x", None);
+        state.apply_marked_replacement(None, "", None);
         state.step_history(false);
         assert_eq!(state.text, "abc你好");
+        state.step_history(true);
+        state.apply_marked_replacement(None, "x", None);
+        let marked = state.marked_range.clone().unwrap();
+        state.apply_user_replacement(marked, "y", None, true);
+        assert!(state.step_history(false).is_empty());
         state.apply_owner_text_now("owner".into());
         assert!(state.step_history(true).is_empty());
     }

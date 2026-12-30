@@ -970,6 +970,24 @@ void main() {
     uncontrolled.dispose();
   });
 
+  test('a selection made while an edit is reported is reported after it', () {
+    final events = <String>[];
+    late final ProtoTextController c;
+    c = ProtoTextController(defaultValue: '')
+      ..listen((type, value, composing, data, inputType, selection) {
+        events.add([type, value, selection?.start, selection?.end].join(' '));
+        if (type == 'input') expect(c.setSelection(0, 2), isTrue);
+      });
+    c.value = const TextEditingValue(
+      text: 'ab',
+      selection: TextSelection.collapsed(offset: 2),
+    );
+    expect(events, ['input ab 2.0 2.0', 'selectionChange ab 0.0 2.0']);
+    expect(c.setSelection(0, 2), isTrue);
+    expect(events, hasLength(2));
+    c.dispose();
+  });
+
   Widget wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
 
   testWidgets('positive maxLength projects to TextField and detached handle rejects after dispose',
