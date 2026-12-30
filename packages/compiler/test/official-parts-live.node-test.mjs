@@ -1024,16 +1024,18 @@ function readStates(handle, target, names) {
 }
 
 /** Elements inside a part with no content, no style and no meaning. */
-const strays = (root) =>
+const strays = (root, partRoots) =>
   [...root.querySelectorAll('*')]
-    .filter((el) => !el.childNodes.length && !el.closest('svg') && !el.attributes.length)
+    .filter(
+      (el) => !partRoots.has(el) && !el.childNodes.length && !el.closest('svg') && !el.attributes.length
+    )
     .map((el) => el.tagName);
 
 /** What a user of the part can observe on its root element. */
-function snapshot(root, nameOfId, tagOf) {
+function snapshot(root, nameOfId, tag, partRoots) {
   const isDisabled = root.getAttribute('aria-disabled') === 'true';
   return {
-    tag: tagOf(root),
+    tag: tag ?? root.tagName,
     tokens: tokens(root),
     attributes: Object.fromEntries(
       root
@@ -1058,9 +1060,9 @@ function snapshot(root, nameOfId, tagOf) {
     // Without the plain span that the Adapter puts inside a span root.
     decorations: [...root.querySelectorAll('[class], [data-pui-style], svg')]
       // The default display alone is no decoration.
-      .filter((el) => el.className !== 'pui-host-root')
+      .filter((el) => !partRoots.has(el) && el.className !== 'pui-host-root')
       .map((el) => [
-        tagOf(el).toLowerCase(),
+        el.tagName.toLowerCase(),
         tokens(el),
         el.getAttribute('opacity'),
         el.getAttribute('aria-hidden'),
@@ -1116,6 +1118,9 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
     roots.set(name, { root, slot, tag });
   }
   try {
+    // 每个具名部件单独比较，避免把空的 Indicator 或清空样式后的 Content 当成装饰。
+    const partRoots = new Set([...roots.values()].map(({ root }) => root));
+    assert.equal(partRoots.size, roots.size, `${target} distinct part roots`);
     const seen = [];
     for (const [index, step] of steps.entries()) {
       const name = step.at ?? tree.name;
@@ -1127,13 +1132,13 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
       // Hosts generate different ids. Compare the part that a reference names.
       const nameOfId = (id) =>
         [...roots].find(([, { root }]) => root.id && root.id === id)?.[0] ?? id;
-      const tagOf = (el) => [...roots.values()].find(({ root }) => root === el)?.tag ?? el.tagName;
-      for (const [name, { root, slot }] of roots) {
+      for (const [name, { root, slot, tag }] of roots) {
+        assert.ok(root.isConnected, `${target} ${name} stays mounted`);
         // Only the Adapter adds plain elements of its own.
-        if (target !== 'adapter') assert.deepEqual(strays(root), [], `${target} ${name}`);
+        if (target !== 'adapter') assert.deepEqual(strays(root, partRoots), [], `${target} ${name}`);
         const states = readStates(mounted.handle(name), target, stateNames[name]);
         nodes[name] = {
-          ...snapshot(root, nameOfId, tagOf),
+          ...snapshot(root, nameOfId, tag, partRoots),
           states,
           ...(slot && { tag: 'host' }),
         };

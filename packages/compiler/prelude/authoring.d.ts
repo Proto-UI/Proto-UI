@@ -1245,8 +1245,8 @@ export interface Definition {
 
 export interface Prototype extends Identity<'prototype'> {
   readonly name: string;
-  // 与 Core 的公开原型共享结构，只有宿主能够提供 setup 所需的句柄。
-  setup(def: never): void;
+  // 公开入口可投影为 Core 的原型类型，作者代码不能直接调用宿主 setup。
+  readonly setup: unknown;
 }
 export interface TemplateNode extends Identity<'template-node'> {}
 export interface SvgNode extends TemplateNode {
