@@ -1,12 +1,9 @@
 import XCTest
 
-/// Holds a part and pulls the finger away from it, back again or not, while Motion.swift writes down
-/// where every layer is in every frame. Each kind of part is a test of its own, so that one failure
-/// does not lose the others.
-final class MagnetTouch: XCTestCase {
+extension XCTestCase {
   /// One finger along points with their times. XCTest offers only straight drags in public; its own
   /// gestures are made of the same events. Fails loudly where a class or method is missing.
-  @MainActor private func finger(_ path: [(point: CGPoint, time: Double)]) throws {
+  @MainActor func finger(_ path: [(point: CGPoint, time: Double)]) throws {
     typealias Create = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Unmanaged<AnyObject>
     typealias Named = @convention(c) (AnyObject, Selector, NSString) -> Unmanaged<AnyObject>
     typealias Move = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Void
@@ -45,7 +42,12 @@ final class MagnetTouch: XCTestCase {
     let (send, sendName) = try call(record, "synthesizeWithError:", Send.self)
     XCTAssertTrue(send(record, sendName, nil), "the touch was not sent")
   }
+}
 
+/// Holds a part and pulls the finger away from it, back again or not, while Motion.swift writes down
+/// where every layer is in every frame. Each kind of part is a test of its own, so that one failure
+/// does not lose the others.
+final class MagnetTouch: XCTestCase {
   @MainActor private func launch(_ page: String, _ scheme: String = "light") -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = ["-page", page, "-parts", "LAYERS", "-scheme", scheme, "-hold", "3"]
