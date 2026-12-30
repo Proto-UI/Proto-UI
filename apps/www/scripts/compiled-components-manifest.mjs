@@ -538,13 +538,6 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     surface: 'previewer-wc',
   },
   {
-    id: 'liquid-glass-surface-root',
-    source: 'packages/prototypes/liquid-glass/src/surface/root.proto.ts',
-    exportName: 'default',
-    componentName: 'LiquidGlassSurfaceRoot',
-    surface: 'previewer-wc',
-  },
-  {
     id: 'shadcn-async-region-root',
     source: 'packages/prototypes/shadcn/src/async-region/root.proto.ts',
     exportName: 'default',
