@@ -189,6 +189,16 @@ export function capInputExpr(
   return found ? lowered.value(found.fn, receiver) : undefined;
 }
 
+/** When a focus capability is disabled; a constant `false` never is. */
+export function disabledExpr(
+  lowered: DartBody,
+  cap: CapabilityUse | undefined,
+  receiver?: Expr
+): Expr | undefined {
+  const value = capInputExpr(lowered, cap, 'disabled', receiver);
+  return value?.kind === 'bool' && !value.value ? undefined : value;
+}
+
 export function liveCapInputs(
   lowered: DartBody,
   cap: CapabilityUse | undefined,
