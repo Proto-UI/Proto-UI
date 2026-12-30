@@ -1,41 +1,43 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import {
   asCommandItem,
   type CommandItemProps,
   type CommandItemExposes,
 } from '@proto.ui/prototypes-base/command';
 import { COMMAND_DISABLED } from '../interactive-surface';
-export default definePrototype<CommandItemProps, CommandItemExposes>({
+import { baseFact } from '../select/authoring-facts';
+
+export default definePrototype({
   name: 'liquid-glass-command-item',
-  modules: asCommandItem.modules,
   setup(def) {
     const behavior = asCommandItem();
+    const motion = def.meta.preference('preference.reducedMotion');
+    const disabled = baseFact(def, 'disabled', behavior.getState!('disabled')!);
+    const active = baseFact(def, 'active', behavior.getState!('active')!);
+    const selected = baseFact(def, 'selected', behavior.getState!('selected')!);
     // Concentric inner corner radius (rounded-xl = 12px inside rounded-2xl 16px - p-1 4px).
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'relative flex min-w-0 cursor-default select-none items-center gap-2 rounded-xl px-3 py-2 font-sans text-sm outline-none break-words'
-      )
-    );
-    def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('no-preference'),
-      intent: (i) => i.feedback.style.use(tw('transition-colors duration-150')),
+      ),
     });
     def.rule({
-      when: (w) => w.state(behavior.getState!('disabled')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw(`${COMMAND_DISABLED} text-muted-foreground`)),
+      when: (read) => read.get(motion) === 'no-preference',
+      style: tw('transition-colors duration-150'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(behavior.getState!('active')!).eq(true),
-          w.state(behavior.getState!('disabled')!).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-primary text-primary-foreground')),
+      when: (read) => read.get(disabled),
+      style: tw(`${COMMAND_DISABLED} text-muted-foreground`),
     });
     def.rule({
-      when: (w) => w.state(behavior.getState!('selected')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw('font-semibold')),
+      when: (read) => read.get(active) && !read.get(disabled),
+      style: tw('bg-primary text-primary-foreground'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(selected),
+      style: tw('font-semibold'),
+    });
+    return (r) => r.slot();
   },
-});
+}) as Prototype<CommandItemProps, CommandItemExposes>;

@@ -1,44 +1,45 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import {
   asComboboxItem,
   type ComboboxItemProps,
   type ComboboxItemExposes,
 } from '@proto.ui/prototypes-base/combobox';
-export default definePrototype<ComboboxItemProps, ComboboxItemExposes>({
+import { baseFact } from '../select/authoring-facts';
+
+export default definePrototype({
   name: 'liquid-glass-combobox-item',
-  modules: asComboboxItem.modules,
   setup(def) {
     const behavior = asComboboxItem();
-    const disabled = behavior.getState!('disabled')!;
-    const active = behavior.getState!('active')!;
-    const selected = behavior.getState!('selected')!;
-    def.feedback.style.use(
-      tw(
+    const motion = def.meta.preference('preference.reducedMotion');
+    const disabled = baseFact(def, 'disabled', behavior.getState!('disabled')!);
+    const active = baseFact(def, 'active', behavior.getState!('active')!);
+    const selected = baseFact(def, 'selected', behavior.getState!('selected')!);
+    def.rule({
+      when: () => true,
+      style: tw(
         'font-sans flex min-w-0 cursor-default select-none items-center rounded-xl px-3 py-2 text-sm break-words transition-colors'
-      )
-    );
-    def.rule({
-      when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('text-muted-foreground cursor-not-allowed')),
+      ),
     });
     def.rule({
-      when: (w) =>
-        w.all(w.state(selected).eq(true), w.state(active).eq(false), w.state(disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('font-semibold bg-muted text-foreground')),
+      when: (read) => read.get(disabled),
+      style: tw('text-muted-foreground cursor-not-allowed'),
     });
     def.rule({
-      when: (w) =>
-        w.all(w.state(selected).eq(true), w.state(active).eq(true), w.state(disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('font-semibold')),
+      when: (read) => read.get(selected) && !read.get(active) && !read.get(disabled),
+      style: tw('font-semibold bg-muted text-foreground'),
     });
     def.rule({
-      when: (w) => w.all(w.state(active).eq(true), w.state(disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-primary text-primary-foreground')),
+      when: (read) => read.get(selected) && read.get(active) && !read.get(disabled),
+      style: tw('font-semibold'),
     });
     def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-      intent: (i) => i.feedback.style.use(tw('duration-0')),
+      when: (read) => read.get(active) && !read.get(disabled),
+      style: tw('bg-primary text-primary-foreground'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(motion) === 'reduce',
+      style: tw('duration-0'),
+    });
+    return (r) => r.slot();
   },
-});
+}) as Prototype<ComboboxItemProps, ComboboxItemExposes>;

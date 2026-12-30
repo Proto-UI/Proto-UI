@@ -1,36 +1,37 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import {
   asAutocompleteTextarea,
   type AutocompleteTextareaExposes,
   type AutocompleteTextareaProps,
 } from '@proto.ui/prototypes-base/autocomplete';
 import { COMMAND_FOCUS } from '../interactive-surface';
+import { baseFact } from '../select/authoring-facts';
 
 export type { AutocompleteTextareaProps, AutocompleteTextareaExposes };
 
-export default definePrototype<AutocompleteTextareaProps, AutocompleteTextareaExposes>({
+const editor = definePrototype({
   name: 'liquid-glass-autocomplete-textarea',
-  modules: asAutocompleteTextarea.modules,
   setup(def) {
     const behavior = asAutocompleteTextarea();
-    const disabled = behavior.getState!('disabled')!;
+    const disabled = baseFact(def, 'disabled', behavior.getState!('disabled')!);
+    const focusVisible = baseFact(def, 'focusVisible', behavior.getState!('focusVisible')!);
     // Editing surface stays in the content layer; sibling Trigger and Content own glass.
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'rounded-xl border border-border min-h-16 min-w-0 flex-1 bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground resize-y'
-      )
-    );
-    def.rule({
-      when: (w) => w.state(behavior.getState!('focusVisible')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
+      ),
     });
     def.rule({
-      when: (w) => w.state(disabled).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('bg-muted text-muted-foreground border-border/50 cursor-not-allowed shadow-none')
-        ),
+      when: (read) => read.get(focusVisible),
+      style: tw(COMMAND_FOCUS),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(disabled),
+      style: tw('bg-muted text-muted-foreground border-border/50 cursor-not-allowed shadow-none'),
+    });
+    return () => null;
   },
-});
+}) as Prototype<AutocompleteTextareaProps, AutocompleteTextareaExposes>;
+editor.modules = asAutocompleteTextarea.modules;
+export default editor;

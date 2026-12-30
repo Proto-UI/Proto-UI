@@ -1,5 +1,3 @@
-import { COMMAND_FOCUS, COMMAND_DISABLED } from '../interactive-surface';
-import { setupGlassCommand } from '../glass-command';
 import type {
   DatePickerRootProps,
   DatePickerRootExposes,
@@ -12,7 +10,8 @@ import type {
   DatePickerValueProps,
   DatePickerValueExposes,
 } from '@proto.ui/prototypes-base/date-picker';
-import { definePrototype, tw, type Prototype } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { asPopoverTrigger } from '@proto.ui/prototypes-base/popover/trigger/proto';
 import datePickerContentProto from './content.proto';
 import {
   asDatePickerRoot,
@@ -20,6 +19,9 @@ import {
   asDatePickerDay,
   asDatePickerValue,
 } from '@proto.ui/prototypes-base/date-picker';
+import { COMMAND_FOCUS, COMMAND_DISABLED } from '../interactive-surface';
+import { setupGlassTrigger } from '../popover/command-paint';
+import { baseFact } from '../select/authoring-facts';
 export type * from '@proto.ui/prototypes-base/date-picker';
 
 export interface LiquidGlassDatePickerTriggerProps extends DatePickerTriggerProps {
@@ -36,44 +38,55 @@ export interface LiquidGlassDatePickerContentProps extends Omit<
   material?: 'auto' | 'opaque';
 }
 
-export const datePickerRoot = definePrototype<DatePickerRootProps, DatePickerRootExposes>({
+export const datePickerRoot = definePrototype({
   name: 'liquid-glass-date-picker-root',
-  modules: asDatePickerRoot.modules,
   setup(def) {
     const behavior = asDatePickerRoot();
     const calendar = behavior.getAsHookHandle?.('as-calendar-root')?.stateHandles;
     if (!calendar)
       throw new Error('[liquid-glass-date-picker] Required inherited state is unavailable.');
-    def.feedback.style.use(tw('inline-grid min-w-0 max-w-full gap-2 font-sans text-foreground'));
+    const direction = baseFact(def, 'direction', calendar.direction);
     def.rule({
-      when: (w) => w.state(calendar.direction).eq('ltr'),
-      intent: (i) => i.feedback.style.use(tw('direction-ltr')),
+      when: () => true,
+      style: tw('inline-grid min-w-0 max-w-full gap-2 font-sans text-foreground'),
     });
     def.rule({
-      when: (w) => w.state(calendar.direction).eq('rtl'),
-      intent: (i) => i.feedback.style.use(tw('direction-rtl')),
+      when: (read) => read.get(direction) === 'ltr',
+      style: tw('direction-ltr'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(direction) === 'rtl',
+      style: tw('direction-rtl'),
+    });
+    return (r) => r.slot();
   },
-});
+}) as Prototype<DatePickerRootProps, DatePickerRootExposes>;
 export { datePickerRoot as liquidGlassDatePickerRoot };
 
-export const datePickerTrigger = definePrototype<
-  LiquidGlassDatePickerTriggerProps,
-  DatePickerTriggerExposes
->({
+export const datePickerTrigger = definePrototype({
   name: 'liquid-glass-date-picker-trigger',
-  modules: asDatePickerTrigger.modules,
   setup(def) {
-    const behavior = asDatePickerTrigger();
-    const states = behavior.getAsHookHandle?.('as-popover-trigger')?.stateHandles;
-    if (!states)
-      throw new Error('[liquid-glass-date-picker] Required inherited state is unavailable.');
-    setupGlassCommand(def, states, 'variant');
-    def.feedback.style.use(tw('min-w-0 max-w-full justify-between text-start'));
-    return behavior.render;
+    asDatePickerTrigger();
+    const { disabled, pressed, focusVisible } = asPopoverTrigger();
+    const variant = def.props.define({
+      variant: {
+        type: 'enum',
+        options: ['regular', 'prominent'],
+        default: 'regular',
+        empty: 'fallback',
+      },
+    }).variant;
+    const role = def.derive('role', (read) =>
+      read.get(variant) === 'prominent' ? 'prominent' : 'regular'
+    );
+    setupGlassTrigger(def, { disabled, pressed, focusVisible }, role);
+    def.rule({
+      when: () => true,
+      style: tw('min-w-0 max-w-full justify-between text-start'),
+    });
+    return (r) => r.slot();
   },
-});
+}) as Prototype<LiquidGlassDatePickerTriggerProps, DatePickerTriggerExposes>;
 export { datePickerTrigger as liquidGlassDatePickerTrigger };
 
 export const datePickerContent: Prototype<
@@ -85,99 +98,99 @@ export const datePickerContent: Prototype<
 >;
 export { datePickerContent as liquidGlassDatePickerContent };
 
-export const datePickerDay = definePrototype<DatePickerDayProps, DatePickerDayExposes>({
+export const datePickerDay = definePrototype({
   name: 'liquid-glass-date-picker-day',
-  modules: asDatePickerDay.modules,
   setup(def) {
     const behavior = asDatePickerDay();
     const states = behavior.getAsHookHandle?.('as-calendar-day')?.stateHandles;
     if (!states)
       throw new Error('[liquid-glass-date-picker] Required inherited state is unavailable.');
+    const date = baseFact(def, 'date', states.date);
+    const selected = baseFact(def, 'selected', states.selected);
+    const today = baseFact(def, 'today', states.today);
+    const hovered = baseFact(def, 'hovered', states.hovered);
+    const pressed = baseFact(def, 'pressed', states.pressed);
+    const rangePending = baseFact(def, 'rangePending', states.rangePending);
+    const rangeMiddle = baseFact(def, 'rangeMiddle', states.rangeMiddle);
+    const outside = baseFact(def, 'outside', states.outside);
+    const disabled = baseFact(def, 'disabled', states.disabled);
+    const focusVisible = baseFact(def, 'focusVisible', states.focusVisible);
     // Concentric circular day cells sit directly on the popup glass layer (never glass-on-glass).
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-center font-sans text-sm font-medium text-foreground select-none cursor-pointer'
-      )
-    );
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(states.today).eq(true),
-          w.state(states.selected).eq(false),
-          w.state(states.hovered).eq(false),
-          w.state(states.pressed).eq(false),
-          w.state(states.rangePending).eq(false),
-          w.state(states.rangeMiddle).eq(false),
-          w.state(states.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-background text-primary-ink font-semibold')),
+      ),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(states.hovered).eq(true),
-          w.state(states.disabled).eq(false),
-          w.state(states.selected).eq(false),
-          w.state(states.rangeMiddle).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-muted text-foreground shadow-xs')),
+      when: (read) =>
+        read.get(today) &&
+        !read.get(selected) &&
+        !read.get(hovered) &&
+        !read.get(pressed) &&
+        !read.get(rangePending) &&
+        !read.get(rangeMiddle) &&
+        !read.get(disabled),
+      style: tw('bg-background text-primary-ink font-semibold'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(states.pressed).eq(true),
-          w.state(states.disabled).eq(false),
-          w.state(states.selected).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-muted shadow-none')),
+      when: (read) =>
+        read.get(hovered) &&
+        !read.get(disabled) &&
+        !read.get(selected) &&
+        !read.get(rangeMiddle),
+      style: tw('bg-muted text-foreground shadow-xs'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(states.rangePending).eq(true),
-          w.state(states.disabled).eq(false),
-          w.state(states.selected).eq(false),
-          w.state(states.rangeMiddle).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-muted text-foreground')),
+      when: (read) => read.get(pressed) && !read.get(disabled) && !read.get(selected),
+      style: tw('bg-muted shadow-none'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(states.selected).eq(true),
-          w.state(states.rangeMiddle).eq(false),
-          w.state(states.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-primary text-primary-foreground font-semibold')),
+      when: (read) =>
+        read.get(rangePending) &&
+        !read.get(disabled) &&
+        !read.get(selected) &&
+        !read.get(rangeMiddle),
+      style: tw('bg-muted text-foreground'),
     });
     def.rule({
-      when: (w) => w.state(states.rangeMiddle).eq(true),
-      intent: (i) => i.feedback.style.use(tw('rounded-none bg-muted text-foreground')),
+      when: (read) => read.get(selected) && !read.get(rangeMiddle) && !read.get(disabled),
+      style: tw('bg-primary text-primary-foreground font-semibold'),
     });
     def.rule({
-      when: (w) => w.all(w.state(states.outside).eq(true), w.state(states.selected).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('text-muted-foreground')),
+      when: (read) => read.get(rangeMiddle),
+      style: tw('rounded-none bg-muted text-foreground'),
     });
     def.rule({
-      when: (w) => w.state(states.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED, 'bg-muted text-muted-foreground')),
+      when: (read) => read.get(outside) && !read.get(selected),
+      style: tw('text-muted-foreground'),
     });
     def.rule({
-      when: (w) => w.state(states.focusVisible).eq(true),
-      intent: (i) => i.feedback.style.use(tw('z-10', COMMAND_FOCUS)),
+      when: (read) => read.get(disabled),
+      style: tw(COMMAND_DISABLED, 'bg-muted text-muted-foreground'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(focusVisible),
+      style: tw('z-10', COMMAND_FOCUS),
+    });
+    return (r) => {
+      const value = r.get(date);
+      return value ? r.el('span', {}, [String(Number(value.slice(-2)))]) : null;
+    };
   },
-});
+}) as Prototype<DatePickerDayProps, DatePickerDayExposes>;
 export { datePickerDay as liquidGlassDatePickerDay };
 
-export const datePickerValue = definePrototype<DatePickerValueProps, DatePickerValueExposes>({
+export const datePickerValue = definePrototype({
   name: 'liquid-glass-date-picker-value',
-  modules: asDatePickerValue.modules,
   setup(def) {
     const behavior = asDatePickerValue();
-    def.feedback.style.use(tw('min-w-0 max-w-full font-sans text-sm text-start text-inherit'));
-    return behavior.render;
+    const display = baseFact(def, 'displayValue', behavior.getState!('displayValue')!);
+    def.rule({
+      when: () => true,
+      style: tw('min-w-0 max-w-full font-sans text-sm text-start text-inherit'),
+    });
+    return (r) => r.el('span', {}, [r.get(display)]);
   },
-});
+}) as Prototype<DatePickerValueProps, DatePickerValueExposes>;
 export { datePickerValue as liquidGlassDatePickerValue };
