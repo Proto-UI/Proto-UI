@@ -359,7 +359,15 @@ const COMMON: Readonly<Record<string, Draws>> = {
  * not here, and a value that its entry does not take, is a reason to reject the token.
  */
 const DRAWN: Readonly<
-  Record<'flutter' | 'gpui', { name: string; draws: Readonly<Record<string, Draws>> }>
+  Record<
+    'flutter' | 'gpui',
+    {
+      name: string;
+      draws: Readonly<Record<string, Draws>>;
+      /** The listeners of an element run although its style says `pointer-events: none`. */
+      keepsListeners?: true;
+    }
+  >
 > = {
   flutter: {
     name: 'Flutter',
@@ -396,6 +404,7 @@ const DRAWN: Readonly<
   },
   gpui: {
     name: 'GPUI',
+    keepsListeners: true,
     draws: {
       ...COMMON,
       display: oneOf('block', 'flex', 'inline-flex', 'none'),
@@ -422,7 +431,7 @@ const DRAWN: Readonly<
       lineHeight: inOneUnit,
       ...each(['overflowX', 'overflowY'], any),
       cursor: any,
-      // An element without a listener lets every press through. `nativeStyleDiagnostics` checks others.
+      // See `keepsListeners`.
       pointerEvents: any,
     },
   },
@@ -551,7 +560,8 @@ export function nativeStyleDiagnostics(
     seen.add(token);
     out.push(new ComponentIRDiagnostic('style-token', source, `${token}: ${reason}`, [ir.id]));
   }
-  if (target !== 'gpui') return out;
+  const renderer = target && DRAWN[target];
+  if (!renderer?.keepsListeners) return out;
   const none = (token: string) =>
     [light, dark].some((table) => table?.[token]?.set.pointerEvents === 'none');
   for (const body of componentBodies(ir)) {
@@ -564,7 +574,7 @@ export function nativeStyleDiagnostics(
               new ComponentIRDiagnostic(
                 'style-token',
                 source,
-                `${token}: GPUI cannot take an enabled part out of the hit test.`,
+                `${token}: ${renderer.name} cannot take an enabled part out of the hit test.`,
                 [ir.id]
               )
             );

@@ -12,3 +12,7 @@ flutter:
     - family: Geist
       fonts:
         - asset: Geist-Variable.ttf
+    # The engine downloads Roboto from another origin when no family has this name.
+    - family: Roboto
+      fonts:
+        - asset: Geist-Variable.ttf
