@@ -26447,7 +26447,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'children': [
                       {
                         'kind': 'text',
-                        'text': 'tree.tsx',
+                        'text': 'dialog.tsx',
                       },
                     ],
                   },
@@ -44134,7 +44134,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'children': [
                       {
                         'kind': 'text',
-                        'text': 'tree.tsx',
+                        'text': 'dialog.tsx',
                       },
                     ],
                   },
@@ -59768,7 +59768,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'children': [
                       {
                         'kind': 'text',
-                        'text': 'tree.tsx',
+                        'text': 'dialog.tsx',
                       },
                     ],
                   },
@@ -76231,7 +76231,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'children': [
                       {
                         'kind': 'text',
-                        'text': 'tree.tsx',
+                        'text': 'dialog.tsx',
                       },
                     ],
                   },

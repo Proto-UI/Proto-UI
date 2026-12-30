@@ -15,7 +15,7 @@ for (const family of ['duostrap', 'liquid-glass']) {
     path.join(root, 'packages/prototypes/base/src')
   );
   const css = renderProtoStyleTokenCss(tokens);
-  const unsupported = css.match(/Unsupported Proto UI style tokens[^*]*/)?.[0];
+  const unsupported = css.match(/Unsupported Proto UI style tokens[\s\S]*?(?=\*\/)/)?.[0];
   if (unsupported) {
     throw new Error(`Draft family ${family}: ${unsupported.trim()}`);
   }
