@@ -47,6 +47,25 @@ export function getOrigin(node: ts.Node): NodeOrigin | undefined {
   return nodeOrigins.get(node);
 }
 
+const isIdentifierStart = (unit: number): boolean =>
+  (unit >= 97 && unit <= 122) || (unit >= 65 && unit <= 90) || unit === 95 || unit === 36;
+const isIdentifierPart = (unit: number): boolean =>
+  isIdentifierStart(unit) || (unit >= 48 && unit <= 57);
+
+/**
+ * `/^[A-Za-z_$][A-Za-z0-9_$]*$/` without the regexp engine. Every emitted member access,
+ * property name and allocated identifier runs this test, so the scan replaces a per-call
+ * match on the emit hot path. `IDENT_RE` stays the exported spelling for cold callers.
+ */
+export function isIdentifierText(name: string): boolean {
+  const length = name.length;
+  if (length === 0 || !isIdentifierStart(name.charCodeAt(0))) return false;
+  for (let index = 1; index < length; index++) {
+    if (!isIdentifierPart(name.charCodeAt(index))) return false;
+  }
+  return true;
+}
+
 export const factory = ts.factory;
 const f = factory;
 
@@ -78,6 +97,12 @@ export function readsName(name: string, node: ts.Node): boolean {
   );
 }
 const printer = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed });
+// Plain output never carries trivia: the emitter's comment pipeline is pure overhead there.
+// Only the synthetic-comment paths (source-map directive and marks, test inspection) keep `printer`.
+const plainPrinter = ts.createPrinter({
+  newLine: ts.NewLineKind.LineFeed,
+  removeComments: true,
+});
 const empty = f.createSourceFile(
   [],
   f.createToken(ts.SyntaxKind.EndOfFileToken),
@@ -93,7 +118,7 @@ export function sourceFile(statements: readonly ts.Statement[], fileName: string
   file.fileName = fileName;
   return file;
 }
-export const printFile = (file: ts.SourceFile): string => printer.printFile(file);
+export const printFile = (file: ts.SourceFile): string => plainPrinter.printFile(file);
 
 /** Print a separate directive so the mapped program stays byte-for-byte unchanged. */
 export function printSourceMapDirective(url: string): string {
@@ -104,7 +129,7 @@ export function printSourceMapDirective(url: string): string {
     `# sourceMappingURL=${url}`,
     true
   );
-  return printFile(sourceFile([anchor], 'source-map.ts'));
+  return printer.printFile(sourceFile([anchor], 'source-map.ts'));
 }
 
 /**
@@ -115,7 +140,8 @@ export function printFileWithSourceMap(
   file: ts.SourceFile,
   options: SourceMapEmitOptions = {}
 ): EmittedArtifact {
-  const code = printer.printFile(file);
+  // The plain printer owns `code` so a mapped program stays byte-for-byte equal to `printFile`.
+  const code = plainPrinter.printFile(file);
   const tagged: {
     node: ts.Node;
     origin: NodeOrigin;
@@ -209,18 +235,18 @@ export function printFileWithSourceMap(
   });
 }
 export const printNode = (node: ts.Node): string =>
-  printer.printNode(ts.EmitHint.Unspecified, node, empty);
+  plainPrinter.printNode(ts.EmitHint.Unspecified, node, empty);
 export const identifier = (name: string): ts.Identifier => f.createIdentifier(name);
 export const call = (fn: ts.Expression, args: readonly ts.Expression[] = []): ts.CallExpression =>
   f.createCallExpression(fn, undefined, args);
 export const member = (object: ts.Expression, name: string): ts.Expression =>
-  /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)
+  isIdentifierText(name)
     ? f.createPropertyAccessExpression(object, name)
     : f.createElementAccessExpression(object, f.createStringLiteral(name));
 export const propertyName = (name: string): ts.PropertyName =>
   name === '__proto__'
     ? f.createComputedPropertyName(f.createStringLiteral(name))
-    : /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)
+    : isIdentifierText(name)
       ? identifier(name)
       : f.createStringLiteral(name);
 export const property = (name: string, value: ts.Expression): ts.PropertyAssignment =>
