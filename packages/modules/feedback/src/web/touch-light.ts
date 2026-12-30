@@ -164,11 +164,13 @@ export function unlitForeground(root: HTMLElement, css: CSSStyleDeclaration): st
 /** The painter of the glass says which colour its picture has. No CSS property shows it. */
 export function setGlassFill(root: object, fill: GlassFill | null): void {
   const previous = glass.get(root);
-  if (fill) glass.set(root, fill);
-  else glass.delete(root);
   const light = lights.get(root);
-  // Reading a colour can be slow, so only a light that is on asks for it.
-  if (light && (previous?.color !== fill?.color || previous?.tinted !== fill?.tinted))
+  // Reading a colour can be slow, so only a light that is on asks for it. The picture behind it is
+  // drawn over later, so what is compared is what was read then.
+  const next = fill && light ? { color: fill.color, tinted: fill.tinted } : fill;
+  if (next) glass.set(root, next);
+  else glass.delete(root);
+  if (light && (previous?.color !== next?.color || previous?.tinted !== next?.tinted))
     light.refresh();
 }
 
@@ -184,7 +186,9 @@ function levels(color: string): [number, number, number] | null {
 
 /** What the light does to this root, by the colour that it shows at rest. */
 export function readTouchLook(root: object, background: string, dark: boolean): TouchLook {
-  const fill = glass.get(root);
+  const asked = glass.get(root);
+  const fill = asked && { color: asked.color, tinted: asked.tinted };
+  if (fill) glass.set(root, fill);
   const base = levels(fill?.color ?? background);
   // Greys of the system differ by up to 12 levels between their channels, a tint by far more.
   const tinted = fill ? fill.tinted : !!base && Math.max(...base) - Math.min(...base) > 48;

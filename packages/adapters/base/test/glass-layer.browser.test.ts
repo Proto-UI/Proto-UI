@@ -16,7 +16,7 @@ it('keeps the layer under all content, at the outside of the border and through 
   try {
     const page = await browser.newPage();
     await page.setContent(`<!doctype html><style>
-      #part { position: relative; isolation: isolate; width: 120px; height: 60px; border: 3px solid transparent }
+      #part { position: relative; isolation: isolate; width: 120px; height: 60px; border: 3px solid transparent; border-left-width: 9px; border-bottom-width: 0 }
       #part i { position: absolute; z-index: -1; left: 0; top: 0; width: 20px; height: 20px; background: rgb(0 0 255) }
       .scroll { overflow: auto; height: 40px } .scroll p { height: 90px }
     </style><div id=part><i></i></div><div class=scroll><p></p></div><div class=scroll style="border:1px solid"></div>
@@ -46,9 +46,19 @@ it('keeps the layer under all content, at the outside of the border and through 
       const can = [...document.querySelectorAll<HTMLElement>('.scroll, input')].map((host) =>
         canHoldGlassLayer(host, getComputedStyle(host))
       );
-      return { own, shown, gone, back, can, mine: isGlassLayer(layer.canvas) };
+      // What the author wrote stays; what the layer lent goes.
+      const given = document.createElement('div');
+      given.style.cssText = 'position: relative; width: 9px; height: 9px';
+      document.body.append(given);
+      const other = createGlassLayer(given);
+      other.show(getComputedStyle(given), '1');
+      const lent = given.style.cssText;
+      other.remove();
+      const after = [lent.includes('isolate'), given.style.position, given.style.isolation];
+      return { after, own, shown, gone, back, can, mine: isGlassLayer(layer.canvas) };
     });
     expect(seen.shown).toEqual(seen.own);
+    expect(seen.after).toEqual([true, 'relative', '']);
     expect([seen.gone, seen.back, seen.mine]).toEqual([true, true, true]);
     // Scrolls now, cuts inside its border, only could scroll, takes no children.
     expect(seen.can).toEqual([false, false, true, false]);

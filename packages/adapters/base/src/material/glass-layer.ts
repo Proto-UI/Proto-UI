@@ -40,6 +40,12 @@ export function createGlassLayer(host: HTMLElement) {
   // The canvas is placed in its part and stays above what is behind it. Whoever places the part, such
   // as a positioned panel, may write its own value over this at any time.
   const lent = { position: 'relative', isolation: 'isolate' };
+  const before = new Map<keyof typeof lent, string>();
+  const lend = (name: keyof typeof lent) => {
+    if (host.style[name] === lent[name]) return;
+    before.set(name, host.style[name]);
+    host.style[name] = lent[name];
+  };
   return {
     canvas,
     /**
@@ -49,13 +55,13 @@ export function createGlassLayer(host: HTMLElement) {
     show(css: CSSStyleDeclaration, opacity: string) {
       const outside = (side: string) =>
         `${-(parseFloat(css.getPropertyValue(`border-${side}-width`)) || 0)}px`;
-      const [top, left] = [outside('top'), outside('left')];
+      const [top, right, bottom, left] = ['top', 'right', 'bottom', 'left'].map(outside);
       canvas.style.cssText =
         `position:absolute;z-index:-2147483648;pointer-events:none;margin:0;padding:0;border:0;max-width:none;` +
-        `top:${top};left:${left};width:calc(100% - 2 * ${left});height:calc(100% - 2 * ${top});` +
+        `top:${top};left:${left};width:calc(100% - ${left} - ${right});height:calc(100% - ${top} - ${bottom});` +
         `opacity:${opacity}`;
-      if (css.position === 'static') host.style.position = lent.position;
-      if (css.isolation !== lent.isolation) host.style.isolation = lent.isolation;
+      if (css.position === 'static') lend('position');
+      if (css.isolation !== lent.isolation) lend('isolation');
       if (canvas.parentNode === host) return;
       host.append(canvas);
       keeper.observe(host, { childList: true });
@@ -70,8 +76,9 @@ export function createGlassLayer(host: HTMLElement) {
       keeper.disconnect();
       if (canvas.parentNode !== host) return;
       canvas.remove();
-      for (const name of ['position', 'isolation'] as const)
-        if (host.style[name] === lent[name]) host.style.removeProperty(name);
+      for (const [name, value] of before)
+        if (host.style[name] === lent[name]) host.style[name] = value;
+      before.clear();
     },
   };
 }

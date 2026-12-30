@@ -678,7 +678,11 @@ function bindDocument(
       settle();
       report('materialNotes', admission.notes.join(' ') || undefined);
     };
-    if (painted?.key === admission.key) {
+    const direct =
+      canHoldGlassLayer(host, window!.getComputedStyle(host)) &&
+      (layer = layer === undefined ? createGlassLayer(host) : layer);
+    // New content can make a part scroll, which would take the canvas along.
+    if (painted?.key === admission.key && (direct || painted.image !== layer?.canvas)) {
       resume();
       if (pending !== painted) pending = null;
       return;
@@ -686,9 +690,6 @@ function bindDocument(
     // One picture at a time. A part that never rests would otherwise drop each one for the next.
     if (pending?.look === admission.look) return;
     let paint: GlassPaint;
-    const direct =
-      canHoldGlassLayer(host, window!.getComputedStyle(host)) &&
-      (layer = layer === undefined ? createGlassLayer(host) : layer);
     try {
       paint = program.render(withFlatBoxes(admission), direct ? direct.draw : undefined);
     } catch (error) {
