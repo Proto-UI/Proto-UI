@@ -20,6 +20,7 @@ interface Base_tabsParts {
         readonly requestValue: (a0: string) => void;
         readonly setActiveValue: (a0: string) => void;
         readonly validateSelection: () => void;
+        readonly relabel: () => void;
     };
     readonly list: {
         readonly take: (a0: string) => void;
@@ -64,10 +65,11 @@ type Data1 = {
     readonly activeValue: string;
     readonly controlled: boolean;
     readonly orientation: string;
+    readonly relabelled: number;
     readonly value: string;
 };
 function sameData1(a: Data1, b: Data1): boolean {
-    return a.activationMode === b.activationMode && a.activeValue === b.activeValue && a.controlled === b.controlled && a.orientation === b.orientation && a.value === b.value;
+    return a.activationMode === b.activationMode && a.activeValue === b.activeValue && a.controlled === b.controlled && a.orientation === b.orientation && Object.is(a.relabelled, b.relabelled) && a.value === b.value;
 }
 type Data4 = {
     readonly kind: "none";
@@ -742,10 +744,8 @@ class DuostrapTabsList extends HTMLElement {
                 observeNativeAction(publishPreferences($preferenceValues[0]));
             }, $owner.read().preferenceSource);
             $geometry.attach(_root_2, $signal, undefined);
-            {
-                const $inputs = $owner.read();
-                $geometry.publishInputs(orientation, direction, !drags($inputs.draggable, dragsByDefault, hasMark), false, epoch);
-            }
+            const $inputs = $owner.read();
+            $geometry.publishInputs(orientation, direction, !drags($inputs.draggable, dragsByDefault, hasMark), false, epoch);
             bindAxis($geometry, _root_2, $signal, "", () => {
                 const $inputs = $owner.read();
                 return { mode: orientation, direction: direction, disabled: !drags($inputs.draggable, dragsByDefault, hasMark), reverse: false, epoch: epoch };

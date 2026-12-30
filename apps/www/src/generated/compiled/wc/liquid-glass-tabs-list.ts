@@ -22,6 +22,7 @@ interface Base_tabsParts {
         readonly requestValue: (a0: string) => void;
         readonly setActiveValue: (a0: string) => void;
         readonly validateSelection: () => void;
+        readonly relabel: () => void;
     };
     readonly list: {
         readonly take: (a0: string) => void;
@@ -75,10 +76,11 @@ type Data1 = {
     readonly activeValue: string;
     readonly controlled: boolean;
     readonly orientation: string;
+    readonly relabelled: number;
     readonly value: string;
 };
 function sameData1(a: Data1, b: Data1): boolean {
-    return a.activationMode === b.activationMode && a.activeValue === b.activeValue && a.controlled === b.controlled && a.orientation === b.orientation && a.value === b.value;
+    return a.activationMode === b.activationMode && a.activeValue === b.activeValue && a.controlled === b.controlled && a.orientation === b.orientation && Object.is(a.relabelled, b.relabelled) && a.value === b.value;
 }
 type Data4 = {
     readonly kind: "none";
@@ -939,10 +941,8 @@ class LiquidGlassTabsList extends HTMLElement {
                 $motion.sync(undefined, answers($inputs.appearance, $inputs.variant, liquidGlassBarHeld) ? 0.3 : 0.38, answers($inputs.appearance, $inputs.variant, liquidGlassBarHeld) ? 0.64 : 0.6, answers($inputs.appearance, $inputs.variant, liquidGlassBarHeld) && preference_reducedMotion === "no-preference" ? 14 : 0, answers($inputs.appearance, $inputs.variant, liquidGlassBarHeld) ? 1 : 0, answers($inputs.appearance, $inputs.variant, liquidGlassBarHeld) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
             }
             $geometry.attach(_root_2, $signal, undefined);
-            {
-                const $inputs = $owner.read();
-                $geometry.publishInputs(orientation, direction, !drags($inputs.draggable, dragsByDefault, hasMark), false, epoch);
-            }
+            const $inputs = $owner.read();
+            $geometry.publishInputs(orientation, direction, !drags($inputs.draggable, dragsByDefault, hasMark), false, epoch);
             bindAxis($geometry, _root_2, $signal, "", () => {
                 const $inputs = $owner.read();
                 return { mode: orientation, direction: direction, disabled: !drags($inputs.draggable, dragsByDefault, hasMark), reverse: false, epoch: epoch };
@@ -960,18 +960,20 @@ class LiquidGlassTabsList extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, { take: (a0: string) => observeNativeAction(take(a0)), letGo: () => observeNativeAction(letGo()) }, $d => [$d.subscribe("indicator", $p => observeNativeAction(sub_indicator($p))), $d.subscribe("trigger", () => observeNativeAction(sub_trigger()))]);
             $part_fam_1.attach(_root_2, $signal, { hold: () => observeNativeAction(holdBar()) });
             $geometry_2.attach(_root_2, $signal, undefined);
-            const $inputs = $owner.read();
-            $geometry_2.publishInputs(...$materialInputs.current);
-            $material.attach($geometry_2, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
-                const $candidates: MaterialCandidate[] = [];
-                if ($materialInputs.current[1]) {
-                    $candidates.push({ intent: "liquid-glass", variant: "regular" });
-                }
-                if ($materialInputs.current[2]) {
-                    $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill" });
-                }
-                return $candidates;
-            }, undefined, $inputs.preferenceSource, $inputs.materialProvider);
+            {
+                const $inputs = $owner.read();
+                $geometry_2.publishInputs(...$materialInputs.current);
+                $material.attach($geometry_2, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+                    const $candidates: MaterialCandidate[] = [];
+                    if ($materialInputs.current[1]) {
+                        $candidates.push({ intent: "liquid-glass", variant: "regular" });
+                    }
+                    if ($materialInputs.current[2]) {
+                        $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill" });
+                    }
+                    return $candidates;
+                }, undefined, $inputs.preferenceSource, $inputs.materialProvider);
+            }
         }, () => observeNativeActions(leave(dispatchViewCleanup), letBarGo(dispatchViewCleanup)));
         let $created = false;
         let $stale = false;

@@ -59,6 +59,11 @@ export const asTabsTrigger: AsHook<TabsTriggerHookResult> = defineAsHook<TabsTri
     });
     def.observe([context, props.value, props.disabled], sync);
     def.observe([props.value, props.disabled], notifyValidation);
+    const relabel = def.action('relabel', (run) => {
+      const roots = run.anatomy.order.partsOf(TABS_FAMILY, 'root');
+      if (roots.length > 0) roots.at(0).call('relabel');
+    });
+    def.observe(props.value, relabel);
     def.lifecycle.onCreated(sync);
     focus.roving({ selected, active });
 

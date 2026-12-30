@@ -26,6 +26,8 @@ export type TabsContextValue = {
   orientation: TabsOrientation;
   activationMode: TabsActivationMode;
   controlled: boolean;
+  /** Counts how often a trigger changed its value. The order of the parts does not tell that. */
+  relabelled: number;
 };
 
 export const TABS_FAMILY = createAnatomyFamily('base-tabs', {
@@ -37,7 +39,12 @@ export const TABS_FAMILY = createAnatomyFamily('base-tabs', {
         orientation: 'string',
         activationMode: 'string',
       },
-      actions: { requestValue: ['string'], setActiveValue: ['string'], validateSelection: [] },
+      actions: {
+        requestValue: ['string'],
+        setActiveValue: ['string'],
+        validateSelection: [],
+        relabel: [],
+      },
     },
     list: { actions: { take: ['string'], letGo: [] } },
     trigger: {
