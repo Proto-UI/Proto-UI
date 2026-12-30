@@ -1,3 +1,4 @@
+import { definePrototype as defineAuthoringPrototype } from '../../src/authoring';
 import { describe, expect, it } from 'vitest';
 import {
   declareModule,
@@ -121,6 +122,32 @@ describe('contract: core / prototype static module declarations (v0)', () => {
     expect(Object.isFrozen(asTextEditing.modules)).toBe(true);
     expect(asTextEditing.definition.modules).toBe(asTextEditing.modules);
     expect(getModuleDeclaration(proto, token)?.config).toEqual({ kind: 'plain-text' });
+  });
+
+  it('collects hook modules once before installation and scopes them to the owner', () => {
+    const token = moduleDeclaration('M-CORE-DECL-PROBE');
+    let installs = 0;
+    const useControl = defineAsHook({
+      name: 'as-control',
+      modules: [declareModule(token, { mode: 'single' })],
+      setup() {
+        installs++;
+      },
+    });
+    const owner = defineAuthoringPrototype({
+      name: 'x-control',
+      setup() {
+        useControl();
+        useControl();
+        return () => null;
+      },
+    });
+    expect(installs).toBe(0);
+    expect(owner.modules).toEqual(useControl.modules);
+    expect(Object.isFrozen(owner.modules)).toBe(true);
+    expect(() => useControl()).toThrow(/no active setup context/);
+    const other = defineAuthoringPrototype({ name: 'x-other', setup: () => () => null });
+    expect(other.modules).toBeUndefined();
   });
 
   it('rejects duplicate module requirement ids on authored asHooks', () => {

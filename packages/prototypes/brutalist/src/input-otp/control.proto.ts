@@ -1,39 +1,37 @@
+import { useBaseVisual } from '../field/base-projection';
 import type {
   InputOtpControlExposes,
   InputOtpInputProps,
 } from '@proto.ui/prototypes-base/input-otp';
-import { definePrototype, tw } from '@proto.ui/core';
+import { tw } from '@proto.ui/core';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import { asInputOtpControl } from '@proto.ui/prototypes-base/input-otp';
 import { BRUTALIST_FOCUS_TOKENS } from '../style';
+import { OTP_INPUT_STYLE } from './visual';
 
-export default definePrototype<InputOtpInputProps, InputOtpControlExposes>({
+const prototype = definePrototype({
   name: 'brutalist-input-otp-control',
-  modules: asInputOtpControl.modules,
   setup(def) {
     const inherited = asInputOtpControl();
     const binding = inherited.getAsHookHandle?.('as-field-control');
-    def.feedback.style.use(
-      tw(
-        'block min-h-10 min-w-0 flex-1 rounded-base border-2 border-border bg-secondary-background shadow-[2px_2px_0_0_var(--pui-border)] px-3 py-2 font-sans text-sm leading-5 font-medium tabular-nums text-foreground placeholder:text-muted-foreground outline-none'
-      )
-    );
-    def.rule({
-      when: (w) =>
-        binding
-          ? w.all(
-              w.state(inherited.stateHandles!.focusVisible).eq(true),
-              w.state(binding.state.invalid).eq(false)
-            )
-          : w.state(inherited.stateHandles!.focusVisible).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw(`${BRUTALIST_FOCUS_TOKENS} forced-colors-focus-outline`)),
-    });
-    if (binding) {
-      def.rule({
+    if (typeof binding === 'undefined')
+      throw new Error('[brutalist-input-otp-control] Missing Field binding.');
+    def.rule({ when: () => true, style: OTP_INPUT_STYLE });
+    useBaseVisual((base) => {
+      base.rule({
+        when: (w) =>
+          w.all(
+            w.state(inherited.stateHandles!.focusVisible).eq(true),
+            w.state(binding.state.invalid).eq(false)
+          ),
+        intent: (i) =>
+          i.feedback.style.use(tw(`${BRUTALIST_FOCUS_TOKENS} forced-colors-focus-outline`)),
+      });
+      base.rule({
         when: (w) => w.state(binding.state.invalid).eq(true),
         intent: (i) => i.feedback.style.use(tw('border-destructive text-destructive-ink')),
       });
-      def.rule({
+      base.rule({
         when: (w) =>
           w.all(
             w.state(inherited.stateHandles!.focusVisible).eq(true),
@@ -46,11 +44,13 @@ export default definePrototype<InputOtpInputProps, InputOtpControlExposes>({
             )
           ),
       });
-    }
-    def.rule({
-      when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed shadow-none')),
+      base.rule({
+        when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
+        intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed shadow-none')),
+      });
     });
-    return inherited.render;
+    return () => null;
   },
 });
+
+export default prototype as Prototype<InputOtpInputProps, InputOtpControlExposes>;

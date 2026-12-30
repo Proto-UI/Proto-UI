@@ -2,14 +2,18 @@ import type {
   NumberFieldRootProps,
   NumberFieldRootExposes,
 } from '@proto.ui/prototypes-base/number-field';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { asNumberFieldRoot } from '@proto.ui/prototypes-base/number-field';
-export default definePrototype<NumberFieldRootProps, NumberFieldRootExposes>({
+const prototype = definePrototype({
   name: 'brutalist-number-field-root',
-  modules: asNumberFieldRoot.modules,
   setup(def) {
-    const inherited = asNumberFieldRoot();
-    def.feedback.style.use(tw('flex w-full min-w-0 items-center gap-2 font-sans text-foreground'));
-    return inherited.render;
+    asNumberFieldRoot();
+    def.rule({
+      when: () => true,
+      style: tw('flex w-full min-w-0 items-center gap-2 font-sans text-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default prototype as Prototype<NumberFieldRootProps, NumberFieldRootExposes>;

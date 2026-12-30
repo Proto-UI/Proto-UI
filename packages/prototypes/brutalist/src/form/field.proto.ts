@@ -1,20 +1,30 @@
+import { useBaseVisual } from '../field/base-projection';
 import type { FormFieldProps, FormFieldExposes } from '@proto.ui/prototypes-base/form';
-import { definePrototype, tw } from '@proto.ui/core';
+import { tw } from '@proto.ui/core';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import { asFormField } from '@proto.ui/prototypes-base/form';
+import { FORM_FIELD_LAYOUT } from '../field/layout';
 
-export default definePrototype<FormFieldProps, FormFieldExposes>({
+const prototype = definePrototype({
   name: 'brutalist-form-field',
-  modules: asFormField.modules,
   setup(def) {
     const inherited = asFormField();
-    def.feedback.style.use(tw('flex w-full min-w-0 flex-col gap-2 font-sans font-medium'));
-    const field = inherited.getAsHookHandle?.('as-field-root');
-    if (!field) throw new Error('[form-field] Base FieldRoot handle required.');
-    // The existing Field owner supplies invalidity; the composed Label inherits its ink.
     def.rule({
-      when: (w) => w.state(field.stateHandles!.invalid).eq(true),
-      intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
+      when: () => true,
+      style: FORM_FIELD_LAYOUT,
     });
-    return inherited.render;
+    const field = inherited.getAsHookHandle?.('as-field-root');
+    if (typeof field === 'undefined')
+      throw new Error('[form-field] Base FieldRoot handle required.');
+    // The existing Field owner supplies invalidity; the composed Label inherits its ink.
+    useBaseVisual((base) => {
+      base.rule({
+        when: (w) => w.state(field.stateHandles!.invalid).eq(true),
+        intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
+      });
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default prototype as Prototype<FormFieldProps, FormFieldExposes>;

@@ -1,96 +1,101 @@
-import { definePrototype, tw, type AnatomyPartView, type RunHandle } from '@proto.ui/core';
-import { asSwitchThumb, SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
-import type { BrutalistSwitchThumbExposes, BrutalistSwitchThumbProps } from './types';
-import { BRUTALIST_SWITCH_VISUAL, normalizeBrutalistSwitchSize } from './visual';
+import {
+  definePrototype,
+  tw,
+  type ActionContext,
+  type OrderedParts,
+  type Prototype,
+} from '@proto.ui/core/authoring';
+import { asSwitchThumb } from '@proto.ui/prototypes-base/switch/thumb/proto';
+import { SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
+import { useBaseVisual } from '../field/base-projection';
+import type {
+  BrutalistSwitchThumbExposes,
+  BrutalistSwitchThumbProps,
+  BrutalistSwitchSize,
+} from './types';
+import { BRUTALIST_SWITCH_VISUAL } from './visual';
+
+type ReadVisualSize = () => BrutalistSwitchSize | { status: 'queued' };
 
 // Paper-cut square-ish thumb: rounded-base white paper tab with its own 2px hard
 // shadow. Physical placement keeps identical 6px end insets even in an RTL
 // parent; only Thumb transform moves, and the Root never shifts padding.
-const THUMB_TOKENS = [
-  'pointer-events-none',
-  'absolute',
-  'left-1',
-  'top-1/2',
-  '-translate-y-1/2',
-  'block',
-  'rounded-base',
-  'border-2',
-  'border-black',
-  'bg-white',
-  'shadow-[2px_2px_0_0_#000]',
-  'translate-x-0',
-].join(' ');
+const THUMB_TOKENS =
+  'pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 block rounded-base border-2 border-black bg-white shadow-[2px_2px_0_0_#000] translate-x-0';
 
-const switchThumb = definePrototype<BrutalistSwitchThumbProps, BrutalistSwitchThumbExposes>({
-  // P-BRUTALIST-SWITCH-THUMB-ENTRY
-  name: 'brutalist-switch-thumb',
-  setup(def) {
-    // P-BRUTALIST-SWITCH-THUMB-BASE-INHERITANCE
-    const inherited = asSwitchThumb();
-    const switchState = inherited.stateHandles;
-    if (!switchState) {
-      throw new Error(
-        '[brutalist-switch-thumb] asSwitchThumb must project Switch thumb state handles.'
-      );
-    }
-    // Base Switch thumb only projects checked/disabled. Press feedback remains on Root.
-    const { checked } = switchState;
-    const size = def.state.enum('switchVisualSize', 'default', { options: ['default', 'sm'] });
-    let mounted = false;
-    let rootAvailable = false;
-    const syncParts = (parts: readonly AnatomyPartView[]) => {
-      rootAvailable = parts.length === 1;
-      const readSize = parts[0]?.getExpose('getVisualSize');
-      size.set(
-        normalizeBrutalistSwitchSize(typeof readSize === 'function' ? readSize() : undefined),
-        'reason: brutalist switch Thumb actual Root visual size'
-      );
-    };
-    const syncCurrentRoot = (run: RunHandle<BrutalistSwitchThumbProps>) => {
-      if (mounted && rootAvailable) syncParts(run.anatomy.partsOf(SWITCH_FAMILY, 'root'));
-    };
-    def.anatomy.subscribeParts(SWITCH_FAMILY, 'root', (_run, parts) => {
-      if (mounted) syncParts(parts);
-    });
-    def.context.trySubscribe(BRUTALIST_SWITCH_VISUAL, syncCurrentRoot);
-    def.lifecycle.onMounted((run) => {
-      mounted = true;
-      syncParts(run.anatomy.partsOf(SWITCH_FAMILY, 'root'));
-    });
-    def.lifecycle.onUpdated(syncCurrentRoot);
-    def.lifecycle.onUnmounted(() => {
-      mounted = false;
-      rootAvailable = false;
-      size.set('default', 'reason: brutalist switch Thumb visual detach');
-    });
-
-    // P-BRUTALIST-SWITCH-THUMB-RESIDENT-MOTION: the draft family timing,
-    // not an explicit duration in the upstream switch.tsx source.
+// 常驻 translate 曲线需要 Core 的反馈接口，尺寸和选中位置由 Authoring 决定。
+function useThumbMotion() {
+  useBaseVisual((def) => {
     def.feedback.style.transition({
       properties: ['translate'],
       durationMs: 150,
       easing: [0.4, 0, 0.2, 1],
     });
-    def.feedback.style.use(tw(THUMB_TOKENS));
-    def.rule({
-      when: (w) => w.state(size).eq('default'),
-      intent: (i) => i.feedback.style.use(tw('size-4')),
+  });
+}
+
+const switchThumb = definePrototype({
+  name: 'brutalist-switch-thumb',
+  setup(def) {
+    const { checked } = asSwitchThumb();
+    const visual = def.context.consumeOptional(BRUTALIST_SWITCH_VISUAL);
+    const size = def.state.define<BrutalistSwitchSize>('switchVisualSize', {
+      initialize: () => 'default',
     });
-    def.rule({
-      when: (w) => w.state(size).eq('sm'),
-      intent: (i) => i.feedback.style.use(tw('size-3')),
+    // 嵌套其他库的 Switch 时，尺寸只取实际所属 Root 的公开值。
+    const attached = def.state.define<boolean>('visualRootAttached', { initialize: () => false });
+    const syncParts = (run: ActionContext, roots: OrderedParts<{}>) => {
+      run.set(attached, roots.length === 1);
+      if (roots.length !== 1) {
+        run.set(size, 'default');
+        return;
+      }
+      const readSize = roots.at(0).getExpose<ReadVisualSize>('getVisualSize');
+      if (typeof readSize !== 'function') {
+        run.set(size, 'default');
+        return;
+      }
+      const current = readSize();
+      // Root 正在发布 Context 时，重入的 action 排队，尺寸已随 Context 提交。
+      const next = run.get(visual);
+      if (typeof current === 'string') run.set(size, current === 'sm' ? 'sm' : 'default');
+      else run.set(size, next.kind === 'some' ? next.value.size : 'default');
+    };
+    const sync = def.action('syncVisualSize', (run) => {
+      if (run.get(attached)) syncParts(run, run.anatomy.order.partsOf(SWITCH_FAMILY, 'root'));
     });
-    // P-BRUTALIST-SWITCH-THUMB-SINGLE-MOVEMENT — checked: one 20px transform delta (12px for sm).
-    def.rule({
-      when: (w) => w.state(checked).eq(true),
-      intent: (i) => i.feedback.style.use(tw('translate-x-5')),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(checked).eq(true), w.state(size).eq('sm')),
-      intent: (i) => i.feedback.style.use(tw('translate-x-3')),
-    });
-    return inherited.render;
+    def.anatomy.subscribeParts(SWITCH_FAMILY, 'root', syncParts);
+    def.observe(visual, sync);
+    def.lifecycle.onMounted(
+      def.action('attachVisualRoot', (run) => {
+        syncParts(run, run.anatomy.order.partsOf(SWITCH_FAMILY, 'root'));
+      })
+    );
+    def.lifecycle.onUpdated(sync);
+    def.lifecycle.onUnmounted(
+      def.action('resetVisualSize', (run) => {
+        run.set(attached, false);
+        run.set(size, 'default');
+      })
+    );
+    useThumbMotion();
+    def.rule({ when: () => true, style: tw(THUMB_TOKENS) });
+    // 小尺寸覆盖默认选中位移，保留相同的两端间距。
+    const declareSize = (variant: BrutalistSwitchSize, dimensions: string, travel: string) => {
+      def.rule({ when: (read) => read.get(size) === variant, style: tw(dimensions) });
+      if (variant === 'default') {
+        def.rule({ when: (read) => read.get(checked), style: tw(travel) });
+      } else {
+        def.rule({
+          when: (read) => read.get(checked) && read.get(size) === variant,
+          style: tw(travel),
+        });
+      }
+    };
+    declareSize('default', 'size-4', 'translate-x-5');
+    declareSize('sm', 'size-3', 'translate-x-3');
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
-export default switchThumb;
+export default switchThumb as Prototype<BrutalistSwitchThumbProps, BrutalistSwitchThumbExposes>;

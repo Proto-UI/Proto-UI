@@ -1,4 +1,5 @@
-import { definePrototype } from '@proto.ui/core';
+import { useBaseVisual } from './base-projection';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import {
   asFieldCheckbox,
   type FieldCheckboxProps,
@@ -6,16 +7,20 @@ import {
 } from '@proto.ui/prototypes-base/field';
 import type { BrutalistCheckboxRootProps, BrutalistCheckboxRootExposes } from '../checkbox/types';
 import { setupCheckboxRootVisual } from '../checkbox/root-visual';
+
 export type BrutalistFieldCheckboxProps = FieldCheckboxProps & BrutalistCheckboxRootProps;
 export type BrutalistFieldCheckboxExposes = FieldCheckboxExposes & BrutalistCheckboxRootExposes;
-export default definePrototype<BrutalistFieldCheckboxProps, BrutalistFieldCheckboxExposes>({
+const prototype = definePrototype({
   name: 'brutalist-field-checkbox',
-  setup(def) {
+  setup() {
     const control = asFieldCheckbox();
     const binding = control.getAsHookHandle!('as-optional-field-control');
-    if (!control.stateHandles || !binding)
+    const state = control.stateHandles;
+    if (typeof state === 'undefined' || typeof binding === 'undefined')
       throw new Error('[brutalist-field-checkbox] Missing Base/Field facts.');
-    setupCheckboxRootVisual(def, control.stateHandles, binding.state.invalid);
-    return control.render;
+    useBaseVisual((base) => setupCheckboxRootVisual(base, state, binding.state.invalid));
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default prototype as Prototype<BrutalistFieldCheckboxProps, BrutalistFieldCheckboxExposes>;

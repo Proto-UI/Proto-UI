@@ -2,26 +2,32 @@ import type {
   CheckboxGroupRootProps,
   CheckboxGroupRootExposes,
 } from '@proto.ui/prototypes-base/checkbox-group';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { asCheckboxGroupRoot } from '@proto.ui/prototypes-base/checkbox-group';
 
 type BrutalistCheckboxGroupRootProps = CheckboxGroupRootProps & {
   orientation?: 'vertical' | 'horizontal';
 };
 
-export default definePrototype<BrutalistCheckboxGroupRootProps, CheckboxGroupRootExposes>({
+const prototype = definePrototype({
   name: 'brutalist-checkbox-group-root',
   setup(def) {
-    const inherited = asCheckboxGroupRoot();
-    def.props.define({
-      orientation: { type: 'enum', options: ['vertical', 'horizontal'], empty: 'fallback' },
+    asCheckboxGroupRoot();
+    const { orientation } = def.props.define({
+      orientation: {
+        type: 'enum',
+        default: 'vertical',
+        options: ['vertical', 'horizontal'],
+        empty: 'fallback',
+      },
     });
-    def.props.setDefaults({ orientation: 'vertical' });
-    def.feedback.style.use(tw('flex w-full min-w-0 flex-col gap-3 text-foreground'));
+    def.rule({ when: () => true, style: tw('flex w-full min-w-0 flex-col gap-3 text-foreground') });
     def.rule({
-      when: (w) => w.prop('orientation').eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('flex-row flex-wrap items-center gap-4')),
+      when: (read) => read.get(orientation) === 'horizontal',
+      style: tw('flex-row flex-wrap items-center gap-4'),
     });
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default prototype as Prototype<BrutalistCheckboxGroupRootProps, CheckboxGroupRootExposes>;

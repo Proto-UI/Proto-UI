@@ -1,4 +1,7 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { useBaseVisual } from './base-projection';
+import { FIELD_HORIZONTAL, FIELD_LAYOUT, FIELD_VERTICAL } from './layout';
+import { tw } from '@proto.ui/core';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
 import {
   asFieldRoot,
   type FieldRootProps,
@@ -10,33 +13,43 @@ export type BrutalistFieldRootProps = FieldRootProps & {
   orientation?: BrutalistFieldOrientation;
 };
 
-export default definePrototype<BrutalistFieldRootProps, FieldRootExposes>({
+const prototype = definePrototype({
   name: 'brutalist-field-root',
-  modules: asFieldRoot.modules,
   setup(def) {
     const inherited = asFieldRoot();
-    def.props.define({
-      orientation: { type: 'enum', empty: 'fallback', options: ['vertical', 'horizontal'] },
+    const { orientation } = def.props.define({
+      orientation: {
+        type: 'enum',
+        default: 'vertical',
+        empty: 'fallback',
+        options: ['vertical', 'horizontal'],
+      },
     });
-    def.props.setDefaults({ orientation: 'vertical' });
-    def.feedback.style.use(tw('flex w-full min-w-0 font-sans font-medium text-foreground'));
     def.rule({
-      when: (w) => w.prop('orientation').eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('flex-col gap-2')),
+      when: () => true,
+      style: FIELD_LAYOUT,
     });
     def.rule({
-      when: (w) => w.prop('orientation').eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('flex-row items-center justify-between gap-3')),
+      when: (read) => read.get(orientation) === 'vertical',
+      style: FIELD_VERTICAL,
+    });
+    def.rule({
+      when: (read) => read.get(orientation) === 'horizontal',
+      style: FIELD_HORIZONTAL,
     });
     // Existing Base validity remains the sole owner; Labels inherit this ink.
-    def.rule({
-      when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
-      intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
+    useBaseVisual((base) => {
+      base.rule({
+        when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
+        intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
+      });
+      base.rule({
+        when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
+        intent: (i) => i.feedback.style.use(tw('opacity-50')),
+      });
     });
-    def.rule({
-      when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-50')),
-    });
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default prototype as Prototype<BrutalistFieldRootProps, FieldRootExposes>;
