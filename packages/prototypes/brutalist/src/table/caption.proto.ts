@@ -1,25 +1,15 @@
-import { defineAsHook, definePrototype, tw } from '@proto.ui/core';
-import { tableCaption as baseTableCaption } from '@proto.ui/prototypes-base/table';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { asTableCaption } from './base';
 import type { BrutalistTableCaptionExposes, BrutalistTableCaptionProps } from './types';
 
-const asTableCaption = defineAsHook({
-  ...baseTableCaption,
-  name: 'as-brutalist-table-caption',
-});
-
-export const tableCaption = definePrototype<
-  BrutalistTableCaptionProps,
-  BrutalistTableCaptionExposes
->({
+export const tableCaption = definePrototype({
   name: 'brutalist-table-caption',
-  modules: asTableCaption.modules,
   setup(def) {
-    const inherited = asTableCaption();
-    // Family ink instead of muted chrome; the authored text is the caption.
-    def.feedback.style.use(tw('table-caption mt-4 text-sm text-foreground'));
-    return inherited.render;
+    asTableCaption();
+    def.rule({ when: () => true, style: tw('table-caption mt-4 text-sm text-foreground') });
+    return (r) => r.slot();
   },
-});
+}) as Prototype<BrutalistTableCaptionProps, BrutalistTableCaptionExposes>;
 
 export { tableCaption as brutalistTableCaption };
 export default tableCaption;

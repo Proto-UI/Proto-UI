@@ -1,23 +1,22 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import {
   asDataTableHeaderRow,
   type DataTableHeaderRowProps,
   type DataTableHeaderRowExposes,
 } from '@proto.ui/prototypes-base/data-table';
-export const dataTableHeaderRow = definePrototype<
-  DataTableHeaderRowProps,
-  DataTableHeaderRowExposes
->({
+
+export const dataTableHeaderRow = definePrototype({
   name: 'brutalist-data-table-header-row',
-  modules: asDataTableHeaderRow.modules,
   setup(def) {
-    const behavior = asDataTableHeaderRow();
-    def.feedback.style.use(
-      tw(
+    asDataTableHeaderRow();
+    def.rule({
+      when: () => true,
+      style: tw(
         'table-row min-w-0 max-w-full bg-background text-foreground border-b-2 border-black font-heading font-bold'
-      )
-    );
-    return behavior.render;
+      ),
+    });
+    return (r) => r.slot();
   },
-});
+}) as Prototype<DataTableHeaderRowProps, DataTableHeaderRowExposes>;
+
 export { dataTableHeaderRow as brutalistDataTableHeaderRow };

@@ -1,9 +1,6 @@
-import { defineAsHook, definePrototype, tw } from '@proto.ui/core';
-import { tableRoot as baseTableRoot } from '@proto.ui/prototypes-base/table';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { asTableRoot } from './base';
 import type { BrutalistTableRootExposes, BrutalistTableRootProps } from './types';
-
-// The public authored-hook boundary retains the exact Base modules and render.
-const asTableRoot = defineAsHook({ ...baseTableRoot, name: 'as-brutalist-table-root' });
 
 // Source: neobrutalism-components 3306a802; see THIRD_PARTY_NOTICES.md. The
 // pinned collection ships no standalone table component, so the surface follows
@@ -28,17 +25,14 @@ const TABLE_SURFACE_TOKENS = [
   'shadow-[4px_4px_0_0_#000]',
 ].join(' ');
 
-export const tableRoot = definePrototype<BrutalistTableRootProps, BrutalistTableRootExposes>({
+export const tableRoot = definePrototype({
   name: 'brutalist-table-root',
-  modules: asTableRoot.modules,
   setup(def) {
-    const inherited = asTableRoot();
-    // Native table/preflight geometry, not a Grid/DataTable layout substitute.
-    // An independent scrolling container remains consumer-owned.
-    def.feedback.style.use(tw(TABLE_SURFACE_TOKENS));
-    return inherited.render;
+    asTableRoot();
+    def.rule({ when: () => true, style: tw(TABLE_SURFACE_TOKENS) });
+    return (r) => r.slot();
   },
-});
+}) as Prototype<BrutalistTableRootProps, BrutalistTableRootExposes>;
 
 export { tableRoot as brutalistTableRoot };
 export default tableRoot;
