@@ -190,10 +190,14 @@ test('an official switch answers its public props, events and actions on the ele
     out.platform.afterSetProps = el.draggable;
     el.setAttribute('draggable', 'true');
     out.platform.afterAttribute = el.draggable;
-    // A public action runs on the element.
+    // A public action runs on the element: toggle the uncontrolled switch on first, so reset
+    // must restore the default instead of passing on an already-default value.
+    el.click();
+    await window.settle();
+    out.beforeReset = { checked: el.checked, percentage: el.percentage };
     el.reset();
     await window.settle();
-    out.reset = el.checked;
+    out.reset = { checked: el.checked, percentage: el.percentage };
     el.remove();
     await window.settle();
     return out;
@@ -213,7 +217,8 @@ test('an official switch answers its public props, events and actions on the ele
     afterSetProps: false,
     afterAttribute: true,
   });
-  assert.equal(seen.reset, false);
+  assert.deepEqual(seen.beforeReset, { checked: true, percentage: 100 });
+  assert.deepEqual(seen.reset, { checked: false, percentage: 0 });
 });
 
 test('an adopted official part builds its nodes and its events in the document it now lives in', limit, async () => {
@@ -325,23 +330,36 @@ test('a moved official part keeps one view, one listener set and one pending pat
   const seen = await page.evaluate(async () => {
     const main = document.querySelector('main');
     const el = await window.mount('<pui-switch></pui-switch>');
+    // The switch root is the custom element itself, so it owns no nodes; the input owns the
+    // native input child that proves the rendered subtree survives a move.
+    const owned = await window.mount('<pui-input></pui-input>');
     const sibling = await window.mount('<pui-button></pui-button>');
     const events = [];
     el.addEventListener('checkedChange', (event) => events.push(event.detail));
     el.click();
     await window.settle();
-    const nodes = window.walk(el);
+    const nodes = window.walk(owned);
+    const sameNodes = (root, before) => {
+      const now = window.walk(root);
+      return now.length === before.length && now.every((node, at) => node === before[at]);
+    };
     let mutations = 0;
     const observer = new MutationObserver((records) => (mutations += records.length));
     observer.observe(el, { childList: true, subtree: true, attributes: true });
-    const out = { committed: events.length, checked: el.checked };
-    // One task: the element moves behind its sibling.
-    main.append(el);
+    observer.observe(owned, { childList: true, subtree: true, attributes: true });
+    const out = {
+      committed: events.length,
+      checked: el.checked,
+      initialNodes: nodes.length,
+    };
+    // One task: the elements move behind their sibling.
+    main.append(el, owned);
     out.movedSameTurn = { mutations: mutations + observer.takeRecords().length };
     await window.settle();
     out.moved = {
       mutations: mutations + observer.takeRecords().length,
-      identity: window.walk(el).every((node, at) => node === nodes[at]),
+      nodes: window.walk(owned).length,
+      identity: sameNodes(owned, nodes),
       checked: el.checked,
     };
     el.click();
@@ -352,7 +370,8 @@ test('a moved official part keeps one view, one listener set and one pending pat
     el.click();
     main.append(sibling);
     el.remove();
-    main.append(el);
+    owned.remove();
+    main.append(el, owned);
     await window.settle();
     out.reentry = { events: events.length - beforeReentry, checked: el.checked };
     const beforeReentryPress = events.length;
@@ -361,13 +380,16 @@ test('a moved official part keeps one view, one listener set and one pending pat
     out.reentryPress = {
       events: events.length - beforeReentryPress,
       detail: events.at(-1),
-      identity: window.walk(el).every((node, at) => node === nodes[at]),
+      nodes: window.walk(owned).length,
+      identity: sameNodes(owned, nodes),
     };
     // A disconnect that a later disconnect in the same task supersedes retires nothing.
     el.remove();
-    main.append(el);
+    owned.remove();
+    main.append(el, owned);
     el.remove();
-    main.append(el);
+    owned.remove();
+    main.append(el, owned);
     await window.settle();
     const beforeSuperseded = events.length;
     el.click();
@@ -375,41 +397,52 @@ test('a moved official part keeps one view, one listener set and one pending pat
     out.superseded = {
       events: events.length - beforeSuperseded,
       detail: events.at(-1),
-      identity: window.walk(el).every((node, at) => node === nodes[at]),
+      nodes: window.walk(owned).length,
+      identity: sameNodes(owned, nodes),
     };
     observer.disconnect();
     // A retired element serves no press, and connecting it again opens a new view.
     el.remove();
+    owned.remove();
     await window.settle();
     const beforeRetired = events.length;
     el.click();
     await window.settle();
     out.retired = { events: events.length - beforeRetired };
-    main.append(el);
+    main.append(el, owned);
     await window.settle();
     const beforeAgain = events.length;
     el.click();
     await window.settle();
     out.again = { events: events.length - beforeAgain, detail: events.at(-1), checked: el.checked };
     el.remove();
+    owned.remove();
     sibling.remove();
     await window.settle();
     return out;
   });
+  assert.ok(seen.initialNodes > 0, 'the moved part owns DOM nodes');
   assert.deepEqual(seen.committed, 1);
   assert.equal(seen.checked, true);
   assert.deepEqual(seen.movedSameTurn, { mutations: 0 });
-  assert.deepEqual(seen.moved, { mutations: 0, identity: true, checked: true });
+  assert.deepEqual(seen.moved, {
+    mutations: 0,
+    nodes: seen.initialNodes,
+    identity: true,
+    checked: true,
+  });
   assert.deepEqual(seen.movedPress, { events: 2, detail: { checked: false }, checked: false });
   assert.deepEqual(seen.reentry, { events: 1, checked: true });
   assert.deepEqual(seen.reentryPress, {
     events: 1,
     detail: { checked: false },
+    nodes: seen.initialNodes,
     identity: true,
   });
   assert.deepEqual(seen.superseded, {
     events: 1,
     detail: { checked: true },
+    nodes: seen.initialNodes,
     identity: true,
   });
   assert.deepEqual(seen.retired, { events: 0 });
