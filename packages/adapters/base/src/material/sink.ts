@@ -5,6 +5,7 @@ import {
   resolveMaterialPolicy,
   type Rgba as OpaqueRgba,
 } from '@proto.ui/module-feedback/internal/shared-policy';
+import { LIQUID_GLASS_OPTICS as K } from './liquid-glass-optics.generated';
 import { TOUCH_LIGHT_MARK, setGlassFill } from '@proto.ui/module-feedback/web';
 import { runAllSteps } from '../host/synchronous-steps';
 import { observeMaterialGeometry } from './geometry-watch';
@@ -323,6 +324,9 @@ function bindDocument(
     const round = corners.every(
       (corner) => corner === corners[0] && /^\d+(\.\d+)?px$/.test(corner)
     );
+    // Such a box is larger than the radius of its corner, by the same factor that the style used.
+    const continuous =
+      css.getPropertyValue('corner-top-left-shape') === `superellipse(${K.cornerCssShape})`;
     const shown = host.getBoundingClientRect();
     const dpr = window!.devicePixelRatio;
     const colors = JSON.stringify([fill, foreground]);
@@ -358,7 +362,11 @@ function bindDocument(
     // The box is measured as it is shown; its corners are read as they were laid out.
     const larger = place.valid ? Math.min(...place.scale) : 1;
     const radius = round
-      ? Math.min(larger * parseFloat(corners[0]!), rect.width / 2, rect.height / 2)
+      ? Math.min(
+          (larger * parseFloat(corners[0]!)) / (continuous ? K.cornerCssBox : 1),
+          rect.width / 2,
+          rect.height / 2
+        )
       : NaN;
     const refusal = !program.ready
       ? 'webgl2-unavailable'
@@ -415,6 +423,7 @@ function bindDocument(
       width: rect.width,
       height: rect.height,
       radius,
+      ...(continuous ? { continuous } : {}),
       dpr: level === 'light' ? Math.min(dpr, 1) : dpr,
       variant,
       zoom: larger,

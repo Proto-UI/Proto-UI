@@ -31,6 +31,12 @@ const glassCornerSinkAt = 0.885;
 /// of the radius: how far it reaches to both sides of that place
 const glassCornerSinkWidth = 0.424;
 
+/// of the radius: the `border-radius` that draws the outline of the system with corner-shape
+const glassCornerCssBox = 1.37;
+
+/// the number of its `superellipse()`; off by 0.5 % of the radius
+const glassCornerCssShape = 1.55;
+
 /// large regular glass only: weight of the direction to the centre beside the inward direction
 const glassLensPull = 0.9;
 

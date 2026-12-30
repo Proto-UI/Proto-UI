@@ -193,6 +193,8 @@ Apple's corners are not circles. Each side of a corner sinks below the circular 
 | Alert, light  | 33.5   | 0.5       | 0.9             |
 | Alert, dark   | 33.5   | 1.4       | 1.8             |
 
+On the website the panels (menu, popover, dialog, sheet) are cut by the same rule. CSS has it as `corner-shape: superellipse(1.55)` in a box of 1.37 times the radius, which is within 0.5 % of the radius of this rule. Measured on the open iOS menu: at most 0.2 pt beside Apple's edge, 0.5 pt with circular corners. Chrome 139 and later draw it; other browsers, GPUI and Flutter keep circular corners. The macOS menu was captured at 1x, which is too coarse to tell the two apart; it uses the same shape.
+
 The edge of the dark alert is hard to find on the darkened page, so that row is uncertain.
 
 ## Refraction

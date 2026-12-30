@@ -21,6 +21,10 @@ export const LIQUID_GLASS_OPTICS = {
   cornerSinkAt: 0.885,
   /** of the radius: how far it reaches to both sides of that place */
   cornerSinkWidth: 0.424,
+  /** of the radius: the `border-radius` that draws the outline of the system with corner-shape */
+  cornerCssBox: 1.37,
+  /** the number of its `superellipse()`; off by 0.5 % of the radius */
+  cornerCssShape: 1.55,
   /** large regular glass only: weight of the direction to the centre beside the inward direction */
   lensPull: 0.9,
   /** of the shorter side */

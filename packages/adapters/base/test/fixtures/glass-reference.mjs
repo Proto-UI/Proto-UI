@@ -56,6 +56,7 @@ export function reference({
   width,
   height,
   radius,
+  continuous,
   scale,
   scheme,
   variant,
@@ -81,7 +82,7 @@ export function reference({
       return top * (1 - (row - r)) + low * (row - r);
     });
   };
-  const outline = variant === 'lens' ? lensEdge : edgeOf;
+  const outline = variant === 'lens' || continuous ? lensEdge : edgeOf;
   const edge = (left, top) => outline({ width, height, radius }, { x: left, y: top });
 
   const margin = optics.constants['small-margin'][0] * side;

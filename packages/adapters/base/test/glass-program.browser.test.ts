@@ -25,6 +25,15 @@ const shapes = [
   { x: 40, y: 60, width: 240, height: 56, radius: 28, variant: 'regular' },
   { x: 40, y: 40, width: 240, height: 120, radius: 24, variant: 'regular' },
   { x: 40, y: 40, width: 240, height: 120, radius: 24, variant: 'clear' },
+  {
+    x: 40,
+    y: 40,
+    width: 240,
+    height: 120,
+    radius: 24,
+    variant: 'regular',
+    continuous: true,
+  },
   { x: 60, y: 60, width: 58, height: 37, radius: 18.5, variant: 'lens' },
   { x: 60, y: 60, width: 37, height: 58, radius: 18.5, variant: 'lens', view: [1.1, 1.4] },
   { x: 40, y: 60, width: 91, height: 50, radius: 25, variant: 'regular', tint: [0, 0.533, 1] },
@@ -146,6 +155,12 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
     expect(difference(Buffer.from(drawn.images[4]!, 'base64'), wrong).inside.rms).toBeGreaterThan(
       5
     );
+    // And a panel whose corners are circles.
+    const continuous = frames.findIndex((frame) => 'continuous' in frame);
+    const circular = reference({ ...frames[continuous]!, scene, scale, continuous: false });
+    expect(
+      difference(Buffer.from(drawn.images[continuous]!, 'base64'), circular).rim.rms
+    ).toBeGreaterThan(1.5);
   } finally {
     await browser.close();
   }
