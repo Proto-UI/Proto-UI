@@ -367,6 +367,8 @@ const DRAWN: Readonly<
       draws: Readonly<Record<string, Draws>>;
       /** Generated code gives several children a fixed column or row, and reads no style for it. */
       fixedFlow?: true;
+      /** Listeners and focus are outside the styled box, so they stay when it is not displayed. */
+      keepsHiddenInput?: true;
       /** The sides of a border have colors of their own, so `border-color` competes with each. */
       sideColors?: true;
     }
@@ -375,6 +377,7 @@ const DRAWN: Readonly<
   flutter: {
     name: 'Flutter',
     fixedFlow: true,
+    keepsHiddenInput: true,
     sideColors: true,
     draws: {
       ...COMMON,
@@ -564,6 +567,15 @@ const FLOW: ReadonlySet<string> = new Set([
   'columnGap',
 ]);
 
+const styleOf = ({ inputs }: ComponentBody['capabilities'][number]) =>
+  inputs.find(({ name }) => name === 'style')?.fn;
+
+const rootStyles = (body: ComponentBody): ReadonlySet<string | undefined> =>
+  new Set([
+    body.view.kind === 'element' ? body.view.style : undefined,
+    ...body.capabilities.filter(({ kind }) => kind === 'style-rule').map(styleOf),
+  ]);
+
 /**
  * The style functions of the elements that hold several children, and of those that hold one of
  * their own. The caller lays out the content of a slot, so an element with only a slot is in neither.
@@ -586,12 +598,7 @@ function flowStyles(body: ComponentBody) {
     place(node.children, [...styles, node.style]);
     node.children.forEach((child) => visit(child));
   };
-  visit(
-    body.view,
-    body.capabilities
-      .filter(({ kind }) => kind === 'style-rule')
-      .map(({ inputs }) => inputs.find(({ name }) => name === 'style')?.fn)
-  );
+  visit(body.view, body.capabilities.filter(({ kind }) => kind === 'style-rule').map(styleOf));
   return { several, single };
 }
 
@@ -613,7 +620,7 @@ export function nativeStyleDiagnostics(
     out.push(new ComponentIRDiagnostic('style-token', source, `${token}: ${reason}`, [ir.id]));
   }
   if (!target) return out;
-  const { name, fixedFlow } = DRAWN[target];
+  const { name, fixedFlow, keepsHiddenInput } = DRAWN[target];
   const refuse = (
     body: ComponentBody,
     fns: ReadonlySet<string | undefined>,
@@ -638,6 +645,16 @@ export function nativeStyleDiagnostics(
       (longhand, value) => longhand === 'pointerEvents' && value === 'none',
       `${name} cannot take an enabled part out of the hit test.`
     );
+    if (
+      keepsHiddenInput &&
+      (body.connections?.length || body.capabilities.some(({ kind }) => kind === 'focus'))
+    )
+      refuse(
+        body,
+        rootStyles(body),
+        (longhand, value) => longhand === 'display' && value === 'none',
+        `${name} cannot take the input of a hidden part away.`
+      );
     if (!fixedFlow) continue;
     const { several, single } = flowStyles(body);
     const reason = `${name} does not lay out the elements inside a part with it.`;

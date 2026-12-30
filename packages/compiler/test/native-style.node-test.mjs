@@ -27,6 +27,8 @@ const css = {
   middle: { declarations: [['justify-content', 'center']] },
   edge: { declarations: [['border-bottom-color', '#f00']] },
   edges: { declarations: [['border-color', '#0f0']], order: 1 },
+  gone: { declarations: [['display', 'none']] },
+  least: { declarations: [['width', 'calc(8px*max(1,2))']] },
   through: { declarations: [['pointer-events', 'none']] },
   grid: { declarations: [['display', 'grid']] },
 };
@@ -35,10 +37,11 @@ const themes = { light: { '--fill': '#ff000080' }, dark: { '--fill': '#000' } };
 const lower = (...tokens) => lowerNativeStyles(tokens, { rule, themes });
 
 test('style tokens become typed records for each scheme', () => {
-  const { light, dark, rejected } = lower('p-2', 'tall', 'fill', 'dark:fill');
+  const { light, dark, rejected } = lower('p-2', 'tall', 'least', 'fill', 'dark:fill');
   assert.deepEqual([...rejected], []);
   assert.deepEqual(light['p-2'].set.paddingLeft, [8, 0]);
   assert.deepEqual(light.tall.set.height, [-4, 1]);
+  assert.deepEqual(light.least.set.width, [16, 0]);
   assert.equal(light.fill.set.background, 0x80ff0000);
   assert.equal(dark.fill.set.background, 0xff000000);
   assert.equal(light['dark:fill']?.set.background, undefined);
@@ -111,6 +114,27 @@ export default definePrototype({
     assert.match(found('true').join(), new RegExp(`through: ${name} cannot take an enabled part`));
     assert.match(found('read.get(pressed)').join(), /through/);
   });
+
+test('Flutter does not hide a part that receives input', () => {
+  const found = (target, listens) =>
+    nativeStyleDiagnostics(
+      compile(`import { definePrototype, tw } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'native-style',
+  setup(def) {
+    const off = def.state.define('off', { initialize: () => false });
+    ${listens ? "def.event.on('press.commit', def.action('hide', (run) => run.set(off, true)));" : ''}
+    def.rule({ when: (read) => read.get(off), style: tw('gone') });
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});`),
+      stylesFor(target, lower('gone')),
+      target
+    ).map(({ message }) => message);
+  assert.match(found('flutter', true).join(), /gone: Flutter cannot take the input/);
+  assert.deepEqual(found('flutter', false), []);
+  assert.deepEqual(found('gpui', true), []);
+});
 
 test('Flutter refuses the flow of a part that holds its own elements', () => {
   const found = (target, children, style = 'p-2 row') =>
