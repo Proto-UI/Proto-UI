@@ -234,6 +234,7 @@ it.each(['bottom', 'top', 'left', 'right', 'snap'] as const)(
         await frame();
         await frame();
         const still = visible();
+        await new Promise((resolve) => setTimeout(resolve, 120));
         pointer('pointerup', 15);
         await settle();
         if (mode === 'snap') {
