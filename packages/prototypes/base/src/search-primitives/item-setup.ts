@@ -4,7 +4,6 @@ import {
   tw,
   type ActionContext,
   type Definition,
-  type PartRequestResult,
   type PointerFacts,
 } from '@proto.ui/core/authoring';
 import type { SearchFamilyEnv } from './family';
@@ -165,19 +164,13 @@ export function setupSearchItem(def: Definition, env: SearchFamilyEnv) {
         invoke(run, '__activate', id);
     })
   );
-  // 回复只会交给发起请求的那一代视图，卸载后重挂也不会补发 select。
-  const selectedByRoot = def.action<[PartRequestResult<boolean>], void>(
-    'selectedByRoot',
-    (run, result) => {
-      if (result.kind === 'ok' && result.value) run.emit(select, { value: run.get(props.value) });
-    }
-  );
   def.event.on(
     'press.commit',
     def.action('commit', (run) => {
       if (!mounted || !run.get(visible) || run.get(disabled)) return;
-      const roots = run.anatomy.order.partsOf(family, 'root');
-      if (roots.length) roots.at(0).request('select', selectedByRoot, run.get(props.value), 'pointer');
+      const value = run.get(props.value);
+      if (invoke(run, 'select', value, 'pointer') === true && run.isCurrentView())
+        run.emit(select, { value: run.get(props.value) });
     })
   );
   def.rule({ when: (read) => read.get(hidden), style: tw('hidden') });

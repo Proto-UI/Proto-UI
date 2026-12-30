@@ -452,6 +452,7 @@ export interface ActionContextContext {
 }
 export interface ActionContext extends ReadContext {
   targetAlignment(request: TargetAlignmentRequest | null): void;
+  isCurrentView(): boolean;
   now(): number;
   readonly anatomy: { readonly order: AnatomyOrder };
   readonly context: ActionContextContext;

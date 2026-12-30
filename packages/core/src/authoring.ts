@@ -810,7 +810,7 @@ function createAuthoringOwner(
   let textControlMultiline = false;
   let nativeControlHosted = false;
   let bridgeSeq = 0;
-  const pendingObservers: Signal[] = [];
+  let pendingObservers: Signal[] = [];
   let lifecycleCleanupDepth = 0;
   const { dispatch: rawDispatch, enqueue, reserve, isActive } = createQueue();
   let dispatchDepth = 0;
@@ -1122,7 +1122,9 @@ function createAuthoringOwner(
     const tx = segment();
     if (isLifecycleCleanup) lifecycleCleanupDepth++;
     try {
-      return tx.publish(actions.get(action)(tx.run, ...args), shouldEmit);
+      const value = actions.get(action)(tx.run, ...args);
+      if (!alive) return { status: 'disposed' };
+      return tx.publish(value, shouldEmit);
     } finally {
       if (isLifecycleCleanup) lifecycleCleanupDepth--;
       tx.discard();
@@ -1281,6 +1283,7 @@ function createAuthoringOwner(
     });
     const run: ActionContext = {
       get: read.get,
+      isCurrentView: () => open && isCurrentView(),
       now() {
         check();
         return performance.now();
@@ -2771,11 +2774,21 @@ function createAuthoringOwner(
           actions.get(action);
           def.expose.method(name, (...args: unknown[]) => {
             if (!alive) return;
-            const result = runSegment(undefined, action, snapshot(args) as unknown[]);
-            if (result.status === 'effect-failed') throw result.errors[0];
-            if (result.status === 'committed') {
-              drainObservers();
-              return result.value;
+            // 嵌套调用只能交付自身的观察者。外层事件的监听器可能尚未完成卸载。
+            const outer = pendingObservers;
+            pendingObservers = [];
+            dispatchDepth++;
+            try {
+              const captured = args.map((arg) => (arg === undefined ? arg : snapshot(arg)));
+              const result = runSegment(undefined, action, captured);
+              if (result.status === 'effect-failed') throw result.errors[0];
+              if (result.status === 'committed') {
+                drainObservers();
+                return result.value;
+              }
+            } finally {
+              dispatchDepth--;
+              pendingObservers = outer;
             }
           });
           return;

@@ -46,7 +46,6 @@ export const SEARCH_SPEC = {
   roles: {
     root: {
       actions: { __refresh: [], openPopup: [], close: [], removeValue: ['string', 'string'] },
-      requests: { select: { params: ['string', 'string'], result: 'boolean' } },
     },
     input: { focusSelf: true },
     trigger: {},

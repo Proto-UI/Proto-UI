@@ -47,8 +47,8 @@ afterEach(async () => {
   for (const root of roots) root.remove();
   roots.clear();
   await expect
-    .poll(() => [...lifetimes.values()].every((x) => x.created === x.disposed))
-    .toBe(true);
+    .poll(() => [...lifetimes].filter(([, count]) => count.created !== count.disposed))
+    .toEqual([]);
   vi.restoreAllMocks();
 });
 
