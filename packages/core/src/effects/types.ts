@@ -1,4 +1,4 @@
-import { StyleHandle } from '../spec';
+import type { StyleHandle } from '../spec';
 
 /**
  * EffectsPort (v0)

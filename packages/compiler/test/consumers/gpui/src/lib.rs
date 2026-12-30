@@ -54,6 +54,7 @@ pub mod pair_reader;
 pub mod performance_key;
 pub mod picker;
 pub mod picture;
+pub mod placed;
 pub mod policy_reader;
 pub mod press_probe;
 pub mod record_editor;

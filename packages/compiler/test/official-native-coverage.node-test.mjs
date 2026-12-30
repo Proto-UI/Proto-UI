@@ -5,8 +5,10 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import ts from 'typescript';
 import { analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
+import { htmlElementMembers } from '../src/support/typescript-lib-members.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
 import { emitReact } from '../src/targets/react.ts';
@@ -481,6 +483,10 @@ const targets = {
       ],
     },
     compiles: [
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/tree/group`,
+        `${library}/tree/toggle`,
+      ]),
       ...searchGroups,
       ...both,
       ...checkboxGroupParts,
@@ -638,6 +644,9 @@ const targets = {
       ]),
     ],
     warns: [
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/tree/group labelledBy`
+      ),
       ...searchGroups.map((id) => `${id} labelledBy`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/input/root labelledBy`,
@@ -718,8 +727,47 @@ const webTargets = {
   vue2: { emit: emitVue2, rejects: {} },
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
+const customElementLifecycle = new Set([
+  'constructor',
+  'connectedCallback',
+  'disconnectedCallback',
+  'adoptedCallback',
+  'attributeChangedCallback',
+  'connectedMoveCallback',
+]);
+/** Every public member of an emitted custom element class that takes a platform member's name. */
+function shadowedPlatformMembers(code) {
+  const file = ts.createSourceFile('module.ts', code, ts.ScriptTarget.ES2022, true);
+  const members = [];
+  const visit = (node) => {
+    if (ts.isClassDeclaration(node)) {
+      const extendsElement = node.heritageClauses?.some(
+        (clause) =>
+          clause.token === ts.SyntaxKind.ExtendsKeyword &&
+          clause.types.some(
+            (type) => ts.isIdentifier(type.expression) && type.expression.text === 'HTMLElement'
+          )
+      );
+      if (extendsElement)
+        for (const member of node.members) {
+          const name = member.name;
+          if (!name || !(ts.isIdentifier(name) || ts.isStringLiteral(name))) continue;
+          const text = name.text;
+          if (!htmlElementMembers().has(text) || customElementLifecycle.has(text)) continue;
+          // A shadowing accessor is admitted only when it delegates to the platform member.
+          const delegates =
+            (ts.isGetAccessorDeclaration(member) || ts.isSetAccessorDeclaration(member)) &&
+            member.body?.getText(file).includes(`super.${text}`);
+          members.push({ name: text, delegates: Boolean(delegates) });
+        }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return members;
+}
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 720;
+const partCount = 740;
 const withoutIR = [
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
@@ -749,6 +797,7 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
     project: path.join(root, 'tsconfig.json'),
   });
   const unresolved = analyzeProtoProgram(program).diagnostics.map(({ location, code, message }) => {
+    assert.ok(location, `Diagnostic without a source location: ${code} ${message}`);
     const file = path.relative(prototypes, location.file).replaceAll(path.sep, '/');
     if (!withUnresolvedNames.includes(file))
       t.diagnostic(`${file}:${location.line} ${code} ${message}`);
@@ -794,6 +843,11 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
           assert.ok(code.length > 0, id);
           if (target === 'flutter' && component.capabilities.some((cap) => cap.kind === 'motion'))
             assert.match(code, /ProtoRootMotion\(/, id);
+          // The custom element keeps every platform member: a public member that takes a
+          // platform name exists only where it delegates to that member.
+          if (target === 'web-components')
+            for (const { name, delegates } of shadowedPlatformMembers(code))
+              assert.ok(delegates, `${id} shadows the platform member ${name}`);
           modules.set(id, code);
         } catch (error) {
           assert.ok(error instanceof ComponentIRDiagnostic, `${id}: ${error}`);
