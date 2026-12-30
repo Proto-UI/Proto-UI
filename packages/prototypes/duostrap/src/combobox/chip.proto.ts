@@ -1,28 +1,24 @@
-import type { Prototype } from '@proto.ui/core';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core';
 import {
   asComboboxChip,
   type ComboboxChipExposes,
   type ComboboxChipProps,
 } from '@proto.ui/prototypes-base/combobox';
-import { useVisualRules } from '../select/visual-authoring';
 
-export default definePrototype({
+export default definePrototype<ComboboxChipProps, ComboboxChipExposes>({
   name: 'duostrap-combobox-chip',
+  modules: asComboboxChip.modules,
   setup(def) {
     const behavior = asComboboxChip();
-    def.rule({
-      when: () => true,
-      style: tw(
+    def.feedback.style.use(
+      tw(
         'inline-flex items-center gap-[4px] rounded-[3px] bg-[#999] px-[6px] py-[2px] text-[12px] font-bold leading-[14px] text-white'
-      ),
+      )
+    );
+    def.rule({
+      when: (w) => w.state(behavior.getState!('disabled')!).eq(true),
+      intent: (i) => i.feedback.style.use(tw('opacity-50 pointer-events-none')),
     });
-    useVisualRules([
-      {
-        when: (w) => w.state(behavior.getState!('disabled')!).eq(true),
-        style: tw('opacity-50 pointer-events-none'),
-      },
-    ]);
-    return (r) => r.slot();
+    return behavior.render;
   },
-}) as unknown as Prototype<ComboboxChipProps, ComboboxChipExposes>;
+});
