@@ -223,7 +223,8 @@ function tracks(property: string, value: string): NativeTrack[] {
       return Array.from({ length: Number(repeated[1]) }, () =>
         tracks(property, repeated[2]!)
       ).flat();
-    const share = /^(?:minmax\(0(?:px)?,\s*)?([\d.]+)fr\)?$/.exec(track);
+    // A bare `1fr` is at least as wide as its content, which no native grid does.
+    const share = /^minmax\(0(?:px)?,\s*([\d.]+)fr\)$/.exec(track);
     return [share ? [Number(share[1])] : length(property, track)];
   });
 }

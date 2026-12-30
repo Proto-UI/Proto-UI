@@ -190,6 +190,7 @@ const records = <String, dynamic>{
   'fixed-pair': {'order': 1, 'set': {'gridTracks': [[20, 0], [20, 0]]}},
   'around': {'order': 1, 'set': {'justifyContent': 'space-around'}},
   'apart': {'order': 1, 'set': {'justifyContent': 'space-between'}},
+  'to-end': {'order': 0, 'set': {'textAlign': 'right'}},
   'one-line': {'order': 0, 'set': {'whiteSpace': 'nowrap'}},
   'as-written': {'order': 0, 'set': {'whiteSpace': 'pre-wrap'}},
   'half-high': {'order': 0, 'set': {'height': [0, 0.5]}},
@@ -399,6 +400,12 @@ void main() {
     const inline = TokenStyle(tokens: ['inline-block'], child: box);
     expect((await last(['block', 'w-15'], [inline, inline])).left, 0);
     expect((await last(['block', 'w-15', 'one-line'], [inline, inline])).left, 10);
+    // The inline boxes take the alignment of a box farther out.
+    const around = TokenStyle(tokens: ['fixed'], child: ProtoFlow(children: [inline]));
+    final alone = (await last(['block'], [around])).left;
+    expect(alone, 0);
+    final ended = (await last(['block', 'to-end'], [around])).left;
+    expect(ended, tester.getSize(find.byType(TokenStyle).at(1)).width - 10);
     // The rows of a grid fill its height.
     await last(['tall'], [const TokenStyle(tokens: [], child: box)]);
     expect(tester.getSize(find.byType(TokenStyle).last).height, closeTo(80, 0.01));
@@ -427,6 +434,8 @@ void main() {
     expect(await front(const ['raised']), 'second');
     expect(await front(const ['raised', 'relative']), 'first');
     expect(await front(const ['relative']), 'first');
+    // A box that is clipped away takes no pointer.
+    expect(await front(const ['relative', 'gone-red']), 'second');
 
     await tester.pumpWidget(app(const ['clip-x']));
     final open = isPathThat(includes: const [Offset(5, 50)], excludes: const [Offset(50, 5)]);

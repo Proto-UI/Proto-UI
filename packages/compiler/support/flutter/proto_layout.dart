@@ -197,6 +197,11 @@ class RenderProtoBox extends RenderShiftedBox {
 
   final _clip = LayerHandle<ClipPathLayer>();
 
+  /// A box that is clipped away takes no pointer. It keeps its focus and its semantics.
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      _style['clip'] != 'all' && super.hitTest(result, position: position);
+
   @override
   void paint(PaintingContext context, Offset offset) {
     if (_style['clip'] == 'all') return;
@@ -271,13 +276,15 @@ class ProtoFlow extends MultiChildRenderObjectWidget {
     _styleOf(context),
     DefaultTextStyle.of(context).style,
     DefaultTextStyle.of(context).softWrap,
+    DefaultTextStyle.of(context).textAlign,
   );
 
   @override
   void updateRenderObject(BuildContext context, RenderProtoFlow flow) => flow
     ..style = _styleOf(context)
     ..text = DefaultTextStyle.of(context).style
-    ..breaks = DefaultTextStyle.of(context).softWrap;
+    ..breaks = DefaultTextStyle.of(context).softWrap
+    ..align = DefaultTextStyle.of(context).textAlign;
 }
 
 /// A box with `display: none`. It takes no place in a flow, and no gap.
@@ -364,7 +371,15 @@ class RenderProtoFlow extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, ProtoFlowParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, ProtoFlowParentData> {
-  RenderProtoFlow(this._style, this._text, this._breaks);
+  RenderProtoFlow(this._style, this._text, this._breaks, this._align);
+
+  /// Where the inline items stand on their line.
+  TextAlign? _align;
+  set align(TextAlign? next) {
+    if (next == _align) return;
+    _align = next;
+    markNeedsLayout();
+  }
 
   /// Whether inline items may go to another line.
   bool _breaks;
@@ -694,9 +709,9 @@ class RenderProtoFlow extends RenderBox
               ),
       );
     }
-    final align = switch (_style['textAlign']) {
-      'center' => 0.5,
-      'right' || 'end' => 1.0,
+    final align = switch (_align) {
+      TextAlign.center => 0.5,
+      TextAlign.right || TextAlign.end => 1.0,
       _ => 0.0,
     };
     final (rise, least) = alone ? (0.0, 0.0) : _strut;

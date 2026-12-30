@@ -253,6 +253,63 @@ function rewritten(node, table, around) {
   return node.children?.map((child) => rewritten(child, table, last)).find(Boolean);
 }
 
+/** A class that clips a part with input away. A GPUI box still takes the pointer then. */
+function clippedInput(node, table, around) {
+  const clips = node.tokens?.find((token) => table[token].set.clip) ?? around;
+  if (clips && node.listens) return clips;
+  return node.children?.map((child) => clippedInput(child, table, clips)).find(Boolean);
+}
+
+/** The longhands of a box or a part, with the classes of the demo over the tokens of the part. */
+function longhandsOf(node, table) {
+  const sets = [node.own, node.tokens].flatMap((tokens = []) =>
+    tokens
+      .map((token) => ({ token, ...table[token] }))
+      .sort((a, b) => a.order - b.order)
+      .flatMap(({ token, set }) =>
+        Object.entries(set).map(([name, value]) => [name, { token, value }])
+      )
+  );
+  return new Map(sets);
+}
+
+const isLong = (value) =>
+  Array.isArray(value) ? value.some((part) => part !== 0) : Boolean(value);
+
+/**
+ * A margin at the edge of a block that CSS moves out of the block. The container of a flex or grid
+ * item keeps it inside, as a native container does.
+ */
+function escapes(node, table, item = true) {
+  const own = longhandsOf(node, table);
+  const valueOf = (longhands, name) => longhands.get(name)?.value;
+  const display = valueOf(own, 'display') ?? 'block';
+  const open =
+    display === 'block' &&
+    !item &&
+    valueOf(own, 'position') !== 'absolute' &&
+    !['overflowX', 'overflowY'].some((name) => valueOf(own, name) === 'hidden');
+  const flow = (node.children ?? []).filter(
+    (child) =>
+      child.kind === 'text' || valueOf(longhandsOf(child, table), 'position') !== 'absolute'
+  );
+  const edges = [
+    ['Top', flow[0]],
+    ['Bottom', isLong(valueOf(own, 'height')) ? undefined : flow.at(-1)],
+  ];
+  for (const [side, child] of open ? edges : []) {
+    if (!child || child.kind === 'text') continue;
+    if ([`padding${side}`, `border${side}Width`].some((name) => isLong(valueOf(own, name))))
+      continue;
+    const inner = longhandsOf(child, table);
+    if ((valueOf(inner, 'display') ?? '').startsWith('inline')) continue;
+    const margin = inner.get(`margin${side}`);
+    if (margin && margin.value !== 'auto' && isLong(margin.value)) return margin.token;
+  }
+  const items = /(flex|grid)$/.test(display);
+  return node.children?.map((child) => escapes(child, table, items)).find(Boolean);
+}
+
 /**
  * A token that places its box by the nearest positioned box when that is not the parent. A native
  * container places only its own children.
@@ -337,15 +394,19 @@ export function planDemos(target, demos, parts) {
       );
       const name = target === 'gpui' ? 'GPUI' : 'Flutter';
       const checks = [
-        [excluded, 'a native target cannot take the input of this part away.'],
-        [transformedTwice, 'a native box has one transform, and another token states it too.'],
         [
-          (root, table) => misplaced(root, table, false),
-          'a native box is placed in its parent, which has no position here.',
+          (root, table) => excluded(root, table, target),
+          'a native target cannot take the input of this part away.',
         ],
+        [transformedTwice, 'a native box has one transform, and another token states it too.'],
+        [misplaced, 'a native box is placed in its parent, which has no position here.'],
         ...(target === 'gpui'
-          ? [[uncoloured, `${name} needs a colour for a ring.`]]
+          ? [
+              [uncoloured, `${name} needs a colour for a ring.`],
+              [clippedInput, `${name} cannot take the input of a clipped part away.`],
+            ]
           : [
+              [escapes, 'a native block keeps the margins of its first and last child inside.'],
               [hiddenInput, `${name} cannot take the input of a hidden part away.`],
               [rewritten, `${name} does not change the letters of a part's own text.`],
             ]),
@@ -353,7 +414,7 @@ export function planDemos(target, demos, parts) {
       // A class can hold in one colour scheme only.
       for (const [check, reason] of token || located ? [] : checks)
         for (const table of [all.light, all.dark]) {
-          const found = check(demo.root, table, target);
+          const found = check(demo.root, table);
           if (!found) continue;
           reasons.set(demo.id, `${found.replace('~', '')}: ${reason}`);
           return false;
