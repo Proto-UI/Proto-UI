@@ -32,13 +32,19 @@ A default export in `list.proto.ts` infers the class name `List`. The Flutter em
 
 ### Measure the export inventory
 
-Run the [inventory](../../packages/compiler/test/benchmarks/official-library-inventory.mjs) from the repository root. The first command reports family counts and probes one source per family. The second selects a source binding per public identity, retaining its aliases and source digest. The last command measures one shard. It shares analysis only within a single source entry and project. Each export gets its own production result, target diagnostics, output hashes and original position in the report.
+Run the [inventory](../../packages/compiler/test/benchmarks/official-library-inventory.mjs) from the repository root. The default command probes five Buttons and Lucide Activity. `--plan` selects one binding per public identity and retains its aliases. `--measure` records each binding’s source closure, configuration, producer diagnostics and six emission results. Analysis is shared only within one entry and project.
 
 ```sh
-node packages/compiler/test/benchmarks/official-library-inventory.mjs
 node packages/compiler/test/benchmarks/official-library-inventory.mjs --plan
 node packages/compiler/test/benchmarks/official-library-inventory.mjs --measure --shard 1/8 --out /tmp/proto-inventory-1.json
+node packages/compiler/test/benchmarks/official-library-inventory.mjs --measure --verify-web --out /tmp/proto-inventory.json
 ```
+
+Schema 4 counts **18,492 identity and target pairs** in `coverage.totals`, with breakdowns in `byFamily` and `byTarget`. `unmeasuredPairs` keeps the other partitions in the denominator. A source violation yields `invalid`. Incomplete analysis without a violation yields `unknown`. `producerReasons` counts the first blocking capability or code. `targetRejections` groups emission failures by diagnostic code. Warnings stay on the emitted module.
+
+`--verify-web` type-checks the emitted modules against each installed Web SDK and bundles them with esbuild. Failed batches split until each failure has its own diagnostic. `nativeBuildsVerified` counts successful builds. GPUI and Flutter stay `not-run` until their SDKs build those outputs.
+
+`independentTracesVerified` counts pairs where both the React Adapter and generated component satisfy the [Toggle expectations](../../spec/prototypes/P-BASE-TOGGLE.yaml) in happy-dom. The scenario checks initial state, press, disabled suppression, controlled requests and owner updates. The report distinguishes missing output, failed builds, missing scenarios, failed traces and checks left unrun.
 
 ### Migration by source file
 
