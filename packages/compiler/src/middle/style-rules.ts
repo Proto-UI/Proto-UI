@@ -453,8 +453,6 @@ function tryBuildSwitchTable(
 
 /** Structure an ordered list of entries into factored guards and mutually-exclusive chains while preserving exact order. */
 function structureEntries(entries: readonly RawStyleEntry[]): StylePlanNode[] {
-  // 同一表达式与不同文本常量相等的分支天然互斥，无需逐对比较 DNF。
-  // 重复键、混合条件和动态样式仍走下方的通用分析。
   if (
     entries.length >= 3 &&
     entries.every((entry) => entry.tokens && entry.when?.kind === 'bin' && entry.when.op === 'eq')
