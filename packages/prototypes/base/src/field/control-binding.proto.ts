@@ -124,7 +124,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     fieldRootMethodFrom(run, '__fieldNotify')?.(reason);
   };
 
-  const snapshot = def.action('__fieldSnapshotAction', (run): FieldControlSnapshot => ({
+  const snapshot = (run: ActionContext): FieldControlSnapshot => ({
     value: copyFieldValue(report.value),
     initialValue: copyFieldValue(report.initialValue ?? null),
     focused: report.focused === true,
@@ -133,12 +133,25 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     readOnly: run.get(props.readOnly) || controlPolicy.readOnly,
     required: run.get(props.required) || controlPolicy.required,
     active,
-  }));
-  def.expose.action('__fieldSnapshot', snapshot);
+  });
 
-  const reportField = def.action(
-    'reportField',
-    (run, next: FieldControlReport): boolean => {
+  let pendingOperation: ((run: ActionContext) => unknown) | undefined;
+  let invokeDispatch: (() => unknown) | undefined;
+
+  const runRaw = (operation: (run: ActionContext) => unknown): unknown => {
+    if (!invokeDispatch) return undefined;
+    const previous = pendingOperation;
+    pendingOperation = operation;
+    try {
+      return invokeDispatch();
+    } finally {
+      if (pendingOperation === operation) pendingOperation = undefined;
+      pendingOperation = previous;
+    }
+  };
+
+  const reportField = (next: FieldControlReport): boolean =>
+    runRaw((run): boolean => {
       const previousReport = report;
       const normalized = normalizeFieldControlReport(next);
       // An invalid/throwing payload leaves both current value and initial baseline
@@ -177,16 +190,14 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
       hasInitial = true;
       notify(run, reason);
       return true;
-    }
-  );
-  def.expose.action('reportField', reportField);
+    }) as boolean;
 
-  const setPolicy = def.action(
-    '__fieldSetPolicyAction',
-    (
-      run,
-      next: { disabled?: boolean; readOnly?: boolean; required?: boolean }
-    ): boolean => {
+  const setPolicy = (next: {
+    disabled?: boolean;
+    readOnly?: boolean;
+    required?: boolean;
+  }): boolean =>
+    runRaw((run): boolean => {
       if (next === null || typeof next !== 'object') return false;
       const disabled = next.disabled ?? false;
       const readOnly = next.readOnly ?? false;
@@ -206,9 +217,19 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
       controlPolicy = { disabled, readOnly, required };
       if (sync(run)) notify(run, 'sync');
       return true;
+    }) as boolean;
+
+  const dispatch = def.action('__fieldSnapshot', (run): unknown => {
+    const operation = pendingOperation;
+    if (operation) {
+      pendingOperation = undefined;
+      return operation(run);
     }
-  );
-  def.expose.action('__fieldSetPolicy', setPolicy);
+    return snapshot(run);
+  });
+  def.expose.action('__fieldSnapshot', dispatch);
+  def.expose.value('reportField', reportField);
+  def.expose.value('__fieldSetPolicy', setPolicy);
 
   const syncOnly = def.action('syncFieldControl', (run) => {
     sync(run);
@@ -241,11 +262,23 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
       notify(run, 'sync');
     })
   );
-  return { fieldDisabled, fieldReadOnly, fieldRequired, invalid, pending };
+  return {
+    fieldDisabled,
+    fieldReadOnly,
+    fieldRequired,
+    invalid,
+    pending,
+    report: reportField,
+    setPolicy,
+    __bindDispatch(dispatchFn: () => unknown) {
+      invokeDispatch = dispatchFn;
+    },
+  };
 }
 
-function project(captured: any): FieldControlBindingHandles {
+function project(captured: any, result: any): FieldControlBindingHandles {
   const state = captured.stateHandles as Record<string, unknown>;
+  result.__bindDispatch?.(captured.getMethod('__fieldSnapshot'));
   return {
     state: {
       fieldDisabled: state.fieldDisabled,
@@ -254,8 +287,8 @@ function project(captured: any): FieldControlBindingHandles {
       invalid: state.invalid,
       pending: state.pending,
     },
-    report: captured.getMethod('reportField'),
-    setPolicy: captured.getMethod('__fieldSetPolicy'),
+    report: result.report,
+    setPolicy: result.setPolicy,
   } as unknown as FieldControlBindingHandles;
 }
 
@@ -263,8 +296,8 @@ function project(captured: any): FieldControlBindingHandles {
 export const asFieldControl: AsHook<FieldControlBindingHandles> = defineAsHook<FieldControlBindingHandles>({
   name: 'as-field-control',
   setup: (def) => setup(def, false) as unknown as FieldControlBindingHandles,
-  projectHandle(captured) {
-    return project(captured);
+  projectHandle(captured, result) {
+    return project(captured, result);
   },
 });
 
@@ -273,8 +306,8 @@ export const asOptionalFieldControl: AsHook<FieldControlBindingHandles> =
   defineAsHook<FieldControlBindingHandles>({
     name: 'as-optional-field-control',
     setup: (def) => setup(def, true) as unknown as FieldControlBindingHandles,
-    projectHandle(captured) {
-      return project(captured);
+    projectHandle(captured, result) {
+      return project(captured, result);
     },
   });
 
