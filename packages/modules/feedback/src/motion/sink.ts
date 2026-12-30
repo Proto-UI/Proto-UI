@@ -33,6 +33,8 @@ export type RootMotionValues = Readonly<{
   light?: number;
   /** 悬停光斑的强度，范围 0 到 1。按下后由 light 接管。 */
   hoverLight?: number;
+  /** 1 while the root stands in the box of its anchor, 0 at its own place. */
+  fromAnchor?: number;
   /** Opacity of the root, from 0 to 1. It moves with reduced motion too. */
   opacity?: number;
   response: number;

@@ -50,6 +50,8 @@ export type OverlayConfigPatch = Readonly<{
   collisionBoundary?: AnchoredCollisionBoundary;
   collisionPadding?: number;
   excludeAnchorTranslation?: boolean;
+  /** The box lies over the anchor instead of beside it. */
+  overAnchor?: boolean;
   entry?: OverlayFocusEntry;
   restore?: OverlayFocusRestore;
   portal?: boolean;
@@ -79,6 +81,7 @@ export type OverlayConfig = Readonly<{
   collisionBoundary: AnchoredCollisionBoundary;
   collisionPadding: number;
   excludeAnchorTranslation: boolean;
+  overAnchor: boolean;
   entry: OverlayFocusEntry;
   restore: OverlayFocusRestore;
   portal: boolean;
@@ -100,6 +103,7 @@ export type OverlayPositionPatch = Readonly<
     | 'collisionBoundary'
     | 'collisionPadding'
     | 'excludeAnchorTranslation'
+    | 'overAnchor'
   >
 >;
 

@@ -565,7 +565,25 @@ While the menu opens and closes, the pieces also swing upwards or downwards. Thi
 | 350                | 1.1 (0.9, 1.2)       | -0.3 (-0.3, -0.2)    | 1.4 (0.6, 2.4)    |
 
 - **Button on opening**: it has no swing.
-- **Not measured**: the outline where both pieces melt together, and the blur of the rows. The simulator drew only 3 to 9 different pictures in each change of the menu, the numbers come from the layers.
+
+Later the same change was filmed at a tenth of its speed, with a second pair of sizes: a picker button of 96.6 × 34.3 and a menu of 250 × 314 that lies over it (`motion-popup-slow`, 4 openings and 2 closings). There the pictures show every step, and these values fit:
+
+| Part | Open | Close |
+| --- | --- | --- |
+| Size of the menu | spring 0.34 / 0.75 | spring 0.49 / 0.80 |
+| Middle of the menu | spring of its own, 0.27 / 0.54 | the size plus a push away from the button, up to 24 pt after 33 ms |
+| Size of the rows | ahead of the menu: 0.93 of their size at 100 ms, 1.09 at 167 ms | not measured |
+| Corner radius of the menu | a circle until about 120 ms, 34 pt from about 255 ms | not measured |
+| Blur that melts the outlines | sigma 16 pt at 33 ms, 20 pt from 100 to 200 ms, 11 pt at 300 ms, 4 pt at 400 ms | 16 pt at 33 ms, 20 pt at 67 ms, 13 pt at 150 ms, 3 pt at 300 ms |
+| Band at the edge that bends the rows | 20 pt at 0 ms, 47 pt at 100 ms, 33 pt at 167 ms, 25 pt at 200 ms, 9 pt at 300 ms | under 3 pt |
+| Blur of the rows, on the screen | sigma 2.6 pt at 100 ms, 1.1 pt at 167 ms, 0.6 pt at 200 ms, not seen from 250 ms | not measured |
+| Strength of the ink of the rows | 0.5 at 100 ms, 0.8 at 133 and 167 ms, 0.9 from 200 ms | not measured |
+
+- **Outline**: the edge is the zero line of the distances to both pieces together, blurred with that sigma. This model follows the edge in the film by 0.2 to 0.6 pt, and by up to 2 pt before 70 ms.
+- **Place**: the lower edge of the menu ends at the lower edge of the button. The button was just below the middle of the screen; that the menu takes the side with more room is a guess from that.
+- **Ours**: the size is off by up to 3 pt, the place by up to 5 pt while it opens and 9 pt while it closes (`packages/modules/feedback/test/anchor-morph.test.ts`).
+- **Bent rows**: near the edge a place shows the rows from further in, by `reach * (1 - sqrt(1 - near²))`, where `near` goes from 0 at the inner side of the band to 1 at the edge. Letters are pulled to the edge and appear a second time there, turned over. They have no colour fringes. The width of the band is Apple's own number from the layers. The reach is not: 28 pt was chosen from 20, 28, 36 and 60 by the look of the film, less when the band is narrower than that.
+- **Open differences**: Apple's label stays in the drop for about 50 ms, ours fades with the button. At 33 ms our drop is wider at its foot. At 67 ms our rows are paler.
 
 #### With "reduce motion"
 
