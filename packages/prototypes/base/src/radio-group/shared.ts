@@ -1,7 +1,6 @@
 import {
   createContextKey,
   type ActionContext,
-  type PartView,
 } from '@proto.ui/core/authoring';
 import {
   RADIO_GROUP_FAMILY,
@@ -50,13 +49,56 @@ export function requestRadioGroupValue(run: ActionContext, value: string): boole
   }
 }
 
-export function setRadioGroupCurrentItem(run: ActionContext, itemId: string): void {
+export type RadioGroupCoordinator = Readonly<{
+  setCurrent(itemId: string): void;
+  setItem(partId: string, facts: RadioGroupItemSnapshot): void;
+  deleteItem(partId: string): void;
+  getItem(partId: string): RadioGroupItemSnapshot | undefined;
+}>;
+
+const RADIO_GROUP_COORDINATORS = new WeakMap<object, RadioGroupCoordinator>();
+
+export function registerRadioGroupCoordinator(
+  key: object,
+  coordinator: RadioGroupCoordinator
+): () => void {
+  RADIO_GROUP_COORDINATORS.set(key, coordinator);
+  return () => {
+    if (RADIO_GROUP_COORDINATORS.get(key) === coordinator) RADIO_GROUP_COORDINATORS.delete(key);
+  };
+}
+
+function findRadioGroupCoordinator(run: ActionContext): RadioGroupCoordinator | null {
+  const key = readRootPart(run)?.getExpose('value');
+  return key && typeof key === 'object'
+    ? (RADIO_GROUP_COORDINATORS.get(key) ?? null)
+    : null;
+}
+
+export function registerRadioGroupItem(run: ActionContext, facts: RadioGroupItemSnapshot): void {
+  const coordinator = findRadioGroupCoordinator(run);
+  if (!coordinator) return;
   try {
-    const setCurrent = readRootPart(run)?.getExpose('__setCurrent');
-    if (typeof setCurrent === 'function') (setCurrent as (id: string) => unknown)(itemId);
+    const partId = run.anatomy.order.idOfSelf(RADIO_GROUP_FAMILY);
+    if (partId !== '') coordinator.setItem(partId, facts);
   } catch (error) {
     if ((error as { code?: string })?.code !== 'ANATOMY_CLAIM_INVALID') throw error;
   }
+}
+
+export function unregisterRadioGroupItem(run: ActionContext): void {
+  const coordinator = findRadioGroupCoordinator(run);
+  if (!coordinator) return;
+  try {
+    const partId = run.anatomy.order.idOfSelf(RADIO_GROUP_FAMILY);
+    if (partId !== '') coordinator.deleteItem(partId);
+  } catch (error) {
+    if ((error as { code?: string })?.code !== 'ANATOMY_CLAIM_INVALID') throw error;
+  }
+}
+
+export function setRadioGroupCurrentItem(run: ActionContext, itemId: string): void {
+  findRadioGroupCoordinator(run)?.setCurrent(itemId);
   let value = '';
   try {
     value = run.context.read(RADIO_GROUP_CONTEXT).value;
@@ -83,26 +125,14 @@ export function createRadioGroupItemId(): string {
   return `pui-radio-group-item-${nextRadioGroupItemId}`;
 }
 
-export function readRadioGroupItemSnapshot(part: PartView<any> | PartLike): RadioGroupItemSnapshot | null {
-  const exposed = (part as PartLike).getExpose('__collectionItem');
-  const raw = typeof exposed === 'function' ? (exposed as () => unknown)() : exposed;
-  if (!raw || typeof raw !== 'object') return null;
-  const snapshot = raw as Record<string, unknown>;
-  if (typeof snapshot.instanceId !== 'string' || typeof snapshot.value !== 'string') return null;
-  return {
-    instanceId: snapshot.instanceId,
-    value: snapshot.value,
-    disabled: snapshot.disabled === true,
-  };
-}
-
 export function getRadioGroupItems(run: ActionContext): readonly RadioGroupItemSnapshot[] {
+  const coordinator = findRadioGroupCoordinator(run);
   try {
     const parts = run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'item');
     const items: RadioGroupItemSnapshot[] = [];
     for (let index = 0; index < parts.length; index += 1) {
-      const snapshot = readRadioGroupItemSnapshot(parts.at(index));
-      if (snapshot !== null) items.push(snapshot);
+      const facts = coordinator?.getItem(parts.at(index).id());
+      if (facts) items.push(facts);
     }
     return items;
   } catch (error) {

@@ -73,7 +73,14 @@ function setupFormRoot(def: Definition) {
   const runAction = (op: FormOp): { queued: boolean; value?: unknown } => {
     if (!invokeRun) return { queued: false, value: undefined };
     opQueue.push((run) => ({ __formResult: true, value: op(run) }));
-    const result: any = invokeRun();
+    let result: any;
+    try {
+      result = invokeRun();
+    } catch (error) {
+      if (error instanceof Error && error.message === '[Authoring] expired action segment')
+        return { queued: false };
+      throw error;
+    }
     if (result && result.__formResult) return { queued: false, value: result.value };
     if (result && result.status === 'queued') return { queued: true };
     if (result && result.status === 'effect-failed') {

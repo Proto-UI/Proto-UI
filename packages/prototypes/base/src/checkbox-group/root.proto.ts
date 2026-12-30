@@ -35,6 +35,10 @@ function setupCheckboxGroupRoot(def: Definition) {
       fieldDisabled: StateHandle<boolean>;
       fieldReadOnly: StateHandle<boolean>;
     };
+    authoringState?: {
+      fieldDisabled: StateHandle<boolean>;
+      fieldReadOnly: StateHandle<boolean>;
+    };
     report: (
       report: {
         value: string[];
@@ -49,6 +53,7 @@ function setupCheckboxGroupRoot(def: Definition) {
       run?: ActionContext
     ) => boolean;
   };
+  const bindingState = binding.authoringState ?? binding.state;
   def.anatomy.claim(CHECKBOX_GROUP_FAMILY, { role: 'root' });
   const props = def.props.define({
     value: { type: 'string-list', optional: true },
@@ -66,6 +71,19 @@ function setupCheckboxGroupRoot(def: Definition) {
   def.expose.state('disabled', disabled);
   def.expose.state('readOnly', readOnly);
   const valueChangeEvent = def.expose.event<{ value: string[] }>('valueChange');
+  const emitSignal = def.state.define<number>('emitSignal', { initialize: () => 0 });
+  let pendingEmit: { value: string[]; view: number } | null = null;
+  const emitChange = def.action('emitCheckboxGroupValueChange', (run) => {
+    const pending = pendingEmit;
+    pendingEmit = null;
+    if (!pending || !active || pending.view !== viewEpoch) return;
+    run.emit(valueChangeEvent, { value: [...pending.value] });
+  });
+  def.observe(emitSignal, emitChange);
+  const stageChangeEmit = (run: ActionContext, next: string[]) => {
+    pendingEmit = { value: [...next], view: viewEpoch };
+    run.set(emitSignal, run.get(emitSignal) + 1);
+  };
 
   const a11y = asAccessible();
   a11y.role('group');
@@ -130,17 +148,23 @@ function setupCheckboxGroupRoot(def: Definition) {
     pendingBeforeKey = null;
   };
 
-  const opQueue: ((run: ActionContext) => unknown)[] = [];
-  let invokeRun: ((...args: unknown[]) => unknown) | undefined;
-  const runScheduled = (op: (run: ActionContext) => unknown) => {
-    if (!invokeRun) return;
-    opQueue.push(op);
-    try {
-      invokeRun();
-    } finally {
-      if (opQueue.length && opQueue[0] === op) opQueue.shift();
+  const changeSignal = def.state.define<number>('changeSignal', { initialize: () => 0 });
+  const focusSignal = def.state.define<number>('focusSignal', { initialize: () => 0 });
+  let pendingChange: { baseline: string; epoch: number; expectedView: number } | null = null;
+  let pendingFocusEpoch = 0;
+
+  const processChange = def.action('processCheckboxGroupChangeReport', (run) => {
+    const pending = pendingChange;
+    pendingChange = null;
+    if (!pending) return;
+    if (pending.epoch !== changeEpoch || viewEpoch !== pending.expectedView || !active) return;
+    pendingBeforeKey = null;
+    if (run.get(bindingState.fieldDisabled) || run.get(bindingState.fieldReadOnly)) return;
+    if (JSON.stringify(value) !== pending.baseline) {
+      binding.report({ value: [...value], focused: previousFocused, reason: 'change' }, run);
     }
-  };
+  });
+  def.observe(changeSignal, processChange);
 
   const changeTask = def.task<[string, number, number], void>(
     'checkboxGroupChangeReport',
@@ -148,21 +172,8 @@ function setupCheckboxGroupRoot(def: Definition) {
     async (task, baseline, epoch, expectedView) => {
       const waited = await task.await(delay, 0);
       if (waited.kind !== 'ok') return;
-      runScheduled((run) => {
-        if (epoch !== changeEpoch || viewEpoch !== expectedView || !active) return;
-        pendingBeforeKey = null;
-        if (
-          run.get(binding.state.fieldDisabled) ||
-          run.get(binding.state.fieldReadOnly)
-        )
-          return;
-        if (JSON.stringify(value) !== baseline) {
-          binding.report(
-            { value: [...value], focused: previousFocused, reason: 'change' },
-            run
-          );
-        }
-      });
+      pendingChange = { baseline, epoch, expectedView };
+      task.set(changeSignal, task.get(changeSignal) + 1);
     }
   );
 
@@ -178,18 +189,29 @@ function setupCheckboxGroupRoot(def: Definition) {
   const publish = (run: ActionContext) => {
     if (!active) return;
     const epoch = viewEpoch;
-    const disabledVal = run.get(binding.state.fieldDisabled);
-    const readOnlyVal = run.get(binding.state.fieldReadOnly);
+    const disabledVal = run.get(bindingState.fieldDisabled);
+    const readOnlyVal = run.get(bindingState.fieldReadOnly);
     run.set(disabled, disabledVal);
     run.set(readOnly, readOnlyVal);
     if (disabledVal || readOnlyVal) cancelChangeReport();
-    run.set(label, run.get(props.ariaLabel));
+    const labelVal = run.get(props.ariaLabel) ?? '';
+    run.set(label, labelVal);
     const allItems = readItems(run);
     const enabled = allItems.filter((i) => !i.disabled);
     const count = enabled.filter((i) => value.includes(i.value)).length;
-    run.set(checked, enabled.length > 0 && count === enabled.length);
-    run.set(indeterminate, count > 0 && count < enabled.length);
+    const nextChecked = enabled.length > 0 && count === enabled.length;
+    const nextIndeterminate = count > 0 && count < enabled.length;
+    run.set(checked, nextChecked);
+    run.set(indeterminate, nextIndeterminate);
     run.set(groupValue, [...value]);
+    if (viewEpoch !== epoch || !active) return;
+    run.context.update(CHECKBOX_GROUP_CONTEXT, {
+      value: [...value],
+      disabled: disabledVal,
+      readOnly: readOnlyVal,
+      checked: nextChecked,
+      indeterminate: nextIndeterminate,
+    });
     if (viewEpoch !== epoch || !active) return;
     binding.report(
       {
@@ -211,7 +233,7 @@ function setupCheckboxGroupRoot(def: Definition) {
     if (!controlled) value = next;
     publish(run);
     if (viewEpoch !== epoch || !active) return true;
-    run.emit(valueChangeEvent, { value: [...next] });
+    stageChangeEmit(run, next);
     if (viewEpoch !== epoch || !active) return true;
     if (JSON.stringify(value) !== beforeKey) {
       cancelChangeReport();
@@ -232,24 +254,26 @@ function setupCheckboxGroupRoot(def: Definition) {
     if (run.get(props.value).kind === 'omitted') value = [...initialValue];
     publish(run);
     if (viewEpoch !== epoch || !active) return true;
-    if (run.get(props.value).kind === 'present')
-      run.emit(valueChangeEvent, { value: [...initialValue] });
+    if (run.get(props.value).kind === 'present') stageChangeEmit(run, initialValue);
     return true;
   });
 
-  const focusTask = def.task<[], void>(
+  const processFocus = def.action('processCheckboxGroupFocusSample', (run) => {
+    if (!active || pendingFocusEpoch !== focusTaskEpoch) return;
+    const focused = readFocus(run);
+    const reason = previousFocused && !focused ? 'blur' : 'sync';
+    previousFocused = focused;
+    binding.report({ value: [...value], focused, reason }, run);
+  });
+  def.observe(focusSignal, processFocus);
+  const focusTask = def.task<[number], void>(
     'checkboxGroupFocusSample',
     { policy: 'latest', lifetime: 'view' },
-    async (task) => {
+    async (task, epoch) => {
       const waited = await task.await(delay, 0);
       if (waited.kind !== 'ok') return;
-      runScheduled((run) => {
-        if (!active) return;
-        const focused = readFocus(run);
-        const reason = previousFocused && !focused ? 'blur' : 'sync';
-        previousFocused = focused;
-        binding.report({ value: [...value], focused, reason }, run);
-      });
+      pendingFocusEpoch = epoch;
+      task.set(focusSignal, task.get(focusSignal) + 1);
     }
   );
 
@@ -272,7 +296,7 @@ function setupCheckboxGroupRoot(def: Definition) {
 
   const scheduleFocus = (run: ActionContext) => {
     focusTaskEpoch++;
-    run.start(focusTask);
+    run.start(focusTask, focusTaskEpoch);
   };
 
   const focusSelfIn = (run: ActionContext) => {
@@ -350,23 +374,8 @@ function setupCheckboxGroupRoot(def: Definition) {
       );
     })
   );
-  const runner = def.action('__checkboxGroupRun', (run) => {
-    const op = opQueue.shift();
-    return op ? op(run) : undefined;
-  });
-  def.expose.action('__checkboxGroupRun', runner);
-
   const init = def.action('initCheckboxGroup', (run) => {
     active = true;
-    try {
-      const roots = run.anatomy.order.partsOf(CHECKBOX_GROUP_FAMILY, 'root');
-      if (roots.length > 0) {
-        const fn = roots.at(0).getExpose('__checkboxGroupRun');
-        if (typeof fn === 'function') invokeRun = fn as (...args: unknown[]) => unknown;
-      }
-    } catch (error) {
-      if ((error as { code?: string }).code !== 'ANATOMY_CLAIM_INVALID') throw error;
-    }
     const provided = run.get(props.value);
     value = normalizeSelection(
       provided.kind === 'present' ? provided.value : run.get(props.defaultValue)
@@ -406,7 +415,7 @@ function setupCheckboxGroupRoot(def: Definition) {
     publish(run);
   });
   def.observe(
-    [props.value, props.ariaLabel, binding.state.fieldDisabled, binding.state.fieldReadOnly],
+    [props.value, props.ariaLabel, bindingState.fieldDisabled, bindingState.fieldReadOnly],
     syncProps
   );
 

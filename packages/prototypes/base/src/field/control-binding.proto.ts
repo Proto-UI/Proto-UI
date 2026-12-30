@@ -316,6 +316,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
 function project(captured: any, result: any): FieldControlBindingHandles {
   const state = (captured.stateHandles ?? result?.state) as Record<string, unknown>;
   result.__bindDispatch?.(captured.getMethod('__fieldDispatch'));
+  const rawState = (result?.state ?? state) as Record<string, unknown>;
   return {
     state: {
       fieldDisabled: state.fieldDisabled,
@@ -323,6 +324,13 @@ function project(captured: any, result: any): FieldControlBindingHandles {
       fieldRequired: state.fieldRequired,
       invalid: state.invalid,
       pending: state.pending,
+    },
+    authoringState: {
+      fieldDisabled: rawState.fieldDisabled,
+      fieldReadOnly: rawState.fieldReadOnly,
+      fieldRequired: rawState.fieldRequired,
+      invalid: rawState.invalid,
+      pending: rawState.pending,
     },
     fieldContext: result.fieldContext,
     report: result.report,

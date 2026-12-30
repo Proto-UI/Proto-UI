@@ -12,6 +12,7 @@ import {
   type KeyFacts,
   type PressCommitFacts,
 } from '@proto.ui/core/authoring';
+import { ensureRadioGroupContextSubscription } from './context-compat';
 import {
   createRadioGroupItemId,
   notifyRadioGroupFocus,
@@ -19,8 +20,10 @@ import {
   RADIO_GROUP_CONTEXT,
   RADIO_GROUP_FAMILY,
   RADIO_GROUP_ITEM_CONTEXT,
+  registerRadioGroupItem,
   requestRadioGroupValue,
   setRadioGroupCurrentItem,
+  unregisterRadioGroupItem,
   type RadioGroupContextValue,
 } from './shared';
 
@@ -44,6 +47,7 @@ export type RadioGroupItemHookResult = {
 };
 
 function setupRadioGroupItem(def: Definition) {
+  ensureRadioGroupContextSubscription();
   def.anatomy.claim(RADIO_GROUP_FAMILY, { role: 'item' });
   asTrigger();
   const props = def.props.define({
@@ -95,6 +99,11 @@ function setupRadioGroupItem(def: Definition) {
       run.set(hovered, false);
       run.set(pressed, false);
     }
+    registerRadioGroupItem(run, {
+      instanceId,
+      value: itemValue,
+      disabled: itemDisabled,
+    });
   };
 
   const syncContextAction = def.action('syncRadioItemContext', (run) => {
@@ -200,9 +209,11 @@ function setupRadioGroupItem(def: Definition) {
     run.set(hovered, false);
     run.set(pressed, false);
     resetCollection(run);
+    unregisterRadioGroupItem(run);
     retireLocal();
   });
-  const disposeAction = def.action('disposeRadioItem', () => {
+  const disposeAction = def.action('disposeRadioItem', (run) => {
+    unregisterRadioGroupItem(run);
     retireLocal();
   });
 
@@ -323,11 +334,6 @@ function setupRadioGroupItem(def: Definition) {
   def.expose.state('collectionFirst', collectionFirst);
   def.expose.state('collectionLast', collectionLast);
   def.expose.action('focusSelf', focusSelfAction);
-  def.expose.value('__collectionItem', () => ({
-    instanceId,
-    value: itemValue,
-    disabled: itemDisabled,
-  }));
 
   return {
     checked,

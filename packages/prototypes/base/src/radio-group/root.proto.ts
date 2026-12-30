@@ -15,6 +15,7 @@ import {
   getRadioGroupItems,
   RADIO_GROUP_CONTEXT,
   RADIO_GROUP_FAMILY,
+  registerRadioGroupCoordinator,
   type RadioGroupContextValue,
   type RadioGroupItemSnapshot,
 } from './shared';
@@ -63,7 +64,8 @@ export type RadioGroupRootHookResult = {
 };
 
 export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
-  const binding = fieldBinding ? (asOptionalFieldControl() as unknown as BindingHandles) : null;
+  const binding = fieldBinding ? (asOptionalFieldControl() as unknown as BindingHandles & { authoringState?: BindingHandles['state'] }) : null;
+  const bindingState = binding ? (binding.authoringState ?? binding.state) : null;
   const accessible = asAccessible();
   def.anatomy.claim(RADIO_GROUP_FAMILY, { role: 'root' });
   const propsSpec: Record<string, unknown> = {
@@ -130,15 +132,29 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   let currentPreferenceId = '';
   let requestedCurrentItemId: string | undefined;
 
-  const opQueue: ((run: ActionContext) => unknown)[] = [];
-  let invokeRun: ((...args: unknown[]) => unknown) | undefined;
-  const runScheduled = (op: (run: ActionContext) => unknown) => {
-    if (!invokeRun) return;
-    opQueue.push(op);
+  const itemFacts = new Map<string, RadioGroupItemSnapshot>();
+  let unregisterCoordinator: (() => void) | null = null;
+  const registerCoordinator = (run: ActionContext) => {
+    unregisterCoordinator?.();
     try {
-      invokeRun();
-    } finally {
-      if (opQueue.length && opQueue[0] === op) opQueue.shift();
+      const roots = run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'root');
+      const key = roots.length > 0 ? roots.at(0).getExpose('value') : undefined;
+      if (key && typeof key === 'object') {
+        unregisterCoordinator = registerRadioGroupCoordinator(key, {
+          setCurrent: (id) => {
+            requestedCurrentItemId = id;
+          },
+          setItem: (partId, facts) => {
+            itemFacts.set(partId, facts);
+          },
+          deleteItem: (partId) => {
+            itemFacts.delete(partId);
+          },
+          getItem: (partId) => itemFacts.get(partId),
+        });
+      }
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'ANATOMY_CLAIM_INVALID') throw error;
     }
   };
 
@@ -148,8 +164,8 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   const readPolicy = (run: ActionContext) =>
     binding
       ? {
-          disabled: run.get(binding.state.fieldDisabled),
-          readOnly: run.get(binding.state.fieldReadOnly),
+          disabled: run.get(bindingState!.fieldDisabled),
+          readOnly: run.get(bindingState!.fieldReadOnly),
         }
       : {
           disabled: run.get(props.disabled) as boolean,
@@ -175,19 +191,40 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
       );
   };
 
+  const reportSignal = def.state.define<number>('reportSignal', { initialize: () => 0 });
+  const focusSignal = def.state.define<number>('focusSignal', { initialize: () => 0 });
+  let pendingReportEpoch = -1;
+  let pendingFocus: { forcedReason: string; view: number; focus: number } | null = null;
+  const processReport = def.action('processRadioGroupReport', (run) => {
+    const epoch = pendingReportEpoch;
+    pendingReportEpoch = -1;
+    if (epoch !== reportEpoch || !available(run)) return;
+    const initial = reportBefore;
+    reportBefore = undefined;
+    if (!available(run)) return;
+    reportField(run, run.get(value) !== initial ? 'change' : 'sync');
+  });
+  def.observe(reportSignal, processReport);
+  const processFocus = def.action('processRadioGroupFocusSample', (run) => {
+    const pending = pendingFocus;
+    pendingFocus = null;
+    if (!pending || !active || !mounted || viewEpoch !== pending.view || focusEpoch !== pending.focus)
+      return;
+    const next = readItemFocus(run);
+    const reason = pending.forcedReason || (run.get(focused) && !next ? 'blur' : 'sync');
+    run.set(focused, next);
+    if (active && viewEpoch === pending.view)
+      reportField(run, reason as 'sync' | 'change' | 'blur');
+  });
+  def.observe(focusSignal, processFocus);
   const reportTask = def.task<[number], void>(
     'radioGroupFieldReport',
     { policy: 'latest', lifetime: 'view' },
     async (task, epoch) => {
       const waited = await task.await(delay, 0);
       if (waited.kind !== 'ok') return;
-      runScheduled((run) => {
-        if (epoch !== reportEpoch || !available(run)) return;
-        const initial = reportBefore;
-        reportBefore = undefined;
-        if (!available(run)) return;
-        reportField(run, run.get(value) !== initial ? 'change' : 'sync');
-      });
+      pendingReportEpoch = epoch;
+      task.set(reportSignal, task.get(reportSignal) + 1);
     }
   );
 
@@ -224,13 +261,8 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     async (task, forcedReason, view, focus) => {
       const waited = await task.await(delay, 0);
       if (waited.kind !== 'ok') return;
-      runScheduled((run) => {
-        if (!active || !mounted || viewEpoch !== view || focusEpoch !== focus) return;
-        const next = readItemFocus(run);
-        const reason = forcedReason || (run.get(focused) && !next ? 'blur' : 'sync');
-        run.set(focused, next);
-        if (active && viewEpoch === view) reportField(run, reason as 'sync' | 'change' | 'blur');
-      });
+      pendingFocus = { forcedReason, view, focus };
+      task.set(focusSignal, task.get(focusSignal) + 1);
     }
   );
 
@@ -371,21 +403,14 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
         ? (provided.value ?? '')
         : ((run.get(props.defaultValue) as string | undefined) ?? '');
     run.set(value, initialValue);
-    try {
-      const roots = run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'root');
-      if (roots.length > 0) {
-        const fn = roots.at(0).getExpose('__radioGroupRun');
-        if (typeof fn === 'function') invokeRun = fn as (...args: unknown[]) => unknown;
-      }
-    } catch (error) {
-      if ((error as { code?: string }).code !== 'ANATOMY_CLAIM_INVALID') throw error;
-    }
+    registerCoordinator(run);
     syncPolicyIn(run);
   });
 
   const mountedAction = def.action('mountedRadioGroupRoot', (run) => {
     active = true;
     mounted = true;
+    registerCoordinator(run);
     syncOwnerIn(run);
     if (!active || !mounted) return;
     syncPolicyIn(run);
@@ -404,6 +429,9 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     mounted = false;
     active = false;
     requestedCurrentItemId = undefined;
+    unregisterCoordinator?.();
+    unregisterCoordinator = null;
+    itemFacts.clear();
   };
 
   const unmountedAction = def.action('unmountedRadioGroupRoot', (run) => {
@@ -425,18 +453,6 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
       }),
       FIELD_LABEL_PAIR
     );
-
-  def.expose.action(
-    '__setCurrent',
-    def.action<[string], void>('__setCurrent', (_run, id) => {
-      requestedCurrentItemId = id;
-    })
-  );
-  const runner = def.action('__radioGroupRun', (run) => {
-    const op = opQueue.shift();
-    return op ? op(run) : undefined;
-  });
-  def.expose.action('__radioGroupRun', runner);
 
   def.expose.action('requestValue', requestValueAction);
   def.expose.action('resetValue', resetValueAction);
@@ -483,7 +499,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   const syncOwnerAction = def.action('syncOwner', (run) => syncOwnerIn(run));
   def.observe([props.value], syncOwnerAction);
   if (binding)
-    def.observe([binding.state.fieldDisabled, binding.state.fieldReadOnly], syncPolicyAction);
+    def.observe([bindingState!.fieldDisabled, bindingState!.fieldReadOnly], syncPolicyAction);
   else def.observe([props.disabled, props.readOnly], syncPolicyAction);
   def.observe([props.a11yLabel], syncPolicyAction);
 

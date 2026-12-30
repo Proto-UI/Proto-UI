@@ -417,6 +417,8 @@ function setupFieldRoot(def: Definition) {
     try {
       result = invokeRun();
     } catch (error) {
+      if (error instanceof Error && error.message === '[Authoring] expired action segment')
+        return { queued: false };
       throw error;
     }
     if (result && result.status === 'queued') return { queued: true };
@@ -640,7 +642,8 @@ function setupFieldRoot(def: Definition) {
       if (parts.length !== 1) return false;
       const focus = parts.at(0).getExpose('focusSelf');
       if (typeof focus !== 'function') return false;
-      (focus as (opts?: unknown) => void)(options);
+      if (options === undefined) (focus as () => void)();
+      else (focus as (opts: unknown) => void)(options);
       return true;
     });
     return result.value === true;
