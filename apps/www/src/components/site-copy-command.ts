@@ -285,7 +285,6 @@ export function initCopyCommand(root: HTMLElement, readText: () => string): Site
         );
         candidate = await materializeProjectionCandidate(request, {
           mount,
-          automaticMaterialScene: false,
           yieldAfterPaint: true,
           backgroundPreparation:
             preparation &&

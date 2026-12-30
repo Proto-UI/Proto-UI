@@ -203,7 +203,7 @@
   }
 
   main[data-pagefind-body] table {
-    @apply mt-6 w-full text-sm bg-background;
+    @apply mt-6 w-full text-sm bg-(--color-background);
     display: table;
     border-collapse: separate;
     border-spacing: 0;

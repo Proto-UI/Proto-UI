@@ -215,6 +215,8 @@
   --site-surface-border-width: 1px;
   --docs-code-radius: 1rem;
   --color-background: var(--site-liquid-glass-background);
+  --color-sidebar: var(--site-liquid-glass-background);
+  --color-sidebar-foreground: var(--site-liquid-glass-foreground);
   --color-foreground: var(--site-liquid-glass-foreground);
   --color-card: var(--site-liquid-glass-secondary);
   --color-card-foreground: var(--site-liquid-glass-secondary-foreground);

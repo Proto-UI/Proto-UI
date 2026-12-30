@@ -167,7 +167,7 @@ export function searchCommandParticipant(root: HTMLElement): SearchCommandPartic
       : family === 'duostrap'
         ? { variant: 'default', size: command === 'open' ? 'default' : 'small' }
         : family === 'liquid-glass'
-          ? { variant: 'regular', size: command === 'open' ? 'default' : 'sm' }
+          ? { variant: 'regular', size: 'sm' }
           : {
               variant:
                 family === 'brutalist' ? 'surface' : command === 'retry' ? 'secondary' : 'ghost',

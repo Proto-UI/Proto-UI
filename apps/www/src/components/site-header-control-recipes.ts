@@ -10,8 +10,13 @@ export function headerButtonProps(family: SiteLibraryFamily, size = 'icon') {
     case 'brutalist':
       return { variant: 'surface' as const, size };
     case 'liquid-glass':
-      // The header lies on the text of the page, so its glass has no picture to bend.
-      return { variant: 'regular' as const, size, material: 'opaque' as const };
+      return {
+        variant: 'regular' as const,
+        // With a pointer, only a large button of Apple is a capsule.
+        size: size === 'default' ? 'lg' : size,
+        // The header lies on the text of the page, so its glass has no picture to bend.
+        material: 'opaque' as const,
+      };
     case 'duostrap':
       return {
         variant: 'default' as const,

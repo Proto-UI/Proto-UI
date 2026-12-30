@@ -521,7 +521,13 @@ export function siteTypographyParticipant(
             });
           },
         };
-        renderer = await renderDemo({ runtime, host, demo, isCurrent: () => alive && !disposed });
+        renderer = await renderDemo({
+          runtime,
+          host,
+          demo,
+          automaticMaterialScene: false,
+          isCurrent: () => alive && !disposed,
+        });
         if (!batch || views.length !== selected.length)
           throw new Error('[SiteTypography] Renderer did not prepare the whole batch.');
         applyTheme();
