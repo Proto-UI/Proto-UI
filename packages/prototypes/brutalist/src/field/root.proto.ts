@@ -1,4 +1,4 @@
-import { projectBase, useBaseStyles } from './base-projection';
+import { projectBase, useBaseVisual } from './base-projection';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import {
   asFieldRoot,
@@ -28,16 +28,16 @@ const prototype = definePrototype({
       style: tw('flex-row items-center justify-between gap-3'),
     });
     // Existing Base validity remains the sole owner; Labels inherit this ink.
-    useBaseStyles([
-    {
+    useBaseVisual((base) => {
+    base.rule({
       when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
-      style: tw('text-destructive-ink'),
-    },
-    {
+      intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
+    });
+    base.rule({
       when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      style: tw('opacity-50'),
-    },
-    ]);
+      intent: (i) => i.feedback.style.use(tw('opacity-50')),
+    });
+    });
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });

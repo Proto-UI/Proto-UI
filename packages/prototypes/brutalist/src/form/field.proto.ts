@@ -1,4 +1,4 @@
-import { projectBase, useBaseStyles } from '../field/base-projection';
+import { projectBase, useBaseVisual } from '../field/base-projection';
 import type { FormFieldProps, FormFieldExposes } from '@proto.ui/prototypes-base/form';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asFormField } from '@proto.ui/prototypes-base/form';
@@ -11,12 +11,12 @@ const prototype = definePrototype({
     const field = inherited.getAsHookHandle?.('as-field-root');
     if (!field) throw new Error('[form-field] Base FieldRoot handle required.');
     // The existing Field owner supplies invalidity; the composed Label inherits its ink.
-    useBaseStyles([
-    {
+    useBaseVisual((base) => {
+    base.rule({
       when: (w) => w.state(field.stateHandles!.invalid).eq(true),
-      style: tw('text-destructive-ink'),
-    },
-    ]);
+      intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
+    });
+    });
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });

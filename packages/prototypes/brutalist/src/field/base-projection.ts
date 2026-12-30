@@ -1,5 +1,4 @@
-import { defineHook, type DefHandle, type Prototype, type RuleSpec } from '@proto.ui/core';
-import type { StyleTokens } from '@proto.ui/core/authoring';
+import { defineHook, type DefHandle, type Prototype } from '@proto.ui/core';
 
 // 仅对仍依赖 Core 句柄的共享视觉函数及常驻动效使用。
 export function defineBaseVisual<P extends object, E, Args extends unknown[]>(
@@ -22,15 +21,8 @@ export function projectBase<P extends object, E>(
   return prototype as Prototype<P, E>;
 }
 
-// 旧 Base 返回借用的 State，不能交给 read.get。由原规则系统订阅，保留公开状态选择器。
-type BaseStyle = { when: RuleSpec<{}>['when']; style: StyleTokens };
-export const useBaseStyles = defineHook<{}, {}, {}, readonly (BaseStyle | undefined)[]>({
-  name: 'brutalist-base-styles',
-  setup(def, rules) {
-    for (const rule of rules) {
-      if (!rule) continue;
-      const { when, style } = rule;
-      def.rule({ when, intent: (intent) => intent.feedback.style.use(style) });
-    }
-  },
+// 在调用点声明规则，CLI 才能同时追踪 Base 句柄和样式选择器。
+export const useBaseVisual = defineHook<{}, {}, {}, (def: DefHandle<{}>) => void>({
+  name: 'brutalist-base-visual',
+  setup: (def, paint) => paint(def),
 });

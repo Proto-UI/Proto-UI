@@ -7,10 +7,10 @@ import {
   BRUTALIST_MOTION_HIT_TOKENS,
   BRUTALIST_PRESS_TOKENS,
 } from '../style';
-import { defineHook } from '@proto.ui/core';
+import { defineAsHook } from '@proto.ui/core';
 import { asSwitchRoot } from '@proto.ui/prototypes-base/switch';
 import { type Definition } from '@proto.ui/core/authoring';
-import { defineBaseVisual } from '../field/base-projection';
+import { useBaseVisual } from '../field/base-projection';
 import { BRUTALIST_ACTION_MOTION_TOKENS } from '../style';
 import type { BrutalistSwitchRootProps, BrutalistSwitchRootExposes } from './types';
 import { BRUTALIST_SWITCH_VISUAL, normalizeBrutalistSwitchSize } from './visual';
@@ -39,7 +39,7 @@ const ROOT_BASE_TOKENS = [
 ].join(' ');
 
 // 保留公开状态选择器，Field 和独立 Switch 共用同一组视觉规则。
-export const useSwitchFacts = defineHook<BrutalistSwitchRootProps, BrutalistSwitchRootExposes, { state: SwitchRootStateHandles }>({
+export const asBrutalistSwitchRoot = defineAsHook<BrutalistSwitchRootProps, BrutalistSwitchRootExposes, { state: SwitchRootStateHandles }>({
   name: 'brutalist-switch-facts',
   setup() { asSwitchRoot(); },
 });
@@ -53,10 +53,10 @@ export function setupSwitchRootVisual(def: Definition, switchState: SwitchRootSt
   def.rule({ when: (read) => read.get(motion) === 'no-preference', style: tw(BRUTALIST_ACTION_MOTION_TOKENS) });
   def.rule({ when: (read) => read.get(motion) !== 'no-preference', style: tw('transition-none') });
   def.rule({ when: (read) => read.get(size) === 'sm', style: tw('h-5 w-9') });
-  useTrack(switchState, invalid);
+  useBaseVisual((base) => setupTrack(base, switchState, invalid));
 }
 
-const useTrack = defineBaseVisual('brutalist-switch-track', function (
+function setupTrack(
   def: DefHandle<BrutalistSwitchRootProps, BrutalistSwitchRootExposes>,
   switchState: SwitchRootStateHandles,
   invalid?: ObservedStateHandle<boolean, any>
@@ -116,4 +116,4 @@ const useTrack = defineBaseVisual('brutalist-switch-track', function (
       when: (w) => w.state(invalid).eq(true),
       intent: (i) => i.feedback.style.use(tw('border-destructive')),
     });
-});
+}

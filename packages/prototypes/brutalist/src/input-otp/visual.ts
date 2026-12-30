@@ -1,8 +1,6 @@
 import { tw } from '@proto.ui/core/authoring';
 import { FIELD_CONTEXT } from '@proto.ui/prototypes-base/field';
 import { INPUT_OTP_CONTEXT } from '@proto.ui/prototypes-base/input-otp';
-import { BRUTALIST_FOCUS_TOKENS } from '../style';
-import { useBaseStyles } from '../field/base-projection';
 import { createContextKey, defineHook, type State, type RunHandle } from '@proto.ui/core';
 import type { InputOtpRootProps, InputOtpSlotProps } from '@proto.ui/prototypes-base/input-otp';
 
@@ -44,21 +42,6 @@ export const useOtpVisual = defineHook<BrutalistInputOtpSlotProps, {}, { state: 
 });
 
 export const OTP_INPUT_STYLE = tw('block min-h-10 min-w-0 flex-1 rounded-base border-2 border-border bg-secondary-background shadow-[2px_2px_0_0_var(--pui-border)] px-3 py-2 font-sans text-sm leading-5 font-medium tabular-nums text-foreground placeholder:text-muted-foreground outline-none');
-
-export function useOtpInputStyles(state: { focusVisible: State<boolean>; disabled: State<boolean> }, invalid?: State<boolean>) {
-  useBaseStyles([
-    {
-      when: (w) => invalid ? w.all(w.state(state.focusVisible).eq(true), w.state(invalid).eq(false)) : w.state(state.focusVisible).eq(true),
-      style: tw(`${BRUTALIST_FOCUS_TOKENS} forced-colors-focus-outline`),
-    },
-    invalid && { when: (w) => w.state(invalid).eq(true), style: tw('border-destructive text-destructive-ink') },
-    invalid && {
-      when: (w) => w.all(w.state(state.focusVisible).eq(true), w.state(invalid).eq(true)),
-      style: tw('ring-2 ring-destructive ring-offset-2 ring-offset-background forced-colors-focus-outline'),
-    },
-    { when: (w) => w.state(state.disabled).eq(true), style: tw('opacity-50 cursor-not-allowed shadow-none') },
-  ]);
-}
 
 export const useOtpRootVisual = defineHook<BrutalistInputOtpRootProps, {}, {}, State<boolean>>({
   name: 'brutalist-otp-root-visual',

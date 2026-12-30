@@ -1,4 +1,4 @@
-import { projectBase, useBaseStyles } from './base-projection';
+import { projectBase, useBaseVisual } from './base-projection';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import {
   asFieldTextControl,
@@ -16,24 +16,27 @@ const prototype = definePrototype({
     const state = inherited.stateHandles!;
     const binding = inherited.getAsHookHandle?.('as-field-control');
     if (!binding) throw new Error('[field-control] Base Field binding handle required.');
-    useBaseStyles([
-    {
+    useBaseVisual((base) => {
+    base.rule({
       when: (w) => w.state(state.focusVisible).eq(true),
-      style: tw('forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background'),
-    },
-    {
+      intent: (i) =>
+        i.feedback.style.use(
+          tw('forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background')
+        ),
+    });
+    base.rule({
       when: (w) => w.state(state.readOnly).eq(true),
-      style: tw('bg-muted'),
-    },
-    {
+      intent: (i) => i.feedback.style.use(tw('bg-muted')),
+    });
+    base.rule({
       when: (w) => w.state(state.disabled).eq(true),
-      style: tw('opacity-50 cursor-not-allowed'),
-    },
-    {
+      intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed')),
+    });
+    base.rule({
       when: (w) => w.state(binding.state.invalid).eq(true),
-      style: tw('border-2 border-destructive'),
-    },
-    ]);
+      intent: (i) => i.feedback.style.use(tw('border-2 border-destructive')),
+    });
+    });
     return () => null;
   },
 });

@@ -1,6 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asInputOtpRoot, type InputOtpRootExposes } from '@proto.ui/prototypes-base/input-otp';
-import { projectBase, useBaseStyles } from '../field/base-projection';
+import { projectBase, useBaseVisual } from '../field/base-projection';
 import { BRUTALIST_DISABLED_TOKENS } from '../style';
 import { useOtpRootVisual, type BrutalistInputOtpRootProps } from './visual';
 
@@ -13,12 +13,12 @@ const prototype = definePrototype({
       when: () => true,
       style: tw('flex w-full min-w-0 flex-wrap items-center gap-2 font-sans font-medium text-foreground'),
     });
-    useBaseStyles([
-      {
-        when: (w) => w.state(disabled).eq(true),
-        style: tw(`${BRUTALIST_DISABLED_TOKENS} cursor-not-allowed`),
-      },
-    ]);
+    useBaseVisual((base) => {
+    base.rule({
+      when: (w) => w.state(disabled).eq(true),
+      intent: (i) => i.feedback.style.use(tw(`${BRUTALIST_DISABLED_TOKENS} cursor-not-allowed`)),
+    });
+    });
     useOtpRootVisual(disabled);
     return (r) => r.el('div', {}, [r.slot()]);
   },

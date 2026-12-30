@@ -1,4 +1,4 @@
-import { projectBase, defineBaseVisual } from './base-projection';
+import { projectBase, useBaseVisual } from './base-projection';
 import { definePrototype } from '@proto.ui/core/authoring';
 import {
   asFieldCheckbox,
@@ -8,7 +8,6 @@ import {
 import type { BrutalistCheckboxRootProps, BrutalistCheckboxRootExposes } from '../checkbox/types';
 import { setupCheckboxRootVisual } from '../checkbox/root-visual';
 
-const useCheckboxRootVisual = defineBaseVisual('brutalist-field-checkbox-visual', setupCheckboxRootVisual);
 export type BrutalistFieldCheckboxProps = FieldCheckboxProps & BrutalistCheckboxRootProps;
 export type BrutalistFieldCheckboxExposes = FieldCheckboxExposes & BrutalistCheckboxRootExposes;
 const prototype = definePrototype({
@@ -18,7 +17,7 @@ const prototype = definePrototype({
     const binding = control.getAsHookHandle!('as-optional-field-control');
     if (!control.stateHandles || !binding)
       throw new Error('[brutalist-field-checkbox] Missing Base/Field facts.');
-    useCheckboxRootVisual(control.stateHandles, binding.state.invalid);
+    useBaseVisual((base) => setupCheckboxRootVisual(base, control.stateHandles, binding.state.invalid));
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });

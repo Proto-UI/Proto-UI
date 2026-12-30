@@ -1,4 +1,4 @@
-import { projectBase, useBaseStyles } from '../field/base-projection';
+import { projectBase, useBaseVisual } from '../field/base-projection';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asRadioGroupItem } from '@proto.ui/prototypes-base/radio-group';
 import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FLAT_MOTION_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
@@ -49,13 +49,17 @@ const prototype = definePrototype({
       when: (read) => read.get(scheme) === 'dark',
       style: tw('border-foreground text-foreground'),
     });
-    useBaseStyles([
-      { when: (w) => w.state(focusVisible).eq(true), style: tw(BRUTALIST_FOCUS_TOKENS) },
-      {
-        when: (w) => w.state(disabled).eq(true),
-        style: tw(BRUTALIST_DISABLED_TOKENS, 'cursor-not-allowed'),
-      },
-    ]);
+    useBaseVisual((base) => {
+    base.rule({
+      when: (when) => when.state(focusVisible).eq(true),
+      intent: (intent) => intent.feedback.style.use(tw(BRUTALIST_FOCUS_TOKENS)),
+    });
+    base.rule({
+      when: (when) => when.state(disabled).eq(true),
+      intent: (intent) =>
+        intent.feedback.style.use(tw(`${BRUTALIST_DISABLED_TOKENS} cursor-not-allowed`)),
+    });
+    });
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
