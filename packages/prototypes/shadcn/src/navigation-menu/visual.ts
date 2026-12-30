@@ -1,13 +1,11 @@
-import { createContextKey, tw, type DefHandle, type RunHandle, type State } from '@proto.ui/core';
+import { tw, type DefHandle, type RunHandle, type State } from '@proto.ui/core';
 import { SHADCN_STYLE_IDS, type ShadcnStyleProps } from '../style-scope';
 import { setupMenuStyle } from '../dropdown/visual';
 import type { NavigationMenuContentProps } from './types';
+import { NAVIGATION_CONTENT_PAINT } from './paint-context';
 
 type ActionPaintProps = ShadcnStyleProps & { current?: boolean };
 
-export const NAVIGATION_CONTENT_PAINT = createContextKey<{ content: boolean }>(
-  'shadcn-navigation-content-paint'
-);
 const CONTENT_LINK = {
   vega: 'gap-1.5 rounded-sm p-2 text-sm w-full',
   nova: 'gap-2 rounded-md p-2 text-sm w-full',

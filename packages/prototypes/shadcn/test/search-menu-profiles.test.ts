@@ -746,6 +746,7 @@ describe('source-bound search and menu profiles', () => {
       await flush();
       expect(root.getExposes().open).toBe(open);
       expect(open.get()).toBe(true);
+      expect(tokens(trigger).includes('select-none')).toBe(profile.id !== 'new-york-v4');
       expect(tokens(item)).toContain(profile.item);
       expect(item.getAttribute('role')).toBe('menuitem');
     }

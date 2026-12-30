@@ -9,7 +9,7 @@ const drawerRoot = definePrototype({
     asDrawerRoot();
     setupShadcnStyleScope04(def);
     def.rule({ when: () => true, style: tw('relative inline-flex min-w-0') });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 }) as Prototype<DrawerRootProps, DrawerRootExposes>;
 

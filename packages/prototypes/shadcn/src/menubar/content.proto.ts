@@ -1,20 +1,14 @@
-import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype } from '@proto.ui/core';
 import { asMenubarContent } from '@proto.ui/prototypes-base/menubar';
 import type { MenubarContentProps, MenubarContentExposes } from './types';
 import { setupMenuSurface, setupMenuOpenPaint } from '../dropdown/visual';
-import { useAuthoringCompat } from '../dialog/authoring-compat';
-
-const menubarContent = definePrototype({
+export default definePrototype<MenubarContentProps, MenubarContentExposes>({
   name: 'shadcn-menubar-content',
+  modules: asMenubarContent.modules,
   setup(def) {
     const behavior = asMenubarContent();
-    useAuthoringCompat((raw) => {
-      setupMenuSurface(raw, 'menubar');
-      setupMenuOpenPaint(raw, behavior.getState!('open')!, false);
-    });
-    return (r) => r.el('div', {}, [r.slot()]);
+    setupMenuSurface(def, 'menubar');
+    setupMenuOpenPaint(def, behavior.getState!('open')!, false);
+    return behavior.render;
   },
-}) as unknown as Prototype<MenubarContentProps, MenubarContentExposes>;
-menubarContent.modules = asMenubarContent.modules;
-
-export default menubarContent;
+});

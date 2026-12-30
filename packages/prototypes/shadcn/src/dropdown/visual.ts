@@ -1,7 +1,6 @@
 import { tw, type DefHandle, type State } from '@proto.ui/core';
 import {
   SHADCN_STYLE_IDS,
-  setupShadcnStyleScope,
   setupShadcnStyleSelection,
   type ShadcnStyleId,
   type ShadcnStyleProps,
@@ -100,10 +99,8 @@ export const MENU_PROFILES = {
 
 export function setupMenuStyle<Props extends ShadcnStyleProps, Exposes = Record<string, unknown>>(
   def: DefHandle<Props, Exposes>,
-  fallback: ShadcnStyleId = 'new-york-v4',
-  root = false
+  fallback: ShadcnStyleId = 'new-york-v4'
 ) {
-  if (root) setupShadcnStyleScope(def);
   return setupShadcnStyleSelection(def, fallback);
 }
 

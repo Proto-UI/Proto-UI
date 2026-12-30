@@ -11,10 +11,9 @@ const dialogRoot = definePrototype({
     setupShadcnStyleScope04(def);
     // P-SHADCN-DIALOG-CURRENT-VISUAL-SURFACE
     def.rule({ when: () => true, style: tw('relative inline-flex items-start') });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 }) as Prototype<ShadcnDialogRootProps, ShadcnDialogRootExposes>;
 
 /** P-SHADCN-DIALOG-DIRECT-ENTRY; parity is bounded by P-SHADCN-DIALOG-COMPATIBILITY-SUBSET. */
-
 export default dialogRoot;
