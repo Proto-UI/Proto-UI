@@ -707,7 +707,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 717;
+const partCount = 719;
 const withoutIR = [
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
