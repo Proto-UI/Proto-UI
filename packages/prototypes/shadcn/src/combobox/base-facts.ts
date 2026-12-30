@@ -9,7 +9,7 @@ export function setupBaseStyleScope(def: Definition) {
   const scope = setupShadcnStyleScope04(def);
   def.context.provide(SHADCN_STYLE_SCOPE as never, (read) => {
     const style = read.get(scope);
-    return { style: style === "inherit" ? null : style };
+    return style === "inherit" ? {} : { style };
   });
   return scope;
 }

@@ -1,8 +1,7 @@
 import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { asSelectContent } from '@proto.ui/prototypes-base/select';
-import { baseFact } from './visual-authoring';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
-import { SELECT_VISUAL_04 } from './visual-authoring';
+import { baseFact, SELECT_VISUAL_04 } from './visual-authoring';
 import { useSelectContentPolicy } from './style';
 import type { ShadcnSelectContentExposes, ShadcnSelectContentProps } from './types';
 

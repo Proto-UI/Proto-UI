@@ -98,7 +98,7 @@ export const calendarGrid = definePrototype({
     def.rule({ when: () => true, style: tw('grid w-full') });
     return (r) => r.slot();
   },
-}) as Prototype<ShadcnCalendarGridProps, CalendarGridExposes>;
+}) as unknown as Prototype<ShadcnCalendarGridProps, CalendarGridExposes>;
 export { calendarGrid as shadcnCalendarGrid };
 
 export const calendarWeekdays: Prototype<ShadcnCalendarWeekdaysProps, CalendarWeekdaysExposes> =
