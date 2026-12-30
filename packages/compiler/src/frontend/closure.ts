@@ -1,6 +1,3 @@
-/**
- * 计算 Proto 0.4 源码闭包摘要，并选择需要检查的源码。
- */
 import path from 'node:path';
 import ts from 'typescript';
 import { isPreludeDeclaration, programRecords } from './program.ts';
@@ -30,10 +27,6 @@ const isSelfContainedModule = (file: ts.SourceFile): boolean =>
           (statement.flags & ts.NodeFlags.GlobalAugmentation) !== 0))
   );
 
-/**
- * 保留运行时源码供解析和类型推断，但不在受限 prelude 下检查其实现体。
- * 否则生成器等实现细节会产生不带文件位置的全局诊断，事后无法按来源过滤。
- */
 export function sourcesToCheck(program: ts.Program): readonly ts.SourceFile[] {
   const files = program.getSourceFiles();
   const checkPrelude =
