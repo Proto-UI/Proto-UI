@@ -218,7 +218,7 @@ class LiquidGlassTabsIndicator extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "data-pui-style", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -825,7 +825,7 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                 ...Parameters<typeof $material.update>
             ] = [[...$merged.values()].join(" "), when(lifted, $ctx_2()), this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes($rendered[0]);
+            this.#hostRoot.attribute("data-pui-style", $rendered[0]);
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "LiquidGlassTabsIndicator.styleProjection")?.(Object.freeze({
                     value: value,
@@ -839,6 +839,7 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                 "--pui-offset": String(offset),
                 "--pui-extent": String(extent)
             });
+            this.#hostRoot.classes("");
             $motion.sync(undefined, lifted ? 0.29 : 0.33, lifted ? 0.85 : 0.81, grows(preference_reducedMotion, lifted) ? 16.4 : 0, undefined, undefined, undefined, grows(preference_reducedMotion, lifted) ? 15.9 : 0, grows(preference_reducedMotion, lifted) ? 1 : 0);
             $materialInputs.current = $rendered;
             $material.update($rendered[2], $rendered[3]);

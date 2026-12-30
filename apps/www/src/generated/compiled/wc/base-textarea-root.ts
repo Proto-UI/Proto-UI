@@ -139,7 +139,7 @@ type BaseTextareaRootView = {
 class BaseTextareaRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "rows", "required", "name", "autoComplete", "minLength", "maxLength", "wrap", "labelledBy", "describedBy", "styleProjection", "instanceAssociations"]);
+        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "rows", "required", "name", "autoComplete", "minLength", "maxLength", "wrap", "labelledBy", "describedBy", "styleProjection", "instanceAssociations", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -304,6 +304,14 @@ class BaseTextareaRoot extends HTMLElement {
         this.#in_instanceAssociations = value;
         this.#invalidate?.();
     }
+    #in_surfaceClass: string | undefined;
+    get surfaceClass(): string | undefined {
+        return this.#in_surfaceClass;
+    }
+    set surfaceClass(value: string | undefined) {
+        this.#in_surfaceClass = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         value: string | undefined;
         defaultValue: string | undefined;
@@ -322,6 +330,7 @@ class BaseTextareaRoot extends HTMLElement {
         describedBy: string | undefined;
         styleProjection: ((projection: BaseTextareaRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
+        surfaceClass: string | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "value"))
             this.value = $nextProps["value"] as string | undefined;
@@ -456,6 +465,12 @@ class BaseTextareaRoot extends HTMLElement {
             this.instanceAssociations = $nextProps["instanceAssociations"] as InstanceAssociations | undefined;
         else if (this.#in_instanceAssociations !== undefined) {
             this.#in_instanceAssociations = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceClass"))
+            this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
+        else if (this.#in_surfaceClass !== undefined) {
+            this.#in_surfaceClass = undefined;
             this.#invalidate?.();
         }
     }
@@ -728,6 +743,7 @@ class BaseTextareaRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
+            _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BaseTextareaRoot.styleProjection")?.(Object.freeze({
                 value: value,

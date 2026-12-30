@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { ShadcnButton } from '../../generated/compiled/wc/shadcn-button';
 import { initSiteControls } from '../site-shadcn-controls';
+import { styleTokens } from '../../../test/helpers/style-tokens';
 
 it('uses the same public header recipe for theme SSR paint and runtime props', () => {
   const theme = readFileSync('apps/www/src/components/override/ThemeToggle.astro', 'utf8');
@@ -26,8 +27,7 @@ it('hands SSR theme paint to the first compiled render and preserves later publi
     const button = header.querySelector<ShadcnButton>('wc-site-shadcn-button')!;
     expect(button).toBeInstanceOf(ShadcnButton);
     expect(button.styleProfile).toBe('luma');
-    expect(button.classList.contains('bg-secondary')).toBe(true);
-    expect(button.hasAttribute('data-pui-style')).toBe(false);
+    expect(styleTokens(button).includes('bg-secondary')).toBe(true);
     expect(button.getAttribute('aria-label')).toBe('Theme');
     expect(customElements.get('wc-shadcn-select-root')).toBeUndefined();
     button.setProps({ variant: 'ghost', size: 'sm' });
@@ -37,7 +37,7 @@ it('hands SSR theme paint to the first compiled render and preserves later publi
     initSiteControls(header);
     expect(button.variant).toBe('ghost');
     expect(button.size).toBe('sm');
-    expect(button.classList.contains('bg-transparent')).toBe(true);
+    expect(styleTokens(button).includes('bg-transparent')).toBe(true);
   } finally {
     header.remove();
   }

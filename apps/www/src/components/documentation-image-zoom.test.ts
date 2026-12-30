@@ -3,6 +3,7 @@ import { mountDocumentationImagePreview } from './documentation-image-preview';
 import type { PreviewControl } from './documentation-image-controls';
 import type { BaseButton } from '../generated/compiled/wc/base-button';
 import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
+import { styleTokens } from '../../test/helpers/style-tokens';
 
 let dispose: (() => void) | undefined;
 afterEach(() => {
@@ -114,7 +115,7 @@ describe('borderless image presentation / maintainer request #796', () => {
     const canvas = content.querySelector<HTMLElement>('[data-docs-image-canvas]')!;
     expect(canvas).toBeInstanceOf(ShadcnSurfaceRoot);
     expect(canvas.hasAttribute('data-pui-root')).toBe(false);
-    expect(canvas.className).toContain('bg-background');
+    expect(styleTokens(canvas).join(' ')).toContain('bg-background');
     expect(content.querySelector('[data-docs-image-close]')).not.toBeNull();
     expect(content.querySelector('.docs-image-accessible-description')?.textContent).toContain(
       'Diagram caption'
@@ -214,7 +215,9 @@ describe('borderless image presentation / maintainer request #796', () => {
     await settle();
     expect(content.dataset.docsImageReturn).toBe('fade');
     expect(content.style.getPropertyValue('--docs-image-origin-transform')).toBe('none');
-    expect(content.querySelector('[data-docs-image-canvas]')?.className).toContain('opacity-0');
+    expect(styleTokens(content.querySelector('[data-docs-image-canvas]')).join(' ')).toContain(
+      'opacity-0'
+    );
   });
   it('does not recover an invalid return rectangle merely because focus scrolls the source back', async () => {
     let sourceTop = 40;

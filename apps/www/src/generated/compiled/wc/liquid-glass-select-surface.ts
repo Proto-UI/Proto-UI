@@ -100,7 +100,7 @@ class LiquidGlassSelectSurface extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -224,7 +224,8 @@ class LiquidGlassSelectSurface extends HTMLElement {
                 ...Parameters<typeof $material.update>
             ] = [mergeTwTokensV0(["box-border", "rounded-continuous-[32px]", "shadow-xl", "bg-secondary", "text-secondary-foreground", "z-50", "relative", "flex", "flex-col", "min-w-0", "w-[max(var(--proto-ui-anchor-width),250px)]", "max-w-[var(--proto-ui-available-width)]", "max-h-[var(--proto-ui-available-height)]", "overflow-hidden", "outline-none", ...(preference_controlProfile === "fine" ? ["rounded-continuous-[13px]", "w-max", "min-w-[max(var(--proto-ui-anchor-width),84px)]"] : []), ...(preference_contrast === "more" || preference_forcedColors === "active" ? ["border", "border-muted-foreground"] : [])]).tokens.join(" "), preference_controlProfile !== "fine", preference_controlProfile === "fine", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes($rendered[0]);
+            this.#hostRoot.attribute("data-pui-style", $rendered[0]);
+            this.#hostRoot.classes("");
             $motion.sync(1, preference_controlProfile === "fine" && preference_reducedMotion === "no-preference" ? open(context_base_select_authoring()) ? 0.01 : 0.15 : open(context_base_select_authoring()) ? 0.34 : 0.49, preference_controlProfile === "fine" ? 1 : open(context_base_select_authoring()) ? 0.75 : 0.8, undefined, undefined, preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0, open(context_base_select_authoring()) ? 1 : 0, undefined, undefined, undefined, open(context_base_select_authoring()) || preference_controlProfile === "fine" ? 0 : 1);
             $materialInputs.current = $rendered;
             $material.update($rendered[3], $rendered[4]);

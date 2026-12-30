@@ -199,7 +199,7 @@ class ShadcnTextRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -285,7 +285,8 @@ class ShadcnTextRoot extends HTMLElement {
             const $merged = new Map<number, string>();
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
-            this.#hostRoot.classes([...$merged.values()].join(" "));
+            this.#hostRoot.attribute("data-pui-style", [...$merged.values()].join(" "));
+            this.#hostRoot.classes("");
         };
         this.#root = this;
         try {

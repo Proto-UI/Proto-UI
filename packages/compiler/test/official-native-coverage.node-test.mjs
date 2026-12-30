@@ -248,33 +248,43 @@ const baseSelectControls = [
   'base/select/root',
   'base/select/trigger',
 ];
+// GPUI moves a root with springs, but it does not scale it, stretch it or light it.
+const gpuiMotionWarnings = [
+  [
+    ['alert-dialog/action', 'alert-dialog/cancel', 'dialog/close', 'drawer/close'],
+    ['grow', 'hoverLight', 'light', 'pull'],
+  ],
+  [
+    [
+      'alert-dialog/trigger',
+      'autocomplete/trigger',
+      'button/button',
+      'combobox/trigger',
+      'dialog/trigger',
+      'drawer/trigger',
+      'dropdown/trigger',
+      'form/reset',
+      'form/submit',
+      'popover/trigger',
+      'tabs/list',
+      'toggle/toggle',
+      'toolbar/root',
+    ],
+    ['grow', 'light', 'pull'],
+  ],
+  [['select/surface'], ['fromAnchor', 'light']],
+  [['slider/thumb'], ['scale', 'stretch']],
+  [['switch/thumb'], ['scale']],
+  [['tabs/indicator'], ['grow', 'growAcross', 'stretch']],
+  [['toggle-group/indicator'], ['grow', 'growAcross']],
+].flatMap(([parts, facts]) =>
+  parts.flatMap((part) => facts.map((fact) => `liquid-glass/${part} ${fact}`))
+);
+
 const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
-    warns: [
-      'liquid-glass/alert-dialog/action motion',
-      'liquid-glass/alert-dialog/cancel motion',
-      'liquid-glass/alert-dialog/trigger motion',
-      'liquid-glass/autocomplete/trigger motion',
-      'liquid-glass/button/button motion',
-      'liquid-glass/combobox/trigger motion',
-      'liquid-glass/dialog/close motion',
-      'liquid-glass/dialog/trigger motion',
-      'liquid-glass/drawer/close motion',
-      'liquid-glass/drawer/trigger motion',
-      'liquid-glass/dropdown/trigger motion',
-      'liquid-glass/form/reset motion',
-      'liquid-glass/form/submit motion',
-      'liquid-glass/popover/trigger motion',
-      'liquid-glass/select/surface motion',
-      'liquid-glass/slider/thumb motion',
-      'liquid-glass/switch/thumb motion',
-      'liquid-glass/tabs/indicator motion',
-      'liquid-glass/tabs/list motion',
-      'liquid-glass/toggle/toggle motion',
-      'liquid-glass/toggle-group/indicator motion',
-      'liquid-glass/toolbar/root motion',
-    ],
+    warns: [...gpuiMotionWarnings],
     compiles: gpui,
     rejects: {
       'host-lowering': [
@@ -354,30 +364,7 @@ const targets = {
           )
         ),
       }),
-    warns: [
-      'liquid-glass/alert-dialog/action motion',
-      'liquid-glass/alert-dialog/cancel motion',
-      'liquid-glass/alert-dialog/trigger motion',
-      'liquid-glass/autocomplete/trigger motion',
-      'liquid-glass/button/button motion',
-      'liquid-glass/combobox/trigger motion',
-      'liquid-glass/dialog/close motion',
-      'liquid-glass/dialog/trigger motion',
-      'liquid-glass/drawer/close motion',
-      'liquid-glass/drawer/trigger motion',
-      'liquid-glass/dropdown/trigger motion',
-      'liquid-glass/form/reset motion',
-      'liquid-glass/form/submit motion',
-      'liquid-glass/popover/trigger motion',
-      'liquid-glass/select/surface motion',
-      'liquid-glass/slider/thumb motion',
-      'liquid-glass/switch/thumb motion',
-      'liquid-glass/tabs/indicator motion',
-      'liquid-glass/tabs/list motion',
-      'liquid-glass/toggle/toggle motion',
-      'liquid-glass/toggle-group/indicator motion',
-      'liquid-glass/toolbar/root motion',
-    ],
+    warns: [...gpuiMotionWarnings],
     rejects: {
       'host-lowering': [
         'shadcn/select/surface',

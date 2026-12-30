@@ -31,6 +31,7 @@ import {
   GPUI_LOCAL_EVENTS,
   GPUI_ROVING_CAP_OPS,
   isGpuiGeometrySampleRecord,
+  isGpuiScrollSampleRecord,
   isGpuiMediaCallback,
   isGpuiTextEditFactsRecord,
 } from './gpui-capabilities.ts';
@@ -489,6 +490,33 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         }
       }
     }
+    const scroll = capabilityOf(body.capabilities, 'scroll');
+    if (scroll?.callback) {
+      const cb = body.behaviors.find((fn) => fn.binding.id === scroll.callback);
+      if (cb) {
+        if (cb.params.length > 1)
+          reject(
+            'host-lowering',
+            scroll.source,
+            'GPUI: scroll callback accepts at most one ScrollSample parameter.',
+            [body.id, scroll.callback]
+          );
+        if (cb.params.length === 1 && !isGpuiScrollSampleRecord(unit.ir.types, cb.params[0]!.type))
+          reject(
+            'host-lowering',
+            scroll.source,
+            'GPUI: scroll callback parameter must be a ScrollSample record.',
+            [body.id, scroll.callback]
+          );
+        if (unit.bodies.get(body.id)?.serialized && cb.binding.type !== 'unit')
+          reject(
+            'host-lowering',
+            scroll.source,
+            'GPUI: serialized scroll callback must return unit.',
+            [body.id, scroll.callback]
+          );
+      }
+    }
     const textControl = capabilityOf(body.capabilities, 'text-control');
     const media =
       capabilityOf(body.capabilities, 'image-view') ??
@@ -532,6 +560,13 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
     }
     // The view owns its composed children, so they would keep their state while they are absent.
     const presence = capabilityOf(body.capabilities, 'presence');
+    if (presence?.mode === 'transition' && presence.policies?.until !== 'motion')
+      reject(
+        'host-lowering',
+        presence.source,
+        "GPUI has no clock for the exit of `def.view.presence`; end it with `until: 'motion'`.",
+        [body.id]
+      );
     const composed = presence && [...viewNodes(body.view)].find((node) => node.kind === 'child');
     if (composed)
       reject(
