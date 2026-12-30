@@ -1,12 +1,18 @@
-import { defineAsHook, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { asAccessible } from '@proto.ui/hooks';
 import {
-  FIELD_CONTEXT,
-  FIELD_FAMILY,
+  asAccessible,
+  defineAsHook,
+  type ActionContext,
+  type AsHook,
+  type Definition,
+  type Option,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
+import { FIELD_CONTEXT as AUTHORING_FIELD_CONTEXT, FIELD_FAMILY } from './authoring';
+import {
   copyFieldValue,
-  fieldRootMethod,
+  fieldRootMethodFrom,
   normalizeFieldControlReport,
-  rejectFieldDuplicates,
+  rejectFieldDuplicatesFrom,
   type FieldControlSnapshot,
 } from './shared';
 import type {
@@ -15,30 +21,39 @@ import type {
   FieldControlBindingStates,
   FieldControlReport,
 } from './types';
+
 let controlSequence = 0;
-function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
+
+type FieldContextValue = {
+  disabled: boolean;
+  readOnly: boolean;
+  required: boolean;
+  invalid: boolean;
+  pending: boolean;
+};
+
+function setup(def: Definition, optional = false): Record<string, unknown> {
   def.anatomy.claim(FIELD_FAMILY, { role: 'control' });
   def.expose.value('__fieldLease', ++controlSequence);
-  def.props.define({
-    disabled: { type: 'boolean', empty: 'fallback' },
-    readOnly: { type: 'boolean', empty: 'fallback' },
-    required: { type: 'boolean', empty: 'fallback' },
+  const props = def.props.define({
+    disabled: { type: 'boolean', default: false, empty: 'fallback' },
+    readOnly: { type: 'boolean', default: false, empty: 'fallback' },
+    required: { type: 'boolean', default: false, empty: 'fallback' },
   });
-  def.props.setDefaults({ disabled: false, readOnly: false, required: false });
-  const fieldDisabled = def.state.bool('fieldDisabled', false),
-    fieldReadOnly = def.state.bool('fieldReadOnly', false),
-    fieldRequired = def.state.bool('fieldRequired', false),
-    invalid = def.state.bool('invalid', false),
-    pending = def.state.bool('pending', false);
-  for (const [key, state] of Object.entries({
-    fieldDisabled,
-    fieldReadOnly,
-    fieldRequired,
-    invalid,
-    pending,
-  }))
-    def.expose.state(key, state);
-  const errorKey = def.state.string('fieldErrorKey', '');
+  const fieldDisabled = def.state.define<boolean>('fieldDisabled', { initialize: () => false });
+  const fieldReadOnly = def.state.define<boolean>('fieldReadOnly', { initialize: () => false });
+  const fieldRequired = def.state.define<boolean>('fieldRequired', { initialize: () => false });
+  const invalid = def.state.define<boolean>('invalid', { initialize: () => false });
+  const pending = def.state.define<boolean>('pending', { initialize: () => false });
+  const errorKey = def.state.define<string>('fieldErrorKey', { initialize: () => '' });
+  def.expose.state('fieldDisabled', fieldDisabled);
+  def.expose.state('fieldReadOnly', fieldReadOnly);
+  def.expose.state('fieldRequired', fieldRequired);
+  def.expose.state('invalid', invalid);
+  def.expose.state('pending', pending);
+  const context = optional
+    ? def.context.consumeOptional(AUTHORING_FIELD_CONTEXT as never)
+    : def.context.consume(AUTHORING_FIELD_CONTEXT as never);
   const a11y = asAccessible();
   a11y.part(FIELD_FAMILY, { key: 'control' });
   a11y.state('disabled', fieldDisabled);
@@ -55,9 +70,9 @@ function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
   a11y.relation('errorMessage', {
     target: { kind: 'part', family: FIELD_FAMILY, role: 'error', key: errorKey },
   });
-  let run: RunHandle<FieldControlBindingProps> | null = null,
-    active = false,
-    hasInitial = false;
+
+  let active = false;
+  let hasInitial = false;
   let report: FieldControlReport = {
     value: null,
     initialValue: null,
@@ -65,135 +80,117 @@ function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
     composing: false,
   };
   let controlPolicy = { disabled: false, readOnly: false, required: false };
-  const readContext = (current: RunHandle<FieldControlBindingProps>) => {
-    try {
-      return optional
-        ? current.context.tryRead(FIELD_CONTEXT)
-        : current.context.read(FIELD_CONTEXT);
-    } catch (error) {
-      const code = (error as { code?: string })?.code;
-      if (code === 'CONTEXT_DISCONNECTED' || (optional && code === 'CONTEXT_SUBSCRIPTION_REQUIRED'))
-        return null;
-      throw error;
-    }
-  };
+  let currentDisabled = false;
+  let currentReadOnly = false;
+  let currentRequired = false;
   let syncRevision = 0;
-  const sync = (current: RunHandle<FieldControlBindingProps>): boolean => {
+
+  const parentContext = (run: ActionContext): FieldContextValue | null => {
+    if (optional) {
+      const value = run.get(context as never) as Option<FieldContextValue>;
+      return value.kind === 'some' ? value.value : null;
+    }
+    return run.get(context as never) as FieldContextValue;
+  };
+
+  const sync = (run: ActionContext): boolean => {
     const revision = ++syncRevision;
-    run = current;
-    const parentContext = readContext(current);
-    if (parentContext !== null) rejectFieldDuplicates(current, 'control');
-    const ctx = parentContext ?? {
-        disabled: false,
-        readOnly: false,
-        required: false,
-        invalid: false,
-        pending: false,
-      },
-      p = current.props.get();
-    fieldDisabled.set(
-      ctx.disabled || !!p.disabled || controlPolicy.disabled,
-      'reason: field control disabled'
-    );
-    if (revision !== syncRevision) return false;
-    fieldReadOnly.set(
-      ctx.readOnly || !!p.readOnly || controlPolicy.readOnly,
-      'reason: field control readonly'
-    );
-    if (revision !== syncRevision) return false;
-    fieldRequired.set(
-      ctx.required || !!p.required || controlPolicy.required,
-      'reason: field control required'
-    );
-    if (revision !== syncRevision) return false;
-    invalid.set(ctx.invalid, 'reason: field control invalid');
-    if (revision !== syncRevision) return false;
-    pending.set(ctx.pending, 'reason: field control pending');
-    if (revision !== syncRevision) return false;
-    errorKey.set(ctx.invalid ? 'error' : '', 'reason: field current error relation');
+    const parent = parentContext(run);
+    if (parent !== null) rejectFieldDuplicatesFrom(run, 'control');
+    const ctx = parent ?? {
+      disabled: false,
+      readOnly: false,
+      required: false,
+      invalid: false,
+      pending: false,
+    };
+    const nextDisabled = ctx.disabled || run.get(props.disabled) || controlPolicy.disabled;
+    const nextReadOnly = ctx.readOnly || run.get(props.readOnly) || controlPolicy.readOnly;
+    const nextRequired = ctx.required || run.get(props.required) || controlPolicy.required;
+    currentDisabled = nextDisabled;
+    currentReadOnly = nextReadOnly;
+    currentRequired = nextRequired;
+    run.set(fieldDisabled, nextDisabled);
+    run.set(fieldReadOnly, nextReadOnly);
+    run.set(fieldRequired, nextRequired);
+    run.set(invalid, ctx.invalid);
+    run.set(pending, ctx.pending);
+    run.set(errorKey, ctx.invalid ? 'error' : '');
     return revision === syncRevision;
   };
-  const notify = (reason: string) => {
-    if (run === null) return;
-    if (optional) {
-      try {
-        if (run.context.tryRead(FIELD_CONTEXT) === null) return;
-      } catch (error) {
-        if (
-          ['CONTEXT_DISCONNECTED', 'CONTEXT_SUBSCRIPTION_REQUIRED'].includes(
-            (error as { code?: string }).code ?? ''
-          )
-        )
-          return;
-        throw error;
-      }
-    }
-    fieldRootMethod(run, '__fieldNotify')?.(reason);
+
+  const notify = (run: ActionContext, reason: string) => {
+    if (optional && run.context.tryRead(AUTHORING_FIELD_CONTEXT as never) === null) return;
+    fieldRootMethodFrom(run, '__fieldNotify')?.(reason);
   };
-  def.expose.method(
-    '__fieldSnapshot',
-    (): FieldControlSnapshot => ({
-      value: copyFieldValue(report.value),
-      initialValue: copyFieldValue(report.initialValue ?? null),
-      focused: report.focused === true,
-      composing: report.composing === true,
-      disabled:
-        (run !== null ? run.props.get().disabled === true : false) || controlPolicy.disabled,
-      readOnly:
-        (run !== null ? run.props.get().readOnly === true : false) || controlPolicy.readOnly,
-      required:
-        (run !== null ? run.props.get().required === true : false) || controlPolicy.required,
-      active,
-    })
-  );
-  def.expose.method('reportField', (next: FieldControlReport): boolean => {
-    if (run === null) return false;
-    const previousReport = report;
-    const normalized = normalizeFieldControlReport(next);
-    // An invalid/throwing payload leaves both current value and initial baseline
-    // untouched. A reentrant newer report must not be overwritten by this one.
-    if (normalized === undefined || run === null || report !== previousReport) return false;
-    const reason = normalized.reason ?? 'sync';
-    if (
-      (fieldDisabled.get() || fieldReadOnly.get()) &&
-      (reason === 'input' || reason === 'change' || reason === 'compositionend')
-    ) {
-      // Editing policy does not extend a composition that has already ended.
-      // Retire only that lifecycle fact; keep the canonical value/baseline and
-      // do not turn a rejected edit into automatic onChange validation.
+
+  const snapshot = def.action('__fieldSnapshotAction', (run): FieldControlSnapshot => ({
+    value: copyFieldValue(report.value),
+    initialValue: copyFieldValue(report.initialValue ?? null),
+    focused: report.focused === true,
+    composing: report.composing === true,
+    disabled: run.get(props.disabled) || controlPolicy.disabled,
+    readOnly: run.get(props.readOnly) || controlPolicy.readOnly,
+    required: run.get(props.required) || controlPolicy.required,
+    active,
+  }));
+  def.expose.action('__fieldSnapshot', snapshot);
+
+  const reportField = def.action(
+    'reportField',
+    (run, next: FieldControlReport): boolean => {
+      const previousReport = report;
+      const normalized = normalizeFieldControlReport(next);
+      // An invalid/throwing payload leaves both current value and initial baseline
+      // untouched. A reentrant newer report must not be overwritten by this one.
+      if (normalized === undefined || report !== previousReport) return false;
+      const reason = normalized.reason ?? 'sync';
       if (
-        reason === 'compositionend' &&
-        normalized.composing === false &&
-        report.composing === true
+        (currentDisabled || currentReadOnly) &&
+        (reason === 'input' || reason === 'change' || reason === 'compositionend')
       ) {
-        report = { ...report, composing: false };
-        notify('sync');
+        // Editing policy does not extend a composition that has already ended.
+        // Retire only that lifecycle fact; keep the canonical value/baseline and
+        // do not turn a rejected edit into automatic onChange validation.
+        if (
+          reason === 'compositionend' &&
+          normalized.composing === false &&
+          report.composing === true
+        ) {
+          report = { ...report, composing: false };
+          notify(run, 'sync');
+        }
+        return false;
       }
-      return false;
+      report = {
+        value: copyFieldValue(normalized.value),
+        initialValue: hasInitial
+          ? report.initialValue
+          : copyFieldValue(
+              normalized.initialValue === undefined ? normalized.value : normalized.initialValue
+            ),
+        focused: normalized.focused ?? report.focused,
+        // A Context sync can reenter while unmount notifications drain. Its old
+        // editor fact cannot restart composition on an inactive control lease.
+        composing: active && (normalized.composing ?? report.composing),
+      };
+      hasInitial = true;
+      notify(run, reason);
+      return true;
     }
-    report = {
-      value: copyFieldValue(normalized.value),
-      initialValue: hasInitial
-        ? report.initialValue
-        : copyFieldValue(
-            normalized.initialValue === undefined ? normalized.value : normalized.initialValue
-          ),
-      focused: normalized.focused ?? report.focused,
-      // A Context sync can reenter while unmount notifications drain. Its old
-      // editor fact cannot restart composition on an inactive control lease.
-      composing: active && (normalized.composing ?? report.composing),
-    };
-    hasInitial = true;
-    notify(reason);
-    return true;
-  });
-  def.expose.method(
-    '__fieldSetPolicy',
-    (next: { disabled?: boolean; readOnly?: boolean; required?: boolean }) => {
-      if (run === null || next === null || typeof next !== 'object') return false;
-      const disabled = next.disabled ?? false,
-        readOnly = next.readOnly ?? false,
-        required = next.required ?? false;
+  );
+  def.expose.action('reportField', reportField);
+
+  const setPolicy = def.action(
+    '__fieldSetPolicyAction',
+    (
+      run,
+      next: { disabled?: boolean; readOnly?: boolean; required?: boolean }
+    ): boolean => {
+      if (next === null || typeof next !== 'object') return false;
+      const disabled = next.disabled ?? false;
+      const readOnly = next.readOnly ?? false;
+      const required = next.required ?? false;
       if (
         typeof disabled !== 'boolean' ||
         typeof readOnly !== 'boolean' ||
@@ -207,68 +204,78 @@ function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
       )
         return true;
       controlPolicy = { disabled, readOnly, required };
-      if (sync(run)) notify('sync');
+      if (sync(run)) notify(run, 'sync');
       return true;
     }
   );
-  if (optional) def.context.trySubscribe(FIELD_CONTEXT, (current) => void sync(current));
-  else def.context.subscribe(FIELD_CONTEXT, (current) => void sync(current));
-  def.lifecycle.onCreated((current) => void sync(current));
-  def.lifecycle.onMounted((current) => {
-    active = true;
-    if (sync(current)) notify('sync');
+  def.expose.action('__fieldSetPolicy', setPolicy);
+
+  const syncOnly = def.action('syncFieldControl', (run) => {
+    sync(run);
   });
-  def.lifecycle.onUpdated((current) => {
-    if (sync(current)) notify('sync');
+  const syncNotify = def.action('syncFieldControlNotify', (run) => {
+    if (sync(run)) notify(run, 'sync');
   });
-  def.props.watchAll((current) => {
-    if (sync(current)) notify('sync');
-  });
-  def.lifecycle.onUnmounted(() => {
-    active = false;
-    // Focus and IME belong to the retired view; keep only its canonical value/baseline.
-    report = { ...report, focused: false, composing: false };
-    notify('sync');
-  });
-  def.lifecycle.onBeforeDispose(() => {
-    syncRevision++;
-    active = false;
-    notify('sync');
-    run = null;
-  });
+  def.observe(context, syncOnly);
+  def.lifecycle.onCreated(syncOnly);
+  def.lifecycle.onMounted(
+    def.action('mountedFieldControl', (run) => {
+      active = true;
+      if (sync(run)) notify(run, 'sync');
+    })
+  );
+  def.lifecycle.onUpdated(syncNotify);
+  def.observe([props.disabled, props.readOnly, props.required], syncNotify);
+  def.lifecycle.onUnmounted(
+    def.action('unmountedFieldControl', (run) => {
+      active = false;
+      // Focus and IME belong to the retired view; keep only its canonical value/baseline.
+      report = { ...report, focused: false, composing: false };
+      notify(run, 'sync');
+    })
+  );
+  def.lifecycle.onBeforeDispose(
+    def.action('disposeFieldControl', (run) => {
+      syncRevision++;
+      active = false;
+      notify(run, 'sync');
+    })
+  );
+  return { fieldDisabled, fieldReadOnly, fieldRequired, invalid, pending };
 }
+
+function project(captured: any): FieldControlBindingHandles {
+  const state = captured.stateHandles as Record<string, unknown>;
+  return {
+    state: {
+      fieldDisabled: state.fieldDisabled,
+      fieldReadOnly: state.fieldReadOnly,
+      fieldRequired: state.fieldRequired,
+      invalid: state.invalid,
+      pending: state.pending,
+    },
+    report: captured.getMethod('reportField'),
+    setPolicy: captured.getMethod('__fieldSetPolicy'),
+  } as unknown as FieldControlBindingHandles;
+}
+
 /** Generic atom: author explicitly bridges the control's canonical value and effective policy. */
-export const asFieldControl = defineAsHook<
-  FieldControlBindingProps,
-  Record<string, unknown>,
-  { state: FieldControlBindingStates },
-  FieldControlBindingHandles
->({
+export const asFieldControl: AsHook<FieldControlBindingHandles> = defineAsHook<FieldControlBindingHandles>({
   name: 'as-field-control',
-  setup,
-  projectHandle(result) {
-    return {
-      state: result.stateHandles!,
-      report: result.getMethod!('reportField') as FieldControlBindingHandles['report'],
-      setPolicy: result.getMethod!('__fieldSetPolicy') as FieldControlBindingHandles['setPolicy'],
-    };
+  setup: (def) => setup(def, false) as unknown as FieldControlBindingHandles,
+  projectHandle(captured) {
+    return project(captured);
   },
 });
 
 /** The same canonical bridge with an optional parent Field; standalone controls retain their own policy. */
-export const asOptionalFieldControl = defineAsHook<
-  FieldControlBindingProps,
-  Record<string, unknown>,
-  { state: FieldControlBindingStates },
-  FieldControlBindingHandles
->({
-  name: 'as-optional-field-control',
-  setup: (def) => setup(def, true),
-  projectHandle(result) {
-    return {
-      state: result.stateHandles!,
-      report: result.getMethod!('reportField') as FieldControlBindingHandles['report'],
-      setPolicy: result.getMethod!('__fieldSetPolicy') as FieldControlBindingHandles['setPolicy'],
-    };
-  },
-});
+export const asOptionalFieldControl: AsHook<FieldControlBindingHandles> =
+  defineAsHook<FieldControlBindingHandles>({
+    name: 'as-optional-field-control',
+    setup: (def) => setup(def, true) as unknown as FieldControlBindingHandles,
+    projectHandle(captured) {
+      return project(captured);
+    },
+  });
+
+export type { FieldControlBindingStates };
