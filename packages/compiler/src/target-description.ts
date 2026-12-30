@@ -174,7 +174,13 @@ const gpui = {
     metadata: ['regions'],
     callback: 'declared',
   },
-  scroll: missing('There is no scroll sampling or anchor binding.'),
+  scroll: {
+    ...native,
+    inputs: ['preserveAnchor', 'position'],
+    modes: ['vertical', 'horizontal'],
+    callback: 'declared',
+    roots: ['element'],
+  },
   window: missing('There is no keyed viewport materializer.'),
   // Content that stays for an exit transition needs a retained element, which GPUI does not have.
   presence: { ...native, inputs: ['present'], modes: ['immediate'], callback: 'none' },

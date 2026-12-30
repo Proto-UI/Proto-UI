@@ -19,6 +19,7 @@ pub mod positioning;
 mod preferences;
 mod press;
 pub mod roving;
+pub mod scroll;
 mod source;
 pub mod svg;
 pub mod text_control;
