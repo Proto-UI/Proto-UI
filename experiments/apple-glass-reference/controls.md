@@ -553,7 +553,21 @@ While the menu opens and closes, the pieces also swing upwards or downwards. Thi
 | 350                | 1.1 (0.9, 1.2)       | -0.3 (-0.3, -0.2)    | 1.4 (0.6, 2.4)    |
 
 - **Button on opening**: it has no swing.
-- **Not measured**: the outline where both pieces melt together, and the blur of the rows. The simulator drew only 3 to 9 different pictures in each change of the menu, the numbers come from the layers.
+
+Later the same change was filmed at a tenth of its speed, with a second pair of sizes: a picker button of 96.6 × 34.3 and a menu of 250 × 314 that lies over it (`motion-popup-slow`, 4 openings and 2 closings). There the pictures show every step, and these values fit:
+
+| Part | Open | Close |
+| --- | --- | --- |
+| Size of the menu | spring 0.34 / 0.75 | spring 0.49 / 0.80 |
+| Middle of the menu | spring of its own, 0.27 / 0.54 | the size plus a push away from the button, up to 24 pt after 33 ms |
+| Size of the rows | ahead of the menu: 0.93 of their size at 100 ms, 1.09 at 167 ms | not measured |
+| Corner radius of the menu | a circle until about 120 ms, 34 pt from about 255 ms | not measured |
+| Blur that melts the outlines | sigma 16 pt at 33 ms, 20 pt from 100 to 200 ms, 11 pt at 300 ms, 4 pt at 400 ms | 16 pt at 33 ms, 20 pt at 67 ms, 13 pt at 150 ms, 3 pt at 300 ms |
+
+- **Outline**: the edge is the zero line of the distances to both pieces together, blurred with that sigma. This model follows the edge in the film by 0.2 to 0.6 pt, and by up to 2 pt before 70 ms.
+- **Place**: the lower edge of the menu ends at the lower edge of the button. The button was just below the middle of the screen; that the menu takes the side with more room is a guess from that.
+- **Ours**: the size is off by up to 3 pt, the place by up to 5 pt while it opens and 9 pt while it closes (`packages/modules/feedback/test/anchor-morph.test.ts`).
+- **Open differences**: Apple bends the rows at the edge of the glass, ours are cut there. Apple's label stays in the drop for about 50 ms, ours fades with the button. The blur of the rows is an estimate.
 
 #### With "reduce motion"
 

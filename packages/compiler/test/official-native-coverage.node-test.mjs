@@ -658,6 +658,7 @@ const targets = {
       ...drawerTriggers.map((id) => `${id} hasPopup`),
       'liquid-glass/dialog/close hoverLight',
       'liquid-glass/drawer/close hoverLight',
+      'liquid-glass/select/surface fromAnchor',
       'shadcn/input-shell/control labelledBy',
       'shadcn/input-shell/control describedBy',
       'shadcn/input-shell/control minLength',

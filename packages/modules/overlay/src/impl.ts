@@ -56,6 +56,7 @@ const DEFAULT_CONFIG: OverlayConfig = Object.freeze({
   collisionBoundary: 'clippingAncestors',
   collisionPadding: 0,
   excludeAnchorTranslation: false,
+  overAnchor: false,
   entry: 'content',
   restore: 'trigger',
   portal: false,
@@ -84,6 +85,7 @@ const CONFIG_PATCH_FIELDS = [
   'collisionBoundary',
   'collisionPadding',
   'excludeAnchorTranslation',
+  'overAnchor',
   'entry',
   'restore',
   'portal',
@@ -831,6 +833,7 @@ export class OverlayModuleImpl extends ModuleBase {
       'collisionBoundary',
       'collisionPadding',
       'excludeAnchorTranslation',
+      'overAnchor',
     ] as const) {
       const value = patch[field];
       if (value !== undefined) (next as Record<string, unknown>)[field] = value;
@@ -954,6 +957,7 @@ export class OverlayModuleImpl extends ModuleBase {
         collisionBoundary: this.config.collisionBoundary,
         collisionPadding: this.config.collisionPadding,
         excludeAnchorTranslation: this.config.excludeAnchorTranslation,
+        overAnchor: this.config.overAnchor,
       },
     });
   }

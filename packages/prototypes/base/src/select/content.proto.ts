@@ -42,6 +42,7 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
     alignOffset: { type: 'number', empty: 'fallback' },
     avoidCollisions: { type: 'boolean', empty: 'fallback' },
     collisionPadding: { type: 'number', empty: 'fallback' },
+    overAnchor: { type: 'boolean', empty: 'fallback' },
   });
   def.props.setDefaults({
     position: 'popper',
@@ -51,6 +52,7 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
     alignOffset: 0,
     avoidCollisions: true,
     collisionPadding: 10,
+    overAnchor: false,
   });
 
   const contentId = def.state.string('selectContentId', '');
@@ -317,6 +319,7 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
       alignOffset: props.alignOffset,
       avoidCollisions: props.avoidCollisions,
       collisionPadding: props.collisionPadding,
+      overAnchor: props.overAnchor,
       strategy: 'fixed',
       collisionBoundary: 'clippingAncestors',
     });
@@ -334,7 +337,15 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
   };
 
   def.props.watch(
-    ['side', 'align', 'sideOffset', 'alignOffset', 'avoidCollisions', 'collisionPadding'],
+    [
+      'side',
+      'align',
+      'sideOffset',
+      'alignOffset',
+      'avoidCollisions',
+      'collisionPadding',
+      'overAnchor',
+    ],
     (run) => syncPosition(run)
   );
 

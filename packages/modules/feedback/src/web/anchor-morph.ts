@@ -10,7 +10,7 @@ export type Box = Readonly<{ x: number; y: number; width: number; height: number
 export type MorphShape = Readonly<{
   panel: Box;
   anchor: Box;
-  /** Size of the panel against its size at rest. */
+  /** Size of the content against its size at rest. It runs ahead of the panel, which cuts it. */
   scale: number;
   /** Sigma of the blur that melts the two outlines together, in px. */
   soft: number;
@@ -27,7 +27,8 @@ const HAZE = 12;
 /** Speed of the closing panel away from the control, in ways between both per second. */
 const KICK = 10.8;
 /** Springs of the parts of the movement. Shares multiply the spring of the panel itself. */
-const PLACE = { response: 0.8, damping: 0.75 };
+const PLACE = { response: 0.795, damping: 0.716 };
+const CONTENT = { response: 0.73, damping: 0.8 };
 const SWING: Spring = { response: 0.395, damping: 0.5 };
 const FAST: Spring = { response: 0.07, damping: 1 };
 const STILL: SpringState = { position: 0, velocity: 0 };
@@ -39,6 +40,7 @@ export function createAnchorMorph() {
   let open = false;
   let size = STILL;
   let place = STILL;
+  let content = STILL;
   /** Way beside `size` while the panel closes. */
   let swing = STILL;
   let width = STILL;
@@ -51,7 +53,7 @@ export function createAnchorMorph() {
     /** Sets the end at once. */
     settle(next: boolean): void {
       open = next;
-      size = place = width = { position: next ? 1 : 0, velocity: 0 };
+      size = place = content = width = { position: next ? 1 : 0, velocity: 0 };
       swing = calm = soft = STILL;
       round = { position: next ? 0 : 1, velocity: 0 };
     },
@@ -74,7 +76,13 @@ export function createAnchorMorph() {
           damping: PLACE.damping * spring.damping,
         };
         place = advanceSpring(place, 1, looser, seconds);
+        const ahead = {
+          response: CONTENT.response * spring.response,
+          damping: CONTENT.damping * spring.damping,
+        };
+        content = advanceSpring(content, 1, ahead, seconds);
       } else {
+        content = advanceSpring(content, 0, spring, seconds);
         swing = advanceSpring(swing, 0, SWING, seconds);
         place = {
           position: size.position + swing.position,
@@ -100,10 +108,14 @@ export function createAnchorMorph() {
     get resting(): boolean {
       const to = open ? 1 : 0;
       return (
-        [size, place, width].every(
+        [size, place, content, width].every(
           ({ position, velocity }) => Math.abs(position - to) < 2e-3 && Math.abs(velocity) < 2e-2
         ) && soft.position < 0.02
       );
+    },
+    /** How far the panel is out, near 0 to 1. */
+    get share(): number {
+      return size.position;
     },
     shape(panel: Box, anchor: Box): MorphShape {
       const p = size.position;
@@ -128,7 +140,7 @@ export function createAnchorMorph() {
       const tall = Math.max(0, anchor.height * mix(1, left, p));
       const wide = Math.max(0, mix(anchor.width, left * anchor.height, width.position));
       return {
-        scale,
+        scale: Math.max(0.02, mix((DROP * low) / panel.width, 1, content.position)),
         soft: SOFT * clamp(soft.position),
         haze: HAZE * clamp(1 - p),
         panel: around(

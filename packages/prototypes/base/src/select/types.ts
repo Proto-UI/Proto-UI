@@ -96,6 +96,8 @@ export type SelectContentProps = TransitionProps & {
   alignOffset?: number;
   avoidCollisions?: boolean;
   collisionPadding?: number;
+  /** With `popper`, the list lies over the trigger and opens to the side with more room. */
+  overAnchor?: boolean;
 };
 
 export type SelectContentExposes = TransitionExposes & {

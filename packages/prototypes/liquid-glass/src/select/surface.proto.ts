@@ -3,8 +3,8 @@ import {
   asSelectSurface,
   SELECT_AUTHORING_CONTEXT,
 } from '@proto.ui/prototypes-base/select/surface/proto';
-import { asHeldMenu } from '../held-panel.proto';
 import { EDGE, MENU_SURFACE, MENU_SURFACE_FINE } from '../overlay-surface';
+import { setupMenuMotion } from '../panel-motion';
 
 // In the complete Surface/Viewport/ItemText composition Content is only the
 // portal frame: this Surface is the single eligible owner of the popup paint
@@ -13,9 +13,9 @@ const selectSurface = definePrototype({
   name: 'liquid-glass-select-surface',
   setup(def) {
     asSelectSurface();
-    asHeldMenu();
     const context = def.context.consume(SELECT_AUTHORING_CONTEXT);
     const open = def.derive<boolean>('open', (read) => read.get(context).open);
+    setupMenuMotion(def, open);
     const contrast = def.meta.preference('preference.contrast');
     const forcedColors = def.meta.preference('preference.forcedColors');
     def.view.material({

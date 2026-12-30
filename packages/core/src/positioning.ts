@@ -23,6 +23,11 @@ export type AnchoredPositionConfig = Readonly<{
    * floating element where the user sees the anchor.
    */
   excludeAnchorTranslation?: boolean;
+  /**
+   * Lays the box over the anchor: both share the edge that is away from `side`, and `sideOffset` does
+   * not count. The box opens to `side`, or to the opposite side when that has more room.
+   */
+  overAnchor?: boolean;
 }>;
 
 export type AnchoredPositionSnapshot = Readonly<{
