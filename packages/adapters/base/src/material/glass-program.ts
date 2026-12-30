@@ -39,7 +39,8 @@ export function glassReach(
   view: readonly [number, number] = [1, 1]
 ): number {
   if (variant === 'lens') {
-    // Only the half-offset rays need a blur margin. The outer rays read sharp.
+    // Only the half-offset rays need a blur margin. The outer rays read sharp, also those of a thin
+    // lens. Its rays lie further apart, but the outermost still end within the margin of the blur.
     const reach = (extent: number, scale: number) => {
       const half = (Math.abs(scale) * extent * K.lensZoom) / 2;
       const split = half * K.lensSplit;
@@ -158,17 +159,43 @@ float lensEdge(vec2 place, out vec2 inward) {
   return depth - GLASS_CORNER_SINK * radius * dot(room * near * near, abs(inward.yx));
 }
 
-// The green ray also supplies the unsplit backdrop for the rim.
+// The values of a thin lens lie between those of the held segment and of the held tab.
+float thinSide(float side) {
+  return clamp((side - GLASS_LENS_THIN_SIDE_A) / (GLASS_LENS_THIN_SIDE_B - GLASS_LENS_THIN_SIDE_A), 0.0, 1.0);
+}
+
+// The middle ray also supplies the unsplit backdrop for the rim.
 vec2 lensFrom(vec2 at, float zone, float side) {
   vec2 inward;
   float near = clamp(1.0 - max(lensEdge(at, inward), 0.0) / zone, 0.0, 1.0);
-  float way = (thin ? GLASS_LENS_THIN_REACH : GLASS_LENS_REACH_LENS) * side * (1.0 - sqrt(1.0 - near * near));
+  float way = (thin ? mix(GLASS_LENS_THIN_REACH_A, GLASS_LENS_THIN_REACH_B, thinSide(side)) : GLASS_LENS_REACH_LENS * side) * (1.0 - sqrt(1.0 - near * near));
   return (origin + size * 0.5 + (at * vec2(GLASS_LENS_ZOOM, 1.0) + inward * way) * view) / scene;
+}
+
+/** The sharp backdrop through a thin lens. It parts the light into seven rays. */
+vec3 sevenRays(vec2 place, float inside, float zone, float side) {
+  float grown = thinSide(side);
+  float apart = clamp(2.0 - 2.0 * inside / mix(GLASS_LENS_THIN_SPLIT_FADE_A, GLASS_LENS_THIN_SPLIT_FADE_B, grown), 0.0, 1.0);
+  vec2 split = apart * place.yx * vec2(mix(GLASS_LENS_THIN_SPLIT_ACROSS_A, GLASS_LENS_THIN_SPLIT_ACROSS_B, grown),
+                                       mix(GLASS_LENS_THIN_SPLIT_ALONG_A, GLASS_LENS_THIN_SPLIT_ALONG_B, grown));
+  vec3 total = vec3(GLASS_LENS_THIN_RED_4, GLASS_LENS_THIN_GREEN_4, GLASS_LENS_THIN_RED_4)
+    * textureLod(sharp, lensFrom(place, zone, side), 0.0).rgb;
+  // Red comes mostly from one end, blue from the other, green from the middle.
+  const vec3 SHARES[3] = vec3[3](vec3(GLASS_LENS_THIN_RED_5, GLASS_LENS_THIN_GREEN_3, GLASS_LENS_THIN_RED_3),
+                                 vec3(GLASS_LENS_THIN_RED_6, GLASS_LENS_THIN_GREEN_2, GLASS_LENS_THIN_RED_2),
+                                 vec3(GLASS_LENS_THIN_RED_7, GLASS_LENS_THIN_GREEN_1, GLASS_LENS_THIN_RED_1));
+  for (int i = 0; i < 3; i++) {
+    vec2 away = float(i + 1) * split;
+    total += SHARES[i] * textureLod(sharp, lensFrom(place + away, zone, side), 0.0).rgb
+           + SHARES[i].bgr * textureLod(sharp, lensFrom(place - away, zone, side), 0.0).rgb;
+  }
+  return total;
 }
 
 vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
   float inside = max(depth, 0.0);
-  float zone = (thin ? GLASS_LENS_THIN_ZONE : GLASS_LENS_ZONE_LENS) * side;
+  float grown = thinSide(side);
+  float zone = thin ? mix(GLASS_LENS_THIN_ZONE_A, GLASS_LENS_THIN_ZONE_B, grown) : GLASS_LENS_ZONE_LENS * side;
   float band = clamp(1.0 - inside / zone, 0.0, 1.0);
   vec2 split = GLASS_LENS_SPLIT * pow(band, GLASS_LENS_SPLIT_FALL) * place.yx * size / size.yx;
   vec2 center = lensFrom(place, zone, side);
@@ -183,15 +210,15 @@ vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
                     textureLod(sharp, lensFrom(place - 2.0 * split, zone, side), 0.0).b);
   vec3 fringe = mix(dispersed, (detail + outer) * 0.5, 0.5 * band);
   float softness = clamp(GLASS_LENS_SOFT * (1.0 - inside / (GLASS_LENS_SOFT_ZONE * side)), 0.0, 1.0);
-  vec3 local = mix(detail, fringe, softness);
+  vec3 local = thin ? sevenRays(place, inside, zone, side) : mix(detail, fringe, softness);
   // The box under the inner shade is blurred by a formula: a soft step over the depth, moved where it is round.
   float sigma = GLASS_LENS_INNER_BLUR * side;
   vec2 corner = max(abs(place - vec2(0.0, GLASS_LENS_INNER_DOWN * side)) - (size * 0.5 - radius), 0.0);
   float away = length(corner);
   float under = radius - away - (corner.x > 0.0 ? sigma * sigma / (2.0 * max(away, sigma)) : 0.0);
-  float dim = 1.0 - (thin ? GLASS_LENS_THIN_INNER : GLASS_LENS_INNER) * (1.0 - 1.0 / (1.0 + exp(-1.7 * under / sigma)));
+  float dim = 1.0 - (thin ? mix(GLASS_LENS_THIN_INNER_A, GLASS_LENS_THIN_INNER_B, grown) : GLASS_LENS_INNER) * (1.0 - 1.0 / (1.0 + exp(-1.7 * under / sigma)));
   float near = dot(local, LUMA);
-  vec3 toned = thin ? GLASS_LENS_THIN_GAIN * local
+  vec3 toned = thin ? mix(GLASS_LENS_THIN_LIFT_A, GLASS_LENS_THIN_LIFT_B, grown) + mix(GLASS_LENS_THIN_GAIN_A, GLASS_LENS_THIN_GAIN_B, grown) * local
                     : GLASS_LENS_LIFT + GLASS_LENS_LUMA * near + GLASS_LENS_CHROMA * (local - near);
   vec3 glass = dim * clamp(toned, 0.0, 1.0);
 

@@ -128,30 +128,46 @@ export function lensEdge(size, place) {
   return { depth: depth - sink(size, place, inward), ...inward };
 }
 
+/** The colour of seven rays, from -3 to 3: red mostly from one end, blue from the other, green from the middle. */
+function sevenRays(read) {
+  const total = [0, 0, 0];
+  for (let ray = -3; ray <= 3; ray++) {
+    const [red, green, blue] = read(ray);
+    total[0] += k[`lens-thin-red-${4 + ray}`] * red;
+    total[1] += k[`lens-thin-green-${4 - Math.abs(ray)}`] * green;
+    total[2] += k[`lens-thin-red-${4 - ray}`] * blue;
+  }
+  return total;
+}
+
 /**
  * The lens: glass of a control under a finger. The backdrop stays sharp and is bent only at the edge,
  * where red and blue part. `sharp` and `soft` give the backdrop and its blur at a place, which counts
  * from the centre of the shape. `view` is how many times as far it reads across and down, which makes
  * the backdrop look smaller. The look is the same in both schemes, and the rim is part of it. A
- * `thin` lens bends less, adds no haze and has no dark side of the rim.
+ * `thin` lens bends in a narrower band, adds no haze and has no dark side of the rim. It parts the
+ * light into seven rays, whose shares give red, green and blue, where the thick lens has three.
  */
 export function lens(size, place, sharp, soft, { view = [1, 1], thin = false } = {}) {
   const side = Math.min(size.width, size.height);
-  const sizes = thin
-    ? { zone: k['lens-thin-zone'] * side, reach: k['lens-thin-reach'] * side }
-    : measures('lens', side);
+  const grown = clamp(
+    (side - k['lens-thin-side-a']) / (k['lens-thin-side-b'] - k['lens-thin-side-a'])
+  );
+  const ofThin = (name) => mix(k[`lens-thin-${name}-a`], k[`lens-thin-${name}-b`], grown);
+  const sizes = thin ? { zone: ofThin('zone'), reach: ofThin('reach') } : measures('lens', side);
   const [lift, ofLuma, ofChroma] = thin
-    ? [0, k['lens-thin-gain'], k['lens-thin-gain']]
+    ? [ofThin('lift'), ofThin('gain'), ofThin('gain')]
     : [k['lens-lift'], k['lens-luma'], k['lens-chroma']];
   const { depth, ...inward } = lensEdge(size, place);
   const inside = Math.max(depth, 0);
   const band = clamp(1 - inside / sizes.zone);
   const split = k['lens-split'] * band ** k['lens-split-fall'];
+  const apart = clamp(2 - (2 * inside) / ofThin('split-fade'));
+  const [across, along] = thin
+    ? [apart * ofThin('split-across'), apart * ofThin('split-along')]
+    : [(split * size.width) / size.height, (split * size.height) / size.width];
   const from = (part) => {
-    const at = {
-      x: place.x + (part * split * place.y * size.width) / size.height,
-      y: place.y + (part * split * place.x * size.height) / size.width,
-    };
+    const at = { x: place.x + part * across * place.y, y: place.y + part * along * place.x };
     const { depth: below, ...to } = lensEdge(size, at);
     const way = shift(sizes, Math.max(below, 0));
     return [(at.x * k['lens-zoom'] + to.x * way) * view[0], (at.y + to.y * way) * view[1]];
@@ -162,16 +178,17 @@ export function lens(size, place, sharp, soft, { view = [1, 1], thin = false } =
   const softness = clamp(k['lens-soft'] * (1 - inside / (k['lens-soft-zone'] * side)));
   // One sharp ray across the centre prevents spurious colour on fine lines.
   // At the rim, include both ends of each channel footprint around its soft sample.
-  const local = [1, 0, -1].map((part, channel) => {
+  const few = [1, 0, -1].map((part, channel) => {
     const middle = part ? soft(...from(part))[channel] : behind[channel];
     const outer = part ? sharp(...from(2 * part))[channel] : detail[channel];
     const fringe = mix(middle, (detail[channel] + outer) / 2, band / 2);
     return mix(detail[channel], fringe, softness);
   });
+  const local = thin ? sevenRays((ray) => sharp(...from(ray))) : few;
   const near = luma(local);
   const dim =
     1 -
-    k[thin ? 'lens-thin-inner' : 'lens-inner'] *
+    (thin ? ofThin('inner') : k['lens-inner']) *
       (1 - softBox(size, place, k['lens-inner-blur'] * side, k['lens-inner-down'] * side));
   let glass = local.map(
     (channel) => clamp(lift + ofLuma * near + ofChroma * (channel - near)) * dim

@@ -118,7 +118,14 @@ export default definePrototype({
         const own = read.get(list);
         return read.get(lifted) && own.kind === 'some' && own.value.material === 'auto';
       },
-      material: { intent: 'liquid-glass', variant: 'lens', thickness: 'thin', fade: FADE },
+      material: {
+        intent: 'liquid-glass',
+        variant: 'lens',
+        thickness: 'thin',
+        // Fitted to Apple's held bar over a picture with hard edges, light and dark.
+        minify: { x: 0.96, y: 0.888, rest: 94 / 116 },
+        fade: FADE,
+      },
     });
 
     return (r) => r.el('div', {}, [r.slot()]);
