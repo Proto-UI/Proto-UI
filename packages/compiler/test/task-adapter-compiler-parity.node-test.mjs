@@ -700,3 +700,72 @@ test('unlowered React Adapter runs built-in delay without bindAuthoring, non-inl
   await React.act(() => root3.unmount());
   host3.remove();
 });
+
+test('lowered React Adapter keeps task ownership across nested async helper Promise reactions', async () => {
+  const createReactAdapter = await loadCreateReactAdapter();
+  const source = `import { declareExtern, definePrototype } from '@proto.ui/core/authoring';
+
+const load = declareExtern<[id: string], string>({
+  name: '${EXTERN_NAME}',
+  effect: 'after-state-commit',
+  lifetime: 'task',
+  async: true,
+  targets: ['react'],
+});
+
+export default definePrototype({
+  name: 'bf3-nested-helper',
+  setup(def) {
+    const log = def.state.define<string>('log', { initialize: () => '' });
+    const work = def.task<[id: string], string>('work', { policy: 'latest' }, async (task, id) => {
+      const before = task.get(log);
+      task.set(log, before + id + ':s;');
+      const arrow = async (value: string): Promise<string> => {
+        const ready = await Promise.resolve('ready');
+        return ready + ':' + value;
+      };
+      async function fetch(extra: string): Promise<string> {
+        const value = await task.await(load, id + extra);
+        return await arrow(value);
+      }
+      async function read(): Promise<string> {
+        const first = await fetch(':1');
+        task.set(log, task.get(log) + id + ':m=' + first + ';');
+        const second = await task.await(load, id + ':2');
+        return first + '|' + second;
+      }
+      const result = await read();
+      task.set(log, task.get(log) + id + ':e=' + result + ';');
+      return result;
+    });
+    def.expose.state('log', log);
+    def.expose.action('start', def.action<[id: string], string>('start', (run, id) => run.start(work, id)));
+    return (view) => view.el('span', {}, [view.get(log)]);
+  },
+});
+`;
+  const deps = {
+    '@proto.ui/core/authoring': coreAuthoring,
+    '@proto.ui/core/internal': coreInternal,
+  };
+  const loweredProto = evalCommonJs(lowerSourceWithAuthoringTasks(source), deps).default;
+  const runtime = createAdapterRuntime('adapter-lowered-nested', loweredProto, createReactAdapter);
+  const loader = createLoader();
+  const unit = await runtime.mount(loader);
+  try {
+    const started = await runtime.act(() => unit.call('start', 'A'));
+    assert.equal(started.status, 'committed');
+    assert.equal(unit.log(), 'A:s;');
+    await runtime.act(() => loader.resolveRequest('A:1', 'v1'));
+    assert.equal(unit.log(), 'A:s;A:m=ready:v1;');
+    await runtime.act(() => loader.resolveRequest('A:2', 'v2'));
+    assert.equal(unit.log(), 'A:s;A:m=ready:v1;A:e=ready:v1|v2;');
+    assert.equal(unit.text(), 'A:s;A:m=ready:v1;A:e=ready:v1|v2;');
+    assert.deepEqual(
+      loader.requests.map((request) => request.label),
+      ['A:1', 'A:2']
+    );
+  } finally {
+    await unit.dispose();
+  }
+});
