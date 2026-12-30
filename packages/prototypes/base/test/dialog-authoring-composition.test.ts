@@ -78,6 +78,60 @@ for (const part of ['content', 'mask'] as const) {
   });
 }
 
+it('Dialog Content 优先跟踪本地 provider，Escape 不关闭外层 Root', async () => {
+  const rootName = 'test-dialog-outer-owner';
+  const contentName = 'test-dialog-local-owner';
+  AdaptToWebComponent(
+    definePrototype({
+      name: rootName,
+      setup() {
+        asDialogRoot();
+        return (r) => r.slot();
+      },
+    })
+  );
+  AdaptToWebComponent(
+    definePrototype<{ expanded?: boolean }>({
+      name: contentName,
+      setup(def) {
+        def.context.provide(DIALOG_CONTEXT, initial);
+        def.props.define({ expanded: { type: 'boolean', empty: 'fallback' } });
+        def.props.watch(['expanded'], (run, props) => {
+          run.context.update(DIALOG_CONTEXT, { ...initial, open: !!props.expanded });
+        });
+        asDialogContent();
+      },
+    })
+  );
+  const outer = document.createElement(rootName) as HTMLElement & {
+    getExposes(): { open: { get(): boolean }; toggle(): void };
+  };
+  const inner = document.createElement(contentName) as HTMLElement & {
+    getExposes(): { open: { get(): boolean }; isPresent: { get(): boolean } };
+  };
+  const setLocal = (expanded: boolean) =>
+    setElementProps(inner, { expanded, enterDuration: 0, leaveDuration: 0 });
+  setLocal(false);
+  outer.append(inner);
+  document.body.append(outer);
+  await flush();
+  outer.getExposes().toggle();
+  await flush();
+  expect(inner.getExposes().open.get()).toBe(false);
+  setLocal(true);
+  await expect.poll(() => inner.getExposes().isPresent.get()).toBe(true);
+  expect(inner.id).toBe('local-content');
+  outer.getExposes().toggle();
+  await flush();
+  expect(inner.getExposes().open.get()).toBe(true);
+  outer.getExposes().toggle();
+  await flush();
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await expect.poll(() => inner.getExposes().isPresent.get()).toBe(false);
+  expect(inner.getExposes().open.get()).toBe(false);
+  expect(outer.getExposes().open.get()).toBe(true);
+});
+
 for (const family of ['dialog', 'drawer'] as const) {
   it.each(['close', 'toggle'] as const)(
     `${family} 在 Context 订阅者同步调用 %s 时按请求顺序发布 openChange`,

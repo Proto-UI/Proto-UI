@@ -70,8 +70,9 @@ export function requestDialogClose(
   focusReason: DialogOpenFocusReason,
   expectedRootId: string
 ): boolean {
-  if (run.context.tryReadAncestor(DIALOG_CONTEXT) === null) {
-    if (run.context.tryReadProvider(DIALOG_CONTEXT) === null) return false;
+  const current = run.context.tryReadProvider(DIALOG_CONTEXT);
+  if (current === null || current.rootId !== expectedRootId) return false;
+  if (run.context.tryReadAncestor(DIALOG_CONTEXT) !== current) {
     return requestDialogOpen(
       { context: { update: (_, change) => run.context.update(DIALOG_CONTEXT, change) } },
       false,

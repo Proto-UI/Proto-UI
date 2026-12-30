@@ -130,10 +130,8 @@ export function bindContentLayer<P extends DialogContentProps, E, C extends Dial
     else scope.activate({ reason });
   };
 
-  // 与 Mask 按同一祖先订阅顺序激活，确保 Content 拥有外部点击。
-  def.context.trySubscribeAncestor(context, (_run, next) => {
-    if (next) sync(next);
-  });
+  // 与创建、挂载和 Mask 一样，持续跟踪最近的 provider，包括当前实例。
+  def.context.subscribe(context, (_run, next) => sync(next));
   def.lifecycle.onCreated((run) => {
     live = run;
     sync(run.context.read(context));
@@ -194,11 +192,9 @@ export const useDialogLayer = defineHook<
   setup(def) {
     const open = def.state.bool('open', false);
     def.expose.state('open', open);
-    // 同实例提供 Context 的组合没有祖先 Root，仅在这种情况下处理自身通知。
-    def.context.subscribe(DIALOG_CONTEXT, (run, next) => {
-      if (!run.context.tryReadAncestor(DIALOG_CONTEXT)) sync(next);
-    });
-    const sync = bindContentLayer(def, open, asTransition(), {
+    // 关闭时需要区分本地 Context 和可接收关闭命令的祖先 Root。
+    def.context.trySubscribeAncestor(DIALOG_CONTEXT);
+    bindContentLayer(def, open, asTransition(), {
       context: DIALOG_CONTEXT,
       layerRole: 'dialog-content',
       contentEntry: true,
