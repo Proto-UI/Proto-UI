@@ -65,7 +65,7 @@ export default definePrototype({
       when: (read) => read.get(bar) && read.get(direction) === 'rtl',
       style: tw('left-auto right-[calc(4px_+_(100%_-_16px)_*_var(--pui-offset)_/_100)]'),
     });
-    // The lens fades out of an opaque fill.
+    // What it falls back to when the glass is refused. The lens grows out of the fill above.
     def.rule({
       when: (read) => read.get(bar) && read.get(lifted),
       style: tw('bg-bar-selected text-foreground'),
