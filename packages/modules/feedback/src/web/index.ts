@@ -649,8 +649,8 @@ export class MaterialSurface {
   /** Hands the frame to a host that paints by itself. */
   #delegate(view: MaterialView, source: MaterialHostProvider) {
     const { root, slot, style } = view;
-    const frame = view.geometry.current();
-    if (!style || frame?.root !== root) return;
+    // Before the first style there is nothing to paint. An empty one later still ends the old paint.
+    if ((!style && !this.#painter) || view.geometry.current()?.root !== root) return;
     if (this.#painter?.source !== source) {
       this.#releasePainter();
       this.#releaseLease(root);
@@ -658,7 +658,7 @@ export class MaterialSurface {
       this.#painter = { source, paint: source.painter!(root) };
     }
     this.#painter.paint.commit({
-      tokens: style.tokens,
+      tokens: style?.tokens ?? [],
       slot,
       candidates: view.readCandidates().map(snapshotMaterialCandidate),
     });
