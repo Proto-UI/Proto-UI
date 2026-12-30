@@ -35,6 +35,7 @@ import {
   nonePat,
   notify,
   param,
+  pubFn,
   selfPath,
   selfRef,
   somePat,
@@ -372,13 +373,50 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
       fn('__pui_publish_scroll', [selfRef()], undefined, {
         stmts: [
           stmt(
-            rMethod(rField(selfPath, 'scroll'), 'publish', [
-              gpuiScrollConfigExpr(b, caps, 'self'),
-            ])
+            rMethod(rField(selfPath, 'scroll'), 'publish', [gpuiScrollConfigExpr(b, caps, 'self')])
           ),
         ],
       })
     );
+    methods.push(
+      // The host puts its scrollbars on it, and brings its own content into view.
+      pubFn('scroll_handle', [selfRef()], rType('g::ScrollHandle'), {
+        stmts: [],
+        tail: rMethod(rField(selfPath, 'scroll'), 'gpui_handle'),
+      })
+    );
+    if (caps.scroll.publish) {
+      const facts = rPath('facts');
+      const axis = (name: string) =>
+        ['position', 'visible_ratio', 'can_scroll_before', 'can_scroll_after'].map((field) =>
+          rField(rField(facts, name), field)
+        );
+      methods.push(
+        fn(
+          '__pui_scroll_sample',
+          [selfRef(true), param('cx', cxType), param('facts', rType('p::scroll::SurfaceFacts'))],
+          undefined,
+          {
+            stmts: [
+              ...(scoped ? [retiredGuard()] : []),
+              // In the order of SCROLL_FACTS.
+              dispatchEntry(
+                ctx,
+                caps.scroll.publish,
+                [
+                  rCall('String::from', [rStr('both')]),
+                  rCall('String::from', [rStr('system')]),
+                  rField(facts, 'scrolling'),
+                  ...axis('horizontal'),
+                  ...axis('vertical'),
+                ],
+                selfPath
+              ),
+            ],
+          }
+        )
+      );
+    }
     if (caps.scroll.callback) {
       const cbFn = body.behaviors.find((f) => f.binding.id === caps.scroll!.callback)!;
       const sampleStmts: Stmt[] = [...(scoped ? [retiredGuard()] : [])];
@@ -423,12 +461,14 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
   }
   if (caps.media) {
     const media = caps.media;
-    methods.push(fn('__pui_sync_media', [selfRef(true), param('cx', cxType)], undefined, {
-      stmts: [
-        { kind: 'let', pat: rIdent('config'), init: gpuiMediaConfigExpr(b, media) },
-        stmt(rMethod(rField(selfPath, 'media'), 'sync', [rPath('config'), cx])),
-      ],
-    }));
+    methods.push(
+      fn('__pui_sync_media', [selfRef(true), param('cx', cxType)], undefined, {
+        stmts: [
+          { kind: 'let', pat: rIdent('config'), init: gpuiMediaConfigExpr(b, media) },
+          stmt(rMethod(rField(selfPath, 'media'), 'sync', [rPath('config'), cx])),
+        ],
+      })
+    );
     if (media.callback) {
       const facts = rPath('facts');
       let payload: Expr = facts;
@@ -444,13 +484,26 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
           })),
         };
       }
-      methods.push(fn('__pui_media_event', [
-        selfRef(true), param('cx', cxType),
-        param('facts', rType(media.kind === 'image-view' ? 'String' : 'p::media::FileSelection')),
-      ], undefined, { stmts: [
-        ...(scoped ? [retiredGuard()] : []),
-        dispatchEntry(ctx, media.callback, [payload], selfPath),
-      ] }));
+      methods.push(
+        fn(
+          '__pui_media_event',
+          [
+            selfRef(true),
+            param('cx', cxType),
+            param(
+              'facts',
+              rType(media.kind === 'image-view' ? 'String' : 'p::media::FileSelection')
+            ),
+          ],
+          undefined,
+          {
+            stmts: [
+              ...(scoped ? [retiredGuard()] : []),
+              dispatchEntry(ctx, media.callback, [payload], selfPath),
+            ],
+          }
+        )
+      );
     }
   }
   if (caps.textControl) {

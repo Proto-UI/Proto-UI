@@ -3,7 +3,12 @@
 //! editing, clipboard, blur commit, controlled value authority with composition deferral,
 //! `maxLength`, `readOnly`/`disabled` gating, `resetValue`, and AccessKit text properties).
 use gpui::{accesskit as ak, *};
-use std::{cell::RefCell, ops::Range, panic::Location, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    ops::Range,
+    panic::Location,
+    rc::Rc,
+};
 
 /// Normalized UTF-16 selection facts reported in `TextEditFacts.selection`.
 #[derive(Clone, Debug, PartialEq)]
@@ -39,6 +44,26 @@ pub struct TextInputHost {
     pub configure: fn(&Window, &App, &FocusHandle, &TextInputHints),
 }
 impl Global for TextInputHost {}
+
+thread_local! {
+    /// The editor the virtual keyboard was last asked for.
+    static KEYBOARD_FOR: Cell<Option<EntityId>> = const { Cell::new(None) };
+}
+
+/// Whether the keyboard has to be asked for. A repaint of the same editor does not bring back a
+/// keyboard that the user put away.
+fn takes_keyboard(editor: EntityId) -> bool {
+    KEYBOARD_FOR.replace(Some(editor)) != Some(editor)
+}
+
+/// Whether the keyboard goes with this editor. It stays when another editor has asked for it.
+fn leaves_keyboard(editor: EntityId) -> bool {
+    let held = KEYBOARD_FOR.get() == Some(editor);
+    if held {
+        KEYBOARD_FOR.set(None);
+    }
+    held
+}
 
 /// Reactive configuration synchronized from the owning component's props and state.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -1406,6 +1431,19 @@ impl ProtoTextControl {
         on_blur: fn(&mut T, &mut Context<T>),
     ) {
         let shown_in = window.window_handle();
+        let editor = self.entity.entity_id();
+        let editable = {
+            let inner = self.inner.borrow();
+            !inner.disabled && !inner.read_only && inner.hints.input_mode != "none"
+        };
+        // A dialog or a gesture on something else can bring the focus here without a press.
+        if editable
+            && handle.is_focused(window)
+            && window.is_window_active()
+            && takes_keyboard(editor)
+        {
+            window.request_virtual_keyboard();
+        }
         if let Some(host) = cx
             .try_global::<TextInputHost>()
             .filter(|_| handle.is_focused(window))
@@ -1425,8 +1463,18 @@ impl ProtoTextControl {
             return;
         }
         let sub = cx.on_blur(handle, window, move |_, window, cx| {
+            if leaves_keyboard(editor) {
+                window.dismiss_virtual_keyboard();
+            }
             cx.defer_in(window, move |view, _window, cx| on_blur(view, cx));
         });
+        // A closed dialog takes its editor away before the blur is heard.
+        cx.on_release_in(window, move |_, window, _| {
+            if leaves_keyboard(editor) {
+                window.dismiss_virtual_keyboard();
+            }
+        })
+        .detach();
         self.inner.borrow_mut().blur_sub = Some((shown_in, sub));
     }
 
@@ -1473,6 +1521,7 @@ impl ProtoTextControl {
             }
             window.focus(focus_handle, cx);
             if !inner.read_only && inner.hints.input_mode != "none" {
+                takes_keyboard(self.entity.entity_id());
                 window.request_virtual_keyboard();
             }
             let offset = inner.point_to_byte_offset(ev.position);
@@ -2382,10 +2431,22 @@ impl Element for ProtoTextElement {
 #[cfg(test)]
 mod tests {
     use super::{
-        canonicalize_text, normalize_max_length, offset_from_utf16, row_at,
-        truncate_to_utf16_budget, utf16_len, word_end_after, word_range, word_start_before, Inner,
+        canonicalize_text, leaves_keyboard, normalize_max_length, offset_from_utf16, row_at,
+        takes_keyboard, truncate_to_utf16_budget, utf16_len, word_end_after, word_range, word_start_before, Inner,
         LaidOutLine, Modifiers, ProtoTextConfig, Reach, ShapedLine,
     };
+
+    #[test]
+    fn the_keyboard_follows_the_editor_that_asked_last() {
+        let (lyric, search) = (gpui::EntityId::from(1), gpui::EntityId::from(2));
+        assert!(takes_keyboard(lyric));
+        assert!(!takes_keyboard(lyric));
+        // The focus goes straight to another editor, so the keyboard stays.
+        assert!(takes_keyboard(search));
+        assert!(!leaves_keyboard(lyric));
+        assert!(leaves_keyboard(search));
+        assert!(takes_keyboard(search) && leaves_keyboard(search));
+    }
 
     #[test]
     fn a_word_key_passes_marks_and_follows_the_platform() {
