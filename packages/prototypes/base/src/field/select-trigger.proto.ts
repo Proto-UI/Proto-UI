@@ -209,18 +209,17 @@ function setupFieldSelectTrigger(def: Definition) {
 export const asFieldSelectTrigger = defineAsHook({
   name: 'as-field-select-trigger',
   setup: setupFieldSelectTrigger,
-  projectHandle(captured, result) {
+  projectHandle(captured) {
     const binding = {
       state: captured.stateHandles,
       report: captured.getMethod?.('reportField'),
       setPolicy: captured.getMethod?.('__fieldSetPolicy'),
     };
     return {
-      ...result,
       invalid: captured.stateHandles.invalid,
       getAsHookHandle: (name: string) =>
         name === 'as-optional-field-control' ? binding : captured.getAsHookHandle?.(name),
-    };
+    } as unknown as ReturnType<typeof setupFieldSelectTrigger>;
   },
 });
 export default definePrototype({
