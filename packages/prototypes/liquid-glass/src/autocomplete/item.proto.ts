@@ -38,9 +38,9 @@ export default definePrototype({
         r.el(
           'span',
           { style: tw('pointer-events-none flex size-4 shrink-0 items-center justify-center') },
-          r.get(selected)
-            ? [
-                r.svg.root(
+          [
+            r.get(selected)
+              ? r.svg.root(
                   {
                     viewBox: '0 0 24 24',
                     'aria-hidden': 'true',
@@ -53,9 +53,9 @@ export default definePrototype({
                     strokeLinejoin: 'round',
                   },
                   r.svg.path({ d: 'm20 6-11 11-5-5' })
-                ),
-              ]
-            : null
+                )
+              : null,
+          ]
         ),
       ]);
   },

@@ -97,9 +97,9 @@ export default definePrototype({
         r.el(
           'span',
           { style: tw('pointer-events-none absolute left-[2px] flex size-4 items-center') },
-          r.get(selected)
-            ? [
-                r.svg.root(
+          [
+            r.get(selected)
+              ? r.svg.root(
                   {
                     viewBox: '0 0 16 16',
                     'aria-hidden': 'true',
@@ -112,9 +112,9 @@ export default definePrototype({
                     strokeLinejoin: 'round',
                   },
                   r.svg.path({ d: TICK })
-                ),
-              ]
-            : null
+                )
+              : null,
+          ]
         ),
         r.slot(),
       ]);
