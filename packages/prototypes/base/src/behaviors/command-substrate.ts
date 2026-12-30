@@ -1,3 +1,4 @@
+import { asDisabledInput } from './disabled-input';
 import { asFocusable, asTrigger, type Definition, type KeyFacts } from '@proto.ui/core/authoring';
 
 export { setupOverlayCommand } from './overlay-command';
@@ -8,9 +9,7 @@ export type InteractiveCommandOptions = { focusableWhenDisabled?: boolean };
 
 export function declareCommand(def: Definition) {
   asTrigger();
-  const props = def.props.define({
-    disabled: { type: 'boolean', default: false, empty: 'fallback' },
-  });
+  const props = asDisabledInput();
   const disabled = def.state.define<boolean>('disabled', {
     initialize: (read) => read.get(props.disabled),
   });

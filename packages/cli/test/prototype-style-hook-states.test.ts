@@ -62,7 +62,9 @@ describe('hook states in collected style tokens', () => {
           ].join('\n')
         );
         const tokens = await collectProtoStyleTokensFromFiles([file]);
-        expect(tokens).toContain('dark:not-[data-selected]:not-[data-pending]:bg-primary');
+        expect(tokens).toEqual(
+          expect.arrayContaining(['dark:not-[data-pending]:not-[data-selected]:bg-primary'])
+        );
         for (const key of ['internal', 'hidden', 'edited', 'other'])
           expect(tokens).not.toContain(`data-[${key}]:bg-primary`);
       });

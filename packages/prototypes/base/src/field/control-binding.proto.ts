@@ -1,3 +1,4 @@
+import { asDisabledInput } from '../behaviors/disabled-input';
 import {
   asAccessible,
   defineAsHook,
@@ -36,8 +37,8 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   def.anatomy.claim(FIELD_FAMILY, { role: 'control' });
   const lease = ++controlSequence;
   def.expose.value('__fieldLease', lease);
+  const { disabled: disabledInput } = asDisabledInput();
   const props = def.props.define({
-    disabled: { type: 'boolean', default: false, empty: 'fallback' },
     readOnly: { type: 'boolean', default: false, empty: 'fallback' },
     required: { type: 'boolean', default: false, empty: 'fallback' },
   });
@@ -102,7 +103,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
       pending: false,
     };
     lastProps = {
-      disabled: run.get(props.disabled),
+      disabled: run.get(disabledInput),
       readOnly: run.get(props.readOnly),
       required: run.get(props.required),
     };
@@ -259,7 +260,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     })
   );
   def.lifecycle.onUpdated(syncNotify);
-  def.observe([props.disabled, props.readOnly, props.required], syncNotify);
+  def.observe([disabledInput, props.readOnly, props.required], syncNotify);
   def.lifecycle.onUnmounted(
     def.action('unmountedFieldControl', (run) => {
       active = false;
@@ -295,7 +296,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   const readPolicy = (run: ActionContext) => {
     const parent = parentContext(run);
     return {
-      disabled: (parent?.disabled ?? false) || run.get(props.disabled) || controlPolicy.disabled,
+      disabled: (parent?.disabled ?? false) || run.get(disabledInput) || controlPolicy.disabled,
       readOnly: (parent?.readOnly ?? false) || run.get(props.readOnly) || controlPolicy.readOnly,
       required: (parent?.required ?? false) || run.get(props.required) || controlPolicy.required,
     };
