@@ -888,6 +888,7 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'bg-destructive',
     'bg-destructive-strong',
     'bg-destructive-strong/80',
+    'bg-destructive/25',
     'bg-destructive/65',
     'bg-dim',
     'bg-disabled-fill',
