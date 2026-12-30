@@ -60,7 +60,7 @@ function demo(boxed = true): DemoSpec {
   };
 }
 it.each([false, true])(
-  'WC chooses the active material sink per Button instance (scene first=%s)',
+  'a compiled WC Button takes its glass from the scene that it is in (scene first=%s)',
   async (sceneFirst) => {
     const scene = scope();
     const plain = document.createElement('div');
@@ -78,7 +78,7 @@ it.each([false, true])(
     const material = scene.host.querySelector<HTMLElement>('[data-demo-ref="one"]')!;
     expect(native).toBeInstanceOf(LiquidGlassButton);
     expect(native.getAttribute('role')).toBe('button');
-    expect(material.localName).not.toBe(native.localName);
+    expect(material).toBeInstanceOf(LiquidGlassButton);
     await vi.waitFor(() => expect(scene.allocations).toHaveLength(1));
     const allocation = scene.allocations[0]!;
     expect(allocation.host).toBe(material);
@@ -124,11 +124,8 @@ it.each([true, false])(
     if (automatic) {
       expect(backdrop?.contains(button)).toBe(true);
       expect(findPreviewMaterialProvider(button)).toBeTypeOf('function');
-      expect(button).not.toBeInstanceOf(LiquidGlassButton);
-    } else {
-      expect(backdrop).toBeNull();
-      expect(button).toBeInstanceOf(LiquidGlassButton);
-    }
+    } else expect(backdrop).toBeNull();
+    expect(button).toBeInstanceOf(LiquidGlassButton);
     await result.destroy();
     expect(scene.host.childNodes).toHaveLength(0);
     if (backdrop) expect(findPreviewMaterialProvider(backdrop)).toBeNull();
@@ -136,7 +133,7 @@ it.each([true, false])(
 );
 
 it.each(['liquid-glass-button', 'liquid-glass-toggle', 'liquid-glass-input-root'])(
-  '%s 只为可切换或自动材质保留场景宿主',
+  '%s asks the scene for its material',
   async (prototypeId) => {
     const scene = scope();
     const opaque = { kind: 'proto', prototypeId, props: { material: 'opaque' } } as const;
@@ -152,15 +149,20 @@ it.each(['liquid-glass-button', 'liquid-glass-toggle', 'liquid-glass-input-root'
       },
     });
     cleanups.push(result.destroy);
-    expect(scene.host.querySelectorAll(`wc-${prototypeId}`)).toHaveLength(1);
-    expect(scene.host.querySelectorAll(`wc-adapter-${prototypeId}`)).toHaveLength(2);
-    if (prototypeId === 'liquid-glass-input-root') {
-      await vi.waitFor(() => expect(scene.allocations).toHaveLength(2));
+    // The glass of an editor is on its native control, which only the Adapter can reach so far.
+    const editor = prototypeId === 'liquid-glass-input-root';
+    expect(scene.host.querySelectorAll(`wc-${prototypeId}`)).toHaveLength(editor ? 1 : 3);
+    expect(scene.host.querySelectorAll(`wc-adapter-${prototypeId}`)).toHaveLength(editor ? 2 : 0);
+    if (editor) {
       const editors = scene.host.querySelectorAll(
         `wc-adapter-${prototypeId} > input[part="control"]`
       );
       expect(editors).toHaveLength(2);
-      scene.allocations.forEach(({ host }, index) => expect(host).toBe(editors[index]));
+      await vi.waitFor(() =>
+        expect(scene.allocations.map(({ host }) => host)).toEqual(
+          expect.arrayContaining([...editors])
+        )
+      );
     }
     await vi.waitFor(() =>
       expect(
