@@ -79,7 +79,8 @@ export interface NativeStyles {
 }
 
 // Each of these changes nothing on a host that has no such browser default. The support code reads
-// transitions from the tokens themselves, and a native text breaks any word that does not fit.
+// transitions from the tokens themselves, a native text breaks any word that does not fit, and the host
+// places the line under a text. That line can be some pixels nearer to the text than on the Web.
 const WITHOUT_EFFECT = new Set([
   '-webkit-tap-highlight-color',
   '-webkit-user-select',
@@ -89,6 +90,7 @@ const WITHOUT_EFFECT = new Set([
   'outline-style',
   'overflow-wrap',
   'resize',
+  'text-underline-offset',
   'isolation',
   'touch-action',
   'transition-duration',
@@ -135,6 +137,7 @@ const KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   'background-clip': ['border-box', 'padding-box'],
   'text-transform': ['none', 'uppercase', 'lowercase', 'capitalize'],
   'justify-items': ['stretch', 'flex-start', 'flex-end', 'center'],
+  'text-decoration-line': ['none', 'underline', 'line-through'],
   'font-style': ['normal', 'italic'],
   'font-variant-numeric': ['normal', 'tabular-nums'],
   'text-overflow': ['clip', 'ellipsis'],
@@ -147,12 +150,11 @@ const KEYWORDS: Readonly<Record<string, readonly string[]>> = {
 const AS_IT_IS: Readonly<Record<string, RegExp>> = {
   'text-decoration-color': /^currentcolor$/i,
   'text-decoration-thickness': /^(auto|from-font|1px)$/,
-  'text-underline-offset': /^auto$/,
   'text-wrap': /^(wrap|pretty)$/,
   'transition-delay': /^0m?s$/,
 };
 const LENGTHS = new Set(['width', 'height', 'min-width', 'min-height', 'max-width', 'max-height']);
-const NUMBERS = new Set(['font-weight', 'flex-grow', 'flex-shrink', 'z-index']);
+const NUMBERS = new Set(['flex-grow', 'flex-shrink', 'z-index']);
 const INHERITED_COLOR = null;
 
 const camel = (name: string) => name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
@@ -243,7 +245,8 @@ function longhands(property: string, value: string): [string, NativeStyleValue][
   // Every native box has its padding and border inside.
   if (property === 'box-sizing' && value === 'border-box') return [];
   if (AS_IT_IS[property]?.test(value)) return [];
-  if (KEYWORDS[property]?.includes(value)) return [[camel(property), value]];
+  if (KEYWORDS[property]?.includes(value))
+    return [[property === 'text-decoration-line' ? 'textDecoration' : camel(property), value]];
   if (LENGTHS.has(property)) {
     if (value === 'auto' || value === 'none') return [[camel(property), 'auto']];
     if (value === 'fit-content' || value === 'max-content') return [[camel(property), 'content']];
@@ -253,6 +256,7 @@ function longhands(property: string, value: string): [string, NativeStyleValue][
     return [['opacity', Math.min(1, Math.max(0, factor(property, value)))]];
   if (NUMBERS.has(property) && Number.isFinite(Number(value)))
     return [[camel(property), Number(value)]];
+  if (property === 'font-weight' && /^[1-9]00$/.test(value)) return [['fontWeight', Number(value)]];
   const spacing = /^(padding|margin)(-.+)?$/.exec(property);
   if (spacing && EDGES[spacing[2] ?? '']) {
     const parts = splitTop(value, ' ');
@@ -328,8 +332,6 @@ function longhands(property: string, value: string): [string, NativeStyleValue][
       return value.endsWith('em') && !value.endsWith('rem')
         ? [['letterSpacing', [0, Number.parseFloat(value)]]]
         : [['letterSpacing', [value === 'normal' ? 0 : pixels(property, value), 0]]];
-    case 'text-decoration-line':
-      return [['textDecoration', value]];
     case 'rotate':
       return /^-?[\d.]+deg$/.test(value)
         ? [['rotate', Number.parseFloat(value)]]
