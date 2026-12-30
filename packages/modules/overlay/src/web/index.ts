@@ -1,4 +1,6 @@
 import {
+  createWebAvailableSpaceHost,
+  readAvailableLayout,
   measurePosition,
   type PositionOptions,
   type PositionSample,
@@ -6,6 +8,8 @@ import {
 } from '@proto.ui/module-positioning/web';
 
 import { createWebBoundaryHostBridge } from '@proto.ui/module-boundary';
+import { createWebOverlayModal } from './modal-lock';
+import { createZIndexOverlayLayerScheduler } from './z-index-layer-scheduler';
 import type { TargetAlignmentStatus } from '@proto.ui/core';
 import { portalOwners, type AlignmentOwner, type WebTargetAlignment } from './target-alignment';
 export { WebTargetAlignment } from './target-alignment';
@@ -88,6 +92,13 @@ export interface OverlayScope {
 export interface OverlayLayerInputs {
   open: boolean;
   shown: boolean;
+  modal?: boolean;
+  layerRole?: string;
+  availableSpace?: boolean;
+  availableLayout?: Pick<
+    import('@proto.ui/core').AvailableLayoutBinding,
+    'edge' | 'extent' | 'fraction'
+  >;
   portal?: boolean;
   container?: string;
   scope?: OverlayScope;
@@ -223,6 +234,7 @@ function enter(layer: Layer, container = false, last = false, reason?: OverlaySc
 
 class LayerStack {
   readonly layers: Layer[] = [];
+  scheduler?: ReturnType<typeof createZIndexOverlayLayerScheduler>;
   readonly life = new AbortController();
   readonly doc: LayerDocument;
   #press?: { owner?: HTMLElement; dismissed: boolean };
@@ -825,8 +837,29 @@ export class OverlaySurface {
             signal: life.signal,
           });
         }
+        const modal = inputs.modal ? createWebOverlayModal(doc) : undefined;
+        const releaseLayer = inputs.layerRole
+          ? (stack.scheduler ??= createZIndexOverlayLayerScheduler()).attach(root, {
+              role: inputs.layerRole,
+              offset: 0,
+              modal: inputs.modal ?? false,
+              portal: inputs.portal ?? true,
+            })
+          : undefined;
+        modal?.lock();
+        const space = inputs.availableSpace
+          ? createWebAvailableSpaceHost().attach({
+              target: root,
+              boundary: 'root-content',
+              viewEpoch: frame.generation,
+              layout: inputs.availableLayout && readAvailableLayout(inputs.availableLayout),
+            })
+          : undefined;
         this.#stop = (restore) => {
           this.#stop = this.#layer = undefined;
+          space?.dispose();
+          releaseLayer?.();
+          modal?.unlock();
           alignment?.clear();
           cancelScrollFrame();
           life!.abort();

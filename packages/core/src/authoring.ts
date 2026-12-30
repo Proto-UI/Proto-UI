@@ -715,7 +715,12 @@ type AnyRead = WatchedHandle | ReadHandle<unknown>;
 type TaskLifetime = Pick<TaskGroup<[], void>, 'bindView' | 'dispose'>;
 type Signal = ActionHandle<[], void>;
 type Projection = ReturnType<typeof createProjection>;
-type Provider = { key: HostKey; compute: (read: ReadContext) => unknown; current?: unknown };
+type Provider = {
+  key: HostKey;
+  compute: (read: ReadContext) => unknown;
+  projection?: unknown;
+  current?: unknown;
+};
 type ReactiveSync = {
   compute: (read: ReadContext) => unknown;
   apply: (value: unknown) => void;
@@ -1144,10 +1149,11 @@ function createAuthoringOwner(
     effects: Effect[],
     value?: unknown,
     initial = false,
-    shouldEmit?: () => boolean
+    shouldEmit?: () => boolean,
+    contextWrites?: Map<HostKey, unknown>
   ): Outcome {
     if (!alive) return { status: 'disposed' };
-    let changed = initial;
+    let changed = initial || Boolean(contextWrites?.size);
     let inputChanged = false;
     let needsRender = !hasRendered && !bridged;
     for (const [key, next] of writes) {
@@ -1205,14 +1211,18 @@ function createAuthoringOwner(
       });
     if (bridged) notifications.push(...effectItems);
     for (const [index, provider] of providers.entries()) {
-      const next = provided[index];
-      if (!unchanged(provider.current, next)) {
-        provider.current = next;
-        notifyModules(() => {
-          if (!unchanged(provider.current, next)) return;
-          runtime.context.update(provider.key, wrapProvidedContext(next));
-        });
-      }
+      // An explicit replacement lasts until the reactive projection itself changes.
+      const projection = provided[index];
+      const changedProjection = !unchanged(provider.projection, projection);
+      if (!changedProjection && !contextWrites?.has(provider.key)) continue;
+      provider.projection = projection;
+      const next = changedProjection ? projection : contextWrites!.get(provider.key);
+      // A descendant may have replaced the host value since our last publication.
+      provider.current = next;
+      notifyModules(() => {
+        if (!unchanged(provider.current, next)) return;
+        runtime.context.update(provider.key, wrapProvidedContext(next));
+      });
     }
     for (const [index, entry] of syncs.entries()) {
       const next = synced[index];
@@ -1229,6 +1239,12 @@ function createAuthoringOwner(
   }
 
   function segment() {
+    const local = providers.length
+      ? {
+          owns: (key: HostKey) => providers.some((provider) => provider.key === key),
+          writes: new Map<HostKey, unknown>(),
+        }
+      : undefined;
     const writes: Changes = new Map();
     const effects: Effect[] = [];
     let open = true;
@@ -1287,7 +1303,7 @@ function createAuthoringOwner(
         return performance.now();
       },
       anatomy: Object.freeze({ order: anatomyOrder }),
-      context: contextTracker.actionContext(() => runtime.context as never, check),
+      context: contextTracker.actionContext(() => runtime.context as never, check, local),
       targetAlignment(request) {
         check();
         if (!refs) throw new TypeError('[Authoring] positioning.targetAlignment required');
@@ -1339,7 +1355,7 @@ function createAuthoringOwner(
       publish(result?: unknown, shouldEmit?: () => boolean) {
         check();
         open = false;
-        return publish(writes, effects, result, false, shouldEmit);
+        return publish(writes, effects, result, false, shouldEmit, local?.writes);
       },
       discard() {
         open = false;
@@ -1773,7 +1789,11 @@ function createAuthoringOwner(
           mode: spec.mode,
         });
       },
-      state(key: AccessibleStateKey, value: ReadHandle<unknown>) {
+      state(
+        key: AccessibleStateKey,
+        value: ReadHandle<unknown>,
+        options?: { when: ReadHandle<boolean> }
+      ) {
         ensureSetup('asAccessible.state');
         if (typeof key !== 'string' || !Object.hasOwn(AUTHORING_ACCESSIBLE_STATE_SPECS, key)) {
           throw new TypeError(`[Authoring] unsupported asAccessible().state key: ${String(key)}`);
@@ -1787,10 +1807,24 @@ function createAuthoringOwner(
             `[Authoring] asAccessible().state(${JSON.stringify(stateKey)}) requires an owned read handle`
           );
         }
-        declaredAccessibleStates.add(stateKey);
         const spec = AUTHORING_ACCESSIBLE_STATE_SPECS[stateKey];
-        const compute = (read: ReadContext) =>
-          projectAccessibleStateValue(stateKey, read.get(value));
+        const when = options?.when;
+        if (options !== undefined) {
+          if (spec.kind !== 'finite-number' && spec.kind !== 'text' && key !== 'orientation')
+            throw new TypeError(`[Authoring] accessible.state(${key}) cannot be conditional`);
+          if (!isOwnedReadHandle(when))
+            throw new TypeError('[Authoring] accessible.state when requires an owned read handle');
+        }
+        declaredAccessibleStates.add(stateKey);
+        const compute = (read: ReadContext) => {
+          if (when) {
+            const active = read.get(when);
+            if (typeof active !== 'boolean')
+              throw new TypeError('[Authoring] accessible.state when requires a boolean');
+            if (!active) return '';
+          }
+          return projectAccessibleStateValue(stateKey, read.get(value));
+        };
         const createBridge = () => {
           if (!a11y) return;
           const name = () => `__authoring_a11y_${stateKey}_${bridgeSeq++}`;
@@ -2162,7 +2196,7 @@ function createAuthoringOwner(
             axis: resolveInput(read, options.mode) as AxisMode,
             direction: resolveInput(read, options.direction ?? 'ltr') as 'ltr' | 'rtl',
             activation: options.activation ?? 'immediate',
-            contactBasis: options.contactBasis ?? 'preserve-start',
+            contactBasis: resolveInput(read, options.contactBasis ?? 'preserve-start'),
             disabled: Boolean(resolveInput(read, options.disabled ?? false)),
             readOnly: Boolean(resolveInput(read, options.readOnly ?? false)),
             reverse: Boolean(resolveInput(read, options.reverse ?? false)),

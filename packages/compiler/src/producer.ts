@@ -52,6 +52,7 @@ import {
   type StaticObj,
   type StaticVal,
 } from './producer/context.ts';
+import { validateActionContexts } from './producer/action-context.ts';
 import { defOf } from './producer/def-calls.ts';
 import {
   authFn,
@@ -608,6 +609,7 @@ class ModuleProducer implements ProducerHost {
       const merged = new Map(this.staticEnv);
       for (const [symbol, value] of renderer.env) merged.set(symbol, value);
       this.staticEnv = merged;
+      validateActionContexts(comp);
       validateAnatomyClaims(this, comp, call);
       const rootView = lowerPrototypeView(this, comp, renderer.decl);
       return {
