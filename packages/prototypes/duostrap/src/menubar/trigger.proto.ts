@@ -4,7 +4,7 @@ import {
   type MenubarTriggerProps,
   type MenubarTriggerExposes,
 } from '@proto.ui/prototypes-base/menubar';
-import { useMenubarTriggerPaint } from './trigger-paint';
+import { useMenubarTriggerPaint } from './paint';
 
 export default definePrototype({
   name: 'duostrap-menubar-trigger',

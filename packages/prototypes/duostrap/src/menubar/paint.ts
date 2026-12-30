@@ -2,6 +2,25 @@ import { defineHook } from '@proto.ui/core';
 import { tw } from '@proto.ui/core/authoring';
 import type { asMenubarTrigger, MenubarTriggerProps } from '@proto.ui/prototypes-base/menubar';
 
+// 预设收集器通过 colorScheme 规则生成 dark: 选择器，保留与触发器一致的主题来源。
+export const useMenubarPalette = defineHook<{}>({
+  name: 'useDuostrapMenubarPalette',
+  setup(def) {
+    def.rule({
+      when: (w) => w.not(w.meta('colorScheme').eq('dark')),
+      intent: (i) =>
+        i.feedback.style.use(
+          tw('border-border bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x] text-[#333]')
+        ),
+    });
+    def.rule({
+      when: (w) => w.meta('colorScheme').eq('dark'),
+      intent: (i) =>
+        i.feedback.style.use(tw('border-border bg-secondary text-secondary-foreground')),
+    });
+  },
+});
+
 // 配色与焦点、展开状态必须在同一条规则里求值。Base 仍返回 Core State。
 export const useMenubarTriggerPaint = defineHook<
   MenubarTriggerProps,
