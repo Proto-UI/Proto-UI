@@ -454,12 +454,10 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
     await flush();
 
     // iOS (coarse): default prominent action shares the quiet grey fill, even under more contrast.
-    expect(tokens(action)).toEqual(expect.arrayContaining(['bg-border', 'text-foreground']));
+    expect(tokens(action)).toEqual(expect.arrayContaining(['bg-fill', 'text-foreground']));
     expect(tokens(action)).not.toContain('bg-primary');
     await change({ '(prefers-contrast: more)': true });
-    expect(tokens(action)).toEqual(
-      expect.arrayContaining(['bg-border', 'border-muted-foreground'])
-    );
+    expect(tokens(action)).toEqual(expect.arrayContaining(['bg-fill', 'border-muted-foreground']));
     expect(tokens(action)).not.toContain('bg-primary-strong');
     await change({ '(prefers-contrast: more)': false });
 
@@ -474,7 +472,9 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
     document.body.append(macRoot);
     await flush();
 
-    expect(tokens(macAction)).toEqual(expect.arrayContaining(['bg-primary', 'text-black']));
+    expect(tokens(macAction)).toEqual(
+      expect.arrayContaining(['bg-primary', 'text-primary-foreground'])
+    );
     await change({ '(prefers-contrast: more)': true });
     expect(tokens(macAction)).toEqual(
       expect.arrayContaining(['bg-primary-strong', 'text-strong-foreground'])
@@ -483,10 +483,12 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
     setElementProps(macAction, { variant: 'destructive' });
     await flush();
     expect(tokens(macAction)).toEqual(
-      expect.arrayContaining(['bg-destructive-strong', 'text-strong-foreground'])
+      expect.arrayContaining(['bg-destructive/25', 'text-destructive-ink'])
     );
     await change({ '(prefers-contrast: more)': false });
-    expect(tokens(macAction)).toEqual(expect.arrayContaining(['bg-destructive', 'text-black']));
+    expect(tokens(macAction)).toEqual(
+      expect.arrayContaining(['bg-destructive/25', 'text-destructive-glass'])
+    );
     expect(tokens(macAction)).not.toContain('bg-primary');
     expect(tokens(macAction)).not.toContain('bg-primary-strong');
   });

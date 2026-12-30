@@ -18,6 +18,13 @@ export const PANEL_COMMAND = `inline-flex box-border items-center justify-center
 /** The same on macOS, 28px high. */
 export const PANEL_COMMAND_FINE = `px-3 py-1.5 ${TYPE_FINE_BODY}`;
 
+/** Fill of a command in a panel, and its label: grey, blue with white, grey with red. */
+export const PANEL_FILL_REGULAR = 'bg-fill text-foreground';
+export const PANEL_FILL_DESTRUCTIVE = 'bg-fill text-destructive-glass';
+export const PANEL_FILL_DESTRUCTIVE_STRONG = 'text-destructive-ink';
+/** macOS draws the command that deletes in pale red. */
+export const PANEL_FILL_DESTRUCTIVE_FINE = 'bg-destructive/25';
+
 /** Edge of a shape that has no glass to draw one. */
 export const EDGE = 'border border-muted-foreground';
 
