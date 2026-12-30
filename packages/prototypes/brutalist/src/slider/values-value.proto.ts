@@ -1,6 +1,7 @@
+import type { Prototype } from '../transition/base-bridge';
 import type { SliderValuesPartExposes } from '@proto.ui/prototypes-base/slider';
 import type { SliderValuesPartProps } from '@proto.ui/prototypes-base/slider';
-import { definePrototype, tw, type ContextKey, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw, type ContextKey } from '@proto.ui/core/authoring';
 import {
   asSliderValuesValue,
   SLIDER_VALUES_CONTEXT,

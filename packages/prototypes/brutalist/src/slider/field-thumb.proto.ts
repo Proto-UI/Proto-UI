@@ -1,8 +1,8 @@
 import type { SliderFieldThumbExposes } from '@proto.ui/prototypes-base/slider';
 import type { SliderPartProps } from '@proto.ui/prototypes-base/slider';
 import { useSliderPlacement } from './placement';
-import { baseState } from '../transition/base-state';
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { baseState, type Prototype } from '../transition/base-bridge';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asSliderFieldThumb } from '@proto.ui/prototypes-base/slider';
 import { setupThumbPaint } from './thumb-paint';
 export default definePrototype({

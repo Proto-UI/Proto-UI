@@ -1,10 +1,11 @@
+import type { Prototype } from '../transition/base-bridge';
 import type {
   MessageScrollerRootProps,
   MessageScrollerRootExposes,
   MessageScrollerViewportProps,
   MessageScrollerViewportExposes,
 } from '@proto.ui/prototypes-base/message-scroller';
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { useViewportFocus } from './viewport-focus';
 import {
   asMessageScrollerRoot,

@@ -1,5 +1,5 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import { baseState } from './base-state';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { baseState, type Prototype } from './base-bridge';
 import {
   asTransition,
   type TransitionExposes,

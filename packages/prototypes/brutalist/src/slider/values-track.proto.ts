@@ -1,7 +1,7 @@
 import type { SliderValuesPartExposes } from '@proto.ui/prototypes-base/slider';
 import type { SliderValuesPartProps } from '@proto.ui/prototypes-base/slider';
-import { baseState } from '../transition/base-state';
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { baseState, type Prototype } from '../transition/base-bridge';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asSliderValuesTrack } from '@proto.ui/prototypes-base/slider';
 export default definePrototype({
   name: 'brutalist-slider-values-track',

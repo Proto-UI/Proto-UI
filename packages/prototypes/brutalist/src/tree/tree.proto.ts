@@ -13,9 +13,9 @@ import type {
   TreeToggleProps,
   TreeToggleExposes,
 } from '@proto.ui/prototypes-base/tree';
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { useItemSelection, useToggleFeedback } from './feedback';
-import { baseState } from '../transition/base-state';
+import { asPart, baseState, type Prototype } from '../transition/base-bridge';
 import { asTreeRoot, asTreeItem, asTreeGroup, asTreeToggle } from '@proto.ui/prototypes-base/tree';
 export type * from '@proto.ui/prototypes-base/tree';
 export type BrutalistTreeToggleSize = 'default' | 'icon';
@@ -43,7 +43,7 @@ export const treeItem = definePrototype({
   setup(def) {
     const behavior = asTreeItem();
     const state = behavior.stateHandles;
-    if (!state) throw new Error('[brutalist-tree] Item state unavailable.');
+    if (state === undefined) throw new Error('[brutalist-tree] Item state unavailable.');
     const selected = baseState(def, 'selected', state.selected);
     const disabled = baseState(def, 'disabled', state.disabled);
     const focusVisible = baseState(def, 'focusVisible', state.focusVisible);
@@ -97,7 +97,7 @@ export const treeGroup = definePrototype({
   setup(def) {
     const behavior = asTreeGroup();
     const state = behavior.stateHandles;
-    if (!state) throw new Error('[brutalist-tree] Group state unavailable.');
+    if (state === undefined) throw new Error('[brutalist-tree] Group state unavailable.');
     const direction = baseState(def, 'direction', state.direction);
     def.rule({
       when: () => true,
@@ -154,14 +154,16 @@ const treeTogglePaint = definePrototype({
   },
 }) as Prototype<BrutalistTreeToggleProps, TreeToggleExposes>;
 
+const asTreeTogglePaint = asPart(treeTogglePaint, 'as-brutalist-tree-toggle-paint');
+
 // Base Tree Toggle 通过嵌套 Button 的借用句柄写入禁用状态，需在外层安装一次。
 export const treeToggle: Prototype<BrutalistTreeToggleProps, TreeToggleExposes> = {
   ...treeTogglePaint,
   modules: asTreeToggle.modules,
-  setup(def) {
+  setup() {
     const toggle = asTreeToggle();
     const button = toggle.getAsHookHandle!('as-button')!;
-    const render = treeTogglePaint.setup(def);
+    const { render } = asTreeTogglePaint();
     useToggleFeedback(button.stateHandles!);
     return render;
   },

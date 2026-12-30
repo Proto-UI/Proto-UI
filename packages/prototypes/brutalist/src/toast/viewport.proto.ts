@@ -1,20 +1,11 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import { baseState } from '../transition/base-state';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { baseState, type Prototype } from '../transition/base-bridge';
 import { useToastViewportDefaults } from './defaults';
 import {
   asToastViewport,
   type ToastViewportProps,
   type ToastViewportExposes,
 } from '@proto.ui/prototypes-base/toast';
-
-const VIEWPORT_PLACEMENTS = [
-  ['top-left', tw('top-6 left-6')],
-  ['top-center', tw('top-6 left-1/2 -translate-x-1/2')],
-  ['top-right', tw('top-6 right-6')],
-  ['bottom-left', tw('bottom-6 left-6')],
-  ['bottom-center', tw('bottom-6 left-1/2 -translate-x-1/2')],
-  ['bottom-right', tw('bottom-6 right-6')],
-] as const;
 
 export default definePrototype({
   name: 'brutalist-toast-viewport',
@@ -37,12 +28,18 @@ export default definePrototype({
       when: (w) => w.get(motion) === 'reduce',
       style: tw('transition-none'),
     });
-    for (const [position, placement] of VIEWPORT_PLACEMENTS) {
-      def.rule({
-        when: (w) => w.get(current) === position,
-        style: placement,
-      });
-    }
+    def.rule({ when: (w) => w.get(current) === 'top-left', style: tw('top-6 left-6') });
+    def.rule({
+      when: (w) => w.get(current) === 'top-center',
+      style: tw('top-6 left-1/2 -translate-x-1/2'),
+    });
+    def.rule({ when: (w) => w.get(current) === 'top-right', style: tw('top-6 right-6') });
+    def.rule({ when: (w) => w.get(current) === 'bottom-left', style: tw('bottom-6 left-6') });
+    def.rule({
+      when: (w) => w.get(current) === 'bottom-center',
+      style: tw('bottom-6 left-1/2 -translate-x-1/2'),
+    });
+    def.rule({ when: (w) => w.get(current) === 'bottom-right', style: tw('bottom-6 right-6') });
     def.rule({
       when: (w) => !w.get(hasOpen),
       style: tw('h-0'),

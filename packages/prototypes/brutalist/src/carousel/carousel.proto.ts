@@ -7,9 +7,9 @@ import type {
   CarouselSlideProps,
   CarouselSlideExposes,
 } from '@proto.ui/prototypes-base/carousel';
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { CAROUSEL_CONTEXT } from '@proto.ui/prototypes-base/carousel/previous/proto';
-import { baseState } from '../transition/base-state';
+import { baseState, type Prototype } from '../transition/base-bridge';
 import {
   asCarouselRoot,
   asCarouselViewport,

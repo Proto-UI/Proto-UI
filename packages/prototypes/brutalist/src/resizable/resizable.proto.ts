@@ -6,14 +6,9 @@ import type {
   ResizableHandleProps,
   ResizableHandleExposes,
 } from '@proto.ui/prototypes-base/resizable';
-import { definePrototype, tw, type ContextKey, type Prototype } from '@proto.ui/core/authoring';
-import { baseState } from '../transition/base-state';
-import {
-  asResizableRoot,
-  asResizablePanel,
-  asResizableHandle,
-  RESIZABLE_CONTEXT,
-} from '@proto.ui/prototypes-base/resizable';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { baseState, type Prototype } from '../transition/base-bridge';
+import { asResizableRoot, asResizablePanel, asResizableHandle } from '@proto.ui/prototypes-base/resizable';
 import { BRUTALIST_FOCUS_TOKENS } from '../style';
 export type * from '@proto.ui/prototypes-base/resizable';
 
@@ -76,10 +71,11 @@ export const resizableHandle = definePrototype({
     const state = asResizableHandle().stateHandles!;
     const focusVisible = baseState(def, 'focusVisible', state.focusVisible);
     const disabled = baseState(def, 'disabled', state.disabled);
-    const group = def.context.consume(
-      RESIZABLE_CONTEXT as ContextKey<{ orientation: 'horizontal' | 'vertical' }>
+    // Base 暴露的是分隔线方向，布局轴与它垂直。
+    const separator = baseState(def, 'separatorOrientation', state.orientation);
+    const axis = def.derive('axis', (read) =>
+      read.get(separator) === 'vertical' ? 'horizontal' : 'vertical'
     );
-    const axis = def.derive('axis', (read) => read.get(group).orientation);
     const { withHandle } = def.props.define({
       withHandle: { type: 'boolean', default: false, empty: 'fallback' },
     });

@@ -1,6 +1,7 @@
+import type { Prototype } from '../transition/base-bridge';
 import type { SliderValuesPartExposes } from '@proto.ui/prototypes-base/slider';
 import type { SliderValuesPartProps } from '@proto.ui/prototypes-base/slider';
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asSliderValuesLabel } from '@proto.ui/prototypes-base/slider';
 export default definePrototype({
   name: 'brutalist-slider-values-label',

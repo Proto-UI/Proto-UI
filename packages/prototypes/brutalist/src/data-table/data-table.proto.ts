@@ -15,8 +15,8 @@ import type {
   DataTableNextProps,
   DataTableNextExposes,
 } from '@proto.ui/prototypes-base/data-table';
-import { definePrototype, tw, type Definition, type Prototype } from '@proto.ui/core/authoring';
-import { baseState } from '../transition/base-state';
+import { definePrototype, tw, type Definition } from '@proto.ui/core/authoring';
+import { baseState, type Prototype } from '../transition/base-bridge';
 import {
   asDataTableRoot,
   asDataTableRow,
@@ -59,7 +59,7 @@ export const dataTableRow = definePrototype({
   setup(def) {
     const behavior = asDataTableRow();
     const state = behavior.stateHandles;
-    if (!state) throw new Error('[brutalist-data-table] Row state unavailable.');
+    if (state === undefined) throw new Error('[brutalist-data-table] Row state unavailable.');
     const { header } = def.props.define({
       header: { type: 'boolean', default: false, empty: 'fallback' },
     });
@@ -114,7 +114,7 @@ export const dataTableCell = definePrototype({
   setup(def) {
     const behavior = asDataTableCell();
     const state = behavior.stateHandles;
-    if (!state) throw new Error('[brutalist-data-table] Cell state unavailable.');
+    if (state === undefined) throw new Error('[brutalist-data-table] Cell state unavailable.');
     const hidden = baseState(def, 'hidden', state.hidden);
     const value = baseState(def, 'displayValue', state.displayValue);
     const { renderValue } = def.props.define({
@@ -140,7 +140,7 @@ export const dataTableHeader = definePrototype({
   setup(def) {
     const behavior = asDataTableHeader();
     const state = behavior.stateHandles;
-    if (!state) throw new Error('[brutalist-data-table] Header state unavailable.');
+    if (state === undefined) throw new Error('[brutalist-data-table] Header state unavailable.');
     const hidden = baseState(def, 'hidden', state.hidden);
     const sort = baseState(def, 'sort', state.sort);
     const { sortable } = def.props.define({

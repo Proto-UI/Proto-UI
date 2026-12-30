@@ -1,4 +1,4 @@
-import { definePrototype, tw, type ContextKey, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw, type ContextKey } from '@proto.ui/core/authoring';
 import {
   asToastRoot,
   TOAST_VIEWPORT_CONTEXT,
@@ -7,7 +7,7 @@ import {
   type ToastType,
   type ToastViewportContextValue,
 } from '@proto.ui/prototypes-base/toast';
-import { baseState } from '../transition/base-state';
+import { baseState, type Prototype } from '../transition/base-bridge';
 import { useToastRootDefaults } from './defaults';
 
 export type BrutalistToastType = ToastType;

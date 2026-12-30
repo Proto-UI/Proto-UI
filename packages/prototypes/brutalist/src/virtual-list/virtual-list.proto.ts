@@ -1,3 +1,4 @@
+import type { Prototype } from '../transition/base-bridge';
 import type {
   VirtualListRootProps,
   VirtualListRootExposes,
@@ -6,7 +7,7 @@ import type {
   VirtualListContentProps,
   VirtualListContentExposes,
 } from '@proto.ui/prototypes-base/virtual-list';
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { useViewportFocus } from '../message-scroller/viewport-focus';
 import { asVirtualListRoot, asVirtualListViewport } from '@proto.ui/prototypes-base/virtual-list';
 import virtualListContentProto from './content.proto';

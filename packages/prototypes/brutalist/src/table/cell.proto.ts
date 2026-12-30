@@ -1,4 +1,5 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import type { Prototype } from '../transition/base-bridge';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asTableCell } from './base';
 import type { BrutalistTableCellExposes, BrutalistTableCellProps } from './types';
 

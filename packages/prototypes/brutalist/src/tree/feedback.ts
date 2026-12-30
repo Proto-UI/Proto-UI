@@ -1,5 +1,4 @@
-import { defineHook, type State } from '@proto.ui/core';
-import { tw } from '@proto.ui/core/authoring';
+import { defineHook, tw, type State } from '@proto.ui/core';
 import {
   BRUTALIST_FOCUS_TOKENS,
   BRUTALIST_MOTION_HIT_TOKENS,

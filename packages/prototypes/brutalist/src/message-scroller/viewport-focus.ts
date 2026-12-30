@@ -1,5 +1,4 @@
-import { defineHook } from '@proto.ui/core';
-import { tw } from '@proto.ui/core/authoring';
+import { defineHook, tw } from '@proto.ui/core';
 import { asFocusable } from '@proto.ui/hooks';
 
 // 读取 Scroll Area 已配置的焦点句柄，让适配器沿用暴露态的焦点变体。

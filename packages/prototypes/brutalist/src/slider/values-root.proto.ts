@@ -1,8 +1,9 @@
+import type { Prototype } from '../transition/base-bridge';
 import type {
   SliderValuesRootProps,
   SliderValuesRootExposes,
 } from '@proto.ui/prototypes-base/slider';
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asSliderValuesRoot } from '@proto.ui/prototypes-base/slider';
 export default definePrototype({
   name: 'brutalist-slider-values-root',

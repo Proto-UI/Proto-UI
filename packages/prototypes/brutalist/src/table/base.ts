@@ -1,4 +1,4 @@
-import { defineAsHook, type Prototype } from '@proto.ui/core';
+import { asPart } from '../transition/base-bridge';
 import {
   tableCaption,
   tableCell,
@@ -8,12 +8,8 @@ import {
 } from '@proto.ui/prototypes-base/table';
 
 // Base Table 只导出原型。各部件共用相同的命名规则，并保留 Base 模块与 setup。
-function asTablePart<Props extends object, Exposes>(part: Prototype<Props, Exposes>) {
-  return defineAsHook({ ...part, name: part.name.replace(/^base-/, 'as-brutalist-') });
-}
-
-export const asTableRoot = asTablePart(tableRoot);
-export const asTableCaption = asTablePart(tableCaption);
-export const asTableRow = asTablePart(tableRow);
-export const asTableHeaderCell = asTablePart(tableHeaderCell);
-export const asTableCell = asTablePart(tableCell);
+export const asTableRoot = asPart(tableRoot, 'as-brutalist-table-root');
+export const asTableCaption = asPart(tableCaption, 'as-brutalist-table-caption');
+export const asTableRow = asPart(tableRow, 'as-brutalist-table-row');
+export const asTableHeaderCell = asPart(tableHeaderCell, 'as-brutalist-table-header-cell');
+export const asTableCell = asPart(tableCell, 'as-brutalist-table-cell');
