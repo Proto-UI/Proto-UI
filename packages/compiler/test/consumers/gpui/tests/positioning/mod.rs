@@ -126,7 +126,7 @@ fn the_arrow_points_at_the_anchor_or_stays_away_from_the_corners(_: &mut TestApp
         let inside = if below { 40. + 8f32.sqrt() } else { 850. };
         assert!((shape.fill[0].y - px(inside)).abs() < px(0.01));
         assert_eq!(
-            shape.fill[1].y,
+            shape.fill[shape.fill.len() / 2 - 1].y,
             if below {
                 origin.y + px(2.)
             } else {
