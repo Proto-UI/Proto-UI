@@ -108,6 +108,7 @@ uniform float average;
 uniform bool dark;
 uniform bool clear;
 uniform bool lens;
+uniform bool thin;
 uniform bool continuous;
 uniform vec2 view;
 uniform bool tinted;
@@ -659,6 +660,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
       gl.uniform1i(glassing.at('dark'), scheme === 'dark' ? 1 : 0);
       gl.uniform1i(glassing.at('clear'), clearGlass ? 1 : 0);
       gl.uniform1i(glassing.at('lens'), lens ? 1 : 0);
+      gl.uniform1i(glassing.at('thin'), frame.thin ? 1 : 0);
       gl.uniform1i(glassing.at('continuous'), frame.continuous ? 1 : 0);
       gl.uniform2f(glassing.at('view'), ...(frame.view ?? ([1, 1] as const)));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
