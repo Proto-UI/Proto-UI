@@ -220,6 +220,58 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.equal(badTextRecordRejected.entered, false);
   assert.equal(badTextRecordRejected.error.code, 'host-lowering');
   assert.match(badTextRecordRejected.error.message, /TextEditFacts record/);
+
+  const scroll = authoredSource(
+    new URL('./fixtures/authoring-presentation/presentation.proto.ts.txt', import.meta.url),
+    'ScrollBox',
+    'ScrollBox'
+  );
+  assert.equal(scroll.status, 'produced', JSON.stringify(scroll.diagnostics));
+  const scrollAdmitted = rejected(scroll.component);
+  assert.equal(scrollAdmitted.entered, true);
+  assert.match(scrollAdmitted.error.message, /GPUI printer entered/);
+
+  const horizontal = authoredSource(
+    new URL('./fixtures/authoring-presentation/presentation.proto.ts.txt', import.meta.url),
+    'HorizontalScroll',
+    'HorizontalScroll'
+  );
+  assert.equal(horizontal.status, 'produced', JSON.stringify(horizontal.diagnostics));
+  const horizontalAdmitted = rejected(horizontal.component);
+  assert.equal(horizontalAdmitted.entered, true);
+  assert.match(horizontalAdmitted.error.message, /GPUI printer entered/);
+
+  const dualScroll = authoredSource(
+    new URL('./fixtures/authoring-presentation/presentation.proto.ts.txt', import.meta.url),
+    'DualScroll',
+    'DualScroll'
+  );
+  assert.equal(dualScroll.status, 'produced', JSON.stringify(dualScroll.diagnostics));
+  const dualScrollRejected = rejected(dualScroll.component);
+  assert.equal(dualScrollRejected.entered, false);
+  assert.equal(dualScrollRejected.error.code, 'host-lowering');
+  assert.match(dualScrollRejected.error.message, /scroll mode both/);
+
+  const badScrollArity = structuredClone(scroll.component);
+  const scrollCap = badScrollArity.capabilities.find((c) => c.kind === 'scroll');
+  const scrollBehavior = badScrollArity.behaviors.find((b) => b.binding.id === scrollCap.callback);
+  scrollBehavior.params.push({ ...scrollBehavior.params[0], id: 'p_1_extra', name: 'extra' });
+  const badScrollArityRejected = rejected(badScrollArity);
+  assert.equal(badScrollArityRejected.entered, false);
+  assert.equal(badScrollArityRejected.error.code, 'host-lowering');
+  assert.match(badScrollArityRejected.error.message, /scroll callback accepts at most one/);
+
+  const badScrollRecord = structuredClone(scroll.component);
+  const badScrollCap = badScrollRecord.capabilities.find((c) => c.kind === 'scroll');
+  const badScrollBehavior = badScrollRecord.behaviors.find(
+    (b) => b.binding.id === badScrollCap.callback
+  );
+  const scrollRecordIdx = Number(badScrollBehavior.params[0].type.slice(5));
+  badScrollRecord.types[scrollRecordIdx].fields.pop();
+  const badScrollRecordRejected = rejected(badScrollRecord);
+  assert.equal(badScrollRecordRejected.entered, false);
+  assert.equal(badScrollRecordRejected.error.code, 'host-lowering');
+  assert.match(badScrollRecordRejected.error.message, /ScrollSample record/);
 });
 
 test('content leaves at once on GPUI: an exit transition or a composed component is refused', () => {

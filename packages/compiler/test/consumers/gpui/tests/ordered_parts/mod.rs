@@ -659,6 +659,7 @@ mod places {
         cx.run_until_parked();
         list.update(cx, |list, cx| {
             assert_eq!(list.projection().counts(), "two three ");
+            assert_eq!(list.projection().scrollCounts(), "two three ");
             assert_eq!(list.actions(cx).judge(2.), ActionOutcome::Committed);
         });
         list.update(cx, |list, cx| {

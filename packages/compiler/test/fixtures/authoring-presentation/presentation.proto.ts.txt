@@ -128,3 +128,76 @@ export default definePrototype({
       ]);
   },
 });
+
+export const ScrollBox = definePrototype({
+  name: 'scroll-box',
+  setup(def) {
+    const props = def.props.define({
+      position: { type: 'number', default: 0 },
+      preserveAnchor: { type: 'boolean', default: true },
+    });
+    const sampled = def.expose.event<ScrollSample>('sampled');
+    def.view.scroll({
+      mode: 'vertical',
+      preserveAnchor: props.preserveAnchor,
+      position: props.position,
+      onSample: def.action<[ScrollSample], void>('scroll', (run, sample) => {
+        run.emit(sampled, sample);
+      }),
+    });
+    return (view) => view.el('section', {}, [view.slot()]);
+  },
+});
+
+export const ScrollRows = definePrototype({
+  name: 'scroll-rows',
+  setup(def) {
+    const props = def.props.define({
+      prepend: { type: 'boolean', default: false },
+      append: { type: 'boolean', default: false },
+    });
+    const sampled = def.expose.event<number>('sampled');
+    def.view.scroll({
+      mode: 'vertical',
+      preserveAnchor: true,
+      position: 0.5,
+      onSample: def.action<[ScrollSample], void>('scroll', (run, sample) => {
+        run.emit(sampled, sample.position);
+      }),
+    });
+    return (view) => {
+      const row = () => view.svg.root({ viewBox: '0 0 60 60', width: 60, height: 60 }, []);
+      return view.el('section', {}, [
+        view.get(props.prepend) ? [row()] : [],
+        row(), row(), row(),
+        view.get(props.append) ? [row()] : [],
+      ]);
+    };
+  },
+});
+
+export const DualScroll = definePrototype({
+  name: 'dual-scroll',
+  setup(def) {
+    def.view.scroll({ mode: 'both' });
+    return (view) => view.el('section', {}, [view.slot()]);
+  },
+});
+
+export const HorizontalScroll = definePrototype({
+  name: 'horizontal-scroll',
+  setup(def) {
+    const props = def.props.define({
+      position: { type: 'number', default: 0 },
+    });
+    const sampled = def.expose.event<ScrollSample>('sampled');
+    def.view.scroll({
+      mode: 'horizontal',
+      position: props.position,
+      onSample: def.action<[ScrollSample], void>('scroll', (run, sample) => {
+        run.emit(sampled, sample);
+      }),
+    });
+    return (view) => view.el('section', {}, [view.slot()]);
+  },
+});
