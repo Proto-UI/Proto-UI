@@ -186,6 +186,7 @@ const records = <String, dynamic>{
   'text-30': {'order': 0, 'set': {'fontSize': 30, 'lineHeight': [30, 0]}},
   'gone-red': {'order': 0, 'set': {'clip': 'all', 'background': 0xffff0000}},
   'shrinks': {'order': 1, 'set': {'flexShrink': 1}},
+  'capital': {'order': 0, 'set': {'textTransform': 'capitalize'}},
   'one-line': {'order': 0, 'set': {'whiteSpace': 'nowrap'}},
   'as-written': {'order': 0, 'set': {'whiteSpace': 'pre-wrap'}},
   'half-high': {'order': 0, 'set': {'height': [0, 0.5]}},
@@ -457,13 +458,17 @@ void main() {
   });
 
   testWidgets('a text joins its spaces unless it keeps them', (tester) async {
-    Future<String?> shown(String mode) async {
-      const text = ProtoText(' first\\nsecond  third ', alone: true);
+    Future<String?> shown(
+      String mode, [
+      String words = ' first\\nsecond  third ',
+    ]) async {
+      final text = ProtoText(words, alone: true);
       await tester.pumpWidget(app([mode], child: text));
       return tester.widget<Text>(find.byType(Text)).data;
     }
 
     expect(await shown('one-line'), 'first second third');
+    expect(await shown('capital', "(it's) well-known 3d a/b"), "(It's) Well-Known 3d A/B");
     expect(await shown('as-written'), ' first\\nsecond  third ');
   });
 
