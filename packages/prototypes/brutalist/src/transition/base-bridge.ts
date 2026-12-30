@@ -5,7 +5,10 @@ import type { Definition } from '@proto.ui/core/authoring';
 export type { Prototype };
 
 // 通过 asHook 安装已有原型，保留其模块和渲染，不在作者代码里直接调用 setup。
-export function asPart<Props extends object, Exposes>(part: Prototype<Props, Exposes>, name: string) {
+export function asPart<Props extends object, Exposes>(
+  part: Prototype<Props, Exposes>,
+  name: string
+) {
   return defineAsHook({ ...part, name });
 }
 

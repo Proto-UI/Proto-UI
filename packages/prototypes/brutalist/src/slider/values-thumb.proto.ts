@@ -1,6 +1,6 @@
 import type { SliderValuesThumbExposes } from '@proto.ui/prototypes-base/slider';
 import type { SliderValuesPartProps } from '@proto.ui/prototypes-base/slider';
-import { useSliderPlacement } from './placement';
+import { valuesThumbPlacement, useSliderPlacement } from './placement';
 import { baseState, type Prototype } from '../transition/base-bridge';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asSliderValuesThumb } from '@proto.ui/prototypes-base/slider';
@@ -22,10 +22,7 @@ export default definePrototype({
     useSliderPlacement({
       orientation: state.orientation,
       direction: state.direction,
-      horizontal: tw('top-1/2'),
-      ltr: tw('left-[calc(var(--pui-percentage)*1%)]'),
-      vertical: tw('left-1/2 top-auto bottom-[calc(var(--pui-percentage)*1%)] translate-y-1/2'),
-      rtl: tw('left-auto right-[calc(var(--pui-percentage)*1%)] translate-x-1/2'),
+      ...valuesThumbPlacement,
     });
     return (r) => r.slot();
   },

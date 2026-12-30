@@ -1,6 +1,6 @@
 import type { SliderFieldThumbExposes } from '@proto.ui/prototypes-base/slider';
 import type { SliderPartProps } from '@proto.ui/prototypes-base/slider';
-import { useSliderPlacement } from './placement';
+import { fieldThumbPlacement, useSliderPlacement } from './placement';
 import { baseState, type Prototype } from '../transition/base-bridge';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asSliderFieldThumb } from '@proto.ui/prototypes-base/slider';
@@ -22,12 +22,7 @@ export default definePrototype({
     useSliderPlacement({
       orientation: state.orientation,
       direction: state.direction,
-      horizontal: tw('top-1/2'),
-      ltr: tw('left-[calc(var(--pui-display-percentage)*1%)]'),
-      vertical: tw(
-        'left-1/2 top-auto bottom-[calc(var(--pui-display-percentage)*1%)] translate-y-1/2'
-      ),
-      rtl: tw('left-auto right-[calc(var(--pui-display-percentage)*1%)] translate-x-1/2'),
+      ...fieldThumbPlacement,
     });
     return (r) => r.slot();
   },
