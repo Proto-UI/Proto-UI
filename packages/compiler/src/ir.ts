@@ -380,7 +380,17 @@ export interface CapabilityMetaByKind {
   'file-picker': { reset?: string };
   positioning: { targetAlignment?: string };
   boundary: { observation?: 'focus.move' };
-  overlay: { regions?: { family: string; trigger?: string; anchor?: string } };
+  overlay: {
+    regions?: { family: string; trigger?: string; anchor?: string };
+    modal?: boolean;
+    layerRole?: string;
+    availableSpace?: boolean;
+    availableLayout?: {
+      edge: 'top' | 'right' | 'bottom' | 'left';
+      extent: 'intrinsic' | 'fraction';
+      fraction?: number;
+    };
+  };
   contextMenuInput: { regions?: { family: string; inputRole: string } };
   axis: {
     regions?: { family: string; inputRole?: string; geometryRole?: string; travelRole?: string };
