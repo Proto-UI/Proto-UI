@@ -49,6 +49,12 @@ final class PanelsTouch: XCTestCase {
           if !bar.exists { open() }
           try drag(90, 0.12)
           if !bar.exists { open() }
+          // How far a flick goes on: the same way, faster each time.
+          for (by, time) in [(-80.0, 0.08), (-80, 0.06), (-80, 0.04), (-120, 0.06), (100, 0.08), (100, 0.06), (100, 0.04)] {
+            try drag(by, time)
+            if !bar.exists { open() }
+            if top() < screen.midY / 2 { try drag(260, 1, rest: 0.3) }
+          }
         }
         func pair() throws {
           app.buttons["More"].firstMatch.tap()
@@ -84,8 +90,9 @@ final class PanelsTouch: XCTestCase {
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: post.midX, dy: post.midY)).tap()
         Thread.sleep(forTimeInterval: rest)
       }
+      let notes = system.descendants(matching: .any).matching(identifier: "NotificationShortLookView")
       func box() -> CGRect {
-        let banner = system.otherElements["NotificationShortLookView"].firstMatch
+        let banner = notes.firstMatch
         return banner.exists ? banner.frame : .zero
       }
       send(8)  // comes and leaves on its own
@@ -101,15 +108,23 @@ final class PanelsTouch: XCTestCase {
         Thread.sleep(forTimeInterval: 7)
         if dy == 200 { app.activate() }
       }
-      // The list of the system: a pile of all messages that opens with a tap.
+      // The list of the system: a pile of all messages that opens with a tap. The last one is pushed away.
+      for _ in 0..<4 { send(1) }
+      Thread.sleep(forTimeInterval: 7)
       try finger([(CGPoint(x: 60, y: 2), 0), (CGPoint(x: 60, y: 600), 0.5)])
       Thread.sleep(forTimeInterval: 2)
-      let pile = system.otherElements["NotificationShortLookView"].firstMatch
-      print("MEASURED pile \(scheme) \(box())")
-      if pile.exists { pile.tap() }
+      func list(_ name: String) {
+        print("MEASURED \(name) \(scheme) \(notes.allElementsBoundByIndex.map { "\($0.frame) \($0.label)" })")
+      }
+      list("pile")
+      let pile = box()
+      try finger([(CGPoint(x: pile.midX, y: pile.midY), 0), (CGPoint(x: pile.midX, y: pile.midY), 0.06)])
       Thread.sleep(forTimeInterval: 2)
-      print("MEASURED list \(scheme) \(system.otherElements.matching(identifier: "NotificationShortLookView").allElementsBoundByIndex.map(\.frame))")
-      if scheme == "light" { print(system.debugDescription) }
+      list("list")
+      let second = notes.count > 1 ? notes.element(boundBy: 1).frame : box()
+      try finger([(CGPoint(x: second.midX, y: second.midY), 0), (CGPoint(x: second.midX - 320, y: second.midY), 0.2)])
+      Thread.sleep(forTimeInterval: 2)
+      list("pushed")
       XCUIDevice.shared.press(.home)
     }
   }
