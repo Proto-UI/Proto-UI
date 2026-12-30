@@ -1,6 +1,11 @@
 import type { RunHandle } from '@proto.ui/core';
 import { createContextKey } from '@proto.ui/core';
-import { DRAWER_CONTEXT as commandContext, DRAWER_FAMILY, type DrawerFamily } from './authoring';
+import {
+  DRAWER_CONTEXT as commandContext,
+  DRAWER_CONTENT_CONTEXT as contentContext,
+  DRAWER_FAMILY,
+  type DrawerFamily,
+} from './authoring';
 import { DRAWER_PRESENTATION_CONTEXT as presentation } from './presentation-context';
 
 export { DRAWER_FAMILY, type DrawerFamily };
@@ -77,5 +82,6 @@ export type DrawerContentContextValue = {
   snapPoints: number[];
   dismissible: boolean;
 };
-export const DRAWER_CONTENT_CONTEXT =
-  createContextKey<DrawerContentContextValue>('base-drawer-content');
+export const DRAWER_CONTENT_CONTEXT = contentContext as unknown as ReturnType<
+  typeof createContextKey<DrawerContentContextValue>
+>;

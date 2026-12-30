@@ -1,4 +1,15 @@
-import type { AsHookCaller, Prototype } from '@proto.ui/core';
+import type { AsHookCaller, DefHandle, Prototype } from '@proto.ui/core';
+import drawerHandleProto, { allEdges, asDrawerHandle as handle, otherEdges } from './handle.proto';
+import drawerMaskProto, { asDrawerMask as asDrawerMaskProto } from './overlay.proto';
+import type {
+  DrawerHandleAsHookContract,
+  DrawerHandleExposes,
+  DrawerHandleProps,
+  DrawerMaskAsHookContract,
+  DrawerMaskExposes,
+  DrawerMaskHandles,
+  DrawerMaskProps,
+} from './types';
 import drawerTitleProto, { asDrawerTitle as asDrawerTitleProto } from './title.proto';
 import drawerDescriptionProto, {
   asDrawerDescription as asDrawerDescriptionProto,
@@ -83,8 +94,6 @@ export const asDrawerTrigger: AsHookCaller<
 >;
 export const drawerTrigger: Prototype<DrawerTriggerProps, DrawerTriggerExposes> =
   drawerTriggerProto as Prototype<DrawerTriggerProps, DrawerTriggerExposes>;
-import drawerMaskProto, { asDrawerMask as asDrawerMaskProto } from './overlay.proto';
-import type { DrawerMaskProps, DrawerMaskExposes, DrawerMaskAsHookContract, DrawerMaskHandles } from './types';
 export const asDrawerMask = asDrawerMaskProto as unknown as AsHookCaller<
   DrawerMaskProps,
   DrawerMaskExposes,
@@ -127,7 +136,19 @@ export const asDrawerClose: AsHookCaller<
 export const drawerClose: Prototype<DrawerCloseProps, DrawerCloseExposes> =
   drawerCloseProto as Prototype<DrawerCloseProps, DrawerCloseExposes>;
 
-export { asDrawerHandle, useDrawerHandleEdgeStyle, default as drawerHandle } from './handle.proto';
+export const asDrawerHandle = handle as unknown as AsHookCaller<
+  DrawerHandleProps,
+  DrawerHandleExposes,
+  DrawerHandleAsHookContract
+>;
+export const drawerHandle = drawerHandleProto as Prototype<DrawerHandleProps, DrawerHandleExposes>;
+export function useDrawerHandleEdgeStyle(
+  _def: DefHandle<DrawerHandleProps, DrawerHandleExposes>,
+  options: { bottom?: boolean } = {}
+): void {
+  if (options.bottom === false) otherEdges();
+  else allEdges();
+}
 
 export default drawerRoot;
 

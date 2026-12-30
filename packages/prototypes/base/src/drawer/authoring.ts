@@ -9,7 +9,7 @@ export const DRAWER_FAMILY = createAnatomyFamily('base-drawer', {
     root: { actions: { requestFromCommand: ['boolean', 'string', 'string'] } },
     trigger: {},
     mask: {},
-    content: {},
+    content: { actions: { requestSnapPoint: ['number', 'string'] } },
     title: {},
     description: {},
     header: {},
@@ -45,3 +45,5 @@ export const DRAWER_FAMILY = createAnatomyFamily('base-drawer', {
 export type DrawerFamily = typeof DRAWER_FAMILY extends AnatomyFamily<infer R> ? R : never;
 
 export const DRAWER_CONTEXT = createContextKey<import('./shared').DrawerContextValue>('base-drawer');
+export const DRAWER_CONTENT_CONTEXT =
+  createContextKey<import('./shared').DrawerContentContextValue>('base-drawer-content');
