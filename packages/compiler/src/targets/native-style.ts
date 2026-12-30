@@ -12,6 +12,7 @@ import {
   walkStmts,
   type ComponentBody,
   type ComponentIR,
+  type RootView,
   type ViewNode,
 } from '../ir.ts';
 import {
@@ -475,6 +476,8 @@ const DRAWN: Readonly<
       fixedFlow?: true;
       /** Listeners and focus are outside the styled box, so they stay when it is not displayed. */
       keepsHiddenInput?: true;
+      /** Generated code draws the text of a part as it is written. */
+      fixedCase?: true;
       /** The sides of a border have colors of their own, so `border-color` competes with each. */
       sideColors?: true;
     }
@@ -484,6 +487,7 @@ const DRAWN: Readonly<
     name: 'Flutter',
     fixedFlow: true,
     keepsHiddenInput: true,
+    fixedCase: true,
     sideColors: true,
     draws: {
       ...COMMON,
@@ -512,10 +516,8 @@ const DRAWN: Readonly<
       gridSpan: any,
       justifyItems: any,
       aspectRatio: any,
-      ...each(
-        ['width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight'],
-        either(oneOf('auto', 'content'), isLength)
-      ),
+      ...each(['width', 'height'], either(oneOf('auto', 'content'), isLength)),
+      ...each(['minWidth', 'minHeight', 'maxWidth', 'maxHeight'], either(oneOf('auto'), isLength)),
       ...each(['top', 'right', 'bottom', 'left'], either(oneOf('auto'), isLength)),
       ...sides('margin', either(oneOf('auto'), inPixels)),
       borderColor: any,
@@ -704,6 +706,16 @@ const FLOW: ReadonlySet<string> = new Set([
   'columnGap',
 ]);
 
+/** Whether a component writes text by itself, and not only through its slot. */
+export function hasOwnText(ir: ComponentIR): boolean {
+  const writes = (node: ViewNode | RootView): boolean =>
+    node.kind === 'text' ||
+    (node.kind === 'view-choice'
+      ? [...node.whenTrue, ...node.whenFalse].some(writes)
+      : node.kind === 'element' && node.children.some(writes));
+  return componentBodies(ir).some((body) => writes(body.view));
+}
+
 const styleOf = ({ inputs }: ComponentBody['capabilities'][number]) =>
   inputs.find(({ name }) => name === 'style')?.fn;
 
@@ -757,7 +769,7 @@ export function nativeStyleDiagnostics(
     out.push(new ComponentIRDiagnostic('style-token', source, `${token}: ${reason}`, [ir.id]));
   }
   if (!target) return out;
-  const { name, fixedFlow, keepsHiddenInput } = DRAWN[target];
+  const { name, fixedFlow, keepsHiddenInput, fixedCase } = DRAWN[target];
   const refuse = (
     body: ComponentBody,
     fns: ReadonlySet<string | undefined>,
@@ -774,7 +786,16 @@ export function nativeStyleDiagnostics(
             );
         }
   };
+  // The case goes down from one part to the parts in it.
+  const written = fixedCase && hasOwnText(ir);
   for (const body of componentBodies(ir)) {
+    if (written)
+      refuse(
+        body,
+        new Set(body.behaviors.map(({ binding }) => binding.id)),
+        (longhand, value) => longhand === 'textTransform' && value !== 'none',
+        `${name} does not change the letters of a part's own text.`
+      );
     // Both targets put the listeners outside the styled box, so its hit test does not stop them.
     refuse(
       body,

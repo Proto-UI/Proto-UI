@@ -103,6 +103,37 @@ it('leaves out a part with listeners whose own class takes the pointer away', ()
   expect(left('gpui')).toEqual(['own', 'around']);
 });
 
+it('leaves out a part that writes its own text inside a box that changes the letters', () => {
+  const writer = {
+    id: 'part',
+    tokens: [],
+    component: {
+      props: [],
+      signals: [],
+      capabilities: [],
+      behaviors: [],
+      components: [],
+      view: { kind: 'element', tag: 'div', children: [{ kind: 'text', value: 'x' }] },
+    },
+    flutter: { construction: {} },
+  };
+  const boxes = (inner: string) => ({
+    kind: 'box',
+    className: 'uppercase',
+    children: [
+      { kind: 'box', className: inner, children: [{ kind: 'proto', prototypeId: 'part' }] },
+    ],
+  });
+  const demos = new Map(
+    Object.entries({ upper: boxes('p-2'), plain: boxes('normal-case') }).map(([id, root]) => [
+      id,
+      { id, file: '', spec: { root } },
+    ])
+  );
+  const { reasons } = planDemos('flutter', demos, new Map([['part', writer]]));
+  expect([...reasons.keys()]).toEqual(['upper']);
+});
+
 it('takes the first font of a theme that the engines carry, by its whole name', () => {
   expect(themeFonts('brutalist')).toEqual({ sans: 'DM Sans', mono: 'Space Mono' });
   expect(themeFonts('liquid-glass')).toEqual({ sans: 'Inter', mono: 'Geist Mono' });

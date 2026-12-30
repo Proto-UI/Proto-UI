@@ -41,6 +41,8 @@ const css = {
     ],
   },
   wrong: { declarations: [['--pui-scale-x', '8px']] },
+  upper: { declarations: [['text-transform', 'uppercase']] },
+  fitted: { declarations: [['max-width', 'fit-content']] },
   ring: { declarations: [['--pui-ring-color', 'var(--ring)']] },
   halo: { declarations: [['--pui-ring-shadow', '0 0 0 1px var(--pui-ring)']] },
   current: { declarations: [['--pui-ring-color', 'currentColor']] },
@@ -148,6 +150,24 @@ export default definePrototype({
     assert.match(found('true').join(), new RegExp(`through: ${name} cannot take an enabled part`));
     assert.match(found('read.get(pressed)').join(), /through/);
   });
+
+test('Flutter changes the letters of a slot only', () => {
+  const found = (child, target = 'flutter') =>
+    nativeStyleDiagnostics(
+      compile(`import { definePrototype, tw } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'native-style',
+  setup() {
+    return (r) => r.el('div', { style: tw('upper') }, [${child}]);
+  },
+});`),
+      stylesFor(target, lower('upper')),
+      target
+    ).map(({ message }) => message);
+  assert.match(found("'Own'").join(), /upper: Flutter does not change the letters/);
+  assert.deepEqual(found('r.slot()'), []);
+  assert(stylesFor('flutter', lower('fitted')).rejected.has('fitted'));
+});
 
 test('Flutter does not hide a part that receives input', () => {
   const found = (target, listens) =>

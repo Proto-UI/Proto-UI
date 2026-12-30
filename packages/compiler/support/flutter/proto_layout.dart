@@ -157,6 +157,14 @@ class RenderProtoBox extends RenderShiftedBox {
     return (own ?? content() + insets).clamp(low, math.max(low, high));
   }
 
+  /// The least size that the content needs, whatever this box states for itself.
+  double _content(String axis, double width) => axis == 'Width'
+      ? _inner.horizontal + child!.getMinIntrinsicWidth(double.infinity)
+      : _inner.vertical +
+            child!.getMaxIntrinsicHeight(
+              math.max(0, width - _inner.horizontal),
+            );
+
   @override
   double computeMinIntrinsicWidth(double height) =>
       _margin.horizontal +
@@ -308,7 +316,9 @@ class _Item {
       box == null || (style['display'] as String? ?? '').startsWith('inline');
   bool auto(String edge) => style['margin$edge'] == 'auto';
 
-  double main = 0;
+  /// The sizes along a flex container, with the margin: before the free room is shared, the least
+  /// that is left, and the used one.
+  double base = 0, least = 0, main = 0;
   Offset at = Offset.zero;
   Size get size => margin.inflateSize(child.size);
 
@@ -723,10 +733,14 @@ class RenderProtoFlow extends RenderBox
           base = item.child.size.width;
         }
       }
-      final low = resolveLength(item.style['min$axis'], room) ?? 0;
-      final high =
-          resolveLength(item.style['max$axis'], room) ?? double.infinity;
-      item.main = base.clamp(low, math.max(low, high)) + along(item.margin);
+      final edge = along(item.margin);
+      item.base = base + edge;
+      item.least = _least(item, room, width, axis);
+      final most = resolveLength(item.style['max$axis'], room);
+      item.main = math.max(
+        item.least,
+        most == null ? item.base : math.min(item.base, most + edge),
+      );
     }
 
     final lines = <List<_Item>>[];
@@ -849,59 +863,80 @@ class RenderProtoFlow extends RenderBox
     return column ? longest : math.max(0, cross - lineGap);
   }
 
+  /// The least size of an item with its margin. Without a stated minimum that is its content, or
+  /// its stated size when that is less.
+  double _least(_Item item, double whole, double width, String axis) {
+    final edge = axis == 'Width'
+        ? item.margin.horizontal
+        : item.margin.vertical;
+    final own = resolveLength(item.style['min$axis'], whole);
+    if (own != null) return own + edge;
+    if (item.box?._clips ?? false) return edge;
+    final size = resolveLength(item.style[axis.toLowerCase()], whole);
+    final most = resolveLength(item.style['max$axis'], whole);
+    final content =
+        item.box?._content(axis, width) ??
+        (axis == 'Width'
+            ? item.child.getMinIntrinsicWidth(double.infinity)
+            : item.child.getMaxIntrinsicHeight(width));
+    return edge +
+        math.min(
+          content,
+          math.min(size ?? double.infinity, most ?? double.infinity),
+        );
+  }
+
   /// Gives the free room of a line to the items that grow, or takes the missing room from those
-  /// that shrink. An item that reaches a limit keeps it, and the others share again. A limit in
-  /// percent is a share of the `whole` container, with its gaps.
+  /// that shrink, as CSS does it: an item that reaches a limit keeps it, and the others share
+  /// again. A limit in percent is a share of the `whole` container, with its gaps.
   void _share(List<_Item> line, double room, double whole, String axis) {
-    final base = {for (final item in line) item: item.main};
-    final open = line.toSet();
-    final grow = base.values.fold(0.0, (a, b) => a + b) < room;
-    double factor(_Item item) => grow
-        ? (item.style['flexGrow'] as num? ?? 0).toDouble()
-        : (item.style['flexShrink'] as num? ?? 1) * base[item]!;
-    double around(_Item item) =>
+    final grow = line.fold(0.0, (sum, item) => sum + item.main) < room;
+    double edge(_Item item) =>
         axis == 'Width' ? item.margin.horizontal : item.margin.vertical;
-    double low(_Item item) {
-      final edge = around(item);
-      final stated = resolveLength(item.style['min$axis'], whole);
-      if (stated != null) return stated + edge;
-      if (axis == 'Height' || (item.box?._clips ?? false)) return 0;
-      // `min-width: auto` keeps the longest word.
-      return math.min(
-        base[item]!,
-        item.child.getMinIntrinsicWidth(double.infinity) + edge,
-      );
+    double factor(_Item item) =>
+        (item.style[grow ? 'flexGrow' : 'flexShrink'] as num? ?? (grow ? 0 : 1))
+            .toDouble();
+    // Shrinking takes from the content, so padding does not count.
+    double weight(_Item item) {
+      if (grow) return factor(item);
+      final box = item.box?._inner ?? EdgeInsets.zero;
+      final inner = axis == 'Width' ? box.horizontal : box.vertical;
+      return factor(item) * math.max(0, item.base - edge(item) - inner);
     }
 
+    final open = {
+      for (final item in line)
+        if (factor(item) > 0 &&
+            (grow ? item.base <= item.main : item.base >= item.main))
+          item,
+    };
+    double left() => line.fold(
+      room,
+      (rest, item) => rest - (open.contains(item) ? item.base : item.main),
+    );
+    final first = left();
     while (open.isNotEmpty) {
-      final fixed = line
-          .where((item) => !open.contains(item))
-          .fold(0.0, (sum, item) => sum + item.main);
-      final free =
-          room - fixed - open.fold(0.0, (sum, item) => sum + base[item]!);
       final factors = open.fold(0.0, (sum, item) => sum + factor(item));
-      if (factors == 0 || (grow ? free <= 0 : free >= 0)) {
-        for (final item in open) {
-          item.main = base[item]!;
-        }
-        return;
+      var free = left();
+      // Factors below one together share only that part of the room.
+      if (factors < 1 && (first * factors).abs() < free.abs()) {
+        free = first * factors;
       }
-      var stopped = false;
-      for (final item in open.toList()) {
-        final next = base[item]! + free * factor(item) / factors;
-        final least = low(item);
+      final weights = open.fold(0.0, (sum, item) => sum + weight(item));
+      final missed = <_Item, double>{};
+      for (final item in open) {
+        final next =
+            item.base + (weights == 0 ? 0 : free * weight(item) / weights);
         final most = resolveLength(item.style['max$axis'], whole);
-        final kept = math.max(
-          least,
-          most == null ? next : math.min(next, most + around(item)),
+        item.main = math.max(
+          item.least,
+          most == null ? next : math.min(next, most + edge(item)),
         );
-        item.main = kept;
-        if ((kept - next).abs() > 0.01) {
-          open.remove(item);
-          stopped = true;
-        }
+        missed[item] = item.main - next;
       }
-      if (!stopped) return;
+      final total = missed.values.fold(0.0, (sum, miss) => sum + miss);
+      if (total.abs() < 0.001) return;
+      open.removeWhere((item) => missed[item]! * total > 0);
     }
   }
 
@@ -946,10 +981,19 @@ class RenderProtoFlow extends RenderBox
         final align =
             item.style['alignSelf'] ?? _style['alignItems'] ?? 'stretch';
         final height = item.style['height'];
-        if (align == 'stretch' && (height == null || height == 'auto')) {
+        final stretched =
+            align == 'stretch' && (height == null || height == 'auto');
+        // A share of the row has a size only now.
+        final shares = [
+          height,
+          item.style['minHeight'],
+          item.style['maxHeight'],
+        ].any((length) => fraction(length) != 0);
+        if (stretched || shares) {
           final cell = left(start + span) - gap - left(start);
+          final own = _cell(item, cell, tall);
           item.layout(
-            _cell(item, cell).tighten(height: tall - item.margin.vertical),
+            stretched ? own.tighten(height: tall - item.margin.vertical) : own,
           );
         }
         final free = tall - item.size.height;
@@ -1006,9 +1050,13 @@ class RenderProtoFlow extends RenderBox
     return math.max(0, y - _rowGap);
   }
 
-  BoxConstraints _cell(_Item item, double width) => _sizing(
+  BoxConstraints _cell(
+    _Item item,
+    double width, [
+    double height = double.infinity,
+  ]) => _sizing(
     item.style,
-    Size(width, double.infinity),
+    Size(width, height),
     item.within(width),
     stretch: (_style['justifyItems'] ?? 'stretch') == 'stretch',
     margin: item.margin.horizontal,

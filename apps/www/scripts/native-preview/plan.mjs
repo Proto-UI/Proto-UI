@@ -3,6 +3,7 @@ import {
   lowerNativeStyles,
   nativeStyleDiagnostics,
   stylesFor,
+  hasOwnText,
 } from '@proto.ui/compiler/native-style';
 import { createRules, nativeThemes, siteToken, themeFonts } from './styles.mjs';
 import { createBridge } from './bridge.ts';
@@ -163,6 +164,7 @@ function planNode(node, context) {
     material: component.capabilities.some(({ kind }) => kind === 'material'),
     props,
     listens: Boolean(component.connections?.length),
+    writes: hasOwnText(component),
     own: part.tokens,
     children,
     signals: component.signals.map(({ name, type }) => ({ name, type: shape(component, type) })),
@@ -203,6 +205,16 @@ function excluded(node, table, target) {
   const own = node.tokens?.find((token) => table[token].set.pointerEvents === 'none');
   if (own && listens(node)) return own;
   return node.children?.map((child) => excluded(child, table, target)).find(Boolean);
+}
+
+/** A token that changes the letters of a text which a part inside it writes by itself. */
+function rewritten(node, table, around) {
+  const cased = (node.tokens ?? [])
+    .filter((token) => table[token].set.textTransform)
+    .sort((a, b) => table[a].order - table[b].order);
+  const last = cased.at(-1) ?? around;
+  if (last && node.writes && table[last].set.textTransform !== 'none') return last;
+  return node.children?.map((child) => rewritten(child, table, last)).find(Boolean);
 }
 
 /**
@@ -292,6 +304,14 @@ export function planDemos(target, demos, parts) {
         reasons.set(
           demo.id,
           `${untouched.replace('~', '')}: a native target cannot take the input of this part away.`
+        );
+        return false;
+      }
+      const recased = target === 'flutter' && !token && !located && rewritten(demo.root, all.light);
+      if (recased) {
+        reasons.set(
+          demo.id,
+          `${recased.replace('~', '')}: Flutter does not change the letters of a part's own text.`
         );
         return false;
       }

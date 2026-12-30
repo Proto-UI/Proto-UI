@@ -151,6 +151,11 @@ const records = <String, dynamic>{
   },
   'limits': {'order': 0, 'set': {'display': 'flex', 'width': [100, 0], 'columnGap': [20, 0]}},
   'half': {'order': 0, 'set': {'flexGrow': 1, 'maxWidth': [0, 0.5]}},
+  'part': {'order': 0, 'set': {'flexGrow': 0.5, 'width': [20, 0]}},
+  'share': {'order': 0, 'set': {'flexGrow': 1, 'flexBasis': [0, 0]}},
+  'least': {'order': 1, 'set': {'minWidth': [60, 0]}},
+  'broad': {'order': 0, 'set': {'width': [200, 0]}},
+  'half-high': {'order': 0, 'set': {'height': [0, 0.5]}},
   'block': {'order': 0, 'set': {'width': [100, 0]}},
   'up': {'order': 0, 'set': {'marginTop': [-10, 0]}},
   'middle': {
@@ -295,6 +300,19 @@ void main() {
       [const TokenStyle(tokens: ['half'], child: SizedBox(height: 10)), box],
     );
     expect(half.left, 70);
+    Future<double> width(List<List<String>> items) async {
+      await last(['limits'], [
+        for (final tokens in items) TokenStyle(tokens: tokens, child: const SizedBox(height: 10)),
+      ]);
+      return tester.getSize(find.byType(TokenStyle).last).width;
+    }
+
+    // Half a share leaves the other half of the room.
+    expect(await width([['part']]), 60);
+    // The room is shared from the base size, and a minimum takes from the others.
+    expect(await width([['share', 'least'], ['share']]), 20);
+    // A stated width shrinks down to the content.
+    expect(await width([['broad']]), 100);
     // A negative margin makes neighbours overlap.
     final up = await last(
       ['block'],
@@ -307,6 +325,8 @@ void main() {
     // The rows of a grid fill its height.
     await last(['tall'], [const TokenStyle(tokens: [], child: box)]);
     expect(tester.getSize(find.byType(TokenStyle).last).height, closeTo(80, 0.01));
+    await last(['tall'], [const TokenStyle(tokens: ['half-high'], child: box)]);
+    expect(tester.getSize(find.byType(TokenStyle).last).height, closeTo(40, 0.01));
   });
 
   testWidgets('a ring offset shows only with a ring', (tester) async {
