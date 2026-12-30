@@ -1,4 +1,9 @@
-import { compiledInstances, compiledVue2Data, type CompiledHost } from './compiled-framework';
+import {
+  compiledInstances,
+  compiledVue2Data,
+  missingCompiledHost,
+  type CompiledHost,
+} from './compiled-framework';
 import type { createVue2Adapter as CreateVue2Adapter } from '@proto.ui/adapter-vue2';
 import type { Prototype } from '@proto.ui/core';
 import { createCanonicalMotionPalette } from '../canonical-motion-palette';
@@ -49,6 +54,8 @@ const vue2ComponentCache = new WeakMap<object, Map<string, any>>();
 
 export type ResolvedVue2DemoModules = {
   compiled: Map<string, CompiledHost>;
+  /** Ids this composition explicitly owns through its Adapter. */
+  adapterIds: ReadonlySet<string>;
   createVisualSink?: PreviewMaterialFactory;
   createVue2Adapter?: typeof CreateVue2Adapter;
   Vue: Awaited<ReturnType<typeof loadVue2>>;
@@ -145,7 +152,10 @@ export async function renderDemoVue2(
     const compiled = modules.compiled.get(node.prototypeId);
     let Component = compiled?.Component;
     if (!compiled) {
-      if (!createVue2Adapter) throw new Error(`Undeclared prototype ${node.prototypeId}`);
+      // Only an id this composition explicitly declared Adapter-owned may build
+      // an Adapter host. Everything else fails instead of falling back.
+      if (!createVue2Adapter || !modules.adapterIds.has(node.prototypeId))
+        throw missingCompiledHost('vue2', node.prototypeId);
       adapter ??= createVue2Adapter(toVue2Runtime(Vue));
       const proto = getPrototype(node.prototypeId);
       const scopedCache = getScopedComponentCache(vue2ComponentCache, adapter);

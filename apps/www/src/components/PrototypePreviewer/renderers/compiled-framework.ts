@@ -121,10 +121,17 @@ export async function planCompiledHosts(
     }
     return request;
   }
+  // Adapter ownership is explicit for this composition. A renderer may build an
+  // Adapter host only for an id listed here; every other id without a bound
+  // compiler artifact fails instead of silently falling back.
+  const adapterIds = new Set(ids.filter((id) => !isCompiled(id)));
+  const compiledIds = ids.filter(isCompiled);
   return {
     isCompiled,
+    adapterIds,
+    compiledIds,
     // A recipe with only plain boxes and text needs no framework Adapter either.
-    compiledOnly: ids.every(isCompiled),
+    compiledOnly: adapterIds.size === 0,
     /** Start compiled host chunk downloads without binding so they overlap runtime loading. */
     preloadModules(track?: (request: Promise<unknown>) => Promise<unknown>) {
       return Promise.all(
@@ -154,6 +161,17 @@ export async function planCompiledHosts(
       return result;
     },
   };
+}
+
+/**
+ * A node reached the renderer with neither a bound compiler artifact nor an
+ * explicit Adapter owner for this composition. Implicit Adapter fallback is
+ * forbidden, so this fails loudly instead of downloading an Adapter chunk.
+ */
+export function missingCompiledHost(host: Framework, id: string) {
+  return new Error(
+    `[PrototypePreviewer] ${host} preview has no compiler artifact for "${id}" and this composition declares no Adapter host for it.`
+  );
 }
 
 export async function loadCompiledHost(host: Framework, id: string, runtime: object, dom?: object) {
