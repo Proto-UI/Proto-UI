@@ -164,6 +164,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
       // untouched. A reentrant newer report must not be overwritten by this one.
       if (normalized === undefined || report !== previousReport) return false;
       const reason = normalized.reason ?? 'sync';
+      console.log('[dbg] report', reason, normalized.value, normalized.composing, 'ro', currentReadOnly, 'prev', report.value, report.composing);
       if (
         (currentDisabled || currentReadOnly) &&
         (reason === 'input' || reason === 'change' || reason === 'compositionend')

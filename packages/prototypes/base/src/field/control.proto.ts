@@ -166,6 +166,7 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
   const processFocus = def.action('fieldControlFocus', (run) => {
     const pending = pendingFocus;
     pendingFocus = null;
+    console.log('[dbg] processFocus', !!pending, mounted, pending?.view, viewEpoch, binding.readPolicy(run).disabled);
     if (!pending) return;
     if (!mounted || pending.view !== viewEpoch) return;
     if (binding.readPolicy(run).disabled) return;
@@ -176,6 +177,7 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
 
   const focusSelfAction = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
     const policy = binding.readPolicy(run);
+    console.log('[dbg] focusSelfAction', policy, mounted, viewEpoch, run.get(focusSignal));
     run.set(focusDisabled, policy.disabled);
     if (policy.disabled) {
       pendingFocus = null;
