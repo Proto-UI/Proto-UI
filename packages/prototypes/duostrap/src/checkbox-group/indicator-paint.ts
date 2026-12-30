@@ -27,7 +27,7 @@ export function setupCheckboxRow(def: Definition, state: CheckboxGroupItemHookRe
   def.rule({
     when: () => true,
     style: tw(
-      'inline-flex min-h-[20px] min-w-0 mb-[5px] items-center gap-[5px] font-normal text-[14px] leading-[20px] text-[#333] select-none cursor-pointer outline-none'
+      'inline-flex min-h-[20px] min-w-0 mb-[5px] items-center gap-[5px] font-normal text-[14px] leading-[20px] text-foreground select-none cursor-pointer outline-none'
     ),
   });
   def.rule({

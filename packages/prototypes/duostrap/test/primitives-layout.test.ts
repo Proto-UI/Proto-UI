@@ -672,6 +672,11 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     );
     document.body.append(root);
     await settle();
+    for (const row of [a, b, all]) {
+      const tokens = (row.getAttribute('data-pui-style') ?? '').split(/\s+/);
+      expect(tokens).toContain('text-foreground');
+      expect(tokens).not.toContain('text-[#333]');
+    }
     const glyph = () => all.querySelector('svg path')?.getAttribute('d');
     expect(all.getAttribute('aria-checked')).toBe('mixed');
     expect(glyph()).toBe('M5 12H19');
