@@ -1,12 +1,12 @@
-import { defineHook, tw, type State } from '@proto.ui/core';
+import { defineHook, tw } from '@proto.ui/core';
+import type { ResizableHandleAsHookContract } from '@proto.ui/prototypes-base/resizable';
 
-type ResizableHandlePaintState = {
-  orientation: State<string>;
-  disabled: State<boolean>;
-  focusVisible: State<boolean>;
-};
-
-export const useResizableHandlePaint = defineHook<{}, {}, {}, ResizableHandlePaintState>({
+export const useResizableHandlePaint = defineHook<
+  {},
+  {},
+  {},
+  ResizableHandleAsHookContract['state']
+>({
   name: 'duostrap-resizable-handle-paint',
   setup(def, state) {
     def.feedback.style.use(

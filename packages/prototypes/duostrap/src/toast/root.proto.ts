@@ -1,8 +1,7 @@
 import { definePrototype } from '@proto.ui/core/authoring';
-import {
-  asToastRoot,
-  type ToastRootProps as BaseToastRootProps,
-  type ToastRootExposes,
+import type {
+  ToastRootProps as BaseToastRootProps,
+  ToastRootExposes,
 } from '@proto.ui/prototypes-base/toast';
 import { useToastRootPaint } from './paint';
 
@@ -15,10 +14,7 @@ export type ToastRootProps = BaseToastRootProps & {
 export default definePrototype({
   name: 'duostrap-toast-root',
   setup() {
-    const behavior = asToastRoot();
-    const state = behavior.stateHandles!;
-    const transitionState = behavior.getAsHookHandle!('asTransition')!.transitionState;
-    useToastRootPaint({ state, transitionState });
+    useToastRootPaint();
     return (r) => r.slot();
   },
 });

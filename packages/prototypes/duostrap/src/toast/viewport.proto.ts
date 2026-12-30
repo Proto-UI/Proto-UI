@@ -11,7 +11,7 @@ export default definePrototype({
   setup() {
     const behavior = asToastViewport();
     const state = behavior.stateHandles!;
-    useToastViewportPaint({ state });
+    useToastViewportPaint(state);
     return (r) => r.slot();
   },
 });

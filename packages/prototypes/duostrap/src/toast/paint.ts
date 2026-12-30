@@ -1,7 +1,7 @@
 import { defineHook, tw, type RunHandle, type State } from '@proto.ui/core';
 import {
+  asToastRoot,
   TOAST_VIEWPORT_CONTEXT,
-  type ToastRootAsHookContract,
   type ToastRootExposes,
   type ToastRootProps as BaseToastRootProps,
   type ToastViewportAsHookContract,
@@ -22,19 +22,12 @@ const DUOSTRAP_TOAST_VARIANTS: readonly DuostrapToastVariant[] = [
   'error',
 ];
 
-type ToastRootPaintOptions = {
-  state: ToastRootAsHookContract['state'];
-  transitionState: ToastRootAsHookContract['asHooks']['asTransition']['transitionState'];
-};
-
-export const useToastRootPaint = defineHook<
-  ToastRootPaintProps,
-  ToastRootExposes,
-  {},
-  ToastRootPaintOptions
->({
+export const useToastRootPaint = defineHook<ToastRootPaintProps, ToastRootExposes, {}>({
   name: 'duostrap-toast-root-paint',
-  setup(def, { state, transitionState }) {
+  setup(def) {
+    const behavior = asToastRoot();
+    const state = behavior.stateHandles!;
+    const transitionState = behavior.getAsHookHandle!('asTransition')!.transitionState;
     def.props.define({
       variant: {
         type: 'enum',
@@ -362,10 +355,10 @@ export const useToastViewportPaint = defineHook<
   ToastViewportProps,
   ToastViewportExposes,
   {},
-  { state: ToastViewportAsHookContract['state'] }
+  ToastViewportAsHookContract['state']
 >({
   name: 'duostrap-toast-viewport-paint',
-  setup(def, { state }) {
+  setup(def, state) {
     def.props.setDefaults({ gap: 10 });
     // Existing viewport geometry is a Proto extension. Bootstrap alerts do
     // not define a fixed toast stack, keyboard hotkey or focus-first owner.

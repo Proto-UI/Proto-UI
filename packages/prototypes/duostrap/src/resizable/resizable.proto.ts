@@ -56,11 +56,7 @@ export const resizableHandle = definePrototype({
   setup(def) {
     const inherited = asResizableHandle();
     const state = inherited.stateHandles!;
-    useResizableHandlePaint({
-      orientation: state.orientation,
-      disabled: state.disabled,
-      focusVisible: state.focusVisible,
-    });
+    useResizableHandlePaint(state);
     const group = def.context.consume(
       RESIZABLE_CONTEXT as never as ContextKey<{ orientation: 'horizontal' | 'vertical' }>
     );

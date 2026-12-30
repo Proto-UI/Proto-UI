@@ -47,8 +47,7 @@ export const treeGroup = definePrototype({
   name: 'duostrap-tree-group',
   setup() {
     const behavior = asTreeGroup();
-    const state = behavior.stateHandles;
-    if (!Boolean(state)) throw new Error('[duostrap-tree] Group state unavailable.');
+    const state = behavior.stateHandles!;
     useTreeGroupPaint(state);
     return (r) => r.slot();
   },
