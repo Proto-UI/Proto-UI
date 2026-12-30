@@ -715,23 +715,33 @@ const customElementLifecycle = new Set([
   'attributeChangedCallback',
   'connectedMoveCallback',
 ]);
-/** Every public class member of an emitted module that takes a platform member's name. */
+/** Every public member of an emitted custom element class that takes a platform member's name. */
 function shadowedPlatformMembers(code) {
   const file = ts.createSourceFile('module.ts', code, ts.ScriptTarget.ES2022, true);
   const members = [];
   const visit = (node) => {
-    if (ts.isClassDeclaration(node))
-      for (const member of node.members) {
-        const name = member.name;
-        if (!name || !(ts.isIdentifier(name) || ts.isStringLiteral(name))) continue;
-        const text = name.text;
-        if (!htmlElementMembers().has(text) || customElementLifecycle.has(text)) continue;
-        // A shadowing accessor is admitted only when it delegates to the platform member.
-        const delegates =
-          (ts.isGetAccessorDeclaration(member) || ts.isSetAccessorDeclaration(member)) &&
-          member.body?.getText(file).includes(`super.${text}`);
-        members.push({ name: text, delegates: Boolean(delegates) });
-      }
+    if (ts.isClassDeclaration(node)) {
+      const extendsElement = node.heritageClauses?.some(
+        (clause) =>
+          clause.token === ts.SyntaxKind.ExtendsKeyword &&
+          clause.types.some(
+            (type) =>
+              ts.isIdentifier(type.expression) && type.expression.text === 'HTMLElement'
+          )
+      );
+      if (extendsElement)
+        for (const member of node.members) {
+          const name = member.name;
+          if (!name || !(ts.isIdentifier(name) || ts.isStringLiteral(name))) continue;
+          const text = name.text;
+          if (!htmlElementMembers().has(text) || customElementLifecycle.has(text)) continue;
+          // A shadowing accessor is admitted only when it delegates to the platform member.
+          const delegates =
+            (ts.isGetAccessorDeclaration(member) || ts.isSetAccessorDeclaration(member)) &&
+            member.body?.getText(file).includes(`super.${text}`);
+          members.push({ name: text, delegates: Boolean(delegates) });
+        }
+    }
     ts.forEachChild(node, visit);
   };
   visit(file);
