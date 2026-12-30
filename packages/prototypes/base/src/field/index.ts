@@ -23,7 +23,31 @@ export * from './types';
 export { FIELD_FAMILY, FIELD_CONTEXT, FIELD_LABEL_PAIR } from './shared';
 export { asFieldControl, asOptionalFieldControl } from './control-binding.proto';
 export { default as fieldRoot, asFieldRoot } from './root.proto';
-export { default as fieldControl, asFieldTextControl } from './control.proto';
+import fieldControlProto, {
+  asFieldTextControl as asFieldTextControlProto,
+} from './control.proto';
+import fieldTextareaProto, {
+  asFieldTextarea as asFieldTextareaProto,
+  type FieldTextareaProps,
+  type FieldTextareaExposes,
+  type FieldTextareaAsHookContract,
+} from './textarea.proto';
+import type {
+  FieldControlProps,
+  FieldControlExposes,
+  FieldControlAsHookContract,
+} from './types';
+export const asFieldTextControl: AsHookCaller<
+  FieldControlProps,
+  FieldControlExposes,
+  FieldControlAsHookContract
+> = asFieldTextControlProto as unknown as AsHookCaller<
+  FieldControlProps,
+  FieldControlExposes,
+  FieldControlAsHookContract
+>;
+export const fieldControl: Prototype<FieldControlProps, FieldControlExposes> =
+  fieldControlProto as unknown as Prototype<FieldControlProps, FieldControlExposes>;
 export const fieldLabel: Prototype<FieldLabelProps, FieldLabelExposes> =
   fieldLabelProto as Prototype<FieldLabelProps, FieldLabelExposes>;
 export const asFieldLabel: AsHookCaller<
@@ -65,7 +89,17 @@ export const asFieldValidity: AsHookCaller<
 export const fieldValidity: Prototype<FieldValidityProps, FieldValidityExposes> =
   fieldValidityProto as Prototype<FieldValidityProps, FieldValidityExposes>;
 
-export { default as fieldTextarea, asFieldTextarea } from './textarea.proto';
+export const asFieldTextarea: AsHookCaller<
+  FieldTextareaProps,
+  FieldTextareaExposes,
+  FieldTextareaAsHookContract
+> = asFieldTextareaProto as unknown as AsHookCaller<
+  FieldTextareaProps,
+  FieldTextareaExposes,
+  FieldTextareaAsHookContract
+>;
+export const fieldTextarea: Prototype<FieldTextareaProps, FieldTextareaExposes> =
+  fieldTextareaProto as unknown as Prototype<FieldTextareaProps, FieldTextareaExposes>;
 export type {
   FieldTextareaProps,
   FieldTextareaExposes,

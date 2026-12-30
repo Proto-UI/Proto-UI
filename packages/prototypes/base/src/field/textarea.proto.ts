@@ -1,5 +1,5 @@
-import { defineAsHook, definePrototype } from '@proto.ui/core';
-import { setupTextareaRoot, textareaRootModules } from './textarea-setup';
+import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { setupTextareaRoot, type TextareaRootSetupOptions } from './textarea-setup';
 import type {
   TextareaRootProps,
   TextareaRootExposes,
@@ -18,17 +18,25 @@ export type FieldTextareaExposes = TextareaRootExposes & {
 export type FieldTextareaAsHookContract = TextareaRootAsHookContract & {
   asHooks: { 'as-optional-field-control': FieldControlBindingHandles };
 };
-export const asFieldTextarea = defineAsHook<
-  FieldTextareaProps,
-  FieldTextareaExposes,
-  FieldTextareaAsHookContract
->({
+
+type TextareaHookResult = ReturnType<typeof setupTextareaRoot>;
+
+export const asFieldTextarea: AsHook<TextareaHookResult> = defineAsHook<TextareaHookResult>({
   name: 'as-field-textarea',
-  modules: textareaRootModules,
   setup: (def) => setupTextareaRoot(def, { fieldBinding: true }),
+  projectHandle(captured, result) {
+    return {
+      ...captured,
+      ...result,
+      render: (renderer: { nativeControl(): unknown }) => renderer.nativeControl(),
+    } as unknown as TextareaHookResult;
+  },
 });
-export default definePrototype<FieldTextareaProps, FieldTextareaExposes>({
+
+export default definePrototype({
   name: 'base-field-textarea',
-  modules: asFieldTextarea.modules,
-  setup: (def) => setupTextareaRoot(def, { fieldBinding: true }),
+  setup(def) {
+    const options: TextareaRootSetupOptions = { fieldBinding: true };
+    return setupTextareaRoot(def, options).render;
+  },
 });

@@ -297,6 +297,17 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
       }
     })
   );
+  const readPolicy = (run: ActionContext) => {
+    const parent = parentContext(run);
+    return {
+      disabled:
+        (parent?.disabled ?? false) || run.get(props.disabled) || controlPolicy.disabled,
+      readOnly:
+        (parent?.readOnly ?? false) || run.get(props.readOnly) || controlPolicy.readOnly,
+      required:
+        (parent?.required ?? false) || run.get(props.required) || controlPolicy.required,
+    };
+  };
   return {
     state: { fieldDisabled, fieldReadOnly, fieldRequired, invalid, pending },
     fieldContext: context,
@@ -307,6 +318,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     pending,
     report: reportField,
     setPolicy,
+    readPolicy,
     __bindDispatch(dispatchFn: () => unknown) {
       invokeDispatch = dispatchFn;
     },
@@ -335,6 +347,7 @@ function project(captured: any, result: any): FieldControlBindingHandles {
     fieldContext: result.fieldContext,
     report: result.report,
     setPolicy: result.setPolicy,
+    readPolicy: result.readPolicy,
   } as unknown as FieldControlBindingHandles;
 }
 
