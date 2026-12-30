@@ -95,7 +95,7 @@ export const asTabsList: AsHook<TabsListHookResult> = defineAsHook<TabsListHookR
     });
     // What the hand began with is no longer there, so the mark goes back.
     const drop = (run: ActionContext) => {
-      if (run.get(dragging)) run.set(epoch, run.get(epoch) + 1);
+      if (run.get(held)) run.set(epoch, run.get(epoch) + 1);
       run.set(dragging, false);
       run.set(held, false);
     };

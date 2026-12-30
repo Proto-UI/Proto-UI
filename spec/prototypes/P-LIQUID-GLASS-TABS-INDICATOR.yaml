@@ -20,8 +20,10 @@ criteria:
       en: >-
         In a List with variant=bar the Indicator lies under the labels at the place that Base gives it, 94 by 54 CSS pixels with the flat translucent fill of the selected tab. While the List is held, and for 170 ms after a tap, it is lifted: it grows to 116 by 73.5 on the screen and turns into the thin lens, which fades out of an opaque fill and back. It slides after a choice and is about 0.1 s behind the finger in a drag. material=opaque keeps the fill. Reduced motion stops growth, stretch and slide. Labels are not bent.
 
+
       zh-CN: >-
         在 variant=bar 的 List 中，Indicator 位于文字下方、Base 给出的位置，大小为 94×54 CSS 像素，使用选中标签的扁平半透明底色。按住 List 期间以及点按后 170 毫秒内，它会抬起：在屏幕上增大到 116×73.5，并变为薄透镜，透镜从不透明底色中淡出，之后再淡回。选择后它会滑动； 拖动时落后手指约 0.1 秒。material=opaque 保留底色。减弱动态效果时不增大、不拉伸、不滑动。文字不会被折弯。
+
 
   - id: P-LIQUID-GLASS-TABS-INDICATOR-CLOSURE
     text:
