@@ -300,9 +300,23 @@ class _Item {
   Offset at = Offset.zero;
   Size get size => margin.inflateSize(child.size);
 
-  void layout(BoxConstraints constraints) =>
-      child.layout(constraints, parentUsesSize: true);
+  /// Flutter does not tell the parent of a tight box when the content of the box grows later. The
+  /// slack keeps the box open, and [_heightOf] reads it as one height.
+  void layout(BoxConstraints constraints) => child.layout(
+    constraints.isTight
+        ? constraints.copyWith(maxHeight: constraints.maxHeight + _slack)
+        : constraints,
+    parentUsesSize: true,
+  );
 }
+
+const _slack = 0.001;
+
+/// The height that a container gives, or infinity when the content decides.
+double _heightOf(BoxConstraints constraints) =>
+    constraints.maxHeight - constraints.minHeight < 2 * _slack
+    ? constraints.minHeight
+    : double.infinity;
 
 class RenderProtoFlow extends RenderBox
     with
@@ -561,7 +575,7 @@ class RenderProtoFlow extends RenderBox
       index++;
       final room = Size(
         math.max(0, width - item.margin.horizontal),
-        constraints.hasTightHeight ? constraints.maxHeight : double.infinity,
+        _heightOf(constraints),
       );
       item.layout(
         _sizing(
@@ -628,9 +642,7 @@ class RenderProtoFlow extends RenderBox
 
   double _layoutFlex(List<_Item> items, double width) {
     final column = _column;
-    final height = constraints.hasTightHeight
-        ? constraints.maxHeight
-        : double.infinity;
+    final height = _heightOf(constraints);
     final room = column ? height : width;
     final gap = column ? _rowGap : _columnGap;
     double along(EdgeInsets edges) =>

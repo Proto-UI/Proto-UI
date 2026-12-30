@@ -392,6 +392,8 @@ class _StyleView extends StatelessWidget {
         'normal' => const [],
         _ => null,
       },
+      // A browser chooses the optical size from the text size.
+      fontVariations: [FontVariation.opticalSize(size)],
       leadingDistribution: TextLeadingDistribution.even,
       shadows: switch (style['textShadow']) {
         final List<dynamic> layers => [
