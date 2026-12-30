@@ -294,6 +294,7 @@ export const ParitySurface = definePrototype({
     a11y.state('valueMin', count);
     a11y.state('valueMax', bounded);
     a11y.state('valueNow', numProps.meter);
+    a11y.state('valueNow', numProps.meter, { when: selected });
     a11y.state('valueText', valueText);
     a11y.state('columnCount', count);
     asTrigger();
@@ -362,6 +363,8 @@ export const ParitySurface = definePrototype({
     const onMat = def.action<[MaterialSample], void>('mat', () => undefined);
 
     const overlayView: OverlayViewHandle = def.view.overlay({ open: selected, portal: true, family, trigger: 'item', anchor: 'item' });
+    def.view.overlay({ open: selected, modal: true, layerRole: 'panel', availableSpace: true,
+      availableLayout: { edge: 'right', extent: 'fraction', fraction: 0.5 } });
     overlayView.openOverlay('programmatic');
     overlayView.close('programmatic');
     overlayView.toggle('trigger.press');

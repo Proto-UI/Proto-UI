@@ -715,7 +715,12 @@ type AnyRead = WatchedHandle | ReadHandle<unknown>;
 type TaskLifetime = Pick<TaskGroup<[], void>, 'bindView' | 'dispose'>;
 type Signal = ActionHandle<[], void>;
 type Projection = ReturnType<typeof createProjection>;
-type Provider = { key: HostKey; compute: (read: ReadContext) => unknown; current?: unknown };
+type Provider = {
+  key: HostKey;
+  compute: (read: ReadContext) => unknown;
+  projection?: unknown;
+  current?: unknown;
+};
 type ReactiveSync = {
   compute: (read: ReadContext) => unknown;
   apply: (value: unknown) => void;
@@ -1144,10 +1149,11 @@ function createAuthoringOwner(
     effects: Effect[],
     value?: unknown,
     initial = false,
-    shouldEmit?: () => boolean
+    shouldEmit?: () => boolean,
+    contextWrites?: Map<HostKey, unknown>
   ): Outcome {
     if (!alive) return { status: 'disposed' };
-    let changed = initial;
+    let changed = initial || Boolean(contextWrites?.size);
     let inputChanged = false;
     let needsRender = !hasRendered && !bridged;
     for (const [key, next] of writes) {
@@ -1205,8 +1211,13 @@ function createAuthoringOwner(
       });
     if (bridged) notifications.push(...effectItems);
     for (const [index, provider] of providers.entries()) {
-      const next = provided[index];
-      if (!unchanged(provider.current, next)) {
+      // An explicit replacement lasts until the reactive projection itself changes.
+      const projection = provided[index];
+      const changedProjection = !unchanged(provider.projection, projection);
+      if (!changedProjection && !contextWrites?.has(provider.key)) continue;
+      provider.projection = projection;
+      const next = changedProjection ? projection : contextWrites!.get(provider.key);
+      if (changedProjection || !unchanged(provider.current, next)) {
         provider.current = next;
         notifyModules(() => {
           if (!unchanged(provider.current, next)) return;
@@ -1229,6 +1240,12 @@ function createAuthoringOwner(
   }
 
   function segment() {
+    const local = providers.length
+      ? {
+          owns: (key: HostKey) => providers.some((provider) => provider.key === key),
+          writes: new Map<HostKey, unknown>(),
+        }
+      : undefined;
     const writes: Changes = new Map();
     const effects: Effect[] = [];
     let open = true;
@@ -1287,7 +1304,7 @@ function createAuthoringOwner(
         return performance.now();
       },
       anatomy: Object.freeze({ order: anatomyOrder }),
-      context: contextTracker.actionContext(() => runtime.context as never, check),
+      context: contextTracker.actionContext(() => runtime.context as never, check, local),
       targetAlignment(request) {
         check();
         if (!refs) throw new TypeError('[Authoring] positioning.targetAlignment required');
@@ -1339,7 +1356,7 @@ function createAuthoringOwner(
       publish(result?: unknown, shouldEmit?: () => boolean) {
         check();
         open = false;
-        return publish(writes, effects, result, false, shouldEmit);
+        return publish(writes, effects, result, false, shouldEmit, local?.writes);
       },
       discard() {
         open = false;

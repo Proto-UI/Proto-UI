@@ -773,6 +773,14 @@ describe('0.4 Authoring context-envelope interop', () => {
           run.set(tone, `${before.tone}|${optional?.tone ?? 'none'}|${after.tone}|${updated}`);
         });
         def.expose.action('probe', probe);
+        def.expose.action(
+          'rollback',
+          def.action('rollback', (run) => {
+            run.context.update(KEY, { tone: 'first' });
+            run.context.update(KEY, (previous) => ({ tone: `${previous.tone}-second` }));
+            throw new Error(run.context.read(KEY).tone);
+          })
+        );
         def.expose.state('tone', tone);
         return (r) => r.slot();
       },
@@ -796,6 +804,11 @@ describe('0.4 Authoring context-envelope interop', () => {
     });
     const tree = createContextTree();
     const providerNode = tree.mount('typed-runtime-provider', proto);
+    const child = tree.mount('consumer', createRequiredConsumer04('consumer', KEY), {
+      parent: providerNode,
+    });
+    expect(() => providerNode.exposedMethods.rollback()).toThrow('first-second');
+    expect(child.exposedValues.consumed!.get()).toEqual({ tone: 'neutral' });
     providerNode.exposedMethods.probe();
     expect(providerNode.exposedValues.tone!.get()).toBe('neutral|neutral|neutral-updated|true');
 
