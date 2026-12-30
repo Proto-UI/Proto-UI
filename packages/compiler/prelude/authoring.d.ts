@@ -869,6 +869,12 @@ export interface ViewDefinition {
       stretch?: NumIn;
       hoverLight?: NumIn;
       fromAnchor?: NumIn;
+      offsetX?: NumIn;
+      offsetY?: NumIn;
+      slideX?: NumIn;
+      slideY?: NumIn;
+      followX?: NumIn;
+      followY?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */

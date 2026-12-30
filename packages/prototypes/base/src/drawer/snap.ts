@@ -21,8 +21,8 @@ export { drawerExtentModel } from './extent-model';
 
 /** The sheet of iOS 26.2, `experiments/apple-glass-reference/controls.md`. */
 const SETTLE = { response: 0.344, damping: 1 };
-/** Shorter than the way of a free scroll: a flick of 510 px per second does not turn that sheet. */
-const COAST_SECONDS = 0.099;
+/** Shorter than the way of a free scroll: 510 px per second do not turn that sheet, 800 do. */
+const COAST_SECONDS = 0.16;
 
 function nearest(points: readonly number[], value: number): number {
   // The accepted extent model always supplies at least one resting point.
