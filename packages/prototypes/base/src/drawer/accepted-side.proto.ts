@@ -1,45 +1,26 @@
-import { defineAsHook, type State, type RunHandle } from '@proto.ui/core';
-import { DRAWER_CONTEXT, DRAWER_PRESENTATION_CONTEXT } from './shared';
-import { observeDrawerSide } from './side-observation';
-import type { DrawerAcceptedSideObservation } from './types';
+import { defineAsHook, type AsHook, type StateHandle } from '@proto.ui/core/authoring';
+import { drawerHeaderSide } from './header.proto';
 
-type Contract = { state: { acceptedSide: State<string> } };
+type DrawerDirection = { acceptedSide: StateHandle<string> };
 
-/** Observe accepted Content direction only within the nearest logical Drawer Root. */
-export const asDrawerAcceptedSide = defineAsHook<{}, {}, Contract, DrawerAcceptedSideObservation>({
+// P-BASE-DRAWER-ACCEPTED-SIDE-OBSERVATION
+export const asDrawerAcceptedSide: AsHook<DrawerDirection> = defineAsHook<DrawerDirection>({
   name: 'as-drawer-accepted-side',
   setup(def) {
-    const side = def.state.string('acceptedSide', '');
-    let active = true;
-    const sync = (run: RunHandle<{}>) => {
-      if (!active) return;
-      const root = run.context.tryReadAncestor(DRAWER_CONTEXT);
-      const presentation = run.context.tryReadAncestor(DRAWER_PRESENTATION_CONTEXT);
-      side.set(
-        root && presentation?.rootId === root.rootId ? presentation.side : '',
-        'reason: drawer owner-scoped accepted direction'
-      );
-    };
-    def.context.trySubscribeAncestor(DRAWER_CONTEXT, sync);
-    def.context.trySubscribeAncestor(DRAWER_PRESENTATION_CONTEXT, sync);
-    def.lifecycle.onCreated(sync);
-    // Retained host reparenting updates the logical chain without a Context value change.
-    def.lifecycle.onUpdated(sync);
-    def.lifecycle.onMounted((run) => {
-      active = true;
-      sync(run);
+    const side = drawerHeaderSide(def);
+    const active = def.state.define<boolean>('directionActive', { initialize: () => true });
+    const acceptedSide = def.state.define<string>('acceptedSide', {
+      initialize: (read) => read.get(side),
     });
-    def.lifecycle.onUnmounted(() => {
-      active = false;
-      side.set('', 'reason: drawer direction view detached');
-    });
-    def.lifecycle.onBeforeDispose(() => {
-      active = false;
-    });
-  },
-  projectHandle(result) {
-    const side = result.getState?.('acceptedSide');
-    if (!side) throw new Error('[as-drawer-accepted-side] missing captured direction.');
-    return observeDrawerSide(side);
+    // 两个祖先 Context 随逻辑父级变化重新绑定，视图分离期间不发布方向。
+    def.observe(
+      [side, active],
+      def.action('syncAcceptedSide', (run) => {
+        run.set(acceptedSide, run.get(active) ? run.get(side) : '');
+      })
+    );
+    def.lifecycle.onMounted(def.action('attachDirection', (run) => run.set(active, true)));
+    def.lifecycle.onUnmounted(def.action('detachDirection', (run) => run.set(active, false)));
+    return { acceptedSide };
   },
 });

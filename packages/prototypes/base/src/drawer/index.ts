@@ -12,6 +12,9 @@ import type {
   DrawerTitleProps,
 } from './types';
 import drawerRoot from './root.proto';
+import { asDrawerAcceptedSide as captureDrawerSide } from './accepted-side.proto';
+import { observeDrawerSide } from './side-observation';
+import type { DrawerAcceptedSideObservation } from './types';
 import drawerTriggerProto, { asDrawerTrigger as asDrawerTriggerProto } from './trigger.proto';
 import drawerCloseProto, { asDrawerClose as asDrawerCloseProto } from './close.proto';
 import drawerFooterProto, { asDrawerFooter as asDrawerFooterProto } from './footer.proto';
@@ -140,5 +143,19 @@ export const drawerFooter: Prototype<DrawerFooterProps, DrawerFooterExposes> =
   drawerFooterProto as Prototype<DrawerFooterProps, DrawerFooterExposes>;
 export type { DrawerFooterProps, DrawerFooterExposes, DrawerFooterAsHookContract } from './types';
 
-export { asDrawerAcceptedSide } from './accepted-side.proto';
+// 公开入口只返回冻结的观察接口，不透传桥接层的可写状态和 getState。
+const observations = new WeakMap<object, DrawerAcceptedSideObservation>();
+export const asDrawerAcceptedSide = Object.assign(
+  (): DrawerAcceptedSideObservation => {
+    const capture = captureDrawerSide();
+    const cached = observations.get(capture);
+    if (cached) return cached;
+    const side = capture.getState?.('acceptedSide');
+    if (!side) throw new Error('[as-drawer-accepted-side] missing captured direction.');
+    const observation = observeDrawerSide(side);
+    observations.set(capture, observation);
+    return observation;
+  },
+  { kind: captureDrawerSide.kind, definition: captureDrawerSide.definition, modules: captureDrawerSide.modules }
+);
 export type { DrawerSide, DrawerAcceptedSideObservation } from './types';
