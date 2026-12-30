@@ -15,6 +15,8 @@ const css = {
   tall: { declarations: [['height', 'calc(100% - 4px)']] },
   inset: { declarations: [['padding', '50%']] },
   full: { declarations: [['width', '100%']] },
+  inside: { declarations: [['box-sizing', 'border-box']] },
+  outside: { declarations: [['box-sizing', 'content-box']] },
   fill: { declarations: [['background-color', 'var(--fill)']] },
   'dark:fill': { declarations: [['background-color', '#fff']], variants: ['dark'], order: 1 },
   'hover:fill': { declarations: [['background-color', '#fff']], variants: ['hover'] },
@@ -64,6 +66,7 @@ test('Flutter lets the color of a border compete with the color of a side', () =
 test('a token without a native form is refused, and the diagnostic is at its place', () => {
   const styles = lower('p-2', 'nothing', 'float', 'hover:fill', 'turn');
   assert.deepEqual([...styles.rejected.keys()].sort(), ['float', 'hover:fill', 'nothing']);
+  assert.deepEqual([...lower('inside', 'outside').rejected.keys()], ['outside']);
   assert(stylesFor('gpui', styles).rejected.has('turn'));
   assert(!stylesFor('flutter', styles).rejected.has('turn'));
   const refused = (target) => [

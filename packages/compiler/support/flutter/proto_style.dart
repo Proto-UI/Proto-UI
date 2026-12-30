@@ -158,6 +158,7 @@ class _MovingStyleState extends State<_MovingStyle>
   Map<String, dynamic>? _target;
   var _from = const <String, dynamic>{};
   List<String> _root = const [];
+  bool _faded = false;
   Curve _curve = Curves.linear;
   bool Function(String longhand) _moves = _nothing;
 
@@ -192,10 +193,14 @@ class _MovingStyleState extends State<_MovingStyle>
   }
 
   void _move() {
+    final faded = ProtoRootMotion.fadesRoot(context);
+    final taken = faded != _faded;
+    _faded = faded;
     final next = {
       ...widget.styles.resolve(widget.tokens),
       ...widget.styles.resolve(_root),
     };
+    if (faded) next.remove('opacity');
     if (_target == null) {
       _target = next;
       return;
@@ -211,7 +216,9 @@ class _MovingStyleState extends State<_MovingStyle>
         ? TokenTransition.none
         : TokenTransition.of(tokens);
     _curve = timing.curve;
-    _moves = _moving(tokens);
+    final moves = _moving(tokens);
+    // A motion takes the opacity of the root over, and gives it back, at once.
+    _moves = taken ? (name) => name != 'opacity' && moves(name) : moves;
     if (timing.duration == Duration.zero) {
       _clock.value = 1;
     } else {

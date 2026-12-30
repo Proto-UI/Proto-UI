@@ -84,7 +84,6 @@ const WITHOUT_EFFECT = new Set([
   '-webkit-tap-highlight-color',
   '-webkit-user-select',
   'appearance',
-  'box-sizing',
   'outline',
   'outline-offset',
   'outline-style',
@@ -232,6 +231,8 @@ function color(property: string, value: string): number | null {
 /** The longhands of one declaration whose variables are already replaced. */
 function longhands(property: string, value: string): [string, NativeStyleValue][] {
   if (WITHOUT_EFFECT.has(property)) return [];
+  // Every native box has its padding and border inside.
+  if (property === 'box-sizing' && value === 'border-box') return [];
   if (KEYWORDS[property]?.includes(value)) return [[camel(property), value]];
   if (LENGTHS.has(property)) {
     if (value === 'auto' || value === 'none') return [[camel(property), 'auto']];
