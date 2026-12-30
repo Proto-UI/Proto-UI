@@ -7,7 +7,7 @@ import { StructuralPresence } from "@proto.ui/compiler/support/structural-presen
 import { TriggerRoute } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
-import { type InjectionKey, type PropType, Teleport, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, provide, shallowRef, watch } from "vue";
+import { type InjectionKey, type PropType, Teleport, defineComponent, h, inject, mergeProps, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, provide, shallowRef, watch } from "vue";
 interface Floating_partsParts {
     readonly root: {
         readonly open: () => void;
@@ -204,10 +204,11 @@ const Panel = defineComponent({
             default: 0
         }
     },
+    inheritAttrs: false,
     emits: {
         positioned: (_v: Data2) => true
     },
-    setup(props_3, { slots: $slots_5, emit: $emit }) {
+    setup(props_3, { slots: $slots_5, attrs: $attrs, emit: $emit }) {
         let $rendered: readonly unknown[];
         const $part_fam_0_3 = new PartParticipant<Floating_partsParts, "surface">("surface", false);
         const $inj_part_fam_0_2 = inject(Floating_partsDomain, undefined);
@@ -381,10 +382,10 @@ const Panel = defineComponent({
                         $portalOwner.value.append($portalTarget);
                     return h(Teleport, {
                         to: $portalTarget
-                    }, [h("section", {
+                    }, [h("section", mergeProps({
                             ref: $bindView_3,
                             class: "layer"
-                        }, [...($presence.keepsContent(context_open(), $overlay.isOpen(context_open())) ? [h(Label, { key: "caption" }), ...$slots_5.default?.() ?? []] : [])])]);
+                        }, $attrs), [...($presence.keepsContent(context_open(), $overlay.isOpen(context_open())) ? [h(Label, { key: "caption" }), ...$slots_5.default?.() ?? []] : [])])]);
                 })()] : []);
         };
     }
@@ -406,7 +407,8 @@ const Dialog = defineComponent({
             default: false
         }
     },
-    setup(props_4, { slots: $slots_6 }) {
+    inheritAttrs: false,
+    setup(props_4, { slots: $slots_6, attrs: $attrs_2 }) {
         let $rendered_2: readonly unknown[];
         const $part_fam_0_4 = new PartParticipant<Floating_partsParts, "surface">("surface", false);
         const $inj_part_fam_0_3 = inject(Floating_partsDomain, undefined);
@@ -559,10 +561,10 @@ const Dialog = defineComponent({
                         $portalOwner_2.value.append($portalTarget_2);
                     return h(Teleport, {
                         to: $portalTarget_2
-                    }, [h("section", {
+                    }, [h("section", mergeProps({
                             ref: $bindView_4,
                             class: "layer"
-                        }, [...($presence_2.keepsContent(context_open_2(), $overlay_2.isOpen(context_open_2())) ? [h(Label, { key: "caption" }), ...$slots_6.default?.() ?? []] : [])])]);
+                        }, $attrs_2), [...($presence_2.keepsContent(context_open_2(), $overlay_2.isOpen(context_open_2())) ? [h(Label, { key: "caption" }), ...$slots_6.default?.() ?? []] : [])])]);
                 })()] : []);
         };
     }
