@@ -129,7 +129,21 @@ const webWithRenderer = {
 const gpui = {
   overlay: { ...native, inputs: ['open', 'portal'], metadata: [] },
   contextMenuInput: missing('There is no context-menu input recognition.'),
-  positioning: { ...native, inputs: ['x', 'y'], policies: {}, metadata: [], callback: 'none' },
+  positioning: {
+    ...native,
+    inputs: [
+      'placement',
+      'align',
+      'x',
+      'y',
+      'sideOffset',
+      'alignOffset',
+      'avoidCollisions',
+      'collisionPadding',
+    ],
+    metadata: [],
+    callback: 'none',
+  },
   boundary: { ...native, inputs: ['closeOnEscape'], metadata: [], callback: 'nullary' },
   focusScope: missing('Focus tracking does not implement scoped entry or restoration.'),
   geometry: {

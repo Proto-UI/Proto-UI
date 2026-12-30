@@ -86,6 +86,8 @@ const CONFIG_PATCH_FIELDS = [
   'collisionPadding',
   'excludeAnchorTranslation',
   'overAnchor',
+  'x',
+  'y',
   'entry',
   'restore',
   'portal',
@@ -834,6 +836,8 @@ export class OverlayModuleImpl extends ModuleBase {
       'collisionPadding',
       'excludeAnchorTranslation',
       'overAnchor',
+      'x',
+      'y',
     ] as const) {
       const value = patch[field];
       if (value !== undefined) (next as Record<string, unknown>)[field] = value;
@@ -918,8 +922,12 @@ export class OverlayModuleImpl extends ModuleBase {
       return;
     }
     const alignment = this.targetAlignment.resolve();
+    const point = this.config.x !== undefined && this.config.y !== undefined;
     const anchor =
-      this.inputAnchor ?? this.resolveAnchorTarget() ?? alignment?.targetAlignment.blockReference;
+      this.inputAnchor ??
+      this.resolveAnchorTarget() ??
+      alignment?.targetAlignment.blockReference ??
+      (point ? availableTarget : undefined);
     if (!current()) return;
     const openRevision = this.openRevision;
     const sizing = this.sizeMatch.resolve(anchor);
@@ -958,6 +966,7 @@ export class OverlayModuleImpl extends ModuleBase {
         collisionPadding: this.config.collisionPadding,
         excludeAnchorTranslation: this.config.excludeAnchorTranslation,
         overAnchor: this.config.overAnchor,
+        ...(point ? { x: this.config.x, y: this.config.y } : {}),
       },
     });
   }

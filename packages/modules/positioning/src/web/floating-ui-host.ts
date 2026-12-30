@@ -28,6 +28,7 @@ import {
   type Middleware,
   type Placement,
   type Platform,
+  type VirtualElement,
 } from '@floating-ui/dom';
 import type {
   AnchoredPositionAlign,
@@ -208,6 +209,16 @@ function cssLengthToPx(value: string | undefined, basis: number): number {
   if (!text || text === 'none') return 0;
   const n = Number.parseFloat(text);
   return Number.isFinite(n) ? (text.endsWith('%') ? (n / 100) * basis : n) : 0;
+}
+
+/** A point of the viewport. It moves with nothing. */
+function pointReference(element: HTMLElement, x: number, y: number) {
+  const box = { x, y, left: x, top: y, right: x, bottom: y, width: 0, height: 0 };
+  const reference: VirtualElement = {
+    contextElement: element,
+    getBoundingClientRect: () => box,
+  };
+  return { element, reference, isLive: () => true };
 }
 
 function positionReference(anchor: HTMLElement, config: AnchoredPositionConfig) {
@@ -567,6 +578,9 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         previous?.dispose();
       };
       const referenceFor = (anchor: unknown, config: AnchoredPositionConfig) => {
+        const { floating } = connection;
+        if (config.x !== undefined && config.y !== undefined && isElement(floating))
+          return pointReference(floating.ownerDocument.documentElement, config.x, config.y);
         if (isElement(anchor))
           return {
             element: anchor,
@@ -919,7 +933,9 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
             !Object.is(connection.floating, next.floating) ||
             Boolean(connection.targetAlignment) !== Boolean(next.targetAlignment) ||
             !sameSizeMatch(connection.sizeMatch, next.sizeMatch);
-          if (!Object.is(connection.anchor, next.anchor)) {
+          const moved =
+            connection.config.x !== next.config.x || connection.config.y !== next.config.y;
+          if (moved || !Object.is(connection.anchor, next.anchor)) {
             // Another anchor is a new opening, so the surface appears in its place.
             glide?.dispose();
             glide = null;
@@ -928,7 +944,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           // A new explicit sizing connection is a new owner generation even
           // when its element identities stay equal. Reentrant config/status
           // handoffs must not leave the prior synchronous size writer current.
-          if (targetsChanged || next.sizeMatch) restart();
+          if (targetsChanged || moved || next.sizeMatch) restart();
           else invalidate();
         },
         requestUpdate() {

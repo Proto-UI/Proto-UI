@@ -269,6 +269,8 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         'alignOffset',
         'avoidCollisions',
         'collisionPadding',
+        'x',
+        'y',
       ] as const;
       host.sync(
         (read) =>

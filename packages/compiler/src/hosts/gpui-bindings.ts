@@ -150,11 +150,13 @@ export function gpuiPreferenceStmts(
  * published preferences. */
 export const gpuiHostFields = (caps: GpuiCapabilities) => [
   ...(caps.media
-    ? [{
-        name: 'media',
-        type: rType(`p::media::${mediaType(caps.media)}`),
-        value: rCall(`p::media::${mediaType(caps.media)}::default`),
-      }]
+    ? [
+        {
+          name: 'media',
+          type: rType(`p::media::${mediaType(caps.media)}`),
+          value: rCall(`p::media::${mediaType(caps.media)}::default`),
+        },
+      ]
     : []),
   ...(caps.material
     ? [
@@ -311,7 +313,7 @@ interface GpuiCapabilities {
         readonly rules: readonly { readonly when: string; readonly candidate: LiquidGlass }[];
       }
     | undefined;
-  readonly positioning: { readonly x?: string; readonly y?: string } | undefined;
+  readonly positioning: CapabilityUse<'positioning'> | undefined;
   readonly overlay: { readonly open?: string; readonly portal?: string } | undefined;
   /** Whether the root draws its content. */
   readonly present: string | undefined;
@@ -484,9 +486,7 @@ export function resolveGpuiCapabilities(
     styleRules,
     percentageWidthFn: styleVariables.find(admitGpuiStyleVariable)?.fn,
     material: slot && { slot: slot.meta?.material ?? {}, rules: materialRules },
-    positioning: positioning
-      ? { x: capInput(positioning, 'x'), y: capInput(positioning, 'y') }
-      : undefined,
+    positioning,
     present: capInput(capabilityOf(body.capabilities, 'presence'), 'present'),
     overlay: overlay
       ? { open: capInput(overlay, 'open'), portal: capInput(overlay, 'portal') }
@@ -564,7 +564,7 @@ export function resolveGpuiCapabilities(
 }
 
 type Media = NonNullable<GpuiCapabilities['media']>;
-const mediaType = (media: Media) => media.kind === 'image-view' ? 'ImageView' : 'FilePicker';
+const mediaType = (media: Media) => (media.kind === 'image-view' ? 'ImageView' : 'FilePicker');
 
 export function gpuiMediaConfigExpr(b: RustBody, media: Media): Expr {
   const text = (name: string) => {
@@ -578,18 +578,19 @@ export function gpuiMediaConfigExpr(b: RustBody, media: Media): Expr {
   return {
     kind: 'struct',
     path: path(`p::media::${mediaType(media)}Config`),
-    fields: media.kind === 'image-view'
-      ? [
-          { name: 'src', value: text('src') },
-          { name: 'alt', value: text('alt') },
-          { name: 'decorative', value: flag('decorative') },
-          { name: 'fit', value: text('fit') },
-        ]
-      : [
-          { name: 'accept', value: text('accept') },
-          { name: 'multiple', value: flag('multiple') },
-          { name: 'disabled', value: flag('disabled') },
-        ],
+    fields:
+      media.kind === 'image-view'
+        ? [
+            { name: 'src', value: text('src') },
+            { name: 'alt', value: text('alt') },
+            { name: 'decorative', value: flag('decorative') },
+            { name: 'fit', value: text('fit') },
+          ]
+        : [
+            { name: 'accept', value: text('accept') },
+            { name: 'multiple', value: flag('multiple') },
+            { name: 'disabled', value: flag('disabled') },
+          ],
   };
 }
 
@@ -703,6 +704,46 @@ export function gpuiAxisOptionsExpr(b: RustBody, caps: GpuiCapabilities, at: 'se
       },
     ],
   };
+}
+
+/** A positioned view at its place in the window. The defaults are those of the Web. */
+export function gpuiPositioned(b: RustBody, caps: GpuiCapabilities, view: Expr): Expr {
+  const use = caps.positioning;
+  if (!use) return view;
+  const choice = (type: 'Side' | 'Align', name: 'placement' | 'align', fallback: string): Expr => {
+    const input = capInput(use, name);
+    if (!input) {
+      const chosen = use.policies?.[name] ?? fallback;
+      return rPath(`p::positioning::${type}::${chosen[0]!.toUpperCase()}${chosen.slice(1)}`);
+    }
+    const value = b.value(input, 'self');
+    const literal = b.types.data(value.t)?.kind === 'text-literal';
+    return rCall(`p::positioning::${type}::named`, [
+      literal ? rMethod(value.e, 'as_str') : value.owned ? rBorrow(value.e) : value.e,
+    ]);
+  };
+  const input = (name: string, fallback: Expr): Expr => {
+    const fn = capInput(use, name);
+    return fn ? b.value(fn, 'self').e : fallback;
+  };
+  const zero: Expr = { kind: 'float', value: 0 };
+  return rCall('p::positioning::positioned', [
+    view,
+    {
+      kind: 'struct',
+      path: path('p::positioning::Position'),
+      fields: [
+        { name: 'side', value: choice('Side', 'placement', 'bottom') },
+        { name: 'align', value: choice('Align', 'align', 'center') },
+        { name: 'x', value: input('x', zero) },
+        { name: 'y', value: input('y', zero) },
+        { name: 'side_offset', value: input('sideOffset', zero) },
+        { name: 'align_offset', value: input('alignOffset', zero) },
+        { name: 'avoid_collisions', value: input('avoidCollisions', rBool(true)) },
+        { name: 'collision_padding', value: input('collisionPadding', zero) },
+      ],
+    },
+  ]);
 }
 
 export function gpuiRovingConfigExpr(
@@ -1044,7 +1085,10 @@ export function gpuiDisabledFn(
   caps: GpuiCapabilities
 ): string | undefined {
   return (
-    el.disabled ?? (root ? (caps.accessibleDisabled ?? caps.textControl?.disabled ?? capInput(caps.media, 'disabled')) : undefined)
+    el.disabled ??
+    (root
+      ? (caps.accessibleDisabled ?? caps.textControl?.disabled ?? capInput(caps.media, 'disabled'))
+      : undefined)
   );
 }
 
@@ -1595,29 +1639,8 @@ export function applyGpuiPreChildCapabilities(
         ])
       )
     );
-  if (root && caps.positioning) {
-    lines.push(setNode(rMethod(node, 'absolute')));
-    if (caps.positioning.x)
-      lines.push(
-        setNode(
-          rMethod(node, 'left', [
-            rCall('g::px', [
-              { kind: 'cast', expr: b.value(caps.positioning.x, 'self').e, to: rType('f32') },
-            ]),
-          ])
-        )
-      );
-    if (caps.positioning.y)
-      lines.push(
-        setNode(
-          rMethod(node, 'top', [
-            rCall('g::px', [
-              { kind: 'cast', expr: b.value(caps.positioning.y, 'self').e, to: rType('f32') },
-            ]),
-          ])
-        )
-      );
-  }
+  // The wrapper of the view gives it its place.
+  if (root && caps.positioning) lines.push(setNode(rMethod(node, 'absolute')));
   const tabIndex = rPath('tab_index');
   // Out of the tab order, a root still takes the focus from a press or a command.
   const participates =

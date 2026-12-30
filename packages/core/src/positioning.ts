@@ -28,6 +28,9 @@ export type AnchoredPositionConfig = Readonly<{
    * not count. The box opens to `side`, or to the opposite side when that has more room.
    */
   overAnchor?: boolean;
+  /** With `y`, a point of the viewport that takes the place of the anchor. */
+  x?: number;
+  y?: number;
 }>;
 
 export type AnchoredPositionSnapshot = Readonly<{

@@ -58,8 +58,14 @@ criteria:
     text:
       en: 'With overAnchor the surface lies over its anchor: both share the edge away from the side, and sideOffset does not count. When avoidCollisions is enabled, the surface opens to the opposite side if that has more room, instead of the flip in C-ANCHORED-POSITIONING-0001-C. Alignment, shift, available size and the reported side stay as they are.'
       zh-CN: '启用 overAnchor 时浮层覆盖 anchor：两者共用远离 side 的那条边，sideOffset 不参与计算。avoidCollisions 启用时，若对侧空间更大则向对侧展开，取代 C-ANCHORED-POSITIONING-0001-C 的 flip。对齐、shift、可用尺寸与返回的 side 不变。'
+  - id: C-ANCHORED-POSITIONING-0001-POINT
+    text:
+      en: 'With x and y the anchor is a point of the viewport. The surface stands below it and centred unless the options say otherwise, and avoidCollisions is on. For the same point, options, surface size and viewport size every host gives the same place, in the same frame that lays the surface out. The part around the surface has no say in it. A host that cannot find an anchor part refuses positioning without a point.'
+      zh-CN: '给出 x 与 y 时，anchor 是 viewport 中的一个点。未另行指定时，浮层位于该点下方并居中，且 avoidCollisions 启用。对于相同的点、选项、浮层尺寸与 viewport 尺寸，各宿主必须在布局该浮层的同一帧给出相同位置，与外围部件无关。无法找到 anchor 部件的宿主必须拒绝没有点的定位。'
 sources:
   - path: packages/core/src/positioning.ts
+  - path: packages/modules/positioning/src/web/anchored-position.ts
+  - path: packages/compiler/support/gpui/src/positioning.rs
   - path: packages/modules/positioning/src/impl.ts
   - path: packages/modules/positioning/src/web/floating-ui-host.ts
   - path: packages/modules/positioning/src/web/placement-glide.ts
@@ -72,6 +78,9 @@ verifies:
   tests:
     - T-ANCHORED-POSITIONING-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: extended
+    summary: State the place of a surface at a point, which GPUI now shares with the Web.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Add overAnchor, a surface that lies over its anchor and opens to the side with more room.
