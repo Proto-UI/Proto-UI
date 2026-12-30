@@ -826,6 +826,7 @@ export default definePrototype({
     const deltaY = def.expose.event<number>('deltaY');
     const totalX = def.expose.event<number>('totalX');
     const totalY = def.expose.event<number>('totalY');
+    const contact = def.expose.event<string>('contact');
     def.view.axis({
       mode: 'both',
       direction: props.direction,
@@ -839,6 +840,10 @@ export default definePrototype({
         run.emit(deltaY, sample.deltaY);
         run.emit(totalX, sample.totalX);
         run.emit(totalY, sample.totalY);
+        run.emit(
+          contact,
+          \`\${sample.x},\${sample.y} \${sample.distanceX},\${sample.distanceY} \${sample.pointerType} \${sample.pressCount} \${sample.shiftKey ? 'shift' : ''}\`
+        );
       }),
     });
     return (view) => view.el('div', {}, []);
@@ -895,6 +900,7 @@ void main() {
     final deltaY = <double>[];
     final totalX = <double>[];
     final totalY = <double>[];
+    final contact = <String>[];
     Widget probe({String direction = 'ltr'}) => app(SizedBox(
       width: 200,
       height: 50,
@@ -908,6 +914,7 @@ void main() {
         onDeltaY: deltaY.add,
         onTotalX: totalX.add,
         onTotalY: totalY.add,
+        onContact: contact.add,
       ),
     ));
     await tester.pumpWidget(probe());
@@ -915,7 +922,9 @@ void main() {
     final rect = tester.getRect(find.byType(AxisImmediate));
     final gesture = await tester.startGesture(rect.topLeft + const Offset(20, 10));
     await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
     await gesture.moveBy(const Offset(60, 20));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     await tester.pump();
     await gesture.up();
     await tester.pump();
@@ -928,7 +937,9 @@ void main() {
     expect(totalX.map((value) => value.toStringAsFixed(2)), ['0.00', '0.30', '0.30']);
     expect(totalY.map((value) => value.toStringAsFixed(2)), ['0.00', '0.40', '0.40']);
 
-    for (final list in [phases, reasons, ratioX, ratioY, deltaX, deltaY, totalX, totalY]) {
+    expect(contact, ['20,10 0,0 touch 1 ', '80,30 60,20 touch 1 shift', '80,30 60,20 touch 1 ']);
+
+    for (final list in [phases, reasons, ratioX, ratioY, deltaX, deltaY, totalX, totalY, contact]) {
       list.clear();
     }
     await tester.pumpWidget(probe(direction: 'rtl'));
@@ -945,6 +956,7 @@ void main() {
     expect(ratioY.map((value) => value.toStringAsFixed(2)), ['0.20', '0.20', '0.20']);
     expect(deltaX.map((value) => value.toStringAsFixed(2)), ['0.00', '-0.30', '0.00']);
     expect(totalX.map((value) => value.toStringAsFixed(2)), ['0.00', '-0.30', '-0.30']);
+    expect(contact, ['20,10 0,0 touch 2 ', '80,10 60,0 touch 2 ', '80,10 60,0 touch 2 ']);
   });
 
   testWidgets('directional axis rejects cross-axis drags, drags along its axis and leaves press alone', (tester) async {
