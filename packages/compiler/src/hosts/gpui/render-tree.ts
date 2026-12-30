@@ -571,6 +571,14 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           )
         );
       }
+      lines.push(
+        setNode(
+          rCall('p::text_control::text_control_selection', [
+            node,
+            rBorrow(rField(rPath('self'), 'text_control')),
+          ])
+        )
+      );
     }
     if (root && caps.roving) {
       const listener: Expr = {

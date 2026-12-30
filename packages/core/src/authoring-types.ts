@@ -1,3 +1,4 @@
+import type { AxisContactFacts } from './axis-input';
 import type { TargetAlignmentConstraints, TargetAlignmentStatus } from './positioning';
 import type {
   ContextKey as HostKey,
@@ -565,16 +566,18 @@ export type GeometrySample = Stamped<{
   width: number;
   height: number;
 }>;
-export type AxisSample = Stamped<{
-  phase: 'start' | 'move' | 'end' | 'cancel';
-  reason: string;
-  ratioX: number;
-  ratioY: number;
-  deltaX: number;
-  deltaY: number;
-  totalX: number;
-  totalY: number;
-}>;
+export type AxisSample = Stamped<
+  {
+    phase: 'start' | 'move' | 'end' | 'cancel';
+    reason: string;
+    ratioX: number;
+    ratioY: number;
+    deltaX: number;
+    deltaY: number;
+    totalX: number;
+    totalY: number;
+  } & AxisContactFacts
+>;
 export interface ScrollAxisFacts {
   readonly position: ReadHandle<number>;
   readonly visibleRatio: ReadHandle<number>;
@@ -927,7 +930,7 @@ export interface NativeDefinition {
     cols?: NumIn;
     wrap?: InputVal<'soft' | 'hard'>;
     onEdit?: Handler<TextEditFacts>;
-  }): Readonly<{ resetValue: Handle<'text-reset'> }>;
+  }): Readonly<{ resetValue: Handle<'text-reset'>; setSelection: Handle<'text-select'> }>;
   imageView(options: {
     src: StrIn;
     alt?: StrIn;
@@ -1111,7 +1114,7 @@ export interface AsHook<T> extends Handle<'as-hook'> {
 export interface ExposeDefinition {
   method(
     name: string,
-    command: Handle<'focus-command' | 'blur-command' | 'file-reset' | 'text-reset'>
+    command: Handle<'focus-command' | 'blur-command' | 'file-reset' | 'text-reset' | 'text-select'>
   ): void;
   state<T>(name: string, handle: ReadHandle<T>): void;
   action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>): void;

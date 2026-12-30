@@ -40,6 +40,11 @@ function moveSample(x: number, y: number): MoveGestureSample {
     position: Object.freeze({ x, y }),
     delta: Object.freeze({ x: 0, y: 0 }),
     totalDelta: Object.freeze({ x: 0, y: 0 }),
+    pressCount: 1,
+    altKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
     timestamp: 0,
   });
 }

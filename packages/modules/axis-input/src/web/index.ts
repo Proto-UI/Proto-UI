@@ -8,7 +8,9 @@ import {
   type PointerOwnership,
 } from '@proto.ui/module-base/web/pointer-ownership';
 
+import type { AxisContactFacts } from '@proto.ui/core';
 import { axisGeometry, recognizeAxisDirection, sameExtent, type AxisGeometry } from './geometry';
+import { createPressCounter, pressKeys } from './press';
 
 export * from './geometry';
 export * from '../policy';
@@ -17,7 +19,7 @@ export * from './web-move-click-arbitration';
 export * from './pointer-sample';
 export * from './dom';
 
-export interface AxisSample {
+export type AxisSample = AxisContactFacts & {
   readonly generation: number;
   readonly revision: number;
   readonly phase: 'start' | 'move' | 'end' | 'cancel';
@@ -28,7 +30,7 @@ export interface AxisSample {
   readonly deltaY: number;
   readonly totalX: number;
   readonly totalY: number;
-}
+};
 export interface AxisLayoutFrame {
   readonly generation: number;
   readonly revision: number;
@@ -97,6 +99,8 @@ export function bindAxis(
   type Measured = AxisGeometry & { travel: HTMLElement | undefined };
   type Contact = {
     id: number;
+    /** The top left corner of the region, whatever part of it the travel takes. */
+    corner: { left: number; top: number };
     lease: PointerOwnership;
     bounds: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
     measured: Measured | undefined;
@@ -143,6 +147,7 @@ export function bindAxis(
     if (now.basisSpan !== undefined && !sameExtent(now.basisSpan, measured.basisSpan!))
       return 'basis-changed';
   };
+  const countPress = createPressCounter();
   let pending: Pending | undefined;
   let contact: Contact | undefined;
   let releasing = false;
@@ -323,6 +328,12 @@ export function bindAxis(
         deltaY: 0,
         totalX: 0,
         totalY: 0,
+        x: x - box.left,
+        y: y - box.top,
+        distanceX: 0,
+        distanceY: 0,
+        ...countPress(event),
+        ...pressKeys(event),
       };
       if (!pendingIsLive(attempt)) return;
       const open = () => {
@@ -343,6 +354,7 @@ export function bindAxis(
         contact = {
           id: attempt.id,
           lease,
+          corner: { left: box.left, top: box.top },
           bounds: b,
           measured,
           generation: identity.generation,
@@ -508,6 +520,13 @@ export function bindAxis(
       deltaY: mode === 'horizontal' ? 0 : (sign(FLIP_Y) * (y - held.y)) / b.height,
       totalX: mode === 'vertical' ? 0 : (sign(FLIP_X) * (x - held.firstX)) / b.width,
       totalY: mode === 'horizontal' ? 0 : (sign(FLIP_Y) * (y - held.firstY)) / b.height,
+      x: x - held.corner.left,
+      y: y - held.corner.top,
+      distanceX: x - held.firstX,
+      distanceY: y - held.firstY,
+      pointerType: held.last.pointerType,
+      pressCount: held.last.pressCount,
+      ...pressKeys(event),
     };
     held.x = x;
     held.y = y;

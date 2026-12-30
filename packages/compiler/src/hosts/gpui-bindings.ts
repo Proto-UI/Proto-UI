@@ -375,6 +375,7 @@ interface GpuiCapabilities {
         readonly rows: string | undefined;
         readonly callback: string | undefined;
         readonly resetCommand: string | undefined;
+        readonly selectCommand: string | undefined;
       }
     | undefined;
 }
@@ -558,6 +559,7 @@ export function resolveGpuiCapabilities(
           rows: capInput(textControlCap, 'rows'),
           callback: textControlCap.callback,
           resetCommand: textControlCap.meta?.reset,
+          selectCommand: textControlCap.meta?.select,
         }
       : undefined,
   };

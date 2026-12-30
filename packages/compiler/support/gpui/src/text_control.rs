@@ -191,6 +191,74 @@ fn input_type_for_diff(removed: &str, inserted: &str) -> &'static str {
     }
 }
 
+/// The word that holds `offset`, or the run of spaces or marks there.
+fn word_range(text: &str, offset: usize) -> Range<usize> {
+    let class = |ch: char| {
+        if ch.is_whitespace() {
+            0
+        } else if ch.is_alphanumeric() || ch == '_' {
+            1
+        } else {
+            2
+        }
+    };
+    let offset = snap_char_boundary(text, offset);
+    let Some(ch) = text[offset..]
+        .chars()
+        .next()
+        .or_else(|| text[..offset].chars().next_back())
+    else {
+        return offset..offset;
+    };
+    let same = |other: char| class(other) == class(ch) && (other == '\n') == (ch == '\n');
+    let start = text[..offset]
+        .char_indices()
+        .rev()
+        .take_while(|(_, other)| same(*other))
+        .last()
+        .map_or(offset, |(index, _)| index);
+    let end = text[offset..]
+        .char_indices()
+        .find(|(_, other)| !same(*other))
+        .map_or(text.len(), |(index, _)| offset + index);
+    start..end
+}
+
+/// Colours of the selection and the caret where an application has its own.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TextControlColors {
+    pub selection: Hsla,
+    pub caret: Hsla,
+}
+impl Global for TextControlColors {}
+
+const HISTORY_LIMIT: usize = 200;
+
+#[derive(Clone, Debug, PartialEq)]
+struct HistoryEntry {
+    text: String,
+    selected_range: Range<usize>,
+    selection_reversed: bool,
+}
+
+/// Edits that can be taken back. A run of typed characters is one step, and so is a composition.
+#[derive(Default)]
+struct History {
+    undo: Vec<HistoryEntry>,
+    redo: Vec<HistoryEntry>,
+    /// What could be done again before a composition began. It comes back if that changes nothing.
+    held_redo: Vec<HistoryEntry>,
+    /// Where the caret was left by typing that the next typed character continues.
+    typing_at: Option<usize>,
+}
+
+/// What a drag of the pointer extends the selection by.
+#[derive(Clone, Debug, PartialEq)]
+struct Drag {
+    anchor: Range<usize>,
+    words: bool,
+}
+
 type EditCallback = Rc<dyn Fn(ProtoTextEditFacts, &mut App)>;
 type NotifyCallback = Rc<dyn Fn(&mut App)>;
 
@@ -233,9 +301,96 @@ struct Inner {
     last_line_height: Pixels,
     last_bounds: Option<Bounds<Pixels>>,
     scroll: Point<Pixels>,
+    history: History,
+    drag: Option<Drag>,
+    /// The accessible node that carries the text, while assistive technology is listening.
+    run_id: Option<ak::NodeId>,
 }
 
 impl Inner {
+    fn history_entry(&self) -> HistoryEntry {
+        HistoryEntry {
+            text: self.text.clone(),
+            selected_range: self.selected_range.clone(),
+            selection_reversed: self.selection_reversed,
+        }
+    }
+
+    /// Record the text before an edit. `typed` is where a typed character goes.
+    fn record_history(&mut self, before: HistoryEntry, typed: Option<Range<usize>>) {
+        let continues = typed
+            .as_ref()
+            .is_some_and(|range| self.history.typing_at == Some(range.start));
+        self.history.held_redo = std::mem::take(&mut self.history.redo);
+        self.history.typing_at = typed.map(|range| range.end);
+        if continues && !self.history.undo.is_empty() {
+            return;
+        }
+        if self.history.undo.len() == HISTORY_LIMIT {
+            self.history.undo.remove(0);
+        }
+        self.history.undo.push(before);
+    }
+
+    /// A composition that left the text as it was is not a step.
+    fn drop_empty_step(&mut self) {
+        if self
+            .history
+            .undo
+            .last()
+            .is_some_and(|step| step.text == self.text)
+        {
+            self.history.undo.pop();
+            self.history.redo = std::mem::take(&mut self.history.held_redo);
+        }
+        self.history.held_redo.clear();
+    }
+
+    fn step_history(&mut self, back: bool) -> Vec<ProtoTextEditFacts> {
+        // A composition can also end without another edit, as when focus moves away.
+        self.drop_empty_step();
+        let next = if back {
+            self.history.undo.pop()
+        } else {
+            self.history.redo.pop()
+        };
+        let Some(next) = next else {
+            return Vec::new();
+        };
+        let current = self.history_entry();
+        if back {
+            self.history.redo.push(current);
+        } else {
+            self.history.undo.push(current);
+        }
+        self.history.typing_at = None;
+        self.text = next.text;
+        self.selected_range = next.selected_range;
+        self.selection_reversed = next.selection_reversed;
+        self.dirty = true;
+        self.edit_generation += 1;
+        let input_type = if back { "historyUndo" } else { "historyRedo" };
+        vec![self.make_facts("input", None, Some(input_type.into()))]
+    }
+
+    /// Extend the selection to the pointer.
+    fn drag_to(&mut self, position: Point<Pixels>) -> bool {
+        let Some(drag) = self.drag.clone() else {
+            return false;
+        };
+        let offset = self.point_to_byte_offset(position);
+        let head = if drag.words {
+            word_range(&self.text, offset)
+        } else {
+            offset..offset
+        };
+        if head.start < drag.anchor.start {
+            self.set_selection_offsets(drag.anchor.end, head.start)
+        } else {
+            self.set_selection_offsets(drag.anchor.start, head.end.max(drag.anchor.end))
+        }
+    }
+
     fn write_accessibility(&self, node: &mut ak::Node) {
         if !self.disabled
             && !self.read_only
@@ -309,6 +464,9 @@ impl Inner {
             last_line_height: px(20.0),
             last_bounds: None,
             scroll: Point::default(),
+            history: History::default(),
+            drag: None,
+            run_id: None,
         }
     }
 
@@ -345,6 +503,8 @@ impl Inner {
         }
         self.selected_range = next_range;
         self.selection_reversed = next_reversed;
+        // Typing goes on as a step of its own, even from the same place.
+        self.history.typing_at = None;
         true
     }
 
@@ -384,6 +544,9 @@ impl Inner {
         if self.text == next && self.marked_range.is_none() {
             return false;
         }
+        // The owner wrote another text: what came before it is not the user's to bring back.
+        self.history = History::default();
+        self.drag = None;
         let selection = range_to_utf16(&self.text, &self.selected_range);
         self.selected_range = range_from_utf16(&next, &selection);
         self.selection_reversed &= !self.selected_range.is_empty();
@@ -450,6 +613,7 @@ impl Inner {
         };
 
         let was_composing = self.marked_range.take().is_some();
+        let entry = self.history_entry();
         let removed = self.text[range.clone()].to_owned();
         let before = self.text.clone();
         self.text.replace_range(range.clone(), insert_slice);
@@ -471,6 +635,16 @@ impl Inner {
                 data.clone(),
                 Some("insertCompositionText".into()),
             ));
+        }
+        // The step of a composition was recorded when it began.
+        if text_changed && !was_composing {
+            let typed = explicit_input_type.is_none()
+                && removed.is_empty()
+                && insert_slice.chars().count() == 1;
+            self.record_history(entry, typed.then_some(range.start..new_caret));
+        }
+        if was_composing {
+            self.drop_empty_step();
         }
         if text_changed {
             self.dirty = true;
@@ -504,6 +678,10 @@ impl Inner {
         let range = if start <= end { start..end } else { end..start };
 
         let was_composing = self.marked_range.is_some();
+        if !was_composing {
+            let entry = self.history_entry();
+            self.record_history(entry, None);
+        }
         let canonical = canonicalize_text(new_text, self.multiline);
         let before = self.text.clone();
         self.text.replace_range(range.clone(), &canonical);
@@ -525,6 +703,9 @@ impl Inner {
         }
 
         let is_composing = self.marked_range.is_some();
+        if !is_composing {
+            self.drop_empty_step();
+        }
         let text_changed = self.text != before;
         let data = (!canonical.is_empty()).then_some(canonical);
         let mut events = Vec::new();
@@ -616,6 +797,33 @@ pub struct ProtoTextState {
 }
 
 impl ProtoTextState {
+    /// Change the selection and report it, unless the control is retired or disabled.
+    fn change_selection(&self, change: impl FnOnce(&mut Inner) -> bool, cx: &mut Context<Self>) {
+        let events = {
+            let mut inner = self.inner.borrow_mut();
+            if inner.disposed || inner.disabled || !change(&mut inner) {
+                return;
+            }
+            inner.history.typing_at = None;
+            vec![inner.make_facts("selectionChange", None, None)]
+        };
+        self.dispatch_events(events, cx);
+    }
+
+    fn select_characters(&self, anchor: usize, focus: usize, cx: &mut Context<Self>) {
+        self.change_selection(
+            |inner| {
+                let offset = |index: usize| {
+                    let found = inner.text.char_indices().nth(index);
+                    found.map_or(inner.text.len(), |(offset, _)| offset)
+                };
+                let (anchor, focus) = (offset(anchor), offset(focus));
+                inner.set_selection_offsets(anchor, focus)
+            },
+            cx,
+        );
+    }
+
     fn dispatch_events(&self, events: Vec<ProtoTextEditFacts>, cx: &mut Context<Self>) {
         if events.is_empty() {
             return;
@@ -1025,6 +1233,8 @@ impl ProtoTextControl {
                 }
             };
             inner.text = next;
+            inner.history = History::default();
+            inner.drag = None;
             let end = inner.text.len();
             inner.selected_range = end..end;
             inner.selection_reversed = false;
@@ -1033,6 +1243,36 @@ impl ProtoTextControl {
         };
         cx.notify(self.entity.entity_id());
         result
+    }
+
+    /// Select from `anchor` to `focus`, UTF-16 offsets, per `C-TEXT-CONTROL-0001-SELECT`.
+    /// Returns `(accepted, facts)`, with facts for a new selection, as `reset_value` does.
+    pub fn set_selection(
+        &self,
+        anchor: f64,
+        focus: f64,
+        cx: &mut App,
+    ) -> (bool, Option<ProtoTextEditFacts>) {
+        let facts = {
+            let mut inner = self.inner.borrow_mut();
+            let valid = |offset: f64| offset.is_finite() && offset >= 0.0 && offset.fract() == 0.0;
+            if inner.disposed
+                || inner.is_composing()
+                || !valid(anchor)
+                || !valid(focus)
+            {
+                return (false, None);
+            }
+            let anchor = offset_from_utf16(&inner.text, anchor as usize);
+            let focus = offset_from_utf16(&inner.text, focus as usize);
+            if !inner.set_selection_offsets(anchor, focus) {
+                return (true, None);
+            }
+            inner.history.typing_at = None;
+            inner.make_facts("selectionChange", None, None)
+        };
+        cx.notify(self.entity.entity_id());
+        (true, Some(facts))
     }
 
     /// Register a window blur watcher so losing focus commits a dirty `change` event.
@@ -1114,19 +1354,39 @@ impl ProtoTextControl {
                 window.request_virtual_keyboard();
             }
             let offset = inner.point_to_byte_offset(ev.position);
-            let anchor = if ev.modifiers.shift {
-                inner.anchor_offset()
-            } else {
-                offset
+            inner.history.typing_at = None;
+            let dragged = match ev.click_count {
+                _ if ev.modifiers.shift => {
+                    let anchor = inner.anchor_offset();
+                    anchor..anchor
+                }
+                0 | 1 => offset..offset,
+                2 => word_range(&inner.text, offset),
+                _ => {
+                    let (start, end) = inner.line_start_end(offset);
+                    start..end
+                }
             };
+            let (anchor, offset) = if ev.modifiers.shift || ev.click_count < 2 {
+                (dragged.start, offset)
+            } else {
+                (dragged.start, dragged.end)
+            };
+            inner.drag = (ev.click_count < 3 && inner.marked_range.is_none()).then_some(Drag {
+                anchor: dragged,
+                words: ev.click_count == 2 && !ev.modifiers.shift,
+            });
             if inner.set_selection_offsets(anchor, offset) {
                 Some(inner.make_facts("selectionChange", None, None))
             } else {
                 None
             }
         };
-        if fact.is_some() {
-            cx.notify(self.entity.entity_id());
+        // The next frame follows the drag, even where the press left the selection as it was.
+        cx.notify(self.entity.entity_id());
+        let notify = self.inner.borrow().owner_notify.clone();
+        if let Some(notify) = notify {
+            notify(cx);
         }
         fact.into_iter().collect()
     }
@@ -1202,6 +1462,13 @@ impl ProtoTextControl {
                         (events, true)
                     } else {
                         (Vec::new(), true)
+                    }
+                }
+                "z" | "y" if cmd && !mods.alt && !(key == "y" && shift) => {
+                    if inner.read_only || inner.is_composing() {
+                        (Vec::new(), true)
+                    } else {
+                        (inner.step_history(key == "z" && !shift), true)
                     }
                 }
                 "backspace" if !cmd => {
@@ -1434,6 +1701,26 @@ impl Drop for ProtoTextControl {
     }
 }
 
+/// Lets assistive technology move the caret and the selection of the editor in `el`.
+pub fn text_control_selection<E: StatefulInteractiveElement>(
+    el: E,
+    control: &ProtoTextControl,
+) -> E {
+    let entity = control.entity.clone();
+    el.on_a11y_action(ak::Action::SetTextSelection, move |data, _, cx| {
+        let Some(ak::ActionData::SetTextSelection(selection)) = data else {
+            return;
+        };
+        let (anchor, focus) = (selection.anchor, selection.focus);
+        entity.update(cx, |state, cx| {
+            let run = state.inner.borrow().run_id;
+            if run == Some(anchor.node) && run == Some(focus.node) {
+                state.select_characters(anchor.character_index, focus.character_index, cx);
+            }
+        });
+    })
+}
+
 /// Wraps the styled root element to publish `text-control` AccessKit properties (`value`,
 /// `placeholder`, `disabled`, `read_only`, `required`) onto the single root accessibility node.
 pub fn text_control_a11y<E: Element>(
@@ -1503,6 +1790,29 @@ impl<E: Element> Element for TextControlA11y<E> {
         builder: &mut A11ySubtreeBuilder,
     ) {
         self.el.a11y_synthetic_children(prepaint, builder);
+        let inner = self.inner.borrow();
+        let run_id = builder.synthetic_node_id("text-run");
+        let mut run = ak::Node::new(ak::Role::TextRun);
+        run.set_value(inner.text.clone());
+        run.set_character_lengths(
+            inner
+                .text
+                .chars()
+                .map(|ch| ch.len_utf8() as u8)
+                .collect::<Vec<_>>(),
+        );
+        if builder.push_child(run_id, run) {
+            let position = |offset: usize| ak::TextPosition {
+                node: run_id,
+                character_index: inner.text[..offset].chars().count(),
+            };
+            builder.parent_node().set_text_selection(ak::TextSelection {
+                anchor: position(inner.anchor_offset()),
+                focus: position(inner.caret_offset()),
+            });
+            drop(inner);
+            self.inner.borrow_mut().run_id = Some(run_id);
+        }
     }
 
     fn request_layout(
@@ -1820,13 +2130,41 @@ impl Element for ProtoTextElement {
             cx,
         );
 
+        if self.inner.borrow().drag.is_some() {
+            let entity = self.entity.clone();
+            window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
+                if phase != DispatchPhase::Capture {
+                    return;
+                }
+                entity.update(cx, |state, cx| {
+                    // The button was released outside the window.
+                    if event.pressed_button != Some(MouseButton::Left) {
+                        state.inner.borrow_mut().drag = None;
+                        return;
+                    }
+                    state.change_selection(|inner| inner.drag_to(event.position), cx);
+                });
+            });
+            let inner = self.inner.clone();
+            window.on_mouse_event(move |event: &MouseUpEvent, phase, _, _| {
+                if phase == DispatchPhase::Capture && event.button == MouseButton::Left {
+                    inner.borrow_mut().drag = None;
+                }
+            });
+        }
+
         let line_height = prepaint.line_height;
-        let selection_color = Hsla {
-            h: 0.58,
-            s: 0.75,
-            l: 0.55,
-            a: 0.28,
-        };
+        let colors = cx.try_global::<TextControlColors>().copied();
+        let selection_color = colors.map_or(
+            Hsla {
+                h: 0.58,
+                s: 0.75,
+                l: 0.55,
+                a: 0.28,
+            },
+            |colors| colors.selection,
+        );
+        let caret_color = colors.map_or(prepaint.text_color, |colors| colors.caret);
 
         window.with_content_mask(Some(ContentMask { bounds }), |window| {
             let bounds = Bounds::new(bounds.origin - prepaint.scroll, bounds.size);
@@ -1890,7 +2228,7 @@ impl Element for ProtoTextElement {
                                 point(bounds.origin.x + caret_x, line_y),
                                 size(px(1.5), line_height),
                             ),
-                            prepaint.text_color,
+                            caret_color,
                         ));
                     }
                 }
@@ -1903,7 +2241,7 @@ impl Element for ProtoTextElement {
 mod tests {
     use super::{
         canonicalize_text, normalize_max_length, offset_from_utf16, truncate_to_utf16_budget,
-        utf16_len, Inner, ProtoTextConfig,
+        utf16_len, word_range, Inner, ProtoTextConfig,
     };
 
     #[test]
@@ -1930,6 +2268,60 @@ mod tests {
         assert_eq!(node(&state).invalid(), Some(ak::Invalid::True));
         state.text.push('a');
         assert_eq!(node(&state).invalid(), None);
+    }
+
+    #[test]
+    fn history_groups_typing_and_compositions() {
+        let mut state = Inner::new(ProtoTextConfig::default());
+        for ch in ["a", "b", "c"] {
+            let at = state.selected_range.clone();
+            state.apply_user_replacement(at, ch, None, true);
+        }
+        state.apply_marked_replacement(None, "ni", None);
+        state.apply_marked_replacement(None, "nihao", None);
+        let marked = state.marked_range.clone().unwrap();
+        state.apply_user_replacement(marked, "你好", None, true);
+        assert_eq!(state.text, "abc你好");
+        // Taken back before anything was entered.
+        state.apply_marked_replacement(None, "x", None);
+        state.apply_marked_replacement(None, "", None);
+
+        let facts = state.step_history(true);
+        assert_eq!(facts[0].input_type.as_deref(), Some("historyUndo"));
+        assert_eq!(state.text, "abc");
+        state.step_history(true);
+        assert_eq!(state.text, "");
+        assert!(state.step_history(true).is_empty());
+        state.step_history(false);
+        // A composition that changes nothing keeps what can be done again.
+        state.apply_marked_replacement(None, "x", None);
+        state.apply_marked_replacement(None, "", None);
+        state.step_history(false);
+        assert_eq!(state.text, "abc你好");
+        state.step_history(true);
+        state.apply_marked_replacement(None, "x", None);
+        let marked = state.marked_range.clone().unwrap();
+        state.apply_user_replacement(marked, "y", None, true);
+        assert!(state.step_history(false).is_empty());
+        let end = state.selected_range.end;
+        state.apply_user_replacement(end..end, "d", None, true);
+        state.set_selection_offsets(0, 0);
+        state.set_selection_offsets(end + 1, end + 1);
+        state.apply_user_replacement(end + 1..end + 1, "e", None, true);
+        state.step_history(true);
+        assert!(state.text.ends_with('d'), "moving the caret ends the run");
+        state.apply_owner_text_now("owner".into());
+        assert!(state.step_history(true).is_empty());
+    }
+
+    #[test]
+    fn words_end_at_spaces_and_marks() {
+        let text = "你好 world, a";
+        assert_eq!(&text[word_range(text, 3)], "你好");
+        assert_eq!(&text[word_range(text, 8)], "world");
+        assert_eq!(&text[word_range(text, 12)], ",");
+        assert_eq!(&text[word_range(text, text.len())], "a");
+        assert_eq!(word_range("", 0), 0..0);
     }
 
     #[test]

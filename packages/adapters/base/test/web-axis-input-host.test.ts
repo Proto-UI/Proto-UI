@@ -63,7 +63,7 @@ describe('Web normalized axis input', () => {
     pointer(thumb, 'pointerdown');
     pointer(input, 'pointermove', 160);
     pointer(input, 'pointerup', 310);
-    expect(samples).toEqual([
+    expect(samples).toMatchObject([
       { phase: 'start', position: 0.25, delta: 0, totalDelta: 0 },
       { phase: 'move', position: 0.75, delta: 0.5, totalDelta: 0.5 },
       { phase: 'end', position: 1, delta: 0.75, totalDelta: 1.25, velocity: expect.any(Number) },
@@ -515,7 +515,7 @@ describe('draft travel-target normalization', () => {
     pointer(h.thumb, 'pointerdown', 24);
     pointer(h.root, 'pointermove', 28);
     pointer(h.root, 'pointerup', 34);
-    expect(h.samples).toEqual([
+    expect(h.samples).toMatchObject([
       { phase: 'start', position: 1, delta: -0, totalDelta: -0 },
       { phase: 'move', position: 0.8, delta: -0.2, totalDelta: -0.2 },
       { phase: 'end', position: 0.5, delta: -0.3, totalDelta: -0.5, velocity: expect.any(Number) },

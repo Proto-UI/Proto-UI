@@ -5,6 +5,7 @@
  * connections, pressed role and view nodes, then capability operations, then the Rust
  * spelling of every authored name the printers expose.
  */
+import { isAxisSampleRecord } from './axis-sample.ts';
 import {
   capabilityOf,
   componentBodies,
@@ -29,7 +30,6 @@ import {
   GPUI_GLOBAL_POINTER_EVENTS,
   GPUI_LOCAL_EVENTS,
   GPUI_ROVING_CAP_OPS,
-  isGpuiAxisSampleRecord,
   isGpuiGeometrySampleRecord,
   isGpuiMediaCallback,
   isGpuiTextEditFactsRecord,
@@ -472,7 +472,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
               'GPUI: axis callback accepts at most one AxisSample parameter.',
               [body.id, axis.callback]
             );
-          if (cb.params.length === 1 && !isGpuiAxisSampleRecord(unit.ir.types, cb.params[0]!.type))
+          if (cb.params.length === 1 && !isAxisSampleRecord(unit.ir.types, cb.params[0]!.type))
             reject(
               'host-lowering',
               axis.source,
@@ -686,7 +686,8 @@ function admitNames(unit: LoweredUnit): void {
     if (focus?.meta?.command) publicIdent(focus.meta.command, body.id, focus.source);
     if (focus?.meta?.blurCommand) publicIdent(focus.meta.blurCommand, body.id, focus.source);
     const textControl = capabilityOf(body.capabilities, 'text-control');
-    if (textControl?.meta?.reset) publicIdent(textControl.meta.reset, body.id, textControl.source);
+    for (const command of [textControl?.meta?.reset, textControl?.meta?.select])
+      if (command) publicIdent(command, body.id, textControl!.source);
     const picker = capabilityOf(body.capabilities, 'file-picker');
     if (picker?.meta?.reset) publicIdent(picker.meta.reset, body.id, picker.source);
     for (const s of body.signals) publicIdent(s.name, s.id, s.source);

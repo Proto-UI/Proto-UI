@@ -42,36 +42,8 @@ import {
 import { admitNativeControlLabel } from './native-control-label.ts';
 import { textChoices } from '../semantic/text-choices.ts';
 import { FLUTTER_SEMANTICS_ROLES } from '../ir/flutter-roles.ts';
+import { isAxisSampleRecord } from './axis-sample.ts';
 import { reject, unsupportedHostName } from './validate.ts';
-
-const AXIS_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
-  generation: 'number',
-  revision: 'number',
-  phase: 'text',
-  reason: 'text',
-  ratioX: 'number',
-  ratioY: 'number',
-  deltaX: 'number',
-  deltaY: 'number',
-  totalX: 'number',
-  totalY: 'number',
-};
-const AXIS_SAMPLE_FIELD_COUNT = Object.keys(AXIS_SAMPLE_FIELDS).length;
-
-/** Whether `type` resolves to an exact AxisSample record accepted by Flutter axis callbacks. */
-function isAxisSampleRecord(types: LoweredUnit['ir']['types'], type: ValueType): boolean {
-  const payload = lookupDataType(types, type);
-  return (
-    payload?.kind === 'record' &&
-    payload.fields.length === AXIS_SAMPLE_FIELD_COUNT &&
-    new Set(payload.fields.map((field) => field.name)).size === AXIS_SAMPLE_FIELD_COUNT &&
-    payload.fields.every(
-      (field) =>
-        Object.hasOwn(AXIS_SAMPLE_FIELDS, field.name) &&
-        field.type === AXIS_SAMPLE_FIELDS[field.name]
-    )
-  );
-}
 
 export interface FlutterAdmission {
   readonly claimed: ReadonlySet<string>;
