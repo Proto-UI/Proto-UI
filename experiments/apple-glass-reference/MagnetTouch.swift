@@ -160,4 +160,34 @@ final class MagnetTouch: XCTestCase {
       Thread.sleep(forTimeInterval: 1.5)
     }
   }
+
+  @MainActor func testTabsBusy() throws { try tabsBusy(slower: 1, []) }
+  @MainActor func testTabsBusySlow() throws { try tabsBusy(slower: 10, ["-slow", "YES"]) }
+  @MainActor func testTabsBusySlowWindow() throws { try tabsBusy(slower: 10, ["-speed", "0.1"]) }
+
+  /// A tap and two drags of `testTabs` over the picture that every target shares. "slower" stretches the gesture
+  /// like the animations, so that the films have one time axis.
+  @MainActor private func tabsBusy(slower: Double, _ speed: [String]) throws {
+    for scheme in ["light", "dark"] {
+      let app = XCUIApplication()
+      app.launchArguments =
+        ["-page", "bars", "-parts", "LAYERS", "-scheme", scheme, "-backdrop", "refraction"] + speed
+      app.launch()
+      Thread.sleep(forTimeInterval: 2)
+      let tabs = ["One", "Two", "Three"].map { app.tabBars.buttons[$0].firstMatch.frame }
+      print("MEASURED tabs \(scheme) \(tabs)")
+      func at(_ place: CGFloat) -> CGPoint {
+        CGPoint(x: tabs[0].midX + (tabs[2].midX - tabs[0].midX) * place / 2, y: tabs[0].midY)
+      }
+      func gesture(_ name: String, _ path: [(CGFloat, Double)]) throws {
+        print("MEASURED \(scheme) \(name)")
+        try finger(path.map { (point: at($0.0), time: $0.1 * slower) })
+        Thread.sleep(forTimeInterval: 1.2 * slower)
+      }
+      try gesture("tap 1", [(1, 0), (1, 0.06)])
+      try gesture("tap 0", [(0, 0), (0, 0.06)])
+      try gesture("drag 0 2", [(0, 0), (0, 0.4), (2, 1.4), (2, 2.25)])
+      try gesture("drag 2 0.6", [(2, 0), (2, 0.4), (0.6, 1.1), (0.6, 1.95)])
+    }
+  }
 }
