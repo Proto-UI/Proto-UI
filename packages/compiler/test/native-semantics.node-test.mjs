@@ -556,3 +556,31 @@ fn main() {
   const executed = spawnSync(binary, [], { encoding: 'utf8' });
   assert.equal(executed.status, 0, executed.stderr);
 });
+
+test('GPUI prints the view of a component once, whether it stays or leaves', () => {
+  const fileName = fileURLToPath(new URL('./fixtures/native-press.proto.ts', import.meta.url));
+  const program = createProtoProgram({
+    rootNames: [fileName],
+    sourceOverrides: {
+      [fileName]: `
+      import { definePrototype, tw } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'press-area', setup(def) {
+        const hovered = def.state.define('hovered', { initialize: () => false });
+        const enter = def.action('enter', (run) => { run.set(hovered, true); });
+        const leave = def.action('leave', (run) => { run.set(hovered, false); });
+        def.event.on('pointer.enter', enter);
+        def.event.on('pointer.leave', leave);
+        def.lifecycle.onUnmounted(leave);
+        def.rule({ when: (read) => read.get(hovered), style: tw('opacity-50') });
+        return (renderer) => renderer.el('div', {}, [renderer.slot()]);
+      } });
+    `,
+    },
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+  });
+  const result = produceComponentIR(program, { fileName, publicName: 'PressArea' });
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const rust = emitGpui(result.component);
+  assert.match(rust, /if self\.retired \|\| self\.ending \{\s*view\.into_any_element\(\)/);
+  assert.equal(rust.match(/input_boundary::pointer_boundary\(/g).length, 1);
+});
