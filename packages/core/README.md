@@ -71,6 +71,7 @@ npm install @proto.ui/core@0.4.0-alpha.0
 - `src/targets.ts`
 - `src/text-control.ts`
 - `src/value-equality.ts`
+- `src/list-hierarchy.ts`
 
 ## Related Internal Packages
 

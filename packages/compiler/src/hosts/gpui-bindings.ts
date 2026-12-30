@@ -1458,9 +1458,24 @@ function applyGpuiAccessible(
     );
   }
   if (root && caps.accessibleExpanded) {
-    lines.push(
-      setNode(rMethod(node, 'aria_expanded', [b.value(caps.accessibleExpanded, 'self').e]))
-    );
+    const expanded = (value: Expr) => setNode(rMethod(node, 'aria_expanded', [value]));
+    const type = b.body.behaviors.find((fn) => fn.binding.id === caps.accessibleExpanded)?.binding
+      .type;
+    if (type === 'bool') lines.push(expanded(b.value(caps.accessibleExpanded, 'self').e));
+    else {
+      const says = (value: boolean): Expr => ({
+        kind: 'block',
+        block: { stmts: [expanded({ kind: 'bool', value })] },
+      });
+      const [bind, match] = matchText(
+        b,
+        caps.accessibleExpanded,
+        '__pui_expanded',
+        { true: says(true), false: says(false) },
+        { kind: 'block', block: { stmts: [] } }
+      );
+      lines.push(bind, gpuiStmt(match));
+    }
   }
   if (root && caps.accessibleOrientation) {
     const oriented = (orientation: string): Expr => ({

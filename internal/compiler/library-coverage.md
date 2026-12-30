@@ -16,18 +16,20 @@ The protocol contracts own Component behavior. The [authoring contract](../../sp
 
 The [official gap map](prototype-03-gap-map.md#source-and-public-exports) counts 3,082 public Prototype identities, 429 package export keys and 1,146 `.proto.ts` files at [ca389ff8](https://github.com/Proto-UI/Proto-UI/commit/ca389ff8b3b01df14e1c0165073f19cce20c44cc). The original 0.3 baseline recorded zero outputs from six probes. At the linked revision the inventory generated all 36 outputs from five Buttons and Lucide Activity across six targets.
 
-Five probes generated without warnings on every target. GPUI reported `host-unexpressed` for Liquid Glass Button. Its size stays fixed during the press. The inventory verified zero native builds and zero independent traces. A source output alone leaves both checks open.
+Five probes generated without warnings on every target. GPUI reported `host-unexpressed` for Liquid Glass Button. The inventory verified zero native builds and zero independent traces.
 
 The [official part test](../../packages/compiler/test/official-native-coverage.node-test.mjs) checks a different population. The [Checkbox Group migration](prototype-03-gap-map.md#migration-by-source-file) adds eight parts. Each new Item and All emits on the four Web targets and Flutter. GPUI still reports a source-bound `host-lowering` diagnostic for those parts.
 
 In each of the five families, [GPUI with shared modules](gpui-host.md#order-and-timing) also generates Hover Card Root, Toggle Group Root, Toolbar Root and Tooltip Group. [Flutter](flutter-host.md#names-and-focus) gains Checkbox Group Item and All, Combobox Chips and Virtual List Content.
 
 | Target | Before migration | Current parts | What the test checks |
-| --- | ---: | ---: | --- |
-| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 716 / 716 each | Emission and TypeScript checks on generated modules |
-| GPUI | 371 / 708 | 376 / 716 | Standalone source generation |
-| GPUI with shared modules | 426 / 708 | 451 / 716 | Source generation with shared Context and anatomy bindings |
-| Flutter | 619 / 708 | 639 / 716 | Dart source generation |
+| --- | --: | --: | --- |
+| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 740 / 740 each | Emission and TypeScript checks on generated modules |
+| GPUI | 371 / 708 | 370 / 740 | Standalone source generation |
+| GPUI with shared modules | 426 / 708 | 448 / 740 | Source generation with shared Context and anatomy bindings |
+| Flutter | 619 / 708 | 651 / 740 | Dart source generation |
+
+The native targets refuse the Tree Root and Item: they lack an accessible `invalid`, `posInSet` and `setSize`.
 
 Both GPUI rows describe the same target under different bindings. For every rejection the test requires a diagnostic tied to the source. Record native builds and interaction traces separately for each public identity.
 

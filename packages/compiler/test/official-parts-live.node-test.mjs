@@ -291,6 +291,20 @@ const parts = {
     steps: [
       { props: image({ fit: 'cover' }), has: ['border-black', 'block'], is: { fit: 'cover' } },
       { ...decoded, state: { loadingStatus: 'loaded' } },
+      { ...darkClass, has: ['border-foreground', 'shadow-[4px_4px_0_0_var(--pui-foreground)]'] },
+      {
+        ...noDarkClass,
+        has: ['border-black'],
+        lacks: ['border-foreground', 'shadow-[4px_4px_0_0_var(--pui-foreground)]'],
+      },
+      {
+        ...preferring({ 'prefers-color-scheme': 'dark' }),
+        has: ['border-foreground', 'shadow-[4px_4px_0_0_var(--pui-foreground)]'],
+      },
+      {
+        ...preferring({ 'prefers-color-scheme': 'light' }),
+        lacks: ['border-foreground', 'shadow-[4px_4px_0_0_var(--pui-foreground)]'],
+      },
     ],
   },
   'shadcn/button/button': text({
@@ -770,6 +784,7 @@ const parts = {
 };
 
 const node = (name, props, children, events) => ({ name, props, children, events });
+const treeItem = (name, props, children) => ({ ...node(name, props, children), part: 'Item' });
 const collapsible = (library, { trigger, content = {}, root = {}, open, steps = [] }) => ({
   uses: {
     Root: `${library}/collapsible/root`,
@@ -945,6 +960,32 @@ const compositions = {
       { at: 'Indicator', state: { indeterminate: true, checked: false } },
       { ...space, is: { 'aria-checked': 'true' } },
       { at: 'Indicator', state: { indeterminate: false, checked: true } },
+    ],
+  },
+  'brutalist/checkbox': {
+    uses: { Root: 'brutalist/checkbox/root', Indicator: 'brutalist/checkbox/indicator' },
+    tree: node('Root', { defaultIndeterminate: true }, [node('Indicator', {}, ['Mark'])]),
+    find: { Root: '[role="checkbox"]', Indicator: '[role="checkbox"] div' },
+    steps: [
+      {
+        has: ['h-5', 'w-5', 'border-2', 'border-border', 'bg-main', 'text-main-foreground'],
+        is: { 'aria-checked': 'mixed', role: 'checkbox' },
+      },
+      {
+        at: 'Indicator',
+        has: ['size-4', 'opacity-100', 'text-main-foreground'],
+        lacks: ['p-0.5', 'opacity-0'],
+        state: { indeterminate: true, checked: false },
+      },
+      { ...space, has: ['bg-main', 'text-main-foreground'], is: { 'aria-checked': 'true' } },
+      { at: 'Indicator', state: { indeterminate: false, checked: true } },
+      { ...space, is: { 'aria-checked': 'false' }, lacks: ['bg-main', 'text-main-foreground'] },
+      {
+        at: 'Indicator',
+        has: ['opacity-0'],
+        lacks: ['opacity-100'],
+        state: { indeterminate: false, checked: false },
+      },
     ],
   },
   'base/collapsible': {
@@ -1130,6 +1171,62 @@ const compositions = {
       },
     ],
   }),
+  'base/tree': {
+    uses: {
+      Root: 'base/tree/root',
+      Item: 'base/tree/item',
+      Group: 'base/tree/group',
+      Toggle: 'base/tree/toggle',
+    },
+    tree: node(
+      'Root',
+      { defaultValue: 'plans' },
+      [
+        treeItem('Files', { nodeKey: 'files' }, ['Files']),
+        node('Toggle', { nodeKey: 'files' }, ['Open']),
+        node('Group', { nodeKey: 'files' }, [
+          treeItem('Report', { nodeKey: 'report', parentKey: 'files', textValue: 'Yearly' }, [
+            'Report',
+          ]),
+        ]),
+        treeItem('Plans', { nodeKey: 'plans' }, ['Plans']),
+      ],
+      ['valueChange', 'expandedChange']
+    ),
+    find: {
+      Files: '[role="treeitem"]',
+      Toggle: '[role="button"]',
+      Group: '[role="group"]',
+      Report: '[role="group"] [role="treeitem"]',
+      Plans: '[role="group"] + [role="treeitem"]',
+    },
+    steps: [
+      { is: { role: 'tree' }, state: { invalid: false, value: 'plans' } },
+      {
+        at: 'Files',
+        is: { 'aria-expanded': 'false', 'aria-level': '1', 'aria-setsize': '2', tabindex: '-1' },
+      },
+      { at: 'Plans', is: { 'aria-expanded': null, 'aria-posinset': '2', tabindex: '0' } },
+      { at: 'Report', is: { 'aria-level': '2' }, has: ['hidden'], state: { hidden: true } },
+      { at: 'Toggle', ...press, events: [{ expandedKeys: ['files'] }] },
+      { at: 'Report', lacks: ['hidden'], state: { hidden: false } },
+      { at: 'Files', ...focus, is: { 'aria-expanded': 'true' }, state: { focused: true } },
+      { at: 'Files', ...key('ArrowRight'), state: { focused: false } },
+      { at: 'Report', state: { focused: true }, is: { tabindex: '0' } },
+      { at: 'Report', ...press, events: [{ value: 'report' }], is: { 'aria-selected': 'true' } },
+      { at: 'Report', ...key('p'), state: { focused: false } },
+      { at: 'Plans', state: { focused: true } },
+      { at: 'Plans', ...key('y'), state: { focused: false } },
+      { at: 'Report', ...key('ArrowLeft'), state: { focused: false } },
+      { at: 'Files', ...key('ArrowLeft'), events: [{ expandedKeys: [] }] },
+      { at: 'Report', state: { hidden: true } },
+      // The owner decides from here on, and a key may stand in the Tree only once.
+      { props: { expandedKeys: ['files'], value: 'plans' }, state: { value: 'plans' } },
+      { at: 'Report', state: { hidden: false }, is: { 'aria-selected': 'false' } },
+      { at: 'Plans', props: { nodeKey: 'files' }, state: { hidden: true } },
+      { is: { 'aria-invalid': 'true' }, state: { invalid: true } },
+    ],
+  },
   'duostrap/switch': switches('duostrap'),
   'liquid-glass/switch': switches('liquid-glass'),
   'base/tabs': {
@@ -1219,13 +1316,16 @@ function readStates(handle, target, names) {
 const strays = (root, partRoots) =>
   [...root.querySelectorAll('*')]
     .filter(
-      (el) => !partRoots.has(el) && !el.childNodes.length && !el.closest('svg') && !el.attributes.length
+      (el) =>
+        !partRoots.has(el) && !el.childNodes.length && !el.closest('svg') && !el.attributes.length
     )
     .map((el) => el.tagName);
 
 /** What a user of the part can observe on its root element. */
 function snapshot(root, nameOfId, tag, partRoots) {
-  const isDisabled = root.getAttribute('aria-disabled') === 'true';
+  const isUnavailable = ['aria-disabled', 'aria-hidden'].some(
+    (name) => root.getAttribute(name) === 'true'
+  );
   return {
     tag: tag ?? root.tagName,
     tokens: tokens(root),
@@ -1236,8 +1336,8 @@ function snapshot(root, nameOfId, tag, partRoots) {
         .sort()
         // `hidden` is a flag, so its value says nothing: Vue 2 writes the name.
         .map((name) => [name, name === 'hidden' || nameOfId(root.getAttribute(name))])
-        // A disabled compiled part has tabindex -1 and the Adapter none. Both leave the tab order.
-        .filter(([name, value]) => name !== 'tabindex' || value !== '-1' || !isDisabled)
+        // A disabled or hidden compiled part has tabindex -1 and the Adapter none. Both leave the tab order.
+        .filter(([name, value]) => name !== 'tabindex' || value !== '-1' || !isUnavailable)
     ),
     fit: root.style?.objectFit ?? '',
     // What the styles read from the part. The Adapter also publishes states that no style reads.
@@ -1330,7 +1430,8 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
       for (const [name, { root, slot, tag }] of roots) {
         assert.ok(root.isConnected, `${target} ${name} stays mounted`);
         // Only the Adapter adds plain elements of its own.
-        if (target !== 'adapter') assert.deepEqual(strays(root, partRoots), [], `${target} ${name}`);
+        if (target !== 'adapter')
+          assert.deepEqual(strays(root, partRoots), [], `${target} ${name}`);
         const states = readStates(mounted.handle(name), target, stateNames[name]);
         nodes[name] = {
           ...snapshot(root, nameOfId, tag, partRoots),

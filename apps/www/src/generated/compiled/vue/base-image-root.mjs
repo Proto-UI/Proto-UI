@@ -18,14 +18,14 @@ value,hasVueProp($vueInst?.vnode.props,"fit")),publishedProps.value.fit,prevProp
 $owner.read();const loadingStatus=shallowRef("idle"),$nativeControl=createImageView();watch(()=>[$owner.read()],()=>{const $inputs=$owner.
 read();$nativeControl.update({src:$inputs.source,alt:$inputs.alternativeText,decorative:decorative($inputs.a11yMode),fit:$inputs.fit})},
 {immediate:!0});function handleStatus(status){return $owner.active()?(readText(status,"BaseImageRoot.handleStatus.status"),dispatchAction(
-$owner,$inputs=>{let loadingStatus_2=loadingStatus.value,pendingEffect;const previousStatus=loadingStatus_2;if(previousStatus!==status)
-return loadingStatus_2=status,pendingEffect=[Object.freeze({source:source($inputs.source,$inputs.a11yMode,$inputs.alternativeText),previousStatus,
-status})],loadingStatus.value=loadingStatus_2,sendSignals($owner,pendingEffect===void 0?void 0:()=>{$emit("loadingStatusChange",pendingEffect[0])})})):
-disposed}const $viewEpoch=bindViewEpoch((_root,$signal)=>{$nativeControl.attach(_root,$signal,$facts=>{observeNativeAction(handleStatus(
-$facts))})}),$bindView=shallowRef(null);return onMounted(()=>{$viewEpoch($bindView.value)}),onBeforeUpdate(()=>{const $nextVnodeProps=$vueInst?.
-vnode.props;$nextVnodeProps!==$lastVnodeProps&&($lastVnodeProps=$nextVnodeProps,$propTick.value++)}),onActivated(()=>{$viewEpoch($bindView.
-value)}),onDeactivated(()=>{$viewEpoch(null)}),onBeforeUnmount(()=>{$viewEpoch(null),$owner.release()}),$expose({get source(){const $inputs=$owner.
-read();return source($inputs.source,$inputs.a11yMode,$inputs.alternativeText)},get loadingStatus(){return $owner.read(),loadingStatus.
-value},get fit(){return $owner.read().fit}}),()=>{const $renderInputs=$owner.read();return h("img",{ref:$bindView,style:readCallback(
-publishedProps.value.styleProjection,"BaseImageRoot.styleProjection")?.(Object.freeze({source:source($renderInputs.source,$renderInputs.
-a11yMode,$renderInputs.alternativeText),loadingStatus:loadingStatus.value,fit:$renderInputs.fit}))},[])}}})}export{bind as default};
+$owner,$inputs=>{let loadingStatus_2=loadingStatus.value;const previousStatus=loadingStatus_2;if(previousStatus===status)return;loadingStatus_2=
+status;const operand=Object.freeze({source:source($inputs.source,$inputs.a11yMode,$inputs.alternativeText),previousStatus,status});return loadingStatus.
+value=loadingStatus_2,sendSignals($owner,()=>{$emit("loadingStatusChange",operand)})})):disposed}const $viewEpoch=bindViewEpoch((_root,$signal)=>{
+$nativeControl.attach(_root,$signal,$facts=>{observeNativeAction(handleStatus($facts))})}),$bindView=shallowRef(null);return onMounted(
+()=>{$viewEpoch($bindView.value)}),onBeforeUpdate(()=>{const $nextVnodeProps=$vueInst?.vnode.props;$nextVnodeProps!==$lastVnodeProps&&
+($lastVnodeProps=$nextVnodeProps,$propTick.value++)}),onActivated(()=>{$viewEpoch($bindView.value)}),onDeactivated(()=>{$viewEpoch(null)}),
+onBeforeUnmount(()=>{$viewEpoch(null),$owner.release()}),$expose({get source(){const $inputs=$owner.read();return source($inputs.source,
+$inputs.a11yMode,$inputs.alternativeText)},get loadingStatus(){return $owner.read(),loadingStatus.value},get fit(){return $owner.read().
+fit}}),()=>{const $renderInputs=$owner.read();return h("img",{ref:$bindView,style:readCallback(publishedProps.value.styleProjection,
+"BaseImageRoot.styleProjection")?.(Object.freeze({source:source($renderInputs.source,$renderInputs.a11yMode,$renderInputs.alternativeText),
+loadingStatus:loadingStatus.value,fit:$renderInputs.fit}))},[])}}})}export{bind as default};

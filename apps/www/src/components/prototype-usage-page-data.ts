@@ -12410,10 +12410,23 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
     'prototypeExport': 'treeRoot',
     'stylePreset': null,
     'primarySource': {
-      'fileName': 'tree.proto.ts',
-      'sourcePath': 'packages/prototypes/base/src/tree/tree.proto.ts',
+      'fileName': 'root.proto.ts',
+      'sourcePath': 'packages/prototypes/base/src/tree/root.proto.ts',
     },
-    'extraSources': [],
+    'extraSources': [
+      {
+        'fileName': 'item.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/tree/item.proto.ts',
+      },
+      {
+        'fileName': 'group.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/tree/group.proto.ts',
+      },
+      {
+        'fileName': 'toggle.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/tree/toggle.proto.ts',
+      },
+    ],
     'items': [
       {
         'prototypeImport': 'treeRoot',
@@ -12455,9 +12468,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'tag': '',
         'isProto': true,
         'itemIdx': 0,
-        'props': {
-          'defaultExpandedKeys': ['project'],
-        },
+        'props': {},
         'className': 'grid max-w-md gap-2',
         'children': [
           {
@@ -12465,10 +12476,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 1,
-            'props': {
-              'nodeKey': 'project',
-              'textValue': 'Project files',
-            },
+            'props': {},
             'children': [
               {
                 'kind': 'text',
@@ -12481,9 +12489,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 3,
-            'props': {
-              'nodeKey': 'project',
-            },
+            'props': {},
             'children': [
               {
                 'kind': 'text',
@@ -12496,20 +12502,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 2,
-            'props': {
-              'nodeKey': 'project',
-            },
+            'props': {},
             'children': [
               {
                 'kind': 'element',
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 1,
-                'props': {
-                  'nodeKey': 'readme',
-                  'parentKey': 'project',
-                  'textValue': 'README',
-                },
+                'props': {},
                 'children': [
                   {
                     'kind': 'text',
@@ -12522,11 +12522,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 1,
-                'props': {
-                  'nodeKey': 'src',
-                  'parentKey': 'project',
-                  'textValue': 'Source',
-                },
+                'props': {},
                 'children': [
                   {
                     'kind': 'text',
@@ -12541,10 +12537,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 1,
-            'props': {
-              'nodeKey': 'archive',
-              'textValue': 'Archive',
-            },
+            'props': {},
             'children': [
               {
                 'kind': 'text',
@@ -26265,10 +26258,23 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
     'prototypeExport': 'treeRoot',
     'stylePreset': 'brutalist',
     'primarySource': {
-      'fileName': 'tree.proto.ts',
-      'sourcePath': 'packages/prototypes/brutalist/src/tree/tree.proto.ts',
+      'fileName': 'root.proto.ts',
+      'sourcePath': 'packages/prototypes/brutalist/src/tree/root.proto.ts',
     },
-    'extraSources': [],
+    'extraSources': [
+      {
+        'fileName': 'item.proto.ts',
+        'sourcePath': 'packages/prototypes/brutalist/src/tree/item.proto.ts',
+      },
+      {
+        'fileName': 'group.proto.ts',
+        'sourcePath': 'packages/prototypes/brutalist/src/tree/group.proto.ts',
+      },
+      {
+        'fileName': 'toggle.proto.ts',
+        'sourcePath': 'packages/prototypes/brutalist/src/tree/toggle.proto.ts',
+      },
+    ],
     'items': [
       {
         'prototypeImport': 'treeRoot',
@@ -26310,12 +26316,8 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'tag': '',
         'isProto': true,
         'itemIdx': 0,
-        'props': {
-          'defaultValue': 'button',
-          'defaultExpandedKeys': ['src', 'components'],
-          'a11yLabel': 'Project explorer',
-        },
-        'className': 'w-full max-w-sm',
+        'props': {},
+        'className': 'w-full max-w-xs',
         'children': [
           {
             'kind': 'element',
@@ -26323,33 +26325,28 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'isProto': false,
             'itemIdx': -1,
             'props': {},
-            'className': 'flex items-center gap-2',
+            'className': 'flex items-center',
             'children': [
               {
                 'kind': 'element',
                 'tag': '',
                 'isProto': true,
-                'itemIdx': 3,
-                'props': {
-                  'nodeKey': 'src',
-                  'size': 'icon',
-                },
+                'itemIdx': 1,
+                'props': {},
                 'children': [
                   {
-                    'kind': 'element',
-                    'tag': 'span',
-                    'isProto': false,
-                    'itemIdx': -1,
-                    'props': {
-                      'aria-hidden': 'true',
-                    },
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': '▾',
-                      },
-                    ],
+                    'kind': 'text',
+                    'text': 'src',
                   },
+                ],
+              },
+              {
+                'kind': 'element',
+                'tag': '',
+                'isProto': true,
+                'itemIdx': 3,
+                'props': {},
+                'children': [
                   {
                     'kind': 'element',
                     'tag': 'span',
@@ -26360,26 +26357,9 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'children': [
                       {
                         'kind': 'text',
-                        'text': 'Toggle src folder',
+                        'text': 'Toggle src',
                       },
                     ],
-                  },
-                ],
-              },
-              {
-                'kind': 'element',
-                'tag': '',
-                'isProto': true,
-                'itemIdx': 1,
-                'props': {
-                  'nodeKey': 'src',
-                  'textValue': 'src',
-                },
-                'className': 'flex-1',
-                'children': [
-                  {
-                    'kind': 'text',
-                    'text': 'src/',
                   },
                 ],
               },
@@ -26390,9 +26370,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 2,
-            'props': {
-              'nodeKey': 'src',
-            },
+            'props': {},
             'children': [
               {
                 'kind': 'element',
@@ -26400,33 +26378,28 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex items-center gap-2',
+                'className': 'flex items-center',
                 'children': [
                   {
                     'kind': 'element',
                     'tag': '',
                     'isProto': true,
-                    'itemIdx': 3,
-                    'props': {
-                      'nodeKey': 'components',
-                      'size': 'icon',
-                    },
+                    'itemIdx': 1,
+                    'props': {},
                     'children': [
                       {
-                        'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
-                        'props': {
-                          'aria-hidden': 'true',
-                        },
-                        'children': [
-                          {
-                            'kind': 'text',
-                            'text': '▾',
-                          },
-                        ],
+                        'kind': 'text',
+                        'text': 'components',
                       },
+                    ],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': '',
+                    'isProto': true,
+                    'itemIdx': 3,
+                    'props': {},
+                    'children': [
                       {
                         'kind': 'element',
                         'tag': 'span',
@@ -26437,27 +26410,9 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'children': [
                           {
                             'kind': 'text',
-                            'text': 'Toggle components folder',
+                            'text': 'Toggle components',
                           },
                         ],
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 1,
-                    'props': {
-                      'nodeKey': 'components',
-                      'parentKey': 'src',
-                      'textValue': 'components',
-                    },
-                    'className': 'flex-1',
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': 'components/',
                       },
                     ],
                   },
@@ -26468,20 +26423,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 2,
-                'props': {
-                  'nodeKey': 'components',
-                },
+                'props': {},
                 'children': [
                   {
                     'kind': 'element',
                     'tag': '',
                     'isProto': true,
                     'itemIdx': 1,
-                    'props': {
-                      'nodeKey': 'button',
-                      'parentKey': 'components',
-                      'textValue': 'button.tsx',
-                    },
+                    'props': {},
                     'children': [
                       {
                         'kind': 'text',
@@ -26494,15 +26443,11 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'tag': '',
                     'isProto': true,
                     'itemIdx': 1,
-                    'props': {
-                      'nodeKey': 'tree',
-                      'parentKey': 'components',
-                      'textValue': 'tree.tsx',
-                    },
+                    'props': {},
                     'children': [
                       {
                         'kind': 'text',
-                        'text': 'tree.tsx',
+                        'text': 'dialog.tsx',
                       },
                     ],
                   },
@@ -26513,11 +26458,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 1,
-                'props': {
-                  'nodeKey': 'index',
-                  'parentKey': 'src',
-                  'textValue': 'index.ts',
-                },
+                'props': {},
                 'children': [
                   {
                     'kind': 'text',
@@ -26532,10 +26473,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 1,
-            'props': {
-              'nodeKey': 'package',
-              'textValue': 'package.json',
-            },
+            'props': {},
             'children': [
               {
                 'kind': 'text',
@@ -26548,10 +26486,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 1,
-            'props': {
-              'nodeKey': 'readme',
-              'textValue': 'README.md',
-            },
+            'props': {},
             'children': [
               {
                 'kind': 'text',
@@ -44010,10 +43945,23 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
     'prototypeExport': 'treeRoot',
     'stylePreset': 'duostrap',
     'primarySource': {
-      'fileName': 'tree.proto.ts',
-      'sourcePath': 'packages/prototypes/duostrap/src/tree/tree.proto.ts',
+      'fileName': 'root.proto.ts',
+      'sourcePath': 'packages/prototypes/duostrap/src/tree/root.proto.ts',
     },
-    'extraSources': [],
+    'extraSources': [
+      {
+        'fileName': 'item.proto.ts',
+        'sourcePath': 'packages/prototypes/duostrap/src/tree/item.proto.ts',
+      },
+      {
+        'fileName': 'group.proto.ts',
+        'sourcePath': 'packages/prototypes/duostrap/src/tree/group.proto.ts',
+      },
+      {
+        'fileName': 'toggle.proto.ts',
+        'sourcePath': 'packages/prototypes/duostrap/src/tree/toggle.proto.ts',
+      },
+    ],
     'items': [
       {
         'prototypeImport': 'treeRoot',
@@ -44055,12 +44003,8 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'tag': '',
         'isProto': true,
         'itemIdx': 0,
-        'props': {
-          'defaultValue': 'button',
-          'defaultExpandedKeys': ['src', 'components'],
-          'a11yLabel': 'Project explorer',
-        },
-        'className': 'w-full max-w-sm',
+        'props': {},
+        'className': 'w-full max-w-xs',
         'children': [
           {
             'kind': 'element',
@@ -44068,32 +44012,28 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'isProto': false,
             'itemIdx': -1,
             'props': {},
-            'className': 'flex items-center gap-1.5',
+            'className': 'flex items-center',
             'children': [
               {
                 'kind': 'element',
                 'tag': '',
                 'isProto': true,
-                'itemIdx': 3,
-                'props': {
-                  'nodeKey': 'src',
-                },
+                'itemIdx': 1,
+                'props': {},
                 'children': [
                   {
-                    'kind': 'element',
-                    'tag': 'span',
-                    'isProto': false,
-                    'itemIdx': -1,
-                    'props': {
-                      'aria-hidden': 'true',
-                    },
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': '▾',
-                      },
-                    ],
+                    'kind': 'text',
+                    'text': 'src',
                   },
+                ],
+              },
+              {
+                'kind': 'element',
+                'tag': '',
+                'isProto': true,
+                'itemIdx': 3,
+                'props': {},
+                'children': [
                   {
                     'kind': 'element',
                     'tag': 'span',
@@ -44104,26 +44044,9 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'children': [
                       {
                         'kind': 'text',
-                        'text': 'Toggle src folder',
+                        'text': 'Toggle src',
                       },
                     ],
-                  },
-                ],
-              },
-              {
-                'kind': 'element',
-                'tag': '',
-                'isProto': true,
-                'itemIdx': 1,
-                'props': {
-                  'nodeKey': 'src',
-                  'textValue': 'src',
-                },
-                'className': 'flex-1',
-                'children': [
-                  {
-                    'kind': 'text',
-                    'text': 'src/',
                   },
                 ],
               },
@@ -44134,9 +44057,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 2,
-            'props': {
-              'nodeKey': 'src',
-            },
+            'props': {},
             'children': [
               {
                 'kind': 'element',
@@ -44144,32 +44065,28 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex items-center gap-1.5',
+                'className': 'flex items-center',
                 'children': [
                   {
                     'kind': 'element',
                     'tag': '',
                     'isProto': true,
-                    'itemIdx': 3,
-                    'props': {
-                      'nodeKey': 'components',
-                    },
+                    'itemIdx': 1,
+                    'props': {},
                     'children': [
                       {
-                        'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
-                        'props': {
-                          'aria-hidden': 'true',
-                        },
-                        'children': [
-                          {
-                            'kind': 'text',
-                            'text': '▾',
-                          },
-                        ],
+                        'kind': 'text',
+                        'text': 'components',
                       },
+                    ],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': '',
+                    'isProto': true,
+                    'itemIdx': 3,
+                    'props': {},
+                    'children': [
                       {
                         'kind': 'element',
                         'tag': 'span',
@@ -44180,27 +44097,9 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'children': [
                           {
                             'kind': 'text',
-                            'text': 'Toggle components folder',
+                            'text': 'Toggle components',
                           },
                         ],
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 1,
-                    'props': {
-                      'nodeKey': 'components',
-                      'parentKey': 'src',
-                      'textValue': 'components',
-                    },
-                    'className': 'flex-1',
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': 'components/',
                       },
                     ],
                   },
@@ -44211,20 +44110,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 2,
-                'props': {
-                  'nodeKey': 'components',
-                },
+                'props': {},
                 'children': [
                   {
                     'kind': 'element',
                     'tag': '',
                     'isProto': true,
                     'itemIdx': 1,
-                    'props': {
-                      'nodeKey': 'button',
-                      'parentKey': 'components',
-                      'textValue': 'button.tsx',
-                    },
+                    'props': {},
                     'children': [
                       {
                         'kind': 'text',
@@ -44237,15 +44130,11 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'tag': '',
                     'isProto': true,
                     'itemIdx': 1,
-                    'props': {
-                      'nodeKey': 'tree',
-                      'parentKey': 'components',
-                      'textValue': 'tree.tsx',
-                    },
+                    'props': {},
                     'children': [
                       {
                         'kind': 'text',
-                        'text': 'tree.tsx',
+                        'text': 'dialog.tsx',
                       },
                     ],
                   },
@@ -44256,11 +44145,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 1,
-                'props': {
-                  'nodeKey': 'index',
-                  'parentKey': 'src',
-                  'textValue': 'index.ts',
-                },
+                'props': {},
                 'children': [
                   {
                     'kind': 'text',
@@ -44275,10 +44160,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 1,
-            'props': {
-              'nodeKey': 'package',
-              'textValue': 'package.json',
-            },
+            'props': {},
             'children': [
               {
                 'kind': 'text',
@@ -44291,10 +44173,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 1,
-            'props': {
-              'nodeKey': 'readme',
-              'textValue': 'README.md',
-            },
+            'props': {},
             'children': [
               {
                 'kind': 'text',
@@ -59700,10 +59579,23 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
     'prototypeExport': 'treeRoot',
     'stylePreset': 'liquid-glass',
     'primarySource': {
-      'fileName': 'tree.proto.ts',
-      'sourcePath': 'packages/prototypes/liquid-glass/src/tree/tree.proto.ts',
+      'fileName': 'root.proto.ts',
+      'sourcePath': 'packages/prototypes/liquid-glass/src/tree/root.proto.ts',
     },
-    'extraSources': [],
+    'extraSources': [
+      {
+        'fileName': 'item.proto.ts',
+        'sourcePath': 'packages/prototypes/liquid-glass/src/tree/item.proto.ts',
+      },
+      {
+        'fileName': 'group.proto.ts',
+        'sourcePath': 'packages/prototypes/liquid-glass/src/tree/group.proto.ts',
+      },
+      {
+        'fileName': 'toggle.proto.ts',
+        'sourcePath': 'packages/prototypes/liquid-glass/src/tree/toggle.proto.ts',
+      },
+    ],
     'items': [
       {
         'prototypeImport': 'treeRoot',
@@ -59742,23 +59634,64 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
     'tree': [
       {
         'kind': 'element',
-        'tag': 'div',
-        'isProto': false,
-        'itemIdx': -1,
+        'tag': '',
+        'isProto': true,
+        'itemIdx': 0,
         'props': {},
-        'className': 'w-full max-w-md',
+        'className': 'w-full max-w-xs',
         'children': [
+          {
+            'kind': 'element',
+            'tag': 'div',
+            'isProto': false,
+            'itemIdx': -1,
+            'props': {},
+            'className': 'flex items-center',
+            'children': [
+              {
+                'kind': 'element',
+                'tag': '',
+                'isProto': true,
+                'itemIdx': 1,
+                'props': {},
+                'children': [
+                  {
+                    'kind': 'text',
+                    'text': 'src',
+                  },
+                ],
+              },
+              {
+                'kind': 'element',
+                'tag': '',
+                'isProto': true,
+                'itemIdx': 3,
+                'props': {},
+                'children': [
+                  {
+                    'kind': 'element',
+                    'tag': 'span',
+                    'isProto': false,
+                    'itemIdx': -1,
+                    'props': {},
+                    'className': 'sr-only',
+                    'children': [
+                      {
+                        'kind': 'text',
+                        'text': 'Toggle src',
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
           {
             'kind': 'element',
             'tag': '',
             'isProto': true,
-            'itemIdx': 0,
-            'props': {
-              'defaultValue': 'button',
-              'defaultExpandedKeys': ['src', 'components'],
-              'a11yLabel': 'Project explorer',
-            },
-            'className': 'w-full',
+            'itemIdx': 2,
+            'props': {},
             'children': [
               {
                 'kind': 'element',
@@ -59766,33 +59699,28 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex items-center gap-1.5',
+                'className': 'flex items-center',
                 'children': [
                   {
                     'kind': 'element',
                     'tag': '',
                     'isProto': true,
-                    'itemIdx': 3,
-                    'props': {
-                      'nodeKey': 'src',
-                      'size': 'icon',
-                    },
+                    'itemIdx': 1,
+                    'props': {},
                     'children': [
                       {
-                        'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
-                        'props': {
-                          'aria-hidden': 'true',
-                        },
-                        'children': [
-                          {
-                            'kind': 'text',
-                            'text': '▾',
-                          },
-                        ],
+                        'kind': 'text',
+                        'text': 'components',
                       },
+                    ],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': '',
+                    'isProto': true,
+                    'itemIdx': 3,
+                    'props': {},
+                    'children': [
                       {
                         'kind': 'element',
                         'tag': 'span',
@@ -59803,26 +59731,9 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'children': [
                           {
                             'kind': 'text',
-                            'text': 'Toggle src folder',
+                            'text': 'Toggle components',
                           },
                         ],
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 1,
-                    'props': {
-                      'nodeKey': 'src',
-                      'textValue': 'src',
-                    },
-                    'className': 'flex-1',
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': 'src/',
                       },
                     ],
                   },
@@ -59833,121 +59744,18 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 2,
-                'props': {
-                  'nodeKey': 'src',
-                },
+                'props': {},
                 'children': [
-                  {
-                    'kind': 'element',
-                    'tag': 'div',
-                    'isProto': false,
-                    'itemIdx': -1,
-                    'props': {},
-                    'className': 'flex items-center gap-1.5',
-                    'children': [
-                      {
-                        'kind': 'element',
-                        'tag': '',
-                        'isProto': true,
-                        'itemIdx': 3,
-                        'props': {
-                          'nodeKey': 'components',
-                          'size': 'icon',
-                        },
-                        'children': [
-                          {
-                            'kind': 'element',
-                            'tag': 'span',
-                            'isProto': false,
-                            'itemIdx': -1,
-                            'props': {
-                              'aria-hidden': 'true',
-                            },
-                            'children': [
-                              {
-                                'kind': 'text',
-                                'text': '▾',
-                              },
-                            ],
-                          },
-                          {
-                            'kind': 'element',
-                            'tag': 'span',
-                            'isProto': false,
-                            'itemIdx': -1,
-                            'props': {},
-                            'className': 'sr-only',
-                            'children': [
-                              {
-                                'kind': 'text',
-                                'text': 'Toggle components folder',
-                              },
-                            ],
-                          },
-                        ],
-                      },
-                      {
-                        'kind': 'element',
-                        'tag': '',
-                        'isProto': true,
-                        'itemIdx': 1,
-                        'props': {
-                          'nodeKey': 'components',
-                          'parentKey': 'src',
-                          'textValue': 'components',
-                        },
-                        'className': 'flex-1',
-                        'children': [
-                          {
-                            'kind': 'text',
-                            'text': 'components/',
-                          },
-                        ],
-                      },
-                    ],
-                  },
                   {
                     'kind': 'element',
                     'tag': '',
                     'isProto': true,
-                    'itemIdx': 2,
-                    'props': {
-                      'nodeKey': 'components',
-                    },
+                    'itemIdx': 1,
+                    'props': {},
                     'children': [
                       {
-                        'kind': 'element',
-                        'tag': '',
-                        'isProto': true,
-                        'itemIdx': 1,
-                        'props': {
-                          'nodeKey': 'button',
-                          'parentKey': 'components',
-                          'textValue': 'button.tsx',
-                        },
-                        'children': [
-                          {
-                            'kind': 'text',
-                            'text': 'button.tsx',
-                          },
-                        ],
-                      },
-                      {
-                        'kind': 'element',
-                        'tag': '',
-                        'isProto': true,
-                        'itemIdx': 1,
-                        'props': {
-                          'nodeKey': 'tree',
-                          'parentKey': 'components',
-                          'textValue': 'tree.tsx',
-                        },
-                        'children': [
-                          {
-                            'kind': 'text',
-                            'text': 'tree.tsx',
-                          },
-                        ],
+                        'kind': 'text',
+                        'text': 'button.tsx',
                       },
                     ],
                   },
@@ -59956,15 +59764,11 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'tag': '',
                     'isProto': true,
                     'itemIdx': 1,
-                    'props': {
-                      'nodeKey': 'index',
-                      'parentKey': 'src',
-                      'textValue': 'index.ts',
-                    },
+                    'props': {},
                     'children': [
                       {
                         'kind': 'text',
-                        'text': 'index.ts',
+                        'text': 'dialog.tsx',
                       },
                     ],
                   },
@@ -59975,32 +59779,39 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 1,
-                'props': {
-                  'nodeKey': 'package',
-                  'textValue': 'package.json',
-                },
+                'props': {},
                 'children': [
                   {
                     'kind': 'text',
-                    'text': 'package.json',
+                    'text': 'index.ts',
                   },
                 ],
               },
+            ],
+          },
+          {
+            'kind': 'element',
+            'tag': '',
+            'isProto': true,
+            'itemIdx': 1,
+            'props': {},
+            'children': [
               {
-                'kind': 'element',
-                'tag': '',
-                'isProto': true,
-                'itemIdx': 1,
-                'props': {
-                  'nodeKey': 'readme',
-                  'textValue': 'README.md',
-                },
-                'children': [
-                  {
-                    'kind': 'text',
-                    'text': 'README.md',
-                  },
-                ],
+                'kind': 'text',
+                'text': 'package.json',
+              },
+            ],
+          },
+          {
+            'kind': 'element',
+            'tag': '',
+            'isProto': true,
+            'itemIdx': 1,
+            'props': {},
+            'children': [
+              {
+                'kind': 'text',
+                'text': 'README.md',
               },
             ],
           },
@@ -76231,10 +76042,23 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
     'prototypeExport': 'treeRoot',
     'stylePreset': 'shadcn',
     'primarySource': {
-      'fileName': 'tree.proto.ts',
-      'sourcePath': 'packages/prototypes/shadcn/src/tree/tree.proto.ts',
+      'fileName': 'root.proto.ts',
+      'sourcePath': 'packages/prototypes/shadcn/src/tree/root.proto.ts',
     },
-    'extraSources': [],
+    'extraSources': [
+      {
+        'fileName': 'item.proto.ts',
+        'sourcePath': 'packages/prototypes/shadcn/src/tree/item.proto.ts',
+      },
+      {
+        'fileName': 'group.proto.ts',
+        'sourcePath': 'packages/prototypes/shadcn/src/tree/group.proto.ts',
+      },
+      {
+        'fileName': 'toggle.proto.ts',
+        'sourcePath': 'packages/prototypes/shadcn/src/tree/toggle.proto.ts',
+      },
+    ],
     'items': [
       {
         'prototypeImport': 'treeRoot',
@@ -76276,12 +76100,8 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'tag': '',
         'isProto': true,
         'itemIdx': 0,
-        'props': {
-          'defaultValue': 'button',
-          'defaultExpandedKeys': ['src', 'components'],
-          'a11yLabel': 'Project explorer',
-        },
-        'className': 'w-full max-w-sm',
+        'props': {},
+        'className': 'w-full max-w-xs',
         'children': [
           {
             'kind': 'element',
@@ -76289,33 +76109,28 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'isProto': false,
             'itemIdx': -1,
             'props': {},
-            'className': 'flex items-center gap-1',
+            'className': 'flex items-center',
             'children': [
               {
                 'kind': 'element',
                 'tag': '',
                 'isProto': true,
-                'itemIdx': 3,
-                'props': {
-                  'nodeKey': 'src',
-                  'size': 'icon',
-                },
+                'itemIdx': 1,
+                'props': {},
                 'children': [
                   {
-                    'kind': 'element',
-                    'tag': 'span',
-                    'isProto': false,
-                    'itemIdx': -1,
-                    'props': {
-                      'aria-hidden': 'true',
-                    },
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': '▾',
-                      },
-                    ],
+                    'kind': 'text',
+                    'text': 'src',
                   },
+                ],
+              },
+              {
+                'kind': 'element',
+                'tag': '',
+                'isProto': true,
+                'itemIdx': 3,
+                'props': {},
+                'children': [
                   {
                     'kind': 'element',
                     'tag': 'span',
@@ -76326,26 +76141,9 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'children': [
                       {
                         'kind': 'text',
-                        'text': 'Toggle src folder',
+                        'text': 'Toggle src',
                       },
                     ],
-                  },
-                ],
-              },
-              {
-                'kind': 'element',
-                'tag': '',
-                'isProto': true,
-                'itemIdx': 1,
-                'props': {
-                  'nodeKey': 'src',
-                  'textValue': 'src',
-                },
-                'className': 'flex-1',
-                'children': [
-                  {
-                    'kind': 'text',
-                    'text': 'src/',
                   },
                 ],
               },
@@ -76356,9 +76154,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 2,
-            'props': {
-              'nodeKey': 'src',
-            },
+            'props': {},
             'children': [
               {
                 'kind': 'element',
@@ -76366,33 +76162,28 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex items-center gap-1',
+                'className': 'flex items-center',
                 'children': [
                   {
                     'kind': 'element',
                     'tag': '',
                     'isProto': true,
-                    'itemIdx': 3,
-                    'props': {
-                      'nodeKey': 'components',
-                      'size': 'icon',
-                    },
+                    'itemIdx': 1,
+                    'props': {},
                     'children': [
                       {
-                        'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
-                        'props': {
-                          'aria-hidden': 'true',
-                        },
-                        'children': [
-                          {
-                            'kind': 'text',
-                            'text': '▾',
-                          },
-                        ],
+                        'kind': 'text',
+                        'text': 'components',
                       },
+                    ],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': '',
+                    'isProto': true,
+                    'itemIdx': 3,
+                    'props': {},
+                    'children': [
                       {
                         'kind': 'element',
                         'tag': 'span',
@@ -76403,27 +76194,9 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'children': [
                           {
                             'kind': 'text',
-                            'text': 'Toggle components folder',
+                            'text': 'Toggle components',
                           },
                         ],
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 1,
-                    'props': {
-                      'nodeKey': 'components',
-                      'parentKey': 'src',
-                      'textValue': 'components',
-                    },
-                    'className': 'flex-1',
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': 'components/',
                       },
                     ],
                   },
@@ -76434,20 +76207,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 2,
-                'props': {
-                  'nodeKey': 'components',
-                },
+                'props': {},
                 'children': [
                   {
                     'kind': 'element',
                     'tag': '',
                     'isProto': true,
                     'itemIdx': 1,
-                    'props': {
-                      'nodeKey': 'button',
-                      'parentKey': 'components',
-                      'textValue': 'button.tsx',
-                    },
+                    'props': {},
                     'children': [
                       {
                         'kind': 'text',
@@ -76460,15 +76227,11 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'tag': '',
                     'isProto': true,
                     'itemIdx': 1,
-                    'props': {
-                      'nodeKey': 'tree',
-                      'parentKey': 'components',
-                      'textValue': 'tree.tsx',
-                    },
+                    'props': {},
                     'children': [
                       {
                         'kind': 'text',
-                        'text': 'tree.tsx',
+                        'text': 'dialog.tsx',
                       },
                     ],
                   },
@@ -76479,11 +76242,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 1,
-                'props': {
-                  'nodeKey': 'index',
-                  'parentKey': 'src',
-                  'textValue': 'index.ts',
-                },
+                'props': {},
                 'children': [
                   {
                     'kind': 'text',
@@ -76498,10 +76257,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 1,
-            'props': {
-              'nodeKey': 'package',
-              'textValue': 'package.json',
-            },
+            'props': {},
             'children': [
               {
                 'kind': 'text',
@@ -76514,10 +76270,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 1,
-            'props': {
-              'nodeKey': 'readme',
-              'textValue': 'README.md',
-            },
+            'props': {},
             'children': [
               {
                 'kind': 'text',

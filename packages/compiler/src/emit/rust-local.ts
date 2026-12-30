@@ -2,6 +2,7 @@
  * units share data types and compose keyed child components through a host's scoped lifecycle;
  * a serialized body runs its entries behind the host's publication queue. Behaviors and data stay
  * plain Rust while the host binds the lowered pieces to its framework. */
+import { isAxisSampleRecord } from '../targets/axis-sample.ts';
 import {
   componentBodies,
   inputFields,
@@ -39,7 +40,6 @@ import {
   GPUI_POINTER_EVENTS,
   GPUI_PRESS_EVENTS,
   GPUI_ROVING_CAP_OPS,
-  isGpuiAxisSampleRecord,
   isGpuiGeometrySampleRecord,
   isGpuiScrollSampleRecord,
   isGpuiMediaCallback,
@@ -72,7 +72,7 @@ function supportsRustAxisCallback(ir: ComponentIR, fn: Behavior | undefined): bo
   if (!fn) return false;
   if (fn.params.length === 0) return true;
   if (fn.params.length !== 1) return false;
-  return isGpuiAxisSampleRecord(ir.types, fn.params[0]!.type);
+  return isAxisSampleRecord(ir.types, fn.params[0]!.type);
 }
 
 function supportsRustScrollCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {

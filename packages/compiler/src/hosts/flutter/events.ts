@@ -323,6 +323,9 @@ export function wrapFocusAndKeys(
   const args: Arg[] = [];
   if (focusDisabled)
     args.push(named('canRequestFocus', { kind: 'unary', op: '!', expr: focusDisabled }));
+  const participates = capInputExpr(lowered, focusCap, 'participates');
+  if (participates)
+    args.push(named('skipTraversal', { kind: 'unary', op: '!', expr: participates }));
   if (focusNode) args.push(named('focusNode', name(focusNode)));
   if (hasLocalKeys) {
     args.push(
