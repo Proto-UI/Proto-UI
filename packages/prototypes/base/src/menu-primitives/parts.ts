@@ -1,4 +1,4 @@
-import { defineAsHook, definePrototype, tw, type ActionContext, type AnatomyFamily, type Definition, type PartView } from '@proto.ui/core/authoring';
+import { defineAsHook, definePrototype, tw, type ActionContext, type AnatomyFamily, type Definition, type ReadContext, type PartView } from '@proto.ui/core/authoring';
 import type { AsHookCaller, Prototype } from '@proto.ui/core';
 
 export type MenuFamily = AnatomyFamily<any>;
@@ -50,7 +50,7 @@ function position(index: number, total: number) {
   return { index, total, first: index === 0, last: index >= 0 && index === total - 1 };
 }
 
-export function collectionItem(def: Definition, family: MenuFamily, role: string, metadata: (run: ActionContext) => object) {
+export function collectionItem(def: Definition, family: MenuFamily, role: string, metadata: (run: ReadContext) => object) {
   def.anatomy.claim(family, {role});
   const index = def.state.define<number>('collectionIndex', {initialize: () => -1});
   const total = def.state.define<number>('collectionTotal', {initialize: () => 0});
@@ -71,6 +71,6 @@ export function collectionItem(def: Definition, family: MenuFamily, role: string
   def.expose.state('collectionTotal', total);
   def.expose.state('collectionFirst', first);
   def.expose.state('collectionLast', last);
-  def.expose.action('__collectionItem', def.action('metadata', metadata));
+  def.expose.query('__collectionItem', metadata);
   def.expose.action('getCollectionItem', def.action('readItem', run => ({...metadata(run), ...read(run)})));
 }
