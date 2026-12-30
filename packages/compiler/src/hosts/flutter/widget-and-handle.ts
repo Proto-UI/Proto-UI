@@ -243,12 +243,19 @@ export function buildHandleDecls(ctx: FlutterBodyContext): {
     });
   }
   for (const a of lowered.actions) {
-    const exposed = claim(a.name, body.actions.find((x) => x.name === a.name)!.fn);
+    const action = body.actions.find((x) => x.name === a.name)!.fn;
+    const exposed = claim(a.name, action);
+    const defaults = body.behaviors.find((b) => b.binding.id === action)!.params;
+    const required = a.params.filter((_, i) => !defaults[i]!.default);
+    const optional = a.params.flatMap((p, i) =>
+      defaults[i]!.default ? [{ ...p, default: lowered.literal(defaults[i]!.default) }] : []
+    );
     handleMembers.push({
       kind: 'method',
       ret: a.ret,
       ...exposed,
-      params: a.params,
+      params: required,
+      ...(optional.length ? { optionalParams: optional } : {}),
       body: [
         actionGuard,
         {

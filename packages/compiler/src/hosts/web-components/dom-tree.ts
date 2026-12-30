@@ -189,7 +189,9 @@ export function lowerDomView(
                     ? refuseWc('a reference inside a conditional HTML element')
                     : key === 'className'
                       ? assign(member(id(local), 'className'), value)
-                      : refuseWc(`the ${key} attribute inside a conditional HTML element`)
+                      : key === 'data-pui-style'
+                        ? setAttribute(id(local), key, value)
+                        : refuseWc(`the ${key} attribute inside a conditional HTML element`)
               ),
               ...(shape.children.length
                 ? [
@@ -287,6 +289,7 @@ export function lowerDomView(
         );
       } else if (key === 'className' || key === 'disabled')
         patch.push(assign(member(node, key), value));
+      else if (key === 'data-pui-style') patch.push(setAttribute(node, key, value));
       else if (key === 'tabIndex')
         patch.push(
           stmt(
