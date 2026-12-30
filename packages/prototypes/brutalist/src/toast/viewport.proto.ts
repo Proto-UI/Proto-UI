@@ -1,4 +1,6 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { baseState } from '../transition/base-state';
+import { useToastViewportDefaults } from './defaults';
 import {
   asToastViewport,
   type ToastViewportProps,
@@ -14,44 +16,49 @@ const VIEWPORT_PLACEMENTS = [
   ['bottom-right', tw('bottom-6 right-6')],
 ] as const;
 
-export default definePrototype<ToastViewportProps, ToastViewportExposes>({
+export default definePrototype({
   name: 'brutalist-toast-viewport',
-  modules: asToastViewport.modules,
   setup(def) {
     const behavior = asToastViewport();
     const state = behavior.stateHandles!;
-    def.props.setDefaults({ gap: 12 });
-    def.feedback.style.use(
-      tw(
-        'fixed z-50 block w-[368px] max-w-[calc(100vw_-_2rem)] transition-[height] duration-200 ease-out'
-      )
-    );
+    useToastViewportDefaults();
+    const current = baseState(def, 'position', state.position);
+    const hasOpen = baseState(def, 'hasOpen', state.hasOpen);
+    const expanded = baseState(def, 'expanded', state.expanded);
+    const stackHeight = baseState(def, 'stackHeight', state.stackHeight);
+    const motion = def.meta.preference('preference.reducedMotion');
     def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-      intent: (i) => i.feedback.style.use(tw('transition-none')),
+      when: () => true,
+      style: tw(
+        'fixed z-50 block w-[368px] max-w-[calc(100vw_-_2rem)] transition-[height] duration-200 ease-out'
+      ),
+    });
+    def.rule({
+      when: (w) => w.get(motion) === 'reduce',
+      style: tw('transition-none'),
     });
     for (const [position, placement] of VIEWPORT_PLACEMENTS) {
       def.rule({
-        when: (w) => w.state(state.position).eq(position),
-        intent: (i) => i.feedback.style.use(placement),
+        when: (w) => w.get(current) === position,
+        style: placement,
       });
     }
     def.rule({
-      when: (w) => w.state(state.hasOpen).eq(false),
-      intent: (i) => i.feedback.style.use(tw('h-0')),
+      when: (w) => !w.get(hasOpen),
+      style: tw('h-0'),
     });
     def.rule({
-      when: (w) => w.any(w.state(state.hasOpen).eq(false), w.state(state.expanded).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('pointer-events-none')),
+      when: (w) => !w.get(hasOpen) || !w.get(expanded),
+      style: tw('pointer-events-none'),
     });
     def.rule({
-      when: (w) => w.all(w.state(state.hasOpen).eq(true), w.state(state.expanded).eq(true)),
-      intent: (i) => i.feedback.style.use(tw('pointer-events-auto')),
+      when: (w) => w.get(hasOpen) && w.get(expanded),
+      style: tw('pointer-events-auto'),
     });
     def.rule({
-      when: (w) => w.all(w.state(state.hasOpen).eq(true), w.state(state.stackHeight).gte(1)),
-      intent: (i) => i.feedback.style.use(tw('h-[calc(var(--pui-stack-height)*1px)]')),
+      when: (w) => w.get(hasOpen) && w.get(stackHeight) >= 1,
+      style: tw('h-[calc(var(--pui-stack-height)*1px)]'),
     });
-    return behavior.render;
+    return (r) => r.slot();
   },
-});
+}) as Prototype<ToastViewportProps, ToastViewportExposes>;
