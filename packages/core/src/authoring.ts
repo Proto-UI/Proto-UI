@@ -793,6 +793,8 @@ function createAuthoringOwner(
   const preferences = new Map<AuthoringPreferenceKey, PreferenceHandle>();
   const coreFocusStates = new Set<object>();
   const bridgedStates = new Map<object, unknown>();
+  /** Reads each fact again when setup ends, since a later configuration changes it in silence. */
+  const facts: (() => void)[] = [];
   let installedFocusable: FocusableHandle<PropsBaseType> | undefined;
   let focusDisabled = false;
   const claimedRoles = new Map<object, string>();
@@ -1569,6 +1571,7 @@ function createAuthoringOwner(
     cells.set(handle, state?.get() ?? false);
     if (state) {
       bridgedStates.set(handle, state);
+      facts.push(() => cells.set(handle, state.get()));
       disposers.push(
         state.watch((_run, event) => {
           if (alive && event.type === 'next')
@@ -2290,7 +2293,11 @@ function createAuthoringOwner(
           }
           return accepted;
         });
-        if (!handle) return Object.freeze({ resetValue });
+        const setSelection = make<Handle<'text-select'>>();
+        commands.set(setSelection, (anchor?: unknown, focus?: unknown) =>
+          handle ? handle.setSelection(anchor as number, focus as number) : false
+        );
+        if (!handle) return Object.freeze({ resetValue, setSelection });
         nativeControlHosted = true;
         if (options.onEdit) {
           const onEdit = options.onEdit;
@@ -2343,7 +2350,7 @@ function createAuthoringOwner(
           },
           (patch) => handle.sync(patch as Parameters<TextControlHandle['sync']>[0])
         );
-        return Object.freeze({ resetValue });
+        return Object.freeze({ resetValue, setSelection });
       },
       imageView(options) {
         claimNativeControl('image-view');
@@ -2934,6 +2941,7 @@ function createAuthoringOwner(
       for (const [key, handle] of preferences) {
         writes.set(handle, readPreferenceValue(key, run));
       }
+      for (const refresh of facts) refresh();
       let initializing = true;
       const read = readView(writes, () => initializing);
       try {

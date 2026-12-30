@@ -349,7 +349,7 @@ export type HandleValue =
   | { kind: 'presence-controls'; cap: IR.CapabilityUse<'presence'> }
   | { kind: 'presence-owner'; cap: IR.CapabilityUse<'presence'> }
   | { kind: 'picker-reset'; cap: IR.CapabilityUse<'file-picker'> }
-  | { kind: 'text-reset'; cap: IR.CapabilityUse<'text-control'> }
+  | { kind: 'text-reset' | 'text-select'; cap: IR.CapabilityUse<'text-control'> }
   | {
       kind: 'sub-cancel';
       subs: { role: string; fn: string }[];

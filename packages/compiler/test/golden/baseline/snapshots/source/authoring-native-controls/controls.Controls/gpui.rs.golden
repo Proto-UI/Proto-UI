@@ -399,32 +399,32 @@ mod __pui_generated {
                 (
                     &key_0,
                     "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                    5377,
-                    5425,
+                    5450,
+                    5498,
                 ),
                 (
                     &key_1,
                     "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                    5435,
-                    5481,
+                    5508,
+                    5554,
                 ),
                 (
                     &key_2,
                     "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                    5491,
-                    5541,
+                    5564,
+                    5614,
                 ),
                 (
                     &key_3,
                     "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                    5551,
-                    5599,
+                    5624,
+                    5672,
                 ),
                 (
                     &key_4,
                     "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                    5609,
-                    5663,
+                    5682,
+                    5736,
                 ),
             ];
             for (i, &(k, file, start, end)) in keys.iter().enumerate() {
@@ -692,6 +692,21 @@ mod __pui_generated {
             }
             let cx = &mut *self.cx;
             window.focus(&view.focus_handle, cx);
+        }
+
+        pub fn select(&mut self, anchor: f64, focus: f64) -> bool {
+            if self.owner.retired {
+                return false;
+            }
+            let (accepted, facts) = self
+                .owner
+                .text_control
+                .set_selection(anchor, focus, self.cx);
+            if let Some(facts) = facts {
+                self.owner.__pui_text_edit(self.cx, facts);
+            }
+            self.cx.notify();
+            accepted
         }
     }
 
@@ -1120,6 +1135,7 @@ mod __pui_generated {
                 let events = view.text_control.handle_key_down(ev, window, cx);
                 view.__pui_text_events(events, cx);
             }));
+            node = p::text_control::text_control_selection(node, &self.text_control);
             node = node.child(self.text_control.element(&self.focus_handle));
             p::accessible_disabled(
                 p::text_control::text_control_a11y(node, &self.text_control, window, cx),
@@ -1211,6 +1227,21 @@ mod __pui_generated {
             }
             let cx = &mut *self.cx;
             window.focus(&view.focus_handle, cx);
+        }
+
+        pub fn select(&mut self, anchor: f64, focus: f64) -> bool {
+            if self.owner.retired {
+                return false;
+            }
+            let (accepted, facts) = self
+                .owner
+                .text_control
+                .set_selection(anchor, focus, self.cx);
+            if let Some(facts) = facts {
+                self.owner.__pui_text_edit(self.cx, facts);
+            }
+            self.cx.notify();
+            accepted
         }
     }
 
@@ -1637,6 +1668,7 @@ mod __pui_generated {
                 let events = view.text_control.handle_key_down(ev, window, cx);
                 view.__pui_text_events(events, cx);
             }));
+            node = p::text_control::text_control_selection(node, &self.text_control);
             node = node.child(self.text_control.element(&self.focus_handle));
             p::accessible_disabled(
                 p::text_control::text_control_a11y(node, &self.text_control, window, cx),
