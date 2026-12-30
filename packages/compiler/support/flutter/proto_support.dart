@@ -557,9 +557,10 @@ final class ProtoParts<T extends Object> {
     return _afterFrame = ordered;
   }
 
-  /// The context of the only mounted part of this role, or null unless exactly one is mounted.
-  BuildContext? onlyContext() =>
-      _members.length == 1 ? _members.values.first.at : null;
+  /// The contexts of the mounted parts of this role, in the order in which they came.
+  List<BuildContext> contexts() => [
+    for (final member in _members.values) member.at,
+  ];
 
   /// The semantics identifier of the part with [key].
   String? idOf(String key) => key.isEmpty ? null : 'proto-$_id-$key';
@@ -2891,8 +2892,8 @@ final class ProtoAxis extends StatefulWidget {
   final ProtoAxisActivation activation;
   final ProtoAxisContactBasis contactBasis;
 
-  /// The single travel handle's context, when the axis measures one.
-  final BuildContext? Function()? travel;
+  /// The travel handle, or the parts that the travel goes along, when the axis measures them.
+  final List<BuildContext> Function()? travel;
   final void Function(ProtoAxisSample sample) onSample;
   final Widget child;
 
@@ -2943,7 +2944,7 @@ final class _ProtoAxisMeasure {
   final double regionLeft;
   final double regionTop;
   final double basisSpan;
-  final BuildContext? travel;
+  final List<BuildContext> travel;
 }
 
 final class _ProtoAxisPending {
@@ -3118,34 +3119,47 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     final travel = widget.travel;
     if (travel != null) {
       if (mode == 'both') return null;
-      final travelContext = travel();
-      if (travelContext == null || !travelContext.mounted) return null;
-      final travelObject = travelContext.findRenderObject();
-      if (travelObject is! RenderBox) return null;
-      final travelBox = _protoAxisBox(travelObject);
-      if (travelBox == null) return null;
-      final handle = horizontal ? travelBox.width : travelBox.height;
-      if (!handle.isFinite || handle <= 0) return null;
+      final parts = travel();
+      if (parts.isEmpty) return null;
+      // The middles of the outermost parts, and what one handle takes from the root.
+      var first = double.infinity;
+      var last = double.negativeInfinity;
+      var handle = 0.0;
+      var basisLess = 0.0;
+      for (final part in parts) {
+        if (!part.mounted) return null;
+        final object = part.findRenderObject();
+        if (object is! RenderBox) return null;
+        final box = _protoAxisBox(object);
+        if (box == null) return null;
+        handle = horizontal ? box.width : box.height;
+        if (!handle.isFinite || handle <= 0) return null;
+        final middle = horizontal ? box.center.dx : box.center.dy;
+        first = math.min(first, middle);
+        last = math.max(last, middle);
+        basisLess += horizontal ? object.size.width : object.size.height;
+      }
+      final alone = parts.length == 1;
       final rootExtent = horizontal ? rootBox.width : rootBox.height;
-      final span = rootExtent - handle;
+      final span = alone ? rootExtent - handle : last - first;
       if (!span.isFinite || span <= 0) return null;
       final basisRoot = horizontal
           ? rootObject.size.width
           : rootObject.size.height;
-      final basisTravel = horizontal
-          ? travelObject.size.width
-          : travelObject.size.height;
-      final basisSpan = basisRoot - basisTravel;
+      final basisSpan = basisRoot - (alone ? basisLess : basisLess / parts.length);
       if (!basisSpan.isFinite || basisSpan <= 0) return null;
+      final start = alone
+          ? (horizontal ? rootBox.left : rootBox.top) + handle / 2
+          : first;
       return _ProtoAxisMeasure(
-        left: horizontal ? rootBox.left + handle / 2 : rootBox.left,
-        top: vertical ? rootBox.top + handle / 2 : rootBox.top,
+        left: horizontal ? start : rootBox.left,
+        top: vertical ? start : rootBox.top,
         width: horizontal ? span : rootBox.width,
         height: vertical ? span : rootBox.height,
         regionLeft: rootBox.left,
         regionTop: rootBox.top,
         basisSpan: basisSpan,
-        travel: travelContext,
+        travel: parts,
       );
     }
     final basisSpan = horizontal
@@ -3160,7 +3174,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       regionLeft: rootBox.left,
       regionTop: rootBox.top,
       basisSpan: basisSpan,
-      travel: null,
+      travel: const [],
     );
   }
 
@@ -3314,7 +3328,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     if (config.disabled || !pending.policy.sameAs(config.policy)) return false;
     final now = _measure(pending.policy.mode);
     if (now == null) return false;
-    if (!identical(now.travel, pending.measure.travel)) return false;
+    if (!listEquals(now.travel, pending.measure.travel)) return false;
     if (_cancelsOnBasisChange &&
         !_sameAxisExtent(now.basisSpan, pending.measure.basisSpan)) {
       return false;
@@ -3339,7 +3353,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     if (!held.policy.sameAs(config.policy)) return 'configuration-changed';
     final now = _measure(held.policy.mode);
     if (now == null) return 'invalid-geometry';
-    if (!identical(now.travel, held.measure.travel)) return 'target-replaced';
+    if (!listEquals(now.travel, held.measure.travel)) return 'target-replaced';
     if (_cancelsOnBasisChange &&
         !_sameAxisExtent(now.basisSpan, held.measure.basisSpan)) {
       return 'basis-changed';
@@ -3540,7 +3554,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       } else {
         final now = _measure(pending.policy.mode);
         if (now == null ||
-            !identical(now.travel, pending.measure.travel) ||
+            !listEquals(now.travel, pending.measure.travel) ||
             (_cancelsOnBasisChange &&
                 !_sameAxisExtent(now.basisSpan, pending.measure.basisSpan))) {
           pending.invalidated = true;
