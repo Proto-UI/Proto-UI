@@ -18,7 +18,7 @@ criteria:
   - id: P-LIQUID-GLASS-TOGGLE-GROUP-DRAG
     since: 0.4.0-alpha.0
     text:
-      en: "The mark follows a held drag as Apple's does: it stays lens glass, trails the finger by about 0.08 s over the whole way, and goes to the nearest segment on release. Reduced motion removes the trail. One segment of a single group stays selected: an omitted disallowEmptySelection means true. direction lays out the row and the mark from the same side, independently of the direction of the document."
+      en: "The mark follows a held drag as Apple's does: it stays a thin lens, which shows the track and the labels smaller, trails the finger by about 0.08 s over the whole way, and goes to the nearest segment on release. Reduced motion removes the trail. One segment of a single group stays selected: an omitted disallowEmptySelection means true. direction lays out the row and the mark from the same side, independently of the direction of the document."
     dependsOn:
       prototypes:
         - id: P-BASE-TOGGLE-GROUP

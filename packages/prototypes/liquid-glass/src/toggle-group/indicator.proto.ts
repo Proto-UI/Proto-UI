@@ -144,12 +144,24 @@ export default definePrototype({
       damping: def.derive('damping', (read) => (read.get(lifted) ? LIFT.damping : LAND.damping)),
     });
     def.view.material({ source: { kind: 'in-app-backdrop' } });
+    const glassy = def.derive('glassy', (read) => {
+      const group = read.get(visual);
+      return read.get(lifted) && group.kind === 'some' && group.value.material === 'auto';
+    });
+    // Apple's glass shows the track and the labels smaller here, so the page appears above and below.
     def.rule({
-      when: (read) => {
-        const group = read.get(visual);
-        return read.get(lifted) && group.kind === 'some' && group.value.material === 'auto';
+      when: (read) => read.get(glassy) && read.get(reducedMotion) === 'no-preference',
+      material: {
+        intent: 'liquid-glass',
+        variant: 'lens',
+        thickness: 'thin',
+        fade: FADE,
+        minify: { x: 0.965, y: 0.81, rest: 96 / 121 },
       },
-      material: { intent: 'liquid-glass', variant: 'lens', fade: FADE },
+    });
+    def.rule({
+      when: (read) => read.get(glassy) && read.get(reducedMotion) !== 'no-preference',
+      material: { intent: 'liquid-glass', variant: 'lens', thickness: 'thin', fade: FADE },
     });
 
     return (r) => r.el('div', {}, [r.slot()]);

@@ -74,6 +74,13 @@ describe('shared finite material intent vectors', () => {
   });
 });
 
+it('lets only the lens be thin', () => {
+  const thin = { intent: 'liquid-glass', variant: 'lens', thickness: 'thin' };
+  expect(snapshotMaterialCandidate(thin)).toEqual(thin);
+  for (const wrong of [{ variant: 'clear' }, { thickness: 'thick' }, { thickness: undefined }])
+    expect(() => snapshotMaterialCandidate({ ...thin, ...wrong })).toThrow('thickness');
+});
+
 it('lets only the lens show its backdrop smaller, by shares between 0 and 1', () => {
   const minify = { x: 0.88, y: 0.77, rest: 0.63 };
   const lens = { intent: 'liquid-glass', variant: 'lens' };
