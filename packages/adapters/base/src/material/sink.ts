@@ -78,9 +78,9 @@ function lensView(
 }
 
 /**
- * Paints the glass of one part over the visible canvas of its scene. The picture is the background
- * of the part itself, so no node, event or layout is added. Everything else stays with the ordinary
- * style, which is also the complete opaque fallback.
+ * Paints the glass of one part over the visible canvas of its scene. The picture is on a canvas under
+ * the content, or the background of the part if that cannot hold one. It takes no events and no room.
+ * Everything else stays with the ordinary style, which is also the complete opaque fallback.
  */
 export function createWebMaterialSink(
   host: HTMLElement,
