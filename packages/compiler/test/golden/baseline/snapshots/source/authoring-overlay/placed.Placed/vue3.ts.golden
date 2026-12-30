@@ -23,6 +23,14 @@ const Placed = defineComponent({
             type: Number as unknown as PropType<number>,
             default: 0
         },
+        width: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        height: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
         portal: {
             type: null as unknown as PropType<boolean>,
             default: false
@@ -36,6 +44,8 @@ const Placed = defineComponent({
             align: props.align as unknown === undefined ? "center" : readEnum(props.align, ["start", "center", "end"], "Placed.align"),
             x: props.x as unknown === undefined ? 0 : readNumber(props.x, "Placed.x"),
             y: props.y as unknown === undefined ? 0 : readNumber(props.y, "Placed.y"),
+            width: props.width as unknown === undefined ? 0 : readNumber(props.width, "Placed.width"),
+            height: props.height as unknown === undefined ? 0 : readNumber(props.height, "Placed.height"),
             portal: props.portal as unknown === undefined ? false : readBool(props.portal, "Placed.portal")
         }));
         const $initialInputs = $owner.read();
@@ -46,7 +56,7 @@ const Placed = defineComponent({
             $overlay.project();
             $geometry.commitRender($rendered);
         };
-        $geometry.publishInputs(true, $initialInputs.portal, $initialInputs.side, $initialInputs.align, $initialInputs.x, $initialInputs.y, 10, 4, 20, 10, 6);
+        $geometry.publishInputs(true, $initialInputs.portal, $initialInputs.side, $initialInputs.align, $initialInputs.x, $initialInputs.y, $initialInputs.width, $initialInputs.height, 10, 4, 20, 10, 6);
         let $needsNativeCommit = false;
         let $mountedRoot: HTMLElement | null = null;
         let $mountedOwner: HTMLElement | null = null;
@@ -63,6 +73,8 @@ const Placed = defineComponent({
                         align: $inputs.align,
                         x: $inputs.x,
                         y: $inputs.y,
+                        anchorWidth: $inputs.width,
+                        anchorHeight: $inputs.height,
                         sideOffset: 10,
                         collisionPadding: 4,
                         arrowWidth: 20,
@@ -131,7 +143,7 @@ const Placed = defineComponent({
         return () => {
             $needsNativeCommit = true;
             const $renderInputs = $owner.read();
-            $rendered = [true, $renderInputs.portal, $renderInputs.side, $renderInputs.align, $renderInputs.x, $renderInputs.y, 10, 4, 20, 10, 6];
+            $rendered = [true, $renderInputs.portal, $renderInputs.side, $renderInputs.align, $renderInputs.x, $renderInputs.y, $renderInputs.width, $renderInputs.height, 10, 4, 20, 10, 6];
             $geometry.land();
             return h("span", {
                 ref: $portalOwner,

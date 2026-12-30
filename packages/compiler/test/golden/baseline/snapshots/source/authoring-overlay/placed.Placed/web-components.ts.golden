@@ -18,7 +18,7 @@ type PlacedView = {
 class Placed extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["side", "align", "x", "y", "portal"]);
+        upgradeProperties(this, ["side", "align", "x", "y", "width", "height", "portal"]);
     }
     #invalidate: (() => void) | undefined;
     #in_side: PlacedSide | undefined;
@@ -57,6 +57,24 @@ class Placed extends HTMLElement {
         this.#view?.publishView();
         this.#invalidate?.();
     }
+    #in_width: number | undefined;
+    get width(): number | undefined {
+        return this.#in_width;
+    }
+    set width(value: number | undefined) {
+        this.#in_width = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_height: number | undefined;
+    get height(): number | undefined {
+        return this.#in_height;
+    }
+    set height(value: number | undefined) {
+        this.#in_height = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
     #in_portal: boolean | undefined;
     get portal(): boolean | undefined {
         return this.#in_portal;
@@ -71,6 +89,8 @@ class Placed extends HTMLElement {
         align: PlacedAlign | undefined;
         x: number | undefined;
         y: number | undefined;
+        width: number | undefined;
+        height: number | undefined;
         portal: boolean | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "side"))
@@ -101,6 +121,20 @@ class Placed extends HTMLElement {
             this.#view?.publishView();
             this.#invalidate?.();
         }
+        if (Object.hasOwn($nextProps, "width"))
+            this.width = $nextProps["width"] as number | undefined;
+        else if (this.#in_width !== undefined) {
+            this.#in_width = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "height"))
+            this.height = $nextProps["height"] as number | undefined;
+        else if (this.#in_height !== undefined) {
+            this.#in_height = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
         if (Object.hasOwn($nextProps, "portal"))
             this.portal = $nextProps["portal"] as boolean | undefined;
         else if (this.#in_portal !== undefined) {
@@ -119,6 +153,8 @@ class Placed extends HTMLElement {
             align: this.#in_align as unknown === undefined ? "center" : readEnum(this.#in_align, ["start", "center", "end"], "Placed.align"),
             x: this.#in_x as unknown === undefined ? 0 : readNumber(this.#in_x, "Placed.x"),
             y: this.#in_y as unknown === undefined ? 0 : readNumber(this.#in_y, "Placed.y"),
+            width: this.#in_width as unknown === undefined ? 0 : readNumber(this.#in_width, "Placed.width"),
+            height: this.#in_height as unknown === undefined ? 0 : readNumber(this.#in_height, "Placed.height"),
             portal: this.#in_portal as unknown === undefined ? false : readBool(this.#in_portal, "Placed.portal")
         }));
         const $initialInputs = $owner.read();
@@ -138,6 +174,8 @@ class Placed extends HTMLElement {
                         align: $inputs.align,
                         x: $inputs.x,
                         y: $inputs.y,
+                        anchorWidth: $inputs.width,
+                        anchorHeight: $inputs.height,
                         sideOffset: 10,
                         collisionPadding: 4,
                         arrowWidth: 20,
@@ -166,7 +204,7 @@ class Placed extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            const $rendered: readonly unknown[] = [true, $renderInputs.portal, $renderInputs.side, $renderInputs.align, $renderInputs.x, $renderInputs.y, 10, 4, 20, 10, 6];
+            const $rendered: readonly unknown[] = [true, $renderInputs.portal, $renderInputs.side, $renderInputs.align, $renderInputs.x, $renderInputs.y, $renderInputs.width, $renderInputs.height, 10, 4, 20, 10, 6];
             $geometry.land();
             _root.className = "bg-popover border border-border";
             if ($overlay.isOpen(true)) {
@@ -202,7 +240,7 @@ class Placed extends HTMLElement {
             publishView: () => {
                 if (!this.#root)
                     return;
-                $geometry.publishInputs(true, $initialInputs.portal, $initialInputs.side, $initialInputs.align, $initialInputs.x, $initialInputs.y, 10, 4, 20, 10, 6);
+                $geometry.publishInputs(true, $initialInputs.portal, $initialInputs.side, $initialInputs.align, $initialInputs.x, $initialInputs.y, $initialInputs.width, $initialInputs.height, 10, 4, 20, 10, 6);
             }
         };
     }

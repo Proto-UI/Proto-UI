@@ -22,6 +22,8 @@ export interface PositionOptions extends ArrowOptions {
   collisionPadding?: number;
   x?: number;
   y?: number;
+  anchorWidth?: number;
+  anchorHeight?: number;
 }
 
 const OPPOSITE = { top: 'bottom', right: 'left', bottom: 'top', left: 'right' } as const;
@@ -35,6 +37,12 @@ function layoutSize(root: HTMLElement, box: { width: number; height: number }) {
     width: size(box.width, root.offsetWidth),
     height: size(box.height, root.offsetHeight),
   };
+}
+
+/** The anchor that `x` and `y` give: a point, or a box with its top left corner there. */
+export function anchorBox(x: number, y: number, ownWidth = 0, ownHeight = 0) {
+  const [width, height] = [Math.max(0, ownWidth), Math.max(0, ownHeight)];
+  return { x, y, left: x, top: y, right: x + width, bottom: y + height, width, height };
 }
 
 export function measurePosition(
@@ -58,18 +66,11 @@ export function measurePosition(
   let placement = options.placement ?? 'bottom';
   const a =
     options.x !== undefined && options.y !== undefined
-      ? {
-          left: options.x,
-          right: options.x,
-          top: options.y,
-          bottom: options.y,
-          width: 0,
-          height: 0,
-        }
+      ? anchorBox(options.x, options.y, options.anchorWidth, options.anchorHeight)
       : anchor?.getClientRects().length
         ? anchor.getBoundingClientRect()
         : undefined;
-  if (!a || ![a.left, a.top, sideOffset, alignOffset, padding].every(Number.isFinite)) {
+  if (!a || ![a.right, a.bottom, sideOffset, alignOffset, padding].every(Number.isFinite)) {
     drawArrow(root, placement, 0, 0, {});
     return {
       generation,

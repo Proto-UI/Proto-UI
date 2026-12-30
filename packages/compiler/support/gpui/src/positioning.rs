@@ -1,4 +1,4 @@
-//! Places a surface beside a point of the window, in the frame that draws it.
+//! Places a surface beside a point or a box of the window, in the frame that draws it.
 //! The rule is `measurePosition` of `@proto.ui/module-positioning`.
 use gpui::*;
 
@@ -51,9 +51,11 @@ impl Align {
 pub struct Position {
     pub side: Side,
     pub align: Align,
-    /// The anchor, in window coordinates.
+    /// The top left corner of the anchor, in window coordinates. Without a size it is a point.
     pub x: f64,
     pub y: f64,
+    pub anchor_width: f64,
+    pub anchor_height: f64,
     pub side_offset: f64,
     pub align_offset: f64,
     pub avoid_collisions: bool,
@@ -61,11 +63,21 @@ pub struct Position {
 }
 
 impl Position {
+    /// Where the anchor starts and how long it is, across and down.
+    fn anchor(&self) -> [(f64, f64); 2] {
+        [
+            (self.x, self.anchor_width.max(0.)),
+            (self.y, self.anchor_height.max(0.)),
+        ]
+    }
+
     /// The top left corner of a surface of size `own` and its resolved side, or nothing while a
     /// number is not finite.
     pub fn place(&self, own: Size<Pixels>, window: Size<Pixels>) -> Option<(Point<Pixels>, Side)> {
         let padding = self.collision_padding.max(0.);
-        let numbers = [self.x, self.y, self.side_offset, self.align_offset, padding];
+        let [(left, across), (top, down)] = self.anchor();
+        let (right, bottom) = (left + across, top + down);
+        let numbers = [right, bottom, self.side_offset, self.align_offset, padding];
         if !numbers.iter().all(|n| n.is_finite()) {
             return None;
         }
@@ -73,10 +85,10 @@ impl Position {
         let (room_x, room_y) = (window.width.as_f32() as f64, window.height.as_f32() as f64);
         let space = |side| {
             let edge = match side {
-                Side::Top => self.y,
-                Side::Bottom => room_y - self.y,
-                Side::Left => self.x,
-                Side::Right => room_x - self.x,
+                Side::Top => top,
+                Side::Bottom => room_y - bottom,
+                Side::Left => left,
+                Side::Right => room_x - right,
             };
             edge - padding - self.side_offset
         };
@@ -91,13 +103,13 @@ impl Position {
         } else {
             self.side
         };
-        let along = |anchor: f64, own: f64, room: f64| {
+        let along = |anchor: f64, length: f64, own: f64, room: f64| {
             let share = match self.align {
                 Align::Start => 0.,
                 Align::Center => 0.5,
                 Align::End => 1.,
             };
-            let at = anchor - own * share + self.align_offset;
+            let at = anchor + (length - own) * share + self.align_offset;
             if self.avoid_collisions {
                 at.min(room - own - padding).max(padding)
             } else {
@@ -106,15 +118,18 @@ impl Position {
         };
         let (x, y) = match side {
             Side::Top => (
-                along(self.x, width, room_x),
-                self.y - height - self.side_offset,
+                along(left, across, width, room_x),
+                top - height - self.side_offset,
             ),
-            Side::Bottom => (along(self.x, width, room_x), self.y + self.side_offset),
+            Side::Bottom => (
+                along(left, across, width, room_x),
+                bottom + self.side_offset,
+            ),
             Side::Left => (
-                self.x - width - self.side_offset,
-                along(self.y, height, room_y),
+                left - width - self.side_offset,
+                along(top, down, height, room_y),
             ),
-            Side::Right => (self.x + self.side_offset, along(self.y, height, room_y)),
+            Side::Right => (right + self.side_offset, along(top, down, height, room_y)),
         };
         Some((point(px(x as f32), px(y as f32)), side))
     }
@@ -174,11 +189,13 @@ impl Arrow {
         rem: Pixels,
     ) -> Option<ArrowShape> {
         let vertical = matches!(side, Side::Top | Side::Bottom);
-        let (anchor, start, edge) = if vertical {
-            (position.x, bounds.left(), bounds.size.width)
+        let [across, down] = position.anchor();
+        let ((anchor, length), start, edge) = if vertical {
+            (across, bounds.left(), bounds.size.width)
         } else {
-            (position.y, bounds.top(), bounds.size.height)
+            (down, bounds.top(), bounds.size.height)
         };
+        let anchor = anchor + length / 2.;
         let at = anchor - start.as_f32() as f64;
         let (middle, height) = (self.width / 2., self.height);
         let reach = middle + self.padding.max(0.);

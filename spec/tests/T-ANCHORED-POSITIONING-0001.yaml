@@ -68,9 +68,9 @@ cases:
     covers: [C-ANCHORED-POSITIONING-0001-E, C-ANCHORED-POSITIONING-0001-G]
     expectation: track-each-transformed-frame-stop-at-rest-and-revoke-on-disposal
   - id: T-ANCHORED-POSITIONING-0001-CASE-POINT
-    title: A panel at a point has one place on the Web and in GPUI
+    title: A panel at a point or beside a box has one place on the Web and in GPUI
     covers: [C-ANCHORED-POSITIONING-0001-POINT]
-    expectation: the-same-seven-places-with-and-without-a-portal-in-the-first-frame
+    expectation: the-same-fourteen-places-with-and-without-a-portal-in-the-first-frame
   - id: T-ANCHORED-POSITIONING-0001-CASE-ARROW
     title: The arrow points at the anchor in the colours of the surface
     covers: [C-ANCHORED-POSITIONING-0001-ARROW]
@@ -222,6 +222,9 @@ exercises:
   modules: [M-POSITIONING-0001]
   hostCaps: [HC-ANCHORED-POSITION-0001]
 revisions:
+  - version: 0.4.0-alpha.0
+    change: extended
+    summary: Place a panel beside a box of the viewport on the Web and in GPUI.
   - version: 0.4.0-alpha.0
     change: extended
     summary: Place a panel at a point, with an arrow, on the Web and in GPUI.

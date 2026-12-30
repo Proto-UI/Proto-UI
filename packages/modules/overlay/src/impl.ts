@@ -88,6 +88,8 @@ const CONFIG_PATCH_FIELDS = [
   'overAnchor',
   'x',
   'y',
+  'anchorWidth',
+  'anchorHeight',
   'arrowWidth',
   'arrowHeight',
   'arrowPadding',
@@ -841,6 +843,8 @@ export class OverlayModuleImpl extends ModuleBase {
       'overAnchor',
       'x',
       'y',
+      'anchorWidth',
+      'anchorHeight',
       'arrowWidth',
       'arrowHeight',
       'arrowPadding',
@@ -979,7 +983,14 @@ export class OverlayModuleImpl extends ModuleBase {
               arrowPadding: this.config.arrowPadding,
             }
           : {}),
-        ...(point ? { x: this.config.x, y: this.config.y } : {}),
+        ...(point
+          ? {
+              x: this.config.x,
+              y: this.config.y,
+              anchorWidth: this.config.anchorWidth,
+              anchorHeight: this.config.anchorHeight,
+            }
+          : {}),
       },
     });
   }

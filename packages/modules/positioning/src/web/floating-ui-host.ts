@@ -39,6 +39,7 @@ import type {
   TargetAlignmentStatus,
 } from '@proto.ui/core';
 import type { AnchoredPositionHost, AnchoredPositionHostLease } from '../caps';
+import { anchorBox } from './anchored-position';
 
 function toPlacement(config: AnchoredPositionConfig): Placement {
   return config.align === 'center' ? config.side : `${config.side}-${config.align}`;
@@ -212,9 +213,8 @@ function cssLengthToPx(value: string | undefined, basis: number): number {
   return Number.isFinite(n) ? (text.endsWith('%') ? (n / 100) * basis : n) : 0;
 }
 
-/** A point of the viewport. It moves with nothing. */
-function pointReference(element: HTMLElement, x: number, y: number) {
-  const box = { x, y, left: x, top: y, right: x, bottom: y, width: 0, height: 0 };
+/** A box of the viewport. It moves with nothing. */
+function boxReference(element: HTMLElement, box: ReturnType<typeof anchorBox>) {
   const reference: VirtualElement = {
     contextElement: element,
     getBoundingClientRect: () => box,
@@ -588,7 +588,10 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
       const referenceFor = (anchor: unknown, config: AnchoredPositionConfig) => {
         const { floating } = connection;
         if (config.x !== undefined && config.y !== undefined && isElement(floating))
-          return pointReference(floating.ownerDocument.documentElement, config.x, config.y);
+          return boxReference(
+            floating.ownerDocument.documentElement,
+            anchorBox(config.x, config.y, config.anchorWidth, config.anchorHeight)
+          );
         if (isElement(anchor))
           return {
             element: anchor,
@@ -941,8 +944,9 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
             !Object.is(connection.floating, next.floating) ||
             Boolean(connection.targetAlignment) !== Boolean(next.targetAlignment) ||
             !sameSizeMatch(connection.sizeMatch, next.sizeMatch);
-          const moved =
-            connection.config.x !== next.config.x || connection.config.y !== next.config.y;
+          const moved = (['x', 'y', 'anchorWidth', 'anchorHeight'] as const).some(
+            (name) => connection.config[name] !== next.config[name]
+          );
           if (moved || !Object.is(connection.anchor, next.anchor)) {
             // Another anchor is a new opening, so the surface appears in its place.
             glide?.dispose();

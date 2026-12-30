@@ -4,8 +4,8 @@
   "name": "Placed",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-    "start": 161,
-    "end": 983
+    "start": 184,
+    "end": 1163
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-        "start": 255,
-        "end": 341
+        "start": 278,
+        "end": 364
       },
       "default": {
         "kind": "text",
@@ -34,8 +34,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-        "start": 349,
-        "end": 428
+        "start": 372,
+        "end": 451
       },
       "default": {
         "kind": "text",
@@ -53,8 +53,8 @@
       "type": "number",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-        "start": 436,
-        "end": 469
+        "start": 459,
+        "end": 492
       },
       "default": {
         "kind": "number",
@@ -67,8 +67,36 @@
       "type": "number",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-        "start": 477,
-        "end": 510
+        "start": 500,
+        "end": 533
+      },
+      "default": {
+        "kind": "number",
+        "bits": "0000000000000000"
+      }
+    },
+    {
+      "id": "prop:width",
+      "name": "width",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+        "start": 541,
+        "end": 578
+      },
+      "default": {
+        "kind": "number",
+        "bits": "0000000000000000"
+      }
+    },
+    {
+      "id": "prop:height",
+      "name": "height",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+        "start": 586,
+        "end": 624
       },
       "default": {
         "kind": "number",
@@ -81,8 +109,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-        "start": 518,
-        "end": 561
+        "start": 632,
+        "end": 675
       },
       "default": {
         "kind": "bool",
@@ -99,8 +127,8 @@
       "kind": "overlay",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-        "start": 575,
-        "end": 629
+        "start": 689,
+        "end": 743
       },
       "inputs": [
         {
@@ -108,8 +136,8 @@
           "fn": "overlay_open:1",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 594,
-            "end": 604
+            "start": 708,
+            "end": 718
           }
         },
         {
@@ -117,8 +145,8 @@
           "fn": "overlay_portal:2",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 606,
-            "end": 626
+            "start": 720,
+            "end": 740
           }
         }
       ]
@@ -127,8 +155,8 @@
       "kind": "positioning",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-        "start": 635,
-        "end": 872
+        "start": 749,
+        "end": 1052
       },
       "inputs": [
         {
@@ -136,8 +164,8 @@
           "fn": "positioning_placement:3",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 664,
-            "end": 685
+            "start": 778,
+            "end": 799
           }
         },
         {
@@ -145,8 +173,8 @@
           "fn": "positioning_align:4",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 693,
-            "end": 711
+            "start": 807,
+            "end": 825
           }
         },
         {
@@ -154,8 +182,8 @@
           "fn": "positioning_x:5",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 719,
-            "end": 729
+            "start": 833,
+            "end": 843
           }
         },
         {
@@ -163,53 +191,71 @@
           "fn": "positioning_y:6",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 737,
-            "end": 747
+            "start": 851,
+            "end": 861
+          }
+        },
+        {
+          "name": "anchorWidth",
+          "fn": "positioning_anchorWidth:7",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 869,
+            "end": 893
+          }
+        },
+        {
+          "name": "anchorHeight",
+          "fn": "positioning_anchorHeight:8",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 901,
+            "end": 927
           }
         },
         {
           "name": "sideOffset",
-          "fn": "positioning_sideOffset:7",
+          "fn": "positioning_sideOffset:9",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 755,
-            "end": 769
+            "start": 935,
+            "end": 949
           }
         },
         {
           "name": "collisionPadding",
-          "fn": "positioning_collisionPadding:8",
+          "fn": "positioning_collisionPadding:10",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 777,
-            "end": 796
+            "start": 957,
+            "end": 976
           }
         },
         {
           "name": "arrowWidth",
-          "fn": "positioning_arrowWidth:9",
+          "fn": "positioning_arrowWidth:11",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 804,
-            "end": 818
+            "start": 984,
+            "end": 998
           }
         },
         {
           "name": "arrowHeight",
-          "fn": "positioning_arrowHeight:10",
+          "fn": "positioning_arrowHeight:12",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 826,
-            "end": 841
+            "start": 1006,
+            "end": 1021
           }
         },
         {
           "name": "arrowPadding",
-          "fn": "positioning_arrowPadding:11",
+          "fn": "positioning_arrowPadding:13",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 849,
-            "end": 864
+            "start": 1029,
+            "end": 1044
           }
         }
       ]
@@ -223,8 +269,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-          "start": 600,
-          "end": 604
+          "start": 714,
+          "end": 718
         }
       },
       "phase": "pure",
@@ -241,8 +287,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 600,
-            "end": 604
+            "start": 714,
+            "end": 718
           }
         }
       ],
@@ -255,8 +301,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-          "start": 614,
-          "end": 626
+          "start": 728,
+          "end": 740
         }
       },
       "phase": "pure",
@@ -273,8 +319,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 614,
-            "end": 626
+            "start": 728,
+            "end": 740
           }
         }
       ]
@@ -286,8 +332,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-          "start": 675,
-          "end": 685
+          "start": 789,
+          "end": 799
         }
       },
       "phase": "pure",
@@ -304,8 +350,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 675,
-            "end": 685
+            "start": 789,
+            "end": 799
           }
         }
       ]
@@ -317,8 +363,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-          "start": 700,
-          "end": 711
+          "start": 814,
+          "end": 825
         }
       },
       "phase": "pure",
@@ -335,8 +381,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 700,
-            "end": 711
+            "start": 814,
+            "end": 825
           }
         }
       ]
@@ -348,8 +394,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-          "start": 722,
-          "end": 729
+          "start": 836,
+          "end": 843
         }
       },
       "phase": "pure",
@@ -366,8 +412,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 722,
-            "end": 729
+            "start": 836,
+            "end": 843
           }
         }
       ]
@@ -379,8 +425,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-          "start": 740,
-          "end": 747
+          "start": 854,
+          "end": 861
         }
       },
       "phase": "pure",
@@ -397,21 +443,83 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 740,
-            "end": 747
+            "start": 854,
+            "end": 861
           }
         }
       ]
     },
     {
       "binding": {
-        "id": "positioning_sideOffset:7",
+        "id": "positioning_anchorWidth:7",
+        "name": "positioning_anchorWidth",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+          "start": 882,
+          "end": 893
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:width"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:width"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 882,
+            "end": 893
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "positioning_anchorHeight:8",
+        "name": "positioning_anchorHeight",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+          "start": 915,
+          "end": 927
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:height"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:height"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
+            "start": 915,
+            "end": 927
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "positioning_sideOffset:9",
         "name": "positioning_sideOffset",
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-          "start": 767,
-          "end": 769
+          "start": 947,
+          "end": 949
         }
       },
       "phase": "pure",
@@ -428,8 +536,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 767,
-            "end": 769
+            "start": 947,
+            "end": 949
           }
         }
       ],
@@ -437,13 +545,13 @@
     },
     {
       "binding": {
-        "id": "positioning_collisionPadding:8",
+        "id": "positioning_collisionPadding:10",
         "name": "positioning_collisionPadding",
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-          "start": 795,
-          "end": 796
+          "start": 975,
+          "end": 976
         }
       },
       "phase": "pure",
@@ -460,8 +568,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 795,
-            "end": 796
+            "start": 975,
+            "end": 976
           }
         }
       ],
@@ -469,13 +577,13 @@
     },
     {
       "binding": {
-        "id": "positioning_arrowWidth:9",
+        "id": "positioning_arrowWidth:11",
         "name": "positioning_arrowWidth",
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-          "start": 816,
-          "end": 818
+          "start": 996,
+          "end": 998
         }
       },
       "phase": "pure",
@@ -492,8 +600,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 816,
-            "end": 818
+            "start": 996,
+            "end": 998
           }
         }
       ],
@@ -501,13 +609,13 @@
     },
     {
       "binding": {
-        "id": "positioning_arrowHeight:10",
+        "id": "positioning_arrowHeight:12",
         "name": "positioning_arrowHeight",
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-          "start": 839,
-          "end": 841
+          "start": 1019,
+          "end": 1021
         }
       },
       "phase": "pure",
@@ -524,8 +632,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 839,
-            "end": 841
+            "start": 1019,
+            "end": 1021
           }
         }
       ],
@@ -533,13 +641,13 @@
     },
     {
       "binding": {
-        "id": "positioning_arrowPadding:11",
+        "id": "positioning_arrowPadding:13",
         "name": "positioning_arrowPadding",
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-          "start": 863,
-          "end": 864
+          "start": 1043,
+          "end": 1044
         }
       },
       "phase": "pure",
@@ -556,8 +664,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 863,
-            "end": 864
+            "start": 1043,
+            "end": 1044
           }
         }
       ],
@@ -565,13 +673,13 @@
     },
     {
       "binding": {
-        "id": "style:12",
+        "id": "style:14",
         "name": "style",
         "type": "tokens",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-          "start": 919,
-          "end": 956
+          "start": 1099,
+          "end": 1136
         }
       },
       "phase": "pure",
@@ -592,8 +700,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-            "start": 919,
-            "end": 956
+            "start": 1099,
+            "end": 1136
           }
         }
       ],
@@ -612,17 +720,17 @@
         "kind": "slot",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-          "start": 961,
-          "end": 972
+          "start": 1141,
+          "end": 1152
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt",
-      "start": 895,
-      "end": 974
+      "start": 1075,
+      "end": 1154
     },
-    "style": "style:12"
+    "style": "style:14"
   },
   "types": [],
   "keys": [],
