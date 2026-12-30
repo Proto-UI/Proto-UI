@@ -20,8 +20,6 @@ import type {
   FieldControlReport,
 } from './types';
 
-let controlSequence = 0;
-
 type FieldContextValue = {
   disabled: boolean;
   readOnly: boolean;
@@ -32,8 +30,6 @@ type FieldContextValue = {
 
 function setup(def: Definition, optional = false): Record<string, unknown> {
   def.anatomy.claim(FIELD_FAMILY, { role: 'control' });
-  const lease = ++controlSequence;
-  def.expose.value('__fieldLease', lease);
   const props = def.props.define({
     disabled: { type: 'boolean', default: false, empty: 'fallback' },
     readOnly: { type: 'boolean', default: false, empty: 'fallback' },
@@ -70,7 +66,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
 
   let active = false;
   let hasInitial = false;
-  let report: FieldControlReport = {
+  let report: Pick<FieldControlSnapshot, 'value' | 'initialValue' | 'focused' | 'composing'> = {
     value: null,
     initialValue: null,
     focused: false,
@@ -82,16 +78,14 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   let lastProps = { disabled: false, readOnly: false, required: false };
   let syncRevision = 0;
 
-  const parentContext = (run: ActionContext): FieldContextValue | null => {
-    const value = run.get(context as never) as unknown as Option<FieldContextValue>;
-    return value.kind === 'some' ? value.value : null;
-  };
+  const parentContext = (run: ActionContext) =>
+    run.get(context as never) as unknown as Option<FieldContextValue>;
 
   const sync = (run: ActionContext): boolean => {
     const revision = ++syncRevision;
     const parent = parentContext(run);
-    if (parent !== null) rejectFieldDuplicatesFrom(run, 'control');
-    const ctx = parent ?? {
+    if (parent.kind === 'some') rejectFieldDuplicatesFrom(run, 'control');
+    const ctx = parent.kind === 'some' ? parent.value : {
       disabled: false,
       readOnly: false,
       required: false,
@@ -118,15 +112,15 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   };
 
   const notify = (run: ActionContext, reason: string) => {
-    if (optional && run.context.tryRead(AUTHORING_FIELD_CONTEXT as never) === null) return;
+    if (optional && parentContext(run).kind === 'none') return;
     fieldRootMethodFrom(run, '__fieldNotify')?.(reason);
   };
 
   const snapshotLocal = (): FieldControlSnapshot => ({
     value: copyFieldValue(report.value),
-    initialValue: copyFieldValue(report.initialValue ?? null),
-    focused: report.focused === true,
-    composing: report.composing === true,
+    initialValue: copyFieldValue(report.initialValue),
+    focused: report.focused,
+    composing: report.composing,
     disabled: lastProps.disabled || controlPolicy.disabled,
     readOnly: lastProps.readOnly || controlPolicy.readOnly,
     required: lastProps.required || controlPolicy.required,
@@ -141,9 +135,11 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
 
   // action 队列为每次调用保存独立的数据快照，重入时也按提交顺序执行。
   const runRaw = (operation: Operation): boolean => {
-    if (invokeDispatch === undefined) return false;
+    if (typeof invokeDispatch !== 'function') return false;
     const result = invokeDispatch(operation);
-    return result === true || (result as { status?: string })?.status === 'queued';
+    if (typeof result === 'boolean') return result;
+    const status = (result as { status?: unknown })?.status;
+    return typeof status === 'string' && status === 'queued';
   };
 
   const performReport = (run: ActionContext, data: FieldControlReport): boolean => {
@@ -165,8 +161,8 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
       // do not turn a rejected edit into automatic onChange validation.
       if (
         reason === 'compositionend' &&
-        normalized.composing === false &&
-        report.composing === true
+        !normalized.composing &&
+        report.composing
       ) {
         report = { ...report, composing: false };
         notify(run, 'sync');
@@ -189,8 +185,8 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     const previous = report;
     const data = normalizeFieldControlReport(next);
     // 读取外部属性时可能重入，上一次报告不能覆盖更晚的值。
-    if (data === undefined || previous !== report) return false;
-    if (providedRun !== undefined && typeof providedRun.set === 'function')
+    if (typeof data === 'undefined' || !Object.is(previous, report)) return false;
+    if (typeof providedRun !== 'undefined' && typeof providedRun.set === 'function')
       return performReport(providedRun, data);
     return runRaw({ kind: 'report', data });
   };
@@ -216,7 +212,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     )
       return false;
     const data = { disabled, readOnly, required };
-    if (providedRun !== undefined && typeof providedRun.set === 'function')
+    if (typeof providedRun !== 'undefined' && typeof providedRun.set === 'function')
       return performSetPolicy(providedRun, data);
     return runRaw({ kind: 'policy', data });
   };
@@ -267,16 +263,13 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   def.lifecycle.onCreated(
     def.action('bindFieldControlDispatch', (run) => {
       try {
-        const parts = run.anatomy.order.partsOf(FIELD_FAMILY, 'control');
-        for (let i = 0; i < parts.length; i += 1) {
-          const part = parts.at(i);
-          if (part.getExpose('__fieldLease') !== lease) continue;
-          const fn = part.getExpose('__fieldDispatch');
-          if (typeof fn === 'function') invokeDispatch = fn as Dispatch;
-          const reset = part.getExpose('__fieldNativeReset');
-          if (typeof reset === 'function') nativeReset = reset as (value: string) => boolean;
-          break;
-        }
+        const index = run.anatomy.order.indexOfSelf(FIELD_FAMILY);
+        if (index < 0) return;
+        const part = run.anatomy.order.partsOf(FIELD_FAMILY, 'control').at(index);
+        const fn = part.getExpose('__fieldDispatch');
+        if (typeof fn === 'function') invokeDispatch = fn as Dispatch;
+        const reset = part.getExpose('__fieldNativeReset');
+        if (typeof reset === 'function') nativeReset = reset as (value: string) => boolean;
       } catch (error) {
         const code = (error as { code?: unknown })?.code;
         if (typeof code !== 'string' || code !== 'ANATOMY_CLAIM_INVALID') throw error;
@@ -286,9 +279,9 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   const readPolicy = (run: ActionContext) => {
     const parent = parentContext(run);
     return {
-      disabled: (parent?.disabled ?? false) || run.get(props.disabled) || controlPolicy.disabled,
-      readOnly: (parent?.readOnly ?? false) || run.get(props.readOnly) || controlPolicy.readOnly,
-      required: (parent?.required ?? false) || run.get(props.required) || controlPolicy.required,
+      disabled: (parent.kind === 'some' && parent.value.disabled) || run.get(props.disabled) || controlPolicy.disabled,
+      readOnly: (parent.kind === 'some' && parent.value.readOnly) || run.get(props.readOnly) || controlPolicy.readOnly,
+      required: (parent.kind === 'some' && parent.value.required) || run.get(props.required) || controlPolicy.required,
     };
   };
   return {
@@ -304,7 +297,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     setPolicy,
     readPolicy,
     resetText(value: string) {
-      return active && nativeReset?.(value) === true;
+      return active && typeof nativeReset === 'function' && nativeReset(value);
     },
     __bindDispatch(dispatchFn: Dispatch) {
       invokeDispatch = dispatchFn;

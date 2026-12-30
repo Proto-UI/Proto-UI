@@ -67,9 +67,7 @@ export type TextareaHookResult = {
 
 const WRAP_MODES = ['soft', 'hard'] as const;
 
-function optionText(value: Option<string> | string | null | undefined): string | null {
-  if (value === null || value === undefined) return null;
-  if (typeof value === 'string') return value;
+function optionText(value: Option<string>): string | null {
   return value.kind === 'some' ? value.value : null;
 }
 
@@ -78,8 +76,9 @@ export function setupTextareaRoot(
   def: Definition,
   options: TextareaRootSetupOptions = {}
 ): TextareaHookResult {
-  const binding = options.fieldBinding ? (asOptionalFieldControl() as unknown as Binding) : null;
-  const bindingState = binding ? (binding.authoringState ?? binding.state) : null;
+  const fieldBinding = typeof options.fieldBinding === 'boolean' && options.fieldBinding;
+  const binding = fieldBinding ? (asOptionalFieldControl() as unknown as Binding) : undefined;
+  const bindingState = typeof binding === 'undefined' ? undefined : (binding.authoringState ?? binding.state);
   const accessible = asAccessible();
   const props = def.props.define({
     value: { type: 'string', optional: true },
@@ -95,8 +94,8 @@ export function setupTextareaRoot(
     labelledBy: { type: 'string', default: '', empty: 'fallback' },
     describedBy: { type: 'string', default: '', empty: 'fallback' },
   });
-  const localPolicy = binding
-    ? null
+  const localPolicy = fieldBinding
+    ? undefined
     : def.props.define({
         disabled: { type: 'boolean', default: false, empty: 'fallback' },
         readOnly: { type: 'boolean', default: false, empty: 'fallback' },
@@ -148,7 +147,7 @@ export function setupTextareaRoot(
 
   accessible.role('textbox');
   accessible.name(ariaLabel);
-  if (!binding) {
+  if (typeof binding === 'undefined') {
     accessible.state('disabled', disabled);
     accessible.state('readOnly', readOnly);
     accessible.relation('labelledBy', { target: labelledBy });
@@ -177,7 +176,7 @@ export function setupTextareaRoot(
   let jsValue = '';
   let jsComposing = false;
   let jsFocused = false;
-  let pendingFocus: { options?: FocusRequestOptions; view: number } | null = null;
+  let pendingFocus: { options?: FocusRequestOptions; view: number } | undefined;
   const stageQueue: Array<(run: ActionContext) => void> = [];
 
   const stageDrain = def.action('fieldTextareaStageDrain', (run) => {
@@ -191,7 +190,7 @@ export function setupTextareaRoot(
   };
 
   const readPolicy = (run: ActionContext) => {
-    if (binding) return binding.readPolicy(run);
+    if (typeof binding !== 'undefined') return binding.readPolicy(run);
     return {
       disabled: run.get(localPolicy!.disabled),
       readOnly: run.get(localPolicy!.readOnly),
@@ -201,43 +200,41 @@ export function setupTextareaRoot(
 
   const processFocus = def.action('fieldTextareaFocus', (run) => {
     const pending = pendingFocus;
-    if (!pending) return;
+    if (typeof pending === 'undefined') return;
     if (!mounted || pending.view !== viewEpoch) {
-      pendingFocus = null;
+      pendingFocus = undefined;
       return;
     }
     if (readPolicy(run).disabled) {
       queueMicrotask(() => {
-        if (pendingFocus === pending) pendingFocus = null;
+        if (Object.is(pendingFocus, pending)) pendingFocus = undefined;
       });
       return;
     }
-    pendingFocus = null;
-    if (pending.options !== undefined) run.focusSelf(pending.options);
-    else run.focusSelf();
+    pendingFocus = undefined;
+    run.focusSelf(pending.options);
   });
   def.observe(focusSignal, processFocus);
   const retryFocus = def.action('fieldTextareaRetryFocus', (run) => {
     const pending = pendingFocus;
-    if (!pending) return;
+    if (typeof pending === 'undefined') return;
     if (!mounted || pending.view !== viewEpoch) {
-      pendingFocus = null;
+      pendingFocus = undefined;
       return;
     }
     if (run.get(focusDisabled) || readPolicy(run).disabled) return;
-    pendingFocus = null;
-    if (pending.options !== undefined) run.focusSelf(pending.options);
-    else run.focusSelf();
+    pendingFocus = undefined;
+    run.focusSelf(pending.options);
   });
   def.observe(focusDisabled, retryFocus);
 
   const focusSelfAction = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
-    pendingFocus = options !== undefined ? { options, view: viewEpoch } : { view: viewEpoch };
+    pendingFocus = { options, view: viewEpoch };
     run.set(focusSignal, (run.get(focusSignal) as number) + 1);
   });
 
   const reportField = (run: ActionContext, reason: FieldControlReport['reason'] = 'sync') => {
-    if (!binding) return;
+    if (typeof binding === 'undefined') return;
     binding.report(
       {
         value: run.get(value) as string,
@@ -249,7 +246,7 @@ export function setupTextareaRoot(
     );
   };
   const reportEdit = (reason: 'input' | 'change' | 'compositionend' | 'sync') => {
-    if (!mounted || !binding) return;
+    if (!mounted || typeof binding === 'undefined') return;
     binding.report({
       value: jsValue,
       focused: jsFocused,
@@ -268,7 +265,7 @@ export function setupTextareaRoot(
     epoch: number,
     edit: number
   ) => {
-    if (!binding || !isCurrent(epoch, edit)) return;
+    if (typeof binding === 'undefined' || !isCurrent(epoch, edit)) return;
     if (run.get(creationControlled) as boolean) {
       const revision = controlledReports.revision();
       reportField(run, 'sync');
@@ -391,7 +388,7 @@ export function setupTextareaRoot(
         stage(r2, (r3) => {
           if (!isCurrent(epoch, edit)) return;
           jsValue = r3.get(value);
-          if (binding) reportField(r3, 'sync');
+          if (typeof binding !== 'undefined') reportField(r3, 'sync');
         });
       });
     });
@@ -442,7 +439,7 @@ export function setupTextareaRoot(
 
   const syncIn = (run: ActionContext, report = true) => {
     const revision = ++syncRevision;
-    if (binding && (Boolean(run.get(props.labelledBy)) || Boolean(run.get(props.describedBy))))
+    if (fieldBinding && (Boolean(run.get(props.labelledBy)) || Boolean(run.get(props.describedBy))))
       throw new Error(
         '[field-textarea] Field owns label and description relationships; external ID inputs are not admitted.'
       );
@@ -489,11 +486,11 @@ export function setupTextareaRoot(
       props.ariaLabel,
       props.labelledBy,
       props.describedBy,
-      ...(localPolicy ? [localPolicy.disabled, localPolicy.readOnly, localPolicy.required] : []),
+      ...(typeof localPolicy !== 'undefined' ? [localPolicy.disabled, localPolicy.readOnly, localPolicy.required] : []),
     ],
     syncAction
   );
-  if (bindingState)
+  if (typeof bindingState !== 'undefined')
     def.observe(
       [bindingState.fieldDisabled, bindingState.fieldReadOnly, bindingState.fieldRequired],
       syncAction
@@ -514,7 +511,7 @@ export function setupTextareaRoot(
         if (!mounted || viewEpoch !== epoch) return;
         jsValue = r1.get(value) as string;
         jsFocused = r1.get(focusable.focused) as boolean;
-        if (binding) reportField(r1, 'sync');
+        if (typeof binding !== 'undefined') reportField(r1, 'sync');
       });
     })
   );
@@ -545,7 +542,7 @@ export function setupTextareaRoot(
     def.action('focusFieldTextarea', (run) => {
       const next = run.get(focusable.focused) as boolean;
       jsFocused = next;
-      if (binding)
+      if (typeof binding !== 'undefined')
         binding.report(
           {
             value: run.get(value) as string,
@@ -560,7 +557,7 @@ export function setupTextareaRoot(
 
   asControlLabel().target(
     def.action<[], void>('fieldTextareaLabelActivate', () => {}),
-    options.fieldBinding ? FIELD_LABEL_PAIR : undefined
+    fieldBinding ? FIELD_LABEL_PAIR : undefined
   );
 
   def.expose.state('value', value);
@@ -571,7 +568,7 @@ export function setupTextareaRoot(
   def.expose.state('composing', composing);
   def.expose.action('focusSelf', focusSelfAction);
   def.expose.method('blurSelf', focusable.blurSelf);
-  if (binding) {
+  if (typeof binding !== 'undefined') {
     def.expose.method('__fieldNativeReset', native.resetValue);
     def.expose.value('resetValue', () => binding.resetText(resetBaseline));
   } else def.expose.method('resetValue', native.resetValue);

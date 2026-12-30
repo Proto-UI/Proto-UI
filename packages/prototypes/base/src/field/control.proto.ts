@@ -61,9 +61,7 @@ const INPUT_MODES = [
 ] as const;
 const ENTER_KEY_HINTS = ['', 'enter', 'done', 'go', 'next', 'previous', 'search', 'send'] as const;
 
-function optionText(value: Option<string> | string | null | undefined): string | null {
-  if (value === null || value === undefined) return null;
-  if (typeof value === 'string') return value;
+function optionText(value: Option<string>): string | null {
   return value.kind === 'some' ? value.value : null;
 }
 
@@ -150,7 +148,7 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
   let jsValue = '';
   let jsComposing = false;
   let jsFocused = false;
-  let pendingFocus: { options?: FocusRequestOptions; view: number } | null = null;
+  let pendingFocus: { options?: FocusRequestOptions; view: number } | undefined;
   const stageQueue: Array<(run: ActionContext) => void> = [];
 
   const stageDrain = def.action('fieldControlStageDrain', (run) => {
@@ -165,38 +163,36 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
 
   const processFocus = def.action('fieldControlFocus', (run) => {
     const pending = pendingFocus;
-    if (!pending) return;
+    if (typeof pending === 'undefined') return;
     if (!mounted || pending.view !== viewEpoch) {
-      pendingFocus = null;
+      pendingFocus = undefined;
       return;
     }
     if (binding.readPolicy(run).disabled) {
       queueMicrotask(() => {
-        if (pendingFocus === pending) pendingFocus = null;
+        if (Object.is(pendingFocus, pending)) pendingFocus = undefined;
       });
       return;
     }
-    pendingFocus = null;
-    if (pending.options !== undefined) run.focusSelf(pending.options);
-    else run.focusSelf();
+    pendingFocus = undefined;
+    run.focusSelf(pending.options);
   });
   def.observe(focusSignal, processFocus);
   const retryFocus = def.action('fieldControlRetryFocus', (run) => {
     const pending = pendingFocus;
-    if (!pending) return;
+    if (typeof pending === 'undefined') return;
     if (!mounted || pending.view !== viewEpoch) {
-      pendingFocus = null;
+      pendingFocus = undefined;
       return;
     }
     if (run.get(focusDisabled) || binding.readPolicy(run).disabled) return;
-    pendingFocus = null;
-    if (pending.options !== undefined) run.focusSelf(pending.options);
-    else run.focusSelf();
+    pendingFocus = undefined;
+    run.focusSelf(pending.options);
   });
   def.observe(focusDisabled, retryFocus);
 
   const focusSelfAction = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
-    pendingFocus = options !== undefined ? { options, view: viewEpoch } : { view: viewEpoch };
+    pendingFocus = { options, view: viewEpoch };
     run.set(focusSignal, (run.get(focusSignal) as number) + 1);
   });
 
@@ -427,23 +423,12 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
   const syncIn = (run: ActionContext) => {
     const revision = ++syncRevision;
     const policy = binding.readPolicy(run);
-    const rawCtx = run.get(binding.fieldContext as never) as
-      | {
-          kind?: string;
-          value?: { minLength?: number; maxLength?: number };
-          minLength?: number;
-          maxLength?: number;
-        }
-      | null
-      | undefined;
-    const ctx =
-      rawCtx && typeof rawCtx === 'object' && rawCtx.kind !== undefined
-        ? rawCtx.kind === 'some'
-          ? rawCtx.value
-          : null
-        : rawCtx;
-    const nextMin = typeof ctx?.minLength === 'number' ? ctx.minLength : -1;
-    const nextMax = typeof ctx?.maxLength === 'number' ? ctx.maxLength : -1;
+    const context = run.get(binding.fieldContext as never) as Option<{
+      minLength: number;
+      maxLength: number;
+    }>;
+    const nextMin = context.kind === 'some' ? context.value.minLength : -1;
+    const nextMax = context.kind === 'some' ? context.value.maxLength : -1;
     const nextDisabled = policy.disabled;
     const nextReadOnly = policy.readOnly;
     if (
