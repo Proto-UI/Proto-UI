@@ -2,7 +2,9 @@ import {
   tw,
   type ContextKey,
   type Definition,
+  type PresenceOwnerHandle,
   type PresenceSample,
+  type StateHandle,
   type PresenceViewHandle,
   type ReadContext,
   type ReadHandle,
@@ -14,7 +16,21 @@ import type {
   TransitionState,
 } from '../transition/types';
 
-export function menuPresence(def: Definition, open: ReadHandle<boolean>) {
+// 两种捕获方式共用控制接口，旧调用方另外取得借用状态。
+export type MenuPresence = {
+  presentHandle: StateHandle<boolean>;
+  controls: PresenceViewHandle['controls'];
+  configure(config: TransitionConfig): void;
+  presentationOwner: PresenceOwnerHandle['ref'];
+  bindInitialOpen: TransitionInitialOpenBinding;
+  bindOpenContext: TransitionInitialOpenBinding;
+  retainClosedView(keep: boolean): void;
+};
+
+export function menuPresence(
+  def: Definition,
+  open: ReadHandle<boolean>
+): MenuPresence & { transitionState: StateHandle<TransitionState>; isPresent: StateHandle<boolean> } {
   const props = def.props.define({
     open: { type: 'boolean', optional: true, empty: 'fallback' },
     defaultOpen: { type: 'boolean', optional: true, empty: 'fallback' },

@@ -5,10 +5,14 @@ import type {
   ActionContext,
   PointerFacts,
   ReadHandle,
+  DerivedHandle,
+  ConsumedContext,
+  Option,
+  PropHandle,
 } from '@proto.ui/core/authoring';
 import { asAccessible, asFocusable } from '@proto.ui/core/authoring';
 import { collectionItem } from './parts';
-import { setupInteractiveCommand } from '../behaviors/command-substrate';
+import { setupInteractiveCommand, type CommandHandles } from '../behaviors/command-substrate';
 import type { MenuExtensionFocusReason, MenuSubContext } from './extensions-types';
 
 export type MenuRadioGroupContext = {
@@ -77,12 +81,18 @@ export function menuLevel<P extends object>(def: Definition, env: MenuExtensions
   return { open, sub, disabled };
 }
 
+export type MenuExtensionItem = CommandHandles & {
+  open: DerivedHandle<boolean>;
+  value: PropHandle<string>;
+  sub: ConsumedContext<Option<MenuSubContext>>;
+};
+
 export function extensionItem<P extends object>(
   def: Definition,
   env: MenuExtensionsEnv<P>,
   role: 'menuitem' | 'menuitemradio' | 'menuitemcheckbox',
   groupDisabled?: ReadHandle<boolean>
-) {
+): MenuExtensionItem {
   const isSubTrigger = role === 'menuitem';
   const level = menuLevel(def, env);
   const command = setupInteractiveCommand(def, {

@@ -4,12 +4,18 @@ import {
   type Definition,
   type KeyFacts,
   type PressCommitFacts,
+  type StateHandle,
 } from '@proto.ui/core/authoring';
 import { useTypeaheadNavigation } from '../behaviors/use-typeahead-navigation';
-import { extensionItem, menuLevel, type MenuExtensionsEnv } from './extensions-item-helpers';
+import {
+  extensionItem,
+  menuLevel,
+  type MenuExtensionItem,
+  type MenuExtensionsEnv,
+} from './extensions-item-helpers';
 import type { MenuSubOpenRequest, MenuExtensionFocusReason } from './extensions-types';
 import { menuPanel } from './menu-content';
-import { focused, invoke, parts, restoreTrigger } from './parts';
+import { focused, invoke, parts, restoreTrigger, type MenuPart } from './parts';
 
 export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensionsEnv<P>) {
   const subId = `pui-${env.slug}-sub-${env.nextSubSequence()}`;
@@ -140,7 +146,10 @@ export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensi
   return { open };
 }
 
-export function setupMenuSubTrigger<P extends object>(def: Definition, env: MenuExtensionsEnv<P>) {
+export function setupMenuSubTrigger<P extends object>(
+  def: Definition,
+  env: MenuExtensionsEnv<P>
+): MenuExtensionItem & { expanded: StateHandle<boolean> } {
   def.anatomy.claim(env.subFamily, { role: 'trigger' });
   const item = extensionItem(def, env, 'menuitem');
   const expanded = def.state.define<boolean>('expanded', { initialize: () => false });
@@ -282,7 +291,7 @@ export function setupMenuSubContent<P extends object>(def: Definition, env: Menu
     parts(run, env.family, 'item').filter(
       (part) => invoke<string>(part, '__subOwnerId') === run.get(id)
     );
-  useTypeaheadNavigation({
+  useTypeaheadNavigation<MenuPart>({
     isEnabled: (run) => run.get(open) && rows(run).some(focused),
     getEntries: (run) =>
       rows(run).filter((part) => part.getExpose<{ get(): boolean }>('disabled')?.get() !== true),

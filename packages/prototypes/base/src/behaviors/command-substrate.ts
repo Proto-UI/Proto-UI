@@ -1,4 +1,11 @@
-import { asFocusable, asTrigger, type Definition, type KeyFacts } from '@proto.ui/core/authoring';
+import {
+  asFocusable,
+  asTrigger,
+  type Definition,
+  type KeyFacts,
+  type PropHandle,
+} from '@proto.ui/core/authoring';
+import type { OverlayCommand } from './overlay-command';
 
 export { setupOverlayCommand } from './overlay-command';
 export type { OverlayCommand as OverlayCommandSubstrate } from './overlay-command';
@@ -6,7 +13,9 @@ export type { OverlayCommand as OverlayCommandSubstrate } from './overlay-comman
 export type CommandSubstrateProps = { disabled?: boolean };
 export type InteractiveCommandOptions = { focusableWhenDisabled?: boolean };
 
-export function declareCommand(def: Definition) {
+export type CommandHandles = OverlayCommand & { disabledInput: PropHandle<boolean> };
+
+export function declareCommand(def: Definition): CommandHandles {
   asTrigger();
   const props = def.props.define({
     disabled: { type: 'boolean', default: false, empty: 'fallback' },

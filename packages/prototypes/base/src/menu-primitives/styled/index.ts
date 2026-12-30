@@ -1,5 +1,6 @@
 import {
   definePrototype,
+  type PropHandle,
   type ReadHandle,
   type Definition,
   type Renderer,
@@ -134,7 +135,13 @@ export interface StyledMenuExtensionsConfig<
   subContent?: Prototype<SubContentProps, MenuSubContentExposes>;
 }
 
-export function defineStyledMenuItemProps(def: Definition, defaultInset: boolean) {
+export function defineStyledMenuItemProps(
+  def: Definition,
+  defaultInset: boolean
+): {
+  readonly inset: PropHandle<boolean>;
+  readonly variant: PropHandle<'default' | 'destructive'>;
+} {
   return def.props.define({
     inset: { type: 'boolean', empty: 'fallback', default: defaultInset },
     variant: {

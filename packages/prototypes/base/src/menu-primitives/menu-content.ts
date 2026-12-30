@@ -11,7 +11,7 @@ import {
 } from '@proto.ui/core/authoring';
 import type { AsHookCaller, Prototype } from '@proto.ui/core';
 import { useTypeaheadNavigation } from '../behaviors/use-typeahead-navigation';
-import { menuPresence } from './menu-presence';
+import { menuPresence, type MenuPresence } from './menu-presence';
 import { requestMenu, type ActionMenu, type MenuFacts } from './action-menu';
 import { focused, invoke, parts, restoreTrigger, type MenuFamily } from './parts';
 
@@ -97,7 +97,7 @@ export function menuPanel(
     onDismiss: def.action('dismiss', options.dismiss),
   });
   def.view.focusScope({ entry: 'manual', restore: 'none' });
-  const presence = defineAsHook({
+  const presence = defineAsHook<MenuPresence>({
     name: 'asTransition',
     setup: (owner) => menuPresence(owner, open),
     projectHandle(captured, installed) {

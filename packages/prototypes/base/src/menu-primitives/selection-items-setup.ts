@@ -4,8 +4,14 @@ import {
   type Definition,
   type PressCommitFacts,
   type ReadHandle,
+  type StateHandle,
 } from '@proto.ui/core/authoring';
-import { extensionItem, menuLevel, type MenuExtensionsEnv } from './extensions-item-helpers';
+import {
+  extensionItem,
+  menuLevel,
+  type MenuExtensionItem,
+  type MenuExtensionsEnv,
+} from './extensions-item-helpers';
 import type { MenuExtensionFocusReason } from './extensions-types';
 import { invoke, parts } from './parts';
 
@@ -78,7 +84,7 @@ function selectItem<P extends object>(
 export function setupMenuCheckboxItem<P extends object>(
   def: Definition,
   env: MenuExtensionsEnv<P>
-) {
+): MenuExtensionItem & { checked: StateHandle<boolean>; indeterminate: StateHandle<boolean> } {
   const item = extensionItem(def, env, 'menuitemcheckbox');
   const props = def.props.define({
     checked: { type: 'boolean', optional: true, empty: 'fallback' },
@@ -183,7 +189,10 @@ export function setupMenuRadioGroup<P extends object>(def: Definition, env: Menu
   return { value, disabled };
 }
 
-export function setupMenuRadioItem<P extends object>(def: Definition, env: MenuExtensionsEnv<P>) {
+export function setupMenuRadioItem<P extends object>(
+  def: Definition,
+  env: MenuExtensionsEnv<P>
+): MenuExtensionItem & { checked: StateHandle<boolean> } {
   def.anatomy.claim(env.radioGroupFamily, { role: 'radioItem' });
   const group = def.context.consumeOptional(env.radioGroupContext);
   const groupDisabled = def.derive('groupDisabled', (read) => {

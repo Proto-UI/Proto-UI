@@ -10,9 +10,10 @@ import {
   type Option,
   type PointerFacts,
   type PressCommitFacts,
+  type StateHandle,
 } from '@proto.ui/core/authoring';
 import type { InputOriginAnchor } from '@proto.ui/core';
-import { setupInteractiveCommand } from '../behaviors/command-substrate';
+import { setupInteractiveCommand, type CommandHandles } from '../behaviors/command-substrate';
 import { useOpenState } from '../tools/use-open-state';
 import { collection, collectionItem, invoke, parts, type MenuFamily } from './parts';
 import type { MenuSubContext, MenuSubOpenRequest } from './extensions-types';
@@ -218,7 +219,10 @@ export function requestMenu(run: ActionContext, family: MenuFamily, request: Req
   }
 }
 
-export function setupMenuItem(def: Definition, menu: ActionMenu) {
+export function setupMenuItem(
+  def: Definition,
+  menu: ActionMenu
+): CommandHandles & { active: StateHandle<boolean> } {
   const command = setupInteractiveCommand(def, { focusableWhenDisabled: true });
   const focus = asFocusable();
   const props = def.props.define({
