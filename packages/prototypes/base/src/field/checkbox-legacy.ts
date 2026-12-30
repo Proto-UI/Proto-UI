@@ -104,8 +104,19 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
   const checkedA11y = def.derive<'true' | 'false' | 'mixed'>('checkedA11y', (read) =>
     read.get(indeterminate) ? 'mixed' : read.get(checked) ? 'true' : 'false'
   );
-  const stageSignal = def.state.define<number>('__authoring_checkboxStage', {
-    initialize: () => 0,
+  type Phase =
+    | 'idle'
+    | 'activate'
+    | 'clearMixed'
+    | 'toggle'
+    | 'emitChecked'
+    | 'report'
+    | 'resetChecked'
+    | 'resetMixed'
+    | 'resetReport'
+    | 'resetEmit';
+  const phase = def.state.define<Phase>('__authoring_checkboxPhase', {
+    initialize: () => 'idle',
   });
   const reportSignal = def.state.define<number>('__authoring_checkboxReportSignal', {
     initialize: () => 0,
@@ -129,35 +140,23 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
     disabled: read.get(disabled),
   }));
 
-  let active = false;
-  let mounted = false;
-  let viewEpoch = 0;
-  let operationEpoch = 0;
-  let controlledChecked = false;
-  let controlledIndeterminate = false;
-  let initialChecked = false;
-  let initialIndeterminate = false;
-  let lastPolicyDisabled = false;
-  let lastPolicyReadOnly = false;
-  const stageQueue: Array<(run: ActionContext) => void> = [];
-
-  const stageDrain = def.action('checkboxStageDrain', (run) => {
-    const next = stageQueue.shift();
-    if (next) next(run);
+  const active = def.state.define<boolean>('__authoring_checkboxActive', { initialize: () => false });
+  const mounted = def.state.define<boolean>('__authoring_checkboxMounted', { initialize: () => false });
+  const initialChecked = def.state.define<boolean>('__authoring_checkboxInitialChecked', {
+    initialize: (read) => read.get(checkedLocal),
   });
-  def.observe(stageSignal, stageDrain);
-  const stage = (run: ActionContext, next: (run: ActionContext) => void) => {
-    stageQueue.push(next);
-    run.set(stageSignal, (run.get(stageSignal) as number) + 1);
-  };
-
-  const isCurrent = (view: number, operation: number) =>
-    active && viewEpoch === view && operationEpoch === operation;
-
+  const initialIndeterminate = def.state.define<boolean>('__authoring_checkboxInitialMixed', {
+    initialize: (read) => read.get(indeterminateLocal),
+  });
+  const lastDisabled = def.state.define<boolean>('__authoring_checkboxLastDisabled', { initialize: () => false });
+  const lastReadOnly = def.state.define<boolean>('__authoring_checkboxLastReadOnly', { initialize: () => false });
+  const ownerAtStart = def.state.define<number>('__authoring_checkboxOwner', { initialize: () => 0 });
+  const before = def.state.define<boolean>('__authoring_checkboxBefore', { initialize: () => false });
+  const mixed = def.state.define<boolean>('__authoring_checkboxMixed', { initialize: () => false });
   const readOnlyOf = (run: ActionContext) => run.get(readOnly);
 
   const reportField = (run: ActionContext, reason: 'sync' | 'change' | 'blur' = 'sync') => {
-    if (active)
+    if (run.get(active))
       binding.report(
         {
           value: Boolean(run.get(checked)),
@@ -170,236 +169,192 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
   };
 
   const available = (run: ActionContext) => {
-    if (!active || !mounted || !binding.fieldContext) return false;
-    const consumed = run.get(binding.fieldContext as never) as { kind?: string } | null | undefined;
-    return consumed?.kind === 'some';
+    if (!run.get(active) || !run.get(mounted)) return false;
+    const consumed = run.get(binding.fieldContext as never) as { kind: 'some' | 'none' };
+    return consumed.kind === 'some';
   };
 
-  let reportEpoch = 0;
-  let pendingReportEpoch = -1;
-  let pendingReportBefore: boolean | undefined;
+  const reportPending = def.state.define<boolean>('__authoring_checkboxReportPending', {
+    initialize: () => false,
+  });
+  const reportBefore = def.state.define<boolean>('__authoring_checkboxReportBefore', {
+    initialize: () => false,
+  });
   const processReport = def.action('checkboxFieldReport', (run) => {
-    const epoch = pendingReportEpoch;
-    pendingReportEpoch = -1;
-    if (epoch !== reportEpoch || !available(run)) return;
-    const initial = pendingReportBefore;
-    pendingReportBefore = undefined;
-    if (!available(run)) return;
-    reportField(run, Boolean(run.get(checked)) !== initial ? 'change' : 'sync');
+    if (!run.get(reportPending) || !available(run)) return;
+    run.set(reportPending, false);
+    reportField(run, run.get(checked) !== run.get(reportBefore) ? 'change' : 'sync');
   });
   def.observe(reportSignal, processReport);
-  const reportTask = def.task<[number], void>(
+  const reportTask = def.task<[], void>(
     'checkboxFieldReportTask',
     { policy: 'latest', lifetime: 'view' },
-    async (task, epoch) => {
+    async (task) => {
       const waited = await task.await(delay, 0);
-      if (waited.kind !== 'ok') return;
-      pendingReportEpoch = epoch;
-      task.set(reportSignal, (task.get(reportSignal) as number) + 1);
+      if (waited.kind === 'ok') task.set(reportSignal, task.get(reportSignal) + 1);
     }
   );
-  const cancelReports = () => {
-    reportEpoch++;
-    pendingReportBefore = undefined;
-    pendingReportEpoch = -1;
+  const cancelReports = (run: ActionContext) => {
+    run.cancel(reportTask);
+    run.set(reportPending, false);
   };
   const scheduleReports = (run: ActionContext, initial: boolean) => {
     if (!available(run)) return;
-    pendingReportBefore ??= initial;
-    const epoch = ++reportEpoch;
-    run.start(reportTask, epoch);
+    if (!run.get(reportPending)) run.set(reportBefore, initial);
+    run.set(reportPending, true);
+    run.start(reportTask);
   };
 
   const syncPolicyIn = (run: ActionContext) => {
-    if (!active) return;
-    const nextDisabled = Boolean(run.get(disabled));
-    const nextReadOnly = Boolean(run.get(readOnly));
-    if (nextDisabled !== lastPolicyDisabled || nextReadOnly !== lastPolicyReadOnly) {
-      operationEpoch++;
-      cancelReports();
+    if (!run.get(active)) return;
+    const nextDisabled = run.get(disabled);
+    const nextReadOnly = run.get(readOnly);
+    if (nextDisabled !== run.get(lastDisabled) || nextReadOnly !== run.get(lastReadOnly)) {
+      run.set(phase, 'idle');
+      cancelReports(run);
+      run.set(lastDisabled, nextDisabled);
+      run.set(lastReadOnly, nextReadOnly);
     }
-    lastPolicyDisabled = nextDisabled;
-    lastPolicyReadOnly = nextReadOnly;
-    const view = viewEpoch;
-    const operation = operationEpoch;
-    if (nextDisabled || nextReadOnly) {
-      run.set(pressed, false);
-      if (!isCurrent(view, operation)) return;
-    }
+    if (nextDisabled || nextReadOnly) run.set(pressed, false);
     if (nextDisabled) run.set(hovered, false);
-    if (isCurrent(view, operation)) reportField(run, 'sync');
+    reportField(run, 'sync');
   };
   const syncPolicyAction = def.action('checkboxSyncPolicy', (run) => syncPolicyIn(run));
 
   const syncOwnerIn = (run: ActionContext) => {
-    if (!active) return;
+    if (!run.get(active)) return;
     const c = run.get(props.checked) as Presence<boolean>;
     const i = run.get(props.indeterminate) as Presence<boolean>;
-    const nextControlledChecked = c.kind === 'present';
-    const nextControlledIndeterminate = i.kind === 'present';
-    if (nextControlledChecked) run.set(checkedLocal, c.value);
-    controlledChecked = nextControlledChecked;
-    if (nextControlledIndeterminate) {
-      run.set(indeterminateLocal, Boolean(i.value));
-    }
-    controlledIndeterminate = nextControlledIndeterminate;
+    if (c.kind === 'present') run.set(checkedLocal, c.value);
+    if (i.kind === 'present') run.set(indeterminateLocal, i.value);
     reportField(run, 'sync');
   };
   const syncOwnerAction = def.action('checkboxSyncOwner', (run) => syncOwnerIn(run));
 
-  const startActivate = (run: ActionContext, key?: string) => {
-    if (!active || !mounted) return;
-    const view = viewEpoch;
-    const operation = ++operationEpoch;
-    const live = () => active && mounted && viewEpoch === view && operationEpoch === operation;
-    run.set(pressed, false);
-    stage(run, (r1) => {
-      if (!live() || r1.get(disabled) || readOnlyOf(r1) || key === 'Enter') return;
-      const before = Boolean(r1.get(checked));
-      const owner = checkedOwnerEpoch;
-      const mixed = Boolean(r1.get(indeterminate));
-      const continueAfterMixed = (r: ActionContext) => {
-        if (!live() || r.get(disabled) || readOnlyOf(r)) return;
-        if (mixed && checkedOwnerEpoch !== owner) {
-          reportField(r, 'sync');
-          if (live()) scheduleReports(r, before);
+  // 每次提交只推进一个阶段。监听器中的新操作、策略变化和卸载可以替换后续阶段。
+  const advance = def.action('advanceCheckbox', (run) => {
+    const current = run.get(phase);
+    if (current === 'idle') return;
+    run.set(phase, 'idle');
+    if (!run.get(active) || !run.get(mounted)) return;
+    const controlledChecked = run.get(props.checked).kind === 'present';
+    const controlledMixed = run.get(props.indeterminate).kind === 'present';
+    if (current === 'report') {
+      const initial = run.get(before);
+      reportField(run, 'sync');
+      scheduleReports(run, initial);
+      return;
+    }
+    if (current === 'emitChecked') {
+      run.emit(checkedChange, {
+        checked: !run.get(before),
+        indeterminate: run.get(mixed) ? false : run.get(indeterminate),
+      });
+      run.set(phase, 'report');
+      return;
+    }
+    if (current === 'activate' || current === 'clearMixed' || current === 'toggle') {
+      if (run.get(disabled) || readOnlyOf(run)) return;
+      if (current === 'clearMixed') {
+        run.emit(indeterminateChange, { indeterminate: false });
+        run.set(phase, 'toggle');
+        return;
+      }
+      if (current === 'activate') {
+        run.set(before, run.get(checked));
+        run.set(mixed, run.get(indeterminate));
+        run.set(ownerAtStart, checkedOwnerEpoch);
+        if (run.get(mixed)) {
+          if (!controlledMixed) run.set(indeterminateLocal, false);
+          run.set(phase, 'clearMixed');
           return;
         }
-        const next = !before;
-        if (!controlledChecked) r.set(checkedLocal, next);
-        stage(r, (rEmit) => {
-          if (!live()) return;
-          rEmit.emit(checkedChange, {
-            checked: next,
-            indeterminate: mixed ? false : Boolean(rEmit.get(indeterminate)),
-          });
-          stage(rEmit, (rAfter) => {
-            if (!live()) return;
-            reportField(rAfter, 'sync');
-            if (live()) scheduleReports(rAfter, before);
-          });
-        });
-      };
-      if (mixed) {
-        if (!controlledIndeterminate) r1.set(indeterminateLocal, false);
-        stage(r1, (rMixed) => {
-          if (!live() || rMixed.get(disabled) || readOnlyOf(rMixed)) return;
-          rMixed.emit(indeterminateChange, { indeterminate: false });
-          stage(rMixed, (rAfterMixed) => continueAfterMixed(rAfterMixed));
-        });
-      } else {
-        continueAfterMixed(r1);
+      } else if (run.get(ownerAtStart) !== checkedOwnerEpoch) {
+        run.set(phase, 'report');
+        return;
       }
-    });
-  };
-
-  const activateAction = def.action<[], void>('checkboxActivate', (run) => {
-    startActivate(run);
+      if (!controlledChecked) run.set(checkedLocal, !run.get(before));
+      run.set(phase, 'emitChecked');
+      return;
+    }
+    if (run.get(ownerAtStart) !== checkedOwnerEpoch) return;
+    if (current === 'resetChecked') {
+      if (!controlledChecked) run.set(checkedLocal, run.get(initialChecked));
+      run.set(phase, 'resetMixed');
+      return;
+    }
+    if (current === 'resetMixed') {
+      if (!controlledMixed) run.set(indeterminateLocal, run.get(initialIndeterminate));
+      run.set(phase, 'resetReport');
+      return;
+    }
+    if (current === 'resetReport') {
+      reportField(run, 'sync');
+      if (run.get(ownerAtStart) !== checkedOwnerEpoch) return;
+      if (controlledMixed) {
+        run.emit(indeterminateChange, { indeterminate: run.get(initialIndeterminate) });
+        run.set(phase, 'resetEmit');
+        return;
+      }
+    }
+    if (controlledChecked)
+      run.emit(checkedChange, {
+        checked: run.get(initialChecked),
+        indeterminate: run.get(initialIndeterminate),
+      });
   });
+  def.observe(phase, advance);
+
+  const startActivate = (run: ActionContext, key: string) => {
+    if (!run.get(active) || !run.get(mounted)) return;
+    run.set(pressed, false);
+    run.set(phase, key === 'Enter' ? 'idle' : 'activate');
+  };
+  const activateAction = def.action<[], void>('checkboxActivate', (run) => startActivate(run, ''));
   const pressCommitAction = def.action<[PressCommitFacts], void>(
     'checkboxPressCommit',
-    (run, facts) => {
-      startActivate(run, facts?.key);
-    }
+    (run, facts) => startActivate(run, facts.key)
   );
-
   const resetAction = def.action<[], boolean>('resetValue', (run) => {
-    if (!active || !mounted) return false;
-    const view = viewEpoch;
-    const operation = ++operationEpoch;
-    const owner = checkedOwnerEpoch;
-    const live = () =>
-      active &&
-      mounted &&
-      viewEpoch === view &&
-      operationEpoch === operation &&
-      checkedOwnerEpoch === owner;
-    cancelReports();
+    if (!run.get(active) || !run.get(mounted)) return false;
+    cancelReports(run);
+    run.set(ownerAtStart, checkedOwnerEpoch);
     run.set(pressed, false);
-    stage(run, (r1) => {
-      if (!live()) return;
-      if (!controlledChecked) r1.set(checkedLocal, initialChecked);
-      stage(r1, (r2) => {
-        if (!live()) return;
-        if (!controlledIndeterminate) r2.set(indeterminateLocal, initialIndeterminate);
-        stage(r2, (r3) => {
-          if (!live()) return;
-          reportField(r3, 'sync');
-          if (!live()) return;
-          if (controlledIndeterminate) {
-            r3.emit(indeterminateChange, { indeterminate: initialIndeterminate });
-            stage(r3, (r4) => {
-              if (!live()) return;
-              if (controlledChecked)
-                r4.emit(checkedChange, {
-                  checked: initialChecked,
-                  indeterminate: initialIndeterminate,
-                });
-            });
-          } else if (controlledChecked) {
-            r3.emit(checkedChange, {
-              checked: initialChecked,
-              indeterminate: initialIndeterminate,
-            });
-          }
-        });
-      });
-    });
+    run.set(phase, 'resetChecked');
     return true;
   });
-
-  const retireLocal = () => {
-    cancelReports();
-    operationEpoch++;
-    viewEpoch++;
-    mounted = false;
-    active = false;
-    stageQueue.length = 0;
+  const retireLocal = (run: ActionContext) => {
+    cancelReports(run);
+    run.set(phase, 'idle');
+    run.set(mounted, false);
+    run.set(active, false);
   };
-
   const initAction = def.action('checkboxInit', (run) => {
-    active = true;
-    mounted = false;
-    const c = run.get(props.checked) as Presence<boolean>;
-    const i = run.get(props.indeterminate) as Presence<boolean>;
-    controlledChecked = c.kind === 'present';
-    controlledIndeterminate = i.kind === 'present';
-    initialChecked =
-      c.kind === 'present' ? Boolean(c.value) : Boolean(run.get(props.defaultChecked));
-    initialIndeterminate =
-      i.kind === 'present' ? Boolean(i.value) : Boolean(run.get(props.defaultIndeterminate));
-    lastPolicyDisabled = false;
-    lastPolicyReadOnly = false;
-    lastObservedChecked = initialChecked;
+    run.set(active, true);
+    lastObservedChecked = run.get(initialChecked);
     ownerTracking = true;
-    run.set(checkedLocal, initialChecked);
-    run.set(indeterminateLocal, initialIndeterminate);
     syncPolicyIn(run);
   });
   const mountedAction = def.action('checkboxMounted', (run) => {
-    active = true;
-    mounted = true;
+    run.set(active, true);
+    run.set(mounted, true);
     syncOwnerIn(run);
-    if (!active) return;
     syncPolicyIn(run);
   });
   const unmountedAction = def.action('checkboxUnmounted', (run) => {
-    retireLocal();
+    retireLocal(run);
     run.set(hovered, false);
     run.set(pressed, false);
   });
-  const disposeAction = def.action('checkboxDispose', () => {
-    retireLocal();
-  });
+  const disposeAction = def.action('checkboxDispose', retireLocal);
 
   const focusSelfAction = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
     if (run.get(disabled)) return;
-    if (options !== undefined) run.focusSelf(options);
-    else run.focusSelf();
+    run.focusSelf(options);
   });
 
   const focusReportAction = def.action('checkboxFocusReport', (run) => {
-    if (!active) return;
+    if (!run.get(active)) return;
     reportField(run, Boolean(run.get(focusable.focused)) ? 'sync' : 'blur');
   });
 
@@ -433,7 +388,7 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
   );
   const leaveAction = def.action('checkboxPointerLeave', (run) => {
     run.set(hovered, false);
-    if (active) run.set(pressed, false);
+    if (run.get(active)) run.set(pressed, false);
   });
   def.event.on('pointer.leave', leaveAction);
   def.event.on('pointer.cancel', leaveAction);
