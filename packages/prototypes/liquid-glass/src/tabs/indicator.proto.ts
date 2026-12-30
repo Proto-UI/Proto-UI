@@ -129,7 +129,8 @@ export default definePrototype({
         thickness: 'thin',
         // Fitted to Apple's held bar over a picture with hard edges, light and dark.
         minify: { x: 0.96, y: 0.888, rest: 94 / 116 },
-        labels: 'bend',
+        // Apple's icons and labels, in all three tabs.
+        labels: { grow: 1.16 },
         fade: FADE,
       },
     });
