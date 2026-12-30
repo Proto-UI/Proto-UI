@@ -5,7 +5,6 @@ import {
   type AsHook,
   type Definition,
   type Option,
-  type StateHandle,
 } from '@proto.ui/core/authoring';
 import { FIELD_CONTEXT as AUTHORING_FIELD_CONTEXT, FIELD_FAMILY } from './authoring';
 import {
@@ -16,7 +15,6 @@ import {
   type FieldControlSnapshot,
 } from './shared';
 import type {
-  FieldControlBindingProps,
   FieldControlBindingHandles,
   FieldControlBindingStates,
   FieldControlReport,
@@ -81,7 +79,6 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   let controlPolicy = { disabled: false, readOnly: false, required: false };
   let currentDisabled = false;
   let currentReadOnly = false;
-  let currentRequired = false;
   let lastProps = { disabled: false, readOnly: false, required: false };
   let syncRevision = 0;
 
@@ -111,7 +108,6 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     const nextRequired = ctx.required || lastProps.required || controlPolicy.required;
     currentDisabled = nextDisabled;
     currentReadOnly = nextReadOnly;
-    currentRequired = nextRequired;
     run.set(fieldDisabled, nextDisabled);
     run.set(fieldReadOnly, nextReadOnly);
     run.set(fieldRequired, nextRequired);

@@ -371,24 +371,27 @@ it('在 invalid、submit 和 reset 监听器内同步读取值，取消提交后
   ]);
 });
 
-it.each([false, true])('CheckboxGroup 先发出 change，随后按挂载状态校验，移除 %s', async (remove) => {
-  const root = part('form-root');
-  const group = part('checkbox-group-root');
-  group.append(part('checkbox-group-item', { value: 'a' }));
-  const f = makeField('choices', group, { validationMode: 'onChange', externalValidation: true });
-  root.append(f.container);
-  document.body.append(root);
-  await flush();
-  const events: string[] = [];
-  group.addEventListener('valueChange', () => {
-    events.push('change');
-    if (remove) group.remove();
-  });
-  f.container.addEventListener('validationRequest', () => events.push('validate'));
-  group.getExposes().requestToggle('a');
-  expect(events).toEqual(['change']);
-  await flush();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  await flush();
-  expect(events).toEqual(remove ? ['change'] : ['change', 'validate']);
-});
+it.each([false, true])(
+  'CheckboxGroup 先发出 change，随后按挂载状态校验，移除 %s',
+  async (remove) => {
+    const root = part('form-root');
+    const group = part('checkbox-group-root');
+    group.append(part('checkbox-group-item', { value: 'a' }));
+    const f = makeField('choices', group, { validationMode: 'onChange', externalValidation: true });
+    root.append(f.container);
+    document.body.append(root);
+    await flush();
+    const events: string[] = [];
+    group.addEventListener('valueChange', () => {
+      events.push('change');
+      if (remove) group.remove();
+    });
+    f.container.addEventListener('validationRequest', () => events.push('validate'));
+    group.getExposes().requestToggle('a');
+    expect(events).toEqual(['change']);
+    await flush();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await flush();
+    expect(events).toEqual(remove ? ['change'] : ['change', 'validate']);
+  }
+);

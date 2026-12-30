@@ -6014,7 +6014,8 @@ function createHookSourceSummaryContextInternal(
           ) {
             const handle = unwrap(node.arguments[1]);
             const state = stateFromHandle(handle);
-            const binding = ts.isIdentifier(handle) && moduleContext.resolveReference(handle, module);
+            const binding =
+              ts.isIdentifier(handle) && moduleContext.resolveReference(handle, module);
             const derived = binding && derivedBindings.get(symbolKey(binding));
             const exposed = literalValue(node.arguments[0]);
             if (state) recordStateHandle(state);
