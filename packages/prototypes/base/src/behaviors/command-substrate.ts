@@ -38,10 +38,14 @@ function declareCommand(def: Definition, focusableWhenDisabled: boolean) {
       run.set(pressed, false);
     })
   );
-  def.event.on('key.down', def.action<[KeyFacts], void>('commandSpace', () => {}), {
-    preventDefault: (read, event) =>
-      event.key === ' ' && !read.get(disabled) && read.get(focus.focused),
-  });
+  def.event.on(
+    'key.down',
+    def.action<[KeyFacts], void>('commandSpace', () => {}),
+    {
+      preventDefault: (read, event) =>
+        event.key === ' ' && !read.get(disabled) && read.get(focus.focused),
+    }
+  );
   def.event.on(
     'pointer.enter',
     def.action('hoverCommand', (run) => {
@@ -76,7 +80,9 @@ export function setupInteractiveCommand(def: Definition, options?: InteractiveCo
   const command = declareCommand(def, options?.focusableWhenDisabled === true);
   def.observe(
     command.disabledInput,
-    def.action('syncDisabledInput', (run) => run.set(command.disabled, run.get(command.disabledInput)))
+    def.action('syncDisabledInput', (run) =>
+      run.set(command.disabled, run.get(command.disabledInput))
+    )
   );
   def.expose.state('disabled', command.disabled);
   def.expose.state('hovered', command.hovered);
@@ -103,10 +109,11 @@ type Focus = Pick<Captured, 'focused' | 'focusVisible'> & {
   setNavParticipation(mode: 'auto' | 'none'): void;
   setRovingStatus(status: { selected?: boolean; active?: boolean }): void;
 };
-export type InteractiveCommandSubstrate = Captured & Omit<Focus, 'blur'> & {
-  resetInteraction(reason: string, options?: { blur?: boolean }): void;
-  syncDisabled(disabled: boolean): void;
-};
+export type InteractiveCommandSubstrate = Captured &
+  Omit<Focus, 'blur'> & {
+    resetInteraction(reason: string, options?: { blur?: boolean }): void;
+    syncDisabled(disabled: boolean): void;
+  };
 
 /** 旧原型须在自身的捕获范围内公开状态，样式家族从父级 Item 或 Trigger 读取这些状态。 */
 export function projectInteractiveCommand(

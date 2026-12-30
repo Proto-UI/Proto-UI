@@ -12,6 +12,10 @@ export function setupSelectCommand(
   def: DefHandle<CommandSubstrateProps, any>,
   reasonPrefix: string
 ): SelectCommand {
-  const { setNavParticipation: _unused, ...command } = projectInteractiveCommand(def, asFocusable(), reasonPrefix);
+  const { setNavParticipation: _unused, ...command } = projectInteractiveCommand(
+    def,
+    asFocusable(),
+    reasonPrefix
+  );
   return command;
 }

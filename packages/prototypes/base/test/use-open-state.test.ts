@@ -86,7 +86,11 @@ describe('prototypes/base: useOpenState', () => {
     exposes.flip('toggle');
     exposes.show('open');
     exposes.hide('close');
-    expect(requests).toEqual([[false, 'toggle'], [true, 'open'], [false, 'close']]);
+    expect(requests).toEqual([
+      [false, 'toggle'],
+      [true, 'open'],
+      [false, 'close'],
+    ]);
     expect(exposes.shown.get()).toBe(true);
     await session.dispose();
   });

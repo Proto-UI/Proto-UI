@@ -69,7 +69,9 @@ const asTypeaheadNavigation = defineAsHook({
   },
 });
 
-export function useTypeaheadNavigation<Entry>(options: TypeaheadNavigationOptions<ActionContext, Entry>) {
+export function useTypeaheadNavigation<Entry>(
+  options: TypeaheadNavigationOptions<ActionContext, Entry>
+) {
   const handle = asTypeaheadNavigation();
   handle.configure(options);
   return handle;
