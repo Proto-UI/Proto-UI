@@ -155,6 +155,8 @@ const records = <String, dynamic>{
   'share': {'order': 0, 'set': {'flexGrow': 1, 'flexBasis': [0, 0]}},
   'least': {'order': 1, 'set': {'minWidth': [60, 0]}},
   'broad': {'order': 0, 'set': {'width': [200, 0]}},
+  'low-end': {'order': 0, 'set': {'marginTop': 'auto'}},
+  'zero': {'order': 1, 'set': {'gridTracks': [[0], [10, 0]]}},
   'half-high': {'order': 0, 'set': {'height': [0, 0.5]}},
   'block': {'order': 0, 'set': {'width': [100, 0]}},
   'up': {'order': 0, 'set': {'marginTop': [-10, 0]}},
@@ -322,6 +324,12 @@ void main() {
     // A minimum height is room for the alignment, across a row and along a column.
     expect((await last(['middle'], [box])).top, 35);
     expect((await last(['middle', 'column'], [box])).top, 35);
+    // An auto margin takes the free room, so the item is not stretched into it.
+    const end = TokenStyle(tokens: ['low-end'], child: box);
+    expect((await last(['row'], [end])).top, 70);
+    expect((await last(['tall'], [end])).top, 70);
+    // A track without a weight has no width.
+    expect((await last(['tall', 'zero'], [box, box])).left, 0);
     // The rows of a grid fill its height.
     await last(['tall'], [const TokenStyle(tokens: [], child: box)]);
     expect(tester.getSize(find.byType(TokenStyle).last).height, closeTo(80, 0.01));

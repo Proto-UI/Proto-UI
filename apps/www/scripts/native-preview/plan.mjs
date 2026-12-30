@@ -207,6 +207,24 @@ function excluded(node, table, target) {
   return node.children?.map((child) => excluded(child, table, target)).find(Boolean);
 }
 
+/**
+ * A class that moves or scales a box which another token transforms too. A class of the site sets
+ * `translate` and `scale`, around the `transform` of a part, and a native box has one of each.
+ */
+function transformedTwice(node, table) {
+  const having = (tokens = [], ...names) =>
+    tokens.find((token) => names.some((name) => name in table[token].set));
+  const moves = having(node.tokens, 'translateX', 'translateY');
+  const scales = having(node.tokens, 'scaleX', 'scaleY');
+  if (
+    moves &&
+    (having(node.tokens, 'rotate') || having(node.own, 'rotate', 'translateX', 'translateY'))
+  )
+    return moves;
+  if (scales && having(node.own, 'translateX', 'translateY', 'scaleX', 'scaleY')) return scales;
+  return node.children?.map((child) => transformedTwice(child, table)).find(Boolean);
+}
+
 /** A token that changes the letters of a text which a part inside it writes by itself. */
 function rewritten(node, table, around) {
   const cased = (node.tokens ?? [])
@@ -312,6 +330,14 @@ export function planDemos(target, demos, parts) {
         reasons.set(
           demo.id,
           `${recased.replace('~', '')}: Flutter does not change the letters of a part's own text.`
+        );
+        return false;
+      }
+      const twice = !token && !located && transformedTwice(demo.root, all.light);
+      if (twice) {
+        reasons.set(
+          demo.id,
+          `${twice.replace('~', '')}: a native box has one transform, and another token states it too.`
         );
         return false;
       }

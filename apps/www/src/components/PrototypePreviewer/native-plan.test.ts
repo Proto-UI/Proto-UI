@@ -22,6 +22,8 @@ it('leaves out a demo with a token that the renderer of the target does not draw
   const gpui = reasonsOf('gpui', [...common, ...layout, 'scale-95', 'w-fit']);
   expect(Object.keys(gpui).sort()).toEqual(['scale-95', 'w-fit']);
   expect(gpui['scale-95']).toMatch(/^scale-95: GPUI does not draw /);
+  const transforms = ['translate-x-4 rotate-90', 'translate-x-4 scale-95', 'rotate-90'];
+  expect(Object.keys(reasonsOf('flutter', transforms))).toEqual([transforms[0]]);
 });
 
 it('leaves out a demo whose absolute box belongs to a box around its parent', () => {

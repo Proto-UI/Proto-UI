@@ -316,6 +316,13 @@ class _Item {
       box == null || (style['display'] as String? ?? '').startsWith('inline');
   bool auto(String edge) => style['margin$edge'] == 'auto';
 
+  /// The part of [free] room before the item when an auto margin takes it, or null without one.
+  double? push(String start, String end, double free) => auto(start)
+      ? math.max(0, free) / (auto(end) ? 2 : 1)
+      : auto(end)
+      ? 0
+      : null;
+
   /// The sizes along a flex container, with the margin: before the free room is shared, the least
   /// that is left, and the used one.
   double base = 0, least = 0, main = 0;
@@ -565,12 +572,30 @@ class RenderProtoFlow extends RenderBox
     // Without an inset the box stays where the flow would put a lone item.
     item.at = Offset(
       left != null
-          ? outer.left + left
+          ? outer.left +
+                left +
+                (right == null
+                    ? 0
+                    : item.push(
+                            'Left',
+                            'Right',
+                            outer.width - left - right - own.width,
+                          ) ??
+                          0)
           : right != null
           ? outer.right - right - own.width
           : 0,
       top != null
-          ? outer.top + top
+          ? outer.top +
+                top +
+                (bottom == null
+                    ? 0
+                    : item.push(
+                            'Top',
+                            'Bottom',
+                            outer.height - top - bottom - own.height,
+                          ) ??
+                          0)
           : bottom != null
           ? outer.bottom - bottom - own.height
           : 0,
@@ -615,10 +640,7 @@ class RenderProtoFlow extends RenderBox
           math.min(0.0, math.min(last, top));
       y += between - top;
       final free = width - item.size.width;
-      final x = item.auto('Left')
-          ? (item.auto('Right') ? free / 2 : free)
-          : 0.0;
-      item.at = Offset(math.max(0, x), y);
+      item.at = Offset(item.push('Left', 'Right', free) ?? 0, y);
       y += item.size.height - item.margin.bottom;
       last = item.margin.bottom;
     }
@@ -679,7 +701,10 @@ class RenderProtoFlow extends RenderBox
     double mainOf(Size size) => column ? size.height : size.width;
     double crossOf(Size size) => column ? size.width : size.height;
     final axis = column ? 'Height' : 'Width';
+    final before = column ? 'Left' : 'Top', after = column ? 'Right' : 'Bottom';
     String align(_Item item) {
+      // An auto margin takes the room that the alignment would share.
+      if (item.auto(before) || item.auto(after)) return 'flex-start';
       final own = item.style['alignSelf'];
       return own == null || own == 'auto'
           ? _style['alignItems'] as String? ?? 'stretch'
@@ -844,16 +869,14 @@ class RenderProtoFlow extends RenderBox
       for (final item in reverse ? line.reversed : line) {
         if (item.auto(starts)) at += each;
         final left = thick - crossOf(item.size);
-        final sideStart = item.auto(column ? 'Left' : 'Top');
-        final sideEnd = item.auto(column ? 'Right' : 'Bottom');
-        final down = sideStart || sideEnd
-            ? (sideStart ? (sideEnd ? left / 2 : left) : 0.0)
-            : switch (align(item)) {
-                'center' => left / 2,
-                'flex-end' => left,
-                'baseline' when !column => base - _baseline(item),
-                _ => 0.0,
-              };
+        final down =
+            item.push(before, after, left) ??
+            switch (align(item)) {
+              'center' => left / 2,
+              'flex-end' => left,
+              'baseline' when !column => base - _baseline(item),
+              _ => 0.0,
+            };
         item.at = column ? Offset(cross + down, at) : Offset(at, cross + down);
         at += mainOf(item.size) + gap + between;
         if (item.auto(ends)) at += each;
@@ -961,7 +984,10 @@ class RenderProtoFlow extends RenderBox
     final weight = shares.fold(0.0, (sum, track) => sum + px(track.first));
     final widths = [
       for (final (index, track) in tracks.indexed)
-        track.length == 1 ? rest * px(track.first) / weight : fixed[index],
+        track.length == 1
+            // Weights below one together leave a part of the room.
+            ? rest * px(track.first) / math.max(1, weight)
+            : fixed[index],
     ];
     double left(int column) =>
         widths.take(column).fold(0.0, (a, b) => a + b) + gap * column;
@@ -982,7 +1008,10 @@ class RenderProtoFlow extends RenderBox
             item.style['alignSelf'] ?? _style['alignItems'] ?? 'stretch';
         final height = item.style['height'];
         final stretched =
-            align == 'stretch' && (height == null || height == 'auto');
+            align == 'stretch' &&
+            !item.auto('Top') &&
+            !item.auto('Bottom') &&
+            (height == null || height == 'auto');
         // A share of the row has a size only now.
         final shares = [
           height,
@@ -1000,11 +1029,12 @@ class RenderProtoFlow extends RenderBox
         item.at = Offset(
           item.at.dx,
           y +
-              switch (align) {
-                'center' => free / 2,
-                'flex-end' => free,
-                _ => 0.0,
-              },
+              (item.push('Top', 'Bottom', free) ??
+                  switch (align) {
+                    'center' => free / 2,
+                    'flex-end' => free,
+                    _ => 0.0,
+                  }),
         );
       }
     }
@@ -1021,13 +1051,12 @@ class RenderProtoFlow extends RenderBox
       final free = cell - item.size.width;
       item.at = Offset(
         left(column) +
-            (item.auto('Left')
-                ? (item.auto('Right') ? free / 2 : free)
-                : switch (_style['justifyItems']) {
-                    'center' => free / 2,
-                    'flex-end' => free,
-                    _ => 0,
-                  }),
+            (item.push('Left', 'Right', free) ??
+                switch (_style['justifyItems']) {
+                  'center' => free / 2,
+                  'flex-end' => free,
+                  _ => 0,
+                }),
         0,
       );
       tall = math.max(tall, item.size.height);
@@ -1058,7 +1087,10 @@ class RenderProtoFlow extends RenderBox
     item.style,
     Size(width, height),
     item.within(width),
-    stretch: (_style['justifyItems'] ?? 'stretch') == 'stretch',
+    stretch:
+        (_style['justifyItems'] ?? 'stretch') == 'stretch' &&
+        !item.auto('Left') &&
+        !item.auto('Right'),
     margin: item.margin.horizontal,
   );
 
