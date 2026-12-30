@@ -46,6 +46,19 @@ Schema 4 counts **18,492 identity and target pairs** in `coverage.totals`, with 
 
 `independentTracesVerified` counts pairs where both the React Adapter and generated component satisfy the [Toggle expectations](../../spec/prototypes/P-BASE-TOGGLE.yaml) in happy-dom. The scenario checks initial state, press, disabled suppression, controlled requests and owner updates. The report distinguishes missing output, failed builds, missing scenarios, failed traces and checks left unrun.
 
+### Coverage by public binding
+
+At [3ed8c94693](https://github.com/Proto-UI/Proto-UI/commit/3ed8c9469325f980cba74d73287aa98e7eb1f812), all 3,082 bindings were measured. Source analysis found 1,826 valid, 992 invalid and 264 unknown. The producer could not supply IR for 1,016 bindings on any target, blocking 6,096 pairs. The most common first diagnostic was `PUI_COMPOSITE_MUTATION` on 451 bindings.
+
+| Target | Pairs | Emitted | With warnings | `host-lowering` | `host-name` | Builds verified | Independent traces |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| React, Vue 3, Vue 2, Web Components (each) | 3,082 | 2,066 | 0 | 0 | 0 | 2,066 | 5 |
+| GPUI | 3,082 | 1,885 | 3 | 178 | 3 | 0 | 0 |
+| Flutter | 3,082 | 2,024 | 70 | 33 | 9 | 0 | 0 |
+| **Total** | **18,492** | **12,173** | **73** | **211** | **12** | **8,264** | **20** |
+
+The 20 traces cover one Toggle in each of five families on four Web hosts. Another 8,244 Web outputs lack scenarios. The 3,909 emitted GPUI and Flutter modules still need SDK builds and traces. The remaining 6,319 pairs have no output to exercise.
+
 ### Migration by source file
 
 The [official part test](../../packages/compiler/test/official-native-coverage.node-test.mjs) scans five families for `@proto.ui/core/authoring`. At the inventory revision, 712 of 1,145 files contained that entry. Four files produced no component IR, leaving 708 parts. Lucide has separate icon coverage.
