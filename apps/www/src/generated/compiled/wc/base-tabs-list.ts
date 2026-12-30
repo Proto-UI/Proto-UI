@@ -85,6 +85,7 @@ type Data5 = {
     readonly draggable: boolean;
     readonly dragging: boolean;
     readonly held: boolean;
+    readonly over: string;
     readonly place: number;
 };
 type Data7 = {
@@ -293,6 +294,7 @@ class BaseTabsList extends HTMLElement {
         let held: boolean = false;
         let dragging: boolean = false;
         let place: number = 0;
+        let over: string = "";
         let epoch: number = 0;
         const $focusRoving = createRegisteredFocusRovingProvider();
         let $lastInputs: ReturnType<typeof $readInputs> | undefined;
@@ -395,6 +397,7 @@ class BaseTabsList extends HTMLElement {
             readText(value, "BaseTabsList.take.value");
             return dispatchAction($owner, $inputs => {
                 let place_2: number = place;
+                let over_2: string = over;
                 let held_2: boolean = held;
                 if (!drags($inputs.draggable, dragsByDefault, hasMark)) {
                     return;
@@ -404,17 +407,22 @@ class BaseTabsList extends HTMLElement {
                     return;
                 }
                 place_2 = index;
+                over_2 = value;
                 held_2 = true;
                 const provided = place;
-                const provided_2 = held;
+                const provided_2 = over;
+                const provided_3 = held;
                 if (!Object.is(place, place = place_2))
+                    $invalidate();
+                if (!Object.is(over, over = over_2))
                     $invalidate();
                 if (!Object.is(held, held = held_2))
                     $invalidate();
                 $publishView();
                 const changed = !Object.is(provided, place);
-                const changed_2 = !(provided_2 === held);
-                if (changed || changed_2)
+                const changed_2 = !(provided_2 === over);
+                const changed_3 = !(provided_3 === held);
+                if (changed || changed_2 || changed_3)
                     $host.#provider0.publish();
                 return;
             });
@@ -444,6 +452,7 @@ class BaseTabsList extends HTMLElement {
                 let dragging_2: boolean = dragging;
                 let held_2: boolean = held;
                 let place_2: number = place;
+                let over_2: string = over;
                 let pendingEffect: [
                     Data10,
                     string
@@ -485,26 +494,31 @@ class BaseTabsList extends HTMLElement {
                 const ratio = orientation === "vertical" ? sample.ratioY : sample.ratioX;
                 held_2 = true;
                 place_2 = within(ratio * last, last);
+                const at = within(ratio * last, last) + 0.5;
+                const target = triggers[at - at % 1]!;
+                over_2 = target().value();
                 if (sample.phase !== "end") {
                     const provided = dragging;
                     const provided_2 = held;
                     const provided_3 = place;
+                    const provided_4 = over;
                     if (!Object.is(dragging, dragging = dragging_2))
                         $invalidate();
                     if (!Object.is(held, held = held_2))
                         $invalidate();
                     if (!Object.is(place, place = place_2))
                         $invalidate();
+                    if (!Object.is(over, over = over_2))
+                        $invalidate();
                     $publishView();
                     const changed = !(provided === dragging);
                     const changed_2 = !(provided_2 === held);
                     const changed_3 = !Object.is(provided_3, place);
-                    if (changed || changed_2 || changed_3)
+                    const changed_4 = !(provided_4 === over);
+                    if (changed || changed_2 || changed_3 || changed_4)
                         $host.#provider0.publish();
                     return;
                 }
-                const at = within(ratio * last, last) + 0.5;
-                const target = triggers[at - at % 1]!;
                 dragging_2 = false;
                 const roots = $part_fam_0.partsOf("root");
                 if (roots.length > 0 && !target().disabled()) {
@@ -515,17 +529,21 @@ class BaseTabsList extends HTMLElement {
                 const provided = dragging;
                 const provided_2 = held;
                 const provided_3 = place;
+                const provided_4 = over;
                 if (!Object.is(dragging, dragging = dragging_2))
                     $invalidate();
                 if (!Object.is(held, held = held_2))
                     $invalidate();
                 if (!Object.is(place, place = place_2))
                     $invalidate();
+                if (!Object.is(over, over = over_2))
+                    $invalidate();
                 $publishView();
                 const changed = !(provided === dragging);
                 const changed_2 = !(provided_2 === held);
                 const changed_3 = !Object.is(provided_3, place);
-                if (changed || changed_2 || changed_3)
+                const changed_4 = !(provided_4 === over);
+                if (changed || changed_2 || changed_3 || changed_4)
                     $host.#provider0.publish();
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
                     sourceView === readConnection() && pendingEffect![0]().requestValue(pendingEffect![1]);
@@ -622,7 +640,7 @@ class BaseTabsList extends HTMLElement {
         }
         this.#provide0 = () => {
             const $inputs = $accepted();
-            return Object.freeze({ draggable: drags($inputs.draggable, dragsByDefault, hasMark), held: held, dragging: dragging, place: place, direction: direction });
+            return Object.freeze({ draggable: drags($inputs.draggable, dragsByDefault, hasMark), held: held, dragging: dragging, place: place, over: held ? over : "", direction: direction });
         };
         this.#anatomyProvide0 = () => {
             return $part_fam_0!;

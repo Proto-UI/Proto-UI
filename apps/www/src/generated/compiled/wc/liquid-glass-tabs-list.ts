@@ -101,6 +101,7 @@ type Data5 = {
     readonly draggable: boolean;
     readonly dragging: boolean;
     readonly held: boolean;
+    readonly over: string;
     readonly place: number;
 };
 type Data7 = {
@@ -119,6 +120,7 @@ function readData7($v: unknown, $o: string): Data7 {
     return (o => Object.freeze({ deltaX: readNumber(ownMember(o, "deltaX", $o), $o + ".deltaX"), deltaY: readNumber(ownMember(o, "deltaY", $o), $o + ".deltaY"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), phase: readText(ownMember(o, "phase", $o), $o + ".phase"), ratioX: readNumber(ownMember(o, "ratioX", $o), $o + ".ratioX"), ratioY: readNumber(ownMember(o, "ratioY", $o), $o + ".ratioY"), reason: readText(ownMember(o, "reason", $o), $o + ".reason"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), totalX: readNumber(ownMember(o, "totalX", $o), $o + ".totalX"), totalY: readNumber(ownMember(o, "totalY", $o), $o + ".totalY") }))(readObject($v, $o));
 }
 type Data12 = {
+    readonly material: string;
     readonly prominence: string;
     readonly variant: string;
 };
@@ -152,8 +154,8 @@ export interface LiquidGlassTabsListHandle extends LiquidGlassTabsListProjection
     letGo(): ActionDispatch<void>;
     hold(): ActionDispatch<void>;
 }
-const $tokens = ["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none", "w-full", "flex-nowrap", "items-center", "gap-6", "overflow-x-auto", "inline-flex", "box-border", "w-fit", "max-w-full", "gap-0.5", "bg-secondary", "p-1", "font-sans", "text-secondary-foreground", "shadow-sm", "rounded-2xl", "rounded-full", "rounded-[8px]", "p-0.5", "bg-muted", "text-foreground", "border", "border-muted-foreground", "px-2", "py-1", "shadow-xl"];
-const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 5, 7, 16, 0, 17, 14, 18, 7, 10, 11, 19, 12, 13, 9, 9, 9, 11, 10, 12, 8, 20, 21, 22, 13];
+const $tokens = ["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none", "w-full", "flex-nowrap", "items-center", "gap-6", "overflow-x-auto", "inline-flex", "box-border", "w-fit", "max-w-full", "gap-0.5", "bg-secondary", "p-1", "font-sans", "text-secondary-foreground", "shadow-sm", "rounded-2xl", "rounded-full", "rounded-[8px]", "p-0.5", "bg-muted", "text-foreground", "border", "border-muted-foreground", "relative", "px-2", "py-1", "shadow-xl"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 5, 7, 16, 0, 17, 14, 18, 7, 10, 11, 19, 12, 13, 9, 9, 9, 11, 10, 12, 8, 20, 21, 22, 23, 13];
 type LiquidGlassTabsListView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -220,6 +222,7 @@ class LiquidGlassTabsList extends HTMLElement {
         this.#in_material = value;
         this.#view?.publishView();
         this.#invalidate?.();
+        this.#provider1.publish();
         this.#view?.observe();
     }
     #in_prominence: LiquidGlassTabsListProminence | undefined;
@@ -338,6 +341,7 @@ class LiquidGlassTabsList extends HTMLElement {
             this.#in_material = undefined;
             this.#view?.publishView();
             this.#invalidate?.();
+            this.#provider1.publish();
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "prominence"))
@@ -457,12 +461,13 @@ class LiquidGlassTabsList extends HTMLElement {
         let preference_reducedMotion: string = "unknown";
         let orientation: string = $initialInputs.orientation;
         let a11yLabel: string = $initialInputs.a11yLabel;
-        const dragsByDefault: boolean = false;
+        let dragsByDefault: boolean = false;
         let direction: string = $initialInputs.direction;
         let hasMark: boolean = false;
         let held: boolean = false;
         let dragging: boolean = false;
         let place: number = 0;
+        let over: string = "";
         let epoch: number = 0;
         let liquidGlassBarHeld: boolean = false;
         const $focusRoving = createRegisteredFocusRovingProvider();
@@ -496,17 +501,23 @@ class LiquidGlassTabsList extends HTMLElement {
                     const previous_3 = $before.a11yLabel;
                     const previous_4 = $before.direction;
                     const previous_5 = selection($before.$ctxValue);
+                    const previous_6 = $before.variant;
+                    const previous_7 = $before.appearance;
                     const changed = !sameData4(previous, $after.$ctxValue);
                     const changed_2 = !(previous_2 === $after.orientation);
                     const changed_3 = !(previous_3 === $after.a11yLabel);
                     const changed_4 = !(previous_4 === $after.direction);
                     const changed_5 = !(previous_5 === selection($after.$ctxValue));
+                    const changed_6 = !(previous_6 === $after.variant);
+                    const changed_7 = !(previous_7 === $after.appearance);
                     if (changed || changed_2 || changed_3)
                         observeCallback(syncContext());
                     if (changed_4)
                         observeCallback(setOut());
                     if (changed_5)
                         observeCallback(leave());
+                    if (changed_6 || changed_7)
+                        observeCallback(setDrag());
                 })))($after_2, $before_2);
             };
         };
@@ -598,6 +609,7 @@ class LiquidGlassTabsList extends HTMLElement {
             readText(value, "LiquidGlassTabsList.take.value");
             return dispatchAction($owner, $inputs => {
                 let place_2: number = place;
+                let over_2: string = over;
                 let held_2: boolean = held;
                 if (!drags($inputs.draggable, dragsByDefault, hasMark)) {
                     return;
@@ -607,18 +619,23 @@ class LiquidGlassTabsList extends HTMLElement {
                     return;
                 }
                 place_2 = index;
+                over_2 = value;
                 held_2 = true;
                 const provided = place;
-                const provided_2 = held;
+                const provided_2 = over;
+                const provided_3 = held;
                 if (!Object.is(place, place = place_2))
+                    $invalidate();
+                if (!Object.is(over, over = over_2))
                     $invalidate();
                 if (!Object.is(held, held = held_2))
                     $invalidate();
                 $publishView();
                 $publishMotion();
                 const changed = !Object.is(provided, place);
-                const changed_2 = !(provided_2 === held);
-                if (changed || changed_2)
+                const changed_2 = !(provided_2 === over);
+                const changed_3 = !(provided_3 === held);
+                if (changed || changed_2 || changed_3)
                     $host.#provider0.publish();
                 return;
             });
@@ -649,6 +666,7 @@ class LiquidGlassTabsList extends HTMLElement {
                 let dragging_2: boolean = dragging;
                 let held_2: boolean = held;
                 let place_2: number = place;
+                let over_2: string = over;
                 let pendingEffect: [
                     Data10,
                     string
@@ -692,27 +710,32 @@ class LiquidGlassTabsList extends HTMLElement {
                 const ratio = orientation === "vertical" ? sample.ratioY : sample.ratioX;
                 held_2 = true;
                 place_2 = within(ratio * last, last);
+                const at = within(ratio * last, last) + 0.5;
+                const target = triggers[at - at % 1]!;
+                over_2 = target().value();
                 if (sample.phase !== "end") {
                     const provided = dragging;
                     const provided_2 = held;
                     const provided_3 = place;
+                    const provided_4 = over;
                     if (!Object.is(dragging, dragging = dragging_2))
                         $invalidate();
                     if (!Object.is(held, held = held_2))
                         $invalidate();
                     if (!Object.is(place, place = place_2))
                         $invalidate();
+                    if (!Object.is(over, over = over_2))
+                        $invalidate();
                     $publishView();
                     $publishMotion();
                     const changed = !(provided === dragging);
                     const changed_2 = !(provided_2 === held);
                     const changed_3 = !Object.is(provided_3, place);
-                    if (changed || changed_2 || changed_3)
+                    const changed_4 = !(provided_4 === over);
+                    if (changed || changed_2 || changed_3 || changed_4)
                         $host.#provider0.publish();
                     return;
                 }
-                const at = within(ratio * last, last) + 0.5;
-                const target = triggers[at - at % 1]!;
                 dragging_2 = false;
                 const roots = $part_fam_0.partsOf("root");
                 if (roots.length > 0 && !target().disabled()) {
@@ -723,18 +746,22 @@ class LiquidGlassTabsList extends HTMLElement {
                 const provided = dragging;
                 const provided_2 = held;
                 const provided_3 = place;
+                const provided_4 = over;
                 if (!Object.is(dragging, dragging = dragging_2))
                     $invalidate();
                 if (!Object.is(held, held = held_2))
                     $invalidate();
                 if (!Object.is(place, place = place_2))
                     $invalidate();
+                if (!Object.is(over, over = over_2))
+                    $invalidate();
                 $publishView();
                 $publishMotion();
                 const changed = !(provided === dragging);
                 const changed_2 = !(provided_2 === held);
                 const changed_3 = !Object.is(provided_3, place);
-                if (changed || changed_2 || changed_3)
+                const changed_4 = !(provided_4 === over);
+                if (changed || changed_2 || changed_3 || changed_4)
                     $host.#provider0.publish();
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
                     sourceView === readConnection() && pendingEffect![0]().requestValue(pendingEffect![1]);
@@ -833,6 +860,21 @@ class LiquidGlassTabsList extends HTMLElement {
                 return;
             });
         }
+        function setDrag(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let dragsByDefault_2: boolean = dragsByDefault;
+                dragsByDefault_2 = $inputs.variant === "bar" && $inputs.appearance === "default";
+                const provided = dragsByDefault;
+                if (!Object.is(dragsByDefault, dragsByDefault = dragsByDefault_2))
+                    $invalidate();
+                $publishView();
+                $publishMotion();
+                const changed = !(provided === dragsByDefault);
+                if (changed)
+                    $host.#provider0.publish();
+                return;
+            });
+        }
         function holdBar(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
                 let liquidGlassBarHeld_2: boolean = liquidGlassBarHeld;
@@ -886,11 +928,11 @@ class LiquidGlassTabsList extends HTMLElement {
         }
         this.#provide1 = () => {
             const $inputs = $accepted();
-            return Object.freeze({ variant: $inputs.variant, prominence: $inputs.prominence });
+            return Object.freeze({ variant: $inputs.variant, prominence: $inputs.prominence, material: $inputs.material });
         };
         this.#provide0 = () => {
             const $inputs = $accepted();
-            return Object.freeze({ draggable: drags($inputs.draggable, dragsByDefault, hasMark), held: held, dragging: dragging, place: place, direction: direction });
+            return Object.freeze({ draggable: drags($inputs.draggable, dragsByDefault, hasMark), held: held, dragging: dragging, place: place, over: held ? over : "", direction: direction });
         };
         this.#anatomyProvide0 = () => {
             return $part_fam_0!;
@@ -1020,7 +1062,7 @@ class LiquidGlassTabsList extends HTMLElement {
             }
             if ($renderInputs.appearance === "default") {
                 if ($renderInputs.variant === "bar") {
-                    $t.push(19, 20, 21, 22, 16, 30, 24, 37, 38, 26, 27, 39);
+                    $t.push(37, 19, 20, 21, 22, 16, 30, 24, 38, 39, 26, 27, 40);
                     if (preference_contrast === "more" || preference_forcedColors === "active")
                         $t.push(35, 36);
                 }
@@ -1067,6 +1109,7 @@ class LiquidGlassTabsList extends HTMLElement {
                 $created = true;
                 observeNativeAction(syncContext());
                 observeNativeAction(setOut());
+                observeNativeAction(setDrag());
             },
             bind: $bindView,
             rebindAnatomy: () => {
