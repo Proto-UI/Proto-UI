@@ -3,7 +3,6 @@ import {
   defineAsHook,
   definePrototype,
   tw,
-  type ActionContext,
   type AsHook,
   type AxisSample,
   type Definition,
@@ -53,18 +52,8 @@ function setup(def: Definition) {
   });
   def.observe(context, sync);
   def.lifecycle.onCreated(sync);
-  const cancelRun = (run: ActionContext) => {
-    const roots = run.anatomy.order.partsOf(NUMBER_FIELD_FAMILY, 'root');
-    if (roots.length > 0) roots.at(0).call('cancelScrub');
-  };
-  const cancelActive = def.action('cancelActive', (run) => {
-    cancelRun(run);
-  });
   const onAxis = def.action<[AxisSample], void>('onAxis', (run, sample) => {
-    if (sample.phase === 'cancel') {
-      cancelRun(run);
-      return;
-    }
+    if (sample.phase === 'cancel') return;
     const roots = run.anatomy.order.partsOf(NUMBER_FIELD_FAMILY, 'root');
     if (sample.phase === 'start') {
       if (roots.length > 0) roots.at(0).call('beginScrub');
@@ -84,8 +73,6 @@ function setup(def: Definition) {
     geometryRole: 'label',
     onSample: onAxis,
   });
-  def.lifecycle.onUnmounted(cancelActive);
-  def.lifecycle.onBeforeDispose(cancelActive);
   return { scrub };
 }
 
