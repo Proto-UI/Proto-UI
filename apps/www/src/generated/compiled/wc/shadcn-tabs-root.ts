@@ -271,7 +271,7 @@ class ShadcnTabsRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role"];
+    static observedAttributes = ["class", "data-pui-style", "style", "role"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -578,7 +578,7 @@ class ShadcnTabsRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(["flex gap-2", $renderInputs.orientation === "horizontal" ? "flex-col" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", ["flex gap-2", $renderInputs.orientation === "horizontal" ? "flex-col" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnTabsRoot.styleProjection")?.(Object.freeze({
                 value: value,
                 activeValue: activeValue,
@@ -586,6 +586,7 @@ class ShadcnTabsRoot extends HTMLElement {
                 activationMode: $renderInputs.activationMode
             })));
             this.#hostRoot.attribute("role", "group");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

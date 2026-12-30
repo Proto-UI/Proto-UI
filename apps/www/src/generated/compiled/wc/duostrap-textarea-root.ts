@@ -139,7 +139,7 @@ type DuostrapTextareaRootView = {
 class DuostrapTextareaRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "rows", "required", "name", "autoComplete", "minLength", "maxLength", "wrap", "labelledBy", "describedBy", "styleProjection", "instanceAssociations"]);
+        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "rows", "required", "name", "autoComplete", "minLength", "maxLength", "wrap", "labelledBy", "describedBy", "styleProjection", "instanceAssociations", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -304,6 +304,14 @@ class DuostrapTextareaRoot extends HTMLElement {
         this.#in_instanceAssociations = value;
         this.#invalidate?.();
     }
+    #in_surfaceClass: string | undefined;
+    get surfaceClass(): string | undefined {
+        return this.#in_surfaceClass;
+    }
+    set surfaceClass(value: string | undefined) {
+        this.#in_surfaceClass = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         value: string | undefined;
         defaultValue: string | undefined;
@@ -322,6 +330,7 @@ class DuostrapTextareaRoot extends HTMLElement {
         describedBy: string | undefined;
         styleProjection: ((projection: DuostrapTextareaRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
+        surfaceClass: string | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "value"))
             this.value = $nextProps["value"] as string | undefined;
@@ -456,6 +465,12 @@ class DuostrapTextareaRoot extends HTMLElement {
             this.instanceAssociations = $nextProps["instanceAssociations"] as InstanceAssociations | undefined;
         else if (this.#in_instanceAssociations !== undefined) {
             this.#in_instanceAssociations = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceClass"))
+            this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
+        else if (this.#in_surfaceClass !== undefined) {
+            this.#in_surfaceClass = undefined;
             this.#invalidate?.();
         }
     }
@@ -728,7 +743,8 @@ class DuostrapTextareaRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0(["inline-block", "box-border", "w-[220px]", "max-w-full", "mb-[10px]", "rounded-[4px]", "border", "border-[#ccc]", "bg-white", "px-[6px]", "py-[4px]", "font-sans", "text-[14px]", "font-normal", "leading-[20px]", "text-[#555]", "placeholder:text-muted-foreground", "align-middle", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]", "outline-none", "transition-[border,box-shadow]", "duration-200", "ease-linear", "h-auto", "min-h-16", "resize-y", ...(focused ? ["border-[rgb(82_168_236/80%)]", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]"] : []), ...(focusVisible ? ["forced-colors-focus-outline"] : []), ...(disabled || readOnly ? ["bg-[#eee]", "cursor-not-allowed"] : [])]).tokens.join(" ");
+            _root.setAttribute("data-pui-style", String(mergeTwTokensV0(["inline-block", "box-border", "w-[220px]", "max-w-full", "mb-[10px]", "rounded-[4px]", "border", "border-[#ccc]", "bg-white", "px-[6px]", "py-[4px]", "font-sans", "text-[14px]", "font-normal", "leading-[20px]", "text-[#555]", "placeholder:text-muted-foreground", "align-middle", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]", "outline-none", "transition-[border,box-shadow]", "duration-200", "ease-linear", "h-auto", "min-h-16", "resize-y", ...(focused ? ["border-[rgb(82_168_236/80%)]", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]"] : []), ...(focusVisible ? ["forced-colors-focus-outline"] : []), ...(disabled || readOnly ? ["bg-[#eee]", "cursor-not-allowed"] : [])]).tokens.join(" ")));
+            _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "DuostrapTextareaRoot.styleProjection")?.(Object.freeze({
                 value: value,

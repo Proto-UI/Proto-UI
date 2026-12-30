@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { initPreviewer } from './previewer-client';
 import { previewerFixture, currentRuntime } from './previewer-test-fixture';
 import type { DemoSetupContext } from './demo-types';
+import { styleTokens } from '../../../test/helpers/style-tokens';
 
 const cleanup = vi.hoisted(() => vi.fn());
 vi.mock('./demo-modules', async (original) => {
@@ -419,14 +420,14 @@ it('keeps the Text tab strip and updates the highlighted source through repeated
     ).toBeNull();
     const selected = mount.querySelector<HTMLElement>('[aria-selected=true][role=tab]')!;
     expect(selected.dataset.runtimeTab).toBe(id);
-    expect(selected.classList.contains('border-primary')).toBe(true);
-    expect(selected.classList.contains('border-b-2')).toBe(true);
+    expect(styleTokens(selected).includes('border-primary')).toBe(true);
+    expect(styleTokens(selected).includes('border-b-2')).toBe(true);
     expect(host.closest('[role=tabpanel]')?.id).toBe(selected.getAttribute('aria-controls'));
     expect(shell.querySelector('code')?.textContent).toBe(code[id]);
   };
   await check('wc');
   const list = mount.querySelector('pui-runtime-liquid-glass-tabs-list[role=tablist]')!;
-  expect(list.classList.contains('gap-6')).toBe(true);
+  expect(styleTokens(list).includes('gap-6')).toBe(true);
   for (let round = 0; round < 3; round++) {
     for (const id of ['react', 'vue', 'vue2', 'wc'] as const) {
       list.querySelector<HTMLElement>(`[data-runtime-tab=${id}]`)!.click();

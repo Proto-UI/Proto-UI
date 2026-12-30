@@ -4,6 +4,7 @@ import { BrutalistTextRoot } from '../../generated/compiled/wc/brutalist-text-ro
 import { renderDemo } from '../PrototypePreviewer/demo-renderer';
 import type { DemoSetupContext } from '../PrototypePreviewer/demo-types';
 import { createHomepageContent } from './homepage-runtime-client';
+import { styleTokens } from '../../../test/helpers/style-tokens';
 
 describe('Homepage native-link Prototype ownership', () => {
   it('materializes current paint before a staged generation activates without input', async () => {
@@ -61,7 +62,7 @@ describe('Homepage native-link Prototype ownership', () => {
       active = true;
       await Promise.resolve();
       expect(project).not.toHaveBeenCalled();
-      expect([...text.classList]).toEqual(expect.arrayContaining(['underline', 'font-semibold']));
+      expect(styleTokens(text)).toEqual(expect.arrayContaining(['underline', 'font-semibold']));
       const child = text.firstChild;
       native.dispatchEvent(new Event('pointerenter'));
       await Promise.resolve();
