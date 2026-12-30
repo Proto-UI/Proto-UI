@@ -32,14 +32,12 @@ describe('public Switch compositions, source inventory and real loaders', () => 
       expect(getPrototype(id)?.name).toBe(id);
     }
   });
-  it('keeps default non-dragging and makes two directional enhancements explicit', () => {
+  it('keeps the default dragging and sets a direction only where it differs', () => {
     expect(SWITCH_COMPOSITION_CASES).toHaveLength(9);
-    expect(
-      SWITCH_COMPOSITION_CASES.filter((entry) => entry.draggable).map((entry) => entry.id)
-    ).toEqual(['drag', 'drag-rtl']);
     for (const entry of SWITCH_COMPOSITION_CASES) {
       expect(proto(`${entry.id}-control`).prototypeId).toBe('shadcn-field-switch');
-      expect(proto(`${entry.id}-control`).props?.draggable).toBe(entry.draggable ?? false);
+      // Dragging is the default of the Switch, so no example asks for it.
+      expect(proto(`${entry.id}-control`).props).not.toHaveProperty('draggable');
       expect(proto(`${entry.id}-control`).props?.direction).toBe(entry.direction ?? 'ltr');
       expect(proto(`${entry.id}-thumb`).prototypeId).toBe('shadcn-switch-thumb');
     }
@@ -68,7 +66,7 @@ describe('public Switch compositions, source inventory and real loaders', () => 
     expect(link).toMatchObject({ kind: 'box', tag: 'a', className: 'relative z-20 underline' });
     expect(proto('choice-control').className).toContain('z-10');
     expect(proto('choice-card').className).toContain('[aria-checked=true]');
-    expect(proto('controlled-control').props).toMatchObject({ checked: false, draggable: false });
+    expect(proto('controlled-control').props).toMatchObject({ checked: false });
   });
 
   it('observes requests without forwarding clicks or accepting controlled changes', () => {

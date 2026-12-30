@@ -654,8 +654,7 @@ test('Waves 1-3 capabilities lower to native GPUI Rust and unsupported capabilit
   assert.match(rust, /node\.track_focus\(&self\.focus_handle\)/);
   assert.match(rust, /node\.aria_label\(/);
   assert.match(rust, /node\.absolute\(\)/);
-  assert.match(rust, /node\.left\(g::px\(/);
-  assert.match(rust, /node\.top\(g::px\(/);
+  assert.match(rust, /p::positioning::positioned\(/);
   assert.match(rust, /node\.invisible\(\)/);
   assert.match(rust, /g::deferred\(/);
   assert.match(rust, /ev\.keystroke\.key == "escape"/);
@@ -1136,6 +1135,14 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['geometry_exact', geometryExact.component],
     ['geometry_later', geometryLater.component],
     ['view_axis_both', viewAxisBoth.component],
+    [
+      'placed',
+      authoredSource(
+        new URL('./fixtures/authoring-overlay/placed.proto.ts.txt', import.meta.url),
+        'Placed',
+        'Placed'
+      ).component,
+    ],
     ['view_axis_surface', axisGestureSurfaceProbe()],
     ['view_axis_vertical', verticalAxisProbe()],
     ['selection_control', controlledSelection()],
@@ -1635,6 +1642,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test view_geometry::disposed_and_unmounted_owner_cancels_pending_geometry_requests_cleanly \.\.\. ok\r?$/m,
     /^test view_geometry::detached_geometry_lease_clears_pending_requests_before_remount \.\.\. ok\r?$/m,
     /^test view_geometry::rapid_detach_and_remount_before_executor_flush_clears_pending_and_advances_generation \.\.\. ok\r?$/m,
+    /^test positioning::a_panel_stands_beside_its_anchor_and_flips_or_stays_inside_at_the_edges \.\.\. ok\r?$/m,
+    /^test positioning::the_arrow_points_at_the_anchor_or_stays_away_from_the_corners \.\.\. ok\r?$/m,
     /^test view_axis::both_axis_captured_drag_matches_canonical_ratios_deltas_and_outside_bounds_capture \.\.\. ok\r?$/m,
     /^test view_axis::contact_facts_are_physical_pixels_with_keys_and_press_count_for_mouse_and_touch \.\.\. ok\r?$/m,
     /^test view_axis::disabled_read_only_rtl_and_epoch_cancel_active_drag_and_directional_activation_recognizes_axis \.\.\. ok\r?$/m,

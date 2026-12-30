@@ -191,12 +191,43 @@ fn input_type_for_diff(removed: &str, inserted: &str) -> &'static str {
     }
 }
 
+/// A letter, a digit, an underscore, or a mark that is drawn on the letter before it.
+fn is_word_char(ch: char) -> bool {
+    ch.is_alphanumeric()
+        || ch == '_'
+        || matches!(ch,
+            '\u{300}'..='\u{36f}'
+                | '\u{483}'..='\u{489}'
+                | '\u{591}'..='\u{5bd}'
+                | '\u{610}'..='\u{61a}'
+                | '\u{64b}'..='\u{65f}'
+                | '\u{93c}'
+                | '\u{94d}'
+                | '\u{e31}'..='\u{e3a}'
+                | '\u{e47}'..='\u{e4e}'
+                | '\u{1ab0}'..='\u{1aff}'
+                | '\u{1dc0}'..='\u{1dff}'
+                | '\u{200c}'..='\u{200d}'
+                | '\u{20d0}'..='\u{20ff}'
+                | '\u{3099}'..='\u{309a}'
+                | '\u{fe00}'..='\u{fe0f}'
+                | '\u{fe20}'..='\u{fe2f}')
+}
+
+/// The drawn row that holds `offset`. An offset between two rows is at the start of the second.
+fn row_at(
+    rows: impl DoubleEndedIterator<Item = Range<usize>>,
+    offset: usize,
+) -> Option<Range<usize>> {
+    rows.rev().find(|row| row.start <= offset)
+}
+
 /// The word that holds `offset`, or the run of spaces or marks there.
 fn word_range(text: &str, offset: usize) -> Range<usize> {
     let class = |ch: char| {
         if ch.is_whitespace() {
             0
-        } else if ch.is_alphanumeric() || ch == '_' {
+        } else if is_word_char(ch) {
             1
         } else {
             2
@@ -227,17 +258,15 @@ fn word_range(text: &str, offset: usize) -> Range<usize> {
 /// The start of the word at or before `offset`.
 fn word_start_before(text: &str, offset: usize) -> usize {
     let offset = snap_char_boundary(text, offset);
-    let is_word = |ch: &char| ch.is_alphanumeric() || *ch == '_';
-    let head = text[..offset].trim_end_matches(|ch| !is_word(&ch));
-    head.trim_end_matches(|ch| is_word(&ch)).len()
+    let head = text[..offset].trim_end_matches(|ch| !is_word_char(ch));
+    head.trim_end_matches(is_word_char).len()
 }
 
 /// The end of the word at or after `offset`.
 fn word_end_after(text: &str, offset: usize) -> usize {
     let offset = snap_char_boundary(text, offset);
-    let is_word = |ch: &char| ch.is_alphanumeric() || *ch == '_';
-    let tail = text[offset..].trim_start_matches(|ch| !is_word(&ch));
-    text.len() - tail.trim_start_matches(|ch| is_word(&ch)).len()
+    let tail = text[offset..].trim_start_matches(|ch| !is_word_char(ch));
+    text.len() - tail.trim_start_matches(is_word_char).len()
 }
 
 /// How far a key moves the caret or deletes.
@@ -600,11 +629,42 @@ impl Inner {
         (start, end)
     }
 
+    /// The row as it is drawn, where a long line continues on the next row.
+    fn row_start_end(&self, byte_offset: usize) -> (usize, usize) {
+        let (start, end) = self.line_start_end(byte_offset);
+        let rows = self.last_lines.iter().map(|line| line.byte_range.clone());
+        // Rows of another text than this one say nothing about it.
+        let current = rows
+            .clone()
+            .next_back()
+            .is_some_and(|row| row.end == self.text.len());
+        match row_at(rows, byte_offset).filter(|_| current) {
+            Some(row) => (
+                snap_char_boundary(&self.text, row.start.max(start)),
+                snap_char_boundary(&self.text, row.end.clamp(start, end)),
+            ),
+            None => (start, end),
+        }
+    }
+
+    /// Where the caret stands at the end of its row. The offset after the space that ends a wrapped
+    /// row belongs to the next one, so the caret stays before that space.
+    fn caret_at_row_end(&self, offset: usize) -> usize {
+        let (start, end) = self.row_start_end(offset);
+        let wraps = end < self.line_start_end(offset).1;
+        let row = &self.text[start..end];
+        if wraps && row.ends_with(char::is_whitespace) {
+            prev_char_boundary(&self.text, end)
+        } else {
+            end
+        }
+    }
+
     fn reach_back(&self, offset: usize, reach: Reach) -> usize {
         match reach {
             Reach::Character => prev_char_boundary(&self.text, offset),
             Reach::Word => word_start_before(&self.text, offset),
-            Reach::Line => self.line_start_end(offset).0,
+            Reach::Line => self.row_start_end(offset).0,
         }
     }
 
@@ -612,7 +672,7 @@ impl Inner {
         match reach {
             Reach::Character => next_char_boundary(&self.text, offset),
             Reach::Word => word_end_after(&self.text, offset),
-            Reach::Line => self.line_start_end(offset).1,
+            Reach::Line => self.row_start_end(offset).1,
         }
     }
 
@@ -1628,6 +1688,8 @@ impl ProtoTextControl {
                         && inner.selected_range.start < inner.selected_range.end;
                     let next = if collapses {
                         inner.selected_range.end
+                    } else if reach == Some(Reach::Line) {
+                        inner.caret_at_row_end(inner.caret_offset())
                     } else {
                         inner.reach_ahead(inner.caret_offset(), reach.unwrap_or(Reach::Character))
                     };
@@ -2312,9 +2374,9 @@ impl Element for ProtoTextElement {
 #[cfg(test)]
 mod tests {
     use super::{
-        canonicalize_text, normalize_max_length, offset_from_utf16, truncate_to_utf16_budget,
-        utf16_len, word_end_after, word_range, word_start_before, Inner, Modifiers,
-        ProtoTextConfig, Reach,
+        canonicalize_text, normalize_max_length, offset_from_utf16, row_at,
+        truncate_to_utf16_budget, utf16_len, word_end_after, word_range, word_start_before, Inner,
+        Modifiers, ProtoTextConfig, Reach,
     };
 
     #[test]
@@ -2324,6 +2386,17 @@ mod tests {
         assert_eq!(word_start_before(text, 4), 0);
         assert_eq!(word_end_after(text, 2), "la, 音符_2".len());
         assert_eq!(word_end_after(text, "la, 音符_2".len()), text.len());
+
+        // An accent of its own stays with its letter.
+        let text = "e\u{301}clair cafe\u{301}";
+        assert_eq!(word_start_before(text, "e\u{301}clair".len()), 0);
+        assert_eq!(word_end_after(text, "e\u{301}clair".len()), text.len());
+
+        // A line that wraps is two rows.
+        let rows = [0..6, 6..9, 10..12];
+        assert_eq!(row_at(rows.clone().into_iter(), 5), Some(0..6));
+        assert_eq!(row_at(rows.clone().into_iter(), 6), Some(6..9));
+        assert_eq!(row_at(rows.into_iter(), 9), Some(6..9));
 
         let (alt, control, command) =
             (Modifiers::alt(), Modifiers::control(), Modifiers::command());
