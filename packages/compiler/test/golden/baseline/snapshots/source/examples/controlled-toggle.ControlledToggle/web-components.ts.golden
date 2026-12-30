@@ -130,9 +130,6 @@ class ControlledToggle extends HTMLElement {
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let localActive_2: boolean = localActive;
-                let pendingEffect: [
-                    Data1
-                ] | undefined;
                 if ($inputs.disabled) {
                     return;
                 }
@@ -140,11 +137,11 @@ class ControlledToggle extends HTMLElement {
                 if ($inputs.active.kind === "omitted") {
                     localActive_2 = next;
                 }
-                pendingEffect = [Object.freeze({ active: next })];
+                const operand = Object.freeze({ active: next });
                 if (!Object.is(localActive, localActive = localActive_2))
                     $invalidate();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("activeChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("activeChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }

@@ -166,27 +166,24 @@ mod __pui_generated {
             arg_2: bool,
         ) -> p::ValueCompletion<f64> {
             let mut pending_0 = p::PendingWrite::new(&self.field_0);
-            let mut effect_1: Option<()> = None;
+            let mut effect_1: Option<(f64,)> = None;
             let mut effect_2: Option<(f64,)> = None;
             let mut effect_3: Option<(f64,)> = None;
-            let mut effect_4: Option<(f64,)> = None;
-            let mut effect_5: Option<(f64,)> = None;
-            effect_1 = Some(());
-            'scope_6: {
+            'scope_4: {
                 pending_0.write(arg_0);
-                effect_2 = Some((*pending_0.read(),));
+                effect_1 = Some((*pending_0.read(),));
                 if arg_1 {
-                    break 'scope_6;
+                    break 'scope_4;
                 }
                 pending_0.write(*pending_0.read() + 10.0);
-                effect_3 = Some((*pending_0.read(),));
+                effect_2 = Some((*pending_0.read(),));
             }
             if arg_2 {
-                effect_4 = Some((*pending_0.read() + 100.0,));
+                effect_3 = Some((*pending_0.read() + 100.0,));
             }
             pending_0.write(*pending_0.read() + 1.0);
-            effect_5 = Some((*pending_0.read(),));
-            let local_7: f64 = *pending_0.read();
+            let local_5: f64 = *pending_0.read();
+            let local_6: f64 = *pending_0.read();
             let mut changed = false;
             if let Some(next) = pending_0.finish() {
                 changed |= p::diff_f64(self.field_0, next);
@@ -205,23 +202,19 @@ mod __pui_generated {
             if changed {
                 cx.notify();
             }
-            if let Some(prepared_8) = effect_1.take() {
-                cx.emit(ScopedEffectsSignal::notice(-1.0));
+            cx.emit(ScopedEffectsSignal::notice(-1.0));
+            if let Some(prepared_7) = effect_1.take() {
+                cx.emit(ScopedEffectsSignal::notice(prepared_7.0));
             }
-            if let Some(prepared_9) = effect_2.take() {
+            if let Some(prepared_8) = effect_2.take() {
+                cx.emit(ScopedEffectsSignal::notice(prepared_8.0));
+            }
+            if let Some(prepared_9) = effect_3.take() {
                 cx.emit(ScopedEffectsSignal::notice(prepared_9.0));
             }
-            if let Some(prepared_10) = effect_3.take() {
-                cx.emit(ScopedEffectsSignal::notice(prepared_10.0));
-            }
-            if let Some(prepared_11) = effect_4.take() {
-                cx.emit(ScopedEffectsSignal::notice(prepared_11.0));
-            }
-            if let Some(prepared_12) = effect_5.take() {
-                cx.emit(ScopedEffectsSignal::notice(prepared_12.0));
-            }
+            cx.emit(ScopedEffectsSignal::notice(local_5));
             self.publication.mark(cx, true, Self::__pui_resume);
-            p::ValueCompletion::Committed(local_7)
+            p::ValueCompletion::Committed(local_6)
         }
 
         fn __pui_submit_value_5(

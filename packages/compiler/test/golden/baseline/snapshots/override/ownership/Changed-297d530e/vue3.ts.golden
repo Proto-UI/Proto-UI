@@ -117,24 +117,21 @@ const Changed = defineComponent({
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let active_3: boolean = active.value;
-                let pendingEffect: [
-                    boolean
-                ] | undefined;
                 const next = !active_3;
                 if ($inputs.active.kind === "omitted") {
                     active_3 = next;
                 }
-                pendingEffect = [next];
+                const operand = next;
                 const previous = active.value;
                 active.value = active_3;
                 const changed = !(previous === active.value);
                 if (changed)
                     observeCallback(observeActive());
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                return sendSignals($owner, () => {
                     ((value: boolean) => {
                         $emit("request", value);
                         $emit("update:active", value);
-                    })(pendingEffect![0]);
+                    })(operand);
                 });
             });
         }
@@ -207,14 +204,11 @@ const Changed = defineComponent({
         function disabledChanged(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let pressed_2: boolean = pressed.value;
-                let pendingEffect: [
-                ] | undefined;
                 if ($inputs.disabled) {
                     pressed_2 = false;
                 }
-                pendingEffect = [];
                 pressed.value = pressed_2;
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                return sendSignals($owner, () => {
                     $emit("entry", "disabled");
                 });
             });
