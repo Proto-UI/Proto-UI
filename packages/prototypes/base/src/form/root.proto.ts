@@ -180,6 +180,10 @@ function setupFormRoot(def: Definition) {
     const id = waiting.id;
     const epoch = viewEpoch;
     const generation = cancellation;
+    const invalidFocus =
+      invalid.length > 0
+        ? (invalid[0].part.getExpose('focusControl') as (() => void) | undefined)
+        : undefined;
     const completion = { id, epoch, generation, validatedValues, invalid };
     const ownsCompletion = () =>
       runtimeActive && viewEpoch === epoch && cancellation === generation && sequence === id;
@@ -193,8 +197,7 @@ function setupFormRoot(def: Definition) {
           names: completion.invalid.map((x) => x.snapshot.name),
         });
         if (!ownsCompletion()) return;
-        const focus = completion.invalid[0].part.getExpose('focusControl');
-        if (typeof focus === 'function') (focus as () => void)();
+        if (typeof invalidFocus === 'function') invalidFocus();
         return;
       }
       submittedVal = true;
