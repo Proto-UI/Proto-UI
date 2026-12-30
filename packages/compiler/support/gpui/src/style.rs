@@ -317,8 +317,8 @@ fn set(name: &str, value: Value, style: &mut StyleRefinement) {
         // An element without a listener lets every press through, and a disabled part ignores them.
         // `nativeStyleDiagnostics` refuses `none` on a part that is enabled and has listeners.
         "pointerEvents" => {}
-        // GPUI paints in tree order, and has no other letter spacing than the one of the font.
-        "zIndex" | "letterSpacing" => {}
+        // GPUI has no other letter spacing than the one of the font.
+        "letterSpacing" => {}
         _ => panic!("GPUI has no style property for {name}"),
     }
 }

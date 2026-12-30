@@ -455,7 +455,9 @@ class RenderProtoFlow extends RenderBox
       return;
     }
     for (final child in getChildrenAsList()) {
-      if (_absent(child)) child.layout(const BoxConstraints());
+      if (_absent(child)) {
+        child.layout(const BoxConstraints(), parentUsesSize: true);
+      }
     }
     final all = _items();
     final items = all.where((item) => !item.absolute).toList();
