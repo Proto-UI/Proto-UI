@@ -539,7 +539,7 @@ export default definePrototype({ name: 'slow-cache', setup() {
     let stdout = '';
     let stderr = '';
     const exitCode = await runCompileCli(
-      ['compile', 'entry.proto.ts', '--target', 'react', '--cache-dir', cacheDir],
+      ['entry.proto.ts', '--target', 'react', '--cache-dir', cacheDir],
       {
         stdout: { write: (text) => (stdout += text) },
         stderr: { write: (text) => (stderr += text) },
