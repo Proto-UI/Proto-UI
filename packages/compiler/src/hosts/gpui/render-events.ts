@@ -328,6 +328,16 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
         deltaY: 'delta_y',
         totalX: 'total_x',
         totalY: 'total_y',
+        x: 'x',
+        y: 'y',
+        distanceX: 'distance_x',
+        distanceY: 'distance_y',
+        pointerType: 'pointer_type',
+        pressCount: 'press_count',
+        altKey: 'alt_key',
+        ctrlKey: 'ctrl_key',
+        metaKey: 'meta_key',
+        shiftKey: 'shift_key',
       };
       sampleStmts.push({
         kind: 'let',
@@ -339,10 +349,7 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
             const raw = rField(rPath('sample'), rustField[field.name]!);
             return {
               name: members[j]!,
-              value:
-                field.name === 'phase' || field.name === 'reason'
-                  ? rCall('String::from', [raw])
-                  : raw,
+              value: field.type === 'text' ? rCall('String::from', [raw]) : raw,
             };
           }),
         },

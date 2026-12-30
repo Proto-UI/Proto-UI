@@ -357,6 +357,16 @@
       "required": true,
       "reason": "Check captured values and initialization order through reused setup modules.",
       "namePattern": "^(an eager imported constant|persistent-capture findings|setup capture accepts|multi-component production)"
+    },
+    {
+      "file": "packages/compiler/test/compile-cache.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for the persistent compile cache: request identity, manifest/probe validation, source overrides, symlinks, damaged records and compiler fingerprint invalidation."
+    },
+    {
+      "file": "packages/compiler/test/compile-cache-cli.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for the compile CLI cache: warm hits without TypeScript, invalidation across sources/config/bindings, output protection, diagnostics replay and --cache-dir handling."
     }
   ],
   "prGates": [

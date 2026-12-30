@@ -1,6 +1,7 @@
 import { sameAxisTargets } from '../policy';
 import { runAllSteps } from '@proto.ui/core/internal';
-import { normalizePointerType, readPointerSampleField } from './pointer-sample';
+import { readPointerSampleField } from './pointer-sample';
+import { createPressCounter, pressKeys } from './press';
 import type {
   MoveGestureCancelReason,
   MoveGestureHost,
@@ -26,9 +27,10 @@ import {
 } from './web-move-click-arbitration';
 import { isHtmlElement, observeDomDetach } from './dom';
 
+type ContactPress = { pointerType: MoveGestureInput; pressCount: number };
 type ActiveMove = {
   pointerId: number;
-  input: MoveGestureInput;
+  press: ContactPress;
   start: MoveGesturePoint;
   last: MoveGesturePoint;
   target: HTMLElement;
@@ -90,6 +92,7 @@ function point(event: PointerEvent): MoveGesturePoint {
 
 function sampleOf(
   event: PointerEvent,
+  { pointerType, pressCount }: ContactPress,
   active?: ActiveMove,
   origins?: readonly unknown[]
 ): MoveGestureSample {
@@ -108,8 +111,9 @@ function sampleOf(
     }
   }
   return Object.freeze({
-    input:
-      active?.input ?? normalizePointerType(readPointerSampleField(event, 'pointerType').value),
+    input: pointerType,
+    pressCount,
+    ...pressKeys(event),
     position,
     delta: Object.freeze({ x: position.x - last.x, y: position.y - last.y }),
     totalDelta: Object.freeze({ x: position.x - start.x, y: position.y - start.y }),
@@ -168,6 +172,7 @@ export function createWebMoveGestureHost(): MoveGestureHost {
       let disposed = false;
       let revision = 0;
       let active: ActiveMove | null = null;
+      const countPress = createPressCounter();
       let detachObserver: MutationObserver | null = null;
       let releaseTargetListeners: (() => void) | null = null;
       let releaseGlobalListeners: (() => void) | null = null;
@@ -227,7 +232,8 @@ export function createWebMoveGestureHost(): MoveGestureHost {
           !isPointerAvailable(target, event.pointerId, event)
         )
           return;
-        const startSample = sampleOf(event, undefined, binding.originTargets);
+        const press = countPress(event);
+        const startSample = sampleOf(event, press, undefined, binding.originTargets);
         if (
           binding.activation === 'directional' &&
           ![event.clientX, event.clientY].every(Number.isFinite)
@@ -271,7 +277,7 @@ export function createWebMoveGestureHost(): MoveGestureHost {
         const start = startSample.position;
         const current: ActiveMove = {
           pointerId,
-          input: startSample.input,
+          press,
           start,
           last: start,
           target: startingTarget,
@@ -362,7 +368,7 @@ export function createWebMoveGestureHost(): MoveGestureHost {
         if (active !== current || disposed) return;
         if (ending && current.binding.activation === 'directional')
           observeDirectionalPointerUp(current.target, event);
-        const sample = sampleOf(event, current);
+        const sample = sampleOf(event, current.press, current);
         if (!ending) {
           current.last = sample.position;
           current.binding.onMove(sample);

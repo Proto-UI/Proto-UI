@@ -3,7 +3,28 @@ import type { AnatomyFamily } from './anatomy';
 import type { RunHandle } from './handles';
 import type { MoveGestureCancelReason } from './move';
 
-/** Experimental dimensionless input seam. Domain values and keyboard intent stay in the consumer. */
+/**
+ * The contact itself, in the length unit of the host (CSS px on the Web). `mode`, `direction` and
+ * `reverse` do not change these: x grows to the right and y downwards. A `cancel` repeats the last
+ * sample, with its deltas at 0.
+ */
+export type AxisContactFacts = Readonly<{
+  /** The place of the contact, from the top left corner of the region that is measured. */
+  x: number;
+  y: number;
+  /** The way since the press. */
+  distanceX: number;
+  distanceY: number;
+  pointerType: 'mouse' | 'touch' | 'pen' | 'unknown';
+  /** 2 where the press is the second of a double press, as the platform counts them. */
+  pressCount: number;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+}>;
+
+/** Experimental input seam. Domain values and keyboard intent stay in the consumer. */
 export type AxisInputSample =
   | Readonly<{
       phase: 'start' | 'move' | 'end';
@@ -12,6 +33,10 @@ export type AxisInputSample =
       /** Signed fractions of the start-time displacement basis (geometry span by default); intentionally not clamped. */
       delta: number;
       totalDelta: number;
+      /** The vertical axis of a contact whose configured axis is `both`. */
+      cross?: Readonly<{ position: number; delta: number; totalDelta: number }>;
+      /** What the ratios cannot say: the pointer, its way in the length unit of the host, the keys. */
+      contact: AxisContactFacts;
       /**
        * Only at `end`: the speed of the last moments, in `totalDelta` per second. 0 after a rest.
        * Absent when the host has no clock for the contact.
@@ -32,7 +57,8 @@ export type AxisInputCancelReason =
   | 'basis-changed';
 
 export type AxisInputConfig = Readonly<{
-  axis: 'horizontal' | 'vertical';
+  /** `both` follows a contact in two directions. It takes no travel and no recognition. */
+  axis: 'horizontal' | 'vertical' | 'both';
   direction: 'ltr' | 'rtl';
   disabled: boolean;
   readOnly: boolean;
