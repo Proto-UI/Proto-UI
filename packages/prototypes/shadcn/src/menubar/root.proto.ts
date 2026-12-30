@@ -14,7 +14,8 @@ const menubarRoot = definePrototype({
       read.get(scope) === 'inherit' ? 'new-york-v4' : read.get(scope)
     );
     def.rule({ when: () => true, style: tw('flex min-w-0 items-center') });
-    for (const id of SHADCN_STYLE_IDS) {
+    for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
+      const id = SHADCN_STYLE_IDS[i]!;
       def.rule({ when: (read) => read.get(style) === id, style: tw(PROFILES[id].root) });
     }
     return (r) => r.slot();
