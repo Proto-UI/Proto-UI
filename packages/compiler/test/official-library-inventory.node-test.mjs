@@ -9,6 +9,7 @@ import {
   measureEntry,
   measureEntries,
   planEntries,
+  summarizeCoverage,
 } from './benchmarks/official-library-inventory.mjs';
 
 const root = path.resolve(import.meta.dirname, '../../..');
@@ -170,4 +171,38 @@ test('the public aliases select one source binding per object across disjoint sh
     )
   );
   assert.deepEqual(targets.flutter.warnings, []);
+});
+
+test('partial measurements keep unrun pairs, blocked production and independent evidence separate', async () => {
+  const inventory = discoverFamilies();
+  const { entries, totalEntries } = planEntries(inventory.families);
+  const toggle = entries.find((e) => e.family === 'base' && e.subpath === './toggle');
+  const item = entries.find(
+    (e) => e.family === 'base' && e.subpath === './checkbox-group/item/proto'
+  );
+  const missing = { ...item, exportName: 'missing', id: 'negative:missing' };
+  const rows = await measureEntries([toggle, item, missing], inventory, { verifyWeb: true });
+  const { totals, byTarget, byFamily } = summarizeCoverage(rows, inventory.families);
+  assert.equal(totals.totalPairs, totalEntries * PROTO_TARGETS.length);
+  assert.equal(totals.measuredPairs, rows.length * PROTO_TARGETS.length);
+  assert.equal(totals.unmeasuredPairs, totals.totalPairs - totals.measuredPairs);
+  assert.equal(totals.productionUnavailable, PROTO_TARGETS.length);
+  assert.equal(byFamily.base.measuredPairs, totals.measuredPairs);
+  assert.equal(byFamily.lucide.unmeasuredPairs, byFamily.lucide.totalPairs);
+  assert.equal(byTarget.gpui.targetRejections['host-lowering'], 1);
+  assert.equal(byTarget.gpui.nativeBuildsVerified, 0);
+  assert.equal(byTarget.flutter.independentTracesVerified, 0);
+  assert.equal(byTarget.flutter.nativeBuildGaps['not-run'], byTarget.flutter.generated);
+  for (const target of ['react', 'vue2', 'vue3', 'web-components']) {
+    const outcome = rows[0].targets[target];
+    assert.ok(outcome.nativeBuildVerified, `${target}: ${outcome.nativeBuildError}`);
+    assert.ok(outcome.independentTraceVerified, `${target}: ${outcome.independentTraceError}`);
+    assert.equal(byTarget[target].nativeBuildsVerified, 2);
+    assert.equal(byTarget[target].independentTracesVerified, 1);
+    assert.deepEqual(byTarget[target].independentTraceGaps, { 'no-scenario': 1, 'no-output': 1 });
+  }
+  assert.equal(totals.nativeBuildsVerified, 8);
+  assert.equal(totals.independentTracesVerified, 4);
+  for (const { resultSha256, ...row } of rows)
+    assert.equal(resultSha256, createHash('sha256').update(JSON.stringify(row)).digest('hex'));
 });
