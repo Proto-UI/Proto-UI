@@ -15,7 +15,22 @@ cases:
     title: Glass on the way
     covers: [P-LIQUID-GLASS-TOGGLE-GROUP-INDICATOR]
     expectation: A choice lifts the mark, which asks for lens glass and lands again; a press lifts it only on the selected item; the prominent and pointer forms never lift; the selected item paints itself only without the Indicator.
+  - id: T-TOGGLE-GROUP-INDICATOR-0001-CASE-DRAG
+    title: Drag of the mark
+    covers: [P-BASE-TOGGLE-GROUP-DRAG, P-BASE-TOGGLE-GROUP-KEEP-ONE]
+    expectation: In a row from either side and in a column the mark follows the hand, 0.4 of an item goes back and 0.6 goes on with one request; a disabled item, cancel, refusal and a choice by the owner send it back; multiple, disabled, readOnly and a group without a mark have no drag; a second tap empties the group unless it keeps one.
+  - id: T-TOGGLE-GROUP-INDICATOR-0001-CASE-KEEP
+    title: One segment stays selected
+    covers: [P-LIQUID-GLASS-TOGGLE-GROUP-DRAG]
+    expectation: A second tap keeps the Liquid Glass segment, and disallowEmptySelection false lets it go.
 implementations:
+  - id: emulated-drag
+    kind: adapter-test
+    status: passing
+    required: true
+    path: packages/prototypes/base/test/toggle-group-drag.test.ts
+    consumesCases: [T-TOGGLE-GROUP-INDICATOR-0001-CASE-DRAG]
+    exercises: [P-BASE-TOGGLE-GROUP]
   - id: emulated-place
     kind: adapter-test
     status: passing
@@ -28,14 +43,16 @@ implementations:
     status: passing
     required: true
     path: packages/prototypes/liquid-glass/test/toggle-group-indicator.test.ts
-    consumesCases: [T-TOGGLE-GROUP-INDICATOR-0001-CASE-GLASS]
+    consumesCases:
+      [T-TOGGLE-GROUP-INDICATOR-0001-CASE-GLASS, T-TOGGLE-GROUP-INDICATOR-0001-CASE-KEEP]
     exercises: [P-LIQUID-GLASS-TOGGLE-GROUP]
 verifies:
   prototypes:
     - id: P-BASE-TOGGLE-GROUP
-      anchors: [P-BASE-TOGGLE-GROUP-INDICATOR]
+      anchors:
+        [P-BASE-TOGGLE-GROUP-INDICATOR, P-BASE-TOGGLE-GROUP-DRAG, P-BASE-TOGGLE-GROUP-KEEP-ONE]
     - id: P-LIQUID-GLASS-TOGGLE-GROUP
-      anchors: [P-LIQUID-GLASS-TOGGLE-GROUP-INDICATOR]
+      anchors: [P-LIQUID-GLASS-TOGGLE-GROUP-INDICATOR, P-LIQUID-GLASS-TOGGLE-GROUP-DRAG]
 exercises:
   prototypes: [P-BASE-TOGGLE-GROUP, P-LIQUID-GLASS-TOGGLE-GROUP]
 revisions:
