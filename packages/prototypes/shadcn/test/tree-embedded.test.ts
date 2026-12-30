@@ -72,7 +72,7 @@ it('paints hover without changing selection, and clears on disabled, cancellatio
   folder.dispatchEvent(new PointerEvent('pointerenter'));
   await flush();
   expect(styleContains(folder, 'bg-muted-foreground/10')).toBe(true);
-  expect(root.getExposes().value.get()).toBe('src/app.tsx');
+  expect((root.getExposes().value as { get(): string }).get()).toBe('src/app.tsx');
   file.dispatchEvent(new PointerEvent('pointerenter'));
   file.dispatchEvent(new PointerEvent('pointerleave'));
   await flush();
@@ -110,7 +110,7 @@ it('paints hover without changing selection, and clears on disabled, cancellatio
   setElementProps(folder, { appearance: 'embedded', nodeKey: 'src', textValue: 'src' });
   await flush();
   expect(styleContains(folder, 'bg-muted-foreground/10')).toBe(false);
-  expect(root.getExposes().value.get()).toBe('src/app.tsx');
+  expect((root.getExposes().value as { get(): string }).get()).toBe('src/app.tsx');
   folder.dispatchEvent(new PointerEvent('pointerenter'));
   await flush();
   folder.remove();

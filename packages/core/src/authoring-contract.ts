@@ -30,7 +30,8 @@ export const AUTHORING_ACCESSIBLE_STATE_SPECS = /* @__PURE__ */ Object.freeze({
   },
   readOnly: { kind: 'boolean' },
   required: { kind: 'boolean' },
-  expanded: { kind: 'boolean' },
+  // '' says nothing: a row without children is neither open nor closed.
+  expanded: { kind: 'bool-or-enum', values: ['true', 'false', ''] as const },
   hasPopup: {
     kind: 'bool-or-enum',
     values: ['false', 'true', 'menu', 'listbox', 'tree', 'grid', 'dialog'] as const,
@@ -66,6 +67,8 @@ export const AUTHORING_ACCESSIBLE_STATE_SPECS = /* @__PURE__ */ Object.freeze({
   rowSpan: { kind: 'positive-int' },
   columnSpan: { kind: 'positive-int' },
   level: { kind: 'positive-int' },
+  posInSet: { kind: 'positive-int' },
+  setSize: { kind: 'table-count' },
 } as const);
 
 /** Compiler-facing ARIA attribute names, kept separate so runtime bundles drop them. */
@@ -98,6 +101,8 @@ export const AUTHORING_ACCESSIBLE_ARIA = /* @__PURE__ */ Object.freeze({
   rowSpan: 'aria-rowspan',
   columnSpan: 'aria-colspan',
   level: 'aria-level',
+  posInSet: 'aria-posinset',
+  setSize: 'aria-setsize',
 } as const satisfies Record<string, string> & {
   [K in keyof typeof AUTHORING_ACCESSIBLE_STATE_SPECS]: string;
 });
