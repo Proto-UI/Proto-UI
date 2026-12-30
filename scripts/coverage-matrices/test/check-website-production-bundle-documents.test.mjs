@@ -40,6 +40,10 @@ const graph = {
       moduleIds: [REACT_MODULE],
     }),
     chunk('_astro/react-support.js', { moduleIds: [REACT_DEPENDENCY] }),
+    chunk('_astro/shell-lazy.js', {
+      imports: ['_astro/react-support.js'],
+      moduleIds: ['apps/www/src/components/site-copy-client.ts'],
+    }),
     chunk('_astro/vue-runtime.js', { moduleIds: [VUE_MODULE] }),
   ],
 };
@@ -85,7 +89,7 @@ test('a static entry reaching a lazy React runtime is a document issue', () => {
 });
 
 test('a preload hint reaching a lazy runtime through a static import is an issue', () => {
-  const html = '<html><head><link rel="modulepreload" href="/_astro/react-runtime.js">';
+  const html = '<html><head><link rel="modulepreload" href="/_astro/shell-lazy.js">';
   const rootDir = workspace({ 'zh-cn/index.html': `${html}</head></html>` });
   const issues = documentIssues(rootDir);
   assert.equal(issues.length, 1);
