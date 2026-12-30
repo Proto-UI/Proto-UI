@@ -57,57 +57,49 @@ export default {
   type: 'demo',
   root: {
     kind: 'box',
-    ref: 'scrollStage',
-    className: 'min-w-0 w-full p-6',
-    materialStage: { mountRef: 'scrollFlow', overlayRef: 'scrollOverlay' },
+    className: 'min-w-0 w-full',
     children: [
       {
-        kind: 'box',
-        ref: 'scrollFlow',
+        kind: 'proto',
+        prototypeId: 'liquid-glass-select-root',
         children: [
           {
             kind: 'proto',
-            prototypeId: 'liquid-glass-select-root',
+            prototypeId: 'liquid-glass-select-trigger',
+            className: 'w-64',
+            props: { accessibleLabel: 'Timezone selector' },
             children: [
               {
                 kind: 'proto',
-                prototypeId: 'liquid-glass-select-trigger',
-                className: 'w-64',
-                props: { accessibleLabel: 'Timezone selector' },
-                children: [
-                  {
-                    kind: 'proto',
-                    prototypeId: 'liquid-glass-select-value',
-                    props: { placeholder: 'Select a timezone' },
-                  },
-                ],
+                prototypeId: 'liquid-glass-select-value',
+                props: { placeholder: 'Select a timezone' },
               },
+            ],
+          },
+          {
+            kind: 'proto',
+            prototypeId: 'liquid-glass-select-content',
+            props: { align: 'start', sideOffset: 8, collisionPadding: 12 },
+            children: [
               {
                 kind: 'proto',
-                prototypeId: 'liquid-glass-select-content',
-                props: { align: 'start', sideOffset: 8, collisionPadding: 12 },
+                prototypeId: 'liquid-glass-select-surface',
                 children: [
                   {
                     kind: 'proto',
-                    prototypeId: 'liquid-glass-select-surface',
-                    children: [
-                      {
-                        kind: 'proto',
-                        prototypeId: 'liquid-glass-select-viewport',
-                        surfaceStyle: { maxHeight: '220px', overflowY: 'auto' },
-                        children: timezoneGroups.flatMap((group, index) => [
-                          ...(index > 0
-                            ? [
-                                {
-                                  kind: 'proto' as const,
-                                  prototypeId: 'liquid-glass-select-separator',
-                                },
-                              ]
-                            : []),
-                          tzGroup(group.label, group.items),
-                        ]),
-                      },
-                    ],
+                    prototypeId: 'liquid-glass-select-viewport',
+                    surfaceStyle: { maxHeight: '220px', overflowY: 'auto' },
+                    children: timezoneGroups.flatMap((group, index) => [
+                      ...(index > 0
+                        ? [
+                            {
+                              kind: 'proto' as const,
+                              prototypeId: 'liquid-glass-select-separator',
+                            },
+                          ]
+                        : []),
+                      tzGroup(group.label, group.items),
+                    ]),
                   },
                 ],
               },
@@ -115,7 +107,6 @@ export default {
           },
         ],
       },
-      { kind: 'box', ref: 'scrollOverlay', children: [] },
     ],
   },
 } satisfies DemoSpec;

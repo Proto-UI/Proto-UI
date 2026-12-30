@@ -358,3 +358,25 @@ it('keeps the layout box for a live press scale and rejects external takeover', 
   lease.requestUpdate();
   expect(lease.getLayoutStatus?.()).toBe('unsupported-transform');
 });
+
+it('treats an ancestor with paint containment as the screen', () => {
+  const target = document.createElement('aside');
+  const page = document.createElement('main');
+  const screen = document.createElement('section');
+  page.style.transform = 'translateX(40px)';
+  screen.style.setProperty('contain', 'paint');
+  Object.defineProperties(screen, { clientWidth: { value: 300 }, clientHeight: { value: 200 } });
+  page.append(screen);
+  document.body.append(page);
+  screen.append(target);
+  const lease = createWebAvailableSpaceHost().attach({
+    target,
+    boundary: 'root-content',
+    viewEpoch: 1,
+    layout: { status: 'ready', value: layout() },
+  });
+  leases.push(lease);
+  expect(lease.getLayoutStatus?.()).toBe('ready');
+  expect(target.style.left).toBe('0px');
+  expect(target.style.width).toBe('300px');
+});

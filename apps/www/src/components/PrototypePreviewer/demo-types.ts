@@ -21,8 +21,6 @@ export type DemoNode =
       className?: string;
       attrs?: DemoBoxAttrs;
       ref?: string;
-      /** Static website-owned visible source; preserved through projection cloning. */
-      materialStage?: Readonly<{ mountRef: string; overlayRef: string }>;
       /** Explicit initially empty author slot; every future prototype must be declared. */
       dynamicChildren?: { prototypeIds: readonly string[] };
       children?: DemoChild[];
@@ -386,7 +384,7 @@ export function collectPrototypeIds(node: DemoChild, out: Set<string>) {
 export type DemoProgressStage = 'load' | 'adapt' | 'render';
 
 export type DemoRenderOptions = {
-  /** Composition-owned opt-out for an automatic backdrop only; explicit stages remain enabled. */
+  /** Controls of the page itself lie on the page and get no stage. */
   automaticMaterialScene?: boolean;
   runtime: RuntimeId;
   demo: DemoSpec;
