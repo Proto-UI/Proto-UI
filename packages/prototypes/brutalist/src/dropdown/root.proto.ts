@@ -1,12 +1,12 @@
-import { definePrototype } from '@proto.ui/core';
+import { definePrototype } from '@proto.ui/core/authoring';
 import { asDropdownRoot } from '@proto.ui/prototypes-base/dropdown';
-import type { BrutalistDropdownRootExposes, BrutalistDropdownRootProps } from './types';
 
-const dropdownRoot = definePrototype<BrutalistDropdownRootProps, BrutalistDropdownRootExposes>({
+const dropdownRoot = definePrototype({
   name: 'brutalist-dropdown-root',
   setup(def) {
     // P-BRUTALIST-DROPDOWN-MENU-BASE-INHERITANCE
     asDropdownRoot();
+    return (r) => r.slot();
   },
 });
 

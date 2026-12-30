@@ -1,14 +1,14 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asDialogRoot } from '@proto.ui/prototypes-base/dialog';
-import type { BrutalistDialogRootExposes, BrutalistDialogRootProps } from './types';
 
-const dialogRoot = definePrototype<BrutalistDialogRootProps, BrutalistDialogRootExposes>({
+const dialogRoot = definePrototype({
   name: 'brutalist-dialog-root',
   setup(def) {
     // P-BRUTALIST-DIALOG-BASE-INHERITANCE: inherit Base Dialog Root open ownership and request methods once.
     asDialogRoot();
     // P-BRUTALIST-DIALOG-VISUAL-GRAMMAR: relative inline-flex container surface (no borders/shadow itself).
-    def.feedback.style.use(tw('relative inline-flex items-start'));
+    def.rule({ when: () => true, style: tw('relative inline-flex items-start') });
+    return (r) => r.slot();
   },
 });
 

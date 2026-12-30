@@ -4,12 +4,14 @@ import dialogContent from './content.proto';
 import dialogCloseIconProto from './close-icon.proto';
 import dialogDescriptionProto from './description.proto';
 import dialogMask from './overlay.proto';
-import dialogRoot from './root.proto';
+import dialogRootProto from './root.proto';
 import dialogTitleProto from './title.proto';
 import dialogTriggerProto from './trigger.proto';
 import dialogHeaderProto from './header.proto';
 import dialogFooterProto from './footer.proto';
 import type {
+  BrutalistDialogRootProps,
+  BrutalistDialogRootExposes,
   BrutalistDialogCloseProps,
   BrutalistDialogCloseExposes,
   BrutalistDialogDescriptionExposes,
@@ -44,6 +46,8 @@ export type {
   BrutalistDialogCloseAsHookContract,
 } from './types';
 
+const dialogRoot: Prototype<BrutalistDialogRootProps, BrutalistDialogRootExposes> =
+  dialogRootProto as Prototype<BrutalistDialogRootProps, BrutalistDialogRootExposes>;
 const dialogTrigger = dialogTriggerProto as Prototype<
   BrutalistDialogTriggerProps,
   BrutalistDialogTriggerExposes
@@ -81,7 +85,7 @@ export {
   dialogFooter,
 };
 
-export { default as brutalistDialogRoot } from './root.proto';
+export { dialogRoot as brutalistDialogRoot };
 export { dialogTrigger as brutalistDialogTrigger };
 export { default as brutalistDialogMask } from './overlay.proto';
 export { default as brutalistDialogContent } from './content.proto';
