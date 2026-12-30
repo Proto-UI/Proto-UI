@@ -1,11 +1,14 @@
-import type { ActionContext, AsHook, StateHandle } from '@proto.ui/core/authoring';
+import type { ActionContext, AsHook, Definition, StateHandle } from '@proto.ui/core/authoring';
 import { createBehaviorInstaller } from '../behaviors/behavior-installer';
 
-export type OpenStateOptions = {
+export type OpenStateInputs = {
   prop?: string;
   defaultProp?: string;
-  disabledProp?: string;
   stateKey?: string;
+};
+
+export type OpenStateOptions = OpenStateInputs & {
+  disabledProp?: string;
   exposeStateKey?: string;
   exposeOpenMethodKey?: string;
   exposeCloseMethodKey?: string;
@@ -26,27 +29,33 @@ export type OpenStateExposes = {
 
 const installOpenState = createBehaviorInstaller<OpenStateHandles>('useOpenState');
 
-export function useOpenState(options: OpenStateOptions = {}) {
+/** 只声明输入与初始状态。组合方自行决定如何同步受控值和公开操作。 */
+export function setupOpenState(def: Definition, options: OpenStateInputs = {}) {
   const prop = options.prop ?? 'open';
   const defaultProp = options.defaultProp ?? 'defaultOpen';
+  const input = def.props.define({
+    [prop]: { type: 'boolean', optional: true, empty: 'fallback' },
+  })[prop]!;
+  const initial = def.props.define({
+    [defaultProp]: { type: 'boolean', default: false, empty: 'fallback' },
+  })[defaultProp]!;
+  const open = def.state.define<boolean>(options.stateKey ?? 'open', {
+    initialize(read) {
+      const controlled = read.get(input);
+      return controlled.kind === 'present' ? controlled.value : read.get(initial);
+    },
+  });
+  return { open, input };
+}
+
+export function useOpenState(options: OpenStateOptions = {}) {
   const disabledProp = options.disabledProp ?? 'disabled';
   const requestOpen = options.requestOpen;
   return installOpenState((def) => {
-    const controlled = def.props.define({
-      [prop]: { type: 'boolean', optional: true, empty: 'fallback' },
-    })[prop]!;
-    const defaults = def.props.define({
-      [defaultProp]: { type: 'boolean', default: false, empty: 'fallback' },
+    const { open, input: controlled } = setupOpenState(def, options);
+    const disabled = def.props.define({
       [disabledProp]: { type: 'boolean', default: false, empty: 'fallback' },
-    });
-    const initial = defaults[defaultProp]!;
-    const disabled = defaults[disabledProp]!;
-    const open = def.state.define<boolean>(options.stateKey ?? 'open', {
-      initialize(read) {
-        const input = read.get(controlled);
-        return input.kind === 'present' ? input.value : read.get(initial);
-      },
-    });
+    })[disabledProp]!;
     def.observe(
       [controlled, disabled],
       def.action('syncControlledOpen', (run) => {
