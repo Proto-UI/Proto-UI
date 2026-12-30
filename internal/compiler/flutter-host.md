@@ -20,6 +20,11 @@ Inputs change during a build, while parts still move. An action that reads or ca
 - Subscriptions run last, so they see parts after their own updates.
 - The order of `onCreated` between different components is not defined.
 
+### Unmount cleanup
+
+- `onUnmounted` runs in place while the view is disposed. Other dispatchers reached by a part call run in place too, so cleanup can still call the parts of a mounted ancestor. A part that already left refuses calls through its handle.
+- Parts detach from their family before cleanup, so a role lookup sees only the parts that are still mounted.
+
 ### Names and focus
 
 - A committed `focusSelf()` on a focusable widget uses the same Flutter `FocusNode` as the public command. A disabled widget ignores the request. Flutter controls scrolling and the focus highlight. Native text editors still need a separate label binding.
@@ -62,7 +67,6 @@ Flutter `Semantics` has no orientation property and no `labelledBy` relation. Th
 - `partId`, `idOfSelf`, `indexOfId`, `step`, `matchPrefix` and `tableCell`.
 - The axis region. The Switch root waits for it.
 - A `tab` without a selected state or without an activation, because Flutter asserts both.
-- A call to another part from `onUnmounted`.
 - A second `accessible.part`, because `Semantics` has one identifier.
 - A relation to a family in which the component claims no role.
 - Two shared declarations with the same record type in one component, because each library declares its own class for it.

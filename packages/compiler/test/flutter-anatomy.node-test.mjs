@@ -125,6 +125,8 @@ export const Picker = definePrototype({
     }));
     const picked = def.state.define<string>('picked', { initialize: () => '' });
     def.expose.action('pick', def.action('pick', (run, label: string) => run.set(picked, label)));
+    const noted = def.expose.event<string>('noted');
+    def.expose.action('note', def.action('note', (run, label: string) => run.emit(noted, label)));
     const accessible = asAccessible();
     accessible.role('group');
     accessible.name(picked);
@@ -172,6 +174,10 @@ export const Item = definePrototype({
       run.anatomy.order.partsOf(PICKER_FAMILY, 'root').at(0).call('pick', run.get(props.label));
     }));
     def.observe([props.change], def.action('after', (run) => run.set(order, run.get(order) + '2')));
+    def.lifecycle.onUnmounted(def.action('leave', (run) => {
+      const roots = run.anatomy.order.partsOf(PICKER_FAMILY, 'root');
+      if (roots.length > 0) roots.at(0).call('note', run.get(props.label));
+    }));
     asAccessible().part(PICKER_FAMILY, { key: props.label });
     const focus = asFocusable();
     def.expose.method('focusSelf', focus.focusSelf);
@@ -201,13 +207,14 @@ void main() {
     changes = [];
   });
 
-  Widget picker(List<String> labels, {Set<String> disabled = const {}, Widget? nested, double change = 0, Key? keyed}) =>
+  Widget picker(List<String> labels, {Set<String> disabled = const {}, Widget? nested, double change = 0, Key? keyed, ValueChanged<String>? onNoted}) =>
       Directionality(
         textDirection: TextDirection.ltr,
         child: Picker(
           onOrder: (last) => log.add('order $last'),
           onFound: (index) => log.add('found $index'),
           onFirst: (seen) => changes.add(seen),
+          onNoted: onNoted,
           child: Column(
             children: [
               for (final label in labels)
@@ -347,6 +354,14 @@ void main() {
     root(tester).last();
     expect(log, ['order ']);
   });
+  testWidgets('a part calls its root from onUnmounted', (tester) async {
+    final left = <String>[];
+    await tester.pumpWidget(picker(['a', 'b'], onNoted: left.add));
+    await tester.pumpWidget(picker(['b'], onNoted: left.add));
+    expect(left, ['a']);
+    await tester.pumpWidget(const SizedBox());
+    expect(left, ['a', 'b']);
+  });
 }
 `
   );
@@ -442,14 +457,6 @@ test('Flutter stops at anatomy that it cannot print, at its source', () => {
       'asAccessible()',
     ],
     [
-      part(`${claim('item')} def.expose.state('open', def.state.define('open', { initialize: () => false }));
-        def.expose.action('mark', def.action('mark', (_run, _by: number) => {}));
-        def.lifecycle.onUnmounted(def.action('leave', (run) => {
-          run.anatomy.order.partsOf(FAM, 'item').at(0).call('mark', 1); }));`),
-      /cannot call another part from onUnmounted/,
-      '(run) =>',
-    ],
-    [
       part(
         'def.context.provide(A, () => ({ on: true })); def.context.provide(B, () => ({ on: true }));',
         ['A', 'B']
@@ -473,6 +480,19 @@ test('Flutter stops at anatomy that it cannot print, at its source', () => {
       }
     );
   }
+});
+
+test('Flutter runs a part call from onUnmounted in place', () => {
+  const file = path.join(import.meta.dirname, '__flutter_parts_probe.proto.ts');
+  const source = part(`${claim('root')}
+    def.lifecycle.onUnmounted(def.action('leave', (run) => {
+      const items = run.anatomy.order.partsOf(FAM, 'item');
+      if (items.length > 0) items.at(0).call('mark', 1); }));`);
+  const files = compile([['Probe', file, 'Probe']], { sources: { [file]: source } });
+  const dart = files['probe.dart'];
+  const endView = dart.slice(dart.indexOf('void _endView('));
+  assert.match(endView, /protoCleanup\(\(\) => protoInPlace\(\(\) => _\w+\(\)\), errors\);/);
+  assert.match(dart, /\.mark\(/);
 });
 
 test('names that Dart would hide still work across libraries in the SDK', (t) => {

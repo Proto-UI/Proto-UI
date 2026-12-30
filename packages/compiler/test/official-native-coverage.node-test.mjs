@@ -453,16 +453,9 @@ const targets = {
         ...fieldLabels,
         'base/scroll-area/viewport',
         'shadcn/scroll-area/viewport',
-        ...searchButtons,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/toast/action`
+          (library) => `${library}/hover-card/content`
         ),
-        ...tooltipTriggers,
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
-          `${library}/hover-card/content`,
-          `${library}/hover-card/trigger`,
-          `${library}/tooltip/root`,
-        ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/slider/thumb`
         ),
@@ -472,6 +465,13 @@ const targets = {
     },
     compiles: [
       ...searchGroups,
+      ...searchButtons,
+      ...tooltipTriggers,
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/toast/action`,
+        `${library}/hover-card/trigger`,
+        `${library}/tooltip/root`,
+      ]),
       ...both,
       ...checkboxGroupParts,
       ...numberFieldSteps,

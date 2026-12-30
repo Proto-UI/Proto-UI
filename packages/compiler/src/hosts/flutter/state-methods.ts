@@ -426,7 +426,6 @@ export function buildEndViewMethod(ctx: FlutterBodyContext): Member | undefined 
     detachInputs,
     viewTasks,
     taskGroups,
-    dispatcher,
     lowered,
   } = ctx;
   if (!hasViewEpoch) return undefined;
@@ -469,12 +468,11 @@ export function buildEndViewMethod(ctx: FlutterBodyContext): Member | undefined 
           })),
           ...(body.unmounted ?? []).map((fnId) => ({
             kind: 'expr' as const,
-            expr:
-              dispatcher && info.partActions.size
-                ? call(member(name(dispatcher), 'inPlace'), [
-                    { kind: 'arrow', value: lowered.actionCall(fnId) },
-                  ])
-                : lowered.actionCall(fnId),
+            expr: info.partActions.size
+              ? call(name(host.support('protoInPlace')), [
+                  { kind: 'arrow', value: lowered.actionCall(fnId) },
+                ])
+              : lowered.actionCall(fnId),
           })),
         ],
         errors
