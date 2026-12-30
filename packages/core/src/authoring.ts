@@ -791,6 +791,8 @@ function createAuthoringOwner(
   const preferences = new Map<AuthoringPreferenceKey, PreferenceHandle>();
   const coreFocusStates = new Set<object>();
   const bridgedStates = new Map<object, unknown>();
+  /** Reads each fact again when setup ends, since a later configuration changes it in silence. */
+  const facts: (() => void)[] = [];
   let installedFocusable: FocusableHandle<PropsBaseType> | undefined;
   let focusDisabled = false;
   const claimedRoles = new Map<object, string>();
@@ -1567,6 +1569,7 @@ function createAuthoringOwner(
     cells.set(handle, state?.get() ?? false);
     if (state) {
       bridgedStates.set(handle, state);
+      facts.push(() => cells.set(handle, state.get()));
       disposers.push(
         state.watch((_run, event) => {
           if (alive && event.type === 'next')
@@ -2923,6 +2926,7 @@ function createAuthoringOwner(
       for (const [key, handle] of preferences) {
         writes.set(handle, readPreferenceValue(key, run));
       }
+      for (const refresh of facts) refresh();
       let initializing = true;
       const read = readView(writes, () => initializing);
       try {
