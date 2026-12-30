@@ -5,9 +5,10 @@ import {
   type AsHook,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import { DIALOG_CONTEXT, DIALOG_FAMILY } from './command';
+import { DIALOG_FAMILY } from './command';
 import {
   createDialogRootId,
+  dialogOwner as DIALOG_CONTEXT,
   requestDialogOpen,
   type DialogContextValue,
   type DialogOpenFocusReason,

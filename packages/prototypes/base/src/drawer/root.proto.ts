@@ -1,9 +1,10 @@
 import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
 import { useOpenState } from '../tools';
 import { useDrawerAdmission } from './admission';
-import { DRAWER_CONTEXT, DRAWER_FAMILY } from './authoring';
+import { DRAWER_FAMILY } from './authoring';
 import {
   createDrawerRootId,
+  drawerOwner as DRAWER_CONTEXT,
   requestDrawerOpen,
   type DrawerContextValue,
   type DrawerOpenFocusReason,

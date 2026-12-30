@@ -50,24 +50,12 @@ export const DIALOG_FAMILY = createAnatomyFamily('base-dialog', {
 
 export type DialogFamily = typeof DIALOG_FAMILY extends AnatomyFamily<infer R> ? R : never;
 
-export type DialogOpenFocusReason = 'programmatic' | 'keyboard' | 'pointer';
-
-export type DialogContextValue = {
+// 只读取命令和展示所需的 Root 字段，与完整的上下文共用同一把键。
+export const DIALOG_CONTEXT = createContextKey<{
   rootId: string;
   open: boolean;
-  openFocusReason: DialogOpenFocusReason | null;
-  returnFocusReason: DialogOpenFocusReason | null;
-  controlled: boolean;
   disabled: boolean;
-  alert: boolean;
-  a11yLabel: string;
-  requestedOpen: boolean;
-  requestReason: string | null;
-  requestFocusReason: DialogOpenFocusReason | null;
-  requestVersion: number;
-};
-
-export const DIALOG_CONTEXT = createContextKey<DialogContextValue>('base-dialog');
+}>('base-dialog');
 
 export type DialogCommand = {
   readonly disabled: StateHandle<boolean>;

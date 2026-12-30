@@ -1,8 +1,8 @@
 import { defineAsHook, definePrototype, tw, type AsHook } from '@proto.ui/core/authoring';
 import { setupContentAccessibility } from '../dialog/content-accessibility';
-import { DRAWER_CONTEXT, DRAWER_FAMILY } from './authoring';
+import { DRAWER_FAMILY } from './authoring';
 import { useDrawerLayout } from './content-layout';
-import { createDrawerPartId } from './shared';
+import { createDrawerPartId, drawerOwner as DRAWER_CONTEXT } from './shared';
 import { observeDrawerSide } from './side-observation';
 import type { DrawerContentHandles } from './types';
 

@@ -1,8 +1,8 @@
 import { defineAsHook, definePrototype, tw, type AsHook } from '@proto.ui/core/authoring';
-import { DIALOG_CONTEXT, DIALOG_FAMILY } from './command';
+import { DIALOG_FAMILY } from './command';
 import { setupContentAccessibility } from './content-accessibility';
 import { useDialogLayer } from './content-layer';
-import { createDialogPartId } from './shared';
+import { createDialogPartId, dialogOwner as DIALOG_CONTEXT } from './shared';
 import type { DialogContentHandles } from './types';
 
 export const asDialogContent: AsHook<DialogContentHandles> = defineAsHook<DialogContentHandles>({

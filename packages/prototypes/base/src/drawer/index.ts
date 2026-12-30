@@ -1,7 +1,7 @@
 import type { AsHookCaller, DefHandle, Prototype } from '@proto.ui/core';
 import { projectHook, projectMask } from '../dialog/projection';
 import drawerContentProto, { asDrawerContent as content } from './content.proto';
-import drawerHandleProto, { allEdges, asDrawerHandle as handle, otherEdges } from './handle.proto';
+import drawerHandleProto, { asDrawerHandle as handle, handleStyle } from './handle.proto';
 import type {
   DrawerContentAsHookContract,
   DrawerContentProps,
@@ -167,11 +167,24 @@ export const asDrawerHandle = handle as unknown as AsHookCaller<
 >;
 export const drawerHandle = drawerHandleProto as Prototype<DrawerHandleProps, DrawerHandleExposes>;
 export function useDrawerHandleEdgeStyle(
-  _def: DefHandle<DrawerHandleProps, DrawerHandleExposes>,
+  def: DefHandle<DrawerHandleProps, DrawerHandleExposes>,
   options: { bottom?: boolean } = {}
 ): void {
-  if (options.bottom === false) otherEdges();
-  else allEdges();
+  const behavior = asDrawerHandle();
+  const side = behavior.getState!('side')!;
+  const focusVisible = behavior.getState!('focusVisible')!;
+  def.feedback.style.use(handleStyle.base);
+  def.rule({
+    when: (w) => w.state(focusVisible).eq(true),
+    intent: (i) => i.feedback.style.use(handleStyle.focus),
+  });
+  for (const [edge, style] of Object.entries(handleStyle.edges)) {
+    if (edge === 'bottom' && options.bottom === false) continue;
+    def.rule({
+      when: (w) => w.state(side).eq(edge),
+      intent: (i) => i.feedback.style.use(style),
+    });
+  }
 }
 
 export default drawerRoot;

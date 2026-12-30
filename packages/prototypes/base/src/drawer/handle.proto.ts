@@ -6,15 +6,14 @@ import {
   tw,
   type AccessibleRoleValue,
   type AsHook,
-  type Definition,
   type Focusable,
   type InputReadContext,
   type KeyFacts,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import { DRAWER_CONTENT_CONTEXT, DRAWER_CONTEXT, DRAWER_FAMILY } from './authoring';
+import { DRAWER_CONTEXT, DRAWER_FAMILY } from './authoring';
 import { bindHandleInput } from './handle-input';
-import { createDrawerPartId } from './shared';
+import { contentContext as DRAWER_CONTENT_CONTEXT, createDrawerPartId } from './shared';
 import type { DrawerSide } from './types';
 
 type Handle = { side: StateHandle<string>; focusVisible: Focusable['focusVisible'] };
@@ -126,42 +125,26 @@ export const asDrawerHandle: AsHook<Handle> = defineAsHook<Handle>({
   },
 });
 
-function edgeStyle(def: Definition, bottom: boolean) {
-  const { side, focusVisible } = asDrawerHandle();
-  def.rule({ when: () => true, style: tw('select-none rounded-full') });
-  def.rule({ when: (read) => read.get(focusVisible), style: tw('ring-2') });
-  if (bottom)
-    def.rule({
-      when: (read) => read.get(side) === 'bottom',
-      style: tw('absolute z-10 top-1 left-1/2 -translate-x-1/2 h-2 w-12 cursor-ns-resize'),
-    });
-  def.rule({
-    when: (read) => read.get(side) === 'top',
-    style: tw('absolute z-10 bottom-1 left-1/2 -translate-x-1/2 h-2 w-12 cursor-ns-resize'),
-  });
-  def.rule({
-    when: (read) => read.get(side) === 'left',
-    style: tw('absolute z-10 right-1 top-1/2 -translate-y-1/2 h-12 w-2 cursor-ew-resize'),
-  });
-  def.rule({
-    when: (read) => read.get(side) === 'right',
-    style: tw('absolute z-10 left-1 top-1/2 -translate-y-1/2 h-12 w-2 cursor-ew-resize'),
-  });
-}
-
-export const allEdges = defineAsHook<void>({
-  name: 'useDrawerHandleEdges',
-  setup: (def) => edgeStyle(def, true),
-});
-export const otherEdges = defineAsHook<void>({
-  name: 'useDrawerHandleNonBottomEdges',
-  setup: (def) => edgeStyle(def, false),
-});
+export const handleStyle = {
+  base: tw('select-none rounded-full'),
+  focus: tw('ring-2'),
+  edges: {
+    bottom: tw('absolute z-10 top-1 left-1/2 -translate-x-1/2 h-2 w-12 cursor-ns-resize'),
+    top: tw('absolute z-10 bottom-1 left-1/2 -translate-x-1/2 h-2 w-12 cursor-ns-resize'),
+    left: tw('absolute z-10 right-1 top-1/2 -translate-y-1/2 h-12 w-2 cursor-ew-resize'),
+    right: tw('absolute z-10 left-1 top-1/2 -translate-y-1/2 h-12 w-2 cursor-ew-resize'),
+  },
+};
 
 export default definePrototype({
   name: 'base-drawer-handle',
   setup(def) {
-    edgeStyle(def, true);
+    const { side, focusVisible } = asDrawerHandle();
+    def.rule({ when: () => true, style: handleStyle.base });
+    def.rule({ when: (read) => read.get(focusVisible), style: handleStyle.focus });
+    for (const [edge, style] of Object.entries(handleStyle.edges)) {
+      def.rule({ when: (read) => read.get(side) === edge, style });
+    }
     return (r) => r.slot();
   },
 });

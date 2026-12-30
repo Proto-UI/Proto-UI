@@ -2,8 +2,28 @@ import type { createContextKey, RunHandle } from '@proto.ui/core';
 import type { DialogContentProps } from './types';
 import { DIALOG_CONTEXT as commandContext, DIALOG_FAMILY } from './authoring';
 
-import type { DialogContextValue, DialogOpenFocusReason } from './command';
-export type { DialogContextValue, DialogOpenFocusReason };
+import type { ContextKey } from '@proto.ui/core/authoring';
+
+export type DialogOpenFocusReason = 'programmatic' | 'keyboard' | 'pointer';
+
+export type DialogContextValue = {
+  // P-BASE-DIALOG-CONTEXT
+  rootId: string;
+  open: boolean;
+  openFocusReason: DialogOpenFocusReason | null;
+  returnFocusReason: DialogOpenFocusReason | null;
+  controlled: boolean;
+  disabled: boolean;
+  alert: boolean;
+  a11yLabel: string;
+  requestedOpen: boolean;
+  requestReason: string | null;
+  requestFocusReason: DialogOpenFocusReason | null;
+  requestVersion: number;
+};
+
+// 仅 Root 和 Content 依赖完整记录。命令的 IR 只需要 rootId、open 和 disabled。
+export const dialogOwner = commandContext as unknown as ContextKey<DialogContextValue>;
 
 let nextDialogRootId = 0;
 
@@ -22,10 +42,7 @@ export function createDialogPartId(
 export function requestDialogOpen(
   run: {
     context: {
-      update(
-        key: typeof commandContext,
-        change: (prev: DialogContextValue) => DialogContextValue
-      ): void;
+      update(key: typeof dialogOwner, change: (prev: DialogContextValue) => DialogContextValue): void;
     };
   },
   nextOpen: boolean,
@@ -34,7 +51,7 @@ export function requestDialogOpen(
   expectedRootId?: string
 ): boolean {
   let requested = false;
-  run.context.update(commandContext, (prev) => {
+  run.context.update(dialogOwner, (prev) => {
     if (expectedRootId !== undefined && prev.rootId !== expectedRootId) return prev;
     requested = true;
     return {

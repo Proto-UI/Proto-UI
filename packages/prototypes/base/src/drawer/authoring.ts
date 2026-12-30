@@ -44,36 +44,10 @@ export const DRAWER_FAMILY = createAnatomyFamily('base-drawer', {
 
 export type DrawerFamily = typeof DRAWER_FAMILY extends AnatomyFamily<infer R> ? R : never;
 
-export type DrawerOpenFocusReason = 'programmatic' | 'keyboard' | 'pointer';
-
-export type DrawerContextValue = {
+// 只读取命令和展示所需的 Root 字段，与完整的上下文共用同一把键。
+export const DRAWER_CONTEXT = createContextKey<{
   rootId: string;
   open: boolean;
   contentAdmitted: boolean;
-  openFocusReason: DrawerOpenFocusReason | null;
-  returnFocusReason: DrawerOpenFocusReason | null;
-  controlled: boolean;
   disabled: boolean;
-  alert: boolean;
-  a11yLabel: string;
-  requestedOpen: boolean;
-  requestReason: string | null;
-  requestFocusReason: DrawerOpenFocusReason | null;
-  requestVersion: number;
-};
-
-export type DrawerContentContextValue = {
-  extentMode: 'intrinsic' | 'fraction';
-  extentValid: boolean;
-  contactRevision: number;
-  side: 'top' | 'right' | 'bottom' | 'left';
-  open: boolean;
-  disabled: boolean;
-  snapPoint: number;
-  snapPoints: number[];
-  dismissible: boolean;
-};
-
-export const DRAWER_CONTEXT = createContextKey<DrawerContextValue>('base-drawer');
-export const DRAWER_CONTENT_CONTEXT =
-  createContextKey<DrawerContentContextValue>('base-drawer-content');
+}>('base-drawer');
