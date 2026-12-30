@@ -246,7 +246,6 @@ const baseSelectControls = [
   'base/select/content',
   'base/select/item',
   'base/select/root',
-  'base/select/trigger',
 ];
 // GPUI moves a root with springs, but it does not scale it, stretch it or light it.
 const gpuiMotionWarnings = [
@@ -292,6 +291,7 @@ const targets = {
         'shadcn/tabs/trigger',
         ...fieldLabels,
         ...baseSelectControls,
+        'base/select/trigger',
         'base/scroll-area/viewport',
         'shadcn/scroll-area/viewport',
         ...alertDialogCommands,
@@ -371,6 +371,7 @@ const targets = {
         'shadcn/tabs/trigger',
         ...fieldLabels,
         ...baseSelectControls,
+        'base/select/trigger',
         'base/scroll-area/viewport',
         'shadcn/scroll-area/viewport',
         ...alertDialogCommands,
@@ -480,6 +481,7 @@ const targets = {
       ],
     },
     compiles: [
+      'base/select/trigger',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/tree/group`,
         `${library}/tree/toggle`,
@@ -655,7 +657,6 @@ const targets = {
         `${library}/textarea/root wrap`,
       ]),
       ...alertDialogTriggers.map((id) => `${id} hasPopup`),
-      'base/field/select-trigger hasPopup',
       'base/select/trigger hasPopup',
       'liquid-glass/alert-dialog/action hoverLight',
       'liquid-glass/alert-dialog/cancel hoverLight',
