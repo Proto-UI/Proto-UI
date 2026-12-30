@@ -203,7 +203,7 @@ function createMotion() {
   let deferredSync: (() => void) | null = null;
   let place: ReturnType<typeof createPlaceMotion> | null = null;
   /** The height of a root that is folded now, without its borders. */
-  let tall = 0;
+  let foldable = 0;
   let pullX = STILL;
   let pullY = STILL;
   /** Leads the pull back. */
@@ -990,19 +990,19 @@ function createMotion() {
   function foldTo(share: number): void {
     const root = element as unknown as HTMLElement;
     if (!share) {
-      if (!tall) return;
-      tall = 0;
+      if (!foldable) return;
+      foldable = 0;
       webFolds.delete(root);
       giveBack('height');
       return giveBack('margin-top');
     }
-    tall ||= root.clientHeight || 0;
+    foldable ||= root.clientHeight || 0;
     const css = view()!.getComputedStyle(root);
     const origin = parseFloat(css.transformOrigin.split(' ')[1] ?? '');
     // The origin is at the edge that stands at the anchor.
     const below = origin < 1;
-    if (!tall || !(below || origin > root.offsetHeight - 1)) return;
-    const hidden = short(share * tall);
+    if (!foldable || !(below || origin > root.offsetHeight - 1)) return;
+    const hidden = short(share * foldable);
     webFolds.set(root, hidden);
     const sum = (...names: string[]) =>
       names.reduce((all, name) => all + (parseFloat(css.getPropertyValue(name)) || 0), 0);
@@ -1010,7 +1010,7 @@ function createMotion() {
       css.boxSizing === 'border-box'
         ? sum('border-top-width', 'border-bottom-width')
         : -sum('padding-top', 'padding-bottom');
-    write('height', `${short(tall - hidden + around)}px`);
+    write('height', `${short(foldable - hidden + around)}px`);
     if (!below) write('margin-top', `${hidden}px`);
   }
 
@@ -1020,7 +1020,7 @@ function createMotion() {
       webFolds.delete(element);
       pulled.delete(element);
     }
-    tall = 0;
+    foldable = 0;
     for (const [name, { baseline, written }] of applied)
       if (element!.style.getPropertyValue(name) === written) put(name, baseline);
     applied.clear();

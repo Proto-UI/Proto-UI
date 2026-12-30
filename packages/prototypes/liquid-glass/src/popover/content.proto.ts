@@ -90,9 +90,10 @@ const popoverContent = definePrototype({
           'div',
           {
             // While the panel grows, its content is cut and has no scroll bar.
-            style: r.get(panel.transitionState) === 'entered'
-              ? tw('min-h-0 overflow-y-auto rounded-[inherit] flex flex-col gap-4 p-4')
-              : tw('min-h-0 overflow-hidden rounded-[inherit] flex flex-col gap-4 p-4'),
+            style:
+              r.get(panel.transitionState) === 'entered'
+                ? tw('min-h-0 overflow-y-auto rounded-[inherit] flex flex-col gap-4 p-4')
+                : tw('min-h-0 overflow-hidden rounded-[inherit] flex flex-col gap-4 p-4'),
           },
           [r.slot()]
         ),
