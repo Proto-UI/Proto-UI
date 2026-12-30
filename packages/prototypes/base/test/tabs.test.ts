@@ -765,6 +765,36 @@ describe('prototypes/base: tabs', () => {
     await settle();
   });
 
+  it('indicator forgets its place when the value of the selected trigger changes', async () => {
+    // T-BASE-TABS-INDICATOR-0001-CASE-PLACE
+    const root = document.createElement('base-tabs-root') as any;
+    const list = document.createElement('base-tabs-list') as any;
+    const indicator = document.createElement('base-tabs-indicator') as any;
+    const [a, b] = ['a', 'b'].map((value) => {
+      const trigger = document.createElement('base-tabs-trigger') as any;
+      setElementProps(trigger, { value });
+      return trigger;
+    });
+    setElementProps(root, { value: 'a', activationMode: 'manual' });
+    list.append(indicator, a, b);
+    root.append(list);
+    document.body.appendChild(root);
+    const settle = () => new Promise((done) => setTimeout(done));
+    await settle();
+    b.focus();
+    await settle();
+    const { placed, offset } = indicator.getExposes();
+    expect([placed.get(), offset.get()]).toEqual([true, 0]);
+    setElementProps(a, { value: 'c' });
+    await settle();
+    expect(placed.get()).toBe(false);
+    setElementProps(b, { value: 'a' });
+    await settle();
+    expect([placed.get(), offset.get()]).toEqual([true, 50]);
+    root.remove();
+    await settle();
+  });
+
   it('uncontrolled tabs preserves defaultValue when it is not the first enabled trigger', async () => {
     // T-BASE-TABS-0001-CASE-UNCONTROLLED-VALUE-CHANGE
     // T-BASE-TABS-0001-CASE-SELECTION-FALLBACK

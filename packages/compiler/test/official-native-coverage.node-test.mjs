@@ -165,9 +165,6 @@ const gpui = [
   'base/separator/root',
   'base/switch/root',
   'base/switch/thumb',
-  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-    (library) => `${library}/tabs/list`
-  ),
   'brutalist/scroll-area/root',
   'brutalist/scroll-area/scrollbar',
   'brutalist/scroll-area/thumb',
@@ -286,6 +283,9 @@ const targets = {
         'liquid-glass/popover/trigger',
         ...numberFieldSteps,
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/tabs/list`
+        ),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/toggle-group/root`
         ),
         ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
@@ -382,6 +382,10 @@ const targets = {
         'liquid-glass/popover/close',
         'liquid-glass/popover/trigger',
         ...numberFieldSteps,
+        // The List asks the root for the tab that it was let go on.
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/tabs/list`
+        ),
         ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
           `${library}/accordion/item`,
           `${library}/accordion/trigger`,
