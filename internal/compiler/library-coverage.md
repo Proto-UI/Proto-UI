@@ -25,8 +25,8 @@ In each of the five families, [GPUI with shared modules](gpui-host.md#order-and-
 | Target | Before migration | Current parts | What the test checks |
 | --- | ---: | ---: | --- |
 | React, Vue 3, Vue 2, Web Components | 708 / 708 each | 716 / 716 each | Emission and TypeScript checks on generated modules |
-| GPUI | 371 / 708 | 371 / 716 | Standalone source generation |
-| GPUI with shared modules | 426 / 708 | 446 / 716 | Source generation with shared Context and anatomy bindings |
+| GPUI | 371 / 708 | 376 / 716 | Standalone source generation |
+| GPUI with shared modules | 426 / 708 | 451 / 716 | Source generation with shared Context and anatomy bindings |
 | Flutter | 619 / 708 | 639 / 716 | Dart source generation |
 
 Both GPUI rows describe the same target under different bindings. For every rejection the test requires a diagnostic tied to the source. Record native builds and interaction traces separately for each public identity.
@@ -102,7 +102,7 @@ GPUI registers a part only if a module looks up its role, and keeps the parts in
 
 The same definitions run in Chromium through React, Vue 3, Vue 2 and Web Components. The timer tests exercise pause, resume, replacement and unmount. [Author fixture](../../packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt) · [Chromium consumers](../../packages/compiler/test/native-controls-hosts.node-test.mjs)
 
-GPUI supports [text controls](gpui-host.md#text-controls), clock sampling and task delays. Image and file picker declarations still produce a source-bound `host-lowering` diagnostic. The Flutter probe also runs instance-owned delay and cancellation cases. [Receiver tests](../../packages/compiler/test/native-controls.node-test.mjs) · [Flutter task consumer](../../packages/compiler/test/flutter-segments.node-test.mjs)
+GPUI supports [text controls](gpui-host.md#text-controls), [images and file pickers](gpui-host.md#images-and-file-pickers), clock sampling and task delays. GPUI shows `accept` in the prompt as a hint. The Flutter probe also runs instance-owned delay and cancellation cases. [Receiver tests](../../packages/compiler/test/native-controls.node-test.mjs) · [Flutter task consumer](../../packages/compiler/test/flutter-segments.node-test.mjs)
 
 ## Geometry and presentation
 

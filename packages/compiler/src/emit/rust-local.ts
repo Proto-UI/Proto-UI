@@ -41,6 +41,7 @@ import {
   GPUI_ROVING_CAP_OPS,
   isGpuiAxisSampleRecord,
   isGpuiGeometrySampleRecord,
+  isGpuiMediaCallback,
   isGpuiTextEditFactsRecord,
 } from '../targets/gpui-capabilities.ts';
 import type { Receiver, RustAction, RustEntry, RustTaskInfo } from './rust-local/types.ts';
@@ -105,6 +106,8 @@ function supportsRustCapability(
       supportsRustAxisCallback(ir, fn) &&
       !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
     );
+  if (c.kind === 'image-view' || c.kind === 'file-picker')
+    return Boolean(fn && isGpuiMediaCallback(ir.types, c.kind, fn, info.serialized));
   if (c.kind === 'text-control')
     return (
       supportsRustTextControlCallback(ir, fn) &&
@@ -374,7 +377,8 @@ export interface RustHost {
     publishes: boolean,
     geometry?: boolean,
     axis?: boolean,
-    textControl?: boolean
+    textControl?: boolean,
+    media?: boolean
   ): Stmt | Stmt[];
   /** Statements opening and closing one delivered publication of a serialized body. */
   delivery(): [open: Stmt[], close: Stmt[]];
