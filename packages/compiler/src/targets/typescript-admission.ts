@@ -185,6 +185,7 @@ const SURFACE = ['presence', 'positioning', 'focusScope', 'boundary'] as const;
 const SURFACE_ROOT: readonly CapabilityKind[] = [
   'overlay',
   ...SURFACE,
+  'focusRoving',
   'anatomy',
   'hitParticipation',
   'motion',

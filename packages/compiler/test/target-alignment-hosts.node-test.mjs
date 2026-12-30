@@ -79,6 +79,25 @@ test('committed target alignment replaces and withdraws a portal lease', async (
     });
 });
 
+test('alignment on a roving overlay keeps inline anchoring independent of size matching', () => {
+  for (const size of [false, true]) {
+    const result = authoredSource(source, 'Alignment', 'default', (text) =>
+      text.replace('def.view.positioning({', `def.view.focusRoving({navigation:'arrow',orientation:'vertical',entry:'manual'});
+        def.view.positioning({ overAnchor: true,`)
+        .replace('sizeMatch: { reference, targets: rows },',
+          `inlineStart: 'target', ${size ? 'sizeMatch: { reference, targets: rows },' : ''}`)
+    );
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    for (const [host, emit] of Object.entries(emitters)) {
+      const code = emit(result.component);
+      assert.match(code, /inlineStart:\s*["']target["']/);
+      assert.equal(/sizeMatch:/.test(code), size);
+      assert.match(code, /overAnchor:/);
+      typecheckNativeModule(code, host);
+    }
+  }
+});
+
 test('target alignment requires an admitted host, declaration and typed operands', () => {
   const { component } = authoredSource(source, 'Alignment');
   const positioningFirst = structuredClone(component);
