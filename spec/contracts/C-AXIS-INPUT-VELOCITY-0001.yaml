@@ -1,0 +1,30 @@
+id: C-AXIS-INPUT-VELOCITY-0001
+type: contract
+title: Axis Input ends a contact with its speed
+status: draft
+since: 0.4.0-alpha.0
+lifecycleRationale: Draft until a host outside the Web gives the same fact.
+summary: The end sample says how fast the contact was going, so that a consumer can tell a throw from a release at rest.
+criteria:
+  - id: C-AXIS-INPUT-VELOCITY-0001-FACT
+    text:
+      en: 'The end sample holds velocity, in the unit and sign of totalDelta per second. It is the mean speed over the last 80 ms before the last movement, taken from the time stamps of the input and not from the time of delivery. A contact that rested longer than that before the release, or whose way took less than 8 ms, has the velocity 0. Start, move and cancel samples do not hold it.'
+  - id: C-AXIS-INPUT-VELOCITY-0001-ABSENT
+    text:
+      en: 'A host without a clock for the contact leaves the field out. A consumer then decides by the place alone.'
+  - id: C-AXIS-INPUT-VELOCITY-0001-CONSUMER
+    text:
+      en: 'What a speed means stays with the consumer. Base Toast and Drawer add the way that a scroll view with the normal deceleration of iOS would still go, 0.499 s of the speed, and decide by the place where the part would rest.'
+dependsOn:
+  contracts: [C-MOVE-GESTURE-0001, C-AXIS-INPUT-DELTA-BASIS-0001]
+verifies:
+  tests: [T-AXIS-INPUT-VELOCITY-0001]
+sources:
+  - path: packages/core/src/axis-input.ts
+  - path: packages/adapters/base/src/gestures/web-axis-input-host.ts
+  - path: packages/prototypes/base/src/tools/coast.ts
+revisions:
+  - version: 0.4.0-alpha.0
+    change: introduced
+    summary: State the speed at release for throws.
+tags: [axis-input, move, velocity]
