@@ -103,7 +103,14 @@ export function normalizeFieldControlReport(input: unknown): FieldControlReport 
       reason !== 'compositionend')
   )
     return undefined;
-  return { value, initialValue, focused, composing, reason };
+  // action 快照只接受数据。可选字段没有值时让它保持缺省。
+  return {
+    value,
+    ...(initialValue !== undefined ? { initialValue } : {}),
+    ...(focused !== undefined ? { focused } : {}),
+    ...(composing !== undefined ? { composing } : {}),
+    ...(reason !== undefined ? { reason } : {}),
+  };
 }
 /** Invalid arrays are rejected even when invalid=false would not display errors. */
 export function normalizeFieldValidationResult(

@@ -1,5 +1,10 @@
-import { asDisabledInput } from './disabled-input';
-import { asFocusable, asTrigger, type Definition, type KeyFacts } from '@proto.ui/core/authoring';
+import {
+  asFocusable,
+  asTrigger,
+  type Definition,
+  type KeyFacts,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
 
 export { setupOverlayCommand } from './overlay-command';
 export type { OverlayCommand as OverlayCommandSubstrate } from './overlay-command';
@@ -7,12 +12,8 @@ export type { OverlayCommand as OverlayCommandSubstrate } from './overlay-comman
 export type CommandSubstrateProps = { disabled?: boolean };
 export type InteractiveCommandOptions = { focusableWhenDisabled?: boolean };
 
-export function declareCommand(def: Definition) {
+export function declareCommand(def: Definition, disabled: StateHandle<boolean>) {
   asTrigger();
-  const props = asDisabledInput();
-  const disabled = def.state.define<boolean>('disabled', {
-    initialize: (read) => read.get(props.disabled),
-  });
   const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
   const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
   const focus = asFocusable();
@@ -56,7 +57,6 @@ export function declareCommand(def: Definition) {
   def.event.on('press.cancel', clear);
   def.lifecycle.onUnmounted(clear);
   return {
-    disabledInput: props.disabled,
     disabled,
     hovered,
     pressed,
@@ -67,7 +67,13 @@ export function declareCommand(def: Definition) {
 
 /** 由命令所属的原型决定角色、家族禁用条件和激活行为。 */
 export function setupInteractiveCommand(def: Definition, options?: InteractiveCommandOptions) {
-  const command = declareCommand(def);
+  const props = def.props.define({
+    disabled: { type: 'boolean', default: false, empty: 'fallback' },
+  });
+  const disabled = def.state.define<boolean>('disabled', {
+    initialize: (read) => read.get(props.disabled),
+  });
+  const command = { ...declareCommand(def, disabled), disabledInput: props.disabled };
   asFocusable().configure({
     disabled: (options?.focusableWhenDisabled ?? false) ? false : command.disabled,
   });

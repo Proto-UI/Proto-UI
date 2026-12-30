@@ -1,3 +1,4 @@
+import { definePrototype } from '@proto.ui/core';
 import {
   asAccessible,
   defineAsHook,
@@ -455,10 +456,11 @@ export const asFormRoot: AsHook<FormRootHookResult> = defineAsHook<FormRootHookR
 });
 
 // 字段回调内的卸载和嵌套请求必须同步中止当前遍历。
-export default {
+export default definePrototype({
   name: 'base-form-root',
   modules: asFormRoot.modules,
   setup() {
-    return asFormRoot().render;
+    asFormRoot();
+    return (renderer) => renderer.slot();
   },
-};
+});

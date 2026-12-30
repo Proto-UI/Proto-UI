@@ -1,4 +1,3 @@
-import { asDisabledInput } from '../behaviors/disabled-input';
 import {
   asAccessible,
   defineAsHook,
@@ -37,8 +36,8 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   def.anatomy.claim(FIELD_FAMILY, { role: 'control' });
   const lease = ++controlSequence;
   def.expose.value('__fieldLease', lease);
-  const { disabled: disabledInput } = asDisabledInput();
   const props = def.props.define({
+    disabled: { type: 'boolean', default: false, empty: 'fallback' },
     readOnly: { type: 'boolean', default: false, empty: 'fallback' },
     required: { type: 'boolean', default: false, empty: 'fallback' },
   });
@@ -103,7 +102,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
       pending: false,
     };
     lastProps = {
-      disabled: run.get(disabledInput),
+      disabled: run.get(props.disabled),
       readOnly: run.get(props.readOnly),
       required: run.get(props.required),
     };
@@ -138,33 +137,20 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     active,
   });
 
-  let operationId = 0;
-  const operations = new Map<number, (run: ActionContext) => boolean>();
-  let invokeDispatch: ((id: number) => unknown) | undefined;
+  type Policy = typeof controlPolicy;
+  type Operation = { kind: 'report'; data: FieldControlReport } | { kind: 'policy'; data: Policy };
+  type Dispatch = (operation: Operation) => unknown;
+  let invokeDispatch: Dispatch | undefined;
   let nativeReset: ((value: string) => boolean) | undefined;
 
-  const runRaw = (operation: (run: ActionContext) => boolean): boolean => {
-    if (!invokeDispatch) return false;
-    const id = ++operationId;
-    operations.set(id, operation);
-    try {
-      const result = invokeDispatch(id);
-      // 嵌套调用在当前 action 提交后执行，保留各自的操作直到对应分派消费。
-      if ((result as { status?: string })?.status === 'queued') return true;
-      operations.delete(id);
-      return result === true;
-    } catch (error) {
-      operations.delete(id);
-      throw error;
-    }
+  // action 队列为每次调用保存独立的数据快照，重入时也按提交顺序执行。
+  const runRaw = (operation: Operation): boolean => {
+    if (invokeDispatch === undefined) return false;
+    const result = invokeDispatch(operation);
+    return result === true || (result as { status?: string })?.status === 'queued';
   };
 
-  const performReport = (run: ActionContext, next: FieldControlReport): boolean => {
-    const previousReport = report;
-    const normalized = normalizeFieldControlReport(next);
-    // An invalid/throwing payload leaves both current value and initial baseline
-    // untouched. A reentrant newer report must not be overwritten by this one.
-    if (normalized === undefined || report !== previousReport) return false;
+  const performReport = (run: ActionContext, normalized: FieldControlReport): boolean => {
     const reason = normalized.reason ?? 'sync';
     if (
       (currentDisabled || currentReadOnly) &&
@@ -200,53 +186,45 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     return true;
   };
   const reportField = (next: FieldControlReport, providedRun?: ActionContext): boolean => {
-    if (providedRun && typeof (providedRun as { set?: unknown }).set === 'function')
-      return performReport(providedRun, next);
     const previous = report;
-    const captured = normalizeFieldControlReport(next);
-    if (!captured || previous !== report) return false;
-    return runRaw((run) => performReport(run, captured));
+    const data = normalizeFieldControlReport(next);
+    // 读取外部属性时可能重入，上一次报告不能覆盖更晚的值。
+    if (data === undefined || previous !== report) return false;
+    if (providedRun !== undefined && typeof providedRun.set === 'function')
+      return performReport(providedRun, data);
+    return runRaw({ kind: 'report', data });
   };
 
-  const performSetPolicy = (
-    run: ActionContext,
-    next: { disabled?: boolean; readOnly?: boolean; required?: boolean }
-  ): boolean => {
+  const performSetPolicy = (run: ActionContext, data: Policy): boolean => {
+    if (
+      controlPolicy.disabled === data.disabled &&
+      controlPolicy.readOnly === data.readOnly &&
+      controlPolicy.required === data.required
+    )
+      return true;
+    controlPolicy = data;
+    if (sync(run)) notify(run, 'sync');
+    return true;
+  };
+  const setPolicy = (next: Partial<Policy>, providedRun?: ActionContext): boolean => {
     if (next === null || typeof next !== 'object') return false;
-    const disabled = next.disabled ?? false;
-    const readOnly = next.readOnly ?? false;
-    const required = next.required ?? false;
+    const { disabled = false, readOnly = false, required = false } = next;
     if (
       typeof disabled !== 'boolean' ||
       typeof readOnly !== 'boolean' ||
       typeof required !== 'boolean'
     )
       return false;
-    if (
-      controlPolicy.disabled === disabled &&
-      controlPolicy.readOnly === readOnly &&
-      controlPolicy.required === required
-    )
-      return true;
-    controlPolicy = { disabled, readOnly, required };
-    if (sync(run)) notify(run, 'sync');
-    return true;
-  };
-  const setPolicy = (
-    next: { disabled?: boolean; readOnly?: boolean; required?: boolean },
-    providedRun?: ActionContext
-  ): boolean => {
-    if (providedRun && typeof (providedRun as { set?: unknown }).set === 'function')
-      return performSetPolicy(providedRun, next);
-    if (!next || typeof next !== 'object') return false;
-    const { disabled, readOnly, required } = next;
-    return runRaw((run) => performSetPolicy(run, { disabled, readOnly, required }));
+    const data = { disabled, readOnly, required };
+    if (providedRun !== undefined && typeof providedRun.set === 'function')
+      return performSetPolicy(providedRun, data);
+    return runRaw({ kind: 'policy', data });
   };
 
-  const dispatch = def.action<[number], boolean>('__fieldDispatch', (run, id) => {
-    const operation = operations.get(id);
-    operations.delete(id);
-    return operation ? operation(run) : false;
+  const dispatch = def.action<[Operation], boolean>('__fieldDispatch', (run, operation) => {
+    return operation.kind === 'report'
+      ? performReport(run, operation.data)
+      : performSetPolicy(run, operation.data);
   });
   def.expose.action('__fieldDispatch', dispatch);
   def.expose.value('__fieldSnapshot', snapshotLocal);
@@ -268,7 +246,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     })
   );
   def.lifecycle.onUpdated(syncNotify);
-  def.observe([disabledInput, props.readOnly, props.required], syncNotify);
+  def.observe([props.disabled, props.readOnly, props.required], syncNotify);
   def.lifecycle.onUnmounted(
     def.action('unmountedFieldControl', (run) => {
       active = false;
@@ -280,7 +258,6 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   def.lifecycle.onBeforeDispose(
     def.action('disposeFieldControl', (run) => {
       syncRevision++;
-      operations.clear();
       nativeReset = undefined;
       invokeDispatch = undefined;
       active = false;
@@ -295,7 +272,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
           const part = parts.at(i);
           if (part.getExpose('__fieldLease') !== lease) continue;
           const fn = part.getExpose('__fieldDispatch');
-          if (typeof fn === 'function') invokeDispatch = fn as (id: number) => unknown;
+          if (typeof fn === 'function') invokeDispatch = fn as Dispatch;
           const reset = part.getExpose('__fieldNativeReset');
           if (typeof reset === 'function') nativeReset = reset as (value: string) => boolean;
           break;
@@ -308,7 +285,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   const readPolicy = (run: ActionContext) => {
     const parent = parentContext(run);
     return {
-      disabled: (parent?.disabled ?? false) || run.get(disabledInput) || controlPolicy.disabled,
+      disabled: (parent?.disabled ?? false) || run.get(props.disabled) || controlPolicy.disabled,
       readOnly: (parent?.readOnly ?? false) || run.get(props.readOnly) || controlPolicy.readOnly,
       required: (parent?.required ?? false) || run.get(props.required) || controlPolicy.required,
     };
@@ -328,7 +305,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     resetText(value: string) {
       return active && nativeReset?.(value) === true;
     },
-    __bindDispatch(dispatchFn: (id: number) => unknown) {
+    __bindDispatch(dispatchFn: Dispatch) {
       invokeDispatch = dispatchFn;
     },
   };
