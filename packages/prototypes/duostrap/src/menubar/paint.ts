@@ -1,8 +1,5 @@
-import { defineHook, tw, type AsHookResult } from '@proto.ui/core';
-import type {
-  MenubarTriggerAsHookContract,
-  MenubarTriggerProps,
-} from '@proto.ui/prototypes-base/menubar';
+import { defineHook, tw } from '@proto.ui/core';
+import { asMenubarTrigger, type MenubarTriggerProps } from '@proto.ui/prototypes-base/menubar';
 
 // 预设收集器通过 colorScheme 规则生成 dark: 选择器，保留与触发器一致的主题来源。
 export const useMenubarPalette = defineHook<{}>({
@@ -23,15 +20,11 @@ export const useMenubarPalette = defineHook<{}>({
   },
 });
 
-// 配色与焦点、展开状态必须在同一条规则里求值。Base 仍返回 Core State。
-export const useMenubarTriggerPaint = defineHook<
-  MenubarTriggerProps,
-  {},
-  {},
-  AsHookResult<MenubarTriggerProps, MenubarTriggerAsHookContract>
->({
+// 预设收集器需要在规则所在的作用域解析 Base 状态，才能生成带焦点与展开条件的暗色选择器。
+export const useMenubarTriggerPaint = defineHook<MenubarTriggerProps>({
   name: 'useDuostrapMenubarTriggerPaint',
-  setup(def, behavior) {
+  setup(def) {
+    const behavior = asMenubarTrigger();
     const disabled = behavior.getState!('disabled')!;
     const expanded = behavior.getState!('expanded')!;
     const focused = behavior.getState!('focused')!;
