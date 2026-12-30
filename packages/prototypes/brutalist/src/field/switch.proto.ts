@@ -1,9 +1,6 @@
 import type { Prototype } from './base-projection';
 import { definePrototype } from '@proto.ui/core/authoring';
-import {
-  type FieldSwitchProps,
-  type FieldSwitchExposes,
-} from '@proto.ui/prototypes-base/field';
+import { type FieldSwitchProps, type FieldSwitchExposes } from '@proto.ui/prototypes-base/field';
 import { setupFieldSwitchVisual } from '../switch/root-visual';
 import type { BrutalistSwitchRootProps, BrutalistSwitchRootExposes } from '../switch/types';
 export type BrutalistFieldSwitchProps = FieldSwitchProps & BrutalistSwitchRootProps;

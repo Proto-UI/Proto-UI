@@ -22,4 +22,7 @@ const prototype = definePrototype({
   },
 });
 
-export default prototype as Prototype<BrutalistFieldRadioGroupProps, BrutalistFieldRadioGroupExposes>;
+export default prototype as Prototype<
+  BrutalistFieldRadioGroupProps,
+  BrutalistFieldRadioGroupExposes
+>;
