@@ -624,6 +624,32 @@ function layoutItems() {
   ]; // prettier-ignore
 }
 
+test('GPUI 短路分支只复用已无条件求值的纯调用', () => {
+  const read = () => call('Self::__pui_fn_0', field(self, 'flag'));
+  const probe = (name, expr) => fnItem(name, [selfRef], ty('bool'), block([], expr));
+  const items = optimizeGpuiPureItems([
+    {
+      kind: 'impl',
+      self: ty('Switch'),
+      items: [
+        fnItem('__pui_fn_0', [param('flag', ty('bool'))], ty('bool'), block([], ref('flag'))),
+        probe('reuse', bin('&&', read(), bin('||', field(self, 'other'), read()))),
+        probe('lazy', bin('||', field(self, 'other'), bin('&&', read(), read()))),
+        probe('effect', bin('&&', read(), bin('||', call('observe'), read()))),
+      ],
+    },
+  ]);
+  const body = (name) => items[0].items.find((item) => item.name === name).body;
+  const reuse = body('reuse');
+  assert.equal(reuse.stmts.length, 1);
+  assert.equal(reuse.stmts[0].init.kind, 'call');
+  assert.deepEqual(reuse.tail.left, reuse.tail.right.right);
+  for (const name of ['lazy', 'effect']) {
+    assert.equal(body(name).stmts.length, 0, name);
+    assert.equal(body(name).tail.right.right.kind, 'call', name);
+  }
+});
+
 test('GPUI keeps reads separate across mutations in call arguments', (t) => {
   const tools = resolveRustTools(t, ['rustc'], 'cannot execute the optimized GPUI reads');
   if (!tools) return;

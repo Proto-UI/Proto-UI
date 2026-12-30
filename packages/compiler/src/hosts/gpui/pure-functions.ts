@@ -4,9 +4,8 @@
  * Pure behavior helpers (`__pui_fn_N`) take every read as an explicit parameter and cannot write
  * state, publish context, or run effects. This pass therefore drops forwarding wrappers and
  * unreachable helpers, and shares repeated pure expressions that read snapshots or call helpers
- * inside one lexical block. Sharing only considers eagerly evaluated positions and refuses a
- * candidate when an intervening statement can mutate anything it reads, so evaluation order,
- * panic points, and borrows stay identical to the unshared program.
+ * inside one lexical block. 共享从无条件求值的位置开始，短路分支只能复用已求出的值。
+ * 若中间的语句可能修改依赖，则保留原来的求值顺序、失败位置和借用。
  */
 import {
   copyRustOrigin,
@@ -748,12 +747,12 @@ type VisitState = { eager: boolean; safe: boolean };
 function scanBlockCandidates(
   b: Block,
   helpers: ReadonlyMap<number, FnItem>,
-  add: (c: Candidate, stmtIdx: number) => void
+  add: (c: Candidate, stmtIdx: number, eager: boolean) => void
 ): void {
   const visit = (e: Expr, stmtIdx: number, st: VisitState): void => {
-    if (st.eager && st.safe) {
+    if (st.safe) {
       const c = candidateFor(e, helpers);
-      if (c) add(c, stmtIdx);
+      if (c) add(c, stmtIdx, st.eager);
     }
     switch (e.kind) {
       case 'bool':
@@ -879,8 +878,6 @@ function replaceEager(
     case 'await':
       return withOrigin(e, { ...e, expr: replaceEager(e.expr, table, 'normal') });
     case 'binary': {
-      if (e.op === '&&' || e.op === '||')
-        return withOrigin(e, { ...e, left: replaceEager(e.left, table, 'normal') });
       return withOrigin(e, {
         ...e,
         left: replaceEager(e.left, table, 'normal'),
@@ -937,9 +934,11 @@ function applyCseToBlock(
   nameCounter: { n: number }
 ): Block {
   const occurrences = new Map<string, Occurrence>();
-  scanBlockCandidates(b, helpers, (c, stmtIdx) => {
-    const site = { expr: c.expr, stmtIdx };
+  scanBlockCandidates(b, helpers, (c, stmtIdx, eager) => {
     const cur = occurrences.get(c.key);
+    // 短路右侧只复用同一语句中已经无条件求值的结果，不能单独触发提前求值。
+    if (!eager && cur?.lastStmt !== stmtIdx) return;
+    const site = { expr: c.expr, stmtIdx };
     if (cur) {
       cur.sites.push(site);
       cur.lastStmt = stmtIdx;
