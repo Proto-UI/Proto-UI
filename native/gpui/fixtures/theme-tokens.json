@@ -345,7 +345,7 @@
         "--pui-switch-on-disabled": "#99e3ac",
         "--pui-segmented": "rgb(128 128 136 / 0.13)",
         "--pui-segmented-selected": "#ffffff",
-        "--pui-bar-selected": "#ececec"
+        "--pui-bar-selected": "#e8e8e8"
       },
       "dark": {
         "--pui-muted-foreground": "#aeaeb2",
@@ -378,7 +378,7 @@
         "--pui-destructive-glass": "#ff525a",
         "--pui-primary-ink": "#5cb8ff",
         "--pui-primary-strong": "#5cb8ff",
-        "--pui-primary-bar": "#1bacff",
+        "--pui-primary-bar": "#38c4ff",
         "--pui-destructive-strong": "#ff6165",
         "--pui-strong-foreground": "#000000",
         "--pui-fill": "rgb(255 255 255 / 0.11)",
@@ -403,7 +403,7 @@
         "--pui-switch-on-disabled": "#18692c",
         "--pui-segmented": "rgb(118 118 131 / 0.24)",
         "--pui-segmented-selected": "#6a6a70",
-        "--pui-bar-selected": "#3c3c3e"
+        "--pui-bar-selected": "#434345"
       }
     }
   }

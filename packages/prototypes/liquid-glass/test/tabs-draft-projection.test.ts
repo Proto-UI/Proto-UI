@@ -331,8 +331,8 @@ describe('Liquid Glass Tabs draft projection', () => {
     expect(styleContains(list, 'rounded-full')).toBe(true);
     expect(styleContains(list, 'bg-secondary')).toBe(true);
     expect(styleContains(a, 'h-[54px]')).toBe(true);
-    expect(styleContains(indicator, 'bg-foreground/7')).toBe(true);
-    expect(styleContains(a, 'bg-foreground/7')).toBe(false);
+    expect(styleContains(indicator, 'bg-foreground/9')).toBe(true);
+    expect(styleContains(a, 'bg-foreground/9')).toBe(false);
 
     // A tap is enough to lift the lens. Its fill is opaque meanwhile, so that it can become glass.
     b.click();
@@ -340,7 +340,7 @@ describe('Liquid Glass Tabs draft projection', () => {
     expect(styleContains(indicator, 'bg-bar-selected')).toBe(true);
     expect(b.getAttribute('aria-selected')).toBe('true');
     await new Promise((resolve) => setTimeout(resolve, 200));
-    expect(styleContains(indicator, 'bg-foreground/7')).toBe(true);
+    expect(styleContains(indicator, 'bg-foreground/9')).toBe(true);
 
     // It stays lifted under a finger: a bar follows a held drag without a further setting.
     const pointer = { bubbles: true, pointerId: 1, isPrimary: true, button: 0 };
@@ -349,12 +349,12 @@ describe('Liquid Glass Tabs draft projection', () => {
     expect(styleContains(indicator, 'bg-bar-selected')).toBe(true);
     window.dispatchEvent(new PointerEvent('pointercancel', pointer));
     await new Promise((resolve) => setTimeout(resolve, 250));
-    expect(styleContains(indicator, 'bg-foreground/7')).toBe(true);
+    expect(styleContains(indicator, 'bg-foreground/9')).toBe(true);
 
     indicator.remove();
     await flush();
-    expect(styleContains(b, 'bg-foreground/7')).toBe(true);
-    expect(styleContains(a, 'bg-foreground/7')).toBe(false);
+    expect(styleContains(b, 'bg-foreground/9')).toBe(true);
+    expect(styleContains(a, 'bg-foreground/9')).toBe(false);
 
     setElementProps(list, { variant: 'default' });
     await flush();

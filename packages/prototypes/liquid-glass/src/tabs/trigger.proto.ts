@@ -211,7 +211,7 @@ const tabsTrigger = definePrototype({
         read.get(variant) === 'bar' &&
         read.get(selected) &&
         !read.get(hasMark),
-      style: tw('bg-foreground/7'),
+      style: tw('bg-foreground/9'),
     });
     def.rule({
       when: (read) =>
@@ -220,7 +220,7 @@ const tabsTrigger = definePrototype({
         read.get(selected) &&
         !read.get(hasMark) &&
         read.get(colorScheme) === 'dark',
-      style: tw('bg-foreground/15'),
+      style: tw('bg-foreground/18'),
     });
     // Apple's blue reaches only about 3:1 here. Hosts that cannot say that nobody asked for more
     // contrast keep the stronger one.

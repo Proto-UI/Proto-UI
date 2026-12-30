@@ -377,7 +377,17 @@ A touched tab bar lifts its selected part to clear glass, and this lens moves to
 - **The area does not stay the same here**: when the lens is long and flat, it loses area, up to 12 %. At 1.14 of the width it has 0.77 of the height, where the rule expects 0.88. When it is short and tall, the area stays within 3 %.
 - **Stretch on a tap**: no formula. The width goes from 0.85 to 1.21 and the height from 0.71 to 1.11, and two taps in the same direction begin with opposite signs. The simulator lost up to 0.2 s of frames at the start of a tap.
 
-**Ours.** Place, size, fade, delay in a drag and the growth of the labels follow the table. Three things differ: the labels lie above the lens, so its edge does not bend them; the place is a share of the free length, so at both ends the lens is up to 4 pt further in; the speed at the release is not taken over.
+**Ours.** Place, size, delay in a drag and the growth of the labels follow the table.
+
+**Over `refraction.png`** (set `tabs`, light and dark, run 52692843168), at the same time steps as ours:
+
+- Apple's lens is clear. In the middle the bar keeps its brightness, within 3 levels. Ours is 12 to 17 levels darker.
+- Where the lens passes over the edge of the bar, a band of about 8 pt shows the sharp page with strong colour fringes. Ours shows the blurred bar there, because the thin lens shifts by 0.267 of its height, here 20 pt, and never reads outside the bar.
+- The mark at rest changes the bar by about 23 levels in light and 31 in dark, also where the bar is dark. A flat fill cannot do that. Ours is 9 % black and 18 % white, within 8 levels.
+- Our lens begins with an opaque grey for about 0.1 s, Apple's with the translucent mark.
+- The blue of the selected tab is (0, 110, 229) in light and (67, 210, 252) in dark. Over a plain page it was #007ef5 and #1bacff, so it depends on what lies behind.
+- Apple bends the labels at the edge of the lens. Ours lie above it.
+- At both ends our lens is up to 4 pt further in, and it does not take over the speed at the release.
 
 ### Light
 
@@ -615,11 +625,11 @@ The tab bar at rest, from the stills in the iOS 26.2 simulator over plain white 
 | Tab, distance to the next | 96.7 x 54, 86.7 in the stills; 94 x 54, 86 in the recording | 94 x 54, 86 |
 | Middle of icon / label from the middle of the tab | -7 / +14 | -7 / +13 |
 | Glass, light / dark | 253 / 19 | 252 / 19 |
-| Selected fill, light / dark | 235 / 53 | 234 / 52 |
-| Selected ink, light / dark | #007ef5 / #1bacff | the same, as `primary-bar` |
+| Selected fill, light / dark | 235 / 53 | 229 / 59, a middle between this and the picture with hard edges |
+| Selected ink, light / dark | #007ef5 / #1bacff | #007ef5 / #38c4ff, as `primary-bar`; see [the picture with hard edges](#lens-of-a-tab-bar) |
 | Other ink, light / dark | 25 / 243 | 0 / 243 |
 
-The two captures give different widths and the reason is unknown. No still of Apple's bar lies over a picture, so ours over one is not compared.
+The two captures give different widths and the reason is unknown.
 
 An open menu keeps its size while a row is held. The menu of the recording is 250 x 146. All its labels go paler and the held row turns grey. The table compares it with ours:
 

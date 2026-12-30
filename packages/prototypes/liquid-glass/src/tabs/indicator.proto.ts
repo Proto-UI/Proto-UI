@@ -54,12 +54,12 @@ export default definePrototype({
     def.rule({
       when: (read) => read.get(bar),
       style: tw(
-        'absolute top-1 bottom-1 left-[calc(4px_+_(100%_-_16px)_*_var(--pui-offset)_/_100)] w-[calc(8px_+_(100%_-_16px)_*_var(--pui-extent)_/_100)] box-border rounded-full bg-foreground/7 pointer-events-none'
+        'absolute top-1 bottom-1 left-[calc(4px_+_(100%_-_16px)_*_var(--pui-offset)_/_100)] w-[calc(8px_+_(100%_-_16px)_*_var(--pui-extent)_/_100)] box-border rounded-full bg-foreground/9 pointer-events-none'
       ),
     });
     def.rule({
       when: (read) => read.get(bar) && read.get(colorScheme) === 'dark',
-      style: tw('bg-foreground/15'),
+      style: tw('bg-foreground/18'),
     });
     def.rule({
       when: (read) => read.get(bar) && read.get(direction) === 'rtl',
