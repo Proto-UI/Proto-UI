@@ -68,12 +68,9 @@ export function setupCheckboxGroupItem(def: Definition, all: boolean): CheckboxG
       if (roots.length === 0) return;
       const id = run.anatomy.order.idOfSelf(CHECKBOX_GROUP_FAMILY);
       if (id !== '')
-        roots.at(0).call(
-          '__itemsChanged',
-          id,
-          run.get(props.value) ?? '',
-          run.get(props.disabled) === true
-        );
+        roots
+          .at(0)
+          .call('__itemsChanged', id, run.get(props.value) ?? '', run.get(props.disabled) === true);
     });
     def.observe([props.value, props.disabled], notify);
   }

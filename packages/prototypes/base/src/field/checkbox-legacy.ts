@@ -103,8 +103,7 @@ export function setupCheckboxRoot(
   const checked = def.derive<boolean>('checked', (read) => {
     const c = read.get(props.checked) as Presence<boolean>;
     const next = c.kind === 'present' ? Boolean(c.value) : Boolean(read.get(checkedLocal));
-    if (ownerTracking && c.kind === 'present' && next !== lastObservedChecked)
-      checkedOwnerEpoch++;
+    if (ownerTracking && c.kind === 'present' && next !== lastObservedChecked) checkedOwnerEpoch++;
     lastObservedChecked = next;
     return next;
   });
@@ -113,19 +112,13 @@ export function setupCheckboxRoot(
     return i.kind === 'present' ? i.value : read.get(indeterminateLocal);
   });
   const disabled = def.derive<boolean>('disabled', (read) =>
-    binding
-      ? Boolean(read.get(bindingState!.fieldDisabled))
-      : Boolean(read.get(props.disabled))
+    binding ? Boolean(read.get(bindingState!.fieldDisabled)) : Boolean(read.get(props.disabled))
   );
   const readOnly = def.derive<boolean>('readOnly', (read) =>
-    binding
-      ? Boolean(read.get(bindingState!.fieldReadOnly))
-      : Boolean(read.get(props.readOnly))
+    binding ? Boolean(read.get(bindingState!.fieldReadOnly)) : Boolean(read.get(props.readOnly))
   );
   const required = def.derive<boolean>('required', (read) =>
-    binding
-      ? Boolean(read.get(bindingState!.fieldRequired))
-      : Boolean(read.get(props.required))
+    binding ? Boolean(read.get(bindingState!.fieldRequired)) : Boolean(read.get(props.required))
   );
   const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
   const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
@@ -154,9 +147,7 @@ export function setupCheckboxRoot(
   const checkedChange = def.expose.event<{ checked: boolean; indeterminate: boolean }>(
     'checkedChange'
   );
-  const indeterminateChange = def.expose.event<{ indeterminate: boolean }>(
-    'indeterminateChange'
-  );
+  const indeterminateChange = def.expose.event<{ indeterminate: boolean }>('indeterminateChange');
 
   def.context.provide(CHECKBOX_CONTEXT, (read) => ({
     checked: read.get(checked),

@@ -78,7 +78,7 @@ export function setupTextareaRoot(
   options: TextareaRootSetupOptions = {}
 ): TextareaHookResult {
   const binding = options.fieldBinding ? (asOptionalFieldControl() as unknown as Binding) : null;
-  const bindingState = binding ? binding.authoringState ?? binding.state : null;
+  const bindingState = binding ? (binding.authoringState ?? binding.state) : null;
   const accessible = asAccessible();
   const propsSpec: Record<string, unknown> = {
     value: { type: 'string', optional: true },
@@ -462,10 +462,7 @@ export function setupTextareaRoot(
 
   const syncIn = (run: ActionContext, report = true) => {
     const revision = ++syncRevision;
-    if (
-      binding &&
-      (Boolean(run.get(props.labelledBy)) || Boolean(run.get(props.describedBy)))
-    )
+    if (binding && (Boolean(run.get(props.labelledBy)) || Boolean(run.get(props.describedBy))))
       throw new Error(
         '[field-textarea] Field owns label and description relationships; external ID inputs are not admitted.'
       );
@@ -501,7 +498,11 @@ export function setupTextareaRoot(
   def.observe(observedProps as never, syncAction);
   if (binding)
     def.observe(
-      [bindingState!.fieldDisabled, bindingState!.fieldReadOnly, bindingState!.fieldRequired] as never,
+      [
+        bindingState!.fieldDisabled,
+        bindingState!.fieldReadOnly,
+        bindingState!.fieldRequired,
+      ] as never,
       syncAction
     );
   def.lifecycle.onCreated(

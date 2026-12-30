@@ -66,7 +66,11 @@ export type RadioGroupRootHookResult = {
 };
 
 export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
-  const binding = fieldBinding ? (asOptionalFieldControl() as unknown as BindingHandles & { authoringState?: BindingHandles['state'] }) : null;
+  const binding = fieldBinding
+    ? (asOptionalFieldControl() as unknown as BindingHandles & {
+        authoringState?: BindingHandles['state'];
+      })
+    : null;
   const bindingState = binding ? (binding.authoringState ?? binding.state) : null;
   const accessible = asAccessible();
   def.anatomy.claim(RADIO_GROUP_FAMILY, { role: 'root' });
@@ -113,14 +117,17 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     accessible.state('readOnly', readOnly);
   }
 
-  def.context.provide(RADIO_GROUP_CONTEXT, (read): RadioGroupContextValue => ({
-    value: read.get(value),
-    controlled: read.get(contextControlled),
-    disabled: read.get(disabled),
-    readOnly: read.get(readOnly),
-    selectedItemId: read.get(contextSelected),
-    currentItemId: read.get(contextCurrent),
-  }));
+  def.context.provide(
+    RADIO_GROUP_CONTEXT,
+    (read): RadioGroupContextValue => ({
+      value: read.get(value),
+      controlled: read.get(contextControlled),
+      disabled: read.get(disabled),
+      readOnly: read.get(readOnly),
+      selectedItemId: read.get(contextSelected),
+      currentItemId: read.get(contextCurrent),
+    })
+  );
 
   let active = false;
   let mounted = false;
@@ -210,7 +217,13 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   const processFocus = def.action('processRadioGroupFocusSample', (run) => {
     const pending = pendingFocus;
     pendingFocus = null;
-    if (!pending || !active || !mounted || viewEpoch !== pending.view || focusEpoch !== pending.focus)
+    if (
+      !pending ||
+      !active ||
+      !mounted ||
+      viewEpoch !== pending.view ||
+      focusEpoch !== pending.focus
+    )
       return;
     const next = readItemFocus(run);
     const reason = pending.forcedReason || (run.get(focused) && !next ? 'blur' : 'sync');
@@ -294,9 +307,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     const controlled = run.get(props.value).kind === 'present';
     const disabledVal = run.get(disabled);
     const selected = selectedItem(items, currentValue);
-    const nextCurrent = disabledVal
-      ? ''
-      : resolveCurrent(items, currentValue, currentPreferenceId);
+    const nextCurrent = disabledVal ? '' : resolveCurrent(items, currentValue, currentPreferenceId);
     run.set(contextControlled, controlled);
     run.set(contextSelected, selected?.instanceId ?? '');
     run.set(contextCurrent, nextCurrent);
@@ -363,8 +374,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     const policy = readPolicy(run);
     const nextDisabled = policy.disabled;
     const nextReadOnly = policy.readOnly;
-    const policyChanged =
-      nextDisabled !== run.get(disabled) || nextReadOnly !== run.get(readOnly);
+    const policyChanged = nextDisabled !== run.get(disabled) || nextReadOnly !== run.get(readOnly);
     if (policyChanged) {
       operationEpoch++;
       cancelReports();
@@ -458,10 +468,22 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
 
   def.expose.action('requestValue', requestValueAction);
   def.expose.action('resetValue', resetValueAction);
-  def.expose.action('focusFirst', def.action<[], void>('focusFirst', () => roving.focusFirst()));
-  def.expose.action('focusLast', def.action<[], void>('focusLast', () => roving.focusLast()));
-  def.expose.action('focusNext', def.action<[], void>('focusNext', () => roving.focusNext()));
-  def.expose.action('focusPrev', def.action<[], void>('focusPrev', () => roving.focusPrev()));
+  def.expose.action(
+    'focusFirst',
+    def.action<[], void>('focusFirst', () => roving.focusFirst())
+  );
+  def.expose.action(
+    'focusLast',
+    def.action<[], void>('focusLast', () => roving.focusLast())
+  );
+  def.expose.action(
+    'focusNext',
+    def.action<[], void>('focusNext', () => roving.focusNext())
+  );
+  def.expose.action(
+    'focusPrev',
+    def.action<[], void>('focusPrev', () => roving.focusPrev())
+  );
   def.expose.action(
     'focusSelected',
     def.action<[], void>('focusSelected', () => roving.focusSelected())

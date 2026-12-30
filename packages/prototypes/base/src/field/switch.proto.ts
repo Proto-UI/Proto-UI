@@ -105,8 +105,7 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
     const next = controlledNow ? Boolean(c.value) : Boolean(read.get(checkedLocal));
     if (
       ownerTracking &&
-      (controlledNow !== lastControlledChecked ||
-        (controlledNow && next !== lastObservedChecked))
+      (controlledNow !== lastControlledChecked || (controlledNow && next !== lastObservedChecked))
     ) {
       ownerPropTransitions++;
       intentEpoch++;
@@ -130,7 +129,7 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
     initialize: (read) => Boolean(read.get(props.draggable)),
   });
   const direction = def.state.define<'ltr' | 'rtl'>('direction', {
-    initialize: (read) => ((read.get(props.direction) as 'ltr' | 'rtl') ?? 'ltr'),
+    initialize: (read) => (read.get(props.direction) as 'ltr' | 'rtl') ?? 'ltr',
   });
   const axisEpoch = def.state.define<number>('__authoring_switchAxisEpoch', {
     initialize: () => 0,
@@ -208,8 +207,7 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
       if (req.requireChangeFrom === undefined || run.get(checked) !== req.requireChangeFrom)
         reportField(run, 'change');
     }
-    if (readyReports.length > 0)
-      run.set(reportSignal, (run.get(reportSignal) as number) + 1);
+    if (readyReports.length > 0) run.set(reportSignal, (run.get(reportSignal) as number) + 1);
   });
   def.observe(reportSignal, processReport);
   const reportTask = def.task<[number], void>(
@@ -424,23 +422,10 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
       startProgress = run.get(checked) ? 1 : 0;
       run.set(dragging, true);
       stage(run, (r1) => {
-        if (
-          !live ||
-          !active ||
-          !accepted ||
-          r1.get(disabled) ||
-          interactionEpoch !== epoch
-        )
-          return;
+        if (!live || !active || !accepted || r1.get(disabled) || interactionEpoch !== epoch) return;
         r1.set(pressed, true);
         stage(r1, (r2) => {
-          if (
-            !live ||
-            !active ||
-            !accepted ||
-            r2.get(disabled) ||
-            interactionEpoch !== epoch
-          )
+          if (!live || !active || !accepted || r2.get(disabled) || interactionEpoch !== epoch)
             return;
           applyAxisSample(r2, sample, epoch);
         });
@@ -554,18 +539,22 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
 
   const checkedChange = def.expose.event<{ checked: boolean }>('checkedChange');
 
-  def.context.provide(SWITCH_CONTEXT, (read): SwitchContextValue => ({
-    checked: read.get(checked),
-    disabled: read.get(disabled),
-    percentage: read.get(percentage),
-    pressed: read.get(pressed),
-    dragging: read.get(dragging),
-    draggable: read.get(draggable),
-    direction: read.get(direction) === 'rtl' ? 'rtl' : 'ltr',
-  }));
+  def.context.provide(
+    SWITCH_CONTEXT,
+    (read): SwitchContextValue => ({
+      checked: read.get(checked),
+      disabled: read.get(disabled),
+      percentage: read.get(percentage),
+      pressed: read.get(pressed),
+      dragging: read.get(dragging),
+      draggable: read.get(draggable),
+      direction: read.get(direction) === 'rtl' ? 'rtl' : 'ltr',
+    })
+  );
 
-  const axisDisabled = def.derive<boolean>('axisDisabled', (read) =>
-    !live || Boolean(read.get(disabled)) || !read.get(draggable)
+  const axisDisabled = def.derive<boolean>(
+    'axisDisabled',
+    (read) => !live || Boolean(read.get(disabled)) || !read.get(draggable)
   );
   const axisReadOnly = def.derive<boolean>('axisReadOnly', (read) =>
     Boolean(read.get(bindingState.fieldReadOnly))

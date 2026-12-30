@@ -178,8 +178,7 @@ function setupFieldRoot(def: Definition) {
   def.expose.state('disabled', disabledState);
   def.expose.state('readOnly', readOnlyState);
   def.expose.state('required', requiredState);
-  const validationRequestEvent =
-    def.expose.event<FieldValidationRequest>('validationRequest');
+  const validationRequestEvent = def.expose.event<FieldValidationRequest>('validationRequest');
   const validityChangeEvent = def.expose.event<FieldValiditySnapshot>('validityChange');
 
   const initialContext: FieldContext = {
@@ -235,10 +234,7 @@ function setupFieldRoot(def: Definition) {
   let invokeRun: (() => unknown) | null = null;
   const opQueue: Array<(run: ActionContext) => unknown> = [];
 
-  def.context.provide(
-    FIELD_CONTEXT as unknown as ContextKey<FieldContext>,
-    () => currentContext
-  );
+  def.context.provide(FIELD_CONTEXT as unknown as ContextKey<FieldContext>, () => currentContext);
 
   const formContext = def.context.consumeOptional(FORM_CONTEXT);
   const fieldsetContext = def.context.consumeOptional(FIELDSET_CONTEXT);
@@ -346,8 +342,7 @@ function setupFieldRoot(def: Definition) {
       status = 'unvalidated';
     }
     previousRequired = required;
-    const disabled =
-      !!p.disabled || !!snapshot?.disabled || fieldsetDisabled || formDisabled;
+    const disabled = !!p.disabled || !!snapshot?.disabled || fieldsetDisabled || formDisabled;
     const readOnly = !!p.readOnly || !!snapshot?.readOnly;
     if (previousDisabled !== disabled || previousReadOnly !== readOnly) invalidate();
     if (!previousComposing && snapshot?.composing) invalidate();
@@ -356,11 +351,7 @@ function setupFieldRoot(def: Definition) {
     previousReadOnly = readOnly;
     const controlled = p.invalidProvided;
     const invalid = controlled ? p.invalidValue : localInvalid;
-    const errors = controlled
-      ? p.errorsProvided
-        ? [...p.errorsValue]
-        : []
-      : [...localErrors];
+    const errors = controlled ? (p.errorsProvided ? [...p.errorsValue] : []) : [...localErrors];
     const activeFlags: FieldValidityFlag[] = controlled
       ? invalid
         ? ['customError']
@@ -374,8 +365,7 @@ function setupFieldRoot(def: Definition) {
       errorMessage: errors.join(' ') || activeFlags.map((flag) => messages[flag]).join(' '),
       pending: pending !== null,
       touched,
-      dirty:
-        !!snapshot && JSON.stringify(snapshot.value) !== JSON.stringify(snapshot.initialValue),
+      dirty: !!snapshot && JSON.stringify(snapshot.value) !== JSON.stringify(snapshot.initialValue),
       filled: !!snapshot && isFilled(snapshot.value),
       focused: !!snapshot?.focused,
       disabled,
@@ -421,9 +411,7 @@ function setupFieldRoot(def: Definition) {
   });
   def.expose.action('__fieldRun', runner);
 
-  const runAction = (
-    op: (run: ActionContext) => unknown
-  ): { queued: boolean; value?: unknown } => {
+  const runAction = (op: (run: ActionContext) => unknown): { queued: boolean; value?: unknown } => {
     if (!invokeRun) return { queued: true };
     opQueue.push(op);
     let result: any;
@@ -452,10 +440,7 @@ function setupFieldRoot(def: Definition) {
     });
   };
 
-  const scheduleEmit = (
-    guard: () => boolean,
-    emit: (run: ActionContext) => void
-  ): void => {
+  const scheduleEmit = (guard: () => boolean, emit: (run: ActionContext) => void): void => {
     runAction((run) => {
       if (!guard()) return;
       emit(run);
@@ -717,8 +702,7 @@ function setupFieldRoot(def: Definition) {
     if (previous.defaultInvalid !== next.defaultInvalid) changed.push('defaultInvalid');
     if (!sameStringList(previous.defaultErrors, next.defaultErrors)) changed.push('defaultErrors');
     if (previous.validationMode !== next.validationMode) changed.push('validationMode');
-    if (previous.externalValidation !== next.externalValidation)
-      changed.push('externalValidation');
+    if (previous.externalValidation !== next.externalValidation) changed.push('externalValidation');
     if (
       changed.some(
         (key) => key === 'minLength' || key === 'maxLength' || key === 'externalValidation'

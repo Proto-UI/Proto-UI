@@ -132,9 +132,7 @@ function setupFormRoot(def: Definition) {
   const entriesFrom = (run: ActionContext): FieldEntry[] =>
     partsFrom(run)
       .map((part) => ({ part, snapshot: read(part) }))
-      .filter(
-        (x): x is FieldEntry => !!x.snapshot && !x.snapshot.disabled
-      );
+      .filter((x): x is FieldEntry => !!x.snapshot && !x.snapshot.disabled);
   const valuesFrom = (snapshot: FieldEntry[]): FormValues => {
     const result: FormValues = Object.create(null);
     for (const { snapshot: s } of snapshot) {

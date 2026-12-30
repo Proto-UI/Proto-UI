@@ -4,10 +4,7 @@ import {
   type AsHook,
   type Renderer,
 } from '@proto.ui/core/authoring';
-import {
-  setupRadioGroupRoot,
-  type RadioGroupRootHookResult,
-} from '../radio-group/root.proto';
+import { setupRadioGroupRoot, type RadioGroupRootHookResult } from '../radio-group/root.proto';
 import type {
   RadioGroupRootProps,
   RadioGroupRootExposes,
@@ -22,21 +19,20 @@ export type FieldRadioGroupExposes = RadioGroupRootExposes & {
 export type FieldRadioGroupAsHookContract = RadioGroupRootAsHookContract & {
   asHooks: { 'as-optional-field-control': FieldControlBindingHandles };
 };
-export const asFieldRadioGroup: AsHook<RadioGroupRootHookResult> = defineAsHook<
-  RadioGroupRootHookResult
->({
-  name: 'as-field-radio-group',
-  setup: (def) => setupRadioGroupRoot(def, true),
-  projectHandle(captured) {
-    return {
-      stateHandles: captured.stateHandles,
-      getState: captured.getState,
-      getMethod: captured.getMethod,
-      getAsHookHandle: captured.getAsHookHandle,
-      render: (renderer: Renderer) => renderer.slot(),
-    } as unknown as RadioGroupRootHookResult;
-  },
-});
+export const asFieldRadioGroup: AsHook<RadioGroupRootHookResult> =
+  defineAsHook<RadioGroupRootHookResult>({
+    name: 'as-field-radio-group',
+    setup: (def) => setupRadioGroupRoot(def, true),
+    projectHandle(captured) {
+      return {
+        stateHandles: captured.stateHandles,
+        getState: captured.getState,
+        getMethod: captured.getMethod,
+        getAsHookHandle: captured.getAsHookHandle,
+        render: (renderer: Renderer) => renderer.slot(),
+      } as unknown as RadioGroupRootHookResult;
+    },
+  });
 export default definePrototype({
   name: 'base-field-radio-group',
   setup(def) {

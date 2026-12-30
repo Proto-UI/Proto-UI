@@ -257,18 +257,15 @@ function setupRadioGroupItem(def: Definition) {
     requestSelection(run, () => active && viewEpoch === epoch);
   });
 
-  const pressCommitAction = def.action<[PressCommitFacts], void>(
-    'pressCommit',
-    (run, facts) => {
-      if (!active) return;
-      const epoch = viewEpoch;
-      run.set(pressed, false);
-      if (run.get(disabled) || facts?.key === 'Enter') return;
-      setCurrent(run);
-      if (!active || viewEpoch !== epoch || run.get(disabled)) return;
-      requestSelection(run, () => active && viewEpoch === epoch);
-    }
-  );
+  const pressCommitAction = def.action<[PressCommitFacts], void>('pressCommit', (run, facts) => {
+    if (!active) return;
+    const epoch = viewEpoch;
+    run.set(pressed, false);
+    if (run.get(disabled) || facts?.key === 'Enter') return;
+    setCurrent(run);
+    if (!active || viewEpoch !== epoch || run.get(disabled)) return;
+    requestSelection(run, () => active && viewEpoch === epoch);
+  });
 
   const accessible = asAccessible();
   accessible.role('radio');

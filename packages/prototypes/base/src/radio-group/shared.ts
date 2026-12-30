@@ -1,7 +1,4 @@
-import {
-  createContextKey,
-  type ActionContext,
-} from '@proto.ui/core/authoring';
+import { createContextKey, type ActionContext } from '@proto.ui/core/authoring';
 import {
   RADIO_GROUP_FAMILY,
   RADIO_GROUP_ITEM_CONTEXT,
@@ -70,9 +67,7 @@ export function registerRadioGroupCoordinator(
 
 function findRadioGroupCoordinator(run: ActionContext): RadioGroupCoordinator | null {
   const key = readRootPart(run)?.getExpose('value');
-  return key && typeof key === 'object'
-    ? (RADIO_GROUP_COORDINATORS.get(key) ?? null)
-    : null;
+  return key && typeof key === 'object' ? (RADIO_GROUP_COORDINATORS.get(key) ?? null) : null;
 }
 
 export function registerRadioGroupItem(run: ActionContext, facts: RadioGroupItemSnapshot): void {

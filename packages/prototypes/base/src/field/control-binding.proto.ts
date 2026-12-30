@@ -153,44 +153,44 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   };
 
   const performReport = (run: ActionContext, next: FieldControlReport): boolean => {
-      const previousReport = report;
-      const normalized = normalizeFieldControlReport(next);
-      // An invalid/throwing payload leaves both current value and initial baseline
-      // untouched. A reentrant newer report must not be overwritten by this one.
-      if (normalized === undefined || report !== previousReport) return false;
-      const reason = normalized.reason ?? 'sync';
+    const previousReport = report;
+    const normalized = normalizeFieldControlReport(next);
+    // An invalid/throwing payload leaves both current value and initial baseline
+    // untouched. A reentrant newer report must not be overwritten by this one.
+    if (normalized === undefined || report !== previousReport) return false;
+    const reason = normalized.reason ?? 'sync';
+    if (
+      (currentDisabled || currentReadOnly) &&
+      (reason === 'input' || reason === 'change' || reason === 'compositionend')
+    ) {
+      // Editing policy does not extend a composition that has already ended.
+      // Retire only that lifecycle fact; keep the canonical value/baseline and
+      // do not turn a rejected edit into automatic onChange validation.
       if (
-        (currentDisabled || currentReadOnly) &&
-        (reason === 'input' || reason === 'change' || reason === 'compositionend')
+        reason === 'compositionend' &&
+        normalized.composing === false &&
+        report.composing === true
       ) {
-        // Editing policy does not extend a composition that has already ended.
-        // Retire only that lifecycle fact; keep the canonical value/baseline and
-        // do not turn a rejected edit into automatic onChange validation.
-        if (
-          reason === 'compositionend' &&
-          normalized.composing === false &&
-          report.composing === true
-        ) {
-          report = { ...report, composing: false };
-          notify(run, 'sync');
-        }
-        return false;
+        report = { ...report, composing: false };
+        notify(run, 'sync');
       }
-      report = {
-        value: copyFieldValue(normalized.value),
-        initialValue: hasInitial
-          ? report.initialValue
-          : copyFieldValue(
-              normalized.initialValue === undefined ? normalized.value : normalized.initialValue
-            ),
-        focused: normalized.focused ?? report.focused,
-        // A Context sync can reenter while unmount notifications drain. Its old
-        // editor fact cannot restart composition on an inactive control lease.
-        composing: active && (normalized.composing ?? report.composing),
-      };
-      hasInitial = true;
-      notify(run, reason);
-      return true;
+      return false;
+    }
+    report = {
+      value: copyFieldValue(normalized.value),
+      initialValue: hasInitial
+        ? report.initialValue
+        : copyFieldValue(
+            normalized.initialValue === undefined ? normalized.value : normalized.initialValue
+          ),
+      focused: normalized.focused ?? report.focused,
+      // A Context sync can reenter while unmount notifications drain. Its old
+      // editor fact cannot restart composition on an inactive control lease.
+      composing: active && (normalized.composing ?? report.composing),
+    };
+    hasInitial = true;
+    notify(run, reason);
+    return true;
   };
   const reportField = (next: FieldControlReport, providedRun?: ActionContext): boolean => {
     if (providedRun && typeof (providedRun as { set?: unknown }).set === 'function')
@@ -202,25 +202,25 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     run: ActionContext,
     next: { disabled?: boolean; readOnly?: boolean; required?: boolean }
   ): boolean => {
-      if (next === null || typeof next !== 'object') return false;
-      const disabled = next.disabled ?? false;
-      const readOnly = next.readOnly ?? false;
-      const required = next.required ?? false;
-      if (
-        typeof disabled !== 'boolean' ||
-        typeof readOnly !== 'boolean' ||
-        typeof required !== 'boolean'
-      )
-        return false;
-      if (
-        controlPolicy.disabled === disabled &&
-        controlPolicy.readOnly === readOnly &&
-        controlPolicy.required === required
-      )
-        return true;
-      controlPolicy = { disabled, readOnly, required };
-      if (sync(run)) notify(run, 'sync');
+    if (next === null || typeof next !== 'object') return false;
+    const disabled = next.disabled ?? false;
+    const readOnly = next.readOnly ?? false;
+    const required = next.required ?? false;
+    if (
+      typeof disabled !== 'boolean' ||
+      typeof readOnly !== 'boolean' ||
+      typeof required !== 'boolean'
+    )
+      return false;
+    if (
+      controlPolicy.disabled === disabled &&
+      controlPolicy.readOnly === readOnly &&
+      controlPolicy.required === required
+    )
       return true;
+    controlPolicy = { disabled, readOnly, required };
+    if (sync(run)) notify(run, 'sync');
+    return true;
   };
   const setPolicy = (
     next: { disabled?: boolean; readOnly?: boolean; required?: boolean },
@@ -295,12 +295,9 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   const readPolicy = (run: ActionContext) => {
     const parent = parentContext(run);
     return {
-      disabled:
-        (parent?.disabled ?? false) || run.get(props.disabled) || controlPolicy.disabled,
-      readOnly:
-        (parent?.readOnly ?? false) || run.get(props.readOnly) || controlPolicy.readOnly,
-      required:
-        (parent?.required ?? false) || run.get(props.required) || controlPolicy.required,
+      disabled: (parent?.disabled ?? false) || run.get(props.disabled) || controlPolicy.disabled,
+      readOnly: (parent?.readOnly ?? false) || run.get(props.readOnly) || controlPolicy.readOnly,
+      required: (parent?.required ?? false) || run.get(props.required) || controlPolicy.required,
     };
   };
   return {
@@ -353,11 +350,12 @@ function project(captured: any, result: any = null): FieldControlBindingHandles 
 }
 
 /** Generic atom: author explicitly bridges the control's canonical value and effective policy. */
-export const asFieldControl: AsHook<FieldControlBindingHandles> = defineAsHook<FieldControlBindingHandles>({
-  name: 'as-field-control',
-  setup: (def) => setup(def, false) as unknown as FieldControlBindingHandles,
-  projectHandle: project,
-});
+export const asFieldControl: AsHook<FieldControlBindingHandles> =
+  defineAsHook<FieldControlBindingHandles>({
+    name: 'as-field-control',
+    setup: (def) => setup(def, false) as unknown as FieldControlBindingHandles,
+    projectHandle: project,
+  });
 
 /** The same canonical bridge with an optional parent Field; standalone controls retain their own policy. */
 export const asOptionalFieldControl: AsHook<FieldControlBindingHandles> =

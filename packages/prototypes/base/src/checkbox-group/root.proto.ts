@@ -250,10 +250,7 @@ function setupCheckboxGroupRoot(def: Definition) {
     if (viewEpoch !== epoch || !active) return true;
     if (JSON.stringify(value) !== beforeKey) {
       cancelChangeReport();
-      binding.report(
-        { value: [...value], focused: previousFocused, reason: 'change' },
-        run
-      );
+      binding.report({ value: [...value], focused: previousFocused, reason: 'change' }, run);
     } else if (controlled) {
       scheduleChangeReport(run, beforeKey);
     }
@@ -352,25 +349,19 @@ function setupCheckboxGroupRoot(def: Definition) {
   );
   def.expose.action(
     '__itemsChanged',
-    def.action<[string?, string?, boolean?], void>(
-      '__itemsChanged',
-      (run, id, key, off) => {
-        if (id && key !== undefined && off !== undefined)
-          itemFacts.set(id, { value: key, disabled: off });
-        else itemFacts.clear();
-        publish(run);
-      }
-    )
+    def.action<[string?, string?, boolean?], void>('__itemsChanged', (run, id, key, off) => {
+      if (id && key !== undefined && off !== undefined)
+        itemFacts.set(id, { value: key, disabled: off });
+      else itemFacts.clear();
+      publish(run);
+    })
   );
   def.expose.action(
     'requestToggle',
     def.action<[string], boolean>('requestToggle', (run, key) => {
       const matches = readItems(run).filter((i) => i.value === key);
       if (matches.length !== 1 || matches[0]!.disabled) return false;
-      return request(
-        run,
-        value.includes(key) ? value.filter((v) => v !== key) : [...value, key]
-      );
+      return request(run, value.includes(key) ? value.filter((v) => v !== key) : [...value, key]);
     })
   );
   def.expose.action(

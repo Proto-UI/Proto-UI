@@ -339,8 +339,7 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
       if (!isCurrent(epoch, edit)) return;
       const controlled = r1.get(creationControlled) as boolean;
       const locked = Boolean(r1.get(readOnly)) || Boolean(r1.get(disabled));
-      const nextValue =
-        controlled || locked ? (r1.get(value) as string) : facts.value;
+      const nextValue = controlled || locked ? (r1.get(value) as string) : facts.value;
       jsValue = nextValue;
       r1.set(value, nextValue);
       stage(r1, (r2) => {

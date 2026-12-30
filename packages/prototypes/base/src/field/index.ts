@@ -26,31 +26,22 @@ export * from './types';
 export { FIELD_FAMILY, FIELD_CONTEXT, FIELD_LABEL_PAIR } from './shared';
 export { asFieldControl, asOptionalFieldControl } from './control-binding.proto';
 import fieldRootProto, { asFieldRoot as asFieldRootProto } from './root.proto';
-export const asFieldRoot: AsHookCaller<
-  FieldRootProps,
-  FieldRootExposes,
-  FieldRootAsHookContract
-> = asFieldRootProto as unknown as AsHookCaller<
-  FieldRootProps,
-  FieldRootExposes,
-  FieldRootAsHookContract
->;
+export const asFieldRoot: AsHookCaller<FieldRootProps, FieldRootExposes, FieldRootAsHookContract> =
+  asFieldRootProto as unknown as AsHookCaller<
+    FieldRootProps,
+    FieldRootExposes,
+    FieldRootAsHookContract
+  >;
 export const fieldRoot: Prototype<FieldRootProps, FieldRootExposes> =
   fieldRootProto as unknown as Prototype<FieldRootProps, FieldRootExposes>;
-import fieldControlProto, {
-  asFieldTextControl as asFieldTextControlProto,
-} from './control.proto';
+import fieldControlProto, { asFieldTextControl as asFieldTextControlProto } from './control.proto';
 import fieldTextareaProto, {
   asFieldTextarea as asFieldTextareaProto,
   type FieldTextareaProps,
   type FieldTextareaExposes,
   type FieldTextareaAsHookContract,
 } from './textarea.proto';
-import type {
-  FieldControlProps,
-  FieldControlExposes,
-  FieldControlAsHookContract,
-} from './types';
+import type { FieldControlProps, FieldControlExposes, FieldControlAsHookContract } from './types';
 export const asFieldTextControl: AsHookCaller<
   FieldControlProps,
   FieldControlExposes,
