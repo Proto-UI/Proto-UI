@@ -90,6 +90,15 @@ export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensi
   def.lifecycle.onUnmounted(detach);
   def.lifecycle.onBeforeDispose(detach);
   def.observe([level.open, props.open], sync);
+  // 等子菜单发布关闭状态、面板退出焦点范围后，再由仍挂载的 Sub 恢复焦点。
+  def.observe(
+    open,
+    def.action('restoreSubTrigger', (run) => {
+      if (run.get(open) || !run.get(level.open)) return;
+      const why = run.get(reason);
+      if (why === 'escape' || why === 'arrow-left') restoreTrigger(run, env.subFamily, 'keyboard');
+    })
+  );
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
   const request = (run: ActionContext, req: MenuSubOpenRequest) => {
@@ -265,7 +274,6 @@ export function setupMenuSubContent<P extends object>(def: Definition, env: Menu
   let handled = 0;
   const sync = def.action('syncSubContent', (run) => {
     const ctx = run.context.tryRead(env.subContext);
-    const wasOpen = run.get(open);
     const next = ctx?.open === true && ctx.parentOpen && !ctx.disabled;
     run.set(open, next);
     if (next && ctx.requestEntry !== null && ctx.entrySeq !== handled) {
@@ -277,12 +285,7 @@ export function setupMenuSubContent<P extends object>(def: Definition, env: Menu
       } as const;
       if (ctx.requestEntry === 'last') roving.focusLast(options);
       else roving.focusFirst(options);
-    } else if (
-      !next &&
-      wasOpen &&
-      (ctx?.requestReason === 'escape' || ctx?.requestReason === 'arrow-left')
-    )
-      restoreTrigger(run, env.subFamily, 'keyboard');
+    }
   });
   def.observe(sub, sync);
   def.lifecycle.onCreated(sync);
