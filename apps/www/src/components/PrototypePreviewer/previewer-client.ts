@@ -318,7 +318,6 @@ export function initPreviewer(options: PreviewerOptions) {
     pre.style.overflow = 'auto';
     container.appendChild(pre);
     host.appendChild(container);
-    host.style.removeProperty('min-height');
     finishStartup();
     console.error(err);
     dispatch('error', { error: err });
@@ -392,8 +391,6 @@ export function initPreviewer(options: PreviewerOptions) {
       const previous = currentDemo;
       currentDemo = null;
       if (previous) {
-        const previousHeight = host.getBoundingClientRect().height;
-        if (previousHeight > 0) host.style.minHeight = `${Math.ceil(previousHeight)}px`;
         await previous.destroy();
       } else host.replaceChildren();
       if (destroyed || myVersion !== version) return;
@@ -409,7 +406,6 @@ export function initPreviewer(options: PreviewerOptions) {
         await mountNativeFrame(host, runtime, nativeNames[runtime], component, owner.signal);
         if (owner.signal.aborted) return;
         finishStartup();
-        host.style.removeProperty('min-height');
         currentDemo = { id, destroy: () => owner.abort() };
       } else {
         let demo: DemoSpec;
@@ -509,7 +505,6 @@ export function initPreviewer(options: PreviewerOptions) {
           return;
         }
         finishStartup();
-        host.style.removeProperty('min-height');
         currentDemo = { id, destroy: result.destroy };
         activeSurface = surface;
         // A live input may have changed while setAppearance was pending. Its
@@ -676,7 +671,6 @@ export function initPreviewer(options: PreviewerOptions) {
         try {
           await previous?.destroy();
         } finally {
-          host.style.removeProperty('min-height');
           host.replaceChildren();
           finishStartup();
           runtimeTabs?.dispose();
