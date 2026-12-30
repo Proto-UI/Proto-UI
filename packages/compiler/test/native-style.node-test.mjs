@@ -8,6 +8,7 @@ import {
   printGpuiStyles,
   stylesFor,
 } from '../src/targets/native-style.ts';
+import { emitGpui } from '../src/targets/gpui.ts';
 import { produceComponentIR } from '../src/producer.ts';
 
 const css = {
@@ -150,6 +151,21 @@ export default definePrototype({
   assert.deepEqual(found('gpui', true), []);
 });
 
+test('a relative GPUI icon has a box of that size around it', () => {
+  const icon = (size) =>
+    emitGpui(
+      compile(`import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'native-style',
+  setup() {
+    return (r) => r.el('div', {}, [r.svg.root({ viewBox: '0 0 8 8', width: '${size}', height: '${size}' }, [])]);
+  },
+});`)
+    );
+  assert.match(icon('50%'), /g::div\(\)\s*\.w\(g::relative\(0\.5\)\)\s*\.h\(g::relative\(0\.5\)\)/);
+  assert.doesNotMatch(icon('16'), /g::relative/);
+});
+
 test('Flutter refuses the flow of a part that holds its own elements', () => {
   const found = (target, children, style = 'p-2 row') =>
     nativeStyleDiagnostics(
@@ -180,7 +196,7 @@ function compile(source) {
   });
   const { component, diagnostics } = produceComponentIR(program, {
     fileName: entry,
-    publicName: 'native-style',
+    publicName: 'NativeStyle',
     exportName: 'default',
   });
   assert(component, JSON.stringify(diagnostics));

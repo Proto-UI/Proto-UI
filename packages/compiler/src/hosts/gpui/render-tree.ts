@@ -141,6 +141,20 @@ function svgElement(ctx: GpuiComponentContext, view: SvgView | GeometryChoice): 
   return rMethod(geometry, 'build');
 }
 
+/** An icon with a share as its size needs a box with that size, because the share is of its box. */
+function svgBox(ctx: GpuiComponentContext, view: SvgView, box: Expr): Expr {
+  for (const { name, fn } of view.attributes) {
+    if (name !== 'width' && name !== 'height') continue;
+    const { e } = ctx.b.value(fn, 'self');
+    const share = e.kind === 'str' ? /^([\d.]+)%$/.exec(e.value)?.[1] : undefined;
+    if (share)
+      box = rMethod(box, name === 'width' ? 'w' : 'h', [
+        rCall('g::relative', [{ kind: 'float', value: Number(share) / 100 }]),
+      ]);
+  }
+  return box;
+}
+
 /** Build `impl g::Render for <N>` and the component's view element tree. */
 export function buildRenderImpl(ctx: GpuiComponentContext): Item {
   const {
@@ -364,6 +378,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     if (!inButton) labels.length = named;
     const before: Stmt[] = [];
     let base: Expr = rCall('g::div');
+    if (svgView) base = svgBox(ctx, svgView, base);
     if (gpuiIsRow(el) && !gpuiHasTokens(el, root, caps))
       base = rMethod(rMethod(base, 'flex'), 'flex_row');
     if (gpuiNeedsStatefulId(el, root, presses, caps) || pointerConnections.length > 0 || wrapped) {
