@@ -1,4 +1,4 @@
-import { defineAsHook } from '@proto.ui/core';
+import { defineAsHook, type Prototype } from '@proto.ui/core';
 import {
   tableCaption,
   tableCell,
@@ -7,12 +7,13 @@ import {
   tableRow,
 } from '@proto.ui/prototypes-base/table';
 
-// Base Table 目前只导出原型。通过原有的 asHook 边界保留结构、无障碍和实例归属。
-export const asTableRoot = defineAsHook({ ...tableRoot, name: 'as-brutalist-table-root' });
-export const asTableCaption = defineAsHook({ ...tableCaption, name: 'as-brutalist-table-caption' });
-export const asTableRow = defineAsHook({ ...tableRow, name: 'as-brutalist-table-row' });
-export const asTableHeaderCell = defineAsHook({
-  ...tableHeaderCell,
-  name: 'as-brutalist-table-header-cell',
-});
-export const asTableCell = defineAsHook({ ...tableCell, name: 'as-brutalist-table-cell' });
+// Base Table 只导出原型。各部件共用相同的命名规则，并保留 Base 模块与 setup。
+function asTablePart<Props extends object, Exposes>(part: Prototype<Props, Exposes>) {
+  return defineAsHook({ ...part, name: part.name.replace(/^base-/, 'as-brutalist-') });
+}
+
+export const asTableRoot = asTablePart(tableRoot);
+export const asTableCaption = asTablePart(tableCaption);
+export const asTableRow = asTablePart(tableRow);
+export const asTableHeaderCell = asTablePart(tableHeaderCell);
+export const asTableCell = asTablePart(tableCell);

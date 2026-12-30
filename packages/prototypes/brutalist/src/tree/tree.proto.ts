@@ -13,7 +13,7 @@ import type {
   TreeToggleProps,
   TreeToggleExposes,
 } from '@proto.ui/prototypes-base/tree';
-import { defineAsHook, definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { useItemSelection, useToggleFeedback } from './feedback';
 import { baseState } from '../transition/base-state';
 import { asTreeRoot, asTreeItem, asTreeGroup, asTreeToggle } from '@proto.ui/prototypes-base/tree';
@@ -116,8 +116,8 @@ export const treeGroup = definePrototype({
 }) as Prototype<TreeGroupProps, TreeGroupExposes>;
 export { treeGroup as brutalistTreeGroup };
 
-const asTreeTogglePaint = defineAsHook({
-  name: 'as-brutalist-tree-toggle-paint',
+const treeTogglePaint = definePrototype({
+  name: 'brutalist-tree-toggle',
   setup(def) {
     const { size } = def.props.define({
       size: {
@@ -127,8 +127,6 @@ const asTreeTogglePaint = defineAsHook({
         empty: 'fallback',
       },
     });
-    const toggle = asTreeToggle();
-    const button = toggle.getAsHookHandle!('as-button')!;
     def.rule({
       when: () => true,
       style: tw(
@@ -152,17 +150,20 @@ const asTreeTogglePaint = defineAsHook({
       when: (w) => w.get(size) === 'icon',
       style: tw('h-7 w-7 p-0'),
     });
-    useToggleFeedback(button.stateHandles!);
+    return (r) => r.slot();
   },
-});
+}) as Prototype<BrutalistTreeToggleProps, TreeToggleExposes>;
 
 // Base Tree Toggle 通过嵌套 Button 的借用句柄写入禁用状态，需在外层安装一次。
 export const treeToggle: Prototype<BrutalistTreeToggleProps, TreeToggleExposes> = {
-  name: 'brutalist-tree-toggle',
+  ...treeTogglePaint,
   modules: asTreeToggle.modules,
-  setup() {
-    asTreeTogglePaint();
-    return (r) => r.slot();
+  setup(def) {
+    const toggle = asTreeToggle();
+    const button = toggle.getAsHookHandle!('as-button')!;
+    const render = treeTogglePaint.setup(def);
+    useToggleFeedback(button.stateHandles!);
+    return render;
   },
 };
 export { treeToggle as brutalistTreeToggle };
