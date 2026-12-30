@@ -336,6 +336,8 @@ describe('progressive native decoration', () => {
       },
     };
   }
+  // A host that cannot tell what is near the viewport decorates the whole population.
+  beforeEach(() => vi.stubGlobal('IntersectionObserver', undefined));
   afterEach(() => {
     // Release with the same task API that admitted this batch.
     for (const release of releases.splice(0)) release();
@@ -558,4 +560,37 @@ describe('progressive native decoration', () => {
         expect([...owner.childNodes]).toEqual(content[index]);
     }
   );
+
+  it('decorates a link only once it is near the viewport', () => {
+    const tasks = idleTasks();
+    let report!: (entries: Array<{ isIntersecting: boolean; target: Element }>) => void;
+    const watched = new Set<Element>();
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: unknown[], self: unknown) => void) {
+          report = (entries) => callback(entries, this);
+        }
+        observe = (target: Element) => void watched.add(target);
+        unobserve = (target: Element) => void watched.delete(target);
+        disconnect = () => watched.clear();
+      }
+    );
+    const release = initSiteNativeControls(document, { progressive: true });
+    releases.push(release);
+    const [near, far] = document.querySelectorAll('summary,a');
+    expect(watched.size).toBe(3);
+    report([
+      { isIntersecting: true, target: near! },
+      { isIntersecting: false, target: far! },
+    ]);
+    tasks.drain();
+    expect([...document.querySelectorAll('[data-site-link-enhanced]')]).toEqual([near]);
+
+    report([{ isIntersecting: true, target: far! }]);
+    release();
+    tasks.drain();
+    expect(document.querySelector('[data-site-link-enhanced]')).toBeNull();
+    expect(watched.size).toBe(0);
+  });
 });

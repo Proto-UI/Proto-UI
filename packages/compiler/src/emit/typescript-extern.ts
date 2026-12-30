@@ -23,7 +23,15 @@ export interface TsEmitOptions {
   shared?: SharedModules;
   /** Pure derived functions declared in a shared module instead of locally. */
   sharedFunctions?: SharedFunctions;
+  /**
+   * Where the style tokens go. By default they are the element's class, for a project with Tailwind.
+   * With `attribute` they are its `data-pui-style`, which the style sheet of the Proto UI CLI reads,
+   * so the caller's own classes win over them.
+   */
+  styleTokens?: StyleTokensOutput;
 }
+
+export type StyleTokensOutput = 'class' | 'attribute';
 
 export function moduleExports(unit: LoweredUnit) {
   const owners = new Map<string, string>();

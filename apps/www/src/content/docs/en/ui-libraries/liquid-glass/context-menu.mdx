@@ -29,7 +29,6 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/context-menu')}
-  layout="browser"
   initialHost="wc"
   label="Context Menu usage example"
 />
@@ -154,6 +153,10 @@ Emits `select` with `{ value, reason }` when activated.
     { name: 'variant', type: "'default' | 'destructive'", default: "'default'" },
   ]}
 />
+
+### Label / Separator / Shortcut
+
+`Label` heads a group and takes `inset`. `Separator` is the line between groups. `Shortcut` shows the keys at the end of an item, in the ink of that item. The application handles the keys.
 
 ## References
 

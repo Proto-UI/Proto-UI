@@ -30,5 +30,5 @@ $published.actionProfile==="none"){const $m_3=$tw_3.get($published.leading);$m_3
 ($published.tracking==="normal"?$t.push(30):$published.tracking==="tighter"?$t.push(29):$published.tracking==="tight"&&$t.push(28)),
 $published.emphasis==="normal"?$t.push(32):$published.emphasis==="italic"&&$t.push(31),$published.decoration==="none"?$t.push(35):$published.
 decoration==="underline"?$t.push(34):$published.decoration==="line-through"&&$t.push(33);const $merged=new Map;for(const $i of $t)$merged.
-set($groups[$i],$tokens[$i]);return createElement("span",{...props.previewRoot,className:[[...$merged.values()].join(" "),props.className].
-filter(Boolean).join(" ")},props.children)}return ShadcnTextRoot}export{bind as default};
+set($groups[$i],$tokens[$i]);return createElement("span",{...props.previewRoot,"data-pui-style":[...$merged.values()].join(" "),className:props.
+className},props.children)}return ShadcnTextRoot}export{bind as default};

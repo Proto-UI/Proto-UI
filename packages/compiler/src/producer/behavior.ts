@@ -894,7 +894,7 @@ export function lowerBody(
       lowerBody(host, comp, id, name, phase, source, retType, { ...opts, env: undefined })
     );
   const deps = new Set<string>(),
-    params: IR.Binding[] = [];
+    params: IR.Parameter[] = [];
   const locals = new Map<ts.Symbol, LocalBinding>();
   const ctxSyms = new Set<ts.Symbol>(opts.ctxSyms),
     bound = new Map<ts.Symbol, HandleValue>(opts.bound);
@@ -907,7 +907,7 @@ export function lowerBody(
     if (ctxSyms.has(sym)) continue;
     if (bound.has(sym)) continue;
     const vt = opts.argTypes?.[params.length] ?? host.lowerType(host.typeOf(param), param);
-    const binding: IR.Binding = {
+    const binding: IR.Parameter = {
       id: `p_${params.length}_${param.name.text}`,
       name: param.name.text,
       type: vt,
@@ -1030,6 +1030,27 @@ export function lowerBody(
     lowerHelperCall: (callExpr, callee, rt, helperPhase) =>
       lowerHelperCallImpl(env, callExpr, callee, rt, helperPhase),
   };
+
+  if (opts.entry)
+    for (const { initializer } of source.parameters) {
+      if (!initializer) continue;
+      const parameter = params.find((item) => {
+        const { start, end } = host.spanOf(initializer.parent);
+        return item.source.start === start && item.source.end === end;
+      });
+      const value = lowerExpr(env, initializer, parameter?.type).expr;
+      if (
+        !parameter ||
+        value.kind !== 'lit' ||
+        !['bool', 'number', 'text'].includes(parameter.type)
+      )
+        fail(
+          'producer/parameter-default',
+          initializer,
+          'A default of an action is a literal text, number or boolean.'
+        );
+      parameter.default = value.value;
+    }
 
   const body = ts.isBlock(source.body)
     ? lowerStmts(env, source.body.statements, retType)

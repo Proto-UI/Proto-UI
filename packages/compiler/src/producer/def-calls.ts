@@ -103,6 +103,7 @@ function defBehavior(
   comp.behaviors.push(
     host.lowerBehavior(comp, id, name, derived ? 'pure' : task ? 'task' : 'action', fn.decl, rt, {
       argTypes,
+      entry: path === 'action',
       ...fn,
       ctxSyms: host.callbackContext(fn.decl),
     })

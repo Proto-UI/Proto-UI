@@ -119,6 +119,22 @@ describe('authoring input and publication boundaries', () => {
     expect(list.take(values, -1)).toEqual([]);
     expect(list.take(values, Number.NaN)).toEqual([]);
     expect(list.take(values, Infinity)).toEqual(values);
+    expect(list.indexOf(values, 'b')).toBe(2);
+    expect(list.indexOf(values, 'z')).toBe(-1);
+  });
+
+  it('follows a hierarchy of two lists and rejects an ambiguous one', () => {
+    const keys = ['a', 'c', 'b', 'd'];
+    const parents = ['', 'b', 'a', ''];
+    expect(list.children(keys, parents, '')).toEqual(['a', 'd']);
+    expect(list.ancestors(keys, parents, 'c')).toEqual(['b', 'a']);
+    expect(list.ancestors(keys, parents, 'z')).toEqual([]);
+    expect(list.preorder(keys, parents, keys)).toEqual(['a', 'b', 'c', 'd']);
+    expect(list.preorder(keys, parents, ['b'])).toEqual(['a', 'd']);
+    expect(list.preorder(['a', 'a'], ['', ''], [])).toEqual([]);
+    expect(list.preorder(['a'], ['z'], [])).toEqual([]);
+    expect(list.preorder(['a', 'b'], ['b', 'a'], ['a', 'b'])).toEqual([]);
+    expect(list.ancestors(['a', 'b'], ['b', 'a'], 'a')).toEqual(['b', 'a']);
   });
 
   it('reports the original falsy listener error, retains the return and defers reentry in FIFO order', async () => {

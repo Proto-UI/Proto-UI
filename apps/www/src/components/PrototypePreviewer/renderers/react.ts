@@ -1,4 +1,9 @@
-import { compiledInstances, compiledProps, type CompiledHost } from './compiled-framework';
+import {
+  compiledInstances,
+  compiledProps,
+  missingCompiledHost,
+  type CompiledHost,
+} from './compiled-framework';
 import type {
   ReactRuntime,
   createReactAdapter as CreateReactAdapter,
@@ -49,6 +54,8 @@ const reactComponentCache = new WeakMap<object, Map<string, any>>();
 
 export type ResolvedReactDemoModules = {
   compiled: Map<string, CompiledHost>;
+  /** Ids this composition explicitly owns through its Adapter. */
+  adapterIds: ReadonlySet<string>;
   createVisualSink?: PreviewMaterialFactory;
   createReactAdapter?: typeof CreateReactAdapter;
   runtime: Awaited<ReturnType<typeof loadReact>>;
@@ -162,7 +169,10 @@ export async function renderDemoReact(
     const compiled = modules.compiled.get(node.prototypeId);
     let Component = compiled?.Component;
     if (!compiled) {
-      if (!createReactAdapter) throw new Error(`Undeclared prototype ${node.prototypeId}`);
+      // Only an id this composition explicitly declared Adapter-owned may build
+      // an Adapter host. Everything else fails instead of falling back.
+      if (!createReactAdapter || !modules.adapterIds.has(node.prototypeId))
+        throw missingCompiledHost('react', node.prototypeId);
       adapter ??= createReactAdapter({
         ...React,
         createPortal: ReactDOM.createPortal,

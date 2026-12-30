@@ -20,6 +20,7 @@ import {
   NAMED,
   SVG_NAMESPACE,
   WITHDRAWABLE,
+  mayBeAbsent,
   type Attributes,
   arrow,
   assign,
@@ -189,7 +190,9 @@ export function lowerDomView(
                     ? refuseWc('a reference inside a conditional HTML element')
                     : key === 'className'
                       ? assign(member(id(local), 'className'), value)
-                      : refuseWc(`the ${key} attribute inside a conditional HTML element`)
+                      : key === 'data-pui-style'
+                        ? setAttribute(id(local), key, value)
+                        : refuseWc(`the ${key} attribute inside a conditional HTML element`)
               ),
               ...(shape.children.length
                 ? [
@@ -233,7 +236,11 @@ export function lowerDomView(
     const constant = key === 'role' || key === 'data-pui-a11y-actions';
     if (key === 'hidden' || key === 'inert')
       patch.push(stmt(call(member(node, 'toggleAttribute'), [attribute, value])));
-    else if (WITHDRAWABLE.has(key) || (NAMED.has(key) && !ts.isStringLiteral(value))) {
+    else if (
+      WITHDRAWABLE.has(key) ||
+      (key === 'aria-expanded' && mayBeAbsent(value)) ||
+      (NAMED.has(key) && !ts.isStringLiteral(value))
+    ) {
       const next = names.take('$aria');
       patch.push(
         variable(next, value),
@@ -287,6 +294,7 @@ export function lowerDomView(
         );
       } else if (key === 'className' || key === 'disabled')
         patch.push(assign(member(node, key), value));
+      else if (key === 'data-pui-style') patch.push(setAttribute(node, key, value));
       else if (key === 'tabIndex')
         patch.push(
           stmt(

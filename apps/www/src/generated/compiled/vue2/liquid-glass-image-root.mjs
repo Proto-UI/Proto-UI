@@ -15,19 +15,18 @@ a11yMode,prevProp($prev,"a11yMode"),"informative",["informative","decorative"]),
 tiveText"),$frame.value.alternativeText,prevProp($prev,"alternativeText"),""),fit:readFallbackEnum($frame.has("fit"),$frame.value.fit,
 prevProp($prev,"fit"),"contain",["contain","cover","fill"])})));$owner.read();const loadingStatus=Vue.observable({value:"idle"}),$nativeControl=createImageView();
 function handleStatus(status){return $owner.active()?(readText(status,"LiquidGlassImageRoot.handleStatus.status"),dispatchAction($owner,
-$inputs=>{let loadingStatus_2=loadingStatus.value,pendingEffect;const previousStatus=loadingStatus_2;if(previousStatus!==status)return loadingStatus_2=
-status,pendingEffect=[Object.freeze({source:source($inputs.source,$inputs.a11yMode,$inputs.alternativeText),previousStatus,status})],
-loadingStatus.value=loadingStatus_2,sendSignals($owner,pendingEffect===void 0?void 0:()=>{$vm.$emit("loading-status-change",pendingEffect[0])})})):
-disposed}const $viewEpoch=bindViewEpoch((_root,$signal)=>{$nativeControl.attach(_root,$signal,$facts=>{observeNativeAction(handleStatus(
-$facts))})});return Object.defineProperty($vm,LiquidGlassImageRootKey,{value:{render:h=>{const $renderInputs=$owner.read();return h(
-"img",{class:["block max-w-full h-auto",$tw.get($renderInputs.radius)??""].filter(Boolean).join(" "),style:readCallback($frame.value.
-styleProjection,"LiquidGlassImageRoot.styleProjection")?.(Object.freeze({source:source($renderInputs.source,$renderInputs.a11yMode,$renderInputs.
-alternativeText),loadingStatus:loadingStatus.value,fit:$renderInputs.fit}))},[])},handle:Object.freeze({get source(){const $inputs=$owner.
-read();return source($inputs.source,$inputs.a11yMode,$inputs.alternativeText)},get loadingStatus(){return $owner.read(),loadingStatus.
-value},get fit(){return $owner.read().fit}}),created(){$vm.$watch(()=>[$owner.read()],()=>{const $inputs=$owner.read();$nativeControl.
-update({src:$inputs.source,alt:$inputs.alternativeText,decorative:decorative($inputs.a11yMode),fit:$inputs.fit})},{immediate:!0})},mounted(){
-$viewEpoch($vm.$el)},activated(){$viewEpoch($vm.$el)},deactivated(){$viewEpoch(null)},beforeDestroy(){$viewEpoch(null),$owner.release()}}}),
-{}},render(h){return readLiquidGlassImageRootOwner(this).render(h)},computed:{handle(){return readLiquidGlassImageRootOwner(this).handle}},
-created(){readLiquidGlassImageRootOwner(this).created()},mounted(){readLiquidGlassImageRootOwner(this).mounted()},activated(){readLiquidGlassImageRootOwner(
-this).activated()},deactivated(){readLiquidGlassImageRootOwner(this).deactivated()},beforeDestroy(){readLiquidGlassImageRootOwner(this).
-beforeDestroy()}})}export{bind as default};
+$inputs=>{let loadingStatus_2=loadingStatus.value;const previousStatus=loadingStatus_2;if(previousStatus===status)return;loadingStatus_2=
+status;const operand=Object.freeze({source:source($inputs.source,$inputs.a11yMode,$inputs.alternativeText),previousStatus,status});return loadingStatus.
+value=loadingStatus_2,sendSignals($owner,()=>{$vm.$emit("loading-status-change",operand)})})):disposed}const $viewEpoch=bindViewEpoch(
+(_root,$signal)=>{$nativeControl.attach(_root,$signal,$facts=>{observeNativeAction(handleStatus($facts))})});return Object.defineProperty(
+$vm,LiquidGlassImageRootKey,{value:{render:h=>{const $renderInputs=$owner.read();return h("img",{style:readCallback($frame.value.styleProjection,
+"LiquidGlassImageRoot.styleProjection")?.(Object.freeze({source:source($renderInputs.source,$renderInputs.a11yMode,$renderInputs.alternativeText),
+loadingStatus:loadingStatus.value,fit:$renderInputs.fit})),attrs:{"data-pui-style":["block max-w-full h-auto",$tw.get($renderInputs.
+radius)??""].filter(Boolean).join(" ")}},[])},handle:Object.freeze({get source(){const $inputs=$owner.read();return source($inputs.source,
+$inputs.a11yMode,$inputs.alternativeText)},get loadingStatus(){return $owner.read(),loadingStatus.value},get fit(){return $owner.read().
+fit}}),created(){$vm.$watch(()=>[$owner.read()],()=>{const $inputs=$owner.read();$nativeControl.update({src:$inputs.source,alt:$inputs.
+alternativeText,decorative:decorative($inputs.a11yMode),fit:$inputs.fit})},{immediate:!0})},mounted(){$viewEpoch($vm.$el)},activated(){
+$viewEpoch($vm.$el)},deactivated(){$viewEpoch(null)},beforeDestroy(){$viewEpoch(null),$owner.release()}}}),{}},render(h){return readLiquidGlassImageRootOwner(
+this).render(h)},computed:{handle(){return readLiquidGlassImageRootOwner(this).handle}},created(){readLiquidGlassImageRootOwner(this).
+created()},mounted(){readLiquidGlassImageRootOwner(this).mounted()},activated(){readLiquidGlassImageRootOwner(this).activated()},deactivated(){
+readLiquidGlassImageRootOwner(this).deactivated()},beforeDestroy(){readLiquidGlassImageRootOwner(this).beforeDestroy()}})}export{bind as default};

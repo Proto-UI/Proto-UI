@@ -5,6 +5,7 @@
  * connections, pressed role and view nodes, then capability operations, then the Rust
  * spelling of every authored name the printers expose.
  */
+import { isAxisSampleRecord } from './axis-sample.ts';
 import {
   capabilityOf,
   componentBodies,
@@ -28,8 +29,8 @@ import {
   GPUI_GLOBAL_POINTER_EVENTS,
   GPUI_LOCAL_EVENTS,
   GPUI_ROVING_CAP_OPS,
-  isGpuiAxisSampleRecord,
   isGpuiGeometrySampleRecord,
+  isGpuiMediaCallback,
   isGpuiTextEditFactsRecord,
 } from './gpui-capabilities.ts';
 import { GPUI_ROLES } from '../ir/gpui-roles.ts';
@@ -120,17 +121,21 @@ export const gpuiNamedByDescendants = (view: ViewNode, role: string | undefined)
   role !== undefined && NAMED_BY_DESCENDANTS.has(role) && hasSlot(view);
 
 /** The roles that a changing role can take, or `undefined` when GPUI cannot report one of them.
- * The empty text is no role. */
+ * The empty text is no role. A role that AccessKit names from its content needs an authored name,
+ * because the choice between a label and the content is made when the component is compiled. */
 export function gpuiRoleChoices(
   types: ComponentIR['types'],
   body: ComponentBody,
   fn: string
 ): readonly (keyof typeof GPUI_ROLES)[] | undefined {
   const keys = [...(textChoices(types, body)(fn) ?? ['?'])].filter((key) => key !== '');
+  const named = capabilityOf(body.capabilities, 'accessible')?.inputs.some(
+    (input) => input.name === 'name'
+  );
   return keys.every(
     (key): key is keyof typeof GPUI_ROLES =>
       Object.hasOwn(GPUI_ROLES, key) &&
-      !NAMED_BY_DESCENDANTS.has(GPUI_ROLES[key as keyof typeof GPUI_ROLES])
+      (named || !NAMED_BY_DESCENDANTS.has(GPUI_ROLES[key as keyof typeof GPUI_ROLES]))
   )
     ? keys
     : undefined;
@@ -304,6 +309,14 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         'GPUI: a component cannot both own a roving group and publish roving member status.',
         [body.id, memberStatus.fn]
       );
+    const participates = focus?.inputs.find((input) => input.name === 'participates');
+    if (memberStatus && participates)
+      reject(
+        'host-lowering',
+        participates.source,
+        'GPUI: the roving group alone decides which member is in the tab order.',
+        [body.id, participates.fn]
+      );
     for (const cap of body.capabilities) {
       const candidate = cap.kind === 'material-rule' ? cap.meta?.candidate : undefined;
       const source =
@@ -329,7 +342,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       reject(
         'host-lowering',
         role.source,
-        'GPUI: a role that changes must be one of a known set of roles that AccessKit has and that do not take their name from their content.',
+        'GPUI: a role that changes must be one of a known set of roles that AccessKit has, and one that takes its name from its content needs a name of its own.',
         [body.id, role.fn]
       );
     for (const { key, target } of accessible?.meta?.relations ?? []) {
@@ -446,7 +459,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
               'GPUI: axis callback accepts at most one AxisSample parameter.',
               [body.id, axis.callback]
             );
-          if (cb.params.length === 1 && !isGpuiAxisSampleRecord(unit.ir.types, cb.params[0]!.type))
+          if (cb.params.length === 1 && !isAxisSampleRecord(unit.ir.types, cb.params[0]!.type))
             reject(
               'host-lowering',
               axis.source,
@@ -464,6 +477,17 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       }
     }
     const textControl = capabilityOf(body.capabilities, 'text-control');
+    const media = capabilityOf(body.capabilities, 'image-view') ?? capabilityOf(body.capabilities, 'file-picker');
+    if (media?.callback) {
+      const cb = body.behaviors.find((fn) => fn.binding.id === media.callback);
+      if (!cb || !isGpuiMediaCallback(unit.ir.types, media.kind, cb, unit.bodies.get(body.id)!.serialized))
+        reject(
+          'host-lowering',
+          media.source,
+          `GPUI: invalid ${media.kind} callback signature.`,
+          [body.id, media.callback]
+        );
+    }
     if (textControl?.callback) {
       const cb = body.behaviors.find((fn) => fn.binding.id === textControl.callback);
       if (cb) {
@@ -524,7 +548,12 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         reject('host-lowering', node.source, 'GPUI: conditional text children are not supported.', [
           body.id,
         ]);
-      if (node.kind === 'element' && node.tag === 'native-control' && !textControl)
+      if (
+        node.kind === 'element' &&
+        node.tag === 'native-control' &&
+        !textControl &&
+        !media
+      )
         reject(
           'host-lowering',
           node.source,
@@ -647,6 +676,8 @@ function admitNames(unit: LoweredUnit): void {
     if (focus?.meta?.blurCommand) publicIdent(focus.meta.blurCommand, body.id, focus.source);
     const textControl = capabilityOf(body.capabilities, 'text-control');
     if (textControl?.meta?.reset) publicIdent(textControl.meta.reset, body.id, textControl.source);
+    const picker = capabilityOf(body.capabilities, 'file-picker');
+    if (picker?.meta?.reset) publicIdent(picker.meta.reset, body.id, picker.source);
     for (const s of body.signals) publicIdent(s.name, s.id, s.source);
   }
   for (const key of ir.keys)

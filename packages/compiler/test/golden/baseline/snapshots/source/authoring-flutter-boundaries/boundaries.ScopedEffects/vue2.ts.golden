@@ -48,6 +48,7 @@ const ScopedEffects = Vue.extend({
             return dispatchAction($owner, (): ActionResult<number> => {
                 let value_2: number = value.value.value;
                 let pendingEffect: [
+                    number
                 ] | undefined;
                 let pendingEffect_2: [
                     number
@@ -55,28 +56,21 @@ const ScopedEffects = Vue.extend({
                 let pendingEffect_3: [
                     number
                 ] | undefined;
-                let pendingEffect_4: [
-                    number
-                ] | undefined;
-                let pendingEffect_5: [
-                    number
-                ] | undefined;
-                pendingEffect = [];
                 inline_1_exit: {
                     value_2 = amount;
-                    pendingEffect_2 = [value_2];
+                    pendingEffect = [value_2];
                     if (early) {
                         break inline_1_exit;
                     }
                     value_2 = value_2 + 10;
-                    pendingEffect_3 = [value_2];
+                    pendingEffect_2 = [value_2];
                 }
                 if (extra) {
-                    pendingEffect_4 = [value_2 + 100];
+                    pendingEffect_3 = [value_2 + 100];
                 }
                 value_2 = value_2 + 1;
-                pendingEffect_5 = [value_2];
                 const operand = value_2;
+                const operand_2 = value_2;
                 const previous = value.value.value;
                 value.value = Object.freeze({
                     value: value_2
@@ -84,17 +78,17 @@ const ScopedEffects = Vue.extend({
                 const changed = !Object.is(previous, value.value.value);
                 if (changed)
                     observeCallback(observed());
-                return actionValue(sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                return actionValue(sendSignals($owner, () => {
                     $vm.$emit("notice", -1);
+                }, pendingEffect === undefined ? undefined : () => {
+                    $vm.$emit("notice", pendingEffect![0]);
                 }, pendingEffect_2 === undefined ? undefined : () => {
                     $vm.$emit("notice", pendingEffect_2![0]);
                 }, pendingEffect_3 === undefined ? undefined : () => {
                     $vm.$emit("notice", pendingEffect_3![0]);
-                }, pendingEffect_4 === undefined ? undefined : () => {
-                    $vm.$emit("notice", pendingEffect_4![0]);
-                }, pendingEffect_5 === undefined ? undefined : () => {
-                    $vm.$emit("notice", pendingEffect_5![0]);
-                }), operand);
+                }, () => {
+                    $vm.$emit("notice", operand);
+                }), operand_2);
             });
         }
         Object.defineProperty($vm, ScopedEffectsKey, {

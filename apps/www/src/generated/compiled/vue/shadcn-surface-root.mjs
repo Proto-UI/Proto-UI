@@ -88,4 +88,5 @@ sparent"||$renderInputs.variant==="outline")&&($t.push(21,17),preference_colorSc
 variant==="outline"&&$renderInputs.border==="all"?$t.push(15,14):$renderInputs.border==="bottom"&&$t.push(13,14),$renderInputs.hovered&&
 ($renderInputs.variant==="solid"?$t.push(34):$renderInputs.variant==="secondary"?$t.push(33):($renderInputs.variant==="transparent"||
 $renderInputs.variant==="outline")&&($t.push(22,23),preference_colorScheme.value==="dark"&&$t.push(32))));const $merged=new Map;for(const $i of $t)
-$merged.set($groups[$i],$tokens[$i]);return h("div",{ref:$bindView,class:[...$merged.values()].join(" ")},[...$slots.default?.()??[]])}}})}export{bind as default};
+$merged.set($groups[$i],$tokens[$i]);return h("div",{ref:$bindView,"data-pui-style":[...$merged.values()].join(" ")},[...$slots.default?.()??
+[]])}}})}export{bind as default};

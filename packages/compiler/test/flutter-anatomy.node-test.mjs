@@ -903,3 +903,63 @@ void main() {
 `
   );
 });
+
+test('a part that takes no part in the tab order can still hold the focus', (t) => {
+  const probe = path.join(import.meta.dirname, '__flutter_stop_probe.proto.ts');
+  project(
+    t,
+    'stop',
+    compile([['Stop', probe, 'Stop']], {
+      sources: {
+        [probe]: `import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
+export const Stop = definePrototype({ name: 'stop', setup(def) {
+  const props = def.props.define({
+    label: { type: 'string', default: '' },
+    active: { type: 'boolean', default: false },
+    disabled: { type: 'boolean', default: false },
+  });
+  const focus = asFocusable();
+  focus.configure({ disabled: props.disabled, participates: props.active });
+  def.expose.method('focusSelf', focus.focusSelf);
+  def.expose.state('focused', focus.focused);
+  def.expose.state('label', props.label);
+  return (view) => view.el('div', {}, [view.slot()]);
+} });
+`,
+      },
+    }),
+    `
+void main() {
+  testWidgets('Tab reaches the active part alone', (tester) async {
+    final before = FocusNode();
+    addTearDown(before.dispose);
+    Widget app(String active) => WidgetsApp(
+      color: const Color(0xFF000000),
+      builder: (_, __) => Column(children: [
+        Focus(focusNode: before, child: const Text('before')),
+        for (final label in ['a', 'b', 'c'])
+          Stop(label: label, active: label == active, child: Text(label)),
+      ]),
+    );
+    StopHandle at(String label) => tester
+        .stateList<StopState>(find.byType(Stop))
+        .map((state) => state.handle)
+        .firstWhere((handle) => handle.label == label);
+    await tester.pumpWidget(app('b'));
+    before.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(at('b').focused, isTrue);
+    at('a').focusSelf();
+    await tester.pumpAndSettle();
+    expect(at('a').focused, isTrue);
+    await tester.pumpWidget(app('c'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(at('c').focused, isTrue);
+  });
+}
+`
+  );
+});
