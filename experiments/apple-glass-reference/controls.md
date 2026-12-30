@@ -597,6 +597,29 @@ Later the same change was filmed at a tenth of its speed, with a second pair of 
 
 So the sheet still slides, and the menu still grows out of the button. In 16 runs of the menu the scale misses by 0.039 once and by at most 0.025 otherwise. The setting "prefer cross-fade transitions" was not switched on.
 
+### A sheet under a finger, and two sheets
+
+Capture set `sheets`, iPhone 16e with iOS 26.2, `motion-sheets.log`: the layer of the sheet in every frame and each event of the finger. In a screen of 390 x 844 the upper edge lies at 393.6 for the medium height and at 47 for the large one.
+
+| Drag                       | Finger | The sheet at release | Goes to |
+| -------------------------- | ------ | -------------------- | ------- |
+| Up, slow, finger rests     | -60    | 347                  | medium  |
+| Up, slow, finger rests     | -120   | 279                  | medium  |
+| Up, slow, finger rests     | -260   | 137                  | large   |
+| Down, slow, finger rests   | +180   | 546                  | medium  |
+| Down from large, slow      | +260   | 305                  | medium  |
+| Up, 513 pt/s at release    | -90    | 317                  | medium  |
+| Down, 385 pt/s at release  | +90    | 455                  | medium  |
+| Down, 2180 pt/s at release | +423   | 613                  | closed  |
+
+- The finger moves 12 to 36 before the sheet starts, that way is not made up for. Then the sheet follows 1 : 1. Below medium it moves down as a whole, between medium and large only its upper edge moves.
+- The rest place nearest to the sheet wins. A speed of 513 pt/s did not carry it over the middle, so the speed counts for less than 0.19 s of way. The free scroll of iOS would be 0.5 s.
+- It goes to its place with a spring of 0.344 / 1.00 and keeps the speed of the finger.
+- The width grows with the height, from 374 at medium to 390 at large.
+- A second sheet of medium height on a medium one: the first stays where it is, both are the same box. A large one over a medium one: the same.
+- A large sheet over a large one: the first gets 32 narrower (0.918) and keeps its upper edge at 47; the second one stops at 57.5. Both use the same spring. While the second one is pulled down by 81, the first goes from 0.918 to 0.924.
+- The page behind the sheets keeps its size and place in every case. Only the dimming changes.
+
 ### Optical centring
 
 The capitals of a button label are centred in the capsule within 0.2 pt. With the shipped Inter ours are centred too, except at a height of 28 px, where they sit up to 0.4 px high. A first comparison showed 1 pt, but that picture was drawn with a substitute font. Compare the capitals, not the line box, and check which font the picture was drawn with.
