@@ -217,6 +217,7 @@ export const asFieldSelectTrigger = defineAsHook({
     };
     return {
       ...result,
+      stateHandles: captured.stateHandles,
       getAsHookHandle: (name: string) =>
         name === 'as-optional-field-control' ? binding : captured.getAsHookHandle?.(name),
     };
