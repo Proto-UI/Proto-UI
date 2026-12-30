@@ -175,6 +175,20 @@ macOS 26.7.3, `popup` set, pages `pointed` and `sections`, one point is one pixe
 
 White on that blue reaches 3:1 and the faint inks 2:1. They stand only where the page can tell that nobody asked for more contrast. All others keep the strong blue and the secondary label colour.
 
+#### Pop-up button on macOS
+
+A pop-up button 192 wide with six rows in two sections, the first row chosen, page `sections-busy`. Places are x, y from the window, sizes in points.
+
+| Part | Apple | Proto UI before | Proto UI now |
+| --- | --- | --- | --- |
+| Button | 416, 317, 192 × 24 | 28 high | 416, 317, 192 × 24 |
+| Menu | 404, 288, 192 × 213 | below the button, 4 away | 405, 288, 192 × 213 |
+| Rows, from the top | 317, 341, 365, 424, 448, 472 | below the button | the same |
+| Label of the chosen row, x | 427 | 23 from the edge of the panel | 428, as the button's own label |
+| Button while the menu is open | its end sticks out by 12 on the right | visible | not drawn |
+
+The menu lies on the button with the chosen row where the button has its label. Its width is that of the button or of its longest row, not of the button plus the indent. Proto UI takes the button away, because its glass does not draw over text that lies just below it.
+
 #### Glass of menus and popovers on macOS
 
 macOS draws these panels with another glass than iOS: the backdrop is blurred twice as much, nothing bends at the edge, and the edge is one even line instead of a light from the top left. The material asks for it as `variant: 'frosted'`; the menus, Select and Popover use it in their pointer form. Measured on macOS 26.7.3 over the coloured wallpaper (`pointed`, `sections`) and over lines, text and colour fields (run 52685532699, pages `pointed-busy`, `short-busy`, `sections-busy`, `popover-busy`), one point is one pixel. Levels of 255:
@@ -303,7 +317,7 @@ Measured on 40 drags on the iOS 26.2 simulator in two recordings, and fitted on 
 
 The typical error (root mean square) is 0.005, or 0.3 pt. The end of the blue fill stays in the middle of the knob, sharp, and only its edge bends the picture.
 
-In a segmented control the glass passes over the labels. A label under the glass is semibold, the others stay medium. Letters are bent and split into colours only in the outermost part of the glass.
+In a segmented control the glass passes over the labels. The selected label is medium (UIKit states 0.23), the others are regular (0), all at 13 pt. Letters are bent and split into colours only in the outermost part of the glass.
 
 Apple states the same in words: sliders "now preserve momentum and stretch when they are moved" ([Build a UIKit app with the new design](https://developer.apple.com/videos/play/wwdc2025/284/)).
 
@@ -346,20 +360,26 @@ The knob of a **switch** has the same glass, but shows everything behind it smal
 
 ### Lens of a held segment
 
-The held segment is a thinner glass than the knobs. Fitted with [`segment.py`](fit/segment.py) to the held stills over `refraction.png`, light and dark, and checked against the film over white:
+The held segment and the held tab are a thinner glass than the knobs. The numbers come from the slow film of the tab bar (set `tabs`, 465 light and 525 dark frames) and the held stills of the segment over `refraction.png`. [`segment.py`](fit/segment.py) still fits the older form with three rays, so it does not give the last two columns. The program for them is not in the repository yet.
 
-|  | Knob of slider and switch | Held segment |
-| --- | --- | --- |
-| Band that bends, of the shorter side | 0.195 | 0.163 |
-| Shift at the edge, of the shorter side | 0.486 | 0.267 |
-| Colour inside | lifted by 0.098, gain 0.87 | no lift, gain 0.975 |
-| Light lost inside the edge | 11 % | 6.5 % |
-| Dark side of the rim | yes | none |
-| What it shows | slider full size, switch 0.88 wide and 0.77 high | 0.965 wide and 0.81 high |
+|  | Knob of slider and switch | Held segment, 44 pt | Held tab, 72.5 pt |
+| --- | --- | --- | --- |
+| Band that bends | 0.195 of the shorter side | 5.6 pt | 6.1 pt |
+| Shift at the edge | 0.486 of the shorter side | 8.3 pt | 21 pt |
+| Colour inside | lifted by 0.098, gain 0.87 | lifted by 0.005, gain 0.961 | lifted by 0.04, gain 0.935 |
+| Light lost inside the edge | 11 % | 7.6 % | none |
+| Dark side of the rim | yes | none | none |
+| What it shows | slider full size, switch 0.88 wide and 0.77 high | 0.965 wide and 0.81 high | 0.96 wide and 0.888 high |
+
+**The colours are seven rays**, k = −3 to 3, not three. Ray k reads at `x + k·f·sx·y` and `y + k·f·sy·x` from the middle of the lens. For the tab sx is 0.059 and sy 0.014, for the segment 0.041 and 0.
+
+The factor f is 1 up to half of 13.9 pt (segment: 7.7 pt) from the edge and falls to 0 at its end.
+
+Red takes 0.04, 0.04, 0.03, 0.35, 0.13, 0.20 and 0.22 of the rays, blue the same in reverse, green 0.02, 0.06, 0.15, 0.54, 0.15, 0.06 and 0.02. The light and the dark film, fitted apart, agree. With three rays several depths fitted equally well.
 
 Over a white page the upper edge goes from the page's 253 through 248, 239 and 231 to 228, in levels of 255 and steps of a third of a point. The formula of the knob gave 173, 6, 92 and 177 there. Inside, the page shows as a strip above and below the track.
 
-In Chrome over `refraction.png` the mean difference to the held still is 29 levels, light and dark; the lens of the knob gave 64. Still different: the outermost band is crisper and the lines near the ends curve more in the system, and the glass bends the labels, which here lie above it.
+Still different: the lines near the two round ends, and the glass bends the labels, which here lie above it.
 
 After the finger lifts, the slider knob does not stop at once:
 
@@ -400,10 +420,13 @@ A touched tab bar lifts its selected part to clear glass, and this lens moves to
 
 **Over `refraction.png`** (set `tabs`, light and dark, run 52692843168), at the same time steps as ours:
 
-- Apple's lens is clear. In the middle the bar keeps its brightness, within 3 levels. Ours is 12 to 17 levels darker.
-- Where the lens passes over the edge of the bar, a band of about 8 pt shows the sharp page with strong colour fringes. Ours shows the blurred bar there, because the thin lens shifts by 0.267 of its height, here 20 pt, and never reads outside the bar.
+- Apple's lens is clear. In the middle the bar keeps its brightness, within 3 levels.
+- Where the lens passes over the edge of the bar, a band of about 7 pt shows the sharp page with strong colour fringes. It is what lies beyond the edge of the bar in a picture that is 0.888 as high.
+- That picture begins at full size and shrinks as the lens grows, so the band opens from nothing.
+- The held bar is lit by the finger, and the lens shows the lit bar.
+- Inside the lens and without the labels, our film differs from Apple's by 17.6 levels in light and 17.8 in dark, as the mean of 17 time steps. Before the rays it was 29.0 and 33.1. Most of the rest lies in the outer 8 pt and in time steps without a frame of Apple's.
 - The mark at rest changes the bar by about 23 levels in light and 31 in dark, also where the bar is dark. A flat fill cannot do that. Ours is 9 % black and 18 % white, within 8 levels.
-- Our lens begins with an opaque grey for about 0.1 s, Apple's with the translucent mark.
+- The lens grows out of the translucent mark and turns back into it.
 - The blue of the selected tab is (0, 110, 229) in light and (67, 210, 252) in dark. Over a plain page it was #007ef5 and #1bacff, so it depends on what lies behind.
 - Apple bends the labels at the edge of the lens. Ours lie above it.
 - At both ends our lens is up to 4 pt further in, and it does not take over the speed at the release.
@@ -622,6 +645,29 @@ Capture set `sheets`, iPhone 16e with iOS 26.2, `motion-sheets.log`: the layer o
 - A second sheet of medium height on a medium one: the first stays where it is, both are the same box. A large one over a medium one: the same.
 - A large sheet over a large one: the first gets 32 narrower (0.918) and keeps its upper edge at 47; the second one stops at 57.5. Both use the same spring. While the second one is pulled down by 81, the first goes from 0.918 to 0.924.
 - The page behind the sheets keeps its size and place in every case. Only the dimming changes.
+
+### Notification banner
+
+Capture set `sheets`, iPhone 16e with iOS 26.2: `motion-banners.mp4` (60 frames per second) and `motion-banners.log`. The system draws the banner in another process, so there are no layer values; the numbers below are the edges of the banner in the film, at 3 px per pt. Times count from the first frame in which the way of the spring starts.
+
+| Part | Apple | Toast before | Toast now |
+| --- | --- | --- | --- |
+| Place at rest | 8 from both sides, 40 from the top, 374 wide | 368 wide | 368 wide |
+| Height with one and two lines of text | 65.7 and 78.3 | 82 and 102 | 60 and 78 without an icon |
+| Insets | 14 to the icon, 12 to the text above and below | 16 and 14 | 14 and 12 |
+| Icon | 38 x 38, centred on the card, 12 before the text | 16, at the first line | 16, centred, 12 before the text |
+| Title | 15/18 semibold | 14/20 semibold | 15/18 semibold |
+| Text | 15/18, full label colour, no gap to the title | 14/20, secondary colour | 15/18, full label colour |
+| Stem of the title and of the text | 1.67 and 1.29 |  | 1.90 and 1.31 with Inter; the system font on a device of Apple |
+| Length of "the banner to be shown" | 162 |  | 166.7 with Inter |
+| Enters | from beyond the edge, narrow (187 of 374 in the first readable frame), full height, blurred at first | 92 % of its size, fades in | from beyond the edge, 0.3 of its width, full height |
+| Spring | 10.7 past its place and 14 past its width once, 0.6 and 0.7 past on the way back: response 0.60, damping 0.68 | CSS curve of 380 ms | 0.60 / 0.68 |
+| Leaves for the next one | up and smaller, blurred, about 100 ms |  | the next one covers it |
+| Pull of 30 away from its edge in 1 s | moves 10 | follows 1 : 1 | gives in less and less |
+
+Beside the film with the same picture behind it, Toast is 6.8 past its place where Apple is 9 to 11, and its width is 1 to 6 pt behind or before Apple's from 450 ms on. Apple's width comes later than its way (359 of 374 when the way is already past its end), here one spring leads both.
+
+The film shows no pile: the notifications on the lock screen were taken away before the test came there. The step of 12, the 6 % per card and the springs of the pile (0.42 / 0.86) are ours. The blur of the first frames is missing here.
 
 ### Optical centring
 

@@ -247,6 +247,34 @@ it('fades the fill away from decoded glass and back over glass that nobody asks 
   expect(frame).toBe(null);
 });
 
+it('fades out of and back into the see-through fill that the part has without the glass', async () => {
+  const { host, commit } = part();
+  const mark = ['bg-foreground/9'];
+  const fade = { in: { response: 0.26, damping: 0.6 }, out: { response: 0.5, damping: 0.7 } };
+  commit(mark, null);
+  await Promise.resolve();
+  // The style of the glass comes just before the glass itself.
+  commit(plain, null);
+  const write = vi.spyOn(host.style, 'setProperty');
+  commit(plain, { fade });
+  // The DOM of the test does not know this gradient, so look at what was asked for.
+  const [, image] = write.mock.calls.findLast(([name]) => name === 'background-image')!;
+  expect(image).toContain('rgb(23 23 23 / calc(0.09 * var(--pui-glass-cover)))');
+  // Nothing may show through it before the first picture.
+  expect(host.style.backgroundColor).toBe('transparent');
+  await decode();
+  // And the style without the glass comes just before the glass goes.
+  commit(mark, { fade });
+  commit(mark, null);
+  expect(host.dataset.materialQuality).toBe('self-optical');
+  // A glass that stays needs a style with an opaque fill.
+  commit(plain, { fade });
+  await decode();
+  commit(mark, { fade });
+  await Promise.resolve();
+  expect(host.dataset.materialReason).toBe('unresolved-owned-opaque-fallback');
+});
+
 it('gives tinted glass its fill, and asks less contrast of it and nothing of an inactive label', async () => {
   const { host, commit } = part();
   commit(primary);

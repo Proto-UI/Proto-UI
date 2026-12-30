@@ -6,8 +6,8 @@ export default definePrototype<LiquidGlassSelectContentProps, LiquidGlassSelectC
   name: 'liquid-glass-select-content',
   setup(def) {
     const select = asSelectContent();
-    // The menu takes the place of its control.
-    def.props.setDefaults({ overAnchor: true });
+    // The menu takes the place of its control. With a mouse the chosen row lies on it.
+    def.props.setDefaults({ position: 'auto', overAnchor: true });
     // Keep Base portal, collision, focus and dismissal.
     // The surface needs this time to go back into its control.
     select.asTransition.configure({ enterDuration: 0, leaveDuration: 700 });
@@ -21,7 +21,7 @@ export default definePrototype<LiquidGlassSelectContentProps, LiquidGlassSelectC
       intent: (i) => i.feedback.style.use(tw('pointer-events-none')),
     });
     def.rule({
-      when: (w) => w.prop('position').eq('popper'),
+      when: (w) => w.state(select.stateHandles.placedBy).eq('popper'),
       intent: (i) => i.feedback.style.use(tw('max-h-[var(--proto-ui-available-height)]')),
     });
   },

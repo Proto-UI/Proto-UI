@@ -137,7 +137,6 @@ vi.mock('./projection-theme', () => ({
   scheduleProjectionThemeRead: async (_root: HTMLElement, read: () => unknown) => read(),
   watchProjectionThemeSurfaceStyle: () => () => {},
 }));
-vi.mock('./code-panel-client', () => ({ refreshCodePanel: vi.fn() }));
 vi.mock('../site-library-family', () => ({ runtimePreviewFamily: () => 'shadcn' }));
 vi.mock('../site-shadcn-controls', () => ({
   initSiteShadcnControls: () => {},

@@ -186,6 +186,75 @@ describe('root motion', () => {
     }
   });
 
+  it('leads the place in px and own sizes, and carries on with the speed of a hand', () => {
+    const { root, motion } = mount();
+    Object.defineProperty(root, 'offsetWidth', { value: 300 });
+    Object.defineProperty(root, 'offsetHeight', { value: 60 });
+    const spring = { response: 0.4, damping: 1 };
+    const move = (place: Record<string, number>) =>
+      motion.sync(
+        1,
+        0.4,
+        1,
+        0,
+        undefined,
+        undefined,
+        1,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        place
+      );
+    const translate = () => root.style.getPropertyValue('translate');
+    const at = (index: number) =>
+      Number([...translate().matchAll(/([+-]?[\d.]+)px\)/g)][index]?.[1] ?? 0);
+    const settle = () => {
+      for (let i = 0; i < 300 && frames.size; i++) frame(16);
+    };
+    move({ offsetY: -12, slideY: 1 });
+    frame(100);
+    const way = advanceSpring({ position: 0, velocity: 0 }, 1, spring, 0.1).position;
+    expect(at(1)).toBeCloseTo(48 * way, 2);
+    settle();
+    expect(at(1)).toBe(48);
+    // A hand moves it 10 px in every 10 ms, and it stays under the hand.
+    for (let x = 10; x <= 80; x += 10) {
+      now += 10;
+      move({ offsetX: x, followX: 1 });
+      frame(0);
+      expect(at(0)).toBe(x);
+    }
+    move({ offsetX: 0 });
+    frame(20);
+    const flung = advanceSpring({ position: 80, velocity: 1000 }, 0, spring, 0.02).position;
+    expect(at(0)).toBeCloseTo(flung, 2);
+    expect(flung).toBeGreaterThan(80);
+    settle();
+    expect(translate()).toBe('');
+    // A hand that rests before it lets go has no speed.
+    for (const x of [30, 60]) {
+      now += 10;
+      move({ offsetX: x, followX: 1 });
+    }
+    now += 200;
+    move({ offsetX: 0 });
+    frame(20);
+    expect(at(0)).toBeCloseTo(
+      advanceSpring({ position: 60, velocity: 0 }, 0, spring, 0.02).position,
+      2
+    );
+    // With reduced motion only the hand moves it.
+    settle();
+    reduced = true;
+    move({ offsetX: 40, followX: 1 });
+    frame(16);
+    expect(at(0)).toBe(40);
+    move({ offsetX: 0 });
+    frame(16);
+    expect(translate()).toBe('');
+  });
+
   it('gives the property back at size 1, on release and to another writer', () => {
     const { root, motion, lifetime } = mount();
     expect(root.getAttribute('style')).toBeNull();

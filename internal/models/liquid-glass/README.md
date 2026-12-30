@@ -52,7 +52,9 @@ There is no glow outside regular glass or tinted fills: next to them, a black pa
 
 ## The lens of a held control
 
-`lens` is the glass of a control under a finger, the same in both schemes. The backdrop stays sharp and only its outer fifth bends; red and blue part there. Rim, inner shade and one grey shadow belong to it. A **thin** lens, the held segment, bends less and has neither haze nor a dark side of the rim. Fit and errors: [`controls.md`](../../../experiments/apple-glass-reference/controls.md#knob-from-white-to-glass-and-back).
+`lens` is the glass of a control under a finger, the same in both schemes. The backdrop stays sharp and only its outer fifth bends; red and blue part there. Rim, inner shade and one grey shadow belong to it.
+
+A **thin** lens (held segment or tab) bends a band of 6 px and parts it into seven rays. Fit and errors: [`controls.md`](../../../experiments/apple-glass-reference/controls.md#knob-from-white-to-glass-and-back).
 
 ## Output range
 

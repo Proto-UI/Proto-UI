@@ -303,8 +303,8 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
 <proto-ui-liquid-glass-button id="lg-toast-trigger">Show Toast</proto-ui-liquid-glass-button>
 <proto-ui-liquid-glass-toast-viewport>
   <proto-ui-liquid-glass-toast-root id="lg-toast-root">
-    <div class="flex items-start justify-between gap-4">
-      <div class="grid gap-1">
+    <div class="flex items-center justify-between gap-4">
+      <div class="grid">
         <proto-ui-liquid-glass-toast-title>Event has been created</proto-ui-liquid-glass-toast-title>
         <proto-ui-liquid-glass-toast-description>Sunday, December 03, 2023 at 9:00 AM</proto-ui-liquid-glass-toast-description>
       </div>
@@ -326,9 +326,13 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
 <proto-ui-liquid-glass-button id="lg-prominent-btn">Prominent</proto-ui-liquid-glass-button>
 <proto-ui-liquid-glass-toast-viewport>
   <proto-ui-liquid-glass-toast-root id="lg-prominent-toast">
-    <proto-ui-liquid-glass-toast-title>Software update ready</proto-ui-liquid-glass-toast-title>
-    <proto-ui-liquid-glass-toast-description>Restart tonight to install the latest release.</proto-ui-liquid-glass-toast-description>
-    <proto-ui-liquid-glass-toast-close>Dismiss</proto-ui-liquid-glass-toast-close>
+    <div class="flex items-center justify-between gap-4">
+      <div class="grid">
+        <proto-ui-liquid-glass-toast-title>Software update ready</proto-ui-liquid-glass-toast-title>
+        <proto-ui-liquid-glass-toast-description>Restart tonight to install the latest release.</proto-ui-liquid-glass-toast-description>
+      </div>
+      <proto-ui-liquid-glass-toast-close>Dismiss</proto-ui-liquid-glass-toast-close>
+    </div>
   </proto-ui-liquid-glass-toast-root>
 </proto-ui-liquid-glass-toast-viewport>
 <script type="module">
@@ -342,9 +346,13 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
 <proto-ui-liquid-glass-button id="lg-schedule">Schedule Meeting</proto-ui-liquid-glass-button>
 <proto-ui-liquid-glass-toast-viewport>
   <proto-ui-liquid-glass-toast-root id="lg-scheduled">
-    <proto-ui-liquid-glass-toast-title>Meeting scheduled</proto-ui-liquid-glass-toast-title>
-    <proto-ui-liquid-glass-toast-description>Design review set for Tuesday at 2:00 PM.</proto-ui-liquid-glass-toast-description>
-    <proto-ui-liquid-glass-toast-action>Undo</proto-ui-liquid-glass-toast-action>
+    <div class="flex items-center justify-between gap-4">
+      <div class="grid">
+        <proto-ui-liquid-glass-toast-title>Meeting scheduled</proto-ui-liquid-glass-toast-title>
+        <proto-ui-liquid-glass-toast-description>Design review set for Tuesday at 2:00 PM.</proto-ui-liquid-glass-toast-description>
+      </div>
+      <proto-ui-liquid-glass-toast-action>Undo</proto-ui-liquid-glass-toast-action>
+    </div>
   </proto-ui-liquid-glass-toast-root>
 </proto-ui-liquid-glass-toast-viewport>
 <script type="module">
@@ -358,9 +366,13 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
 <proto-ui-liquid-glass-button id="lg-open">Show Persistent Toast</proto-ui-liquid-glass-button>
 <proto-ui-liquid-glass-toast-viewport>
   <proto-ui-liquid-glass-toast-root id="lg-persistent">
-    <proto-ui-liquid-glass-toast-title>Connection lost</proto-ui-liquid-glass-toast-title>
-    <proto-ui-liquid-glass-toast-description>Changes are paused until you reconnect or dismiss this notice.</proto-ui-liquid-glass-toast-description>
-    <proto-ui-liquid-glass-toast-close>Dismiss</proto-ui-liquid-glass-toast-close>
+    <div class="flex items-center justify-between gap-4">
+      <div class="grid">
+        <proto-ui-liquid-glass-toast-title>Connection lost</proto-ui-liquid-glass-toast-title>
+        <proto-ui-liquid-glass-toast-description>Changes are paused until you reconnect or dismiss this notice.</proto-ui-liquid-glass-toast-description>
+      </div>
+      <proto-ui-liquid-glass-toast-close>Dismiss</proto-ui-liquid-glass-toast-close>
+    </div>
   </proto-ui-liquid-glass-toast-root>
 </proto-ui-liquid-glass-toast-viewport>
 <script type="module">
