@@ -299,6 +299,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   );
   return {
     state: { fieldDisabled, fieldReadOnly, fieldRequired, invalid, pending },
+    fieldContext: context,
     fieldDisabled,
     fieldReadOnly,
     fieldRequired,
@@ -323,6 +324,7 @@ function project(captured: any, result: any): FieldControlBindingHandles {
       invalid: state.invalid,
       pending: state.pending,
     },
+    fieldContext: result.fieldContext,
     report: result.report,
     setPolicy: result.setPolicy,
   } as unknown as FieldControlBindingHandles;

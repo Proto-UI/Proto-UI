@@ -562,7 +562,7 @@ function setupFieldRoot(def: Definition) {
     if (!runtimeActive) return false;
     const result = runAction((run) => {
       const parts = run.anatomy.order.partsOf(FIELD_FAMILY, 'control');
-      const reset = parts[0]?.getExpose('resetValue');
+      const reset = parts.length > 0 ? parts.at(0).getExpose('resetValue') : undefined;
       if (typeof reset !== 'function') return false;
       (reset as () => void)();
       return true;

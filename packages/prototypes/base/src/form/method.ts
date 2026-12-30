@@ -8,6 +8,6 @@ export function formMethod(run: ActionContext, name: string, ...args: unknown[])
     if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') return false;
     throw error;
   }
-  const method = parts[0]?.getExpose(name);
+  const method = parts.length > 0 ? parts.at(0).getExpose(name) : undefined;
   return typeof method === 'function' ? (method as (...a: unknown[]) => unknown)(...args) : false;
 }

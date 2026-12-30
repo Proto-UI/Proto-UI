@@ -1,10 +1,13 @@
-import { createContextKey, type AnatomyPartView, type RunHandle } from '@proto.ui/core';
+import {
+  createContextKey,
+  type ActionContext,
+  type PartView,
+} from '@proto.ui/core/authoring';
 import {
   RADIO_GROUP_FAMILY,
   RADIO_GROUP_ITEM_CONTEXT,
   type RadioGroupItemContextValue,
 } from './authoring';
-import type { RadioGroupItemProps, RadioGroupRootProps } from './types';
 
 export type RadioGroupContextValue = {
   value: string;
@@ -23,46 +26,54 @@ export type RadioGroupItemSnapshot = Readonly<{
   disabled: boolean;
 }>;
 
-type RadioGroupValueRequest = (value: string) => boolean;
+type PartLike = { getExpose(name: string): unknown };
 
-type RadioGroupCoordinator = Readonly<{
-  setCurrent(itemId: string): void;
-}>;
-
-const RADIO_GROUP_COORDINATORS = new WeakMap<object, RadioGroupCoordinator>();
-
-function readRadioGroupRoot(
-  run: RunHandle<RadioGroupRootProps | RadioGroupItemProps>
-): AnatomyPartView | null {
-  return run.anatomy.partsOf(RADIO_GROUP_FAMILY, 'root')[0] ?? null;
+function readRootPart(run: ActionContext): PartLike | null {
+  try {
+    const parts = run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'root');
+    return parts.length > 0 ? (parts.at(0) as unknown as PartLike) : null;
+  } catch (error) {
+    if ((error as { code?: string })?.code === 'ANATOMY_CLAIM_INVALID') return null;
+    throw error;
+  }
 }
 
-function readRadioGroupValueRequest(
-  run: RunHandle<RadioGroupRootProps | RadioGroupItemProps>
-): RadioGroupValueRequest | null {
-  const request = readRadioGroupRoot(run)?.getExpose('requestValue');
-  return typeof request === 'function' ? (request as RadioGroupValueRequest) : null;
+export function requestRadioGroupValue(run: ActionContext, value: string): boolean {
+  try {
+    const request = readRootPart(run)?.getExpose('requestValue');
+    return typeof request === 'function'
+      ? (request as (value: string) => unknown)(value) === true
+      : false;
+  } catch (error) {
+    if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
+    throw error;
+  }
 }
 
-function readRadioGroupCoordinator(
-  run: RunHandle<RadioGroupRootProps | RadioGroupItemProps>
-): RadioGroupCoordinator | null {
-  const valueState = readRadioGroupRoot(run)?.getExpose('value');
-  return valueState && typeof valueState === 'object'
-    ? (RADIO_GROUP_COORDINATORS.get(valueState) ?? null)
-    : null;
+export function setRadioGroupCurrentItem(run: ActionContext, itemId: string): void {
+  try {
+    const setCurrent = readRootPart(run)?.getExpose('__setCurrent');
+    if (typeof setCurrent === 'function') (setCurrent as (id: string) => unknown)(itemId);
+  } catch (error) {
+    if ((error as { code?: string })?.code !== 'ANATOMY_CLAIM_INVALID') throw error;
+  }
+  let value = '';
+  try {
+    value = run.context.read(RADIO_GROUP_CONTEXT).value;
+  } catch {
+    return;
+  }
+  requestRadioGroupValue(run, value);
 }
 
-export function registerRadioGroupCoordinator(
-  valueState: object,
-  coordinator: RadioGroupCoordinator
-): () => void {
-  RADIO_GROUP_COORDINATORS.set(valueState, coordinator);
-  return () => {
-    if (RADIO_GROUP_COORDINATORS.get(valueState) === coordinator) {
-      RADIO_GROUP_COORDINATORS.delete(valueState);
-    }
-  };
+export function notifyRadioGroupFocus(run: ActionContext, value: string): void {
+  // The public no-op value request enters the Root callback scope. Never
+  // mutate another instance through an unbound function in a module WeakMap.
+  requestRadioGroupValue(run, value);
+}
+
+export function notifyRadioGroupItemsChanged(run: ActionContext, value: string): void {
+  requestRadioGroupValue(run, value);
 }
 
 let nextRadioGroupItemId = 0;
@@ -72,63 +83,32 @@ export function createRadioGroupItemId(): string {
   return `pui-radio-group-item-${nextRadioGroupItemId}`;
 }
 
-export function readRadioGroupItemSnapshot(part: AnatomyPartView): RadioGroupItemSnapshot | null {
-  const exposed = part.getExpose('__collectionItem');
-  const raw = typeof exposed === 'function' ? exposed() : exposed;
+export function readRadioGroupItemSnapshot(part: PartView<any> | PartLike): RadioGroupItemSnapshot | null {
+  const exposed = (part as PartLike).getExpose('__collectionItem');
+  const raw = typeof exposed === 'function' ? (exposed as () => unknown)() : exposed;
   if (!raw || typeof raw !== 'object') return null;
   const snapshot = raw as Record<string, unknown>;
   if (typeof snapshot.instanceId !== 'string' || typeof snapshot.value !== 'string') return null;
-  const disabledExpose = part.getExpose('disabled');
-  const liveDisabled =
-    disabledExpose &&
-    typeof disabledExpose === 'object' &&
-    typeof (disabledExpose as { get?: unknown }).get === 'function'
-      ? (disabledExpose as { get(): unknown }).get()
-      : undefined;
   return {
     instanceId: snapshot.instanceId,
     value: snapshot.value,
-    disabled: typeof snapshot.disabled === 'boolean' ? snapshot.disabled : liveDisabled === true,
+    disabled: snapshot.disabled === true,
   };
 }
 
-export function getRadioGroupItems(
-  run: RunHandle<RadioGroupRootProps | RadioGroupItemProps>
-): readonly RadioGroupItemSnapshot[] {
-  return run.anatomy.order
-    .partsOf(RADIO_GROUP_FAMILY, 'item')
-    .map(readRadioGroupItemSnapshot)
-    .filter((snapshot): snapshot is RadioGroupItemSnapshot => snapshot !== null);
-}
-
-export function requestRadioGroupValue(
-  run: RunHandle<RadioGroupItemProps>,
-  value: string
-): boolean {
+export function getRadioGroupItems(run: ActionContext): readonly RadioGroupItemSnapshot[] {
   try {
-    return readRadioGroupValueRequest(run)?.(value) ?? false;
+    const parts = run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'item');
+    const items: RadioGroupItemSnapshot[] = [];
+    for (let index = 0; index < parts.length; index += 1) {
+      const snapshot = readRadioGroupItemSnapshot(parts.at(index));
+      if (snapshot !== null) items.push(snapshot);
+    }
+    return items;
   } catch (error) {
-    if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
+    if ((error as { code?: string })?.code === 'ANATOMY_CLAIM_INVALID') return [];
     throw error;
   }
-}
-
-export function setRadioGroupCurrentItem(
-  run: RunHandle<RadioGroupItemProps>,
-  itemId: string
-): void {
-  readRadioGroupCoordinator(run)?.setCurrent(itemId);
-  requestRadioGroupValue(run, run.context.read(RADIO_GROUP_CONTEXT).value);
-}
-
-export function notifyRadioGroupFocus(run: RunHandle<RadioGroupItemProps>): void {
-  // The public no-op value request enters the Root callback scope. Never
-  // mutate another instance through an unbound function in a module WeakMap.
-  requestRadioGroupValue(run, run.context.read(RADIO_GROUP_CONTEXT).value);
-}
-
-export function notifyRadioGroupItemsChanged(run: RunHandle<RadioGroupItemProps>): void {
-  requestRadioGroupValue(run, run.context.read(RADIO_GROUP_CONTEXT).value);
 }
 
 export const RADIO_GROUP_CONTEXT = createContextKey<RadioGroupContextValue>('base-radio-group');

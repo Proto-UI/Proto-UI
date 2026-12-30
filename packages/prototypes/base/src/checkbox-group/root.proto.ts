@@ -65,11 +65,11 @@ function setupCheckboxGroupRoot(def: Definition) {
   def.expose.state('indeterminate', indeterminate);
   def.expose.state('disabled', disabled);
   def.expose.state('readOnly', readOnly);
+  const valueChangeEvent = def.expose.event<{ value: string[] }>('valueChange');
 
   const a11y = asAccessible();
   a11y.role('group');
   a11y.name(label);
-  a11y.state('disabled', disabled);
 
   def.context.provide(CHECKBOX_GROUP_CONTEXT, (read) => ({
     value: read.get(groupValue),
@@ -211,7 +211,7 @@ function setupCheckboxGroupRoot(def: Definition) {
     if (!controlled) value = next;
     publish(run);
     if (viewEpoch !== epoch || !active) return true;
-    run.emit('valueChange', { value: [...next] });
+    run.emit(valueChangeEvent, { value: [...next] });
     if (viewEpoch !== epoch || !active) return true;
     if (JSON.stringify(value) !== beforeKey) {
       cancelChangeReport();
@@ -233,7 +233,7 @@ function setupCheckboxGroupRoot(def: Definition) {
     publish(run);
     if (viewEpoch !== epoch || !active) return true;
     if (run.get(props.value).kind === 'present')
-      run.emit('valueChange', { value: [...initialValue] });
+      run.emit(valueChangeEvent, { value: [...initialValue] });
     return true;
   });
 
@@ -350,8 +350,6 @@ function setupCheckboxGroupRoot(def: Definition) {
       );
     })
   );
-  def.expose.event<{ value: string[] }>('valueChange');
-
   const runner = def.action('__checkboxGroupRun', (run) => {
     const op = opQueue.shift();
     return op ? op(run) : undefined;
