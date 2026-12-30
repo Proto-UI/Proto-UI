@@ -1,4 +1,10 @@
-import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
+import {
+  defineAsHook,
+  definePrototype,
+  delay,
+  type DefHandle,
+  type RunHandle,
+} from '@proto.ui/core';
 import { asAccessible, asFocusRoving, asOverlay } from '@proto.ui/hooks';
 import {
   TOAST_DEFAULT_GAP,
@@ -111,11 +117,13 @@ function setup(def: DefHandle<ToastViewportProps, ToastViewportExposes>) {
     heights: {},
     gap: TOAST_DEFAULT_GAP,
     hoveredIds: [],
+    tapped: false,
   };
   def.context.provide(TOAST_VIEWPORT_CONTEXT, initialContext);
 
   let currentRun: RunHandle<ToastViewportProps> | null = null;
   let hovered = false;
+  let pressInside = false;
   let manualExpanded: boolean | null = null;
   let manualPause = false;
   let dismissEpoch = 0;
@@ -145,7 +153,8 @@ function setup(def: DefHandle<ToastViewportProps, ToastViewportExposes>) {
     sameStringList(prev.openIds ?? [], next.openIds ?? []) &&
     sameHeights(prev.heights ?? {}, next.heights ?? {}) &&
     prev.gap === next.gap &&
-    sameStringList(prev.hoveredIds ?? [], next.hoveredIds ?? []);
+    sameStringList(prev.hoveredIds ?? [], next.hoveredIds ?? []) &&
+    prev.tapped === next.tapped;
 
   const derive = (run: RunHandle<ToastViewportProps>, ctx: ToastViewportContextValue) => {
     const p = run.props.get();
@@ -155,6 +164,7 @@ function setup(def: DefHandle<ToastViewportProps, ToastViewportExposes>) {
       hovered = false;
       manualExpanded = null;
     }
+    const tapped = ctx.tapped && openIds.length > 1;
     const heights = ctx.heights ?? {};
     const gap = resolveToastGap(p.gap);
     const visibleToasts = resolveVisibleToasts(p.visibleToasts);
@@ -165,8 +175,8 @@ function setup(def: DefHandle<ToastViewportProps, ToastViewportExposes>) {
     const nextExpanded =
       Boolean(p.expand) ||
       manualExpanded === true ||
-      (manualExpanded === null && (hovered || cleanHoveredIds.length > 0));
-    const nextPaused = manualPause || hovered || cleanHoveredIds.length > 0;
+      (manualExpanded === null && (hovered || tapped || cleanHoveredIds.length > 0));
+    const nextPaused = manualPause || hovered || tapped || cleanHoveredIds.length > 0;
     const visibleIds = openIds.slice(0, visibleToasts);
     let visibleSum = 0;
     for (const visibleId of visibleIds) visibleSum += heights[visibleId] ?? 0;
@@ -188,6 +198,7 @@ function setup(def: DefHandle<ToastViewportProps, ToastViewportExposes>) {
       heights,
       gap,
       hoveredIds: cleanHoveredIds,
+      tapped,
     };
     return {
       label: p.a11yLabel ?? 'Notifications',
@@ -222,12 +233,18 @@ function setup(def: DefHandle<ToastViewportProps, ToastViewportExposes>) {
     }
   };
 
+  const untap = (run: RunHandle<ToastViewportProps> | null) =>
+    run?.context.update(TOAST_VIEWPORT_CONTEXT, (prev) =>
+      prev.tapped ? { ...prev, tapped: false } : prev
+    );
+
   def.context.subscribe(TOAST_VIEWPORT_CONTEXT, (run, next) => {
     currentRun = run;
     if (publishing) return;
     const nextHovered = (next.hoveredIds ?? []).filter((item) =>
       (next.openIds ?? []).includes(item)
     );
+    if (next.tapped && !expanded.get() && manualExpanded === false) manualExpanded = null;
     const gainedHover = nextHovered.some((item) => !previousHoveredIds.includes(item));
     previousHoveredIds = nextHovered;
     // A fresh pointer enter on a Toast expands again even after an explicit
@@ -249,12 +266,16 @@ function setup(def: DefHandle<ToastViewportProps, ToastViewportExposes>) {
   def.expose.method('focusFirst', () => focus.focusFirst());
   def.expose.method('setExpanded', (next: boolean) => {
     manualExpanded = next === true;
+    if (!next) untap(currentRun);
     publish(currentRun);
   });
   def.expose.method('toggleExpanded', () => {
     const next = !expanded.get();
     manualExpanded = next;
-    if (!next) hovered = false;
+    if (!next) {
+      hovered = false;
+      untap(currentRun);
+    }
     publish(currentRun);
   });
   def.expose.method('pauseAll', () => {
@@ -297,8 +318,9 @@ function setup(def: DefHandle<ToastViewportProps, ToastViewportExposes>) {
     sync
   );
 
-  def.event.on('pointer.enter', (run) => {
+  def.event.on('pointer.enter', (run, event) => {
     currentRun = run;
+    if (event.pointerType === 'touch') return;
     if (run.context.read(TOAST_VIEWPORT_CONTEXT).openIds.length === 0) return;
     hovered = true;
     if (manualExpanded === false) manualExpanded = null;
@@ -315,6 +337,18 @@ function setup(def: DefHandle<ToastViewportProps, ToastViewportExposes>) {
     }
     publish(run);
   };
+  // A press on a part belongs to that part alone, its release also comes here.
+  def.event.on('pointer.up', () => {
+    pressInside = true;
+  });
+  def.event.onGlobal('pointer.up', () => {
+    // The release may reach this listener before the one above.
+    delay(0, () => {
+      const inside = pressInside;
+      pressInside = false;
+      if (!inside) untap(currentRun);
+    });
+  });
   def.event.on('pointer.leave', releaseHover);
   def.event.on('pointer.cancel', releaseHover);
   def.event.onGlobal('key.down', (run, event) => {

@@ -7,6 +7,13 @@
     ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif,
     'Apple Color Emoji', 'Segoe UI Emoji';
+}
+
+/* Reference --pui-* at the element rather than :root: preview scopes such as
+   .brutalist-demo-frame define --pui-* locally. Colours, radii and the heading
+   font resolved on :root bake in shadcn's defaults (or guaranteed-invalid values
+   for Brutalist-only palette tokens) before the scoped variables ever apply. */
+@theme inline {
   --font-heading: var(--pui-font-heading, ui-sans-serif, system-ui, sans-serif);
   --radius: var(--pui-radius);
   --radius-base: var(--pui-radius);
@@ -17,13 +24,6 @@
   --radius-lg: var(--pui-radius-lg);
   --radius-md: var(--pui-radius-md);
   --radius-sm: var(--pui-radius-sm);
-}
-
-/* Reference --pui-* at the element rather than :root: preview scopes such as
-   .brutalist-demo-frame define --pui-* locally, so resolving --color-* on :root
-   bakes in shadcn's defaults (or guaranteed-invalid values for Brutalist-only
-   palette tokens) before the scoped variables ever apply. */
-@theme inline {
   --color-background: var(--pui-background);
   --color-foreground: var(--pui-foreground);
   --color-card: var(--pui-card);

@@ -287,12 +287,16 @@ describe('Styled family lifecycle, context, and reparenting sync', () => {
     document.body.append(horizRoot, vertRoot);
     await flush();
 
-    expect(styleContains(itemA, 'rounded-l-[5px]')).toBe(true);
+    expect(styleContains(itemA, 'rounded-l-[3px]')).toBe(true);
+    // The Root owns the frame; only a line parts two choices.
+    expect(styleContains(horizRoot, 'border-2')).toBe(true);
+    expect(styleContains(itemA, 'border-l-2')).toBe(false);
+    expect(styleContains(itemB, 'border-l-2')).toBe(true);
 
     vertRoot.insertBefore(itemA, itemC);
     await flush();
-    expect(styleContains(itemA, 'rounded-t-[5px]')).toBe(true);
-    expect(styleContains(itemA, 'rounded-l-[5px]')).toBe(false);
+    expect(styleContains(itemA, 'rounded-t-[3px]')).toBe(true);
+    expect(styleContains(itemA, 'rounded-l-[3px]')).toBe(false);
 
     // Also verify shadcn toggle-group item reparenting from horizontal joined to vertical joined
     const shHoriz = document.createElement('shadcn-toggle-group-root') as any;

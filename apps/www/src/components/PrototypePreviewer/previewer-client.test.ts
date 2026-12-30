@@ -72,7 +72,11 @@ vi.mock('./projection-theme', async (original) => {
     },
   };
 });
-vi.mock('./demo-renderer', () => ({ renderDemo: demoSpies.render }));
+// The client warms only the framework runtime chunk when a switch begins.
+vi.mock('./demo-renderer', () => ({
+  renderDemo: demoSpies.render,
+  prepareDemoRuntime: async () => {},
+}));
 vi.mock('./runtimes/host-mount', () => ({
   releaseHostMount: (host: HTMLElement) => hostMountSpies.release(host),
 }));
