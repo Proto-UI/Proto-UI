@@ -1,6 +1,5 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import { retainHappyDomMutationCallbacks } from '../../../../scripts/test/happy-dom-mutation-keepalive.mjs';
 import { toastViewport, toastRoot, toastTitle } from '../src/toast';
 import { popoverRoot, popoverTrigger, popoverContent } from '../src/popover';
 
@@ -28,11 +27,6 @@ const parts = Object.fromEntries(
     }),
   ])
 ) as Record<keyof typeof constructors, any>;
-let observerKeeper: ReturnType<typeof retainHappyDomMutationCallbacks>;
-beforeAll(() => {
-  observerKeeper = retainHappyDomMutationCallbacks(window);
-});
-afterAll(() => observerKeeper.restore());
 const flush = async () => {
   for (let index = 0; index < 15; index++) await Promise.resolve();
 };

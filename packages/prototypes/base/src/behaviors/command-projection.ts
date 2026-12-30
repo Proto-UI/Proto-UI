@@ -1,14 +1,16 @@
 import type { DefHandle, FocusRequestOptions, FocusRovingMemberStatus } from '@proto.ui/core';
+import { defineAsHook, type AsHook } from '@proto.ui/core/authoring';
 import { asFocusable } from '@proto.ui/hooks';
 import {
-  asInteractiveCommand,
+  declareCommand,
   type CommandSubstrateProps,
   type InteractiveCommandOptions,
 } from './command-substrate';
 
 export type { CommandSubstrateProps, InteractiveCommandOptions };
 
-type Captured = NonNullable<ReturnType<typeof asInteractiveCommand>['stateHandles']>;
+type CommandHook = AsHook<ReturnType<typeof declareCommand>>;
+type Captured = NonNullable<ReturnType<CommandHook>['stateHandles']>;
 export type InteractiveCommandSubstrate = Omit<Captured, 'disabledInput'> & {
   focusSelf(options?: FocusRequestOptions): void;
   setNavParticipation(mode: 'auto' | 'none'): void;
@@ -25,6 +27,10 @@ export function projectInteractiveCommand(
 ): InteractiveCommandSubstrate {
   const focus = asFocusable<CommandSubstrateProps>();
   focus.configure({ disabled: false });
+  const asInteractiveCommand = defineAsHook({
+    name: `${reasonPrefix} interaction`,
+    setup: declareCommand,
+  });
   const { disabled, hovered, pressed } = asInteractiveCommand().stateHandles!;
   const { focused, focusVisible } = focus;
   const focusSelf = (request?: FocusRequestOptions) => {

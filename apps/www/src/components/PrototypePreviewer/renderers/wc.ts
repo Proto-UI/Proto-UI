@@ -60,6 +60,8 @@ const compiledWcPublicInstances = new WeakMap<HTMLElement, DemoPublicInstance>()
 const childCompositions = new WeakMap<HTMLElement, WcComposition>();
 
 type WcAdapter = typeof import('../wc-adapter');
+type Material = typeof import('../preview-material-sink');
+let glass: Material['previewMaterialProvider'] | undefined;
 
 function createDemoWcElement(
   adapter: WcAdapter | undefined,
@@ -105,6 +107,7 @@ function createDemoWcElement(
   if (compiled) {
     compiledWcIds.set(el, node.prototypeId);
     compiledWcAssociations.set(el, resolved);
+    if (scope.material && 'materialProvider' in el) el.materialProvider = glass;
     applyCompiledPreviewWcProps(el, node.prototypeId, props, surface, resolved);
   } else {
     // Shared compiler products already own their Context responses. Only a
@@ -304,10 +307,12 @@ export async function renderDemoWc(
   };
   const loading = Promise.all([
     ids.size ? import('../wc-adapter') : undefined,
+    material ? import('../preview-material-sink') : undefined,
     ...Array.from(deferred, trackCompiledWc),
   ] as const);
   syncStage();
-  const [adapter] = await loading;
+  const [adapter, scene] = await loading;
+  glass = scene?.previewMaterialProvider ?? glass;
   // Registering the downloaded constructors is this composition's compile
   // boundary; report it before the adapter/element work continues.
   syncStage();
