@@ -420,6 +420,11 @@ export function setupMenuSubContent<ParentCtx extends Record<string, any>>(
   let mountedRun: RunHandle<MenuSubContentProps> | null = null;
   let currentSub: MenuSubContext | null = null;
   let lastHandledEntrySeq = 0;
+  let cancelEntryReconcile: (() => void) | null = null;
+  const retireEntryReconcile = () => {
+    cancelEntryReconcile?.();
+    cancelEntryReconcile = null;
+  };
 
   (def.expose.method as (name: string, fn: () => string) => void)(
     '__subId',
@@ -530,22 +535,35 @@ export function setupMenuSubContent<ParentCtx extends Record<string, any>>(
       }
       if (ctx && ctx.requestEntry && ctx.entrySeq !== lastHandledEntrySeq) {
         lastHandledEntrySeq = ctx.entrySeq;
-        if (ctx.requestEntry === 'last') {
-          focusRoving.focusLast({
-            defer: true,
-            preventScroll: true,
-            reason: ctx.requestFocusReason ?? 'keyboard',
+        const entrySeq = ctx.entrySeq;
+        const entryLast = ctx.requestEntry === 'last';
+        const entryReason = ctx.requestFocusReason ?? 'keyboard';
+        const requestEntryFocus = () => {
+          const options = { defer: true, preventScroll: true, reason: entryReason };
+          if (entryLast) focusRoving.focusLast(options);
+          else focusRoving.focusFirst(options);
+        };
+        requestEntryFocus();
+        // The portaled sub content can be relocated while the overlay finishes its
+        // resource pass, which drops the focus applied above. Re-request entry focus
+        // after that reconciliation, unless keyboard navigation already moved focus
+        // inside this sub content.
+        retireEntryReconcile();
+        try {
+          cancelEntryReconcile = overlay.afterViewReconciled(() => {
+            cancelEntryReconcile = null;
+            if (!open.get() || currentSub?.entrySeq !== entrySeq) return;
+            if (getOwnedItems(run).some((entry) => entry.focused)) return;
+            requestEntryFocus();
           });
-        } else {
-          focusRoving.focusFirst({
-            defer: true,
-            preventScroll: true,
-            reason: ctx.requestFocusReason ?? 'keyboard',
-          });
+        } catch {
+          // Overlay cannot schedule the reconciliation callback from this scope; the
+          // immediate deferred request above already stands.
         }
       }
       return;
     }
+    retireEntryReconcile();
     if (wasOpen) focusScope.deactivate({ reason: ctx?.requestFocusReason ?? 'programmatic' });
     overlay.close('submenu.close');
     if (wasOpen && (ctx?.requestReason === 'escape' || ctx?.requestReason === 'arrow-left')) {
@@ -583,11 +601,13 @@ export function setupMenuSubContent<ParentCtx extends Record<string, any>>(
   });
   def.lifecycle.onUnmounted(() => {
     mountedRun = null;
+    retireEntryReconcile();
   });
   def.lifecycle.onBeforeDispose(() => {
     logicalRun = null;
     mountedRun = null;
     currentSub = null;
+    retireEntryReconcile();
   });
   def.props.watch(
     ['side', 'align', 'sideOffset', 'alignOffset', 'avoidCollisions', 'collisionPadding'],
