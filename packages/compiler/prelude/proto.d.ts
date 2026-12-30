@@ -20,10 +20,12 @@ declare global {
   interface Array<T> {
     readonly length: number;
     readonly [i: number]: T;
+    map<U>(project: (value: T, index: number, array: T[]) => U): U[];
   }
   interface ReadonlyArray<T> {
     readonly length: number;
     readonly [i: number]: T;
+    map<U>(project: (value: T, index: number, array: readonly T[]) => U): U[];
   }
   // The producer lowers throws to a failure reason, including a coded Error.
   interface Error {

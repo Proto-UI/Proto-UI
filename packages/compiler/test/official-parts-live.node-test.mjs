@@ -866,6 +866,34 @@ const compositions = {
       { at: 'Indicator', state: { indeterminate: false, checked: true } },
     ],
   },
+  'base/collapsible': {
+    ...collapsible('base', {
+      trigger: {},
+      steps: [
+        { props: { disabled: true }, state: { disabled: true } },
+        { at: 'Trigger', ...press, is: { 'aria-expanded': 'false' }, events: 0 },
+        { props: {}, state: { disabled: false } },
+      ],
+    }),
+    find: { Trigger: '[role="button"]', Content: '[aria-hidden]' },
+  },
+  'base/switch': {
+    uses: { Root: 'base/switch/root', Thumb: 'base/switch/thumb' },
+    tree: node('Root', {}, [node('Thumb', {}, ['Thumb'])], ['checkedChange']),
+    find: { Thumb: '[role="switch"] div' },
+    steps: [
+      { is: { role: 'switch', 'aria-checked': 'false' } },
+      { at: 'Thumb', state: { checked: false, percentage: 0 } },
+      { ...press, is: { 'aria-checked': 'true' }, events: [{ checked: true }] },
+      { at: 'Thumb', state: { checked: true, percentage: 100 } },
+      { props: { checked: true }, state: { checked: true } },
+      { ...space, is: { 'aria-checked': 'true' }, events: [{ checked: false }] },
+      { at: 'Thumb', state: { checked: true, percentage: 100 } },
+      { props: { checked: false, disabled: true }, is: { 'aria-disabled': 'true' } },
+      { at: 'Thumb', state: { checked: false, percentage: 0 } },
+      { ...press, state: { checked: false }, events: 0 },
+    ],
+  },
   'shadcn/collapsible': collapsible('shadcn', {
     root: { styleProfile: 'lyra' },
     trigger: { variant: 'outline', size: 'sm' },
@@ -912,6 +940,22 @@ const compositions = {
   }),
   'duostrap/switch': switches('duostrap'),
   'liquid-glass/switch': switches('liquid-glass'),
+  'base/tabs': {
+    ...tabs('base', true),
+    find: {
+      Indicator: ':has(+ [role="tabpanel"])',
+      Content: '[role="tabpanel"]:has(+ [role="tabpanel"])',
+      Other: '[role="tabpanel"] + [role="tabpanel"]',
+    },
+    steps: [
+      { at: 'Content', state: { current: true }, lacks: ['hidden'] },
+      { at: 'Other', state: { current: false }, has: ['hidden'] },
+      { props: { value: 'b' }, state: { value: 'b' } },
+      { at: 'Indicator', state: { value: 'b' } },
+      { at: 'Content', state: { current: false }, has: ['hidden'] },
+      { at: 'Other', state: { current: true }, lacks: ['hidden'] },
+    ],
+  },
   'brutalist/tabs': tabs('brutalist', false),
   'duostrap/tabs': tabs('duostrap', true),
   'liquid-glass/tabs': tabs('liquid-glass', true),

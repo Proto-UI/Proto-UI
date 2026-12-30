@@ -1201,6 +1201,19 @@ test('well-formed Unicode literal checks distinguish scalar pairs from lone surr
   assert.equal(errors(result).filter((item) => item.code === 'PUI_UNICODE_LITERAL').length, 2);
 });
 
+test('anatomy relation maps infer role names and preserve the projected type', (t) => {
+  const source = `
+    const roles = ['item', 'all'] as const;
+    const children = roles.map((child) => ({ kind: 'contains' as const, child }));
+    const names: string[] = children.map((relation) => relation.child);
+  `;
+  assert.deepEqual(fixture(t, { 'entry.ts': source }).analyze().diagnostics, []);
+  const invalid = fixture(t, {
+    'entry.ts': `${source} const missing: 'missing' = children[0].child;`,
+  }).analyze();
+  assert.ok(errors(invalid).some((item) => item.code === 'PUI_TYPESCRIPT_2322'));
+});
+
 test('public type projections keep their selected keys and readonly modifiers', (t) => {
   const source = `
     type State = { value: string; pending?: boolean; internal: number };
