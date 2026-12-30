@@ -2,6 +2,7 @@
 import ts from 'typescript';
 import type { NumberConstraints, NumberListConstraints } from '@proto.ui/core/internal';
 import {
+  bitsToNumber,
   lookupDataType,
   type ComponentIR,
   type DataField,
@@ -103,14 +104,15 @@ export function lowerCheckedEquality(
   left: ts.Expression,
   right: ts.Expression
 ): ts.Expression {
-  // Inlining can specialize a scalar parameter to a literal or a choice of literals.
-  // Compare in its IR domain without widening discriminants or bound variables.
-  const scalar = expr.operandType ?? checked.expressionTypes.get(expr.left);
-  if (scalar === 'text' || scalar === 'number' || scalar === 'bool') {
-    if (expr.left.kind === 'lit' && (expr.right.kind === 'lit' || expr.right.kind === 'cond'))
-      left = f.createAsExpression(left, scalarType(scalar));
-    else if (expr.right.kind === 'lit' && expr.left.kind === 'cond')
-      right = f.createAsExpression(right, scalarType(scalar));
+  // Inlining can leave two disjoint literals. Fold their strict equality before
+  // TypeScript checks the comparison, keeping NaN and signed zero semantics.
+  if (expr.left.kind === 'lit' && expr.right.kind === 'lit') {
+    const a = expr.left.value;
+    const b = expr.right.value;
+    if (a.kind === 'number' && b.kind === 'number')
+      return bitsToNumber(a.bits) === bitsToNumber(b.bits) ? f.createTrue() : f.createFalse();
+    if ((a.kind === 'text' && b.kind === 'text') || (a.kind === 'bool' && b.kind === 'bool'))
+      return a.value === b.value ? f.createTrue() : f.createFalse();
   }
   const tag =
     expr.left.kind === 'tag' ? expr.left : expr.right.kind === 'tag' ? expr.right : undefined;
@@ -127,7 +129,12 @@ export function lowerCheckedEquality(
       else right = f.createAsExpression(right, scalarType('text'));
     }
   }
-  return lowerEquality(ctx, scalar, left, right);
+  return lowerEquality(
+    ctx,
+    expr.operandType ?? checked.expressionTypes.get(expr.left),
+    left,
+    right
+  );
 }
 
 export function lowerEquality(

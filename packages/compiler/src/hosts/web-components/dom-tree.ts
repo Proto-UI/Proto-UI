@@ -250,7 +250,7 @@ export function lowerDomView(
           stmt(call(member(node, 'setAttribute'), [attribute, call(id('String'), [id(next)])]))
         )
       );
-    } else if (constant || key === 'id' || key.startsWith('aria-'))
+    } else if (constant || key.startsWith('aria-'))
       (constant ? build : patch).push(stmt(call(member(node, 'setAttribute'), [attribute, value])));
     else return false;
     return true;
