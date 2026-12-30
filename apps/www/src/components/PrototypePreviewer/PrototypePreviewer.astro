@@ -5,7 +5,7 @@ import CodePanel from './CodePanel.astro';
 import { formatPreviewCode } from './code-format';
 import { codeLangForRuntime, previewCode } from './preview-code-catalog';
 import { resolvePreviewControlFamily } from '../site-library-family';
-import { stageSize } from './preview-stage';
+import { stageSize, stageStyle } from './preview-stage';
 
 import { nativeNames, type NativeComponent, type NativeTarget } from './native-targets';
 
@@ -144,6 +144,7 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
   data-lazy={lazy === undefined ? 'auto' : String(lazy)}
   data-preview-control-family={controlFamily}
   data-preview-stage={stageSize(demoId ?? prototypeId ?? '')}
+  style={stageStyle(demoId ?? prototypeId ?? '')}
 >
   {
     toolbar && (
