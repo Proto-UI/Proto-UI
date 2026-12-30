@@ -113,6 +113,12 @@ describe('Brutalist search & menu extension projections', () => {
     expect(nativeTextarea).not.toBeNull();
     expect(tokens(nativeTextarea!)).toContain('border-2');
     expect(tokens(nativeTextarea!)).toContain('resize-y');
+    const indicator = item.querySelector('span[data-pui-style~="pointer-events-none"]');
+    const row = indicator?.parentElement;
+    expect(row?.textContent).toContain('Ada');
+    expect(tokens(row!)).toEqual(
+      expect.arrayContaining(['flex', 'w-full', 'items-center', 'justify-between', 'gap-2'])
+    );
     expect(tokens(label)).toContain('uppercase');
     expect(tokens(sep)).toContain('h-0.5');
     expect(group.getAttribute('role')).toBe('group');

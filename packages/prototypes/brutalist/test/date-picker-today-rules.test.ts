@@ -33,12 +33,15 @@ describe('brutalist-date-picker-day today rule ordering', () => {
     const content = document.createElement(datePickerContent.name);
     const todayCell = document.createElement(datePickerDay.name);
     setElementProps(todayCell, { date: '2026-06-15' });
-    todayCell.textContent = '15';
-    content.append(todayCell);
+    const firstCell = document.createElement(datePickerDay.name);
+    setElementProps(firstCell, { date: '2026-06-01' });
+    content.append(firstCell, todayCell);
     root.append(content);
     document.body.append(root);
     await flush();
 
+    expect(firstCell.textContent).toBe('1');
+    expect(todayCell.textContent).toBe('15');
     const actual = tokens(todayCell);
     const gatedTodayBg =
       'data-[today]:not-[data-hovered]:not-[data-range-middle]:not-[data-range-pending]:not-[data-selected]:bg-transparent';

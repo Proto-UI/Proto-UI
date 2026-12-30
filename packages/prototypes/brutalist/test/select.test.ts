@@ -211,6 +211,10 @@ describe('prototypes/brutalist: select', () => {
     expect(value.getExposes().displayValue.get()).toBe('Pick one');
     expect(value.textContent).toBe('Pick one');
     const chevron = trigger.querySelector('svg');
+    const row = chevron?.parentElement?.parentElement;
+    expect(row?.contains(value)).toBe(true);
+    for (const token of ['flex', 'w-full', 'items-center', 'justify-between', 'gap-2'])
+      expect(styleContains(row!, token)).toBe(true);
     expect(chevron?.parentElement?.getAttribute('data-pui-style') ?? '').not.toContain(
       'opacity-50'
     );
