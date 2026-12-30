@@ -132,6 +132,49 @@ function siteRule(css, order) {
   return { declarations, variants, from, order };
 }
 
+/** The longhands of a `font` with a weight, a size and a line height. */
+const expand = ([property, value]) => {
+  const font = property === 'font' && /^(\d+) ([\d.]+rem)\/([\d.]+rem) (.+)$/.exec(value);
+  if (!font) return [[property, value]];
+  return ['font-weight', 'font-size', 'line-height', 'font-family'].map((name, at) => [
+    name,
+    font[at + 1],
+  ]);
+};
+
+/** The global rules of the demo pages. They are in no layer, so they win over every class. */
+const page = readFileSync(join(root, 'apps/www/src/components/DraftProjectionStyle.astro'), 'utf8');
+const pageRules = [...page.matchAll(/<style is:global>(.*?)<\/style>/gs)].flatMap(([, css]) =>
+  [...css.replace(/\/\*.*?\*\//gs, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(
+    ([, selector, body]) => {
+      const [, name, attribute, value] =
+        /^\.([\w-]+)(?: \[([\w-]+)='([\w-]+)'\])?$/.exec(selector.trim()) ?? [];
+      if (!name)
+        throw new Error(`The native previews cannot read the page rule ${selector.trim()}`);
+      return {
+        name,
+        attribute,
+        value,
+        token: siteToken(attribute ? `${name}[${attribute}=${value}]` : name),
+        declarations: body
+          .split(';')
+          .map((line) => line.replace(/\s+/g, ' ').trim())
+          .filter(Boolean)
+          .map(declaration)
+          .flatMap(expand),
+      };
+    }
+  )
+);
+
+/** The tokens of the page rules for a box with `attrs` inside boxes with the classes `around`. */
+export const pageTokens = (attrs, around) =>
+  pageRules
+    .filter(
+      ({ name, attribute, value }) => attribute && attrs[attribute] === value && around.has(name)
+    )
+    .map(({ token }) => token);
+
 /** The rule of every part token, and of every class in `classes` under its `siteToken` name. */
 export function createRules(classes) {
   const names = [...new Set(classes)];
@@ -149,6 +192,8 @@ export function createRules(classes) {
     variants: [],
     order: -1,
   });
+  for (const { token, declarations } of pageRules)
+    site.set(token, { declarations, variants: [], order: Number.MAX_SAFE_INTEGER });
   return (token) => {
     if (token.startsWith('~')) return site.get(token);
     const rule = renderTokenRule(token);

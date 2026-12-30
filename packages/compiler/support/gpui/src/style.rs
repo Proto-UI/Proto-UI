@@ -2,8 +2,12 @@
 //!
 //! A record holds resolved longhands, so this file knows no token name. The build reports a token
 //! or a longhand that GPUI cannot express, and the generated table then leaves it out.
+use crate::letters::Case;
 use gpui::*;
-use std::{cell::RefCell, collections::HashMap};
+use std::{
+    cell::{Cell, RefCell},
+    collections::HashMap,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Value {
@@ -33,7 +37,75 @@ pub type Record = (&'static str, i64, f32, &'static [(&'static str, Value)]);
 /// The cascade of the tokens of one element. Each longhand keeps the value of the greatest position,
 /// and of the last token among equal ones.
 #[derive(Default)]
-pub struct Cascade(RefCell<HashMap<&'static str, i64>>);
+pub struct Cascade(RefCell<HashMap<&'static str, i64>>, Cell<Stated>);
+
+/// What the tokens of an element state that a GPUI style has no place for. The caller gives the
+/// letters to the content of the element, and fills its padding box.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Stated {
+    /// Pixels and a share of the font size.
+    pub spacing: Option<(f32, f32)>,
+    pub case: Option<Case>,
+    pub padding_box: Option<bool>,
+}
+
+impl Stated {
+    /// `other` wins where it states something.
+    pub fn with(self, other: Self) -> Self {
+        Self {
+            spacing: other.spacing.or(self.spacing),
+            case: other.case.or(self.case),
+            padding_box: other.padding_box.or(self.padding_box),
+        }
+    }
+
+    fn take(&mut self, name: &str, value: Value) -> bool {
+        match (name, value) {
+            ("letterSpacing", Value::Length(pixels, em)) => self.spacing = Some((pixels, em)),
+            ("textTransform", Value::Text(keyword)) => {
+                self.case = Some(match keyword {
+                    "uppercase" => Case::Upper,
+                    "lowercase" => Case::Lower,
+                    "capitalize" => Case::Capital,
+                    _ => Case::None,
+                })
+            }
+            ("backgroundClip", Value::Text(keyword)) => {
+                self.padding_box = Some(keyword == "padding-box")
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    /// Fills only the padding box, which shows when the border is clear. GPUI fills a shadow without
+    /// a blur, so one that is smaller by the border has the shape. Call it when the style is
+    /// complete.
+    pub fn fill_padding_box(self, style: &mut StyleRefinement) {
+        let widths = &style.border_widths;
+        let Some(AbsoluteLength::Pixels(width)) = widths.top else {
+            return;
+        };
+        let even = [&widths.right, &widths.bottom, &widths.left].map(|side| *side == widths.top);
+        if self.padding_box != Some(true) || width == px(0.) || even.contains(&false) {
+            return;
+        }
+        let Some(color) = style
+            .background
+            .take()
+            .and_then(|fill| fill.color()?.as_solid())
+        else {
+            return;
+        };
+        style.box_shadow.get_or_insert_default().push(BoxShadow {
+            color,
+            offset: point(px(0.), px(0.)),
+            blur_radius: px(0.),
+            spread_radius: -width,
+            inset: false,
+        });
+    }
+}
 
 impl Cascade {
     /// Adds the longhands of `token` in a viewport of this width. A style that is still empty starts
@@ -49,6 +121,7 @@ impl Cascade {
         let mut orders = self.0.borrow_mut();
         if *style == StyleRefinement::default() {
             orders.clear();
+            self.1.take();
         }
         let (_, order, from, longhands) = table[at];
         if viewport < from {
@@ -63,9 +136,21 @@ impl Cascade {
             };
             if !stated && orders.get(name).is_none_or(|set| *set <= order) {
                 orders.insert(name, order);
-                set(name, value, style);
+                let mut stated = self.1.get();
+                if stated.take(name, value) {
+                    self.1.set(stated);
+                    // The style is not empty any more, so the next token is of the same element.
+                    style.visibility = Some(Visibility::Visible);
+                } else {
+                    set(name, value, style);
+                }
             }
         }
+    }
+
+    /// What the tokens of the last element state beyond its style.
+    pub fn stated(&self) -> Stated {
+        self.1.get()
     }
 }
 
@@ -314,8 +399,9 @@ fn set(name: &str, value: Value, style: &mut StyleRefinement) {
         // An element without a listener lets every press through, and a disabled part ignores them.
         // `nativeStyleDiagnostics` refuses `none` on a part that is enabled and has listeners.
         "pointerEvents" => {}
-        // GPUI has no other letter spacing than the one of the font.
-        "letterSpacing" => {}
+        // GPUI has no transform. A box that moves by its insets keeps its place in the layout.
+        "translateX" => style.inset.left = Some(value.length()),
+        "translateY" => style.inset.top = Some(value.length()),
         _ => panic!("GPUI has no style property for {name}"),
     }
 }

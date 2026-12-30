@@ -53,7 +53,7 @@ export function printGpuiDemos({ demos, styles, used }, modules) {
       const tokens = `&[${plan.tokens.map(text).join(', ')}]`;
       return [
         kids.map(([code]) => code).join(''),
-        `boxed(host, ${tokens}, ${content}, ${plan.live}, ${plan.hidden})`,
+        `boxed(host, ${tokens}, ${content}, ${plan.live}, ${plan.hidden}, ${Boolean(plan.inline)})`,
       ];
     }
     const module = `crate::parts::${modules.get(plan.id)}`;
@@ -72,23 +72,25 @@ export function printGpuiDemos({ demos, styles, used }, modules) {
     const inner =
       styled || !plan.tokens.length
         ? children
-        : `vec![boxed(host, ${classes}, ${children}, false, false)]`;
+        : `vec![boxed(host, ${classes}, ${children}, false, false, false)]`;
     const fill =
       plan.slot && plan.children.length + plan.tokens.length > 0 && accepts.includes('content');
     const closures = [
       ...(styled ? ['.style_projection(move |_, style| layout.restyle(style))'] : []),
       ...(fill ? ['.content(move |window, cx| inner.content(window, cx))'] : []),
     ].map((call) => (mounted ? `view${call.replace('.', '.set_').slice(0, -1)}, cx);` : call));
-    const layout = `let layout = Layout::new(host, ${styled ? classes : '&[]'}, ${fill ? inner : 'vec![]'});
+    const layout = `let layout = Layout::new(host, &${own}_stated, ${styled ? classes : '&[]'}, ${fill ? inner : 'vec![]'});
         let inner = layout.clone();`;
     const values = `${own}_props(&JsValue::NULL)`;
-    const extra = takes.map((name) => (name === 'resolve_token' ? ', host.tokens()' : ', cx'));
+    const extra = takes.map((name) =>
+      name === 'resolve_token' ? `, host.tokens(&${own}_stated)` : ', cx'
+    );
     const code = `
-    let ${own}_props = |values: &JsValue| ${module}::${plan.type}Props { ${props}${props ? ', ' : ''}..${module}::${plan.type}Props::new() };
+    let ${own}_stated = Rc::<Cell<Stated>>::default();    let ${own}_props = |values: &JsValue| ${module}::${plan.type}Props { ${props}${props ? ', ' : ''}..${module}::${plan.type}Props::new() };
     ${
       mounted
         ? `let ${own} = {
-        let scope = ${module}::ContextScope::new(host.tokens()).with_shared(${scope});
+        let scope = ${module}::ContextScope::new(host.tokens(&${own}_stated)).with_shared(${scope});
         ${module}::${plan.type}::mount(${values}, &scope, cx).map_err(|missing| format!("{missing:?}"))?
     };
     ${plan.children.length ? `let ${own}_shared = ${own}.read(cx).child_scope().shared().clone();` : ''}
@@ -108,7 +110,7 @@ export function printGpuiDemos({ demos, styles, used }, modules) {
     ${arms.length ? `cx.subscribe(&${own}, |_, event, _| match event { ${arms.join(', ')} }).detach();` : ''}
     ${plan.ref ? `{ let view = ${own}.clone(); host.on_props(${text(plan.ref)}, move |values, cx| { view.update(cx, |view, cx| { let _ = view.set_props(${own}_props(values), cx); }) }, cx); }` : ''}
     ${plan.material ? `{ let view = ${own}.clone(); host.on_paint(move |cx| view.read(cx).glass_report()); }` : ''}`;
-    return [code, `view(&${own})`];
+    return [code, plan.inline ? `inline(host, view(&${own}))` : `view(&${own})`];
   }
 
   const functions = demos.map(({ id, texts, root }, index) => {
@@ -130,8 +132,8 @@ export function printGpuiDemos({ demos, styles, used }, modules) {
 use crate::host::*;
 use gpui::*;
 use proto_ui_gpui_support::context::Shared;
-use proto_ui_gpui_support::style::{Record, Shadow, Value};
-use std::rc::Rc;
+use proto_ui_gpui_support::style::{Record, Shadow, Stated, Value};
+use std::{cell::Cell, rc::Rc};
 use wasm_bindgen::JsValue;
 
 pub fn find(id: &str) -> Option<(Styles, &'static str, Build)> {

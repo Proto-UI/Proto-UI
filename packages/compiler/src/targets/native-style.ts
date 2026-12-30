@@ -12,6 +12,7 @@ import {
   walkStmts,
   type ComponentBody,
   type ComponentIR,
+  type RootView,
   type ViewNode,
 } from '../ir.ts';
 import {
@@ -471,6 +472,14 @@ const DRAWN: Readonly<
       keepsHiddenInput?: true;
       /** The sides of a border have colors of their own, so `border-color` competes with each. */
       sideColors?: true;
+      /** The caller draws these for the root and the content of a slot. The part has no code for
+       * them, so its inner elements and its own texts cannot have them. */
+      byCaller?: {
+        readonly box: Readonly<Record<string, Draws>>;
+        readonly text: Readonly<Record<string, Draws>>;
+      };
+      /** A box moves by its insets, so a box with insets of its own cannot move. */
+      movesByInset?: true;
     }
   >
 > = {
@@ -534,10 +543,18 @@ const DRAWN: Readonly<
   },
   gpui: {
     name: 'GPUI',
+    byCaller: {
+      box: { backgroundClip: oneOf('padding-box'), display: oneOf('inline') },
+      text: {
+        letterSpacing: (value) => !isZero(value),
+        textTransform: (value) => value !== 'none',
+      },
+    },
+    movesByInset: true,
     draws: {
       ...COMMON,
       ...sides('padding', inOneUnit),
-      display: oneOf('block', 'flex', 'inline-flex', 'grid', 'inline-grid', 'none'),
+      display: oneOf('block', 'inline', 'flex', 'inline-flex', 'grid', 'inline-grid', 'none'),
       position: any,
       flexDirection: any,
       flexWrap: any,
@@ -566,7 +583,10 @@ const DRAWN: Readonly<
       ringOffsetColor: isColor,
       whiteSpace: oneOf('normal', 'nowrap'),
       lineHeight: inOneUnit,
-      letterSpacing: isZero,
+      letterSpacing: any,
+      textTransform: any,
+      backgroundClip: any,
+      ...each(['translateX', 'translateY'], inPixels),
       ...each(['overflowX', 'overflowY'], any),
       cursor: any,
       pointerEvents: any,
@@ -698,6 +718,18 @@ const FLOW: ReadonlySet<string> = new Set([
   'columnGap',
 ]);
 
+/** Whether a style places its box by itself, so that a target has no insets left to move it. */
+const isPlaced = (style: NativeStyle | undefined): boolean =>
+  style !== undefined &&
+  (style.set.position === 'absolute' ||
+    ['top', 'right', 'bottom', 'left'].some((side) => isLength(style.set[side] ?? null)));
+
+function hasOwnText(node: ViewNode | RootView): boolean {
+  if (node.kind === 'text') return true;
+  if (node.kind === 'view-choice') return [...node.whenTrue, ...node.whenFalse].some(hasOwnText);
+  return node.kind === 'element' && node.children.some(hasOwnText);
+}
+
 const styleOf = ({ inputs }: ComponentBody['capabilities'][number]) =>
   inputs.find(({ name }) => name === 'style')?.fn;
 
@@ -751,7 +783,7 @@ export function nativeStyleDiagnostics(
     out.push(new ComponentIRDiagnostic('style-token', source, `${token}: ${reason}`, [ir.id]));
   }
   if (!target) return out;
-  const { name, fixedFlow, keepsHiddenInput } = DRAWN[target];
+  const { name, fixedFlow, keepsHiddenInput, byCaller, movesByInset } = DRAWN[target];
   const refuse = (
     body: ComponentBody,
     fns: ReadonlySet<string | undefined>,
@@ -786,6 +818,34 @@ export function nativeStyleDiagnostics(
         (longhand, value) => longhand === 'display' && value === 'none',
         `${name} cannot take the input of a hidden part away.`
       );
+    if (byCaller) {
+      const roots = rootStyles(body);
+      const inner = new Set(
+        body.behaviors.map(({ binding }) => binding.id).filter((fn) => !roots.has(fn))
+      );
+      const reason = `${name} draws it at the root of a part only, and for the content of a slot.`;
+      const has =
+        (...groups: readonly Readonly<Record<string, Draws>>[]) =>
+        (longhand: string, value: NativeStyleValue) =>
+          groups.some((group) => group[longhand]?.(value));
+      refuse(body, inner, has(byCaller.box, byCaller.text), reason);
+      refuse(body, roots, has({ display: oneOf('inline') }), reason);
+      if (hasOwnText(body.view)) refuse(body, roots, has(byCaller.text), reason);
+    }
+    if (movesByInset) {
+      const placed = body.behaviors.some((fn) =>
+        behaviorTokens(fn.body).some(({ token }) =>
+          [light, dark].some((table) => isPlaced(table?.[token]))
+        )
+      );
+      if (placed)
+        refuse(
+          body,
+          new Set(body.behaviors.map(({ binding }) => binding.id)),
+          (longhand, value) => /^translate/.test(longhand) && !isZero(value),
+          `${name} cannot move a box that has a place of its own.`
+        );
+    }
     if (!fixedFlow) continue;
     const { several, single } = flowStyles(body);
     const reason = `${name} does not lay out the elements inside a part with it.`;

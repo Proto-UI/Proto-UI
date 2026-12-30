@@ -4,7 +4,7 @@ import {
   nativeStyleDiagnostics,
   stylesFor,
 } from '@proto.ui/compiler/native-style';
-import { createRules, nativeThemes, siteToken, themeFonts } from './styles.mjs';
+import { createRules, nativeThemes, pageTokens, siteToken, themeFonts } from './styles.mjs';
 import { createBridge } from './bridge.ts';
 import { nodes } from './catalog.mjs';
 import { moduleName, reasonOf, typeName } from './compile.mjs';
@@ -80,17 +80,28 @@ const ATTRIBUTES = {
   dir: ['ltr'],
 };
 
+/** The display values that a token can give. */
+const displayOf = (rule) =>
+  rule?.declarations.filter(([property]) => property === 'display').map(([, value]) => value) ?? [];
+
 /** The names of classes for an element that has no other tokens. */
-const siteTokens = (tag, className) =>
-  ['*', ...(tag === 'span' ? ['inline'] : []), ...classesOf(className)].map(siteToken);
+function siteTokens(tag, className, rule) {
+  const own = classesOf(className).map(siteToken);
+  // A span is inline until a class says otherwise. One for a wide page only leaves it inline.
+  const displayed = own.some((token) => displayOf(rule(token)).length && !rule(token).from);
+  return [siteToken('*'), ...(tag === 'span' && !displayed ? [siteToken('inline')] : []), ...own];
+}
 
 /** An item of a flex or grid container is never inline. */
 const blockify = (child) => ({
   ...child,
   tokens: child.tokens?.filter((token) => token !== siteToken('inline')),
 });
-const isContainer = (className) =>
-  classesOf(className).some((name) => /^(inline-)?(flex|grid)$/.test(name));
+/** Whether a box is a flex or grid container whenever it shows. */
+function isContainer(tokens, rule) {
+  const shown = tokens.flatMap((token) => displayOf(rule(token))).filter((name) => name !== 'none');
+  return shown.length > 0 && shown.every((name) => /^(inline-)?(flex|grid)$/.test(name));
+}
 
 /** The children take the place of a box with only `contents`, as in CSS. */
 const isContents = (className) => classesOf(className).join() === 'contents';
@@ -99,9 +110,10 @@ const flatten = (plan) => (plan.kind === 'box' && plan.contents ? plan.children 
 function planNode(node, context) {
   if (typeof node === 'string') return { kind: 'text', text: node };
   if (node.kind === 'text') return { kind: 'text', text: node.text };
-  const planned = (node.children ?? []).flatMap((child) => flatten(planNode(child, context)));
-  const children =
-    node.kind === 'box' && isContainer(node.className) ? planned.map(blockify) : planned;
+  const around = new Set([...context.around, ...classesOf(node.className)]);
+  const children = (node.children ?? []).flatMap((child) =>
+    flatten(planNode(child, { ...context, around }))
+  );
   const ref = context.setup ? node.ref : undefined;
   if (node.kind === 'box') {
     for (const feature of ['dynamicChildren', 'materialStage'])
@@ -115,15 +127,18 @@ function planNode(node, context) {
       if (children.every(({ kind }) => kind === 'text'))
         context.texts[ref] = children.map(({ text }) => text).join('');
     }
+    const tokens = [
+      ...siteTokens(node.tag, node.className, context.rule),
+      ...pageTokens(attrs, context.around),
+    ];
     return {
       kind: 'box',
-      // A span is inline until a class says otherwise.
-      tokens: siteTokens(node.tag, node.className),
+      tokens,
       contents:
         isContents(node.className) &&
         !ref &&
         Object.keys(attrs).every((name) => name.startsWith('data-')),
-      children,
+      children: isContainer(tokens, context.rule) ? children.map(blockify) : children,
       ref: ref in context.texts ? ref : undefined,
       live: attrs.role === 'status' || 'aria-live' in attrs,
       hidden: attrs['aria-hidden'] === 'true',
@@ -143,12 +158,13 @@ function planNode(node, context) {
   context.used.add(part);
   // A part without tokens has no box of its own that could take the classes.
   const styled = part.tokens.length > 0;
-  const displayed = part.tokens.some((token) =>
-    context.rule(token)?.declarations.some(([property]) => property === 'display')
-  );
+  const displayed = part.tokens.some((token) => displayOf(context.rule(token)).length > 0);
   // The root element is inline when it is a span and the part gives it no other display.
   const tag = displayed ? undefined : (node.rootTag ?? component.view.tag);
-  const tokens = siteTokens(tag, node.className);
+  const tokens = siteTokens(tag, node.className, context.rule);
+  // Only the root of such a part has tokens, so they say what lays out the content.
+  const single = component.view.children?.every(({ kind }) => kind === 'slot');
+  const container = single && isContainer([...part.tokens, ...tokens], context.rule);
   return {
     kind: 'part',
     id: node.prototypeId,
@@ -164,7 +180,7 @@ function planNode(node, context) {
     props,
     listens: Boolean(component.connections?.length),
     own: part.tokens,
-    children,
+    children: container ? children.map(blockify) : children,
     signals: component.signals.map(({ name, type }) => ({ name, type: shape(component, type) })),
   };
 }
@@ -224,6 +240,49 @@ function misplaced(node, table, parent) {
   return node.children?.map((child) => misplaced(child, table, positioned)).find(Boolean);
 }
 
+const TEXT =
+  /^(color|opacity|fontSize|fontWeight|fontFamily|fontStyle|fontVariantNumeric|lineHeight|letterSpacing|textTransform|textDecoration|textAlign|whiteSpace|display|border\w*Color)$/;
+
+/**
+ * An inline box that is more than the one text of its block. The others get `inline`, and GPUI
+ * gives them the line of the block.
+ */
+function outOfLine(node, table) {
+  for (const child of node.children ?? []) {
+    const own = [...(child.tokens ?? []), ...(child.own ?? [])];
+    const inline = child.tokens?.find((token) => table[token].set.display === 'inline');
+    if (!inline) continue;
+    const plain =
+      node.children.length === 1 &&
+      child.children.every(({ kind }) => kind === 'text') &&
+      (child.kind === 'box' || child.construction.accepts.includes('style_projection')) &&
+      own.every((token) => {
+        const { set } = table[token];
+        return (
+          Object.keys(set).every((name) => TEXT.test(name)) &&
+          (set.display ?? 'inline') === 'inline'
+        );
+      });
+    if (!plain) return inline;
+    child.inline = true;
+  }
+  return node.children?.map((child) => outOfLine(child, table)).find(Boolean);
+}
+
+/** A class that moves a box which another one places. GPUI has only the insets for both. */
+function movedTwice(node, table) {
+  const own = [...(node.tokens ?? []), ...(node.own ?? [])];
+  const sets = own.map((token) => table[token].set);
+  const moves = own.find((_, at) => 'translateX' in sets[at] || 'translateY' in sets[at]);
+  const places = sets.some(
+    (set) =>
+      set.position === 'absolute' ||
+      ['top', 'right', 'bottom', 'left'].some((side) => Array.isArray(set[side]))
+  );
+  if (moves && places) return moves;
+  return node.children?.map((child) => movedTwice(child, table)).find(Boolean);
+}
+
 /** The plans of `demos` for one target, the parts and styles they use, and the reasons of the rest. */
 export function planDemos(target, demos, parts) {
   const rule = createRules([
@@ -244,6 +303,7 @@ export function planDemos(target, demos, parts) {
       texts: {},
       props: {},
       used: new Set(),
+      around: new Set(),
     };
     try {
       const root = planNode({ kind: 'box', className: STAGE, children: [spec.root] }, context);
@@ -284,14 +344,17 @@ export function planDemos(target, demos, parts) {
       const [located] = [...demo.used].flatMap(({ component }) =>
         nativeStyleDiagnostics(component, all, target)
       );
-      const untouched = target === 'gpui' && !token && excluded(demo.root, all.light);
-      if (untouched) {
-        reasons.set(
-          demo.id,
-          `${untouched.replace('~', '')}: GPUI cannot take the input of a part away.`
-        );
-        return false;
-      }
+      if (target === 'gpui' && !token && !located)
+        for (const [check, reason] of [
+          [excluded, 'GPUI cannot take the input of a part away.'],
+          [outOfLine, 'GPUI draws an inline box only as the one text of a block.'],
+          [movedTwice, 'GPUI cannot move a box that has a place of its own.'],
+        ]) {
+          const found = check(demo.root, all.light);
+          if (!found) continue;
+          reasons.set(demo.id, `${found.replace('~', '')}: ${reason}`);
+          return false;
+        }
       const astray = !token && !located && misplaced(demo.root, all.light, false);
       if (astray) {
         reasons.set(
