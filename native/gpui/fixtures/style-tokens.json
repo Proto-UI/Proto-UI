@@ -1011,10 +1011,6 @@
       "transition-duration": "100ms",
       "--pui-animation-duration": "100ms"
     },
-    "duration-120": {
-      "transition-duration": "120ms",
-      "--pui-animation-duration": "120ms"
-    },
     "duration-150": {
       "transition-duration": "150ms",
       "--pui-animation-duration": "150ms"
@@ -5571,7 +5567,6 @@
     "border-b-transparent",
     "duration-0",
     "duration-100",
-    "duration-120",
     "duration-150",
     "duration-200",
     "duration-300",
