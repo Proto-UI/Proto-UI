@@ -61,6 +61,7 @@ for (const [family, projection] of [
                     ref: (el: any) => (refs.value = el),
                   }),
                 ]),
+                // A page without layout never gets the list ready over its control, which is what a mouse gets.
                 VueAny.h(
                   Content,
                   { position: 'popper', ref: (el: any) => (refs.content = el) },

@@ -53,6 +53,7 @@ for (const [family, projection] of [
             h(Trigger, { ref: 'trigger' }, [
               h(Value, { attrs: { placeholder: 'Pick one' }, ref: 'value' }),
             ]),
+            // A page without layout never gets the list ready over its control, which is what a mouse gets.
             h(Content, { attrs: { position: 'popper' }, ref: 'content' }, [
               h(Surface, { ref: 'surface' }, [
                 h(Viewport, { ref: 'viewport' }, [
