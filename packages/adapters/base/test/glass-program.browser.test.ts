@@ -576,3 +576,74 @@ it('draws a box that is given as distances like the box itself, with its shadow 
     await browser.close();
   }
 }, 60_000);
+
+it('draws an arrow on any edge in the outline that its shadow is cut to', async () => {
+  const { outputFiles } = await build({
+    stdin: {
+      resolveDir: fileURLToPath(new URL('../src/material', import.meta.url)),
+      contents: `export * from './glass-program'; export * from './glass-outline';`,
+      loader: 'ts',
+    },
+    bundle: true,
+    write: false,
+    globalName: 'glass',
+    target: 'es2022',
+  });
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<!doctype html><body></body>');
+    await page.addScriptTag({ content: outputFiles[0]!.text });
+    const worst = await page.evaluate(() => {
+      const { acquireGlassProgram, glassOutline } = (window as any).glass;
+      const program = acquireGlassProgram(document, () => {});
+      const read = (paint: (context: CanvasRenderingContext2D) => void, w: number, h: number) => {
+        const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
+        const context = canvas.getContext('2d')!;
+        paint(context);
+        return context.getImageData(0, 0, w, h).data;
+      };
+      return ['top', 'right', 'bottom', 'left'].map((edge) => {
+        const upright = edge === 'top' || edge === 'bottom';
+        const [width, height] = upright ? [160, 113] : [173, 100];
+        const arrow = { edge, at: 60, width: 26, height: 13, radius: 3 };
+        const shape = { width, height, radius: 20, continuous: true, arrow };
+        const pixels = new Uint8Array(4 * 200 * 200).fill(255);
+        const glass = read(
+          (context) =>
+            program.render(
+              {
+                ...shape,
+                source: { width: 200, height: 200, pixels },
+                bounds: [0.05, 0.05, width / 200, height / 200],
+                dpr: 2,
+                variant: 'regular',
+                scheme: 'light',
+              },
+              (drawn: HTMLCanvasElement) => context.drawImage(drawn, 0, 0)
+            ),
+          2 * width,
+          2 * height
+        );
+        const outline = read(
+          (context) => {
+            context.scale(2, 2);
+            context.beginPath();
+            glassOutline(shape, 0, context);
+            context.fill();
+          },
+          2 * width,
+          2 * height
+        );
+        let most = 0;
+        for (let i = 3; i < glass.length; i += 4)
+          most = Math.max(most, Math.abs(glass[i]! - outline[i]!));
+        return most;
+      });
+    });
+    // A pixel on a slope is covered a little differently by a path. A tenth of a pixel is 25.
+    for (const most of worst) expect(most).toBeLessThan(40);
+  } finally {
+    await browser.close();
+  }
+});

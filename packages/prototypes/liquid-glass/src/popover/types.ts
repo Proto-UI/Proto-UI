@@ -14,6 +14,8 @@ export type PopoverContentProps = Omit<
 > & {
   material?: LiquidGlassMaterialMode;
   prominence?: LiquidGlassProminence;
+  /** Points at the trigger, as in iOS and macOS. Without it, `sideOffset` 4 is enough. */
+  arrow?: boolean;
 };
 
 export type PopoverTriggerProps = BasePopoverTriggerProps & {

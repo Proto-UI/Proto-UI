@@ -352,6 +352,8 @@ export function contentsPanelParticipant(header: HTMLElement) {
                     presentation: 'navigation',
                     side: 'bottom',
                     align: 'start',
+                    // A panel of a toolbar has no arrow.
+                    ...(family === 'liquid-glass' ? { arrow: false } : {}),
                   },
                   children: [
                     proto('popover-title', { className: 'sr-only', children: [title] }),
