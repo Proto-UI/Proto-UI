@@ -4,7 +4,7 @@ import type {
 } from '@proto.ui/prototypes-base/input-otp';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asInputOtpControl } from '@proto.ui/prototypes-base/input-otp';
-import { projectBase, useBaseVisual } from '../field/base-projection';
+import { projectBase, useBaseVisual, type BaseStyleHandle } from '../field/base-projection';
 import { setupInputVisual, duostrapLightControlInvalidPaint } from '../input/visual';
 
 const prototype = definePrototype({
@@ -12,7 +12,8 @@ const prototype = definePrototype({
   setup(def) {
     const inherited = asInputOtpControl();
     const binding = inherited.getAsHookHandle!('as-field-control');
-    if (!binding) throw new Error('[duostrap-input-otp-control] Field binding required.');
+    if (binding === undefined)
+      throw new Error('[duostrap-input-otp-control] Field binding required.');
     const reducedMotion = def.meta.preference('preference.reducedMotion');
     useBaseVisual((base) => {
       setupInputVisual(
@@ -20,12 +21,13 @@ const prototype = definePrototype({
         { ...inherited.stateHandles!, readOnly: binding.state.fieldReadOnly },
         binding.state.invalid
       );
-      base.feedback.style.use(tw('m-0 tabular-nums'));
+      base.feedback.style.use(tw('m-0 tabular-nums') as unknown as BaseStyleHandle);
       // Keep this Rule beside its existing public Field binding so the family
       // source collector can retain the emitted invalid selector.
       base.rule({
         when: (w) => w.state(binding.state.invalid).eq(true),
-        intent: (i) => i.feedback.style.use(tw(duostrapLightControlInvalidPaint)),
+        intent: (i) =>
+          i.feedback.style.use(tw(duostrapLightControlInvalidPaint) as unknown as BaseStyleHandle),
       });
     });
     def.rule({

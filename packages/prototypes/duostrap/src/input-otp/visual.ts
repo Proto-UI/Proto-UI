@@ -38,8 +38,9 @@ export const useDuostrapOtpRootVisual = defineHook<
     const syncVisual = (run: RunHandle<DuostrapInputOtpRootProps>) => {
       const p = run.props.get();
       const field = run.context.tryRead(FIELD_CONTEXT);
-      const disabled = Boolean(p.disabled || field?.disabled || rootDisabled.get());
-      const invalid = Boolean(p.invalid || field?.invalid);
+      const disabled =
+        Boolean(p.disabled) || Boolean(field?.disabled) || rootDisabled.get();
+      const invalid = Boolean(p.invalid) || Boolean(field?.invalid);
       const prev = run.context.read(DUOSTRAP_INPUT_OTP_VISUAL);
       if (prev.disabled !== disabled || prev.invalid !== invalid) {
         run.context.update(DUOSTRAP_INPUT_OTP_VISUAL, { disabled, invalid });
@@ -62,10 +63,9 @@ export const useDuostrapOtpInputVisual = defineHook<
   setup(def) {
     const invalid = def.state.bool('duostrapOtpInputInvalid', false);
     const syncInvalid = (run: RunHandle<InputOtpInputProps>) => {
-      const next = Boolean(
-        run.context.tryRead(DUOSTRAP_INPUT_OTP_VISUAL)?.invalid ||
-        run.context.tryRead(FIELD_CONTEXT)?.invalid
-      );
+      const next =
+        Boolean(run.context.tryRead(DUOSTRAP_INPUT_OTP_VISUAL)?.invalid) ||
+        Boolean(run.context.tryRead(FIELD_CONTEXT)?.invalid);
       if (invalid.get() !== next) invalid.set(next, 'reason: Duostrap OTP input invalid');
     };
     def.context.trySubscribe(DUOSTRAP_INPUT_OTP_VISUAL, syncInvalid);
@@ -94,10 +94,13 @@ export const useDuostrapOtpSlotVisual = defineHook<
       const otp = run.context.read(INPUT_OTP_CONTEXT);
       const field = run.context.tryRead(FIELD_CONTEXT);
       invalid.set(
-        Boolean(run.props.get().invalid || visual?.invalid || field?.invalid),
+        Boolean(run.props.get().invalid) || Boolean(visual?.invalid) || Boolean(field?.invalid),
         'reason: Duostrap OTP slot invalid'
       );
-      disabled.set(Boolean(otp.disabled || visual?.disabled), 'reason: Duostrap OTP slot disabled');
+      disabled.set(
+        Boolean(otp.disabled) || Boolean(visual?.disabled),
+        'reason: Duostrap OTP slot disabled'
+      );
     };
     def.context.trySubscribe(DUOSTRAP_INPUT_OTP_VISUAL, syncVisual);
     def.context.subscribe(INPUT_OTP_CONTEXT, syncVisual);

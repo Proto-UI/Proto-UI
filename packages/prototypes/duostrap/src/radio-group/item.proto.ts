@@ -4,7 +4,7 @@ import {
   type RadioGroupItemProps,
   type RadioGroupItemExposes,
 } from '@proto.ui/prototypes-base/radio-group';
-import { projectBase, useBaseVisual } from '../field/base-projection';
+import { projectBase, useBaseVisual, type BaseStyleHandle } from '../field/base-projection';
 
 // Independently expressed Duostrap design-language projection.
 // Base retains all semantics; source attribution: ../../THIRD_PARTY_NOTICES.md.
@@ -15,7 +15,7 @@ const prototype = definePrototype({
   setup(def) {
     const inherited = asRadioGroupItem();
     const state = inherited.stateHandles;
-    if (!state) {
+    if (state === undefined) {
       throw new Error('[duostrap-radio-group-item] Base Item state handles required.');
     }
     def.rule({
@@ -32,7 +32,7 @@ const prototype = definePrototype({
             w.state(state.disabled).eq(false),
             w.not(w.meta('colorScheme').eq('dark'))
           ),
-        intent: (i) => i.feedback.style.use(tw('text-[#005580]')),
+        intent: (i) => i.feedback.style.use(tw('text-[#005580]') as unknown as BaseStyleHandle),
       });
       base.rule({
         when: (w) =>
@@ -41,11 +41,12 @@ const prototype = definePrototype({
             w.state(state.disabled).eq(false),
             w.meta('colorScheme').eq('dark')
           ),
-        intent: (i) => i.feedback.style.use(tw('text-ring')),
+        intent: (i) => i.feedback.style.use(tw('text-ring') as unknown as BaseStyleHandle),
       });
       base.rule({
         when: (w) => w.state(state.disabled).eq(true),
-        intent: (i) => i.feedback.style.use(tw('opacity-65 cursor-not-allowed')),
+        intent: (i) =>
+          i.feedback.style.use(tw('opacity-65 cursor-not-allowed') as unknown as BaseStyleHandle),
       });
       base.rule({
         when: (w) => w.state(state.focusVisible).eq(true),
@@ -53,7 +54,7 @@ const prototype = definePrototype({
           i.feedback.style.use(
             tw(
               'forced-colors-focus-outline shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)] ring-1 ring-ring'
-            )
+            ) as unknown as BaseStyleHandle
           ),
       });
     });

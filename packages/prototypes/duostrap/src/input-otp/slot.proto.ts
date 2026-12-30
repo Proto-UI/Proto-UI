@@ -1,7 +1,7 @@
 import type { InputOtpSlotExposes } from '@proto.ui/prototypes-base/input-otp';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asInputOtpSlot } from '@proto.ui/prototypes-base/input-otp';
-import { projectBase, useBaseVisual } from '../field/base-projection';
+import { projectBase, useBaseVisual, type BaseStyleHandle } from '../field/base-projection';
 import { duostrapLightControlInvalidPaint } from '../input/visual';
 import { useDuostrapOtpSlotVisual, type DuostrapInputOtpSlotProps } from './visual';
 
@@ -32,12 +32,13 @@ const prototype = definePrototype({
           i.feedback.style.use(
             tw(
               'border-[rgb(82_168_236/80%)] shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]'
-            )
+            ) as unknown as BaseStyleHandle
           ),
       });
       base.rule({
         when: (w) => w.all(w.state(invalid).eq(true), w.state(active).eq(false)),
-        intent: (i) => i.feedback.style.use(tw(duostrapLightControlInvalidPaint)),
+        intent: (i) =>
+          i.feedback.style.use(tw(duostrapLightControlInvalidPaint) as unknown as BaseStyleHandle),
       });
       base.rule({
         when: (w) => w.all(w.state(invalid).eq(true), w.state(active).eq(true)),
@@ -45,12 +46,13 @@ const prototype = definePrototype({
           i.feedback.style.use(
             tw(
               `${duostrapLightControlInvalidPaint} shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_6px_#d59392]`
-            )
+            ) as unknown as BaseStyleHandle
           ),
       });
       base.rule({
         when: (w) => w.state(disabled).eq(true),
-        intent: (i) => i.feedback.style.use(tw('bg-[#eee] cursor-not-allowed')),
+        intent: (i) =>
+          i.feedback.style.use(tw('bg-[#eee] cursor-not-allowed') as unknown as BaseStyleHandle),
       });
     });
     def.rule({

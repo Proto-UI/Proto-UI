@@ -1,4 +1,4 @@
-import { projectBase, useBaseVisual } from './base-projection';
+import { projectBase, useBaseVisual, type BaseStyleHandle } from './base-projection';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import {
   asFieldSelectTrigger,
@@ -23,14 +23,15 @@ const prototype = definePrototype({
     const trigger = asFieldSelectTrigger();
     const state = trigger.stateHandles;
     const binding = trigger.getAsHookHandle!('as-optional-field-control');
-    if (!state || !binding)
+    if (state === undefined || binding === undefined)
       throw new Error('[duostrap-field-select-trigger] Missing Base/Field facts');
     useBaseVisual((base) => {
       // Keep this Rule beside its existing public Field binding so the family
       // source collector can retain the emitted invalid selector.
       base.rule({
         when: (w) => w.state(binding.state.invalid).eq(true),
-        intent: (i) => i.feedback.style.use(tw(duostrapLightControlInvalidPaint)),
+        intent: (i) =>
+          i.feedback.style.use(tw(duostrapLightControlInvalidPaint) as unknown as BaseStyleHandle),
       });
       setupSelectTriggerVisual(base, state);
     });

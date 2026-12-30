@@ -1,29 +1,36 @@
-import { defineHook, type DefHandle, type Prototype } from '@proto.ui/core';
+import { defineHook, type DefHandle, type Prototype, type StyleHandle } from '@proto.ui/core';
 
-// 仅对仍依赖 Core 句柄的共享视觉函数及常驻动效使用。
-export function defineBaseVisual<P extends object, E, Args extends unknown[]>(
-  name: string,
-  paint: (def: DefHandle<P, E>, ...args: Args) => void
-) {
-  const useVisual = defineHook<P, E, {}, Args>({
-    name,
-    setup: (def, args) => paint(def, ...args),
-  });
-  return (...args: Args) => useVisual(args);
-}
+export type BaseStyleHandle = StyleHandle;
 
 // 0.3 的 Base hook 无法参与 Authoring 的模块探测。保留原对象，让 Adapter 仍能识别它。
 export function projectBase<P extends object, E>(
-  prototype: Prototype,
-  modules?: Prototype['modules']
+  prototype: unknown,
+  modules?: readonly unknown[]
 ): Prototype<P, E> {
   if (modules !== undefined && modules.length > 0) {
-    const merged = (prototype.modules ?? []).slice();
-    for (let i = 0; i < modules.length; i += 1) {
-      const module = modules[i]!;
-      if (merged.indexOf(module) === -1) merged.push(module);
+    const target = prototype as { modules?: readonly unknown[] };
+    const merged: unknown[] = [];
+    const existing = target.modules;
+    if (existing !== undefined) {
+      for (let i = 0; i < existing.length; i += 1) merged.push(existing[i]);
     }
-    prototype.modules = merged;
+    for (let i = 0; i < modules.length; i += 1) {
+      const module = modules[i];
+      let found = false;
+      for (let j = 0; j < merged.length; j += 1) {
+        if (merged[j] === module) {
+          found = true;
+          break;
+        }
+      }
+      if (!found) merged.push(module);
+    }
+    Object.defineProperty(target, 'modules', {
+      value: merged,
+      writable: true,
+      configurable: true,
+      enumerable: true,
+    });
   }
   return prototype as Prototype<P, E>;
 }

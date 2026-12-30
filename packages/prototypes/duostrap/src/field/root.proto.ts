@@ -1,4 +1,4 @@
-import { projectBase, useBaseVisual } from './base-projection';
+import { projectBase, useBaseVisual, type BaseStyleHandle } from './base-projection';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import {
   asFieldRoot,
@@ -38,11 +38,12 @@ const prototype = definePrototype({
     useBaseVisual((base) => {
       base.rule({
         when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
-        intent: (i) => i.feedback.style.use(tw('text-destructive')),
+        intent: (i) =>
+          i.feedback.style.use(tw('text-destructive') as unknown as BaseStyleHandle),
       });
       base.rule({
         when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-        intent: (i) => i.feedback.style.use(tw('opacity-65')),
+        intent: (i) => i.feedback.style.use(tw('opacity-65') as unknown as BaseStyleHandle),
       });
     });
     return (r) => r.el('div', {}, [r.slot()]);

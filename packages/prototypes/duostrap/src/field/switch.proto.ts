@@ -14,11 +14,12 @@ const prototype = definePrototype({
   name: 'duostrap-field-switch',
   setup() {
     const control = asFieldSwitch();
+    const state = control.stateHandles;
     const binding = control.getAsHookHandle?.('as-optional-field-control');
-    if (!control.stateHandles || !binding) {
+    if (state === undefined || binding === undefined) {
       throw new Error('[duostrap-field-switch] Missing Base/Field facts.');
     }
-    useBaseVisual((base) => setupSwitchRootVisual(base, control.stateHandles!, binding.state.invalid));
+    useBaseVisual((base) => setupSwitchRootVisual(base, state, binding.state.invalid));
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });

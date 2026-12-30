@@ -1,4 +1,4 @@
-import { projectBase, useBaseVisual } from './base-projection';
+import { projectBase, useBaseVisual, type BaseStyleHandle } from './base-projection';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import {
   asFieldTextarea,
@@ -14,21 +14,23 @@ const prototype = definePrototype({
   name: 'duostrap-field-textarea',
   setup() {
     const textarea = asFieldTextarea();
+    const state = textarea.stateHandles;
     const binding = textarea.getAsHookHandle?.('as-optional-field-control');
-    if (!textarea.stateHandles || !binding) {
+    if (state === undefined || binding === undefined) {
       throw new Error('[duostrap-field-textarea] Missing Base/Field facts.');
     }
     useBaseVisual((base) => {
-      setupInputVisual(base, textarea.stateHandles!, binding.state.invalid, 'multiline');
+      setupInputVisual(base, state, binding.state.invalid, 'multiline');
       // Deliberate draft differences (criterion P-DUOSTRAP-TEXTAREA-VISUAL):
       // 64px minimum height and vertical resize; upstream reset.less/forms.less
       // set neither (upstream height is auto with no resize property).
-      base.feedback.style.use(tw('min-h-16 resize-y'));
+      base.feedback.style.use(tw('min-h-16 resize-y') as unknown as BaseStyleHandle);
       // Keep this Rule beside its existing public Field binding so the family
       // source collector can retain the emitted invalid selector.
       base.rule({
         when: (w) => w.state(binding.state.invalid).eq(true),
-        intent: (i) => i.feedback.style.use(tw(duostrapLightControlInvalidPaint)),
+        intent: (i) =>
+          i.feedback.style.use(tw(duostrapLightControlInvalidPaint) as unknown as BaseStyleHandle),
       });
     });
     return () => null;

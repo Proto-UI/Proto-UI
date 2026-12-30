@@ -1,4 +1,4 @@
-import { projectBase, useBaseVisual } from '../field/base-projection';
+import { projectBase, useBaseVisual, type BaseStyleHandle } from '../field/base-projection';
 import type { FormFieldProps, FormFieldExposes } from '@proto.ui/prototypes-base/form';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asFormField } from '@proto.ui/prototypes-base/form';
@@ -8,7 +8,10 @@ const prototype = definePrototype({
   setup(def) {
     const inherited = asFormField();
     const field = inherited.getAsHookHandle!('as-field-root');
-    if (!field?.stateHandles)
+    if (field === undefined)
+      throw new Error('[duostrap-form-field] Base Field facts required.');
+    const state = field.stateHandles;
+    if (state === undefined)
       throw new Error('[duostrap-form-field] Base Field facts required.');
     def.rule({
       when: () => true,
@@ -16,8 +19,9 @@ const prototype = definePrototype({
     });
     useBaseVisual((base) => {
       base.rule({
-        when: (w) => w.state(field.stateHandles!.invalid).eq(true),
-        intent: (i) => i.feedback.style.use(tw('text-destructive')),
+        when: (w) => w.state(state.invalid).eq(true),
+        intent: (i) =>
+          i.feedback.style.use(tw('text-destructive') as unknown as BaseStyleHandle),
       });
     });
     return (r) => r.el('div', {}, [r.slot()]);

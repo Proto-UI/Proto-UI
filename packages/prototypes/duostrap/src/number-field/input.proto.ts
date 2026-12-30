@@ -4,7 +4,7 @@ import type {
 } from '@proto.ui/prototypes-base/number-field';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asNumberFieldInput } from '@proto.ui/prototypes-base/number-field';
-import { projectBase, useBaseVisual } from '../field/base-projection';
+import { projectBase, useBaseVisual, type BaseStyleHandle } from '../field/base-projection';
 import { setupInputVisual } from '../input/visual';
 
 const prototype = definePrototype({
@@ -13,7 +13,9 @@ const prototype = definePrototype({
     const inherited = asNumberFieldInput();
     useBaseVisual((base) => {
       setupInputVisual(base, inherited.stateHandles!);
-      base.feedback.style.use(tw('mb-0 w-auto min-w-0 flex-1 tabular-nums'));
+      base.feedback.style.use(
+        tw('mb-0 w-auto min-w-0 flex-1 tabular-nums') as unknown as BaseStyleHandle
+      );
     });
     return () => null;
   },
