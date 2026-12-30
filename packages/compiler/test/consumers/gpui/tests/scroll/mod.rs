@@ -5,7 +5,10 @@ use generated_gpui_consumer::horizontal_scroll::{
 use generated_gpui_consumer::scroll_box::{
     ScrollBox, ScrollBoxData0, ScrollBoxProps, ScrollBoxSignal,
 };
-use gpui::{div, prelude::*, px, AnyView, StyleRefinement, TestAppContext, Window};
+use gpui::{
+    div, point, prelude::*, px, AnyView, PlatformInput, ScrollDelta, ScrollEvent,
+    StyleRefinement, TestAppContext, Window,
+};
 use std::{cell::RefCell, rc::Rc};
 
 struct Surface {
@@ -175,6 +178,59 @@ fn vertical_position_revision_preserve_anchor_and_detach_remount_generation(
         assert_approx(position, 1.0, "position reapplies on remount");
         assert_approx(ratio, 0.25, "ratio after remount");
         assert_eq!((at_start, at_end), (false, true));
+    }
+}
+
+#[gpui::test]
+fn user_scroll_event_updates_offset_and_emits_a_position_sample(cx: &mut TestAppContext) {
+    let scroll = cx.new(|_| {
+        ScrollBox::new(ScrollBoxProps {
+            position: 0.0,
+            preserveAnchor: true,
+        })
+        .with_style_projection(|_, style: &mut StyleRefinement| {
+            style.size.width = Some(px(100.0).into());
+            style.size.height = Some(px(60.0).into());
+        })
+        .with_content(|_, _| div().h(px(240.0)).into_any_element())
+    });
+    let samples = Rc::new(RefCell::new(Vec::<ScrollBoxData0>::new()));
+    let log = samples.clone();
+    let _sub = cx.update(|app| {
+        app.subscribe(&scroll, move |_, event: &ScrollBoxSignal, _| {
+            let ScrollBoxSignal::sampled(sample) = event;
+            log.borrow_mut().push(sample.clone());
+        })
+    });
+
+    let window = cx.add_window(|_, _| Surface {
+        views: vec![scroll.clone().into()],
+        hidden: false,
+    });
+    cx.run_until_parked();
+    assert_eq!(samples.borrow().len(), 1);
+
+    window
+        .update(cx, |_, window, cx| {
+            window.dispatch_event(
+                PlatformInput::Scroll(ScrollEvent {
+                    position: point(px(10.0), px(10.0)),
+                    delta: ScrollDelta::Pixels(point(px(0.0), px(-50.0))),
+                    ..Default::default()
+                }),
+                cx,
+            );
+        })
+        .unwrap();
+    cx.run_until_parked();
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 2);
+        let (generation, revision, position, ratio, at_start, at_end) = vertical_facts(&trace[1]);
+        assert_eq!((generation, revision), (1.0, 0.0));
+        assert_approx(position, 50.0 / 180.0, "user scroll position");
+        assert_approx(ratio, 0.25, "viewport ratio after user scroll");
+        assert_eq!((at_start, at_end), (false, false));
     }
 }
 

@@ -82,6 +82,10 @@ A part names nothing in a frame that reuses its cached view, because GPUI leaves
 
 未注册平台服务时，编辑器仍可用，外部 ID 和系统自动填充需要应用提供对应服务。多行控件在可用宽度内折行，`hard` 提交时的换行由消费表单处理。
 
+## Scroll
+
+`def.view.scroll` 在 GPUI 上支持单轴 `vertical` 和 `horizontal`。根元素用原生 `ScrollHandle` 跟踪滚动，`position` 归一化到可滚动范围，`preserveAnchor` 在内容增长时保持非边缘位置。每次提交渲染时发布配置，滚动或布局变化后报告 `generation`、`revision`、`position`、`viewportRatio`、`atStart`、`atEnd` 样本；视图卸载后保留位置，重新挂载时 generation 递增且 revision 从 0 开始。双轴 `mode: 'both'` 报告源码绑定的 `host-lowering` 诊断；`def.view.window` 仍因缺少带 key 的视口物化器而被拒绝。[原生消费端测试](../../packages/compiler/test/consumers/gpui/tests/scroll/mod.rs)
+
 ## Types with one text value
 
 A type such as `'warm'` is a unit struct on GPUI, so it costs nothing to store or copy. Expressions read it as its text, and callers use `as_str()`. Flutter prints a `String`. [Authored fixture](../../packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt) · [GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/literal_values/mod.rs)

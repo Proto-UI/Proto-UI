@@ -75,6 +75,7 @@ struct State {
     config: ScrollConfig,
     requested_position: Option<f64>,
     last_range: Option<f64>,
+    last_offset: Option<f64>,
     last_sample: Option<ScrollSample>,
 }
 
@@ -95,6 +96,7 @@ impl State {
             },
             requested_position: None,
             last_range: None,
+            last_offset: None,
             last_sample: None,
         }
     }
@@ -104,6 +106,7 @@ impl State {
         self.revision = 0;
         self.requested_position = None;
         self.last_range = None;
+        self.last_offset = None;
         self.last_sample = None;
     }
 }
@@ -161,6 +164,7 @@ fn dispose_state(state: &mut State) {
     state.published = None;
     state.requested_position = None;
     state.last_range = None;
+    state.last_offset = None;
     state.last_sample = None;
 }
 
@@ -231,9 +235,10 @@ impl ProtoScrollHandle {
         }
 
         if !moved && config.preserve_anchor {
-            if let (Some(previous_range), Some(previous_sample)) = (state.last_range, state.last_sample) {
+            if let (Some(previous_range), Some(previous_offset)) =
+                (state.last_range, state.last_offset)
+            {
                 let grew = range > previous_range + f64::EPSILON;
-                let previous_offset = previous_sample.position * previous_range;
                 if grew && previous_offset > 1.0 && previous_offset < previous_range - 1.0 {
                     offset = (offset + (range - previous_range)).clamp(0.0, range);
                     moved = true;
@@ -249,6 +254,7 @@ impl ProtoScrollHandle {
             scroll.set_offset(point);
         }
         state.last_range = Some(range);
+        state.last_offset = Some(offset);
 
         let position = if range > 0.0 {
             clamp_ratio(offset / range)

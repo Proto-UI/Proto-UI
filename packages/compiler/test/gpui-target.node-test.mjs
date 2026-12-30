@@ -1625,6 +1625,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test view_axis::disabled_read_only_rtl_and_epoch_cancel_active_drag_and_directional_activation_recognizes_axis \.\.\. ok\r?$/m,
     /^test view_axis::vertical_axis_hidden_geometry_window_blur_and_detach_remount_generation \.\.\. ok\r?$/m,
     /^test scroll::vertical_position_revision_preserve_anchor_and_detach_remount_generation \.\.\. ok\r?$/m,
+    /^test scroll::user_scroll_event_updates_offset_and_emits_a_position_sample \.\.\. ok\r?$/m,
     /^test scroll::horizontal_position_uses_x_axis_and_samples_viewport_ratio \.\.\. ok\r?$/m,
     /^test list_detail_edit::workspace_list_detail_tabs_and_leave_during_pending_request \.\.\. ok\r?$/m,
     /^test list_detail_edit::record_editor_validation_failure_recovery_retry_and_retire_cancel \.\.\. ok\r?$/m,
