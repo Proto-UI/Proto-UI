@@ -351,6 +351,7 @@ test('a moved official part keeps one view, one listener set and one pending pat
       committed: events.length,
       checked: el.checked,
       initialNodes: nodes.length,
+      initialElements: nodes.filter((node) => node.nodeType === Node.ELEMENT_NODE).length,
     };
     // One task: the elements move behind their sibling.
     main.append(el, owned);
@@ -422,6 +423,7 @@ test('a moved official part keeps one view, one listener set and one pending pat
     return out;
   });
   assert.ok(seen.initialNodes > 0, 'the moved part owns DOM nodes');
+  assert.ok(seen.initialElements > 0, 'the moved part owns rendered element nodes');
   assert.deepEqual(seen.committed, 1);
   assert.equal(seen.checked, true);
   assert.deepEqual(seen.movedSameTurn, { mutations: 0 });
