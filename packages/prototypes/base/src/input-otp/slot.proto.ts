@@ -2,6 +2,7 @@ import {
   asAccessible,
   defineAsHook,
   definePrototype,
+  equals,
   text,
   type AsHook,
   type Definition,
@@ -44,16 +45,18 @@ function setup(def: Definition) {
     run.set(character, nextCharacter);
     run.set(filled, nextCharacter !== '');
     const selection = c.selection;
+    const hasSelection = !equals(selection, null);
+    const sel = selection as { start: number; end: number };
     run.set(
       active,
       c.focused &&
         !c.disabled &&
         !c.readOnly &&
         index < c.length &&
-        selection !== null &&
-        (selection.start === selection.end
-          ? index === (selection.start < c.length ? selection.start : c.length - 1)
-          : index >= selection.start && index < selection.end)
+        hasSelection &&
+        (sel.start === sel.end
+          ? index === (sel.start < c.length ? sel.start : c.length - 1)
+          : index >= sel.start && index < sel.end)
     );
   });
   def.observe([context, props.index], sync);
