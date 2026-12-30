@@ -717,11 +717,15 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, rejects: {} },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 719;
+const partCount = 720;
 const withoutIR = [
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
   'shadcn/style-scope/root',
+  // Dynamically acquires its Rhea-only hit-region extension through
+  // `hitParticipation.registerSelfRegion`; the producer has no general dynamic
+  // self-region capability yet (see shadcn/src/switch/root-visual04.ts).
+  'shadcn/switch/root',
 ].sort();
 const withUnresolvedNames = [
   'duostrap/src/form/action-visual.ts',
