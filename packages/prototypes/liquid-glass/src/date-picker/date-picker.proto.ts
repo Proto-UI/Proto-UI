@@ -67,7 +67,7 @@ export const datePickerTrigger = definePrototype({
   name: 'liquid-glass-date-picker-trigger',
   setup(def) {
     asDatePickerTrigger();
-    const { disabled, pressed, focusVisible } = asPopoverTrigger();
+    const command = asPopoverTrigger();
     const variant = def.props.define({
       variant: {
         type: 'enum',
@@ -79,7 +79,7 @@ export const datePickerTrigger = definePrototype({
     const role = def.derive('role', (read) =>
       read.get(variant) === 'prominent' ? 'prominent' : 'regular'
     );
-    setupGlassTrigger(def, { disabled, pressed, focusVisible }, role);
+    setupGlassTrigger(def, command, role);
     def.rule({
       when: () => true,
       style: tw('min-w-0 max-w-full justify-between text-start'),
