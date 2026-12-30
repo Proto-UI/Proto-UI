@@ -383,11 +383,20 @@ private struct TouchedSheet: View {
 
 /// A tab bar and a group of buttons in a toolbar.
 private struct Bars: View {
+  /// A tab view covers what is behind it, so the picture lies in every tab.
+  @ViewBuilder private var ground: some View {
+    if let name = UserDefaults.standard.string(forKey: "backdrop") {
+      Color.clear.overlay(alignment: .top) { picture(name) }.ignoresSafeArea()
+    } else {
+      Color.clear
+    }
+  }
+
   var body: some View {
     TabView {
       Tab("One", systemImage: "heart.fill") {
         NavigationStack {
-          Color.clear.toolbar {
+          ground.toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
               Button("First", systemImage: "square.and.arrow.up") {}
               Button("Middle", systemImage: "pencil") {}
@@ -396,8 +405,8 @@ private struct Bars: View {
           }
         }
       }
-      Tab("Two", systemImage: "star.fill") { Color.clear }
-      Tab("Three", systemImage: "person.fill") { Color.clear }
+      Tab("Two", systemImage: "star.fill") { ground }
+      Tab("Three", systemImage: "person.fill") { ground }
     }
   }
 }
