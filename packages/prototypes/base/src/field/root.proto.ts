@@ -392,7 +392,7 @@ function setupFieldRoot(def: Definition) {
 
   const syncIntoRun = (run: ActionContext): void => {
     for (const key of stateKeys) run.set(states[key], canonical[key]);
-    const contextJson = JSON.stringify(currentContext);
+    const contextJson = JSON.stringify([currentContext, controlCache?.implicitSubmit]);
     if (contextJson !== lastSyncedContextJson) {
       lastSyncedContextJson = contextJson;
       syncRevisionValue++;

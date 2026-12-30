@@ -26,6 +26,9 @@ function setupFormRoot(def: Definition) {
   const disabledState = def.state.define<boolean>('disabled', { initialize: () => false });
   const pendingState = def.state.define<boolean>('pending', { initialize: () => false });
   const submittedState = def.state.define<boolean>('submitted', { initialize: () => false });
+  const implicitEligible = def.state.define<boolean>('__authoring_implicitEligible', {
+    initialize: () => false,
+  });
   const labelState = def.state.define<string>('label', { initialize: () => '' });
   def.expose.state('disabled', disabledState);
   def.expose.state('pending', pendingState);
@@ -133,10 +136,24 @@ function setupFormRoot(def: Definition) {
     partsFrom(run)
       .map((part) => ({ part, snapshot: read(part) }))
       .filter((x): x is FieldEntry => !!x.snapshot && !x.snapshot.disabled);
-  const valuesFrom = (snapshot: FieldEntry[]): FormValues => {
+  // 只保存字段的读取函数。事件回调可以同步读取当前值，部件句柄不跨 action 保留。
+  let fieldReaders: Array<() => FormFieldSnapshot> = [];
+  const refreshFields = (run: ActionContext) => {
+    fieldReaders = partsFrom(run)
+      .map((part) => part.getExpose('__formField'))
+      .filter((fn): fn is () => FormFieldSnapshot => typeof fn === 'function');
+    run.set(
+      implicitEligible,
+      fieldReaders.some((getField) => {
+        const field = getField();
+        return !field.disabled && field.available && field.implicitSubmit;
+      })
+    );
+  };
+  const valuesFrom = (snapshot: FormFieldSnapshot[]): FormValues => {
     const result: FormValues = Object.create(null);
-    for (const { snapshot: s } of snapshot) {
-      if (!s.name || !s.available) continue;
+    for (const s of snapshot) {
+      if (!s.name || !s.available || s.disabled) continue;
       if (Object.hasOwn(result, s.name)) throw new Error('FORM_DUPLICATE_NAME: ' + s.name);
       Object.defineProperty(result, s.name, {
         value: s.value,
@@ -147,7 +164,8 @@ function setupFormRoot(def: Definition) {
     }
     return result;
   };
-  const valuesFromRun = (run: ActionContext): FormValues => valuesFrom(entriesFrom(run));
+  const valuesFromRun = (run: ActionContext): FormValues =>
+    valuesFrom(entriesFrom(run).map((entry) => entry.snapshot));
 
   const cancelLocal = () => {
     cancellation++;
@@ -159,7 +177,7 @@ function setupFormRoot(def: Definition) {
     const snapshot = entriesFrom(run);
     let validatedValues: FormValues;
     try {
-      validatedValues = valuesFrom(snapshot);
+      validatedValues = valuesFrom(snapshot.map((entry) => entry.snapshot));
     } catch (error) {
       cancelLocal();
       syncIntoRun(run);
@@ -196,8 +214,9 @@ function setupFormRoot(def: Definition) {
         r1.emit(invalidEvent, {
           names: completion.invalid.map((x) => x.snapshot.name),
         });
-        if (!ownsCompletion()) return;
-        if (typeof invalidFocus === 'function') invalidFocus();
+        stage(r1, () => {
+          if (ownsCompletion() && typeof invalidFocus === 'function') invalidFocus();
+        });
         return;
       }
       submittedVal = true;
@@ -213,7 +232,7 @@ function setupFormRoot(def: Definition) {
   };
 
   const requestSubmitIn = (run: ActionContext): boolean => {
-    if (!runtimeActive || disabledVal) return false;
+    if (!runtimeActive || !mounted || disabledVal) return false;
     const epoch = viewEpoch;
     const generation = cancellation + 1;
     let id = sequence;
@@ -255,7 +274,7 @@ function setupFormRoot(def: Definition) {
     return true;
   };
 
-  const requestSubmit = (): boolean => runAction(requestSubmitIn).value === true;
+  const requestSubmit = (): boolean => mounted && runAction(requestSubmitIn).value === true;
   const cancelSubmit = (): void => {
     runAction((run) => {
       cancelLocal();
@@ -279,8 +298,9 @@ function setupFormRoot(def: Definition) {
     });
   };
   const requestReset = (): boolean => {
+    if (!mounted) return false;
     const result = runAction((run) => {
-      if (!runtimeActive) return false;
+      if (!runtimeActive || !mounted) return false;
       const epoch = viewEpoch;
       const isCurrent = () => runtimeActive && viewEpoch === epoch;
       cancelLocal();
@@ -307,12 +327,12 @@ function setupFormRoot(def: Definition) {
   };
   const getValues = (): FormValues => {
     if (!runtimeActive) return Object.create(null) as FormValues;
-    const result = runAction((run) => valuesFromRun(run));
-    return (result.value as FormValues | undefined) ?? (Object.create(null) as FormValues);
+    return valuesFrom(fieldReaders.map((getField) => getField()));
   };
   const fieldChanged = (): void => {
-    if (validating || !runtimeActive) return;
+    if (!mounted || !runtimeActive) return;
     runAction((run) => {
+      refreshFields(run);
       finish(run);
     });
   };
@@ -339,6 +359,7 @@ function setupFormRoot(def: Definition) {
   const mountedAction = def.action('formRootMounted', (run) => {
     viewEpoch++;
     mounted = true;
+    refreshFields(run);
     disabledVal = run.get(props.disabled) === true;
     labelVal = run.get(props.ariaLabel);
     if (disabledVal) cancelLocal();
@@ -347,6 +368,8 @@ function setupFormRoot(def: Definition) {
   const retireUnmounted = def.action('formRootUnmounted', (run) => {
     viewEpoch++;
     mounted = false;
+    fieldReaders = [];
+    run.set(implicitEligible, false);
     cancelLocal();
     stageQueue.length = 0;
     syncIntoRun(run);
@@ -354,12 +377,15 @@ function setupFormRoot(def: Definition) {
   const retireDisposed = def.action('formRootDisposed', (run) => {
     viewEpoch++;
     mounted = false;
+    fieldReaders = [];
+    run.set(implicitEligible, false);
     cancelLocal();
     runtimeActive = false;
     stageQueue.length = 0;
     syncIntoRun(run);
   });
   const fieldsChanged = def.action('formFieldsChanged', (run) => {
+    if (mounted) refreshFields(run);
     if (waiting) {
       cancelLocal();
       syncIntoRun(run);
@@ -384,12 +410,12 @@ function setupFormRoot(def: Definition) {
       disabledVal
     )
       return;
-    if (!entriesFrom(run).some(({ snapshot }) => snapshot.available && snapshot.implicitSubmit))
-      return;
+    if (!run.get(implicitEligible)) return;
     requestSubmitIn(run);
   });
   def.event.onGlobal('key.down', onKeyDown, {
     preventDefault: (readState, event) =>
+      readState.get(implicitEligible) &&
       !readState.get(disabledState) &&
       event.key === 'Enter' &&
       !event.repeat &&

@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 import { definePrototype } from '@proto.ui/core';
+import { definePrototype as defineAuthoringPrototype } from '@proto.ui/core/authoring';
+import { asFieldControl } from '../src/field/control-binding.proto';
 import { createRuntimeSession } from '@proto.ui/runtime';
 import {
   ANATOMY_INSTANCE_TOKEN_CAP,
@@ -640,6 +642,70 @@ for (const kind of ['checkbox', 'radio'] as const)
       }
     }
   );
+
+it('Form 卸载后拒绝保留的提交和复位，重新挂载后恢复', async () => {
+  const h = runtimeHarness();
+  const form = h.make(formRoot);
+  try {
+    await form.session.mount();
+    const { requestSubmit, requestReset } = form.exposes;
+    await form.session.unmount();
+    expect(requestSubmit()).toBe(false);
+    expect(requestReset()).toBe(false);
+    expect(h.actions).toEqual([]);
+    await form.session.mount();
+    form.session.invokeInCallbackScope(() => {
+      expect(requestSubmit()).toBe(true);
+      expect(requestReset()).toBe(true);
+    });
+    expect(h.actions).toEqual(['submit', 'reset']);
+  } finally {
+    await form.session.dispose();
+  }
+});
+
+it('FormField 改名立即撤销对旧名称的等待', async () => {
+  const h = runtimeHarness();
+  const form = h.make(formRoot);
+  const field = h.make(formField, form.target, { name: 'old', externalValidation: true });
+  const control = h.make(fieldControl, field.target, { defaultValue: 'ok' });
+  try {
+    for (const item of [form, field, control]) await item.session.mount();
+    form.session.invokeInCallbackScope(() => form.exposes.requestSubmit());
+    expect(form.exposes.pending.get()).toBe(true);
+    field.setProps({ name: 'new', externalValidation: true });
+    expect(form.exposes.getValues()).toEqual({ new: 'ok' });
+    expect(form.exposes.pending.get()).toBe(false);
+  } finally {
+    for (const item of [control, field, form]) await item.session.dispose();
+  }
+});
+
+it.each([fieldControl, fieldTextarea])('$name 复位后以同步接受的新值为准', async (proto) => {
+  const h = runtimeHarness();
+  const form = h.make(formRoot);
+  const field = h.make(formField, form.target, { name: 'text' });
+  const control = h.make(proto, field.target, { value: 'a\r\nb' });
+  const line = proto === fieldControl ? '' : '\n';
+  try {
+    for (const item of [form, field, control]) await item.session.mount();
+    expect(form.exposes.getValues()).toEqual({ text: `a${line}b` });
+    control.setProps({ value: 'before' });
+    const proposals: string[] = [];
+    h.setActionCallback((name, detail) => {
+      if (name !== 'valueChange') return;
+      proposals.push(detail.value);
+      control.setProps({ value: 'c\rd' });
+    });
+    control.session.invokeInCallbackScope(() => control.exposes.resetValue());
+    expect(proposals).toEqual([`a${line}b`]);
+    expect(control.exposes.value.get()).toBe(`c${line}d`);
+    expect(control.exposes.__fieldSnapshot().value).toBe(`c${line}d`);
+    expect(form.exposes.getValues()).toEqual({ text: `c${line}d` });
+  } finally {
+    for (const item of [control, field, form]) await item.session.dispose();
+  }
+});
 
 it('Form reset stops the retired Field continuation after its controlled Checkbox callback disposes it', async () => {
   const h = runtimeHarness();
@@ -1934,3 +2000,44 @@ it.each(['normal', 'error'] as const)(
     }
   }
 );
+
+it('原生 authoring action 内的 Field 报告和策略请求均保留到执行时', async () => {
+  const h = runtimeHarness();
+  const field = h.make(fieldRoot);
+  const results: boolean[] = [];
+  const proto = defineAuthoringPrototype({
+    name: 'test-queued-field-binding',
+    setup(def) {
+      const binding = asFieldControl();
+      def.lifecycle.onCreated(
+        def.action('initial', () => {
+          results.push(binding.report({ value: 'initial' }));
+        })
+      );
+      def.expose.action(
+        'edit',
+        def.action('edit', () => {
+          results.push(binding.report({ value: 'updated' }));
+          results.push(binding.setPolicy({ required: true }));
+        })
+      );
+      return () => null;
+    },
+  });
+  const control = h.make(proto, field.target);
+  try {
+    await field.session.mount();
+    await control.session.mount();
+    expect(control.exposes.__fieldSnapshot().value).toBe('initial');
+    control.session.invokeInCallbackScope(() => control.exposes.edit());
+    expect(results).toEqual([true, true, true]);
+    expect(control.exposes.__fieldSnapshot()).toMatchObject({
+      value: 'updated',
+      initialValue: 'initial',
+      required: true,
+    });
+  } finally {
+    await control.session.dispose();
+    await field.session.dispose();
+  }
+});

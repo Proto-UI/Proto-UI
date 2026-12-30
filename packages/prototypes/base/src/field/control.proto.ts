@@ -1,3 +1,4 @@
+import { canonicalizeTextControlValue } from '@proto.ui/core';
 import {
   asAccessible,
   asControlLabel,
@@ -33,6 +34,7 @@ type Binding = {
     pending: StateHandle<boolean>;
   };
   authoringState?: Binding['state'];
+  resetText(value: string): boolean;
   fieldContext: unknown;
   report: (next: FieldControlReport, run?: ActionContext) => boolean;
   setPolicy: (
@@ -99,14 +101,14 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
   const initialValue = def.state.define<string>('__authoring_initialValue', {
     initialize: (read) => {
       const controlled = read.get(props.value);
-      return controlled.kind === 'present' ? controlled.value : read.get(props.defaultValue);
+      return canonicalizeTextControlValue(
+        controlled.kind === 'present' ? controlled.value : read.get(props.defaultValue),
+        'single'
+      );
     },
   });
   const value = def.state.define<string>('value', {
-    initialize: (read) => {
-      const controlled = read.get(props.value);
-      return controlled.kind === 'present' ? controlled.value : read.get(props.defaultValue);
-    },
+    initialize: (read) => read.get(initialValue),
   });
   const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
   const readOnly = def.state.define<boolean>('readOnly', { initialize: () => false });
@@ -349,6 +351,7 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
     });
   };
 
+  let resetBaseline = '';
   const handleReset = (run: ActionContext, facts: TextEditFacts) => {
     if (!mounted) return;
     const epoch = viewEpoch;
@@ -370,8 +373,8 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
     }
     stage(run, (r1) => {
       if (!isCurrent(epoch, edit)) return;
-      jsValue = facts.value;
-      r1.set(value, facts.value);
+      jsValue = controlled ? r1.get(value) : facts.value;
+      r1.set(value, jsValue);
       stage(r1, (r2) => {
         if (!isCurrent(epoch, edit)) return;
         jsComposing = false;
@@ -421,8 +424,8 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
 
   const native = def.native.textControl({
     lineMode: 'single',
-    value: props.value as never,
-    defaultValue: initialValue,
+    value: props.value,
+    defaultValue: props.defaultValue,
     disabled,
     readOnly,
     placeholder: props.placeholder as never,
@@ -472,7 +475,8 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
     run.set(maxLength, nextMax);
     if (run.get(creationControlled) as boolean) {
       const provided = run.get(props.value);
-      if (provided.kind === 'present') run.set(value, provided.value);
+      if (provided.kind === 'present')
+        run.set(value, canonicalizeTextControlValue(provided.value, 'single'));
     }
     jsValue = run.get(value) as string;
     jsComposing = run.get(composing) as boolean;
@@ -504,6 +508,7 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
   def.observe(binding.fieldContext as never, syncAction);
   def.lifecycle.onCreated(
     def.action('createdFieldControl', (run) => {
+      resetBaseline = run.get(initialValue);
       syncIn(run);
     })
   );
@@ -565,7 +570,8 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
   def.expose.state('required', bindingState.fieldRequired);
   def.expose.action('focusSelf', focusSelfAction);
   def.expose.method('blurSelf', focusable.blurSelf);
-  def.expose.method('resetValue', native.resetValue);
+  def.expose.method('__fieldNativeReset', native.resetValue);
+  def.expose.value('resetValue', () => binding.resetText(resetBaseline));
   def.expose.value('__implicitSubmitEligible', () => mounted && jsFocused && !jsComposing);
 
   return {

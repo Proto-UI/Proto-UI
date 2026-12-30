@@ -138,18 +138,24 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     active,
   });
 
-  let pendingOperation: ((run: ActionContext) => unknown) | undefined;
-  let invokeDispatch: (() => unknown) | undefined;
+  let operationId = 0;
+  const operations = new Map<number, (run: ActionContext) => boolean>();
+  let invokeDispatch: ((id: number) => unknown) | undefined;
+  let nativeReset: ((value: string) => boolean) | undefined;
 
-  const runRaw = (operation: (run: ActionContext) => unknown): unknown => {
-    if (!invokeDispatch) return undefined;
-    const previous = pendingOperation;
-    pendingOperation = operation;
+  const runRaw = (operation: (run: ActionContext) => boolean): boolean => {
+    if (!invokeDispatch) return false;
+    const id = ++operationId;
+    operations.set(id, operation);
     try {
-      return invokeDispatch();
-    } finally {
-      if (pendingOperation === operation) pendingOperation = undefined;
-      pendingOperation = previous;
+      const result = invokeDispatch(id);
+      // 嵌套调用在当前 action 提交后执行，保留各自的操作直到对应分派消费。
+      if ((result as { status?: string })?.status === 'queued') return true;
+      operations.delete(id);
+      return result === true;
+    } catch (error) {
+      operations.delete(id);
+      throw error;
     }
   };
 
@@ -196,7 +202,10 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   const reportField = (next: FieldControlReport, providedRun?: ActionContext): boolean => {
     if (providedRun && typeof (providedRun as { set?: unknown }).set === 'function')
       return performReport(providedRun, next);
-    return runRaw((run) => performReport(run, next)) as boolean;
+    const previous = report;
+    const captured = normalizeFieldControlReport(next);
+    if (!captured || previous !== report) return false;
+    return runRaw((run) => performReport(run, captured));
   };
 
   const performSetPolicy = (
@@ -229,16 +238,15 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   ): boolean => {
     if (providedRun && typeof (providedRun as { set?: unknown }).set === 'function')
       return performSetPolicy(providedRun, next);
-    return runRaw((run) => performSetPolicy(run, next)) as boolean;
+    if (!next || typeof next !== 'object') return false;
+    const { disabled, readOnly, required } = next;
+    return runRaw((run) => performSetPolicy(run, { disabled, readOnly, required }));
   };
 
-  const dispatch = def.action('__fieldDispatch', (run): unknown => {
-    const operation = pendingOperation;
-    if (operation) {
-      pendingOperation = undefined;
-      return operation(run);
-    }
-    return snapshotLocal();
+  const dispatch = def.action<[number], boolean>('__fieldDispatch', (run, id) => {
+    const operation = operations.get(id);
+    operations.delete(id);
+    return operation ? operation(run) : false;
   });
   def.expose.action('__fieldDispatch', dispatch);
   def.expose.value('__fieldSnapshot', snapshotLocal);
@@ -272,20 +280,24 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   def.lifecycle.onBeforeDispose(
     def.action('disposeFieldControl', (run) => {
       syncRevision++;
+      operations.clear();
+      nativeReset = undefined;
+      invokeDispatch = undefined;
       active = false;
       notify(run, 'sync');
     })
   );
   def.lifecycle.onCreated(
     def.action('bindFieldControlDispatch', (run) => {
-      if (invokeDispatch) return;
       try {
         const parts = run.anatomy.order.partsOf(FIELD_FAMILY, 'control');
         for (let i = 0; i < parts.length; i += 1) {
           const part = parts.at(i);
           if (part.getExpose('__fieldLease') !== lease) continue;
           const fn = part.getExpose('__fieldDispatch');
-          if (typeof fn === 'function') invokeDispatch = fn as () => unknown;
+          if (typeof fn === 'function') invokeDispatch = fn as (id: number) => unknown;
+          const reset = part.getExpose('__fieldNativeReset');
+          if (typeof reset === 'function') nativeReset = reset as (value: string) => boolean;
           break;
         }
       } catch (error) {
@@ -313,7 +325,10 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     report: reportField,
     setPolicy,
     readPolicy,
-    __bindDispatch(dispatchFn: () => unknown) {
+    resetText(value: string) {
+      return active && nativeReset?.(value) === true;
+    },
+    __bindDispatch(dispatchFn: (id: number) => unknown) {
       invokeDispatch = dispatchFn;
     },
   };

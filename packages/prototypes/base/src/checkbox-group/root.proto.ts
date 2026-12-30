@@ -73,16 +73,24 @@ function setupCheckboxGroupRoot(def: Definition) {
   def.expose.state('readOnly', readOnly);
   const valueChangeEvent = def.expose.event<{ value: string[] }>('valueChange');
   const emitSignal = def.state.define<number>('emitSignal', { initialize: () => 0 });
-  let pendingEmit: { value: string[]; view: number } | null = null;
+  let pendingEmit: { value: string[]; view: number; baseline?: string } | null = null;
   const emitChange = def.action('emitCheckboxGroupValueChange', (run) => {
     const pending = pendingEmit;
     pendingEmit = null;
     if (!pending || !active || pending.view !== viewEpoch) return;
     run.emit(valueChangeEvent, { value: [...pending.value] });
+    if (pending.baseline !== undefined) {
+      pendingChange = {
+        baseline: pending.baseline,
+        epoch: changeEpoch,
+        expectedView: pending.view,
+      };
+      run.set(changeSignal, run.get(changeSignal) + 1);
+    }
   });
   def.observe(emitSignal, emitChange);
-  const stageChangeEmit = (run: ActionContext, next: string[]) => {
-    pendingEmit = { value: [...next], view: viewEpoch };
+  const stageChangeEmit = (run: ActionContext, next: string[], baseline?: string) => {
+    pendingEmit = { value: [...next], view: viewEpoch, baseline };
     run.set(emitSignal, run.get(emitSignal) + 1);
   };
 
@@ -245,14 +253,9 @@ function setupCheckboxGroupRoot(def: Definition) {
     if (!controlled) value = next;
     publish(run);
     if (viewEpoch !== epoch || !active) return true;
-    stageChangeEmit(run, next);
-    if (viewEpoch !== epoch || !active) return true;
-    if (JSON.stringify(value) !== beforeKey) {
-      cancelChangeReport();
-      binding.report({ value: [...value], focused: previousFocused, reason: 'change' }, run);
-    } else if (controlled) {
-      scheduleChangeReport(run, beforeKey);
-    }
+    if (controlled) scheduleChangeReport(run, beforeKey);
+    else cancelChangeReport();
+    stageChangeEmit(run, next, controlled ? undefined : beforeKey);
     return true;
   };
 

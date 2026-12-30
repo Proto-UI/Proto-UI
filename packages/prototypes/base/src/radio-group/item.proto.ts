@@ -16,7 +16,6 @@ import {
   type Renderer,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import { ensureRadioGroupContextSubscription } from './context-compat';
 import {
   createRadioGroupItemId,
   notifyRadioGroupFocus,
@@ -51,7 +50,6 @@ export type RadioGroupItemHookResult = {
 };
 
 function setupRadioGroupItem(def: Definition) {
-  ensureRadioGroupContextSubscription();
   def.anatomy.claim(RADIO_GROUP_FAMILY, { role: 'item' });
   asTrigger();
   const props = def.props.define({

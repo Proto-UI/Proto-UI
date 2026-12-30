@@ -40,10 +40,8 @@ function setupFormField(def: Definition) {
 
   const notifyAction = def.action('formFieldNotify', (run) => {
     if (!runtimeActive) return;
-    notifyFormFieldChanged(run);
-  });
-  const nameSync = def.action('formFieldNameSync', (run) => {
     nameValue = run.get(props.name);
+    notifyFormFieldChanged(run);
   });
   const created = def.action('formFieldCreated', (run) => {
     runtimeActive = true;
@@ -80,7 +78,7 @@ function setupFormField(def: Definition) {
       name: nameValue,
       value: copyFieldValue(snap.value as import('../field/types').FieldValue),
       disabled: inheritedRaw.getStateValue('disabled'),
-      available: snap.active,
+      available: mounted && snap.active,
       implicitSubmit: snap.implicitSubmit,
       validity: snap.validity,
     };
@@ -104,7 +102,6 @@ function setupFormField(def: Definition) {
     ],
     notifyAction
   );
-  def.observe([props.name], nameSync);
   def.observe(fieldContext, notifyAction);
   def.lifecycle.onCreated(created);
   def.lifecycle.onMounted(mountedAction);

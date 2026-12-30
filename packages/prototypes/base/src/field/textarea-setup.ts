@@ -1,3 +1,4 @@
+import { canonicalizeTextControlValue } from '@proto.ui/core';
 import {
   asAccessible,
   asControlLabel,
@@ -37,6 +38,7 @@ type Binding = {
     pending: StateHandle<boolean>;
   };
   authoringState?: Binding['state'];
+  resetText(value: string): boolean;
   fieldContext: unknown;
   report: (next: FieldControlReport, run?: ActionContext) => boolean;
   setPolicy: (
@@ -107,14 +109,14 @@ export function setupTextareaRoot(
   const initialValue = def.state.define<string>('__authoring_initialValue', {
     initialize: (read) => {
       const controlled = read.get(props.value);
-      return controlled.kind === 'present' ? controlled.value : read.get(props.defaultValue);
+      return canonicalizeTextControlValue(
+        controlled.kind === 'present' ? controlled.value : read.get(props.defaultValue),
+        'multiline'
+      );
     },
   });
   const value = def.state.define<string>('value', {
-    initialize: (read) => {
-      const controlled = read.get(props.value);
-      return controlled.kind === 'present' ? controlled.value : read.get(props.defaultValue);
-    },
+    initialize: (read) => read.get(initialValue),
   });
   const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
   const readOnly = def.state.define<boolean>('readOnly', { initialize: () => false });
@@ -371,6 +373,7 @@ export function setupTextareaRoot(
     });
   };
 
+  let resetBaseline = '';
   const handleReset = (run: ActionContext, facts: TextEditFacts) => {
     if (!mounted) return;
     const epoch = viewEpoch;
@@ -399,8 +402,7 @@ export function setupTextareaRoot(
         }
         stage(r2, (r3) => {
           if (!isCurrent(epoch, edit)) return;
-          jsValue = facts.value;
-          r3.set(value, facts.value);
+          jsValue = r3.get(value);
           if (binding) reportField(r3, 'sync');
         });
       });
@@ -438,8 +440,8 @@ export function setupTextareaRoot(
 
   const native = def.native.textControl({
     lineMode: 'multiline',
-    value: props.value as never,
-    defaultValue: initialValue,
+    value: props.value,
+    defaultValue: props.defaultValue,
     disabled,
     readOnly,
     placeholder: props.placeholder as never,
@@ -477,7 +479,8 @@ export function setupTextareaRoot(
     run.set(describedBy, run.get(props.describedBy));
     if (run.get(creationControlled) as boolean) {
       const provided = run.get(props.value);
-      if (provided.kind === 'present') run.set(value, provided.value);
+      if (provided.kind === 'present')
+        run.set(value, canonicalizeTextControlValue(provided.value, 'multiline'));
     }
     jsValue = run.get(value) as string;
     jsComposing = run.get(composing) as boolean;
@@ -512,6 +515,7 @@ export function setupTextareaRoot(
     );
   def.lifecycle.onCreated(
     def.action('createdFieldTextarea', (run) => {
+      resetBaseline = run.get(initialValue);
       syncIn(run, true);
     })
   );
@@ -582,7 +586,10 @@ export function setupTextareaRoot(
   def.expose.state('composing', composing);
   def.expose.action('focusSelf', focusSelfAction);
   def.expose.method('blurSelf', focusable.blurSelf);
-  def.expose.method('resetValue', native.resetValue);
+  if (binding) {
+    def.expose.method('__fieldNativeReset', native.resetValue);
+    def.expose.value('resetValue', () => binding.resetText(resetBaseline));
+  } else def.expose.method('resetValue', native.resetValue);
 
   return {
     value,
