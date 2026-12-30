@@ -976,7 +976,7 @@ const selectRoot = definePrototype({
   name: 'base-select-root',
   setup() {
     asSelectRoot();
-    return (r) => r.slot();
+    return (r) => r.el("div", {}, [r.slot()]);
   },
 });
 

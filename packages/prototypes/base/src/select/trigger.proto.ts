@@ -133,7 +133,13 @@ function setupSelectTrigger(def: Definition, withStandaloneLabelTarget: boolean)
       run.set(pressed, false);
     }
     if (ctx.kind === 'some') {
+      const closing=run.get(expanded) && !ctx.value.open;
       run.set(expanded, ctx.value.open);
+      if(closing && !nextDisabled && (ctx.value.requestReason==="escape"||ctx.value.requestReason==="item.select")){
+        if(ctx.value.requestFocusReason==="keyboard")run.focusSelf({reason:"keyboard"});
+        else if(ctx.value.requestFocusReason==="pointer")run.focusSelf({reason:"pointer"});
+        else run.focusSelf({reason:"programmatic"});
+      }
       run.set(placeholder, ctx.value.value === '');
       run.set(controls, createSelectContentId(ctx.value.rootId));
       run.set(fieldValue, ctx.value.value);
