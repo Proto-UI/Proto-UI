@@ -882,6 +882,7 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'bg-background',
     'bg-background/60',
     'bg-background/80',
+    'bg-bar-selected',
     'bg-black/80',
     'bg-border',
     'bg-border/60',

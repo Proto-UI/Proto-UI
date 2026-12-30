@@ -68,7 +68,7 @@ export default definePrototype({
     // The lens fades out of an opaque fill.
     def.rule({
       when: (read) => read.get(bar) && read.get(lifted),
-      style: tw('bg-muted text-foreground'),
+      style: tw('bg-bar-selected text-foreground'),
     });
 
     const slides = def.derive(

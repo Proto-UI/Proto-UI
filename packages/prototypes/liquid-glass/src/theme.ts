@@ -83,6 +83,8 @@ export const THEME = {
     'switch-on-disabled': '#99e3ac',
     'segmented': 'rgb(128 128 136 / 0.13)',
     'segmented-selected': '#ffffff',
+    // 7 % and 15 % of the foreground over the bar, which the held lens needs as an opaque colour.
+    'bar-selected': '#ececec',
   },
   'dark': {
     'muted-foreground': '#aeaeb2',
@@ -138,6 +140,7 @@ export const THEME = {
     'segmented': 'rgb(118 118 131 / 0.24)',
     // Apple's 47 % of #c1c1cc over its track on black. A lens needs an opaque fill.
     'segmented-selected': '#6a6a70',
+    'bar-selected': '#3c3c3e',
   },
 } as const;
 

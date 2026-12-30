@@ -129,7 +129,7 @@ export interface LiquidGlassTabsIndicatorProjection {
 }
 export interface LiquidGlassTabsIndicatorHandle extends LiquidGlassTabsIndicatorProjection {
 }
-const $tokens = ["hidden", "absolute", "top-1", "bottom-1", "left-[calc(4px_+_(100%_-_16px)_*_var(--pui-offset)_/_100)]", "w-[calc(8px_+_(100%_-_16px)_*_var(--pui-extent)_/_100)]", "box-border", "rounded-full", "bg-foreground/7", "pointer-events-none", "bg-foreground/15", "left-auto", "right-[calc(4px_+_(100%_-_16px)_*_var(--pui-offset)_/_100)]", "bg-muted", "text-foreground", "transition-[right]", "duration-400", "ease-[cubic-bezier(0.2,0.1,0.25,1.09)]", "transition-[left]", "duration-350", "duration-120", "ease-linear"];
+const $tokens = ["hidden", "absolute", "top-1", "bottom-1", "left-[calc(4px_+_(100%_-_16px)_*_var(--pui-offset)_/_100)]", "w-[calc(8px_+_(100%_-_16px)_*_var(--pui-extent)_/_100)]", "box-border", "rounded-full", "bg-foreground/7", "pointer-events-none", "bg-foreground/15", "left-auto", "right-[calc(4px_+_(100%_-_16px)_*_var(--pui-offset)_/_100)]", "bg-bar-selected", "text-foreground", "transition-[right]", "duration-400", "ease-[cubic-bezier(0.2,0.1,0.25,1.09)]", "transition-[left]", "duration-350", "duration-120", "ease-linear"];
 const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 8, 4, 10, 8, 11, 12, 13, 14, 12, 13, 13, 14];
 type LiquidGlassTabsIndicatorView = {
     readonly root: HTMLElement;
