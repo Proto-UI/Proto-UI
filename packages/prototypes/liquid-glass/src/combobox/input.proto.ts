@@ -5,7 +5,7 @@ import {
   type ComboboxInputProps,
   type ComboboxInputExposes,
 } from '@proto.ui/prototypes-base/combobox';
-import { baseFact } from '../select/authoring-facts';
+import { bindBaseFact } from '../select/authoring-facts';
 
 export type { ComboboxInputProps };
 
@@ -14,9 +14,18 @@ const editor = definePrototype({
   setup(def) {
     const behavior = asComboboxInput();
     const motion = def.meta.preference('preference.reducedMotion');
-    const disabled = baseFact(def, 'disabled', behavior.getState!('disabled')!);
-    const focused = baseFact(def, 'focused', behavior.getState!('focused')!);
-    const focusVisible = baseFact(def, 'focusVisible', behavior.getState!('focusVisible')!);
+    const disabled = def.state.define('disabled', {
+      initialize: () => behavior.getState!('disabled')!.get(),
+    });
+    bindBaseFact(def, 'disabled', disabled, behavior.getState!('disabled')!);
+    const focused = def.state.define('focused', {
+      initialize: () => behavior.getState!('focused')!.get(),
+    });
+    bindBaseFact(def, 'focused', focused, behavior.getState!('focused')!);
+    const focusVisible = def.state.define('focusVisible', {
+      initialize: () => behavior.getState!('focusVisible')!.get(),
+    });
+    bindBaseFact(def, 'focusVisible', focusVisible, behavior.getState!('focusVisible')!);
     // Editing surface stays in the content layer; the open Content surface owns glass.
     def.rule({
       when: () => true,

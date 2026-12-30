@@ -10,7 +10,7 @@ import {
   FILL_REGULAR,
   GLASS_COMMAND,
 } from '../overlay-surface';
-import { baseFact } from './authoring-facts';
+import { bindBaseFact } from './authoring-facts';
 import type { LiquidGlassSelectTriggerProps, LiquidGlassSelectTriggerExposes } from './types';
 
 export default definePrototype({
@@ -19,10 +19,16 @@ export default definePrototype({
     const state = asSelectTrigger().stateHandles;
     if (!state)
       throw new Error('[liquid-glass-select-trigger] Required Base state handles are missing.');
-    const disabled = baseFact(def, 'disabled', state.disabled);
-    const pressed = baseFact(def, 'pressed', state.pressed);
-    const focusVisible = baseFact(def, 'focusVisible', state.focusVisible);
-    const covered = baseFact(def, 'covered', state.covered);
+    const disabled = def.state.define('disabled', { initialize: () => state.disabled.get() });
+    bindBaseFact(def, 'disabled', disabled, state.disabled);
+    const pressed = def.state.define('pressed', { initialize: () => state.pressed.get() });
+    bindBaseFact(def, 'pressed', pressed, state.pressed);
+    const focusVisible = def.state.define('focusVisible', {
+      initialize: () => state.focusVisible.get(),
+    });
+    bindBaseFact(def, 'focusVisible', focusVisible, state.focusVisible);
+    const covered = def.state.define('covered', { initialize: () => state.covered.get() });
+    bindBaseFact(def, 'covered', covered, state.covered);
     const profile = def.meta.preference('preference.controlProfile');
     const contrast = def.meta.preference('preference.contrast');
     const forced = def.meta.preference('preference.forcedColors');

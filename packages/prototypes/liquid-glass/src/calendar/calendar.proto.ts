@@ -32,7 +32,7 @@ import {
 import calendarCaptionProto from './caption.proto';
 import calendarWeekdaysProto from './weekdays.proto';
 import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
-import { baseFact } from '../select/authoring-facts';
+import { bindBaseFact } from '../select/authoring-facts';
 import calendarPreviousProto from './previous.proto';
 import calendarNextProto from './next.proto';
 export type * from '@proto.ui/prototypes-base/calendar';
@@ -49,7 +49,8 @@ export const calendarRoot = definePrototype({
     const behavior = asCalendarRoot();
     const state = behavior.stateHandles;
     if (!state) throw new Error('Calendar root state unavailable');
-    const direction = baseFact(def, 'direction', state.direction);
+    const direction = def.state.define('direction', { initialize: () => state.direction.get() });
+    bindBaseFact(def, 'direction', direction, state.direction);
     def.rule({
       when: () => true,
       style: tw(
@@ -83,7 +84,7 @@ export const calendarGrid = definePrototype({
     });
     return (r) => r.slot();
   },
-}) as Prototype<CalendarGridProps, CalendarGridExposes>;
+}) as unknown as Prototype<CalendarGridProps, CalendarGridExposes>;
 export { calendarGrid as liquidGlassCalendarGrid };
 
 export const calendarWeekdays: Prototype<CalendarWeekdaysProps, CalendarWeekdaysExposes> =
@@ -94,7 +95,10 @@ export const calendarWeekday = definePrototype({
   name: 'liquid-glass-calendar-weekday',
   setup(def) {
     const behavior = asCalendarWeekday();
-    const label = baseFact(def, 'label', behavior.getState!('label')!);
+    const label = def.state.define('label', {
+      initialize: () => behavior.getState!('label')!.get(),
+    });
+    bindBaseFact(def, 'label', label, behavior.getState!('label')!);
     def.rule({
       when: () => true,
       style: tw('w-9 py-1 text-center text-xs font-semibold text-muted-foreground select-none'),
@@ -123,18 +127,36 @@ export const calendarDay = definePrototype({
     const behavior = asCalendarDay();
     const state = behavior.stateHandles;
     if (!state) throw new Error('Calendar day state unavailable');
-    const date = baseFact(def, 'date', state.date);
-    const selected = baseFact(def, 'selected', state.selected);
-    const today = baseFact(def, 'today', state.today);
-    const hovered = baseFact(def, 'hovered', state.hovered);
-    const pressed = baseFact(def, 'pressed', state.pressed);
-    const outside = baseFact(def, 'outside', state.outside);
-    const disabled = baseFact(def, 'disabled', state.disabled);
-    const focusVisible = baseFact(def, 'focusVisible', state.focusVisible);
-    const rangeStart = baseFact(def, 'rangeStart', state.rangeStart);
-    const rangeEnd = baseFact(def, 'rangeEnd', state.rangeEnd);
-    const rangeMiddle = baseFact(def, 'rangeMiddle', state.rangeMiddle);
-    const rangePending = baseFact(def, 'rangePending', state.rangePending);
+    const date = def.state.define('date', { initialize: () => state.date.get() });
+    bindBaseFact(def, 'date', date, state.date);
+    const selected = def.state.define('selected', { initialize: () => state.selected.get() });
+    bindBaseFact(def, 'selected', selected, state.selected);
+    const today = def.state.define('today', { initialize: () => state.today.get() });
+    bindBaseFact(def, 'today', today, state.today);
+    const hovered = def.state.define('hovered', { initialize: () => state.hovered.get() });
+    bindBaseFact(def, 'hovered', hovered, state.hovered);
+    const pressed = def.state.define('pressed', { initialize: () => state.pressed.get() });
+    bindBaseFact(def, 'pressed', pressed, state.pressed);
+    const outside = def.state.define('outside', { initialize: () => state.outside.get() });
+    bindBaseFact(def, 'outside', outside, state.outside);
+    const disabled = def.state.define('disabled', { initialize: () => state.disabled.get() });
+    bindBaseFact(def, 'disabled', disabled, state.disabled);
+    const focusVisible = def.state.define('focusVisible', {
+      initialize: () => state.focusVisible.get(),
+    });
+    bindBaseFact(def, 'focusVisible', focusVisible, state.focusVisible);
+    const rangeStart = def.state.define('rangeStart', { initialize: () => state.rangeStart.get() });
+    bindBaseFact(def, 'rangeStart', rangeStart, state.rangeStart);
+    const rangeEnd = def.state.define('rangeEnd', { initialize: () => state.rangeEnd.get() });
+    bindBaseFact(def, 'rangeEnd', rangeEnd, state.rangeEnd);
+    const rangeMiddle = def.state.define('rangeMiddle', {
+      initialize: () => state.rangeMiddle.get(),
+    });
+    bindBaseFact(def, 'rangeMiddle', rangeMiddle, state.rangeMiddle);
+    const rangePending = def.state.define('rangePending', {
+      initialize: () => state.rangePending.get(),
+    });
+    bindBaseFact(def, 'rangePending', rangePending, state.rangePending);
     def.rule({
       when: () => true,
       style: tw(
@@ -226,14 +248,17 @@ export const calendarHeading = definePrototype({
   name: 'liquid-glass-calendar-heading',
   setup(def) {
     const behavior = asCalendarHeading();
-    const display = baseFact(def, 'displayValue', behavior.getState!('displayValue')!);
+    const display = def.state.define('displayValue', {
+      initialize: () => behavior.getState!('displayValue')!.get(),
+    });
+    bindBaseFact(def, 'displayValue', display, behavior.getState!('displayValue')!);
     def.rule({
       when: () => true,
       style: tw('min-w-0 flex-1 text-center text-sm font-semibold tracking-tight'),
     });
     return (r) => r.el('span', {}, [r.get(display)]);
   },
-}) as Prototype<CalendarHeadingProps, CalendarHeadingExposes>;
+}) as unknown as Prototype<CalendarHeadingProps, CalendarHeadingExposes>;
 export { calendarHeading as liquidGlassCalendarHeading };
 
 export const calendarPrevious: Prototype<CalendarPreviousProps, CalendarPreviousExposes> =

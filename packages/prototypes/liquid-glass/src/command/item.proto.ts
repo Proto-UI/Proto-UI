@@ -5,16 +5,25 @@ import {
   type CommandItemExposes,
 } from '@proto.ui/prototypes-base/command';
 import { COMMAND_DISABLED } from '../interactive-surface';
-import { baseFact } from '../select/authoring-facts';
+import { bindBaseFact } from '../select/authoring-facts';
 
 export default definePrototype({
   name: 'liquid-glass-command-item',
   setup(def) {
     const behavior = asCommandItem();
     const motion = def.meta.preference('preference.reducedMotion');
-    const disabled = baseFact(def, 'disabled', behavior.getState!('disabled')!);
-    const active = baseFact(def, 'active', behavior.getState!('active')!);
-    const selected = baseFact(def, 'selected', behavior.getState!('selected')!);
+    const disabled = def.state.define('disabled', {
+      initialize: () => behavior.getState!('disabled')!.get(),
+    });
+    bindBaseFact(def, 'disabled', disabled, behavior.getState!('disabled')!);
+    const active = def.state.define('active', {
+      initialize: () => behavior.getState!('active')!.get(),
+    });
+    bindBaseFact(def, 'active', active, behavior.getState!('active')!);
+    const selected = def.state.define('selected', {
+      initialize: () => behavior.getState!('selected')!.get(),
+    });
+    bindBaseFact(def, 'selected', selected, behavior.getState!('selected')!);
     // Concentric inner corner radius (rounded-xl = 12px inside rounded-2xl 16px - p-1 4px).
     def.rule({
       when: () => true,
@@ -40,4 +49,4 @@ export default definePrototype({
     });
     return (r) => r.slot();
   },
-}) as Prototype<CommandItemProps, CommandItemExposes>;
+}) as unknown as Prototype<CommandItemProps, CommandItemExposes>;

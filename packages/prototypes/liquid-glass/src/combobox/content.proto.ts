@@ -4,7 +4,7 @@ import {
   type ComboboxContentProps as BaseComboboxContentProps,
   type ComboboxContentExposes,
 } from '@proto.ui/prototypes-base/combobox';
-import { baseFact } from '../select/authoring-facts';
+import { bindBaseFact } from '../select/authoring-facts';
 
 export type ComboboxContentProps = BaseComboboxContentProps & {
   material?: 'auto' | 'opaque';
@@ -23,7 +23,8 @@ export default definePrototype({
       },
     });
     const motion = def.meta.preference('preference.reducedMotion');
-    const open = baseFact(def, 'open', behavior.getState!('open')!);
+    const open = def.state.define('open', { initialize: () => behavior.getState!('open')!.get() });
+    bindBaseFact(def, 'open', open, behavior.getState!('open')!);
     def.rule({
       when: () => true,
       style: tw(

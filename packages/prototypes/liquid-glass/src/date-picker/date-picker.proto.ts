@@ -22,7 +22,7 @@ import {
 import { COMMAND_FOCUS, COMMAND_DISABLED } from '../interactive-surface';
 import { FINE_SIZES, SIZES } from '../button-sizes';
 import { setupGlassTrigger } from '../popover/command-paint';
-import { baseFact } from '../select/authoring-facts';
+import { bindBaseFact } from '../select/authoring-facts';
 export type * from '@proto.ui/prototypes-base/date-picker';
 
 export interface LiquidGlassDatePickerTriggerProps extends DatePickerTriggerProps {
@@ -46,7 +46,8 @@ export const datePickerRoot = definePrototype({
     const calendar = behavior.getAsHookHandle?.('as-calendar-root')?.stateHandles;
     if (!calendar)
       throw new Error('[liquid-glass-date-picker] Required inherited state is unavailable.');
-    const direction = baseFact(def, 'direction', calendar.direction);
+    const direction = def.state.define('direction', { initialize: () => calendar.direction.get() });
+    bindBaseFact(def, 'direction', direction, calendar.direction);
     def.rule({
       when: () => true,
       style: tw('inline-grid min-w-0 max-w-full gap-2 font-sans text-foreground'),
@@ -110,16 +111,32 @@ export const datePickerDay = definePrototype({
     const states = behavior.getAsHookHandle?.('as-calendar-day')?.stateHandles;
     if (!states)
       throw new Error('[liquid-glass-date-picker] Required inherited state is unavailable.');
-    const date = baseFact(def, 'date', states.date);
-    const selected = baseFact(def, 'selected', states.selected);
-    const today = baseFact(def, 'today', states.today);
-    const hovered = baseFact(def, 'hovered', states.hovered);
-    const pressed = baseFact(def, 'pressed', states.pressed);
-    const rangePending = baseFact(def, 'rangePending', states.rangePending);
-    const rangeMiddle = baseFact(def, 'rangeMiddle', states.rangeMiddle);
-    const outside = baseFact(def, 'outside', states.outside);
-    const disabled = baseFact(def, 'disabled', states.disabled);
-    const focusVisible = baseFact(def, 'focusVisible', states.focusVisible);
+    const date = def.state.define('date', { initialize: () => states.date.get() });
+    bindBaseFact(def, 'date', date, states.date);
+    const selected = def.state.define('selected', { initialize: () => states.selected.get() });
+    bindBaseFact(def, 'selected', selected, states.selected);
+    const today = def.state.define('today', { initialize: () => states.today.get() });
+    bindBaseFact(def, 'today', today, states.today);
+    const hovered = def.state.define('hovered', { initialize: () => states.hovered.get() });
+    bindBaseFact(def, 'hovered', hovered, states.hovered);
+    const pressed = def.state.define('pressed', { initialize: () => states.pressed.get() });
+    bindBaseFact(def, 'pressed', pressed, states.pressed);
+    const rangePending = def.state.define('rangePending', {
+      initialize: () => states.rangePending.get(),
+    });
+    bindBaseFact(def, 'rangePending', rangePending, states.rangePending);
+    const rangeMiddle = def.state.define('rangeMiddle', {
+      initialize: () => states.rangeMiddle.get(),
+    });
+    bindBaseFact(def, 'rangeMiddle', rangeMiddle, states.rangeMiddle);
+    const outside = def.state.define('outside', { initialize: () => states.outside.get() });
+    bindBaseFact(def, 'outside', outside, states.outside);
+    const disabled = def.state.define('disabled', { initialize: () => states.disabled.get() });
+    bindBaseFact(def, 'disabled', disabled, states.disabled);
+    const focusVisible = def.state.define('focusVisible', {
+      initialize: () => states.focusVisible.get(),
+    });
+    bindBaseFact(def, 'focusVisible', focusVisible, states.focusVisible);
     // Concentric circular day cells sit directly on the popup glass layer (never glass-on-glass).
     def.rule({
       when: () => true,
@@ -190,7 +207,10 @@ export const datePickerValue = definePrototype({
   name: 'liquid-glass-date-picker-value',
   setup(def) {
     const behavior = asDatePickerValue();
-    const display = baseFact(def, 'displayValue', behavior.getState!('displayValue')!);
+    const display = def.state.define('displayValue', {
+      initialize: () => behavior.getState!('displayValue')!.get(),
+    });
+    bindBaseFact(def, 'displayValue', display, behavior.getState!('displayValue')!);
     def.rule({
       when: () => true,
       style: tw('min-w-0 max-w-full font-sans text-sm text-start text-inherit'),

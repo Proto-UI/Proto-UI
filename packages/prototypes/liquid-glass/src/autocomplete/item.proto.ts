@@ -4,15 +4,24 @@ import {
   type AutocompleteItemProps,
   type AutocompleteItemExposes,
 } from '@proto.ui/prototypes-base/autocomplete';
-import { baseFact } from '../select/authoring-facts';
+import { bindBaseFact } from '../select/authoring-facts';
 
 export default definePrototype({
   name: 'liquid-glass-autocomplete-item',
   setup(def) {
     const behavior = asAutocompleteItem();
-    const disabled = baseFact(def, 'disabled', behavior.getState!('disabled')!);
-    const active = baseFact(def, 'active', behavior.getState!('active')!);
-    const selected = baseFact(def, 'selected', behavior.getState!('selected')!, true);
+    const disabled = def.state.define('disabled', {
+      initialize: () => behavior.getState!('disabled')!.get(),
+    });
+    bindBaseFact(def, 'disabled', disabled, behavior.getState!('disabled')!);
+    const active = def.state.define('active', {
+      initialize: () => behavior.getState!('active')!.get(),
+    });
+    bindBaseFact(def, 'active', active, behavior.getState!('active')!);
+    const selected = def.state.define('selected', {
+      initialize: () => behavior.getState!('selected')!.get(),
+    });
+    bindBaseFact(def, 'selected', selected, behavior.getState!('selected')!, true);
     // Concentric with rounded-2xl (16px) content + p-1 (4px) padding -> rounded-xl (12px).
     def.rule({
       when: () => true,
@@ -59,4 +68,4 @@ export default definePrototype({
         ),
       ]);
   },
-}) as Prototype<AutocompleteItemProps, AutocompleteItemExposes>;
+}) as unknown as Prototype<AutocompleteItemProps, AutocompleteItemExposes>;

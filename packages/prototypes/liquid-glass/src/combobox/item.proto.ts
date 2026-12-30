@@ -4,16 +4,25 @@ import {
   type ComboboxItemProps,
   type ComboboxItemExposes,
 } from '@proto.ui/prototypes-base/combobox';
-import { baseFact } from '../select/authoring-facts';
+import { bindBaseFact } from '../select/authoring-facts';
 
 export default definePrototype({
   name: 'liquid-glass-combobox-item',
   setup(def) {
     const behavior = asComboboxItem();
     const motion = def.meta.preference('preference.reducedMotion');
-    const disabled = baseFact(def, 'disabled', behavior.getState!('disabled')!);
-    const active = baseFact(def, 'active', behavior.getState!('active')!);
-    const selected = baseFact(def, 'selected', behavior.getState!('selected')!);
+    const disabled = def.state.define('disabled', {
+      initialize: () => behavior.getState!('disabled')!.get(),
+    });
+    bindBaseFact(def, 'disabled', disabled, behavior.getState!('disabled')!);
+    const active = def.state.define('active', {
+      initialize: () => behavior.getState!('active')!.get(),
+    });
+    bindBaseFact(def, 'active', active, behavior.getState!('active')!);
+    const selected = def.state.define('selected', {
+      initialize: () => behavior.getState!('selected')!.get(),
+    });
+    bindBaseFact(def, 'selected', selected, behavior.getState!('selected')!);
     def.rule({
       when: () => true,
       style: tw(
@@ -42,4 +51,4 @@ export default definePrototype({
     });
     return (r) => r.slot();
   },
-}) as Prototype<ComboboxItemProps, ComboboxItemExposes>;
+}) as unknown as Prototype<ComboboxItemProps, ComboboxItemExposes>;

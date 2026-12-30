@@ -4,7 +4,7 @@ import {
   type AutocompleteContentProps,
   type AutocompleteContentExposes,
 } from '@proto.ui/prototypes-base/autocomplete';
-import { baseFact } from '../select/authoring-facts';
+import { bindBaseFact } from '../select/authoring-facts';
 
 export type LiquidGlassAutocompleteContentProps = AutocompleteContentProps & {
   material?: 'auto' | 'opaque';
@@ -22,7 +22,8 @@ export default definePrototype({
         empty: 'fallback',
       },
     });
-    const open = baseFact(def, 'open', behavior.getState!('open')!);
+    const open = def.state.define('open', { initialize: () => behavior.getState!('open')!.get() });
+    bindBaseFact(def, 'open', open, behavior.getState!('open')!);
     // Concentric corner geometry: rounded-2xl (16px) outer + p-1 (4px) padding -> rounded-xl (12px) items.
     def.rule({
       when: () => true,

@@ -1,7 +1,7 @@
 import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { asSelectItem } from '@proto.ui/prototypes-base/select';
 import { COMMAND_DISABLED, COMMAND_FOCUS_INSET } from '../interactive-surface';
-import { baseFact } from './authoring-facts';
+import { bindBaseFact } from './authoring-facts';
 import type { LiquidGlassSelectItemProps, LiquidGlassSelectItemExposes } from './types';
 import {
   MENU_INK_FAINT_FINE,
@@ -24,12 +24,20 @@ export default definePrototype({
     const state = asSelectItem().stateHandles;
     if (!state)
       throw new Error('[liquid-glass-select-item] Required Base state handles are missing.');
-    const disabled = baseFact(def, 'disabled', state.disabled);
-    const focused = baseFact(def, 'focused', state.active);
-    const hovered = baseFact(def, 'hovered', state.hovered);
-    const pressed = baseFact(def, 'pressed', state.pressed);
-    const selected = baseFact(def, 'selected', state.selected, true);
-    const focusVisible = baseFact(def, 'focusVisible', state.focusVisible);
+    const disabled = def.state.define('disabled', { initialize: () => state.disabled.get() });
+    bindBaseFact(def, 'disabled', disabled, state.disabled);
+    const focused = def.state.define('active', { initialize: () => state.active.get() });
+    bindBaseFact(def, 'focused', focused, state.active);
+    const hovered = def.state.define('hovered', { initialize: () => state.hovered.get() });
+    bindBaseFact(def, 'hovered', hovered, state.hovered);
+    const pressed = def.state.define('pressed', { initialize: () => state.pressed.get() });
+    bindBaseFact(def, 'pressed', pressed, state.pressed);
+    const selected = def.state.define('selected', { initialize: () => state.selected.get() });
+    bindBaseFact(def, 'selected', selected, state.selected, true);
+    const focusVisible = def.state.define('focusVisible', {
+      initialize: () => state.focusVisible.get(),
+    });
+    bindBaseFact(def, 'focusVisible', focusVisible, state.focusVisible);
     const profile = def.meta.preference('preference.controlProfile');
     const contrast = def.meta.preference('preference.contrast');
     def.rule({ when: () => true, style: tw(MENU_ROW, MENU_INSET_TICK) });

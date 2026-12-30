@@ -1,4 +1,4 @@
-import type { Definition, ReadHandle } from '@proto.ui/core/authoring';
+import type { Definition, StateHandle } from '@proto.ui/core/authoring';
 
 type LegacyFactSource<T> = {
   get(): T;
@@ -6,16 +6,18 @@ type LegacyFactSource<T> = {
 };
 
 /**
- * Projects a still-legacy Base hook state into an authoring handle. Base keeps writing its own
- * state; the view samples it when Base finishes an update and publishes the change to 0.4 rules.
+ * Publishes a still-legacy Base hook state into the authoring state declared at the call site.
+ * Base keeps writing its own state; the view samples it when Base finishes an update and publishes
+ * the change to 0.4 rules. The state is declared directly in setup so the style closure can read
+ * the Base state name and lower the same state variants.
  */
-export function baseFact<T extends boolean | string | number>(
+export function bindBaseFact<T extends boolean | string | number>(
   def: Definition,
   name: string,
+  value: StateHandle<T>,
   source: LegacyFactSource<T>,
   defer = false
-): ReadHandle<T> {
-  const value = def.state.define<T>(name, { initialize: () => source.get() });
+): void {
   const sync = def.action(`sync${name}`, (run) => run.set(value, source.get()));
   let pending = false;
   const off = source.watch((run, event) => {
@@ -42,5 +44,4 @@ export function baseFact<T extends boolean | string | number>(
       off();
     })
   );
-  return value;
 }

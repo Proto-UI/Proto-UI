@@ -1,7 +1,7 @@
 import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import { asSelectContent } from '@proto.ui/prototypes-base/select';
 import { applySelectContentDefaults } from './content-defaults';
-import { baseFact } from './authoring-facts';
+import { bindBaseFact } from './authoring-facts';
 import type { LiquidGlassSelectContentProps, LiquidGlassSelectContentExposes } from './types';
 
 export default definePrototype({
@@ -13,8 +13,12 @@ export default definePrototype({
     // Keep Base portal, collision, focus and dismissal.
     // The surface needs this time to go back into its control.
     select.asTransition.configure({ enterDuration: 0, leaveDuration: 700 });
-    const open = baseFact(def, 'open', select.stateHandles.open);
-    const placedBy = baseFact(def, 'placedBy', select.stateHandles.placedBy);
+    const open = def.state.define('open', { initialize: () => select.stateHandles.open.get() });
+    bindBaseFact(def, 'open', open, select.stateHandles.open);
+    const placedBy = def.state.define('placedBy', {
+      initialize: () => select.stateHandles.placedBy.get(),
+    });
+    bindBaseFact(def, 'placedBy', placedBy, select.stateHandles.placedBy);
     // Content is the transparent portal/lifecycle frame, never an inactive
     // material owner. Surface alone owns popup paint and its opaque fallback;
     // Viewport is the one scrollport in the connected composition.

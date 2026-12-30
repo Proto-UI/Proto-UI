@@ -5,7 +5,7 @@ import {
   type AutocompleteTextareaProps,
 } from '@proto.ui/prototypes-base/autocomplete';
 import { COMMAND_FOCUS } from '../interactive-surface';
-import { baseFact } from '../select/authoring-facts';
+import { bindBaseFact } from '../select/authoring-facts';
 
 export type { AutocompleteTextareaProps, AutocompleteTextareaExposes };
 
@@ -13,8 +13,14 @@ const editor = definePrototype({
   name: 'liquid-glass-autocomplete-textarea',
   setup(def) {
     const behavior = asAutocompleteTextarea();
-    const disabled = baseFact(def, 'disabled', behavior.getState!('disabled')!);
-    const focusVisible = baseFact(def, 'focusVisible', behavior.getState!('focusVisible')!);
+    const disabled = def.state.define('disabled', {
+      initialize: () => behavior.getState!('disabled')!.get(),
+    });
+    bindBaseFact(def, 'disabled', disabled, behavior.getState!('disabled')!);
+    const focusVisible = def.state.define('focusVisible', {
+      initialize: () => behavior.getState!('focusVisible')!.get(),
+    });
+    bindBaseFact(def, 'focusVisible', focusVisible, behavior.getState!('focusVisible')!);
     // Editing surface stays in the content layer; sibling Trigger and Content own glass.
     def.rule({
       when: () => true,

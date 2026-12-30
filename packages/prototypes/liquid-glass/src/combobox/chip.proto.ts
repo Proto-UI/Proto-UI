@@ -4,13 +4,16 @@ import {
   type ComboboxChipExposes,
   type ComboboxChipProps,
 } from '@proto.ui/prototypes-base/combobox';
-import { baseFact } from '../select/authoring-facts';
+import { bindBaseFact } from '../select/authoring-facts';
 
 export default definePrototype({
   name: 'liquid-glass-combobox-chip',
   setup(def) {
     const behavior = asComboboxChip();
-    const disabled = baseFact(def, 'disabled', behavior.getState!('disabled')!);
+    const disabled = def.state.define('disabled', {
+      initialize: () => behavior.getState!('disabled')!.get(),
+    });
+    bindBaseFact(def, 'disabled', disabled, behavior.getState!('disabled')!);
     def.rule({
       when: () => true,
       style: tw(
@@ -23,4 +26,4 @@ export default definePrototype({
     });
     return (r) => r.slot();
   },
-}) as Prototype<ComboboxChipProps, ComboboxChipExposes>;
+}) as unknown as Prototype<ComboboxChipProps, ComboboxChipExposes>;
