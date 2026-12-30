@@ -75,7 +75,12 @@ export default definePrototype({
     });
     def.rule({
       when: (read) => read.get(open),
-      style: tw('pointer-events-auto visible order-[var(--pui-stack-index)] z-[calc(1000_-_var(--pui-stack-index))]'),
+      style: tw('order-[var(--pui-stack-index)] z-[calc(1000_-_var(--pui-stack-index))]'),
+    });
+    // 普通令牌没有暴露态选择器的优先级，溢出和可见样式必须互斥。
+    def.rule({
+      when: (read) => read.get(open) && !read.get(limited),
+      style: tw('pointer-events-auto visible opacity-100'),
     });
     def.rule({
       when: (read) => read.get(open) && read.get(phase) === 'entering' && read.get(motion) !== 'reduce',
@@ -83,15 +88,15 @@ export default definePrototype({
     });
     def.rule({
       when: (read) => read.get(front) && !read.get(vertical),
-      style: tw('translate-y-0 scale-[1] opacity-100'),
+      style: tw('translate-y-0 scale-[1]'),
     });
     def.rule({
       when: (read) => read.get(front) && read.get(vertical),
-      style: tw('translate-y-[calc(var(--pui-swipe-offset)*1px)] scale-[1] opacity-100'),
+      style: tw('translate-y-[calc(var(--pui-swipe-offset)*1px)] scale-[1]'),
     });
     def.rule({
       when: (read) => read.get(collapsed),
-      style: tw('scale-[calc(1_-_var(--pui-stack-index)*0.04)] opacity-100'),
+      style: tw('scale-[calc(1_-_var(--pui-stack-index)*0.04)]'),
     });
     def.rule({
       when: (read) => read.get(collapsed) && read.get(frontHeight) >= 1,
@@ -113,7 +118,7 @@ export default definePrototype({
       when: (read) => read.get(collapsed) && read.get(vertical) && !read.get(bottom),
       style: tw('translate-y-[calc(var(--pui-stack-index)*12px_+_var(--pui-swipe-offset)*1px)]'),
     });
-    def.rule({ when: (read) => read.get(spread), style: tw('scale-[1] opacity-100') });
+    def.rule({ when: (read) => read.get(spread), style: tw('scale-[1]') });
     def.rule({
       when: (read) => read.get(spread) && !read.get(vertical) && read.get(bottom),
       style: tw('translate-y-[calc(var(--pui-stack-offset)*-1px)]'),
