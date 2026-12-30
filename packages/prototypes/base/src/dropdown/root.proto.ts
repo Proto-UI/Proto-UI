@@ -72,7 +72,9 @@ function setupDropdownRoot(def: DefHandle<DropdownRootProps, DropdownRootExposes
   // P-BASE-DROPDOWN-MENU-REQUESTS
   let submitRequest = (_run: any, _request: DropdownOpenRequest): boolean => false;
   const openState = useOpenState({
-    requestOpen(run, nextOpen, reason) {
+    requestOpen(_action, nextOpen, reason) {
+      const run = currentRun;
+      if (!run) return;
       submitRequest(run, {
         open: nextOpen,
         reason,

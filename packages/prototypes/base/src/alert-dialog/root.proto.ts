@@ -77,7 +77,9 @@ function setupAlertDialogRoot(
 
   const openState = useOpenState({
     exposeOpenMethodKey: 'openAlertDialog',
-    requestOpen(run, nextOpen, reason) {
+    requestOpen(_action, nextOpen, reason) {
+      const run = mounted;
+      if (!run) return;
       const ctx = run.context.read(ALERT_DIALOG_CONTEXT);
       if (ctx.disabled) return;
       requestAlertDialogOpen(run, nextOpen, reason, 'programmatic');
