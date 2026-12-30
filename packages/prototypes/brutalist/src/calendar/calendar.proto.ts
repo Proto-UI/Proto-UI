@@ -33,9 +33,9 @@ import calendarCaptionProto from './caption.proto';
 import calendarWeekdaysProto from './weekdays.proto';
 import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
 import {
+  baseFact,
   setupBrutalistFlatMotion04,
   useBaseVisual,
-  watchBaseValue,
 } from '../select/authoring-facts';
 import calendarPreviousProto from './previous.proto';
 import calendarNextProto from './next.proto';
@@ -97,14 +97,14 @@ export const calendarWeekday = definePrototype({
   name: 'brutalist-calendar-weekday',
   setup(def) {
     const behavior = asCalendarWeekday();
-    const getLabel = watchBaseValue(def, behavior.getState!('label')!);
+    const labelFact = baseFact(def, 'label', behavior.getState!('label')!);
     def.rule({
       when: () => true,
       style: tw(
         'w-9 rounded-base text-center text-[0.8rem] font-sans font-medium text-foreground select-none'
       ),
     });
-    return (r) => r.el('span', {}, [getLabel()]);
+    return (r) => r.el('span', {}, [r.get(labelFact)]);
   },
 }) as unknown as Prototype<CalendarWeekdayProps, CalendarWeekdayExposes>;
 export { calendarWeekday as brutalistCalendarWeekday };
@@ -128,7 +128,7 @@ export const calendarDay = definePrototype({
     const behavior = asCalendarDay();
     const state = behavior.stateHandles;
     if (!state) throw new Error('Calendar day state unavailable');
-    const getDate = watchBaseValue(def, state.date);
+    const dateFact = baseFact(def, 'date', state.date);
     def.rule({
       when: () => true,
       style: tw(
@@ -224,7 +224,7 @@ export const calendarDay = definePrototype({
       });
     });
     return (r) => {
-      const value = getDate();
+      const value = r.get(dateFact);
       return value ? r.el('span', {}, [String(Number(value.slice(-2)))]) : null;
     };
   },
@@ -235,12 +235,12 @@ export const calendarHeading = definePrototype({
   name: 'brutalist-calendar-heading',
   setup(def) {
     const behavior = asCalendarHeading();
-    const getDisplay = watchBaseValue(def, behavior.getState!('displayValue')!);
+    const displayFact = baseFact(def, 'displayValue', behavior.getState!('displayValue')!);
     def.rule({
       when: () => true,
       style: tw('min-w-0 flex-1 text-center text-sm font-heading font-bold select-none'),
     });
-    return (r) => r.el('span', {}, [getDisplay()]);
+    return (r) => r.el('span', {}, [r.get(displayFact)]);
   },
 }) as unknown as Prototype<CalendarHeadingProps, CalendarHeadingExposes>;
 export { calendarHeading as brutalistCalendarHeading };

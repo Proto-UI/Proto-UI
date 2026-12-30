@@ -17,6 +17,7 @@ import type {
   DatePickerValueProps,
   DatePickerValueExposes,
 } from '@proto.ui/prototypes-base/date-picker';
+import type { State } from '@proto.ui/core';
 import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import datePickerContentProto from './content.proto';
 import {
@@ -26,10 +27,10 @@ import {
   asDatePickerValue,
 } from '@proto.ui/prototypes-base/date-picker';
 import {
+  baseFact,
   setupBrutalistActionMotion04,
   setupBrutalistFlatMotion04,
   useBaseVisual,
-  watchBaseValue,
 } from '../select/authoring-facts';
 export type * from '@proto.ui/prototypes-base/date-picker';
 
@@ -63,9 +64,21 @@ export const datePickerTrigger = definePrototype({
   name: 'brutalist-date-picker-trigger',
   setup(def) {
     const behavior = asDatePickerTrigger();
-    const states = behavior.getAsHookHandle?.('as-popover-trigger')?.stateHandles;
-    if (!states)
+    // Base 的 trigger hook 只转发给 Popover trigger hook。后者是 0.4 hook：在 0.4 owner 下
+    // 会安装进当前 owner，而不是嵌套 as-hook 子节点，因此 getAsHookHandle 读不到它；
+    // 命令状态由 trigger hook 自己的捕获携带，通过 getState 读取。
+    const getState = behavior.getState as unknown as
+      | ((name: string) => State<boolean> | undefined)
+      | undefined;
+    if (!getState?.('disabled'))
       throw new Error('[brutalist-date-picker] Required inherited state is unavailable.');
+    const states = {
+      disabled: getState('disabled')!,
+      hovered: getState('hovered')!,
+      pressed: getState('pressed')!,
+      focused: getState('focused')!,
+      focusVisible: getState('focusVisible')!,
+    };
     def.rule({
       when: () => true,
       style: tw(
@@ -108,7 +121,7 @@ export const datePickerDay = definePrototype({
     const states = behavior.getAsHookHandle?.('as-calendar-day')?.stateHandles;
     if (!states)
       throw new Error('[brutalist-date-picker] Required inherited state is unavailable.');
-    const getDate = watchBaseValue(def, states.date);
+    const dateFact = baseFact(def, 'date', states.date);
     // Flat grid day cell aligned with brutalist-calendar-day; no raised press translation.
     def.rule({
       when: () => true,
@@ -187,7 +200,7 @@ export const datePickerDay = definePrototype({
       });
     });
     return (r) => {
-      const value = getDate();
+      const value = r.get(dateFact);
       return value ? r.el('span', {}, [String(Number(value.slice(-2)))]) : null;
     };
   },
@@ -198,12 +211,12 @@ export const datePickerValue = definePrototype({
   name: 'brutalist-date-picker-value',
   setup(def) {
     const behavior = asDatePickerValue();
-    const getDisplay = watchBaseValue(def, behavior.getState!('displayValue')!);
+    const displayFact = baseFact(def, 'displayValue', behavior.getState!('displayValue')!);
     def.rule({
       when: () => true,
       style: tw('min-w-0 max-w-full font-sans font-medium text-sm text-start text-inherit'),
     });
-    return (r) => r.el('span', {}, [getDisplay()]);
+    return (r) => r.el('span', {}, [r.get(displayFact)]);
   },
 }) as unknown as Prototype<DatePickerValueProps, DatePickerValueExposes>;
 export { datePickerValue as brutalistDatePickerValue };
