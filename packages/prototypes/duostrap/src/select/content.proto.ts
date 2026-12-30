@@ -1,8 +1,9 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import type { Prototype } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asSelectContent } from '@proto.ui/prototypes-base/select';
 import type { DuostrapSelectContentProps, DuostrapSelectContentExposes } from './types';
 
-export default definePrototype<DuostrapSelectContentProps, DuostrapSelectContentExposes>({
+export default definePrototype({
   name: 'duostrap-select-content',
   setup(def) {
     const select = asSelectContent();
@@ -12,10 +13,12 @@ export default definePrototype<DuostrapSelectContentProps, DuostrapSelectContent
     // The custom Select uses the pinned .dropdown-menu box. Viewport is the
     // sole bounded scrollport; Content owns the anchored popup and its chrome.
     // A narrow available region still wins over the historical 160px minimum.
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'z-[1000] flex min-w-0 flex-col w-[max(var(--proto-ui-anchor-width),160px)] max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] outline-none rounded-[6px] border border-[rgb(0_0_0/20%)] bg-white bg-clip-padding text-[#333] py-[5px] shadow-[0_5px_10px_rgb(0_0_0/20%)]'
-      )
-    );
+      ),
+    });
+    return (r) => r.slot();
   },
-});
+}) as Prototype<DuostrapSelectContentProps, DuostrapSelectContentExposes>;
