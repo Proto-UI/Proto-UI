@@ -30,6 +30,18 @@ export type GlassFrame = Readonly<{
   scheme: 'light' | 'dark';
   /** Tinted glass is an opaque fill of this colour, channels from 0 to 1. A dark backdrop shades it in the light look. */
   tint?: readonly [number, number, number];
+  /** An outline that is no box. The size above is then that of the drawing, from its left upper corner. */
+  melt?: Readonly<{
+    values: Float32Array;
+    columns: number;
+    rows: number;
+    step: number;
+    /** Middle and size of the panel in the drawing, and its shorter side at rest. */
+    body: readonly [number, number, number, number];
+    rest: number;
+    /** The shadow that the panel has at rest. */
+    shadow: GlassPaint['shadow'];
+  }>;
 }>;
 /** How far around a part its glass reads the backdrop, in px. The lens bends towards the middle. */
 export function glassReach(
@@ -107,12 +119,13 @@ void main() {
  * without a graphics card would work through both sides of every branch.
  */
 type GlassKind = 'plain' | 'clear' | 'frosted' | 'lens' | 'tinted';
-const glassShader = (kind: GlassKind) => `#version 300 es
+const glassShader = (kind: GlassKind, melted: boolean) => `#version 300 es
 precision highp float;
 const bool clear = ${kind === 'clear'};
 const bool frosted = ${kind === 'frosted'};
 const bool lens = ${kind === 'lens'};
 const bool tinted = ${kind === 'tinted'};
+const bool melted = ${melted};
 ${LIQUID_GLASS_SHADER}
 uniform sampler2D sharp;
 uniform sampler2D blurred;
@@ -127,6 +140,13 @@ uniform float average;
 uniform bool dark;
 uniform bool thin;
 uniform bool continuous;
+uniform sampler2D melt;
+uniform vec2 cells;
+uniform float cell;
+uniform vec4 body;
+uniform float rest;
+uniform vec4 shadowColour;
+uniform vec3 throwing;
 uniform vec2 view;
 uniform vec3 tint;
 out vec4 color;
@@ -146,6 +166,18 @@ float edge(vec2 place, out vec2 inward) {
   }
   inward = corner.x > corner.y ? vec2(toward.x, 0.0) : vec2(0.0, toward.y);
   return radius - max(corner.x, corner.y);
+}
+
+/** The same for an outline that is given as distances on a grid. */
+float meltEdge(vec2 point, out vec2 inward) {
+  vec2 one = 1.0 / cells;
+  vec2 at = (point / cell + 0.5) * one;
+  vec2 slope = vec2(texture(melt, at + vec2(one.x, 0.0)).r - texture(melt, at - vec2(one.x, 0.0)).r,
+                    texture(melt, at + vec2(0.0, one.y)).r - texture(melt, at - vec2(0.0, one.y)).r);
+  float steep = length(slope);
+  inward = steep > 1e-4 ? -slope / steep : vec2(0.0);
+  // The blur makes the distances shorter where the outline is tight.
+  return -texture(melt, at).r / clamp(steep / (2.0 * cell), 0.4, 1.0);
 }
 
 // Use the measured outline for coverage and for each displaced ray.
@@ -235,10 +267,14 @@ vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
 
 void main() {
   vec2 point = vec2(gl_FragCoord.x, pixels.y - gl_FragCoord.y) / pixels * size;
-  vec2 place = point - size * 0.5;
-  float side = min(size.x, size.y);
+  vec4 box = melted ? body : vec4(size * 0.5, size);
+  vec2 place = point - box.xy;
+  // A melted body has the look of the panel at rest and the bend of its size now.
+  float side = melted ? rest : min(size.x, size.y);
+  float bent = min(box.z, box.w);
   vec2 inward;
-  float depth = lens || continuous ? lensEdge(place, inward) : edge(place, inward);
+  float depth = melted ? meltEdge(point, inward)
+                       : lens || continuous ? lensEdge(place, inward) : edge(place, inward);
   float covered = clamp(depth * dpr + 0.5, 0.0, 1.0);
   // Keep all lens fragments on the same sampling path, including the helper
   // lanes that provide derivatives at a partially covered edge.
@@ -247,18 +283,25 @@ void main() {
     return;
   }
 
+  vec4 shade = vec4(0.0);
+  if (melted) {
+    // The shadow of a box is a soft step over the distance to its edge: further down, and wider.
+    float away = texture(melt, ((point - vec2(0.0, throwing.x)) / cell + 0.5) / cells).r - throwing.z;
+    float share = shadowColour.a / (1.0 + exp(1.7 * away / throwing.y));
+    shade = vec4(shadowColour.rgb * share, share) * (1.0 - covered);
+  }
   if (covered <= 0.0) {
-    color = vec4(0.0);
+    color = shade;
     return;
   }
 
   bool small = !frosted && side < GLASS_TURN_SIDE;
-  float zone = min(GLASS_LENS_ZONE_MAX, (clear ? GLASS_LENS_ZONE_CLEAR : GLASS_LENS_ZONE_REGULAR) * side);
-  float reach = min(GLASS_LENS_REACH_MAX, (clear ? GLASS_LENS_REACH_CLEAR : GLASS_LENS_REACH_REGULAR) * side);
+  float zone = min(GLASS_LENS_ZONE_MAX, (clear ? GLASS_LENS_ZONE_CLEAR : GLASS_LENS_ZONE_REGULAR) * bent);
+  float reach = min(GLASS_LENS_REACH_MAX, (clear ? GLASS_LENS_REACH_CLEAR : GLASS_LENS_REACH_REGULAR) * bent);
   float near = clamp(1.0 - max(depth, 0.0) / zone, 0.0, 1.0);
   vec2 direction = inward;
   if (!clear && side >= GLASS_TURN_SIDE) {
-    direction -= GLASS_LENS_PULL * place / (size * 0.5);
+    direction -= GLASS_LENS_PULL * place / (box.zw * 0.5);
     direction /= max(length(direction), 1e-6);
   }
   vec2 from = origin + point;
@@ -322,7 +365,7 @@ void main() {
     }
     glass = clamp(mix(glass, light, strength), 0.0, 1.0);
   }
-  color = vec4(glass * covered, covered);
+  color = vec4(glass * covered, covered) + shade;
 }`;
 
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
@@ -497,7 +540,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext('webgl2', { antialias: false, depth: false });
   if (!gl) return null;
   const blurring = createProgram(gl, BLUR);
-  const programs = new Map<GlassKind, ReturnType<typeof createProgram>>();
+  const programs = new Map<string, ReturnType<typeof createProgram>>();
   const target = gl.createFramebuffer();
   // Eight bits are enough for the picture, but two rounded passes show as steps in soft colours.
   const fine = Boolean(gl.getExtension('EXT_color_buffer_float'));
@@ -506,6 +549,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
     crop: Layer = {};
   const blurs: Blur[] = [];
   let scratch: Picture | undefined;
+  let melt: WebGLTexture | null = null;
   let samples = new Uint8Array(0);
   const counts = { blurs: 0, paints: 0, extensions: 0 };
 
@@ -578,6 +622,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
     blurs.length = 0;
     for (const entry of [scene.picture, crop.picture, scratch])
       if (entry) gl!.deleteTexture(entry.texture);
+    gl!.deleteTexture(melt);
   }
 
   function upload(frame: GlassFrame['source']) {
@@ -663,7 +708,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
       const { width, height, dpr, ratio = dpr, variant, scheme, bounds } = frame;
       if (gl.isContextLost()) throw new Error('webgl2-context-lost');
       const layer = upload(frame.source);
-      const side = Math.min(width, height);
+      const side = frame.melt?.rest ?? Math.min(width, height);
       const [clearGlass, lens] = [variant === 'clear', variant === 'lens'];
       const frosted = variant === 'frosted';
       const plain = clearGlass || lens;
@@ -706,7 +751,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
           color: [0, 0, 0],
           alpha: scheme === 'dark' ? K.frostedShadowDark : K.frostedShadowLight,
         };
-      } else if (!clearGlass) {
+      } else if (!clearGlass && !frame.melt) {
         // The blur of a box shadow is twice a sigma, and its spread grows the radius as well.
         const shape = `0 ${K.shadowDown}px ${2 * K.shadowBlur}px ${K.shadowGrow}px`;
         if (small) shadow = { shape, color: [0, 0, 0], alpha: smallShadow(scheme, average) };
@@ -738,8 +783,11 @@ function createRenderer(canvas: HTMLCanvasElement) {
             : fill
               ? 'tinted'
               : 'plain';
-      let glassing = programs.get(kind);
-      if (!glassing) programs.set(kind, (glassing = createProgram(gl, glassShader(kind))));
+      // The code for a melted outline is a program of its own, so that glass at rest never runs it.
+      const melted = Boolean(frame.melt);
+      const name = melted ? `${kind} melted` : kind;
+      let glassing = programs.get(name);
+      if (!glassing) programs.set(name, (glassing = createProgram(gl, glassShader(kind, melted))));
       gl.useProgram(glassing.program);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, local.texture);
@@ -762,6 +810,22 @@ function createRenderer(canvas: HTMLCanvasElement) {
       gl.uniform1i(glassing.at('thin'), frame.thin ? 1 : 0);
       gl.uniform1i(glassing.at('continuous'), frame.continuous ? 1 : 0);
       gl.uniform2f(glassing.at('view'), ...(frame.view ?? ([1, 1] as const)));
+      if (frame.melt) {
+        gl.uniform1i(glassing.at('melt'), 3);
+        gl.uniform4f(glassing.at('body'), ...frame.melt.body);
+        gl.uniform1f(glassing.at('rest'), frame.melt.rest);
+        gl.uniform2f(glassing.at('cells'), frame.melt.columns, frame.melt.rows);
+        gl.uniform1f(glassing.at('cell'), frame.melt.step);
+        const { shadow: thrown } = frame.melt;
+        const channels = thrown ? thrown.color.map((channel) => channel / 255) : [0, 0, 0];
+        gl.uniform4f(
+          glassing.at('shadowColour'),
+          ...(channels as [number, number, number]),
+          thrown?.alpha ?? 0
+        );
+        gl.uniform3f(glassing.at('throwing'), K.shadowDown, K.shadowBlur, K.shadowGrow);
+        outline(frame.melt);
+      }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       counts.paints++;
       // In the same task as the draw, while the drawing buffer still holds it.
@@ -771,6 +835,18 @@ function createRenderer(canvas: HTMLCanvasElement) {
       return { image: null, shadow, line, color: '' };
     },
   };
+
+  /** Half floats, because every device filters those. */
+  function outline({ values, columns, rows }: NonNullable<GlassFrame['melt']>) {
+    gl!.activeTexture(gl!.TEXTURE3);
+    melt ??= gl!.createTexture()!;
+    gl!.bindTexture(gl!.TEXTURE_2D, melt);
+    gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.R16F, columns, rows, 0, gl!.RED, gl!.FLOAT, values);
+    for (const name of [gl!.TEXTURE_WRAP_S, gl!.TEXTURE_WRAP_T])
+      gl!.texParameteri(gl!.TEXTURE_2D, name, gl!.CLAMP_TO_EDGE);
+    for (const name of [gl!.TEXTURE_MIN_FILTER, gl!.TEXTURE_MAG_FILTER])
+      gl!.texParameteri(gl!.TEXTURE_2D, name, gl!.LINEAR);
+  }
 
   /** The mean of nine points well inside the shape that was just drawn. */
   function meanColor() {

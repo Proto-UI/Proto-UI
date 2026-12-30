@@ -26,8 +26,8 @@ criteria:
       en: 'Content must consume a non-modal Overlay and bind `asTransition` as its sole Presence driver; ordinary dismissal drives leave only for Root committed open=false; it then retains the configured leaving view and detaches only after reaching closed. A controlled owner refusing a close request must not transiently enter/leave, cancel preparation, or reset focus/scroll.'
   - id: P-BASE-SELECT-CONTENT-POSITION
     text:
-      zh-CN: 'Content 必须接受 side、align、sideOffset、alignOffset、avoidCollisions 与 collisionPadding，把运行时更新提交给 fixed、portal、Trigger-anchored positioning policy。'
-      en: 'Content must accept side, align, sideOffset, alignOffset, avoidCollisions, and collisionPadding and submit runtime updates to a fixed, portaled, Trigger-anchored positioning policy.'
+      zh-CN: 'Content 必须接受 side、align、sideOffset、alignOffset、avoidCollisions、collisionPadding 与 overAnchor，把运行时更新提交给 fixed、portal、Trigger-anchored positioning policy。'
+      en: 'Content must accept side, align, sideOffset, alignOffset, avoidCollisions, collisionPadding, and overAnchor and submit runtime updates to a fixed, portaled, Trigger-anchored positioning policy.'
   - id: P-BASE-SELECT-CONTENT-KEYBOARD
     text:
       zh-CN: 'open Content 必须支持 ArrowDown/ArrowUp、Home/End、Enter/Space commit 与 printable-character typeahead；typeahead expiry 必须消费 runtime delay policy，disabled Item 必须从 focus navigation 与 commit 中排除。'

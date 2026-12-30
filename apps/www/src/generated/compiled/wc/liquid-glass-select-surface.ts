@@ -115,10 +115,11 @@ class LiquidGlassSelectSurface extends HTMLElement {
             materialProvider: this.#in_materialProvider,
             context_base_select_authoring: context_base_select_authoring
         }));
+        let preference_controlProfile: string = "unknown";
+        let preference_reducedMotion: string = "unknown";
         let preference_contrast: string = "unknown";
         let preference_forcedColors: string = "unknown";
-        let preference_controlProfile: string = "unknown";
-        const $preferences = new PreferenceObserver(["preference.contrast", "preference.forcedColors", "preference.controlProfile"]);
+        const $preferences = new PreferenceObserver(["preference.controlProfile", "preference.reducedMotion", "preference.contrast", "preference.forcedColors"]);
         const $syncDeps = () => [this.#in_preferenceSource];
         const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
         let $prevDeps = $syncDeps();
@@ -132,7 +133,8 @@ class LiquidGlassSelectSurface extends HTMLElement {
         };
         const $motion = new RootMotion();
         function $publishMotion(): void {
-            $motion.sync(1, 0.38, 1, undefined, undefined, preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
+            const $inputs = $owner.read();
+            $motion.sync(1, preference_controlProfile === "fine" && preference_reducedMotion === "no-preference" ? open($inputs.context_base_select_authoring()) ? 0.01 : 0.15 : open($inputs.context_base_select_authoring()) ? 0.34 : 0.49, preference_controlProfile === "fine" ? 1 : open($inputs.context_base_select_authoring()) ? 0.75 : 0.8, undefined, undefined, preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0, open($inputs.context_base_select_authoring()) ? 1 : 0, undefined, undefined, undefined, open($inputs.context_base_select_authoring()) || preference_controlProfile === "fine" ? 0 : 1);
         }
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
@@ -148,18 +150,21 @@ class LiquidGlassSelectSurface extends HTMLElement {
             $prevDeps_2 = $nextDeps_2;
             $syncEffect_2();
         };
-        function publishPreferences(value0: string, value1: string, value2: string): ActionDispatch<void> {
+        function publishPreferences(value0: string, value1: string, value2: string, value3: string): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
             readText(value0, "LiquidGlassSelectSurface.publishPreferences.value0");
             readText(value1, "LiquidGlassSelectSurface.publishPreferences.value1");
             readText(value2, "LiquidGlassSelectSurface.publishPreferences.value2");
+            readText(value3, "LiquidGlassSelectSurface.publishPreferences.value3");
             const $run = (): ActionResult<void> => {
-                if (!Object.is(preference_contrast, preference_contrast = value0))
+                if (!Object.is(preference_controlProfile, preference_controlProfile = value0))
                     $invalidate();
-                if (!Object.is(preference_forcedColors, preference_forcedColors = value1))
+                if (!Object.is(preference_reducedMotion, preference_reducedMotion = value1))
                     $invalidate();
-                if (!Object.is(preference_controlProfile, preference_controlProfile = value2))
+                if (!Object.is(preference_contrast, preference_contrast = value2))
+                    $invalidate();
+                if (!Object.is(preference_forcedColors, preference_forcedColors = value3))
                     $invalidate();
                 $publishMotion();
                 return committed;
@@ -177,10 +182,13 @@ class LiquidGlassSelectSurface extends HTMLElement {
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $preferences.attach(_root_2, $signal, $preferenceValues => {
-                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2]));
+                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2], $preferenceValues[3]));
             }, $owner.read().preferenceSource);
             $motion.attach(_root_2, $signal);
-            $motion.sync(1, 0.38, 1, undefined, undefined, preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
+            {
+                const $inputs = $owner.read();
+                $motion.sync(1, preference_controlProfile === "fine" && preference_reducedMotion === "no-preference" ? open($inputs.context_base_select_authoring()) ? 0.01 : 0.15 : open($inputs.context_base_select_authoring()) ? 0.34 : 0.49, preference_controlProfile === "fine" ? 1 : open($inputs.context_base_select_authoring()) ? 0.75 : 0.8, undefined, undefined, preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0, open($inputs.context_base_select_authoring()) ? 1 : 0, undefined, undefined, undefined, open($inputs.context_base_select_authoring()) || preference_controlProfile === "fine" ? 0 : 1);
+            }
             $part_fam_0.attach(_root_2, $signal, {});
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
@@ -214,10 +222,10 @@ class LiquidGlassSelectSurface extends HTMLElement {
                 boolean,
                 boolean,
                 ...Parameters<typeof $material.update>
-            ] = [mergeTwTokensV0(["box-border", "rounded-continuous-[32px]", "shadow-xl", "bg-secondary", "text-secondary-foreground", "z-50", "relative", "flex", "flex-col", "min-w-0", "w-[max(var(--proto-ui-anchor-width),250px)]", "max-w-[var(--proto-ui-available-width)]", "max-h-[var(--proto-ui-available-height)]", "overflow-hidden", "outline-none", ...(preference_controlProfile === "fine" ? ["rounded-continuous-[13px]", "w-max", "min-w-[max(var(--proto-ui-anchor-width),84px)]"] : []), ...(preference_contrast === "more" || preference_forcedColors === "active" ? ["border", "border-muted-foreground"] : [])]).tokens.join(" "), open(context_base_select_authoring()) && preference_controlProfile !== "fine", open(context_base_select_authoring()) && preference_controlProfile === "fine", this.#in_preferenceSource, this.#in_materialProvider];
+            ] = [mergeTwTokensV0(["box-border", "rounded-continuous-[32px]", "shadow-xl", "bg-secondary", "text-secondary-foreground", "z-50", "relative", "flex", "flex-col", "min-w-0", "w-[max(var(--proto-ui-anchor-width),250px)]", "max-w-[var(--proto-ui-available-width)]", "max-h-[var(--proto-ui-available-height)]", "overflow-hidden", "outline-none", ...(preference_controlProfile === "fine" ? ["rounded-continuous-[13px]", "w-max", "min-w-[max(var(--proto-ui-anchor-width),84px)]"] : []), ...(preference_contrast === "more" || preference_forcedColors === "active" ? ["border", "border-muted-foreground"] : [])]).tokens.join(" "), preference_controlProfile !== "fine", preference_controlProfile === "fine", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
             this.#hostRoot.classes($rendered[0]);
-            $motion.sync(1, 0.38, 1, undefined, undefined, preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
+            $motion.sync(1, preference_controlProfile === "fine" && preference_reducedMotion === "no-preference" ? open(context_base_select_authoring()) ? 0.01 : 0.15 : open(context_base_select_authoring()) ? 0.34 : 0.49, preference_controlProfile === "fine" ? 1 : open(context_base_select_authoring()) ? 0.75 : 0.8, undefined, undefined, preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0, open(context_base_select_authoring()) ? 1 : 0, undefined, undefined, undefined, open(context_base_select_authoring()) || preference_controlProfile === "fine" ? 0 : 1);
             $materialInputs.current = $rendered;
             $material.update($rendered[3], $rendered[4]);
             $material.commitStyle($rendered[0]);
@@ -248,7 +256,7 @@ class LiquidGlassSelectSurface extends HTMLElement {
             publishView: () => {
                 if (!this.#root)
                     return;
-                $motion.sync(1, 0.38, 1, undefined, undefined, preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
+                $motion.sync(1, preference_controlProfile === "fine" && preference_reducedMotion === "no-preference" ? open(context_base_select_authoring()) ? 0.01 : 0.15 : open(context_base_select_authoring()) ? 0.34 : 0.49, preference_controlProfile === "fine" ? 1 : open(context_base_select_authoring()) ? 0.75 : 0.8, undefined, undefined, preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0, open(context_base_select_authoring()) ? 1 : 0, undefined, undefined, undefined, open(context_base_select_authoring()) || preference_controlProfile === "fine" ? 0 : 1);
             }
         };
     }

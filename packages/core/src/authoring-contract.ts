@@ -223,6 +223,7 @@ export const AUTHORING_MOTION_INPUTS = [
   'growAcross',
   'stretch',
   'hoverLight',
+  'fromAnchor',
 ] as const;
 
 export type AuthoringMotionInput = (typeof AUTHORING_MOTION_INPUTS)[number];
@@ -239,7 +240,8 @@ export function motionInputError(name: AuthoringMotionInput, value: unknown): st
     name === 'light' ||
     name === 'opacity' ||
     name === 'stretch' ||
-    name === 'hoverLight'
+    name === 'hoverLight' ||
+    name === 'fromAnchor'
   )
     return value < 0 || value > 1 ? 'must be from 0 to 1' : undefined;
   return value <= 0 ? 'must be greater than 0' : undefined;

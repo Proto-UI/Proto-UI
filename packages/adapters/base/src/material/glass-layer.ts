@@ -81,6 +81,10 @@ export function createGlassLayer(host: HTMLElement) {
       host.append(canvas);
       keeper.observe(host, { childList: true });
     },
+    /** While something else shows the glass. */
+    hide(hidden: boolean) {
+      canvas.style.visibility = hidden ? 'hidden' : '';
+    },
     draw(picture: HTMLCanvasElement) {
       if (canvas.width !== picture.width) canvas.width = picture.width;
       if (canvas.height !== picture.height) canvas.height = picture.height;
