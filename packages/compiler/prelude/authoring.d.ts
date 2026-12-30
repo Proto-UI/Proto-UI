@@ -793,8 +793,17 @@ export interface ViewDefinition {
     alignOffset?: NumIn;
     avoidCollisions?: BoolIn;
     collisionPadding?: NumIn;
+    /** An arrow of the surface, on its edge towards the anchor. `sideOffset` leaves its room. */
+    arrowWidth?: NumIn;
+    arrowHeight?: NumIn;
+    /** The least distance from the arrow to the ends of the edge. Without that room there is no arrow. */
+    arrowPadding?: NumIn;
+    /** With `y`, a point of the viewport that takes the place of the anchor. */
     x?: NumIn;
     y?: NumIn;
+    /** With `x` and `y`, the size of an anchor whose top left corner is that point. */
+    anchorWidth?: NumIn;
+    anchorHeight?: NumIn;
     onSample?: Handler<PositionSample>;
     targetAlignment?: Handler<TargetAlignmentStatus>;
   }): void;
@@ -929,7 +938,7 @@ export interface NativeDefinition {
     cols?: NumIn;
     wrap?: InputVal<'soft' | 'hard'>;
     onEdit?: Handler<TextEditFacts>;
-  }): Ro<{ resetValue: Identity<'text-reset'> }>;
+  }): Ro<{ resetValue: Identity<'text-reset'>; setSelection: Identity<'text-select'> }>;
   imageView(options: {
     src: StrIn;
     alt?: StrIn;
@@ -1161,7 +1170,9 @@ export declare function defineAsHook<R>(decl: {
 export interface ExposeDefinition {
   method(
     name: string,
-    command: Identity<'focus-command' | 'blur-command' | 'file-reset' | 'text-reset'>
+    command: Identity<
+      'focus-command' | 'blur-command' | 'file-reset' | 'text-reset' | 'text-select'
+    >
   ): void;
   state<V>(name: string, handle: ReadHandle<V>): void;
   action<Args extends readonly unknown[], Out>(name: string, action: ActionHandle<Args, Out>): void;

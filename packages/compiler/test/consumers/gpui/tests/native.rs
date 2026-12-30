@@ -27,6 +27,7 @@ mod native_inputs;
 mod public_action_values;
 mod ordered_parts;
 mod pair_source;
+mod positioning;
 mod resumed_failure;
 mod roving_focus;
 mod scoped_mount;

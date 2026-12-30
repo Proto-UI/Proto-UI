@@ -1,4 +1,4 @@
-import {
+import type {
   EnumStateDefineSpec,
   NumberDiscreteStateDefineSpec,
   NumberRangeStateDefineSpec,
@@ -7,7 +7,7 @@ import {
   StateSetReason,
   StringStateDefineSpec,
 } from '@proto.ui/types';
-import { StateSubscribeCallback, StateWatchCallback } from './handles';
+import type { StateSubscribeCallback, StateWatchCallback } from './handles';
 
 export type Unsubscribe = () => void;
 

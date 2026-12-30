@@ -84,7 +84,7 @@ for (const [family, entries] of Object.entries(families)) {
               // at rest; either neutral default fill satisfies distinction.
               'bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]'
             : family === 'liquid-glass'
-              ? 'bg-border'
+              ? 'bg-fill'
               : 'bg-background';
       expect(hasIntent(p.action, primary)).toBe(true);
       expect(hasIntent(p.cancel, neutral)).toBe(true);
@@ -130,7 +130,7 @@ for (const [family, entries] of Object.entries(families)) {
                 ? // Glass keeps its fill and lights only the hovered command.
                   role === 'action'
                   ? 'bg-primary'
-                  : 'bg-border'
+                  : 'bg-fill'
                 : role === 'action'
                   ? // Modern profiles pin /80; new-york-v4 default is /90.
                     'bg-primary/80'
@@ -161,7 +161,8 @@ for (const [family, entries] of Object.entries(families)) {
             expect.arrayContaining(['translate-x-1', 'translate-y-1'])
           );
         }
-        if (family === 'liquid-glass') expect(p.content.hasAttribute('data-touch-light')).toBe(true);
+        if (family === 'liquid-glass')
+          expect(p.content.hasAttribute('data-touch-light')).toBe(true);
         await point(p[role], 'pointercancel');
         expect(p[role].getExposes().pressed.get()).toBe(false);
         expect(actions).toHaveLength(0);

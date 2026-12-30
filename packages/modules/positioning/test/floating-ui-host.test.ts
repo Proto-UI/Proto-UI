@@ -47,6 +47,24 @@ async function flush(): Promise<void> {
 afterEach(() => document.body.replaceChildren());
 
 describe('module-positioning: Floating UI host', () => {
+  it('stands beside a point of the viewport, and at once beside the next one', async () => {
+    const floating = document.createElement('div');
+    document.body.append(floating);
+    setRect(floating, rect(0, 0, 40, 10));
+    const at = (x: number, y: number) => ({
+      anchor: floating,
+      floating,
+      config: { ...baseConfig, align: 'center' as const, x, y },
+    });
+    const lease = createFloatingUiAnchoredPositionHost().attach(at(100, 60));
+    await flush();
+    expect([floating.style.left, floating.style.top]).toEqual(['80px', '64px']);
+    lease.update(at(300, 90));
+    await flush();
+    expect([floating.style.left, floating.style.top]).toEqual(['280px', '94px']);
+    lease.dispose();
+  });
+
   it('applies side, alignment, offsets, categorical data, and non-transform coordinates', async () => {
     const anchor = document.createElement('button');
     const floating = document.createElement('div');

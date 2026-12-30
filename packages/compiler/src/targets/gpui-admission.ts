@@ -21,6 +21,7 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import { ANATOMY_LOOKUPS } from '../emit/rust-anatomy.ts';
+import { capInput } from '../hosts/gpui-bindings.ts';
 import { factsRead, type LoweredUnit } from '../middle.ts';
 import type { SharedModules } from '../shared-declarations.ts';
 import { boundaryAliases, publicIdent, validateGpuiNames } from '../emit/rust-names.ts';
@@ -249,6 +250,18 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         reject('host-lowering', connection.source, `GPUI: ${reason}`, [body.id, connection.fn]);
     }
     const accessible = capabilityOf(body.capabilities, 'accessible');
+    const place = capabilityOf(body.capabilities, 'positioning');
+    if (place && !(capInput(place, 'x') && capInput(place, 'y')))
+      reject(
+        'host-lowering',
+        place.source,
+        'GPUI: positioning needs x and y, the anchor in the window.',
+        [body.id]
+      );
+    if (place && capInput(place, 'arrowWidth') && body.view.kind === 'slot')
+      reject('host-lowering', place.source, 'GPUI: the arrow needs a surface of its own.', [
+        body.id,
+      ]);
     const roving = capabilityOf(body.capabilities, 'focusRoving');
     const focus = capabilityOf(body.capabilities, 'focus');
     if (roving) {
@@ -477,16 +490,19 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       }
     }
     const textControl = capabilityOf(body.capabilities, 'text-control');
-    const media = capabilityOf(body.capabilities, 'image-view') ?? capabilityOf(body.capabilities, 'file-picker');
+    const media =
+      capabilityOf(body.capabilities, 'image-view') ??
+      capabilityOf(body.capabilities, 'file-picker');
     if (media?.callback) {
       const cb = body.behaviors.find((fn) => fn.binding.id === media.callback);
-      if (!cb || !isGpuiMediaCallback(unit.ir.types, media.kind, cb, unit.bodies.get(body.id)!.serialized))
-        reject(
-          'host-lowering',
-          media.source,
-          `GPUI: invalid ${media.kind} callback signature.`,
-          [body.id, media.callback]
-        );
+      if (
+        !cb ||
+        !isGpuiMediaCallback(unit.ir.types, media.kind, cb, unit.bodies.get(body.id)!.serialized)
+      )
+        reject('host-lowering', media.source, `GPUI: invalid ${media.kind} callback signature.`, [
+          body.id,
+          media.callback,
+        ]);
     }
     if (textControl?.callback) {
       const cb = body.behaviors.find((fn) => fn.binding.id === textControl.callback);
@@ -548,12 +564,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         reject('host-lowering', node.source, 'GPUI: conditional text children are not supported.', [
           body.id,
         ]);
-      if (
-        node.kind === 'element' &&
-        node.tag === 'native-control' &&
-        !textControl &&
-        !media
-      )
+      if (node.kind === 'element' && node.tag === 'native-control' && !textControl && !media)
         reject(
           'host-lowering',
           node.source,
@@ -675,7 +686,8 @@ function admitNames(unit: LoweredUnit): void {
     if (focus?.meta?.command) publicIdent(focus.meta.command, body.id, focus.source);
     if (focus?.meta?.blurCommand) publicIdent(focus.meta.blurCommand, body.id, focus.source);
     const textControl = capabilityOf(body.capabilities, 'text-control');
-    if (textControl?.meta?.reset) publicIdent(textControl.meta.reset, body.id, textControl.source);
+    for (const command of [textControl?.meta?.reset, textControl?.meta?.select])
+      if (command) publicIdent(command, body.id, textControl!.source);
     const picker = capabilityOf(body.capabilities, 'file-picker');
     if (picker?.meta?.reset) publicIdent(picker.meta.reset, body.id, picker.source);
     for (const s of body.signals) publicIdent(s.name, s.id, s.source);

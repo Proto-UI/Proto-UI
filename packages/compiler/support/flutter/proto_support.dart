@@ -2161,6 +2161,7 @@ final class ProtoTextController extends TextEditingController {
   bool _silent = false;
   bool _dirty = false;
   bool _emitting = false;
+  bool _selectedWhileEmitting = false;
   bool _disposed = false;
   TextEditingValue? _previous;
 
@@ -2193,7 +2194,35 @@ final class ProtoTextController extends TextEditingController {
     _applyOwnerText(next);
     _dirty = false;
     _emit('reset', next, false, null, null, _selectionOf(this.value));
+    _reportSelection();
     return !controlled;
+  }
+
+  /// Selects from [anchor] to [focus], UTF-16 offsets. False leaves the selection as it is.
+  bool setSelection(double anchor, double focus) {
+    if (_disposed || _composing(value)) return false;
+    final length = text.length;
+    int? place(double offset) {
+      if (!offset.isFinite || offset < 0 || offset != offset.truncateToDouble()) return null;
+      final at = offset >= length ? length : offset.toInt();
+      final inPair = at > 0 &&
+          at < length &&
+          (text.codeUnitAt(at - 1) & 0xFC00) == 0xD800 &&
+          (text.codeUnitAt(at) & 0xFC00) == 0xDC00;
+      return inPair ? at - 1 : at;
+    }
+
+    final from = place(anchor);
+    final to = place(focus);
+    if (from == null || to == null) return false;
+    final before = selection;
+    selection = TextSelection(baseOffset: from, extentOffset: to);
+    // An observer that selects hears of it once the edit it was told about is reported.
+    if (_emitting && !_sameSelection(before, selection)) {
+      _selectedWhileEmitting = true;
+      _previous = value;
+    }
+    return true;
   }
 
   void _applyOwnerText(String text) {
@@ -2232,6 +2261,7 @@ final class ProtoTextController extends TextEditingController {
       null,
       _selectionOf(current),
     );
+    _reportSelection();
   }
 
   @override
@@ -2325,6 +2355,20 @@ final class ProtoTextController extends TextEditingController {
     }
   }
 
+  void _reportSelection() {
+    while (_selectedWhileEmitting && !_emitting && !_disposed) {
+      _selectedWhileEmitting = false;
+      _emit(
+        'selectionChange',
+        text,
+        _composing(value),
+        null,
+        null,
+        _selectionOf(value),
+      );
+    }
+  }
+
   void _changed() {
     if (_silent || _emitting) return;
     final current = value;
@@ -2392,6 +2436,7 @@ final class ProtoTextController extends TextEditingController {
         selection,
       );
     }
+    _reportSelection();
     if (wasComposing && !isComposing && _pendingText != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final latest = _pendingText;
