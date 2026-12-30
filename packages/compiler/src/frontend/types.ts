@@ -33,34 +33,15 @@ export const HOOKS_RUNTIME_SOURCE_ROOT = path.resolve(
   path.dirname(PRELUDE_PATH),
   '../../hooks/src'
 );
-export const A11Y_RUNTIME_SOURCE_ROOT = path.resolve(
-  path.dirname(PRELUDE_PATH),
-  '../../modules/a11y/src'
-);
-export const ANATOMY_RUNTIME_SOURCE_ROOT = path.resolve(
-  path.dirname(PRELUDE_PATH),
-  '../../modules/anatomy/src'
-);
-export const BASE_RUNTIME_SOURCE_ROOT = path.resolve(
-  path.dirname(PRELUDE_PATH),
-  '../../modules/base/src'
-);
-export const COLLECTION_RUNTIME_SOURCE_ROOT = path.resolve(
-  path.dirname(PRELUDE_PATH),
-  '../../modules/collection/src'
-);
-export const EXPOSE_RUNTIME_SOURCE_ROOT = path.resolve(
-  path.dirname(PRELUDE_PATH),
-  '../../modules/expose/src'
-);
-export const STATE_RUNTIME_SOURCE_ROOT = path.resolve(
-  path.dirname(PRELUDE_PATH),
-  '../../modules/state/src'
-);
-export const TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT = path.resolve(
-  path.dirname(PRELUDE_PATH),
-  '../../modules/table-structure/src'
-);
+const MODULES_ROOT = path.resolve(path.dirname(PRELUDE_PATH), '../../modules');
+const moduleSourceRoot = (name: string) => path.join(MODULES_ROOT, name, 'src');
+export const A11Y_RUNTIME_SOURCE_ROOT = moduleSourceRoot('a11y');
+export const ANATOMY_RUNTIME_SOURCE_ROOT = moduleSourceRoot('anatomy');
+export const BASE_RUNTIME_SOURCE_ROOT = moduleSourceRoot('base');
+export const COLLECTION_RUNTIME_SOURCE_ROOT = moduleSourceRoot('collection');
+export const EXPOSE_RUNTIME_SOURCE_ROOT = moduleSourceRoot('expose');
+export const STATE_RUNTIME_SOURCE_ROOT = moduleSourceRoot('state');
+export const TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT = moduleSourceRoot('table-structure');
 
 const isRuntimeSourceDescendant = (root: string, resolved: string): boolean => {
   const relative = path.relative(root, resolved);
@@ -81,18 +62,18 @@ export function isTrustedRuntimeImplementationSource(source: string | ts.SourceF
     : trustedRuntimeSources.has(source);
 }
 
+function isModuleImplementationPath(resolved: string): boolean {
+  const relative = path.relative(MODULES_ROOT, resolved);
+  const [name, src, child] = relative.split(path.sep, 3);
+  return !path.isAbsolute(relative) && name !== '..' && src === 'src' && !!child;
+}
+
 export function isRuntimeImplementationPath(resolved: string): boolean {
   return (
     isRuntimeSourceDescendant(CORE_RUNTIME_SOURCE_ROOT, resolved) ||
     isRuntimeSourceDescendant(TYPES_RUNTIME_SOURCE_ROOT, resolved) ||
     isRuntimeSourceDescendant(HOOKS_RUNTIME_SOURCE_ROOT, resolved) ||
-    isRuntimeSourceDescendant(A11Y_RUNTIME_SOURCE_ROOT, resolved) ||
-    isRuntimeSourceDescendant(ANATOMY_RUNTIME_SOURCE_ROOT, resolved) ||
-    isRuntimeSourceDescendant(BASE_RUNTIME_SOURCE_ROOT, resolved) ||
-    isRuntimeSourceDescendant(COLLECTION_RUNTIME_SOURCE_ROOT, resolved) ||
-    isRuntimeSourceDescendant(EXPOSE_RUNTIME_SOURCE_ROOT, resolved) ||
-    isRuntimeSourceDescendant(STATE_RUNTIME_SOURCE_ROOT, resolved) ||
-    isRuntimeSourceDescendant(TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT, resolved)
+    isModuleImplementationPath(resolved)
   );
 }
 
