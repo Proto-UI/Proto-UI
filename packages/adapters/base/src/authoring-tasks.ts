@@ -257,14 +257,10 @@ export function authoringTasks(
 
       const lowerHelperNode = (node: HelperNode): TS.Node => {
         const helperBody = lowerBody(node.body!, execution, visit);
-        const modifiers = node.modifiers?.filter(
-          (modifier): modifier is TS.Modifier =>
-            ts.isModifier(modifier) && modifier.kind !== ts.SyntaxKind.AsyncKeyword
-        );
         if (ts.isFunctionDeclaration(node)) {
           return f.updateFunctionDeclaration(
             node,
-            modifiers,
+            undefined,
             f.createToken(ts.SyntaxKind.AsteriskToken),
             node.name,
             node.typeParameters,
@@ -276,7 +272,7 @@ export function authoringTasks(
         if (ts.isFunctionExpression(node)) {
           return f.updateFunctionExpression(
             node,
-            modifiers,
+            undefined,
             f.createToken(ts.SyntaxKind.AsteriskToken),
             node.name,
             node.typeParameters,
