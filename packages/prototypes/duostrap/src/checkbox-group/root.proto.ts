@@ -2,36 +2,26 @@ import type {
   CheckboxGroupRootProps,
   CheckboxGroupRootExposes,
 } from '@proto.ui/prototypes-base/checkbox-group';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core';
 import { asCheckboxGroupRoot } from '@proto.ui/prototypes-base/checkbox-group';
-import { projectBase } from '../field/base-projection';
 
 type DuostrapCheckboxGroupRootProps = CheckboxGroupRootProps & {
   orientation?: 'vertical' | 'horizontal';
 };
 
-const prototype = definePrototype({
+export default definePrototype<DuostrapCheckboxGroupRootProps, CheckboxGroupRootExposes>({
   name: 'duostrap-checkbox-group-root',
   setup(def) {
-    asCheckboxGroupRoot();
-    const { orientation } = def.props.define({
-      orientation: {
-        type: 'enum',
-        default: 'vertical',
-        options: ['vertical', 'horizontal'],
-        empty: 'fallback',
-      },
+    const inherited = asCheckboxGroupRoot();
+    def.props.define({
+      orientation: { type: 'enum', options: ['vertical', 'horizontal'], empty: 'fallback' },
     });
+    def.props.setDefaults({ orientation: 'vertical' });
+    def.feedback.style.use(tw('flex min-w-0 flex-col text-foreground text-[14px] leading-[20px]'));
     def.rule({
-      when: () => true,
-      style: tw('flex min-w-0 flex-col text-foreground text-[14px] leading-[20px]'),
+      when: (w) => w.prop('orientation').eq('horizontal'),
+      intent: (i) => i.feedback.style.use(tw('flex-row flex-wrap items-center gap-4')),
     });
-    def.rule({
-      when: (read) => read.get(orientation) === 'horizontal',
-      style: tw('flex-row flex-wrap items-center gap-4'),
-    });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return inherited.render;
   },
 });
-
-export default projectBase<DuostrapCheckboxGroupRootProps, CheckboxGroupRootExposes>(prototype);

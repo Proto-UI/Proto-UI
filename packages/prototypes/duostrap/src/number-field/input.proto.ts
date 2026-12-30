@@ -2,26 +2,16 @@ import type {
   NumberFieldInputExposes,
   NumberFieldPartProps,
 } from '@proto.ui/prototypes-base/number-field';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core';
 import { asNumberFieldInput } from '@proto.ui/prototypes-base/number-field';
-import { projectBase, useBaseVisual, type BaseStyleHandle } from '../field/base-projection';
 import { setupInputVisual } from '../input/visual';
-
-const prototype = definePrototype({
+export default definePrototype<NumberFieldPartProps, NumberFieldInputExposes>({
   name: 'duostrap-number-field-input',
-  setup() {
+  modules: asNumberFieldInput.modules,
+  setup(def) {
     const inherited = asNumberFieldInput();
-    useBaseVisual((base) => {
-      setupInputVisual(base, inherited.stateHandles!);
-      base.feedback.style.use(
-        tw('mb-0 w-auto min-w-0 flex-1 tabular-nums') as unknown as BaseStyleHandle
-      );
-    });
-    return () => null;
+    setupInputVisual(def, inherited.stateHandles!);
+    def.feedback.style.use(tw('mb-0 w-auto min-w-0 flex-1 tabular-nums'));
+    return inherited.render;
   },
 });
-
-export default projectBase<NumberFieldPartProps, NumberFieldInputExposes>(
-  prototype,
-  asNumberFieldInput.modules
-);

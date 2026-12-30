@@ -1,34 +1,37 @@
 import type { InputOtpInputExposes, InputOtpInputProps } from '@proto.ui/prototypes-base/input-otp';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
+import { FIELD_CONTEXT } from '@proto.ui/prototypes-base/field';
 import { asInputOtpInput } from '@proto.ui/prototypes-base/input-otp';
-import { projectBase, useBaseVisual, type BaseStyleHandle } from '../field/base-projection';
 import { duostrapLightControlInvalidPaint, setupInputVisual } from '../input/visual';
-import { useDuostrapOtpInputVisual } from './visual';
+import { DUOSTRAP_INPUT_OTP_VISUAL } from './visual';
 
-const prototype = definePrototype({
+export default definePrototype<InputOtpInputProps, InputOtpInputExposes>({
   name: 'duostrap-input-otp-input',
+  modules: asInputOtpInput.modules,
   setup(def) {
     const inherited = asInputOtpInput();
-    const { duostrapOtpInputInvalid: invalid } = useDuostrapOtpInputVisual().stateHandles!;
-    const reducedMotion = def.meta.preference('preference.reducedMotion');
-    useBaseVisual((base) => {
-      setupInputVisual(base, inherited.stateHandles!, invalid);
-      base.feedback.style.use(tw('m-0 tabular-nums') as unknown as BaseStyleHandle);
-      base.rule({
-        when: (w) => w.state(invalid).eq(true),
-        intent: (i) =>
-          i.feedback.style.use(tw(duostrapLightControlInvalidPaint) as unknown as BaseStyleHandle),
-      });
+    const invalid = def.state.bool('duostrapOtpInputInvalid', false);
+    const syncInvalid = (run: RunHandle<InputOtpInputProps>) => {
+      const next = Boolean(
+        run.context.tryRead(DUOSTRAP_INPUT_OTP_VISUAL)?.invalid ||
+        run.context.tryRead(FIELD_CONTEXT)?.invalid
+      );
+      if (invalid.get() !== next) invalid.set(next, 'reason: Duostrap OTP input invalid');
+    };
+    def.context.trySubscribe(DUOSTRAP_INPUT_OTP_VISUAL, syncInvalid);
+    def.context.trySubscribe(FIELD_CONTEXT, syncInvalid);
+    def.lifecycle.onCreated(syncInvalid);
+    def.lifecycle.onMounted(syncInvalid);
+    setupInputVisual(def, inherited.stateHandles!, invalid);
+    def.feedback.style.use(tw('m-0 tabular-nums'));
+    def.rule({
+      when: (w) => w.state(invalid).eq(true),
+      intent: (i) => i.feedback.style.use(tw(duostrapLightControlInvalidPaint)),
     });
     def.rule({
-      when: (read) => read.get(reducedMotion) === 'reduce',
-      style: tw('transition-none'),
+      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
+      intent: (i) => i.feedback.style.use(tw('transition-none')),
     });
-    return () => null;
+    return inherited.render;
   },
 });
-
-export default projectBase<InputOtpInputProps, InputOtpInputExposes>(
-  prototype,
-  asInputOtpInput.modules
-);

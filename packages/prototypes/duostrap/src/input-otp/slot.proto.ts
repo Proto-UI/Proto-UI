@@ -1,69 +1,76 @@
 import type { InputOtpSlotExposes } from '@proto.ui/prototypes-base/input-otp';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { asInputOtpSlot } from '@proto.ui/prototypes-base/input-otp';
-import { projectBase, useBaseVisual, type BaseStyleHandle } from '../field/base-projection';
+import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
+import { FIELD_CONTEXT } from '@proto.ui/prototypes-base/field';
+import { asInputOtpSlot, INPUT_OTP_CONTEXT } from '@proto.ui/prototypes-base/input-otp';
 import { duostrapLightControlInvalidPaint } from '../input/visual';
-import { useDuostrapOtpSlotVisual, type DuostrapInputOtpSlotProps } from './visual';
+import { DUOSTRAP_INPUT_OTP_VISUAL, type DuostrapInputOtpSlotProps } from './visual';
 
-const prototype = definePrototype({
+export default definePrototype<DuostrapInputOtpSlotProps, InputOtpSlotExposes>({
   name: 'duostrap-input-otp-slot',
+  modules: asInputOtpSlot.modules,
   setup(def) {
     const inherited = asInputOtpSlot();
-    const active = inherited.stateHandles!.active;
-    const character = inherited.stateHandles!.character;
     def.props.define({
-      invalid: { type: 'boolean', default: false, empty: 'fallback' },
+      invalid: { type: 'boolean', empty: 'fallback' },
     });
-    const {
-      duostrapOtpSlotInvalid: invalid,
-      duostrapOtpSlotDisabled: disabled,
-    } = useDuostrapOtpSlotVisual().stateHandles!;
-    const reducedMotion = def.meta.preference('preference.reducedMotion');
-    def.rule({
-      when: () => true,
-      style: tw(
+    def.props.setDefaults({ invalid: false });
+    const invalid = def.state.bool('duostrapOtpSlotInvalid', false);
+    const disabled = def.state.bool('duostrapOtpSlotDisabled', false);
+    const syncVisual = (run: RunHandle<DuostrapInputOtpSlotProps>) => {
+      const visual = run.context.tryRead(DUOSTRAP_INPUT_OTP_VISUAL);
+      const otp = run.context.read(INPUT_OTP_CONTEXT);
+      const field = run.context.tryRead(FIELD_CONTEXT);
+      invalid.set(
+        Boolean(run.props.get().invalid || visual?.invalid || field?.invalid),
+        'reason: Duostrap OTP slot invalid'
+      );
+      disabled.set(Boolean(otp.disabled || visual?.disabled), 'reason: Duostrap OTP slot disabled');
+    };
+    def.context.trySubscribe(DUOSTRAP_INPUT_OTP_VISUAL, syncVisual);
+    def.context.subscribe(INPUT_OTP_CONTEXT, syncVisual);
+    def.context.trySubscribe(FIELD_CONTEXT, syncVisual);
+    def.props.watch(['invalid'], syncVisual);
+    def.lifecycle.onCreated(syncVisual);
+    def.lifecycle.onMounted(syncVisual);
+    def.lifecycle.onUpdated(syncVisual);
+    def.feedback.style.use(
+      tw(
         'inline-flex w-[30px] h-[30px] shrink-0 items-center justify-center rounded-[4px] border border-[#ccc] bg-white font-sans text-[14px] leading-[20px] font-normal tabular-nums text-[#555] shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)] transition-[border,box-shadow] duration-200 ease-linear'
-      ),
-    });
-    useBaseVisual((base) => {
-      base.rule({
-        when: (w) => w.all(w.state(active).eq(true), w.state(invalid).eq(false)),
-        intent: (i) =>
-          i.feedback.style.use(
-            tw(
-              'border-[rgb(82_168_236/80%)] shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]'
-            ) as unknown as BaseStyleHandle
-          ),
-      });
-      base.rule({
-        when: (w) => w.all(w.state(invalid).eq(true), w.state(active).eq(false)),
-        intent: (i) =>
-          i.feedback.style.use(tw(duostrapLightControlInvalidPaint) as unknown as BaseStyleHandle),
-      });
-      base.rule({
-        when: (w) => w.all(w.state(invalid).eq(true), w.state(active).eq(true)),
-        intent: (i) =>
-          i.feedback.style.use(
-            tw(
-              `${duostrapLightControlInvalidPaint} shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_6px_#d59392]`
-            ) as unknown as BaseStyleHandle
-          ),
-      });
-      base.rule({
-        when: (w) => w.state(disabled).eq(true),
-        intent: (i) =>
-          i.feedback.style.use(tw('bg-[#eee] cursor-not-allowed') as unknown as BaseStyleHandle),
-      });
+      )
+    );
+    def.rule({
+      when: (w) =>
+        w.all(w.state(inherited.stateHandles!.active).eq(true), w.state(invalid).eq(false)),
+      intent: (i) =>
+        i.feedback.style.use(
+          tw(
+            'border-[rgb(82_168_236/80%)] shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]'
+          )
+        ),
     });
     def.rule({
-      when: (read) => read.get(reducedMotion) === 'reduce',
-      style: tw('transition-none'),
+      when: (w) =>
+        w.all(w.state(invalid).eq(true), w.state(inherited.stateHandles!.active).eq(false)),
+      intent: (i) => i.feedback.style.use(tw(duostrapLightControlInvalidPaint)),
     });
-    return (r) => r.el('div', {}, [character.get()]);
+    def.rule({
+      when: (w) =>
+        w.all(w.state(invalid).eq(true), w.state(inherited.stateHandles!.active).eq(true)),
+      intent: (i) =>
+        i.feedback.style.use(
+          tw(
+            `${duostrapLightControlInvalidPaint} shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_6px_#d59392]`
+          )
+        ),
+    });
+    def.rule({
+      when: (w) => w.state(disabled).eq(true),
+      intent: (i) => i.feedback.style.use(tw('bg-[#eee] cursor-not-allowed')),
+    });
+    def.rule({
+      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
+      intent: (i) => i.feedback.style.use(tw('transition-none')),
+    });
+    return inherited.render;
   },
 });
-
-export default projectBase<DuostrapInputOtpSlotProps, InputOtpSlotExposes>(
-  prototype,
-  asInputOtpSlot.modules
-);

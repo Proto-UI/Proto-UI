@@ -1,5 +1,4 @@
-import { projectBase, useBaseVisual, type BaseStyleHandle } from './base-projection';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core';
 import {
   asFieldRoot,
   type FieldRootProps,
@@ -11,46 +10,32 @@ export type DuostrapFieldRootProps = FieldRootProps & {
   orientation?: DuostrapFieldOrientation;
 };
 
-const prototype = definePrototype({
+export default definePrototype<DuostrapFieldRootProps, FieldRootExposes>({
   name: 'duostrap-field-root',
+  modules: asFieldRoot.modules,
   setup(def) {
     const inherited = asFieldRoot();
-    const { orientation } = def.props.define({
-      orientation: {
-        type: 'enum',
-        default: 'vertical',
-        empty: 'fallback',
-        options: ['vertical', 'horizontal'],
-      },
+    def.props.define({
+      orientation: { type: 'enum', empty: 'fallback', options: ['vertical', 'horizontal'] },
+    });
+    def.props.setDefaults({ orientation: 'vertical' });
+    def.feedback.style.use(tw('min-w-0 mb-[10px] text-foreground text-[14px] leading-[20px]'));
+    def.rule({
+      when: (w) => w.prop('orientation').eq('vertical'),
+      intent: (i) => i.feedback.style.use(tw('block')),
     });
     def.rule({
-      when: () => true,
-      style: tw('min-w-0 mb-[10px] text-foreground text-[14px] leading-[20px]'),
+      when: (w) => w.prop('orientation').eq('horizontal'),
+      intent: (i) => i.feedback.style.use(tw('flex flex-row items-center justify-between gap-3')),
     });
     def.rule({
-      when: (read) => read.get(orientation) === 'vertical',
-      style: tw('block'),
+      when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
+      intent: (i) => i.feedback.style.use(tw('text-destructive')),
     });
     def.rule({
-      when: (read) => read.get(orientation) === 'horizontal',
-      style: tw('flex flex-row items-center justify-between gap-3'),
+      when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
+      intent: (i) => i.feedback.style.use(tw('opacity-65')),
     });
-    useBaseVisual((base) => {
-      base.rule({
-        when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
-        intent: (i) =>
-          i.feedback.style.use(tw('text-destructive') as unknown as BaseStyleHandle),
-      });
-      base.rule({
-        when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-        intent: (i) => i.feedback.style.use(tw('opacity-65') as unknown as BaseStyleHandle),
-      });
-    });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return inherited.render;
   },
 });
-
-export default projectBase<DuostrapFieldRootProps, FieldRootExposes>(
-  prototype,
-  asFieldRoot.modules
-);
