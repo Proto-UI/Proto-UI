@@ -57,7 +57,7 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<LiquidGlassFieldSelectTriggerProps, LiquidGlassFieldSelectTriggerExposes>(
-  prototype,
-  asFieldSelectTrigger.modules
-);
+export default projectBase<
+  LiquidGlassFieldSelectTriggerProps,
+  LiquidGlassFieldSelectTriggerExposes
+>(prototype, asFieldSelectTrigger.modules);
