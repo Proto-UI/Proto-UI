@@ -88,7 +88,10 @@ describe('split style token closure', () => {
       rootTokens: ['p-1', 'unknown-b', 'dark:p-4'],
       templateTokens: [...template].reverse(),
     });
-    const rootOnly = renderProtoShadowSplitStyleArtifact(root, { rootTokens: [], templateTokens: [] });
+    const rootOnly = renderProtoShadowSplitStyleArtifact(root, {
+      rootTokens: [],
+      templateTokens: [],
+    });
     expect(split.cssText).toBe(`${rootOnly.cssText}\n${renderProtoShadowStyleTokenCss(template)}`);
     expect(split.cssText).toContain("[data-state='a:b']");
     expect(split.cssText).toContain('   * - unknown-b\n   * - unknown-a');

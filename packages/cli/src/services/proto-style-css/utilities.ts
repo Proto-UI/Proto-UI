@@ -40,10 +40,7 @@ export function renderTokenRule(token: string): CssRule | null {
   if (variants.includes('selection') && /^select-(auto|text|none)$/.test(utility)) {
     return null;
   }
-  if (
-    variants.includes('placeholder') &&
-    !isStaticPlaceholderColorToken(`placeholder:${utility}`)
-  )
+  if (variants.includes('placeholder') && !isStaticPlaceholderColorToken(`placeholder:${utility}`))
     return null;
   const css = renderUtility(utility);
   if (!css) return null;

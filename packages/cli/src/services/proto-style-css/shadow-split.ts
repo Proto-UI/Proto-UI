@@ -197,20 +197,12 @@ export function renderShadowSplitCss(rules: readonly CssRule[], surfaceCss: stri
       emitSplitHostRule(motionReduceHostLines, rule);
     }
   }
-  const motionRules = rules.filter(
-    (rule) => !rule.motionReduce && isReducedMotionTransition(rule)
-  );
+  const motionRules = rules.filter((rule) => !rule.motionReduce && isReducedMotionTransition(rule));
   if (motionReduceHostLines.length > 0 || motionRules.length > 0) {
     lines.push(`@media ${SYSTEM_REDUCED_MOTION_MEDIA_QUERY} {`);
     lines.push(...motionReduceHostLines);
     for (const rule of motionRules)
-      pushCssRule(
-        lines,
-        buildSplitHostSelector(rule),
-        ['transition-property: none;'],
-        1,
-        'split'
-      );
+      pushCssRule(lines, buildSplitHostSelector(rule), ['transition-property: none;'], 1, 'split');
     lines.push('}');
   }
   lines.push('}', '');

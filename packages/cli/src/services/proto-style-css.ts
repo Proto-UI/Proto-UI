@@ -77,7 +77,10 @@ export function renderProtoStyleSheets(tokens: readonly string[], usage?: Shadow
   };
 }
 
-function renderSplitArtifact(plan: StylePlan, usage?: ShadowStyleTokenUsage): ProtoShadowStyleArtifactV1 {
+function renderSplitArtifact(
+  plan: StylePlan,
+  usage?: ShadowStyleTokenUsage
+): ProtoShadowStyleArtifactV1 {
   // 排序只依赖规则本身。先稳定排序再筛选，既保留同级顺序，也保留原始诊断顺序。
   let root = plan;
   let template = plan;
@@ -168,8 +171,7 @@ function renderProtoStyleTokenCssForTarget(
 
   // 固定路径原点，移动相对于盒子自身的锚点。布局独占 translate，按压独占 scale。
   for (const direction of ['in', 'out']) {
-    if (!rules.some((rule) => rule.utility === `animate-slide-${direction}`))
-      continue;
+    if (!rules.some((rule) => rule.utility === `animate-slide-${direction}`)) continue;
     const offset = 'var(--pui-slide-anchor, 0 -100%)';
     const path = 'offset-path: path("M0 0 h1"); offset-rotate: 0deg;';
     lines.push(
@@ -255,9 +257,7 @@ function renderProtoStyleTokenCssForTarget(
 
   // Reduced-motion variants must not apply under the dark preference alone.
   const systemDarkRules =
-    target === 'document'
-      ? rules.filter((rule) => rule.dark && !rule.motionReduce)
-      : [];
+    target === 'document' ? rules.filter((rule) => rule.dark && !rule.motionReduce) : [];
   if (systemDarkRules.length > 0) {
     lines.push(`  @media ${SYSTEM_DARK_MEDIA_QUERY} {`);
     for (const rule of systemDarkRules) {
@@ -312,9 +312,7 @@ function renderProtoStyleTokenCssForTarget(
     lines.push('');
   }
 
-  const surfaceFadeRules = rules.filter(
-    (rule) => rule.utility === 'surface-fade'
-  );
+  const surfaceFadeRules = rules.filter((rule) => rule.utility === 'surface-fade');
   if (surfaceFadeRules.length > 0) {
     lines.push(`  @media ${SYSTEM_REDUCED_MOTION_MEDIA_QUERY} {`);
     for (const rule of surfaceFadeRules) {
