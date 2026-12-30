@@ -42,10 +42,17 @@ beforeEach(() => {
   document.documentElement.dataset.controlProfile = 'coarse';
 });
 afterEach(async () => {
-  delete document.documentElement.dataset.controlProfile;
   document.body.replaceChildren();
   await flush();
+  delete document.documentElement.dataset.controlProfile;
 });
+
+async function switchProfile(profile: 'coarse' | 'fine') {
+  document.documentElement.dataset.controlProfile = profile;
+  // happy-dom 在下一轮事件循环交付根属性的 MutationObserver 通知。
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await flush();
+}
 
 async function mount(rootProps: Record<string, unknown> = {}, itemProps = {}) {
   const make = (role: string, props = {}, ...children: (Node | string)[]) => {
@@ -151,8 +158,8 @@ describe('Liquid Glass Collapsible', () => {
     expect(tokens(content.firstElementChild!)).toContain('border-t');
     expectNoMaterial(root, trigger, content);
 
-    document.documentElement.dataset.controlProfile = 'fine';
-    await expect.poll(() => tokens(root)).toContain('bg-transparent');
+    await switchProfile('fine');
+    expect(tokens(root)).toContain('bg-transparent');
     expect(tokens(trigger)).toContain('min-h-6');
     expect(tokens(arrow())).toEqual(expect.arrayContaining(['order-first', 'rotate-90']));
     expect(tokens(arrow())).not.toContain('ms-auto');
@@ -161,8 +168,8 @@ describe('Liquid Glass Collapsible', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expectNoMaterial(root, trigger, content);
 
-    document.documentElement.dataset.controlProfile = 'coarse';
-    await expect.poll(() => tokens(arrow())).toContain('ms-auto');
+    await switchProfile('coarse');
+    expect(tokens(arrow())).toContain('ms-auto');
     expect(tokens(arrow())).not.toContain('order-first');
     expect(tokens(content.firstElementChild!)).toContain('border-t');
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
