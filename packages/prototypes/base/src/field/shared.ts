@@ -177,7 +177,14 @@ export function fieldRootMethodFrom(
 
 /** 0.4 authoring counterpart of rejectFieldDuplicates. */
 export function rejectFieldDuplicatesFrom(run: ActionContext, role: string) {
-  if (run.anatomy.order.partsOf(FIELD_FAMILY, role).length > 1)
+  let parts: ReturnType<typeof run.anatomy.order.partsOf>;
+  try {
+    parts = run.anatomy.order.partsOf(FIELD_FAMILY, role);
+  } catch (error) {
+    if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') return;
+    throw error;
+  }
+  if (parts.length > 1)
     throw Object.assign(new Error('Field permits one ' + role + ' in each Root.'), {
       code: 'FIELD_DUPLICATE_PART',
     });
