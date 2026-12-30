@@ -3,6 +3,7 @@
  */
 import ts from 'typescript';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
+import { contextLocation, isActionContext } from './action-context.ts';
 import { isAuthHandle, unwrap } from '../frontend.ts';
 import { alignmentFields, alignmentConstraints, alignmentSize, lookupDataType } from '../ir.ts';
 import type * as IR from '../ir.ts';
@@ -328,6 +329,32 @@ function lowerCallStmt(
   if (member) {
     const recv = unwrap(member.expression),
       m = member.name.text;
+    if (m === 'update' && isActionContext(env, recv)) {
+      checkArguments(callExpr, 2);
+      const { kind, binding } = contextLocation(env, callExpr.arguments[0]!);
+      if (kind !== 'state')
+        fail('producer/context', callExpr, 'Updating an ancestor provider requires host support.');
+      const next = unwrap(callExpr.arguments[1]!);
+      const update = (value: IR.Expr): IR.Stmt => ({ kind: 'set', target: binding.id, value, source });
+      if (!ts.isArrowFunction(next) && !ts.isFunctionExpression(next))
+        return update(lowerExpr(env, next, binding.type).expr);
+      const param = next.parameters[0];
+      const body = ts.isBlock(next.body) ? next.body.statements[0] : next.body;
+      const result = body && ts.isReturnStatement(body) ? body.expression : body;
+      if (
+        next.parameters.length > 1 ||
+        (param && (!ts.isIdentifier(param.name) || param.initializer || param.dotDotDotToken)) ||
+        (ts.isBlock(next.body) && next.body.statements.length !== 1) ||
+        !result ||
+        !ts.isExpression(result)
+      )
+        fail('producer/context', next, 'The updater must return a single expression.');
+      if (!param) return update(lowerExpr(env, result, binding.type).expr);
+      const locals = new Map(env.locals);
+      locals.set(host.symOf(param.name)!, { id: binding.id, type: binding.type, provider: true });
+      env.deps.add(binding.id);
+      return update(lowerExpr({ ...env, locals }, result, binding.type).expr);
+    }
     const roving = host.lookupHandle(comp, recv, bound);
     if (roving?.kind === 'focus-roving') {
       if (m !== 'configure' && !ROVING_MOVES.includes(m)) return undefined;
