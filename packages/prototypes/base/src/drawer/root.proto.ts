@@ -70,9 +70,13 @@ export const asDrawerRoot: AsHook<void> = defineAsHook({
           const current = run.context.read(DRAWER_CONTEXT);
           if (owner === undefined ? current.disabled : current.rootId !== owner) return;
           publishChange(run, { open: next, reason, focusReason: source }, () => {
+            // useOpenState.toggle 从子句柄读取当前值。Context 订阅者重入前先同步它。
+            if (!current.controlled) open.set(next, reason);
+            const latest = run.context.read(DRAWER_CONTEXT);
+            if (latest.requestVersion !== current.requestVersion) return;
             run.context.update(DRAWER_CONTEXT, {
-              ...current,
-              open: current.controlled ? current.open : next,
+              ...latest,
+              open: latest.controlled ? latest.open : next,
               openFocusReason: next ? source : null,
               returnFocusReason: next ? null : source,
               requestedOpen: next,
@@ -80,8 +84,6 @@ export const asDrawerRoot: AsHook<void> = defineAsHook({
               requestFocusReason: source,
               requestVersion: current.requestVersion + 1,
             });
-            const latest = run.context.read(DRAWER_CONTEXT);
-            if (!latest.controlled) open.set(latest.open, latest.requestReason ?? reason);
           });
         }
       )

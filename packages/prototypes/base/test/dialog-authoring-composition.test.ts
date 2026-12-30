@@ -77,8 +77,8 @@ for (const part of ['content', 'mask'] as const) {
 }
 
 for (const family of ['dialog', 'drawer'] as const) {
-  it(`${family} 在 Context 订阅者同步关闭时按请求顺序发布 openChange`, async () => {
-    const name = `test-reentrant-${family}`;
+  it.each(['close', 'toggle'] as const)(`${family} 在 Context 订阅者同步调用 %s 时按请求顺序发布 openChange`, async (method) => {
+    const name = `test-reentrant-${family}-${method}`;
     const root = () => element.getExposes();
     let lastOpen: boolean | undefined;
     AdaptToWebComponent(definePrototype({
@@ -86,7 +86,7 @@ for (const family of ['dialog', 'drawer'] as const) {
       setup(def) {
         const onOpen = (_run: unknown, owner: DialogContextValue) => {
           lastOpen = owner.open;
-          if (owner.open) root().close('nested');
+          if (owner.open && owner.requestVersion === 1) root()[method]('nested');
         };
         if (family === 'dialog') {
           asDialogRoot();

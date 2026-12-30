@@ -121,7 +121,12 @@ export const asDialogRoot: AsHook<DialogRoot> = defineAsHook<DialogRoot>({
       def.action<[reason?: string, source?: DialogOpenFocusReason], void>(
         'toggle',
         (run, reason, source) =>
-          request(run, !run.get(open), reason ?? 'reason: useOpenState.toggle', source)
+          request(
+            run,
+            !run.context.read(DIALOG_CONTEXT).open,
+            reason ?? 'reason: useOpenState.toggle',
+            source
+          )
       )
     );
     return { open };
