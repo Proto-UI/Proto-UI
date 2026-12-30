@@ -41,32 +41,6 @@ type RootRecord = {
   last: boolean;
 };
 
-function decodeSnapshot(entries: readonly string[]): RootRecord[] {
-  const out: RootRecord[] = [];
-  let index = 0;
-  while (index < entries.length) {
-    const raw = entries[index]!;
-    const c1 = raw.indexOf(':');
-    const l1 = Number(raw.slice(0, c1));
-    const value = raw.slice(c1 + 1, c1 + 1 + l1);
-    const c2 = raw.indexOf(':', c1 + 1 + l1);
-    const l2 = Number(raw.slice(c1 + 1 + l1, c2));
-    const textValue = raw.slice(c2 + 1, c2 + 1 + l2);
-    const disabled = raw.slice(c2 + 1 + l2, c2 + 2 + l2) === '1';
-    out.push({
-      value,
-      textValue,
-      disabled,
-      index,
-      total: entries.length,
-      first: index === 0,
-      last: index === entries.length - 1,
-    });
-    index = index + 1;
-  }
-  return out;
-}
-
 function setupSelectRoot(def: Definition) {
   def.anatomy.claim(SELECT_FAMILY, { role: 'root' });
   def.anatomy.claim(SELECT_GROUP_FAMILY, { role: 'root' });
@@ -82,6 +56,9 @@ function setupSelectRoot(def: Definition) {
   });
 
   const field = def.context.consumeOptional(FIELD_CONTEXT);
+  const overTrigger = def.state.define<boolean>("overTrigger", { initialize: () => false });
+  const reportPlacement = def.action<[boolean], void>("__reportPlacement", (run, next) => run.set(overTrigger, next));
+  def.expose.action("__reportPlacement", reportPlacement);
   const rootId = def.state.define<string>('rootId', { initialize: () => '' });
   const collectionRevision = def.state.define<number>('collectionRevision', {
     initialize: () => 0,
@@ -202,6 +179,7 @@ function setupSelectRoot(def: Definition) {
     const focusReason = read.get(requestFocusReason);
     const entry = read.get(requestEntry);
     return {
+      overTrigger: read.get(overTrigger),
       rootId: read.get(rootId),
       collectionRevision: read.get(collectionRevision),
       focusHandoff: read.get(focusHandoff),
@@ -976,14 +954,16 @@ function setupSelectRoot(def: Definition) {
   def.expose.action('close', close);
   def.expose.action('toggle', toggle);
   def.expose.action('getCollectionCount', getCollectionCount);
-  const readCollectionItems = function (this: {
-    __selectCollectionSnapshot?: { get(): readonly string[] };
-  }): RootRecord[] {
-    const snapshotState = this.__selectCollectionSnapshot;
-    if (snapshotState === undefined) return [];
-    return decodeSnapshot(snapshotState.get());
-  };
-  def.expose.value('getCollectionItems', readCollectionItems);
+  const readCollectionItems = def.action<[], RootRecord[]>("getCollectionItems", (run) => {
+    const items = run.anatomy.order.partsOf(SELECT_FAMILY, "item");
+    const records: RootRecord[] = [];
+    for (let index = 0; index < items.length; index += 1) {
+      const item = items.at(index);
+      records[index] = {value: item.get("effectiveValue"), textValue: item.get("effectiveTextValue"), disabled: item.get("effectiveDisabled"), index, total: items.length, first: index === 0, last: index === items.length - 1};
+    }
+    return records;
+  });
+  def.expose.action("getCollectionItems", readCollectionItems);
 
   return { open, value, textValue };
 }

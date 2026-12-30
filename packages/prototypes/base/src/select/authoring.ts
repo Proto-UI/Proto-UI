@@ -28,6 +28,7 @@ const SELECT_FAMILY_SPEC = {
         count: 'number',
       },
       actions: {
+        __reportPlacement: ["boolean"],
         __requestOpen: ['boolean', 'string', 'string', 'string'],
         __requestValue: ['string', 'string', 'string'],
         __setCommitReason: ['string'],
@@ -48,6 +49,7 @@ const SELECT_FAMILY_SPEC = {
         pressed: 'boolean',
         focused: 'boolean',
         focusVisible: 'boolean',
+        covered: "boolean",
         placeholder: 'boolean',
         expanded: 'boolean',
         selectFieldDisabled: 'boolean',
