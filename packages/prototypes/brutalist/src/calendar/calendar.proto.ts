@@ -140,7 +140,8 @@ export const calendarDay = definePrototype({
               w.all(w.state(state.hovered).eq(false), w.state(state.pressed).eq(false))
             )
           ),
-        intent: (i) => i.feedback.style.use(tw('border-transparent bg-transparent text-foreground')),
+        intent: (i) =>
+          i.feedback.style.use(tw('border-transparent bg-transparent text-foreground')),
       });
       base.rule({
         when: (w) =>
@@ -153,7 +154,9 @@ export const calendarDay = definePrototype({
             )
           ),
         intent: (i) =>
-          i.feedback.style.use(tw('border-border bg-secondary-background font-bold text-foreground')),
+          i.feedback.style.use(
+            tw('border-border bg-secondary-background font-bold text-foreground')
+          ),
       });
       base.rule({
         when: (w) =>

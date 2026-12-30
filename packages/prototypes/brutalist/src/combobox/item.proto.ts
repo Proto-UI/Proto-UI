@@ -18,7 +18,8 @@ export default definePrototype({
     useBaseVisual((base, tw) => {
       base.rule({
         when: (w) => w.state(disabled).eq(true),
-        intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed pointer-events-none')),
+        intent: (i) =>
+          i.feedback.style.use(tw('opacity-50 cursor-not-allowed pointer-events-none')),
       });
       base.rule({
         when: (w) => w.all(w.state(active).eq(true), w.state(disabled).eq(false)),

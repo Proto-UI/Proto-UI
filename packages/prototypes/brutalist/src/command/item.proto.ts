@@ -23,7 +23,8 @@ export default definePrototype({
       });
       base.rule({
         when: (w) => w.state(disabled).eq(true),
-        intent: (i) => i.feedback.style.use(tw('pointer-events-none opacity-50 cursor-not-allowed')),
+        intent: (i) =>
+          i.feedback.style.use(tw('pointer-events-none opacity-50 cursor-not-allowed')),
       });
       base.rule({
         when: (w) => w.all(w.state(active).eq(true), w.state(disabled).eq(false)),

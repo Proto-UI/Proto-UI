@@ -176,7 +176,8 @@ export const datePickerDay = definePrototype({
         intent: (i) => i.feedback.style.use(tw('bg-muted text-foreground')),
       });
       base.rule({
-        when: (w) => w.all(w.state(states.selected).eq(true), w.state(states.rangeMiddle).eq(false)),
+        when: (w) =>
+          w.all(w.state(states.selected).eq(true), w.state(states.rangeMiddle).eq(false)),
         intent: (i) =>
           i.feedback.style.use(tw('bg-main text-main-foreground font-heading font-bold')),
       });
