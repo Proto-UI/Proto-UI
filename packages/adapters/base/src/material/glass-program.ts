@@ -443,6 +443,36 @@ function smallShadow(scheme: 'light' | 'dark', average: number): number {
   return mix(K.shadowSmallLight, K.shadowSmallLightHigh, between(average, from, to));
 }
 
+/** The shadow of regular glass, by the mean luma under small glass or the wide colour under large. */
+export function regularShadow(
+  scheme: 'light' | 'dark',
+  below: number | readonly number[]
+): NonNullable<GlassPaint['shadow']> {
+  // The blur of a box shadow is twice a sigma, and its spread grows the radius as well.
+  const shape = `0 ${K.shadowDown}px ${2 * K.shadowBlur}px ${K.shadowGrow}px`;
+  if (typeof below === 'number')
+    return { shape, color: [0, 0, 0], alpha: smallShadow(scheme, below) };
+  const [cover, share] =
+    scheme === 'light'
+      ? [K.shadowCoverLight, K.shadowWideLight]
+      : [K.shadowCoverDark, K.shadowWideDark];
+  // `backdrop * (1 - cover) + share * wide` is a colour laid over the backdrop. The colour is the
+  // wide average at the centre of the shape.
+  const [red, green, blue] = below.map((value) => (value * share) / cover);
+  return { shape, color: [red!, green!, blue!], alpha: cover };
+}
+
+/** The shadow of frosted glass and the black of the line of 1 px around it. */
+export function frostedShadow(scheme: 'light' | 'dark') {
+  const dark = scheme === 'dark';
+  const shadow: NonNullable<GlassPaint['shadow']> = {
+    shape: `0 ${K.frostedShadowDown}px ${2 * K.frostedShadowBlur}px`,
+    color: [0, 0, 0],
+    alpha: dark ? K.frostedShadowDark : K.frostedShadowLight,
+  };
+  return { shadow, line: dark ? K.frostedLineDark : K.frostedLineLight };
+}
+
 /**
  * The fill of light tinted regular glass at rest. A dark fill is the tint itself. Small glass fades to
  * the tint over dark backdrops, because it has the dark look there at Apple.
@@ -748,26 +778,9 @@ function createRenderer(canvas: HTMLCanvasElement) {
           alpha: K.lensShadow,
         };
       } else if (frosted) {
-        shadow = {
-          shape: `0 ${K.frostedShadowDown}px ${2 * K.frostedShadowBlur}px`,
-          color: [0, 0, 0],
-          alpha: scheme === 'dark' ? K.frostedShadowDark : K.frostedShadowLight,
-        };
+        shadow = frostedShadow(scheme).shadow;
       } else if (!clearGlass && !frame.melt) {
-        // The blur of a box shadow is twice a sigma, and its spread grows the radius as well.
-        const shape = `0 ${K.shadowDown}px ${2 * K.shadowBlur}px ${K.shadowGrow}px`;
-        if (small) shadow = { shape, color: [0, 0, 0], alpha: smallShadow(scheme, average) };
-        else {
-          const [cover, share] =
-            scheme === 'light'
-              ? [K.shadowCoverLight, K.shadowWideLight]
-              : [K.shadowCoverDark, K.shadowWideDark];
-          // `backdrop * (1 - cover) + share * wide` is a colour laid over the backdrop. The colour
-          // is the wide average at the centre of the shape.
-          const [red, green, blue] = centreColour(frame, K.wideBlur * side);
-          const over = share / cover;
-          shadow = { shape, color: [red! * over, green! * over, blue! * over], alpha: cover };
-        }
+        shadow = regularShadow(scheme, small ? average : centreColour(frame, K.wideBlur * side));
       }
 
       const columns = Math.max(1, Math.round(width * dpr));
@@ -831,7 +844,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       counts.paints++;
       // In the same task as the draw, while the drawing buffer still holds it.
-      const line = frosted ? (scheme === 'dark' ? K.frostedLineDark : K.frostedLineLight) : 0;
+      const line = frosted ? frostedShadow(scheme).line : 0;
       if (!take) return { image: canvas.toDataURL('image/png'), shadow, line, color: meanColor() };
       take(canvas);
       return { image: null, shadow, line, color: '' };
