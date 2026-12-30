@@ -6,6 +6,112 @@ final class PanelsTouch: XCTestCase {
   @MainActor func testNormal() { run(speed: 1, rest: 1.5) }
   @MainActor func testSlow() { run(speed: 0.1, rest: 9) }
 
+  /// Drags a sheet between its two heights and out of the screen, slowly and with a flick, then opens a second one on it.
+  @MainActor func testSheets() throws {
+    for scheme in ["light", "dark"] {
+      for second in ["medium", "large"] {
+        let app = XCUIApplication()
+        app.launchArguments = [
+          "-page", "panels", "-panel", "sheets", "-scheme", scheme, "-parts", "PANELS", "-second", second,
+        ]
+        app.launch()
+        Thread.sleep(forTimeInterval: 2)
+        let screen = app.frame
+        print("MEASURED screen \(screen) \(app.buttons["Open"].firstMatch.frame)")
+        func top() -> CGFloat { app.navigationBars.firstMatch.frame.minY - 8 }
+        func open() {
+          app.buttons["Open"].firstMatch.tap()
+          Thread.sleep(forTimeInterval: 1.5)
+        }
+        /// A drag of `by` points in `time` seconds. With `rest` the finger stands still before it lifts.
+        func drag(_ by: CGFloat, _ time: Double, rest: Double = 0) throws {
+          let from = CGPoint(x: screen.midX, y: top())
+          print("MEASURED \(scheme) \(second) drag \(by) in \(time) rest \(rest) from \(from)")
+          var path = [(point: from, time: 0.0), (point: CGPoint(x: from.x, y: from.y + by), time: time)]
+          if rest > 0 { path.append((point: path[1].point, time: time + rest)) }
+          try finger(path)
+          Thread.sleep(forTimeInterval: 1.5)
+          print("MEASURED \(scheme) \(second) top \(top()) open \(app.navigationBars.count)")
+        }
+        open()
+        if scheme == "light" && second == "medium" {
+          for by in [-60.0, 60, -120, 120, 180] { try drag(by, 1, rest: 0.3) }  // slow, back to where it was, or not
+          if app.navigationBars.count == 0 { open() }
+          try drag(-90, 0.12)  // a flick to the large height
+          try drag(-60, 1, rest: 0.5)  // above the large height
+          try drag(120, 1, rest: 0.3)
+          try drag(90, 0.12)  // a flick down
+          try drag(-260, 1, rest: 0.3)
+          try drag(260, 1, rest: 0.3)
+          try drag(500, 0.3)  // past the lower height
+          if app.navigationBars.count == 0 { open() }
+          try drag(90, 0.12)
+          if app.navigationBars.count == 0 { open() }
+        }
+        func pair() throws {
+          app.buttons["More"].firstMatch.tap()
+          Thread.sleep(forTimeInterval: 1.5)
+          let x = screen.midX, y = app.navigationBars["Second"].firstMatch.frame.minY - 8
+          try finger([(CGPoint(x: x, y: y), 0), (CGPoint(x: x, y: y + 100), 1), (CGPoint(x: x, y: y + 100), 1.4)])
+          Thread.sleep(forTimeInterval: 1.5)
+          let back = app.buttons["Back"].firstMatch
+          if back.exists { back.tap() }
+          Thread.sleep(forTimeInterval: 1.5)
+        }
+        try pair()
+        try drag(-260, 1, rest: 0.3)
+        try pair()
+      }
+    }
+  }
+
+  /// Notifications that arrive one after the other, leave on their own, and are pushed away, pulled and let go.
+  @MainActor func testBanners() throws {
+    let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    for scheme in ["light", "dark"] {
+      let app = XCUIApplication()
+      app.launchArguments = ["-page", "banner", "-scheme", scheme, "-parts", "YES"]
+      app.launch()
+      Thread.sleep(forTimeInterval: 2)
+      app.buttons["Ask"].firstMatch.tap()
+      let allow = system.buttons["Allow"].firstMatch
+      if allow.waitForExistence(timeout: 5) { allow.tap() }
+      Thread.sleep(forTimeInterval: 1)
+      let post = app.buttons["Post"].firstMatch.frame
+      func send(_ rest: Double = 1.5) {
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: post.midX, dy: post.midY)).tap()
+        Thread.sleep(forTimeInterval: rest)
+      }
+      func box() -> CGRect {
+        let banner = system.otherElements["NotificationShortLookView"].firstMatch
+        return banner.exists ? banner.frame : .zero
+      }
+      send(8)  // comes and leaves on its own
+      for _ in 0..<3 { send(1) }  // one after the other
+      print("MEASURED banner \(scheme) \(box())")
+      Thread.sleep(forTimeInterval: 7)
+      for (dx, dy, time) in [(0.0, -60.0, 0.12), (0, -30, 1), (0, 60, 1), (120, 0, 0.8), (0, 200, 0.8)] {
+        send()
+        let here = box()
+        print("MEASURED banner \(scheme) \(here) drag \(dx) \(dy) in \(time)")
+        let from = CGPoint(x: post.midX, y: here == .zero ? 80 : here.midY)
+        try finger([(from, 0), (CGPoint(x: from.x + dx, y: from.y + dy), time)])
+        Thread.sleep(forTimeInterval: 7)
+        if dy == 200 { app.activate() }
+      }
+      // The list of the system: a pile of all messages that opens with a tap.
+      try finger([(CGPoint(x: 60, y: 2), 0), (CGPoint(x: 60, y: 600), 0.5)])
+      Thread.sleep(forTimeInterval: 2)
+      let pile = system.otherElements["NotificationShortLookView"].firstMatch
+      print("MEASURED pile \(scheme) \(box())")
+      if pile.exists { pile.tap() }
+      Thread.sleep(forTimeInterval: 2)
+      print("MEASURED list \(scheme) \(system.otherElements.matching(identifier: "NotificationShortLookView").allElementsBoundByIndex.map(\.frame))")
+      if scheme == "light" { print(system.debugDescription) }
+      XCUIDevice.shared.press(.home)
+    }
+  }
+
   @MainActor func testPicker() { pick(slow: false, rest: 1.5) }
   @MainActor func testPickerSlow() { pick(slow: true, rest: 7) }
 
