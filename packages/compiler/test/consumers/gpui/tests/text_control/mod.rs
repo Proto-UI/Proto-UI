@@ -466,6 +466,81 @@ fn authoring_native_controls_single_and_multi_report_text_edit_facts(cx: &mut Te
     assert!(*multi_sub_ok.borrow());
 }
 
+#[gpui::test]
+fn pointer_undo_and_assistive_technology_reach_the_selection(cx: &mut TestAppContext) {
+    use gpui::{point, px, Modifiers, MouseButton};
+    let props = InputProps {
+        defaultValue: Some(Some("one two three".into())),
+        ariaLabel: Some(Some("Words".into())),
+        ..Default::default()
+    };
+    let input = cx
+        .update(|app| OfficialInput::mount(props, &InputScope::default(), app))
+        .ok()
+        .unwrap();
+    let window = cx.add_window({
+        let input = input.clone();
+        move |_, _| Host(input)
+    });
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.simulate_accessibility_activation();
+    ui.update(|window, _| window.activate_window());
+    ui.run_until_parked();
+    let press = |ui: &mut VisualTestContext, x: f32, click_count: usize| {
+        ui.simulate_event(gpui::MouseDownEvent {
+            position: point(px(x), px(4.)),
+            modifiers: Modifiers::default(),
+            button: MouseButton::Left,
+            click_count,
+            first_mouse: false,
+        });
+        ui.run_until_parked();
+    };
+    let selection = |ui: &mut VisualTestContext| {
+        let tree = ui
+            .update(|window, _| window.debug_a11y_tree_json())
+            .unwrap();
+        assert!(
+            tree.contains("one two three"),
+            "the text run is missing in {tree}"
+        );
+        ui.simulate_keystrokes("ctrl-c");
+        ui.update(|_, cx| cx.read_from_clipboard().and_then(|item| item.text()))
+            .unwrap_or_default()
+    };
+
+    // A drag that starts before the text and ends past it takes it all.
+    press(&mut ui, 0., 1);
+    ui.simulate_mouse_move(
+        point(px(900.), px(4.)),
+        MouseButton::Left,
+        Modifiers::default(),
+    );
+    assert_eq!(selection(&mut ui), "one two three");
+    ui.simulate_mouse_up(
+        point(px(900.), px(4.)),
+        MouseButton::Left,
+        Modifiers::default(),
+    );
+    ui.simulate_mouse_move(point(px(0.), px(4.)), None, Modifiers::default());
+    assert_eq!(selection(&mut ui), "one two three");
+
+    press(&mut ui, 1., 2);
+    assert_eq!(selection(&mut ui), "one");
+    ui.simulate_input("1");
+    ui.simulate_input("2");
+    ui.run_until_parked();
+    assert_eq!(
+        input.read_with(&ui, |input, _| input.projection().value().to_owned()),
+        "12 two three"
+    );
+    ui.simulate_keystrokes("ctrl-z ctrl-z");
+    assert_eq!(
+        input.read_with(&ui, |input, _| input.projection().value().to_owned()),
+        "one two three"
+    );
+}
+
 struct ImeHarness {
     focus: FocusHandle,
     control: ProtoTextControl,
