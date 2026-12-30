@@ -1041,7 +1041,7 @@ export function gpuiDisabledFn(
   caps: GpuiCapabilities
 ): string | undefined {
   return (
-    el.disabled ?? (root ? (caps.accessibleDisabled ?? caps.textControl?.disabled) : undefined)
+    el.disabled ?? (root ? (caps.accessibleDisabled ?? caps.textControl?.disabled ?? capInput(caps.media, 'disabled')) : undefined)
   );
 }
 

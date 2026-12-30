@@ -134,6 +134,7 @@ const both = [
 const gpui = [
   ...both,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/image/root`,
     `${library}/slider/label`,
     `${library}/slider/indicator`,
     `${library}/slider/value`,

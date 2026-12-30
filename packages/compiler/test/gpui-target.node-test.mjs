@@ -1195,6 +1195,14 @@ test('external Rust consumer renders and interacts with generated views in headl
       'RovingNoArrowList',
       'RovingTabList',
     ].map((name) => [name.replace(/(?!^)[A-Z]/g, '_$&').toLowerCase(), roving(name)]),
+    ...['Picture', 'Picker'].map((name) => [
+      name.toLowerCase(),
+      authoredSource(
+        new URL('./fixtures/authoring-native-controls/controls.proto.ts.txt', import.meta.url),
+        name,
+        name
+      ).component,
+    ]),
     [
       'text_single',
       authoredSource(

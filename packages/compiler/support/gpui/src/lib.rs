@@ -9,6 +9,7 @@ pub mod input_boundary;
 mod key;
 pub mod lens;
 mod list_support;
+pub mod media;
 mod number_format;
 /// Every constant of the model, also those that this executor does not need.
 #[allow(dead_code)]
