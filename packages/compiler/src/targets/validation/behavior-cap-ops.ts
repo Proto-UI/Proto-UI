@@ -470,9 +470,11 @@ export function checkCapCallStmt(
     if (!family || !caps.some((c) => c.kind === 'positioning' && c.meta?.targetAlignment))
       state.fail('ir-shape', stmt.source, 'Undeclared positioning.targetAlignment.');
     if (!args.length) return;
-    if (args.length !== 13 && args.length !== 15)
+    if (args.length < 13 || args.length > 16)
       state.fail('ir-shape', stmt.source, 'Invalid targetAlignment arity.');
-    for (const i of [0, 1, 2, 3, 4, 5, ...(args.length === 15 ? [13, 14] : [])]) {
+    if (args.length % 2 === 0 && literalText(state, stmt.args[args.length - 1], stmt.source) !== "target")
+      state.fail("type-mismatch",stmt.source,"Invalid targetAlignment inline start.");
+    for (const i of [0, 1, 2, 3, 4, 5, ...(args.length >= 15 ? [13,14] : [])]) {
       const d = dataTypeOf(state, args[i]);
       if (
         (d?.kind !== 'part' && d?.kind !== 'parts') ||
