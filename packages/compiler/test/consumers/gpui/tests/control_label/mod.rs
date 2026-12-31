@@ -7,9 +7,10 @@ use generated_gpui_consumer::{
     labelled_button::{LabelledButton, LabelledButtonProps},
     native_control_target::{NativeControlTarget, NativeControlTargetProps},
 };
+use generated_gpui_consumer::official::label::{Label, LabelProps};
 use gpui::{
-    accesskit, div, point, prelude::*, px, AnyView, Element, Entity, Modifiers, MouseButton, Pixels, Point,
-    StyleRefinement, TestAppContext, TestDispatcher, VisualTestContext, Window,
+    accesskit, canvas, div, point, prelude::*, px, AnyView, App, Element, Entity, Modifiers, MouseButton, Pixels, Point,
+    StyleRefinement, TestAppContext, Text, TestDispatcher, VisualTestContext, Window,
 };
 use proto_ui_gpui_support::control_label::{ControlLabelRef, InstanceAssociations};
 use std::{cell::Cell, rc::Rc, sync::Arc};
@@ -295,5 +296,91 @@ fn an_association_follows_its_only_mounted_pair() {
     cx.run_until_parked();
     assert_eq!(form.name(), None);
     drop((elsewhere, form));
+    cx.quit();
+}
+
+/// A form with the official label before or behind the button.
+struct Page {
+    label: Option<Entity<Label>>,
+    button: Entity<LabelledButton>,
+    label_first: bool,
+    names: Rc<Cell<Option<accesskit::Node>>>,
+}
+impl Render for Page {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let label = |shown| self.label.clone().filter(|_| shown);
+        let (button, names) = (self.button.clone(), self.names.clone());
+        // GPUI's debug tree leaves out which nodes name another one.
+        let reads = move |_, window: &mut Window, app: &mut App| {
+            let mut node = accesskit::Node::new(accesskit::Role::Button);
+            button.update(app, |view, cx| {
+                view.render(window, cx).into_element().write_a11y_info(&mut node)
+            });
+            names.set(Some(node));
+        };
+        div()
+            .children(label(self.label_first))
+            .child(canvas(reads, |_, _, _, _| {}))
+            .child(self.button.clone())
+            .children(label(!self.label_first))
+    }
+}
+
+#[test]
+fn a_label_names_its_button_with_what_the_caller_puts_in_it() {
+    let mut cx = context();
+    let reference = ControlLabelRef::new();
+    let nested = Rc::new(Cell::new(false));
+    let shown = nested.clone();
+    let (label, button) = cx.update(|app| {
+        let label = app.new(|cx| {
+            Label::new(LabelProps::new(), |_, _| {})
+                .with_style_projection(|_, style| row(style))
+                .with_content(move |_, _| match shown.get() {
+                    false => "Alerts".into_any_element(),
+                    true => {
+                        let part = |id: &'static str| div().child(Text::new(id.into(), id.into()));
+                        div().children(["News", "daily"].map(part)).into_any_element()
+                    }
+                })
+                .with_instance_associations(bind(&reference), cx)
+        });
+        (label, button(app, &reference))
+    });
+    let names = Rc::new(Cell::new(None));
+    let window = cx.add_window(|_, _| Page {
+        label: Some(label.clone()),
+        button: button.clone(),
+        label_first: false,
+        names: names.clone(),
+    });
+    let page = window.root(&mut cx).unwrap();
+    let mut ui = VisualTestContext::from_window(window.into(), &cx);
+    ui.simulate_accessibility_activation();
+    ui.update(|window, _| window.activate_window());
+    // The own name of the button, and how many texts name it instead.
+    let redraw = |ui: &mut VisualTestContext, change: fn(&mut Page)| {
+        page.update(ui, |page, cx| {
+            change(page);
+            cx.notify();
+        });
+        ui.run_until_parked();
+        let node = names.take().unwrap();
+        (node.label().unwrap_or_default().to_owned(), node.labelled_by().len())
+    };
+    // The button is drawn before the label, so it takes the string.
+    let named = redraw(&mut ui, |_| {});
+    assert_eq!(named, ("Alerts".into(), 0));
+    ui.simulate_click(LABEL, Modifiers::default());
+    assert_eq!(button.read_with(&ui, |view, _| view.projection().count()), 1.);
+
+    nested.set(true);
+    label.update(&mut ui, |_, cx| cx.notify());
+    let named = redraw(&mut ui, |page| page.label_first = true);
+    assert_eq!(named, (String::new(), 2));
+    // The texts leave with the label, and the button names none of them.
+    let named = redraw(&mut ui, |page| page.label = None);
+    assert_eq!(named, (String::new(), 0));
+    drop((ui, page, label, button));
     cx.quit();
 }

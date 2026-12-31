@@ -17,8 +17,6 @@ import {
 } from './fixtures/web-hosts.mjs';
 import { inputTraces } from './fixtures/input-consumer.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
-import { emitFlutter } from '../src/targets/flutter.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
 
 const ids = ['base/scroll-area/viewport', 'shadcn/scroll-area/viewport'];
 const component = createParts(ids, {
