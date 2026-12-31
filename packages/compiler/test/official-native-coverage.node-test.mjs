@@ -401,7 +401,6 @@ const targets = {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     compiles: [
       'base/select/trigger',
-      'base/field/select-trigger',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/tree/group`,
         `${library}/tree/toggle`,
