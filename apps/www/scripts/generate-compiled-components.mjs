@@ -148,11 +148,11 @@ export async function compileExpectedOutputs() {
       )
     )
       propKeys.push('styleProjection');
-    // 大型联编族和编辑器只在第一次实际挂载前加载。注册仍同步完成。
+    // 大型联编族、编辑器与 Liquid Glass 部件只在第一次实际挂载前加载。注册仍同步完成。
     const lazy =
       extension ||
       /-(?:progress|meter)-|-(?:input|textarea)-root$/.test(id) ||
-      id.startsWith('liquid-glass-checkbox-');
+      id.startsWith('liquid-glass-');
     if (!lazy) imports.push(`import { ${componentName} } from './${entry.id}';`);
     const fields = [
       `tagName: '${tagName}'`,

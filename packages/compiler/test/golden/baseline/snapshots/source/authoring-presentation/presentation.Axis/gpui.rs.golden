@@ -38,6 +38,8 @@ mod __pui_generated {
         pub shiftKey: bool,
         pub totalX: f64,
         pub totalY: f64,
+        pub velocityX: f64,
+        pub velocityY: f64,
         pub x: f64,
         pub y: f64,
     }
@@ -201,6 +203,8 @@ mod __pui_generated {
                 shiftKey: sample.shift_key,
                 totalX: sample.total_x,
                 totalY: sample.total_y,
+                velocityX: sample.velocity_x,
+                velocityY: sample.velocity_y,
                 x: sample.x,
                 y: sample.y,
             };

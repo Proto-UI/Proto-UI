@@ -2260,6 +2260,8 @@ function createAuthoringOwner(
               deltaY: across?.delta ?? 0,
               totalX: along?.totalDelta ?? 0,
               totalY: across?.totalDelta ?? 0,
+              velocityX: along?.velocity ?? 0,
+              velocityY: across?.velocity ?? 0,
               ...sample.contact,
             });
           }
