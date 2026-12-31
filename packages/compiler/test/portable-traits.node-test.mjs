@@ -27,7 +27,10 @@ test('标签配对保留角色信息，拒绝错误声明及伪造的角色', ()
   });
   assert.deepEqual(pair('Indicator'), pair('Choice'));
   const freezePair = (text) => {
-    const frozen = text.replace(/const pair = (\{[^;]+\} as const);/, 'const pair = Object.freeze($1);');
+    const frozen = text.replace(
+      /const pair = (\{[^;]+\} as const);/,
+      'const pair = Object.freeze($1);'
+    );
     assert.notEqual(frozen, text);
     return frozen;
   };
@@ -36,9 +39,14 @@ test('标签配对保留角色信息，拒绝错误声明及伪造的角色', ()
   validateComponent(frozen.component);
   for (const name of ['Choice', 'Indicator']) {
     const part = frozen.component.components.find((component) => component.name === name);
-    assert.deepEqual(part.capabilities.find((cap) => cap.kind === 'control-label').meta.pair, pair(name));
+    assert.deepEqual(
+      part.capabilities.find((cap) => cap.kind === 'control-label').meta.pair,
+      pair(name)
+    );
   }
-  const invalid = compile((text) => freezePair(text).replace("targetRole: 'choice'", "targetRole: 'missing'"));
+  const invalid = compile((text) =>
+    freezePair(text).replace("targetRole: 'choice'", "targetRole: 'missing'")
+  );
   assert.equal(invalid.status, 'unavailable');
   for (const role of ['indicator', 'root', 'missing']) {
     const bad = compile((text) => text.replace("targetRole: 'choice'", `targetRole: '${role}'`));

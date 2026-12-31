@@ -65,7 +65,10 @@ function setupFormRoot(def: Definition) {
     submitted: read.get(submittedState),
   }));
 
-  type FormView = { mounted: boolean; invoke: RootRunner<FormOperation, boolean | number> | undefined };
+  type FormView = {
+    mounted: boolean;
+    invoke: RootRunner<FormOperation, boolean | number> | undefined;
+  };
   let view: FormView | undefined;
   const sequence = def.state.define<number>('__authoring_formSequence', { initialize: () => 0 });
   const stage = def.state.define<{
@@ -112,9 +115,14 @@ function setupFormRoot(def: Definition) {
   const refreshFields = (run: ActionContext) => {
     const parts = partsFrom(run);
     let eligible = false;
-    for (let i = 0; typeof parts !== "undefined" && i < parts.length; i++) {
+    for (let i = 0; typeof parts !== 'undefined' && i < parts.length; i++) {
       const field = read(parts.at(i));
-      if (typeof field !== "undefined" && !field.disabled && field.available && field.implicitSubmit) {
+      if (
+        typeof field !== 'undefined' &&
+        !field.disabled &&
+        field.available &&
+        field.implicitSubmit
+      ) {
         eligible = true;
         break;
       }
@@ -148,7 +156,7 @@ function setupFormRoot(def: Definition) {
     return generation;
   };
   const isCurrent = (run: ActionContext, generation: number): boolean =>
-    typeof view !== "undefined" && generation === run.get(stage).generation;
+    typeof view !== 'undefined' && generation === run.get(stage).generation;
   const finish = (
     run: ActionContext,
     generation: number,
@@ -213,7 +221,7 @@ function setupFormRoot(def: Definition) {
         }
         return finish(run, generation, automatic, step.id, step.submission);
       } catch (error) {
-        if (isCurrent(run, generation)) runAction({ kind: "cancel" });
+        if (isCurrent(run, generation)) runAction({ kind: 'cancel' });
         throw error;
       }
     }
@@ -267,7 +275,7 @@ function setupFormRoot(def: Definition) {
         try {
           finish(run, current.generation, true, current.step.id, current.step.submission);
         } catch (error) {
-          if (isCurrent(run, current.generation)) runAction({ kind: "cancel" });
+          if (isCurrent(run, current.generation)) runAction({ kind: 'cancel' });
           throw error;
         }
       }
@@ -293,23 +301,23 @@ function setupFormRoot(def: Definition) {
     if (operation.kind === 'reset') run.emit(resetEvent, {});
     return complete;
   });
-  def.expose.action("__formRun", runner, { legacyRequest: true });
+  def.expose.action('__formRun', runner, { legacyRequest: true });
   const requestSubmit = (): boolean => {
     if (typeof view === 'undefined' || !view.mounted) return false;
-    const generation = runAction({ kind: "submit" });
-    if (typeof generation !== "number") return false;
+    const generation = runAction({ kind: 'submit' });
+    if (typeof generation !== 'number') return false;
     // 嵌套请求在监听器返回前完成。旧请求只推进属于自己的阶段。
     while (typeof view !== 'undefined') {
-      const advanced = runAction({ kind: "advance", generation });
-      if (typeof advanced !== "boolean" || !advanced) break;
+      const advanced = runAction({ kind: 'advance', generation });
+      if (typeof advanced !== 'boolean' || !advanced) break;
     }
     return true;
   };
   const fieldChanged = (): void => {
     if (typeof view !== 'undefined' && view.mounted) runAction({ kind: 'changed' });
   };
-  const getValues = def.action("getValues", (run): FormValues => {
-    const fields = typeof view !== "undefined" && view.mounted ? entriesFrom(run) : [];
+  const getValues = def.action('getValues', (run): FormValues => {
+    const fields = typeof view !== 'undefined' && view.mounted ? entriesFrom(run) : [];
     return submissionFrom(fields.map((entry) => entry.snapshot)).values;
   });
   const cancelSubmit = (): void => {
@@ -319,8 +327,8 @@ function setupFormRoot(def: Definition) {
     runAction({ kind: 'resetValidation' });
   };
   const requestReset = (): boolean => {
-    const result = runAction({ kind: "reset" });
-    return typeof result === "boolean" && result;
+    const result = runAction({ kind: 'reset' });
+    return typeof result === 'boolean' && result;
   };
   const sync = (run: ActionContext) => {
     const disabled = run.get(props.disabled);
@@ -353,7 +361,7 @@ function setupFormRoot(def: Definition) {
   });
 
   def.expose.value('__fieldChanged', fieldChanged);
-  def.expose.action("getValues", getValues, { legacyRequest: true });
+  def.expose.action('getValues', getValues, { legacyRequest: true });
   def.expose.value('cancelSubmit', cancelSubmit);
   def.expose.value('requestSubmit', requestSubmit);
   def.expose.value('resetValidation', resetValidation);
