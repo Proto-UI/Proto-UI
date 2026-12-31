@@ -11,9 +11,10 @@
 //!   part it drew is known, in the old order and inside its old bounds. Otherwise the next frame
 //!   draws all parts, and until then the old order stands.
 //! - Each window has its own places. Windows follow in the order in which they first drew a part.
-use crate::accessible_parts::Drawn;
+use crate::{accessible_parts::Drawn, control_label::ControlLabelRef};
 use gpui::{accesskit as ak, *};
 use std::{
+    any::TypeId,
     cell::{Cell, OnceCell, RefCell},
     collections::{HashMap, HashSet},
     fmt, mem,
@@ -45,6 +46,8 @@ pub struct Tree {
     traces: Rc<RefCell<HashMap<WindowId, Trace>>>,
     held: Rc<Cell<usize>>,
     drawn: Drawn,
+    /// One label association per label role and target role.
+    labels: Rc<RefCell<HashMap<(TypeId, &'static str), ControlLabelRef>>>,
 }
 
 /// Subscribers hear of a change when no part below the root holds it.
@@ -64,6 +67,15 @@ pub fn hold<P: 'static>(parts: &Entity<Parts<P>>, app: &App) -> Hold {
 }
 
 impl Tree {
+    /// The association of the label role `P` with the role `target`.
+    pub(crate) fn label_pair<P: 'static>(&self, target: &'static str) -> ControlLabelRef {
+        let mut labels = self.labels.borrow_mut();
+        labels
+            .entry((TypeId::of::<P>(), target))
+            .or_default()
+            .clone()
+    }
+
     pub(crate) fn drawn(&self) -> Drawn {
         self.drawn.clone()
     }

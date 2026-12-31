@@ -202,7 +202,10 @@ export function admitFlutter(
       }
     }
     checkFlutterTopology(body);
-    admitNativeControlLabel('Flutter', body, analysis.controlLabel, true, true);
+    admitNativeControlLabel('Flutter', body, analysis.controlLabel, {
+      nestedPresses: 'all',
+      readsSlotText: true,
+    });
 
     const widgetFields = new Set<string>();
     for (const prop of body.props) {
