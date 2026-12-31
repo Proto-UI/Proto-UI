@@ -653,7 +653,9 @@ Capture set `sheets`, iPhone 16e with iOS 26.2, `motion-sheets.log`: the layer o
 - The finger moves 12 to 36 before the sheet starts, that way is not made up for. Then the sheet follows 1 : 1. Below medium it moves down as a whole, between medium and large only its upper edge moves.
 - The rest place nearest to the sheet wins. A speed of 513 pt/s did not carry it over the middle, so the speed counts for less than 0.19 s of way. A pull of 80 in 100 ms (800 pt/s) did, from about 350 to beyond 220, which needs more than 0.13 to 0.16 s, depending on the unmeasured place at release. Proto UI uses 0.16 s. The free scroll of iOS would be 0.5 s.
 - It goes to its place with a spring of 0.344 / 1.00 and keeps the speed of the finger.
-- The width grows with the height, from 374 at medium to 390 at large.
+- Three flicks closed it. After the release it goes on with a spring of 0.34 to 0.36 / 0.80 to 461 below medium, 11 below the edge of the screen, and passes that by 6, which nobody sees. Fit within 0.6 pt.
+- The width grows evenly with the height, from 374 at medium to 390 at large, and the room of 8 to the edges closes with it.
+- Its glass goes about half way between the two: solid at 186 on the way up, glass until 234; on the way down solid at 216, and at 229 the fill starts to fade over the glass, with a spring of 0.344 / 1.00. Solid it is 241, 240, 245 in light and 27, 26, 29 in dark.
 - A second sheet of medium height on a medium one: the first stays where it is, both are the same box. A large one over a medium one: the same.
 - A large sheet over a large one: the first gets 32 narrower (0.918) and keeps its upper edge at 47; the second one stops at 57.5. Both use the same spring. While the second one is pulled down by 81, the first goes from 0.918 to 0.924.
 - The page behind the sheets keeps its size and place in every case. Only the dimming changes.

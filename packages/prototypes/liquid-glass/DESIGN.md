@@ -103,7 +103,7 @@ The last column is the goal. Not every part was checked against it.
 | --- | --- | --- |
 | Button, Switch, Slider, menus, Select | yes | details in controls.md |
 | Alert Dialog, Dialog, Popover | yes | whole-panel +1.50 % swell, pull (0.45) and press light on Alert/Dialog + light white-brightening flat buttons; the popover arrow is part of the glass outline, and the box grows from 46 % of its height |
-| Drawer (sheet) | partly | 8 from the screen edges, round close and confirm buttons, rows in one card; sheet + grabber handle swell +0.87 % while held |
+| Drawer (sheet) | partly | sheets on top of each other, round close and confirm buttons, rows in one card; 8 from the screen edges below full height, solid at full height, leaves from the hand on 0.344 / 0.80; sheet + grabber handle swell +0.87 % while held |
 | Input, Textarea, Number Field, Input OTP | yes | focus shows a ring, Apple only the caret; a plain Input has no row form, use Field; the editing surface is ordinary nonmaterial paint |
 | Field, Fieldset, Form | yes | switches, choices and codes as rows |
 | Autocomplete, Combobox, Command, filter of Data Table | no | become a search capsule; Trigger and Content own the glass while inline editors, Command content and filtered table stay ordinary nonmaterial paint |
