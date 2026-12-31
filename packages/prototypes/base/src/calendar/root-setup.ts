@@ -30,6 +30,22 @@ import type {
   CalendarSelectionReason,
 } from './types';
 
+type SelectionRequest = {
+      id: number;
+      viewEpoch: number;
+      mode: CalendarSelectionMode;
+      expected: readonly string[];
+      previous: readonly string[];
+      complete: boolean;
+      reason: CalendarSelectionReason;
+      allowMinimumProgress: boolean;
+      proposalDelivered: boolean;
+      nextValue: string;
+      nextValues: readonly string[];
+      nextRange: CalendarRange;
+      active: string;
+    };
+
 type CalendarCollectionItem = {
   value: string;
   disabled: boolean;
@@ -181,22 +197,7 @@ export function setupRoot(def: Definition) {
   const values = def.state.define<string[]>('__authoring_values', { initialize: () => [] });
   const range = def.state.define<CalendarRange>('__authoring_range', { initialize: () => ({}) });
   const selectionId = def.state.define<number>('__authoring_selectionId', { initialize: () => 0 });
-  const pendingSelection = def.state.define<
-    Option<{
-      id: number;
-      mode: CalendarSelectionMode;
-      expected: readonly string[];
-      previous: readonly string[];
-      complete: boolean;
-      reason: CalendarSelectionReason;
-      allowMinimumProgress: boolean;
-      proposalDelivered: boolean;
-      nextValue: string;
-      nextValues: readonly string[];
-      nextRange: CalendarRange;
-      active: string;
-    }>
-  >('__authoring_pendingSelection', { initialize: () => ({ kind: 'none' }) });
+  const pendingSelection = def.state.define<Option<SelectionRequest>>('__authoring_pendingSelection', { initialize: () => ({ kind: 'none' }) });
   const selectionCaptures =
     def.callbacks<[Readonly<{ id: number; viewEpoch: number }>]>('selectionCaptures');
   const selectionObservers = def.callbacks<[number]>('selectionObservers');
@@ -304,39 +305,42 @@ export function setupRoot(def: Definition) {
       run.set(snapshot,{...next,selectionCommit,active:current,focusRequest:{id,date:current}});
     } else run.set(snapshot,{...next,selectionCommit,active:current});
   };
-  const requestMonth = (run: ActionContext, next: string, navigationDate = '') => {
-    if (!run.get(activeView) || run.get(disabledProp) || ordinal(next + '-01') < 0) return false;
-    const c = run.get(snapshot);
-    const validNavigation =
-      navigationDate !== '' &&
-      text.sliceUtf16(navigationDate, 0, 7) === next &&
-      dateAvailable(navigationDate, c.min, c.max, c.unavailable);
-    if (validNavigation) {
-      run.set(pendingNavigation, {
-        kind: 'some',
-        value: { month: next, date: navigationDate, fromMonth: run.get(month) },
-      });
-    } else run.set(pendingNavigation, { kind: 'none' });
+  const changeMonth = (run: ActionContext, next: string, navigationDate: string) => {
+    if (navigationDate !== '') {
+      run.set(pendingNavigation, {kind:'some',value:{month:next,date:navigationDate,fromMonth:run.get(month)}});
+    } else run.set(pendingNavigation, {kind:'none'});
     if (next === run.get(month)) {
-      if (validNavigation) publish(run);
-      return validNavigation;
+      if (navigationDate !== '') publish(run);
+      return;
     }
-    if (run.get(props.month).kind === 'omitted') run.set(month, next);
+    if (run.get(props.month).kind === 'omitted') run.set(month,next);
     publish(run);
-    run.emit(monthChange, { month: next });
-    return true;
+    run.emit(monthChange, {month:next});
   };
-  def.expose.method('requestMonth', def.action('requestMonth', requestMonth), { disposed: false });
-  def.expose.method('navigate', def.action('navigate', requestMonth));
-  const requestSelection = (
-    run: ActionContext,
+  const validMonth = (read: ReadContext,next:string) => read.get(activeView) && !read.get(disabledProp) && ordinal(next+'-01') >= 0;
+  def.expose.method('requestMonth',def.action('requestMonth',(run,next:string) => {
+    if (!validMonth(run,next)) return false;
+    const changed = next !== run.get(month);
+    changeMonth(run,next,'');
+    return changed;
+  }),{disposed:false});
+  def.expose.method('navigate',def.action('navigate',(run,next:string,navigationDate:string) => {
+    if (!validMonth(run,next)) return false;
+    const c = run.get(snapshot);
+    const validNavigation = navigationDate !== '' && text.sliceUtf16(navigationDate,0,7) === next && dateAvailable(navigationDate,c.min,c.max,c.unavailable);
+    const changed = next !== run.get(month);
+    changeMonth(run,next,validNavigation ? navigationDate : '');
+    return changed || validNavigation;
+  }));
+  const prepareSelection = (
+    run: ReadContext,
     nextValue: string,
     nextValues: string[],
     nextRange: CalendarRange,
     reason: CalendarSelectionReason,
     active = ''
-  ) => {
-    if (!run.get(activeView)) return false;
+  ): Option<SelectionRequest> => {
+    if (!run.get(activeView)) return {kind:'none'};
     const epoch = run.get(viewEpoch);
     const c = run.get(snapshot);
     const p = policy(run);
@@ -346,7 +350,7 @@ export function setupRoot(def: Definition) {
       c.mode === 'multiple' &&
       active !== '' &&
       nextValues.length === c.values.length + 1;
-    if (c.disabled || c.readOnly || equals(expected, previous)) return false;
+    if (c.disabled || c.readOnly || equals(expected, previous)) return {kind:'none'};
     if (
       c.mode === 'multiple'
         ? !valuesAllowed(nextValues, p, allowMinimumProgress)
@@ -354,40 +358,21 @@ export function setupRoot(def: Definition) {
           ? !rangeAllowed(nextRange, p)
           : !dateAvailable(nextValue, c.min, c.max, c.unavailable)
     )
-      return false;
-    const id = run.get(selectionId) + 1;
-    selectionCaptures.dispatch(run, { id, viewEpoch: epoch });
-    if (
-      !run.isCurrentView() ||
-      !run.get(activeView) ||
-      run.get(viewEpoch) !== epoch ||
-      run.get(selectionId) + 1 !== id
-    )
-      return false;
-    selectionObservers.dispatch(run, id);
-    run.set(selectionId, id);
-    run.set(pendingSelection, {
-      kind: 'some',
-      value: {
-        id,
-        mode: c.mode,
-        previous,
-        expected,
-        complete:
-          c.mode === 'single' ||
-          (c.mode === 'range' && (nextRange.from ?? '') !== '' && (nextRange.to ?? '') !== ''),
-        reason,
-        allowMinimumProgress,
-        proposalDelivered: false,
-        nextValue,
-        nextValues,
-        nextRange,
-        active,
-      },
-    });
-    run.set(pendingNavigation, { kind: 'none' });
-    run.set(snapshot, { ...c, selectionRequestId: id });
-    return true;
+      return {kind:'none'};
+    return {kind:'some', value:{
+      id:run.get(selectionId)+1,viewEpoch:epoch,mode:c.mode,previous,expected,
+      complete:c.mode === 'single' || (c.mode === 'range' && (nextRange.from ?? '') !== '' && (nextRange.to ?? '') !== ''),
+      reason,allowMinimumProgress,proposalDelivered:false,nextValue,nextValues,nextRange,active,
+    }};
+  };
+  const currentRequest = (read:ReadContext,request:SelectionRequest) => read.get(activeView) && read.get(viewEpoch) === request.viewEpoch && read.get(selectionId)+1 === request.id;
+  const commitRequest = (run:ActionContext,request:SelectionRequest) => {
+    const c = run.get(snapshot);
+    selectionObservers.dispatch(run,request.id);
+    run.set(selectionId,request.id);
+    run.set(pendingSelection,{kind:'some',value:request});
+    run.set(pendingNavigation,{kind:'none'});
+    run.set(snapshot,{...c,selectionRequestId:request.id});
   };
   // 先提交请求和捕获的会话。上下文监听器重入时，只有最新请求能发出提案。
   const proposal = def.state.define<number>('__authoring_proposal', { initialize: () => 0 });
@@ -411,7 +396,7 @@ export function setupRoot(def: Definition) {
       } else if (run.get(props.value).kind === 'omitted') run.set(value, nextValue);
       publish(run, active);
       if (active !== '' && text.sliceUtf16(active, 0, 7) !== run.get(month))
-        requestMonth(run, text.sliceUtf16(active, 0, 7), active);
+        changeMonth(run, text.sliceUtf16(active, 0, 7), active);
       if (mode === 'multiple') run.emit(valuesChange, { values: list.copy(nextValues) });
       else if (mode === 'range') run.emit(rangeChange, { range: { ...nextRange } });
       else run.emit(valueChange, { value: nextValue });
@@ -422,13 +407,19 @@ export function setupRoot(def: Definition) {
     def.action('requestValues', (run, next: readonly string[]) => {
       if (!run.get(activeView) || run.get(props.mode) !== 'multiple' || !validDates(next))
         return false;
-      return requestSelection(
+      const prepared = prepareSelection(
         run,
         run.get(value),
         normalizeCalendarValues(next),
         run.get(range),
         'programmatic'
       );
+      if (prepared.kind === 'none') return false;
+      const request = prepared.value;
+      selectionCaptures.dispatch(run,{id:request.id,viewEpoch:request.viewEpoch});
+      if (!run.isCurrentView() || !currentRequest(run,request)) return false;
+      commitRequest(run,request);
+      return true;
     }),
     { disposed: false }
   );
@@ -437,13 +428,19 @@ export function setupRoot(def: Definition) {
     def.action('requestRange', (run, next: CalendarRange) => {
       if (!run.get(activeView) || run.get(props.mode) !== 'range' || !validRange(next))
         return false;
-      return requestSelection(
+      const prepared = prepareSelection(
         run,
         run.get(value),
         list.copy(run.get(values)),
         normalizeCalendarRange(next),
         'programmatic'
       );
+      if (prepared.kind === 'none') return false;
+      const request = prepared.value;
+      selectionCaptures.dispatch(run,{id:request.id,viewEpoch:request.viewEpoch});
+      if (!run.isCurrentView() || !currentRequest(run,request)) return false;
+      commitRequest(run,request);
+      return true;
     }),
     { disposed: false }
   );
@@ -457,20 +454,17 @@ export function setupRoot(def: Definition) {
         if (!dateAvailable(next, c.min, c.max, c.unavailable)) return false;
         const reason =
           inputReason === 'pointer' || inputReason === 'keyboard' ? inputReason : 'programmatic';
-        if (c.mode === 'multiple') {
-          const nextValues = list.contains(c.values, next)
-            ? list.without(c.values, next)
-            : normalizeCalendarValues(list.append(c.values, next));
-          return requestSelection(run, c.value, nextValues, c.range, reason, next);
-        }
-        if (c.mode === 'range') {
-          const nextRange: CalendarRange =
-            (c.range.from ?? '') === '' || (c.range.to ?? '') !== ''
-              ? { from: next }
-              : normalizeCalendarRange({ from: c.range.from ?? '', to: next });
-          return requestSelection(run, c.value, list.copy(c.values), nextRange, reason, next);
-        }
-        return requestSelection(run, next, list.copy(c.values), c.range, reason, next);
+        const nextValues = c.mode !== 'multiple' ? list.copy(c.values) : list.contains(c.values,next)
+          ? list.without(c.values,next) : normalizeCalendarValues(list.append(c.values,next));
+        const nextRange:CalendarRange = c.mode !== 'range' ? c.range : (c.range.from ?? '') === '' || (c.range.to ?? '') !== ''
+          ? {from:next} : normalizeCalendarRange({from:c.range.from ?? '',to:next});
+        const prepared = prepareSelection(run,c.mode === 'single' ? next : c.value,nextValues,nextRange,reason,next);
+      if (prepared.kind === 'none') return false;
+      const request = prepared.value;
+      selectionCaptures.dispatch(run,{id:request.id,viewEpoch:request.viewEpoch});
+      if (!run.isCurrentView() || !currentRequest(run,request)) return false;
+      commitRequest(run,request);
+      return true;
       }
     ),
     { disposed: false }
