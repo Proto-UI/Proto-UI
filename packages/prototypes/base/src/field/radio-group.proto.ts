@@ -1,5 +1,5 @@
 import { definePrototype, type AsHookCaller, type ExposeState } from '@proto.ui/core';
-import { asBoundRadioGroup } from './radio-group-setup';
+import { asBoundRadioGroup } from './radio-group-setup.proto';
 import type {
   RadioGroupRootProps,
   RadioGroupRootExposes,

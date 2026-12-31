@@ -41,6 +41,7 @@ sources:
   - path: internal/contracts/prototype-base/form-input-applicability.v0.md
   - path: packages/prototypes/base/src/field/checkbox.proto.ts
   - path: packages/prototypes/base/src/field/radio-group.proto.ts
+  - path: packages/prototypes/base/src/field/radio-group-setup.proto.ts
 revisions:
   - version: 0.3.0-alpha.2
     change: introduced
