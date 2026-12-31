@@ -323,6 +323,7 @@ export function checkCapOpExpr(
       break;
     case 'where':
     case 'indexOfState':
+      if (!['text', 'bool', 'number'].includes(stateType())) bad('Expected a scalar role state.');
       takes(2, stateType());
       if (e.op === 'where') return args[0]!;
       break;

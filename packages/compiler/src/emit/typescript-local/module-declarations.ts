@@ -55,6 +55,8 @@ export function moduleData(
     dataUsage: allocDataUsage(ir, names),
     needSameTokens: false,
     sameTokensName: names.take('sameTokens'),
+    dynamicSupport: (name, typeOnly) =>
+      imports.add('@proto.ui/compiler/support/values', name, name, typeOnly),
   };
   const support = (name: string) =>
     id(imports.add('@proto.ui/compiler/support/values', name, name));
@@ -202,8 +204,9 @@ export function emitSharedModule(
       )
     );
   }
+  const dataDeclarations = lowerDataDeclarations(module.data);
   return sourceFile(
-    [...imports.declarations(), ...declarations, ...lowerDataDeclarations(module.data)],
+    [...imports.declarations(), ...declarations, ...dataDeclarations],
     `${key?.binding.name ?? family!.debugName}${fileExtension}`
   );
 }

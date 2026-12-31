@@ -17,6 +17,7 @@ import {
   factory as f,
   identifier as id,
   LIST_SUPPORT,
+  plainNode,
   lowerExpression,
   member,
   textType,
@@ -217,6 +218,18 @@ export function lowerBodyExpression(
           );
         return result;
       }
+      if (expr.cap === 'data' && expr.type) {
+        const result = lookupDataType(ir.types, expr.type);
+        const domain = result?.kind === 'open-record' ? lookupDataType(ir.types, result.value) : result;
+        if (domain?.kind !== 'dynamic') reject('ir-shape', expr.source ?? ir.source, 'Expected a dynamic domain.');
+        const origin = f.createStringLiteral(`data.${expr.op}`);
+        const shape = plainNode(domain.shape);
+        if (expr.op === 'pack') return call(id(data.dynamicSupport('readDynamic')), [args[0]!, origin, shape]);
+        return call(id(data.dynamicSupport('captureRecord')), [
+          args[0] ?? f.createObjectLiteralExpression(), origin, shape,
+          ...(expr.op === 'withKey' ? [f.createArrayLiteralExpression([args[1]!, args[2]!])] : []),
+        ]);
+      }
       if (expr.cap !== 'anatomy')
         reject(
           'host-lowering',
@@ -250,7 +263,15 @@ export function lowerBodyExpression(
         return call(id(imports.add('@proto.ui/compiler/support/anatomy', 'readPartId')), [
           args[0]!,
         ]);
-      if (expr.op === 'get') return call(member(call(args[0]!), lit(expr.args[1])));
+      if (expr.op === 'get') {
+        const name = lit(expr.args[1]);
+        const value = call(member(call(args[0]!), name));
+        const type = unit.expressionTypes.get(expr);
+        const state = type && lookupDataType(ir.types, type);
+        return state?.kind === 'dynamic'
+          ? call(id(data.dynamicSupport('readDynamic')), [value, f.createStringLiteral(name), plainNode(state.shape)])
+          : value;
+      }
       if (expr.op === 'indexOfId')
         return call(id(imports.add('@proto.ui/compiler/support/anatomy', 'indexOfPartId')), [
           args[0]!,

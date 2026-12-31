@@ -34,6 +34,7 @@ export interface DataContext {
   dataUsage: Map<DataRef, DataUsage>;
   needSameTokens: boolean;
   sameTokensName?: string;
+  dynamicSupport: (name: string, typeOnly?: boolean) => string;
 }
 
 interface DataUsage {
@@ -173,6 +174,12 @@ function dataTypeNode(ctx: DataContext, data: DataType): ts.TypeNode | undefined
       return scalarType('tokens');
     case 'number-list':
       return readonlyArray(scalarType('number'));
+    case 'dynamic':
+      return tsFactory.createTypeReferenceNode(ctx.dynamicSupport('DynamicValue', true));
+    case 'open-record':
+      return tsFactory.createTypeReferenceNode('Readonly', [
+        tsFactory.createTypeReferenceNode('Record', [scalarType('text'), typeOf(data.value)]),
+      ]);
     case 'text-literal':
       return textType(data.value);
     case 'record':
@@ -304,7 +311,7 @@ export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
         sub.same ||= usage.same;
       }
     };
-    if (dt.kind === 'presence' || dt.kind === 'nullable') mark(dt.value);
+    if (dt.kind === 'presence' || dt.kind === 'nullable' || dt.kind === 'open-record') mark(dt.value);
     else if (dt.kind === 'record') dt.fields.forEach((f) => mark(f.type));
     else if (dt.kind === 'tagged') {
       dt.cases.forEach((arm) => {
@@ -369,7 +376,9 @@ export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
           })
         );
       let body: ts.Statement[];
-      if (dataType.kind === 'number-list') {
+      if (dataType.kind === 'dynamic' || dataType.kind === 'open-record') {
+        body = [ret(call(id(ctx.dynamicSupport('equalDynamic')), [a, b]))];
+      } else if (dataType.kind === 'number-list') {
         const every = call(member(a, 'every'), [
           f.createArrowFunction(
             undefined,

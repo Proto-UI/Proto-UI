@@ -348,22 +348,23 @@ function emitActionFunction(
     undefined,
     runBody
   );
-  if (synchronousName)
-    prefix.push(
-      f.createReturnStatement(
-        call(actions('runSynchronous'), [
-          owner,
-          run,
-          ...(fallback === undefined
-            ? []
-            : [
-                arrow(f.createParenthesizedExpression(plainNode(fallback))),
-                ...(ctx.host.methodConnected ? [arrow(ctx.host.methodConnected())] : []),
-              ]),
-        ])
-      )
-    );
-  else if (reenter)
+  if (synchronousName) {
+    const outcome = call(actions('runSynchronous'), [
+      owner,
+      run,
+      ...(fallback === undefined
+        ? []
+        : [
+            arrow(f.createParenthesizedExpression(plainNode(fallback))),
+            ...(ctx.host.methodConnected ? [arrow(ctx.host.methodConnected())] : []),
+          ]),
+    ]);
+    prefix.push(f.createReturnStatement(
+      lookupDataType(ir.types, fn.binding.type)?.kind === 'open-record'
+        ? call(id(ctx.data.dynamicSupport('publicRecord')), [outcome])
+        : outcome
+    ));
+  } else if (reenter)
     prefix.push(
       f.createReturnStatement(call(cleanup ? id(cleanup) : actions('dispatchAction'), [owner, run]))
     );

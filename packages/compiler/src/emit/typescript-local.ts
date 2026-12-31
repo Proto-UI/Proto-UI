@@ -304,13 +304,14 @@ export function lowerLocalModule(
   );
   const partAliases = emitPartAliases(ir, data, anatomyFamilies, imports);
   const hostDeclarations = components.flatMap(({ host }) => host.declarations?.() ?? []);
+  const dataDeclarations = lowerDataDeclarations(data);
   return sourceFile(
     [
       ...imports.declarations(),
       ...anatomyDeclarations,
       ...declarations,
       ...hostDeclarations,
-      ...lowerDataDeclarations(data),
+      ...dataDeclarations,
       ...partAliases,
       ...externs.declarations,
       ...bodies.flat(),

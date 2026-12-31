@@ -1,4 +1,14 @@
-import { isScalarText, isStyleToken } from '@proto.ui/core/value-equality';
+import { equalValues, isScalarText, isStyleToken } from '@proto.ui/core/value-equality';
+import { exportRecord, type DynamicValue } from '@proto.ui/core/dynamic-values';
+export { readDynamic, captureRecord, type DynamicValue } from '@proto.ui/core/dynamic-values';
+
+export const equalDynamic = (left: DynamicValue | Readonly<Record<string, DynamicValue>>,
+  right: DynamicValue | Readonly<Record<string, DynamicValue>>) =>
+  equalValues(left, right, (a, b) => Object.getPrototypeOf(a) === null && Object.getPrototypeOf(b) === null);
+
+export function publicRecord(value: Readonly<Record<string, DynamicValue>> | undefined) {
+  return value === undefined ? undefined : exportRecord(value);
+}
 export { listAncestors, listChildren, listPreorder } from '@proto.ui/core/list-hierarchy';
 export { listAt, listSum, listWith, listWithoutAt } from '@proto.ui/core/list-position';
 

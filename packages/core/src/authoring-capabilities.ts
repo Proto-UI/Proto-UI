@@ -737,6 +737,8 @@ function wrapOrderedParts<R extends PartRole>(
     const views: PartView<R>[] = [];
     function read(part: AnatomyPartView, state: string) {
       check();
+      if (typeof role.states?.[state] === 'object')
+        throw new TypeError(`[Authoring] ${state} requires an individual part read`);
       return readExpose(part, state);
     }
     const list = Object.freeze({

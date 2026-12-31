@@ -2,6 +2,19 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { validateComponent } from '../src/targets/validate.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
+import { emitters } from './fixtures/input-consumer.mjs';
+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+
+test('四个 Web 目标生成带约束的记录输入和独立的同步返回副本', () => {
+  const component = produced(compile(transport));
+  for (const [target, emit] of Object.entries(emitters)) {
+    const code = emit(component);
+    assert.match(code, /captureRecord/);
+    assert.match(code, /readDynamic/);
+    assert.match(code, /publicRecord/);
+    typecheckNativeModule([code], target);
+  }
+});
 
 const entry = new URL('./fixtures/authoring-bidi-text/text.proto.ts.txt', import.meta.url);
 const compile = (body, domain = 'string | number | boolean | string[] | number[] | null') =>
