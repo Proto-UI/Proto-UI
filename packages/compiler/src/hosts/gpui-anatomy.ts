@@ -15,6 +15,8 @@ import {
   gpuiStmt as stmt,
 } from './gpui-bindings.ts';
 
+/** The parts that an axis listens on, measures and goes along. */
+export type AxisRegions = NonNullable<CapabilityMetaByKind['axis']['regions']>;
 export type OverlayRegions = NonNullable<CapabilityMetaByKind['overlay']['regions']>;
 const self = rPath('self');
 const sharedOf = (scope: Expr) => rField(scope, 'shared');
@@ -378,8 +380,17 @@ export function anatomyBody(
       ]),
     },
     /** The parts that the travel of an axis goes along, as far as this body stands among them. */
-    travel: ({ family, travelRole }: { family: string; travelRole?: string }): Expr | undefined =>
+    travel: ({ family, travelRole }: AxisRegions): Expr | undefined =>
       travelRole === undefined ? undefined : reach(roleOf(family, travelRole)),
+    /** The part that an axis measures, where that is not its own root. */
+    region: ({
+      family,
+      inputRole = 'root',
+      geometryRole = 'root',
+    }: AxisRegions): Expr | undefined =>
+      geometryRole === inputRole
+        ? undefined
+        : rCall('p::view_axis::AxisRegion', [reach(roleOf(family, geometryRole))]),
     /** The parts whose first member is the anchor of an overlay. */
     anchor: ({ family, trigger, anchor = trigger }: OverlayRegions): Expr | undefined =>
       anchor === undefined ? undefined : reach(roleOf(family, anchor)),

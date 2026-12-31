@@ -140,6 +140,7 @@ final class ProtoOverlay extends StatefulWidget {
     this.anchors,
     this.position,
     this.space = false,
+    this.panel,
     this.above = false,
     required this.child,
   });
@@ -151,6 +152,9 @@ final class ProtoOverlay extends StatefulWidget {
   /// Whether the surface stands in the middle of the free space of the page: beside the bars and
   /// cut-outs of the screen and above the keyboard. Else a surface without a place covers the page.
   final bool space;
+
+  /// The layout of a surface on one edge of the free space.
+  final ProtoEdgePanel? panel;
 
   /// Whether the surface shows above the others that open in the same frame, as a panel does above
   /// its mask.
@@ -225,6 +229,10 @@ final class _ProtoOverlayState extends State<ProtoOverlay> {
         delegate: _Placement(position, _anchor(context)),
         child: widget.child,
       ),
+      null when widget.panel != null => _EdgePanel(
+        panel: widget.panel!,
+        child: widget.child,
+      ),
       null when widget.space => Padding(
         padding:
             MediaQuery.paddingOf(context) + MediaQuery.viewInsetsOf(context),
@@ -234,6 +242,310 @@ final class _ProtoOverlayState extends State<ProtoOverlay> {
     },
     child: const SizedBox.shrink(),
   );
+}
+
+/// A limit of the size of a panel: a number of pixels (`logical`) or of root text sizes
+/// (`root-text`), a share of the free space (`available`), or what that leaves beside a number of
+/// root text sizes (`available-minus-root-text`).
+@immutable
+final class ProtoLimit {
+  const ProtoLimit(this.unit, this.value);
+  final String unit;
+  final double value;
+
+  /// In pixels, or null for a number that no layout can take.
+  double? _measure(double room, double rootText) {
+    if (!(value >= 0 && value.isFinite)) return null;
+    return switch (unit) {
+      'logical' => value,
+      'root-text' => value * rootText,
+      'available' when value <= 1 => value * room,
+      'available-minus-root-text' => math.max(0, room - value * rootText),
+      _ => null,
+    };
+  }
+}
+
+/// A panel that lies on one [edge] of the free space of the page.
+@immutable
+final class ProtoEdgePanel {
+  const ProtoEdgePanel({
+    required this.edge,
+    required this.extent,
+    this.fraction = 1,
+    this.minimum = const ProtoLimit('logical', 0),
+    this.maximum = const ProtoLimit('available', 1),
+    this.displacement = 0,
+    this.inset = 0,
+    this.insetUntil = 1,
+    this.settles = false,
+    this.response = 0,
+    this.damping = 0,
+  });
+
+  /// `top`, `right`, `bottom` or `left`.
+  final String edge;
+
+  /// `intrinsic` takes the size of the content, `fraction` a part of [maximum].
+  final String extent;
+  final double fraction;
+  final ProtoLimit minimum, maximum;
+
+  /// How much of the panel is beyond its edge, from 0 to 1.
+  final double displacement;
+
+  /// Room to the edge and to both sides. A [fraction] above [insetUntil] closes it evenly.
+  final double inset, insetUntil;
+
+  /// Whether [fraction] and [displacement] reach a new value on a spring.
+  final bool settles;
+  final double response, damping;
+
+  bool get _sideways => edge == 'left' || edge == 'right';
+  bool get _trailing => edge == 'bottom' || edge == 'right';
+  bool get _intrinsic => extent == 'intrinsic';
+
+  bool get _valid {
+    bool share(double value) => value >= 0 && value <= 1;
+    return share(fraction) &&
+        share(displacement) &&
+        share(insetUntil) &&
+        inset >= 0 &&
+        inset.isFinite &&
+        (!settles ||
+            response > 0 &&
+                response.isFinite &&
+                damping > 0 &&
+                damping.isFinite);
+  }
+
+  double _gap(double fraction) {
+    if (_intrinsic) return inset;
+    if (fraction >= 1) return 0;
+    return inset * math.min(1, (1 - fraction) / (1 - insetUntil));
+  }
+}
+
+/// The shares of a panel that a frame draws.
+typedef _Shares = ({double fraction, double displacement});
+
+/// Leads the shares of a panel. A direct value is there at once. A value that settles is reached on
+/// its spring, from what is drawn now and with the speed that the direct values had last.
+final class _EdgePanel extends StatefulWidget {
+  const _EdgePanel({required this.panel, required this.child});
+  final ProtoEdgePanel panel;
+  final Widget child;
+
+  @override
+  State<_EdgePanel> createState() => _EdgePanelState();
+}
+
+final class _EdgePanelState extends State<_EdgePanel>
+    with SingleTickerProviderStateMixin
+    implements ProtoSurface {
+  /// Half a device pixel of a dense screen in a box of about 1000 px, and 4 px per second.
+  static const _atRest = Tolerance(distance: 0.00015, velocity: 0.004);
+  static const _memory = Duration(milliseconds: 80);
+
+  final _drawn = GlobalKey();
+  final _trace = <({Duration at, _Shares shares})>[];
+  late final Ticker _ticker = createTicker(_tick);
+  late final _shares = ValueNotifier(_asked(widget.panel));
+  SpringSimulation? _fraction, _displacement;
+  Duration _spent = Duration.zero;
+
+  static _Shares _asked(ProtoEdgePanel panel) =>
+      (fraction: panel.fraction, displacement: panel.displacement);
+
+  @override
+  RenderBox? get surface {
+    final box = _drawn.currentContext?.findRenderObject();
+    return box is RenderBox && box.attached && box.hasSize ? box : null;
+  }
+
+  @override
+  double get progress {
+    if (!_ticker.isActive) return -1;
+    final (:fraction, :displacement) = _shares.value;
+    final whole = widget.panel._intrinsic ? 1.0 : math.min(1.0, fraction);
+    return whole * math.max(0, 1 - displacement);
+  }
+
+  @override
+  double get gap => widget.panel._gap(_shares.value.fraction);
+
+  @override
+  void initState() {
+    super.initState();
+    _remember();
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _shares.dispose();
+    super.dispose();
+  }
+
+  void _remember() {
+    if (_trace.length == 24) _trace.removeAt(0);
+    _trace.add((at: _now, shares: _asked(widget.panel)));
+  }
+
+  Duration get _now => SchedulerBinding.instance.currentSystemFrameTimeStamp;
+
+  void _rest() {
+    _ticker.stop();
+    _fraction = _displacement = null;
+    _shares.value = _asked(widget.panel);
+  }
+
+  @override
+  void didUpdateWidget(_EdgePanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final panel = widget.panel;
+    final changed = _asked(panel) != _asked(oldWidget.panel);
+    if (!panel.settles) {
+      _rest();
+      if (changed || _trace.isEmpty) _remember();
+      return;
+    }
+    if (!panel._valid ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+      _trace.clear();
+      return _rest();
+    }
+    final bent =
+        panel.response != oldWidget.panel.response ||
+        panel.damping != oldWidget.panel.damping;
+    if (!changed && _trace.isEmpty && !(bent && _ticker.isActive)) return;
+    var speed = (
+      fraction: _fraction?.dx(_seconds) ?? 0,
+      displacement: _displacement?.dx(_seconds) ?? 0,
+    );
+    final from = _trace
+        .where((sample) => _now - sample.at <= _memory)
+        .firstOrNull;
+    if (from != null && _trace.last.at > from.at) {
+      final last = _trace.last;
+      final seconds = (last.at - from.at).inMicroseconds / 1e6;
+      speed = (
+        fraction: (last.shares.fraction - from.shares.fraction) / seconds,
+        displacement:
+            (last.shares.displacement - from.shares.displacement) / seconds,
+      );
+    }
+    _trace.clear();
+    final spring = SpringDescription.withDampingRatio(
+      mass: 1,
+      stiffness: math.pow(2 * math.pi / panel.response, 2).toDouble(),
+      ratio: panel.damping,
+    );
+    final shown = _shares.value;
+    SpringSimulation lead(double from, double to, double speed) =>
+        SpringSimulation(spring, from, to, speed, tolerance: _atRest);
+    _fraction = lead(shown.fraction, panel.fraction, speed.fraction);
+    _displacement = lead(
+      shown.displacement,
+      panel.displacement,
+      speed.displacement,
+    );
+    _ticker.stop();
+    _spent = Duration.zero;
+    _ticker.start();
+  }
+
+  double get _seconds => _spent.inMicroseconds / 1e6;
+
+  void _tick(Duration elapsed) {
+    _spent = elapsed;
+    final (fraction, displacement) = (_fraction!, _displacement!);
+    var beyond = displacement.x(_seconds);
+    // Behind its edge there is nothing to see of a swing, and it must not come back from there.
+    final out = widget.panel.displacement >= 1 && beyond >= 1;
+    if (out) beyond = 1;
+    if (fraction.isDone(_seconds) && (out || displacement.isDone(_seconds))) {
+      return _rest();
+    }
+    // A thrown panel may pass its size, but never leaves its edge.
+    _shares.value = (
+      fraction: math.max(0, fraction.x(_seconds)),
+      displacement: math.max(0, beyond),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: MediaQuery.paddingOf(context) + MediaQuery.viewInsetsOf(context),
+    child: CustomSingleChildLayout(
+      delegate: _EdgePlacement(
+        widget.panel,
+        _shares,
+        MediaQuery.textScalerOf(context).scale(16),
+      ),
+      child: KeyedSubtree(key: _drawn, child: widget.child),
+    ),
+  );
+}
+
+final class _EdgePlacement extends SingleChildLayoutDelegate {
+  _EdgePlacement(this.panel, this.shares, this.rootText)
+    : super(relayout: shares);
+  final ProtoEdgePanel panel;
+  final ValueNotifier<_Shares> shares;
+  final double rootText;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    final sideways = panel._sideways;
+    final page = constraints.biggest;
+    final room = sideways ? page.width : page.height;
+    final least = panel.minimum._measure(room, rootText);
+    final most = panel.maximum._measure(room, rootText);
+    final gap = panel._gap(shares.value.fraction);
+    final across = (sideways ? page.height : page.width) - 2 * gap;
+    // A panel that cannot be laid out takes no room.
+    if (!panel._valid || least == null || most == null || across <= 0) {
+      return BoxConstraints.tight(Size.zero);
+    }
+    final whole = math.min(room, most);
+    final (from, to) = panel._intrinsic
+        ? (math.min(least, whole), whole)
+        : (shares.value.fraction * whole, shares.value.fraction * whole);
+    final (min, max) = (math.max(0.0, from - gap), math.max(0.0, to - gap));
+    return sideways
+        ? BoxConstraints(
+            minWidth: min,
+            maxWidth: max,
+            minHeight: across,
+            maxHeight: across,
+          )
+        : BoxConstraints(
+            minWidth: across,
+            maxWidth: across,
+            minHeight: min,
+            maxHeight: max,
+          );
+  }
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final sideways = panel._sideways;
+    final (own, room) = sideways
+        ? (childSize.width, size.width)
+        : (childSize.height, size.height);
+    final (:fraction, :displacement) = shares.value;
+    final gap = panel._gap(fraction);
+    final shown = 1 - displacement;
+    final along = panel._trailing
+        ? room - shown * own - shown * gap
+        : shown * gap - displacement * own;
+    return sideways ? Offset(along, gap) : Offset(gap, along);
+  }
+
+  @override
+  bool shouldRelayout(_EdgePlacement old) =>
+      panel != old.panel || shares != old.shares || rootText != old.rootText;
 }
 
 RenderBox? _boxOf(BuildContext context) {

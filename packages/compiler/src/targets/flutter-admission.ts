@@ -525,11 +525,11 @@ export function admitFlutter(
             [body.id]
           );
         const { inputRole = 'root', geometryRole = 'root' } = regions;
-        if (inputRole !== claim.meta?.role || geometryRole !== claim.meta.role)
+        if (inputRole !== claim.meta?.role || (geometryRole !== inputRole && regions.travelRole))
           reject(
             'host-lowering',
             axis.source,
-            'Flutter: an axis that listens to or measures another part is unsupported.',
+            'Flutter: an axis that listens to another part, or measures one beside its travel, is unsupported.',
             [body.id]
           );
       }

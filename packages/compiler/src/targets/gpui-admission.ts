@@ -484,11 +484,24 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
             [body.id]
           );
         const { inputRole = 'root', geometryRole = 'root' } = regions;
-        if (inputRole !== claim.meta?.role || geometryRole !== claim.meta.role)
+        const measured = unit.ir.families
+          ?.find(({ id }) => id === regions.family)
+          ?.roles.find(({ name }) => name === geometryRole);
+        if (inputRole !== claim.meta?.role)
           reject(
             'host-lowering',
             axis.source,
-            'GPUI: an axis that listens to or measures another part is unsupported.',
+            'GPUI: an axis that listens to another part is unsupported.',
+            [body.id]
+          );
+        else if (
+          geometryRole !== inputRole &&
+          (regions.travelRole || measured?.cardinality?.max !== 1)
+        )
+          reject(
+            'host-lowering',
+            axis.source,
+            'GPUI: an axis can measure another part only if its family has at most one, and without a travel part.',
             [body.id]
           );
         if (axis.mode === 'both' && regions.travelRole)

@@ -1,4 +1,5 @@
 /** Flutter capability wrappers, root tree finishing, and build() method assembly. */
+import { OVERLAY_LAYOUT_INPUTS } from '../../overlay-layout.ts';
 import {
   lookupDataType,
   type CapabilityUse,
@@ -9,6 +10,7 @@ import {
   type PresenceTranslation,
   type ViewNode,
 } from '../../ir.ts';
+import { hasEdgeLayout } from '../../capabilities.ts';
 import { NameAllocator } from '../../emit/names.ts';
 import { CLASS_RESERVED, LOCAL_RESERVED } from '../../emit/dart-names.ts';
 import type { Arg, Expr, Member, Stmt } from '../../emit/dart-ast.ts';
@@ -330,7 +332,12 @@ function wrapAxisCapability(
       )
     )
   );
+  const basis = capInputExpr(lowered, cap, 'contactBasis');
+  if (basis) args.push(named('contactBasisValue', { kind: 'arrow', value: basis }));
   const regions = cap.meta?.regions;
+  const { inputRole = 'root', geometryRole = 'root' } = regions ?? {};
+  if (regions && geometryRole !== inputRole)
+    args.push(named('region', partContexts(ctx, regions.family, [geometryRole])));
   if (regions?.travelRole)
     args.push(named('travel', partContexts(ctx, regions.family, [regions.travelRole])));
   args.push(named('onSample', sampleClosure(ctx, cap.callback!, 'ProtoAxisSample')));
@@ -432,6 +439,36 @@ function entryArgs(
   return entry && entry !== 'first' ? [named('entry', { kind: 'string', value: entry })] : [];
 }
 
+/** The layout of a panel on one edge of the page. */
+function edgePanel({ host, lowered }: FlutterBodyContext, cap: CapabilityUse<'overlay'>): Expr {
+  const read = (name: keyof typeof OVERLAY_LAYOUT_INPUTS): Expr | undefined => {
+    const policies: Readonly<Record<string, string | undefined>> = cap.policies ?? {};
+    const fixed = policies[name];
+    return (
+      capInputExpr(lowered, cap, name) ?? (fixed ? { kind: 'string', value: fixed } : undefined)
+    );
+  };
+  const field = (to: string, value: Expr | undefined) => (value ? [named(to, value)] : []);
+  const limit = (side: 'layoutMinimum' | 'layoutMaximum'): Expr | undefined => {
+    const [unit, value] = [read(`${side}Unit`), read(`${side}Value`)];
+    return unit && value && call(name(host.support('ProtoLimit')), [unit, value]);
+  };
+  const settles = read('layoutSettleWhen');
+  return call(name(host.support('ProtoEdgePanel')), [
+    ...field('edge', read('layoutEdge')),
+    ...field('extent', read('layoutExtent')),
+    ...field('fraction', read('layoutFraction')),
+    ...field('minimum', limit('layoutMinimum')),
+    ...field('maximum', limit('layoutMaximum')),
+    ...field('displacement', read('layoutDisplacement')),
+    ...field('inset', read('layoutInsetSize')),
+    ...field('insetUntil', read('layoutInsetUntil')),
+    ...field('settles', settles),
+    ...field('response', read('layoutSettleResponse')),
+    ...field('damping', read('layoutSettleDamping')),
+  ]);
+}
+
 function overlayWidget(ctx: FlutterBodyContext, shown: Expr, tree: Expr): Expr {
   const { overlayCap, host, lowered } = ctx;
   const positioning = ctx.capOf('positioning');
@@ -457,7 +494,9 @@ function overlayWidget(ctx: FlutterBodyContext, shown: Expr, tree: Expr): Expr {
         )
       )
     );
-  } else if (overlayCap?.meta?.availableSpace)
+  } else if (overlayCap && hasEdgeLayout(overlayCap))
+    args.push(named('panel', edgePanel(ctx, overlayCap)));
+  else if (overlayCap?.meta?.availableSpace)
     args.push(named('space', { kind: 'bool', value: true }));
   if (overlayCap?.meta?.layerRole?.endsWith('-content'))
     args.push(named('above', { kind: 'bool', value: true }));

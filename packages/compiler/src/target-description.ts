@@ -5,6 +5,7 @@ import type {
   CapabilityTargetBinding,
   NativeControlKind,
 } from './capabilities.ts';
+import { OVERLAY_LAYOUT_INPUTS, overlayLayoutNames } from './overlay-layout.ts';
 import type { ProtoTarget } from './ir.ts';
 import { GPUI_ROLES } from './ir/gpui-roles.ts';
 import { FLUTTER_ROLES } from './ir/flutter-roles.ts';
@@ -129,10 +130,15 @@ const webWithRenderer = {
   window: { ...web.window, reservedProps: ['renderItem'] },
 } as const satisfies TargetCapabilities;
 
+/** The layout of a panel on one edge, as every native overlay takes it. */
+const EDGE_LAYOUT = Object.keys(OVERLAY_LAYOUT_INPUTS) as (keyof typeof OVERLAY_LAYOUT_INPUTS)[];
+const EDGE_LAYOUT_NAMES = overlayLayoutNames;
+
 const gpui = {
   overlay: {
     ...native,
-    inputs: ['open', 'portal'],
+    inputs: ['open', 'portal', ...EDGE_LAYOUT],
+    policies: EDGE_LAYOUT_NAMES,
     metadata: ['regions', 'boundaryStack', 'modal', 'availableSpace', 'layerRole'],
   },
   contextMenuInput: missing('There is no context-menu input recognition.'),
@@ -188,7 +194,7 @@ const gpui = {
   },
   axis: {
     ...native,
-    inputs: ['mode', 'reverse', 'disabled', 'readOnly', 'direction', 'epoch'],
+    inputs: ['mode', 'reverse', 'disabled', 'readOnly', 'direction', 'epoch', 'contactBasis'],
     modes: ['horizontal', 'vertical', 'both'],
     policies: {
       activation: ['immediate', 'directional'],
@@ -372,7 +378,8 @@ const FLUTTER_NO_ARROW = 'The application resolves the fill that a Flutter arrow
 const flutter = {
   overlay: {
     ...native,
-    inputs: ['open'],
+    inputs: ['open', ...EDGE_LAYOUT],
+    policies: EDGE_LAYOUT_NAMES,
     metadata: ['regions', 'boundaryStack', 'modal', 'availableSpace', 'layerRole'],
     unexpressed: [
       {
@@ -431,7 +438,7 @@ const flutter = {
   axis: {
     ...native,
     roots: ['element'],
-    inputs: ['mode', 'reverse', 'disabled', 'readOnly', 'direction', 'epoch'],
+    inputs: ['mode', 'reverse', 'disabled', 'readOnly', 'direction', 'epoch', 'contactBasis'],
     modes: ['horizontal', 'vertical', 'both'],
     policies: {
       activation: ['immediate', 'directional'],

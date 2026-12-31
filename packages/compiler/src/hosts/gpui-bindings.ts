@@ -4,7 +4,8 @@
  * Verified against pinned GPUI SDK traits (Styled, InteractiveElement,
  * StatefulInteractiveElement, IntoElement, Context::listener) and proto_ui_gpui_support.
  */
-import type { OverlayRegions } from './gpui-anatomy.ts';
+import { hasEdgeLayout } from '../capabilities.ts';
+import type { AxisRegions, OverlayRegions } from './gpui-anatomy.ts';
 import { GPUI_ROLES } from '../ir/gpui-roles.ts';
 import {
   capabilityOf,
@@ -359,6 +360,8 @@ interface GpuiCapabilities {
         readonly centered: boolean;
         /** Whether it is drawn over the mask that opens with it. */
         readonly above: boolean;
+        /** The layout of a panel on one edge of the window. */
+        readonly layout: CapabilityUse<'overlay'> | undefined;
       }
     | undefined;
   /** Whether the root draws its content, and how long it keeps it while it leaves. */
@@ -392,12 +395,14 @@ interface GpuiCapabilities {
         readonly modeInput: string | undefined;
         readonly activation: 'immediate' | 'directional';
         readonly contactBasis: 'preserve-start' | 'cancel-on-extent-change';
+        /** The input that names the basis instead of `contactBasis`. */
+        readonly basisInput: string | undefined;
         readonly reverse?: string;
         readonly disabled?: string;
         readonly readOnly?: string;
         readonly direction?: string;
         readonly epoch?: string;
-        readonly regions: { readonly family: string; readonly travelRole?: string } | undefined;
+        readonly regions: AxisRegions | undefined;
         readonly callback: string;
       }
     | undefined;
@@ -586,6 +591,7 @@ export function resolveGpuiCapabilities(
           modal: overlay.meta?.modal === true,
           centered: overlay.meta?.availableSpace === true && !positioning,
           above: overlay.meta?.layerRole?.endsWith('-content') === true,
+          layout: hasEdgeLayout(overlay) ? overlay : undefined,
         }
       : undefined,
     boundary,
@@ -611,6 +617,7 @@ export function resolveGpuiCapabilities(
               axis.policies?.contactBasis === 'cancel-on-extent-change'
                 ? 'cancel-on-extent-change'
                 : 'preserve-start',
+            basisInput: capInput(axis, 'contactBasis'),
             reverse: capInput(axis, 'reverse'),
             disabled: capInput(axis, 'disabled'),
             readOnly: capInput(axis, 'readOnly'),
@@ -620,6 +627,8 @@ export function resolveGpuiCapabilities(
               ? {
                   family: axis.meta.regions.family,
                   travelRole: axis.meta.regions.travelRole,
+                  geometryRole: axis.meta.regions.geometryRole,
+                  inputRole: axis.meta.regions.inputRole,
                 }
               : undefined,
             callback: axis.callback,
@@ -849,6 +858,12 @@ export function gpuiAxisOptionsExpr(b: RustBody, caps: GpuiCapabilities, at: 'se
         value: axis.modeInput ? rCall('Some', [reads(axis.modeInput, 'vertical')]) : rPath('None'),
       },
       {
+        name: 'cancel_on_extent_change',
+        value: axis.basisInput
+          ? rCall('Some', [reads(axis.basisInput, 'cancel-on-extent-change')])
+          : rPath('None'),
+      },
+      {
         name: 'epoch',
         value: axis.epoch ? rCall('Some', [b.value(axis.epoch, at).e]) : rPath('None'),
       },
@@ -856,10 +871,79 @@ export function gpuiAxisOptionsExpr(b: RustBody, caps: GpuiCapabilities, at: 'se
   };
 }
 
+/** Where the springs of an edge panel have led it in this frame. */
+export function gpuiEdgeStmts(b: RustBody, caps: GpuiCapabilities): Stmt[] {
+  const use = caps.overlay?.layout;
+  if (!use) return [];
+  const has = (name: string) => Boolean(capInput(use, name) ?? use.policies?.[name]);
+  const number = (name: string, otherwise: number): Expr => {
+    const fn = capInput(use, name);
+    return fn ? b.value(fn, 'self').e : { kind: 'float', value: otherwise };
+  };
+  const text = (name: string, otherwise: string): Expr => {
+    const fn = capInput(use, name);
+    if (!fn) return rStr(use.policies?.[name] ?? otherwise);
+    const value = b.value(fn, 'self');
+    const literal = b.types.data(value.t)?.kind === 'text-literal';
+    return literal ? rMethod(value.e, 'as_str') : value.owned ? rBorrow(value.e) : value.e;
+  };
+  const list = (...items: Expr[]): Expr => ({ kind: 'array', items });
+  const limit = (name: string, unit: string, value: number): Expr =>
+    rCall('p::edge_layout::Limit::named', [
+      text(`${name}Unit`, unit),
+      number(`${name}Value`, value),
+    ]);
+  const layout: Expr = {
+    kind: 'struct',
+    path: path('p::edge_layout::EdgeLayout'),
+    fields: [
+      {
+        name: 'edge',
+        value: rCall('p::edge_layout::Edge::named', [text('layoutEdge', 'bottom')]),
+      },
+      {
+        name: 'intrinsic',
+        value: rBin('==', text('layoutExtent', 'fraction'), rStr('intrinsic')),
+      },
+      { name: 'fraction', value: number('layoutFraction', 1) },
+      { name: 'minimum', value: limit('layoutMinimum', 'logical', 0) },
+      { name: 'maximum', value: limit('layoutMaximum', 'available', 1) },
+      { name: 'displacement', value: number('layoutDisplacement', 0) },
+      {
+        name: 'inset',
+        value: has('layoutInsetSize')
+          ? rCall('Some', [list(number('layoutInsetSize', 0), number('layoutInsetUntil', 1))])
+          : rPath('None'),
+      },
+      {
+        name: 'settle',
+        value: has('layoutSettleWhen')
+          ? rMethod(b.value(capInput(use, 'layoutSettleWhen')!, 'self').e, 'then_some', [
+              list(number('layoutSettleResponse', 0), number('layoutSettleDamping', 0)),
+            ])
+          : rPath('None'),
+      },
+    ],
+  };
+  return [
+    { kind: 'let', pat: rIdent('__pui_edge'), init: layout },
+    {
+      kind: 'let',
+      pat: rIdent('__pui_edge'),
+      init: rMethod(rPath('__pui_edge'), 'resolve', [
+        rMethod(gpuiCx, 'entity_id'),
+        rPath('window'),
+        gpuiCx,
+      ]),
+    },
+  ];
+}
+
 /** The colours that the arrow of a positioned root continues, once its style is final. */
 export function gpuiSurfaceStmts(root: boolean, caps: GpuiCapabilities): Stmt[] {
-  if (!root || !capInput(caps.positioning, 'arrowWidth')) return [];
   const style = rMethod(node, 'style');
+  if (root && caps.overlay?.layout) return [gpuiStmt(rMethod(rPath('__pui_edge'), 'fit', [style]))];
+  if (!root || !capInput(caps.positioning, 'arrowWidth')) return [];
   return [
     {
       kind: 'let',
@@ -897,6 +981,7 @@ export function gpuiPositioned(
   anchor: Expr | undefined
 ): Expr {
   const use = caps.positioning;
+  if (caps.overlay?.layout) return rMethod(rPath('__pui_edge'), 'place', [view]);
   if (!use)
     return caps.overlay?.modal || caps.overlay?.centered
       ? rCall('p::positioning::framed', [view, rBool(caps.overlay.centered)])

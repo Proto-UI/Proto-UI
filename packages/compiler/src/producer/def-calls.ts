@@ -1,6 +1,7 @@
 /**
  * Setup-time `def.*` authoring API handlers decomposed by capability family.
  */
+import { OVERLAY_LAYOUT_INPUTS } from '../overlay-layout.ts';
 import ts from 'typescript';
 import { internOptional } from './types-and-decls.ts';
 import {
@@ -19,7 +20,6 @@ import {
 import {
   CAPABILITY_REGISTRY,
   materialError,
-  OVERLAY_LAYOUT_INPUTS,
   overlayLayoutIssue,
   PREFERENCE_KEYS,
   PRESENCE_CASES,

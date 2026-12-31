@@ -4,7 +4,8 @@
 //! the time that it needed to get there. The root's own style takes over once it has entered.
 use crate::view_motion::MotionFrame;
 use gpui::{Pixels, Size};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 /// Both ends of one channel, and the cubic curve between them.
 #[derive(Clone, Copy, Debug, PartialEq)]

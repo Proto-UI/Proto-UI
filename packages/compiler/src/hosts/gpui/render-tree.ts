@@ -60,6 +60,7 @@ import {
   gpuiPortalled,
   gpuiPositioned,
   gpuiPreferenceStmts,
+  gpuiEdgeStmts,
   gpuiMoves,
   gpuiPresenceStmt,
   gpuiRovingConfigExpr,
@@ -935,7 +936,8 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     : [];
 
   const joined = b.parts.joins.length > 0 || b.parts.owns.length > 0;
-  const axisTravel = caps.axis?.regions && anatomy.travel(caps.axis.regions);
+  const axisTravel =
+    caps.axis?.regions && (anatomy.region(caps.axis.regions) ?? anatomy.travel(caps.axis.regions));
   const regions = capInput(caps.positioning, 'x') ? undefined : caps.overlay?.regions;
   const anchor = regions && anatomy.anchor(regions);
   const rovingWrapped = Boolean(caps.roving) || Boolean(caps.rovingMember);
@@ -1051,6 +1053,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
               gpuiHasTransition(body, caps) ||
               gpuiMoves(caps) ||
               caps.presence ||
+              caps.overlay?.layout ||
               rovingWrapped
               ? 'window'
               : '_window',
@@ -1078,6 +1081,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             ...renderAxisStmts,
             ...gpuiMotionStmt(b, caps),
             ...gpuiPresenceStmt(b, caps),
+            ...gpuiEdgeStmts(b, caps),
             ...renderScrollStmts,
             ...(caps.roving
               ? [
