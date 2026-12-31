@@ -1123,7 +1123,7 @@ function defViewCapability(
         : undefined;
     host.lowerCap(comp, 'hitParticipation', site, o, meta);
   } else if (method === 'presence') {
-    const path = Object.fromEntries(
+    const path: object = Object.fromEntries(
       ['closed', 'entered', 'easing', 'channelEasing'].flatMap((name) => {
         const value = (o as Record<string, unknown> | undefined)?.[name];
         return value === undefined ? [] : [[name, value]];
