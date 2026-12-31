@@ -598,7 +598,12 @@ function setupFieldRoot(def: Definition) {
   const focusControl = (options?: FocusRequestOptions): boolean => {
     refreshControlSync();
     publishFromRaw();
-    if (!runtimeActive || !mounted || currentContext.disabled || typeof controlCache === 'undefined')
+    if (
+      !runtimeActive ||
+      !mounted ||
+      currentContext.disabled ||
+      typeof controlCache === 'undefined'
+    )
       return false;
     return runAction(
       typeof options === 'undefined' ? { kind: 'focus' } : { kind: 'focus', options }
