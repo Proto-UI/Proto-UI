@@ -18,6 +18,7 @@ import { emitWebComponents } from '../src/targets/web-components.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { listPosition, listPositionCases } from './fixtures/list-position.mjs';
 import { loadGenerated } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
@@ -905,6 +906,22 @@ test('list operations lower to typed capOps and compile cleanly across all 6 for
       assert.match(code, /p::list_take/, 'gpui emits p::list_take');
     }
   }
+});
+
+test('list operations by position report the same text on every Web target', async (t) => {
+  const result = listPosition();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  for (const [target, emit] of Object.entries(WEB_EMITTERS))
+    await t.test(target, async () => {
+      const code = emit(result.component);
+      typecheckNativeModule(code, target);
+      const mounted = await mountCompiled(target, code, 'ListPosition', { zero: 0 });
+      for (const [props, expected] of listPositionCases) {
+        await mounted.setProps(props);
+        assert.equal(mounted.rootEl().textContent, expected, JSON.stringify(props));
+      }
+      await mounted.dispose();
+    });
 });
 
 test('anatomy whereIn lowers to typed capOps across all 6 formal targets', () => {

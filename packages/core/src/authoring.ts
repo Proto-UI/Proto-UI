@@ -296,6 +296,7 @@ export {
   type Result,
 } from './authoring-task.ts';
 import { listAncestors, listChildren, listPreorder } from './list-hierarchy.ts';
+import { listAt, listSum, listWith, listWithoutAt } from './list-position.ts';
 export { InputRejection } from './authoring-input.ts';
 export { tw } from './spec/feedback/style.ts';
 export type { SvgFactories, SvgTemplateNode as SvgNode } from './spec/template';
@@ -319,15 +320,15 @@ export const text: TextOperations = /* @__PURE__ */ Object.freeze({
 });
 
 export const list: ListOperations = /* @__PURE__ */ Object.freeze({
-  copy: (values: readonly string[]) => [...values],
+  copy: (values: readonly any[]) => [...values],
   contains: (values: readonly string[], item: string) => values.includes(item),
   unique: (values: readonly string[]) => [...new Set(values)],
   without: (values: readonly string[], item: string) => values.filter((value) => value !== item),
-  append: (values: readonly string[], item: string) => [...values, item],
-  take: (values: readonly string[], count: number) =>
+  append: (values: readonly any[], item: any) => [...values, item],
+  take: (values: readonly any[], count: number) =>
     Number.isNaN(count) || count <= 0 ? [] : values.slice(0, Math.trunc(count)),
-  length: (values: readonly string[]) => values.length,
-  concat: (left: readonly string[], right: readonly string[]) => [...left, ...right],
+  length: (values: readonly string[] | readonly number[]) => values.length,
+  concat: (left: readonly any[], right: readonly any[]) => [...left, ...right],
   retain: (values: readonly string[], allowed: readonly string[]) => {
     const keep = new Set(allowed);
     return values.filter((value) => keep.has(value));
@@ -337,6 +338,10 @@ export const list: ListOperations = /* @__PURE__ */ Object.freeze({
     return values.filter((value) => !drop.has(value));
   },
   indexOf: (values: readonly string[], item: string) => values.indexOf(item),
+  at: listAt as ListOperations['at'],
+  with: listWith as ListOperations['with'],
+  withoutAt: listWithoutAt as ListOperations['withoutAt'],
+  sum: listSum,
   children: listChildren,
   ancestors: listAncestors,
   preorder: listPreorder,
