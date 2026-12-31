@@ -252,6 +252,15 @@ export function wrapLocalEvents(
       tree = semanticsWidget(fw, lowered, true, root.disabled, tree);
     }
   }
+  const doubles = localConnections.filter((conn) => conn.event === 'host:dblclick');
+  if (doubles.length)
+    tree = call(name(host.support('ProtoDoublePress')), [
+      named(
+        'onDoublePress',
+        gateExpr(lowered, root?.disabled, { kind: 'closure', body: invokeConns(ctx, doubles) })
+      ),
+      named('child', tree),
+    ]);
   const pointerArgs = (pairs: readonly (readonly [event: string, prop: string])[]): Arg[] =>
     pairs.flatMap(([event, prop]) => {
       const list = localConnections.filter((conn) => conn.event === event);

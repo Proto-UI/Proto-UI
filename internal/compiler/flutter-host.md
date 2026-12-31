@@ -24,7 +24,7 @@ Inputs change during a build, while parts still move. An action that reads or ca
 
 - A committed `focusSelf()` on a focusable widget uses the same Flutter `FocusNode` as the public command. A disabled widget ignores the request. Flutter controls scrolling and the focus highlight. Native text editors still need a separate label binding.
 - A `list` role maps to `SemanticsRole.list`, including Combobox Chips and Virtual List Content.
-- A member exposed as `__name` prints as `name`, because Dart keeps a leading underscore inside its library.
+- A member exposed as `__name` prints as `familyName`, because Dart keeps a leading underscore inside its library.
 
 ## Roving focus and tabs
 
@@ -51,6 +51,15 @@ Inputs change during a build, while parts still move. An action that reads or ca
 
 [SDK test](../../packages/compiler/test/flutter-checkbox.node-test.mjs)
 
+- `host:dblclick` prints `ProtoDoublePress`. It stands outside the gesture arena, so a single press never waits for a second one.
+
+## Size and focus of a view
+
+- `def.view.geometry` prints `ProtoGeometry`. It measures after the frame that draws a request, and again when the size changes. Requests that one frame overtakes are not told.
+- `boundary({ onFocusOutside })` prints `ProtoFocusOutside`. It is no layer, so a press or a key closes nothing. A focus on a scope alone is nowhere and is not told.
+
+[SDK test](../../packages/compiler/test/flutter-facts.node-test.mjs)
+
 ## Text search
 
 `text.fold` and `matchPrefix` print a call into `proto_text.dart`, which an application adds beside `proto_support.dart` when a generated library imports it. The file holds a Unicode table, because Dart has no normalization and its lower case differs between the VM and the browser. A capital sigma always folds to `σ`; JavaScript gives `ς` at the end of a word. `node scripts/flutter/generate-text-fold.mjs` rewrites the table.
@@ -59,7 +68,7 @@ Inputs change during a build, while parts still move. An action that reads or ca
 
 ## Facts that only warn
 
-- `Semantics` has no orientation property and no `labelledBy` relation.
+- `Semantics` has no orientation property and no `labelledBy` or `errorMessage` relation.
 - It has no `tree`, `treeitem`, `listbox` or `option` role. A Tree Item keeps its name, its selected and its expanded state.
 - It counts only the children of a scrolled list, so `posInSet` and `setSize` go. It levels only headings.
 - An accessible `id` names nothing: `identifier` holds the key of the part.

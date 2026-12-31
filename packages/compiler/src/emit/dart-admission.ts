@@ -88,6 +88,7 @@ const ADMITTED_CAPABILITIES = new Set([
   'focusEntry',
   'focusRoving',
   'focusScope',
+  'geometry',
   'hitParticipation',
   'image-view',
   'material',
@@ -105,6 +106,7 @@ const ADMITTED_CAPABILITIES = new Set([
 
 const LOCAL_PRESS_EVENTS = new Set(['press.commit', 'press.start', 'press.end', 'press.cancel']);
 const POINTER_EVENTS = new Set([
+  'host:dblclick',
   'pointer.down',
   'pointer.move',
   'pointer.up',

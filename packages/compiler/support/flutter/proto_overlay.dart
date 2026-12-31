@@ -1041,12 +1041,63 @@ final class _ProtoLayerState extends State<ProtoLayer> {
         (Offset.zero & box.size).contains(box.globalToLocal(at));
   });
 
-  bool _focused(Element focus) => _areas.any((area) {
-    if (identical(area, focus)) return true;
-    var inside = false;
-    focus.visitAncestorElements((element) => !(inside = element == area));
-    return inside;
+  bool _focused(Element focus) => _holds(_areas, focus);
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+bool _holds(Iterable<BuildContext> areas, Element focus) => areas.any((area) {
+  if (identical(area, focus)) return true;
+  var inside = false;
+  focus.visitAncestorElements((element) => !(inside = element == area));
+  return inside;
+});
+
+/// Tells when the focus goes to a control that is neither below it nor in the parts in [regions].
+/// It is no layer: a press or a key closes nothing.
+final class ProtoFocusOutside extends StatefulWidget {
+  const ProtoFocusOutside({
+    super.key,
+    this.regions,
+    required this.onFocusOutside,
+    required this.child,
   });
+
+  final List<BuildContext> Function()? regions;
+  final VoidCallback onFocusOutside;
+  final Widget child;
+
+  @override
+  State<ProtoFocusOutside> createState() => _ProtoFocusOutsideState();
+}
+
+final class _ProtoFocusOutsideState extends State<ProtoFocusOutside> {
+  FocusNode? _focus = FocusManager.instance.primaryFocus;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_moved);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_moved);
+    super.dispose();
+  }
+
+  void _moved() {
+    final focus = FocusManager.instance.primaryFocus;
+    if (identical(focus, _focus)) return;
+    _focus = focus;
+    // A scope holds the focus when no control has it.
+    if (focus == null || focus is FocusScopeNode) return;
+    final at = focus.context;
+    if (at is Element && !_holds([context, ...?widget.regions?.call()], at)) {
+      widget.onFocusOutside();
+    }
+  }
 
   @override
   Widget build(BuildContext context) => widget.child;

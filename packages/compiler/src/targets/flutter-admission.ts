@@ -357,8 +357,9 @@ export function admitFlutter(
           [...roleChoices]
             .filter((value) => value !== '')
             .every((value) => value === 'alert' || value === 'status'));
-      const allowed = new Set(['off', 'polite', ...(liveRoles ? ['assertive'] : [])]);
-      if (!choices || [...choices].some((value) => !allowed.has(value)))
+      // Those roles announce by themselves, whatever the value is.
+      const announced = (value: string) => value === 'off' || value === 'polite';
+      if (!liveRoles && ![...(choices ?? ['unknown'])].every(announced))
         reject(
           'host-lowering',
           liveInput.source,
