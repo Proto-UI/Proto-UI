@@ -79,6 +79,7 @@ it('colours a label under the lens and beside it, bends it at the edge, and give
           labels.update({
             lens,
             radius: 50,
+            full: 100,
             share,
             grow,
             ink: 'rgb(0 0 255)',
