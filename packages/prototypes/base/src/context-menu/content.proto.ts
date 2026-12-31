@@ -13,6 +13,11 @@ const content = defineMenuPart<
   ContextMenuContentExposes,
   ContextMenuContentAsHookContract,
   ContextMenuContentHandles
->('as-context-menu-content', 'base-context-menu-content', (def) => setupMenuContent(def, contextMenu), 'panel');
+>(
+  'as-context-menu-content',
+  'base-context-menu-content',
+  (def) => setupMenuContent(def, contextMenu),
+  'panel'
+);
 export const asContextMenuContent = content.hook;
 export default content.prototype;

@@ -10,7 +10,11 @@ export function protocolFactories(source, kindOf) {
     if (fn.parameters.some((p) => !ts.isIdentifier(p.name) || p.dotDotDotToken)) continue;
     const entries = [];
     for (const statement of fn.body.statements) {
-      if (!ts.isVariableStatement(statement) || !(statement.declarationList.flags & ts.NodeFlags.Const)) break;
+      if (
+        !ts.isVariableStatement(statement) ||
+        !(statement.declarationList.flags & ts.NodeFlags.Const)
+      )
+        break;
       const declarations = statement.declarationList.declarations;
       if (declarations.length !== 1) break;
       const call = declarations[0].initializer;
@@ -21,7 +25,12 @@ export function protocolFactories(source, kindOf) {
       const kind = kindOf(callee);
       const options = call.arguments[0];
       if (!kind || !options || !ts.isObjectLiteralExpression(options)) break;
-      if (options.properties.some((p) => ts.isSpreadAssignment(p) || ts.isComputedPropertyName(p.name))) break;
+      if (
+        options.properties.some(
+          (p) => ts.isSpreadAssignment(p) || ts.isComputedPropertyName(p.name)
+        )
+      )
+        break;
       const names = options.properties.filter((p) => p.name.text === 'name');
       if (names.length !== 1 || !ts.isPropertyAssignment(names[0])) break;
       const value = names[0].initializer;
@@ -47,7 +56,8 @@ export function factoryCalls(source) {
     if (!specifier?.startsWith('.')) continue;
     const file = path.resolve(path.dirname(source.fileName), specifier);
     for (const item of bindings.elements) {
-      if (!item.isTypeOnly) imports.set(item.name.text, { file, name: (item.propertyName ?? item.name).text });
+      if (!item.isTypeOnly)
+        imports.set(item.name.text, { file, name: (item.propertyName ?? item.name).text });
     }
   }
   for (const statement of source.statements) {
@@ -56,7 +66,9 @@ export function factoryCalls(source) {
       if (!call || !ts.isCallExpression(call) || !ts.isIdentifier(call.expression)) continue;
       const target = imports.get(call.expression.text);
       if (!target) continue;
-      const args = call.arguments.map((arg) => ts.isStringLiteralLike(arg) ? arg.text : undefined);
+      const args = call.arguments.map((arg) =>
+        ts.isStringLiteralLike(arg) ? arg.text : undefined
+      );
       calls.push({ ...target, args });
     }
   }

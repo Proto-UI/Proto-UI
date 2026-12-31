@@ -82,7 +82,10 @@ export function menuPrototype<P extends object, E extends object>(
   hook: () => unknown,
   surface: 'panel' | 'separator' | 'part' = 'part'
 ) {
-  return definePrototype({ name: `base-${slug}`, setup: menuSetup(hook, surface) }) as Prototype<P, E>;
+  return definePrototype({ name: `base-${slug}`, setup: menuSetup(hook, surface) }) as Prototype<
+    P,
+    E
+  >;
 }
 
 export function collection(def: Definition, family: MenuFamily, role = 'item') {

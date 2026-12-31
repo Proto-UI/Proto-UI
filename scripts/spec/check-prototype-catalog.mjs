@@ -6,7 +6,11 @@ import ts from 'typescript';
 import { parse as parseYaml } from 'yaml';
 
 import { mapWithConcurrency } from './bounded-map.mjs';
-import { factoryCalls, protocolFactories, resolveFactoryDeclarations } from './protocol-factories.mjs';
+import {
+  factoryCalls,
+  protocolFactories,
+  resolveFactoryDeclarations,
+} from './protocol-factories.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PROTOTYPES_ROOT = path.join(REPO_ROOT, 'packages/prototypes');
