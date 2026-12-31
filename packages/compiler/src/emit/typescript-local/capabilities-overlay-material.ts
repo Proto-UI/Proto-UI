@@ -381,7 +381,7 @@ export function setupOverlayAndComposite(
                 ),
                 refresh.trigger,
                 reporter(presenceCap.callback),
-                ...presenceEnd,
+                ...presenceEnd(root),
               ])
             ),
           ]

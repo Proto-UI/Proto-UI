@@ -1002,6 +1002,36 @@
       "import": "./dist/toast/title.proto.js",
       "default": "./dist/toast/title.proto.js"
     },
+    "./drawer/root/proto": {
+      "proto": "./src/drawer/root.proto.ts",
+      "types": "./dist/drawer/root.proto.d.ts",
+      "import": "./dist/drawer/root.proto.js",
+      "default": "./dist/drawer/root.proto.js"
+    },
+    "./drawer/overlay/proto": {
+      "proto": "./src/drawer/overlay.proto.ts",
+      "types": "./dist/drawer/overlay.proto.d.ts",
+      "import": "./dist/drawer/overlay.proto.js",
+      "default": "./dist/drawer/overlay.proto.js"
+    },
+    "./drawer/content/proto": {
+      "proto": "./src/drawer/content.proto.ts",
+      "types": "./dist/drawer/content.proto.d.ts",
+      "import": "./dist/drawer/content.proto.js",
+      "default": "./dist/drawer/content.proto.js"
+    },
+    "./drawer/handle/proto": {
+      "proto": "./src/drawer/handle.proto.ts",
+      "types": "./dist/drawer/handle.proto.d.ts",
+      "import": "./dist/drawer/handle.proto.js",
+      "default": "./dist/drawer/handle.proto.js"
+    },
+    "./drawer/accepted-side/proto": {
+      "proto": "./src/drawer/accepted-side.proto.ts",
+      "types": "./dist/drawer/accepted-side.proto.d.ts",
+      "import": "./dist/drawer/accepted-side.proto.js",
+      "default": "./dist/drawer/accepted-side.proto.js"
+    },
     "./drawer/description/proto": {
       "proto": "./src/drawer/description.proto.ts",
       "types": "./dist/drawer/description.proto.d.ts",
@@ -1373,17 +1403,14 @@
     "src/drawer/command.ts",
     "src/drawer/content.proto.ts",
     "src/drawer/description.proto.ts",
-    "src/drawer/extent-model.ts",
+    "src/drawer/extent.ts",
     "src/drawer/footer.proto.ts",
     "src/drawer/handle.proto.ts",
     "src/drawer/header.proto.ts",
     "src/drawer/index.ts",
     "src/drawer/overlay.proto.ts",
-    "src/drawer/presentation-context.ts",
     "src/drawer/root.proto.ts",
-    "src/drawer/shared.ts",
-    "src/drawer/side-observation.ts",
-    "src/drawer/snap.ts",
+    "src/drawer/timing.ts",
     "src/drawer/title.proto.ts",
     "src/drawer/trigger.proto.ts",
     "src/drawer/types.ts",

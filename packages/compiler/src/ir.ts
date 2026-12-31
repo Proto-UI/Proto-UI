@@ -394,6 +394,27 @@ export type MaterialSlot = Partial<Pick<PortableMaterialSlot, 'source' | 'conten
 export type { MaterialCandidate };
 
 /** What the producer records about one capability beyond its inputs; a kind absent here records nothing. */
+/** A length of a presence path: CSS px, root text sizes and a share of the box it refers to. */
+export interface PresenceLength {
+  px: number;
+  rootText: number;
+  ownBox?: number;
+  containingBlock?: number;
+}
+export interface PresenceEndpoint {
+  opacity?: number;
+  top?: PresenceLength;
+  translate?: readonly [PresenceLength, PresenceLength];
+}
+type PresenceEasing = readonly [number, number, number, number];
+/** Where a view comes from and where it goes. */
+export interface PresencePath {
+  closed: PresenceEndpoint;
+  entered: PresenceEndpoint;
+  easing?: PresenceEasing;
+  channelEasing?: Partial<Record<keyof PresenceEndpoint, PresenceEasing>>;
+}
+
 export interface CapabilityMetaByKind {
   anatomy: { family: string; role?: string; subscriptions?: PartSubscription[] };
   accessible: {
@@ -432,6 +453,7 @@ export interface CapabilityMetaByKind {
   'file-picker': { reset?: string };
   positioning: { targetAlignment?: string };
   boundary: { observation?: 'focus.move' };
+  presence: { path?: PresencePath };
   overlay: {
     regions?: { family: string; trigger?: string; anchor?: string };
     modal?: boolean;

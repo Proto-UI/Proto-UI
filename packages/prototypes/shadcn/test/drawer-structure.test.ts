@@ -72,7 +72,7 @@ it('realizes pinned Header/Footer layout and inherited Title typography on their
 it('updates only the pinned accepted-side edge paint while retaining the same open owner and caller nodes', async () => {
   const { root, content, header, title } = fixture();
   await flush();
-  const open = root.getExposes().open;
+  const open = root.getExposes().open as { get(): boolean };
   for (const [side, border, corner] of [
     ['bottom', 'top', 'top-left'],
     ['top', 'bottom', 'bottom-left'],
