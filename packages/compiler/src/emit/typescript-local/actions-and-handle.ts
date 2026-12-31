@@ -285,7 +285,7 @@ function emitActionFunction(
       : params;
   if (facts.capOpSites.some((op) => op.cap === 'view' && op.op === 'isCurrent')) {
     const generation = scope.take('$generation');
-    const epoch = () => ctx.host.anatomy?.connectionEpoch ?? member(owner, 'viewGeneration');
+    const epoch = () => ctx.host.anatomy?.connectionEpoch ? options.delivery.partView() : member(owner, 'viewGeneration');
     prefix.push(variable(generation, epoch()));
     ctx.currentView = f.createLogicalAnd(call(member(owner, 'active')), f.createStrictEquality(id(generation), epoch()));
   }

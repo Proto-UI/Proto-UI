@@ -197,3 +197,30 @@ it('freezes ordinary event data while isolating explicitly mutable legacy copies
   expect(seen).toEqual([[false, false, ['one', 'two']], [true, true, ['one']]]);
   view.dispose();
 });
+
+
+it('validates typed fields, preserves absence and freezes nested list values', () => {
+  const part = definePrototype({
+    name: 'typed-record',
+    setup(def) {
+      const props = def.props.define({
+        selection: { type: 'object', optional: true, fields: {
+          items: { type: 'string-list' }, count: { type: 'number', optional: true },
+        } },
+      });
+      def.expose.state('selection', props.selection);
+      return (r) => r.slot();
+    },
+  });
+  const items = ['first'];
+  const harness = createTestHarness({ rawProps: { selection: { items } } });
+  const view = harness.mount(part);
+  items.push('second');
+  const selected = (harness.exposes.get('selection') as { get(): { value: { items: readonly string[] } } }).get();
+  expect(Object.keys(selected.value)).toEqual(['items']);
+  expect(selected.value.items).toEqual(['first']);
+  expect(Object.isFrozen(selected.value.items)).toBe(true);
+  view.dispose();
+  for (const selection of [{}, { items: [1] }, { items, count: '1' }, { items, extra: 1 }])
+    expect(() => createTestHarness({ rawProps: { selection } }).mount(part)).toThrow();
+});

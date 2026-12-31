@@ -14,6 +14,10 @@ lifecycleRationale:
 
 summary: Validate authoring phases, readonly props, controlled ownership, typed public projections and Context/owned-async composition without using current implementation as an oracle.
 cases:
+  - id: T-COMPILER-AUTHORING-0001-CASE-METHOD-RECORD
+    title: Synchronous methods preserve optional data and isolate queued observers
+    covers: [C-COMPILER-AUTHORING-0001-RECORDS, C-COMPILER-AUTHORING-0001-DELIVERY]
+    expectation: Trace a nested call from an event listener before the queued ordinary action. Compare the keys of an empty record and a partial record, round-trip null, reject invalid fields, and verify that changing a legacy copy leaves frozen event data intact.
   - id: T-COMPILER-AUTHORING-0001-CASE-DATE
     title: UTC civil dates and closed formatting options
     covers: [C-COMPILER-AUTHORING-0001-DATE]
@@ -152,6 +156,7 @@ implementations:
     consumesCases:
       - T-COMPILER-AUTHORING-0001-CASE-DATE
       - T-COMPILER-AUTHORING-0001-CASE-CALLBACKS
+      - T-COMPILER-AUTHORING-0001-CASE-METHOD-RECORD
   - id: runtime-date-and-callbacks
     kind: runtime-test
     status: active
@@ -160,6 +165,7 @@ implementations:
     consumesCases:
       - T-COMPILER-AUTHORING-0001-CASE-DATE
       - T-COMPILER-AUTHORING-0001-CASE-CALLBACKS
+      - T-COMPILER-AUTHORING-0001-CASE-METHOD-RECORD
   - id: compiler-target-alignment
     kind: adapter-test
     status: active
