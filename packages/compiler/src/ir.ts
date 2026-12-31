@@ -232,6 +232,7 @@ export interface Behavior {
 }
 
 export interface NamedBehavior {
+  convention?: 'synchronous';
   name: string;
   fn: string;
 }

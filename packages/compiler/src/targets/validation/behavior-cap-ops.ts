@@ -35,6 +35,7 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'value.null': 0,
   'date.format': 3,
   'clock.now': 0,
+  'view.isCurrent': 0,
   'text.utf16Length': 1,
   'text.sliceUtf16': 3,
   'text.trim': 1,
@@ -166,6 +167,10 @@ export function checkCapOpExpr(
         return bad(`Invalid ${field.name} option.`);
     }
     return 'text';
+  }
+  if (op === 'view.isCurrent') {
+    if (isComputesPhase(state)) state.fail('illegal-effect', source, 'View ownership requires an action.');
+    return 'bool';
   }
   if (op === 'clock.now') {
     if (isComputesPhase(state))

@@ -571,7 +571,8 @@ function defExpose(
           ? x.id
           : host.readOf(comp, `proj_${name}`, x, 'text', site.arguments[1] ?? site),
     });
-  else if (method === 'action' && x.kind === 'action') comp.actions.push({ name, fn: x.id });
+  else if ((method === 'action' || method === 'method') && x.kind === 'action')
+    comp.actions.push({ name, fn: x.id, ...(method === 'method' ? { convention: 'synchronous' } : {}) });
   else if (
     method === 'method' &&
     (x.kind === 'focus-cmd' ||

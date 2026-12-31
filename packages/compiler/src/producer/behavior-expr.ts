@@ -705,6 +705,11 @@ function lowerCallExpr(
           }
         }
       }
+      if (method === 'isCurrentView') {
+        checkArguments(expr, 0);
+        env.effectful(expr);
+        return capExpr(env, expr, 'view', 'isCurrent', [], 'bool');
+      }
       if (method === 'now') {
         checkArguments(expr, 0);
         env.effectful(expr);

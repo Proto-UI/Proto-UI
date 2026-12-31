@@ -46,6 +46,8 @@ export function emitActions(
   for (const fn of ctx.functions.values()) {
     if (fn.phase !== 'action' || ctx.inlinePublisher === fn.binding.id) continue;
     emitActionFunction(ctx, options, fn, handleMembers, properties, replies.has(fn.binding.id));
+    const synchronousName = ctx.synchronousNames.get(fn.binding.id);
+    if (synchronousName) emitActionFunction(ctx, options, fn, handleMembers, properties, false, synchronousName);
   }
 }
 
@@ -185,7 +187,8 @@ function emitActionFunction(
   fn: Behavior,
   handleMembers: ts.TypeElement[],
   properties: ts.ObjectLiteralElementLike[],
-  reply: boolean
+  reply: boolean,
+  synchronousName?: string
 ): void {
   const { ir, info, names, typeOf, actions, fnNames, current, accepted, body } = ctx;
   const owner = ctx.publicOwner!.expression;
@@ -199,17 +202,17 @@ function emitActionFunction(
     environment = new Map(snapshot),
     result = typeOf(fn.binding.type),
     implicitUnit = reenter && fn.binding.type === 'unit',
-    dispatchType = f.createTypeReferenceNode(actions('ActionDispatch', true), [result]),
+    dispatchType = synchronousName ? f.createUnionTypeNode([result, f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)]) : f.createTypeReferenceNode(actions('ActionDispatch', true), [result]),
     prefix: ts.Statement[] = [],
     actionBody: ts.Statement[] = [];
-  if (!reenter || fn.params.length)
+  if (synchronousName || !reenter || fn.params.length)
     prefix.push(
       f.createIfStatement(
         f.createPrefixUnaryExpression(
           ts.SyntaxKind.ExclamationToken,
           call(member(owner, 'active'))
         ),
-        f.createReturnStatement(actions('disposed'))
+        f.createReturnStatement(synchronousName ? undefined : actions('disposed'))
       )
     );
   const params = bindActionParameters(ctx, fn, scope, locals, prefix);
@@ -218,7 +221,7 @@ function emitActionFunction(
       (action) => action.result && ir.actions.some((a) => a.fn === key && a.name === action.name)
     )
   );
-  const view = reply || receiver ? scope.take('$requestView') : undefined;
+  const view = !synchronousName && (reply || receiver) ? scope.take('$requestView') : undefined;
   if (view) {
     if (!reply) prefix.push(variable(view, options.delivery.partView()));
     actionBody.push(
@@ -228,9 +231,9 @@ function emitActionFunction(
       )
     );
   }
-  const cleanup = ir.unmounted?.includes(key) ? scope.take('$dispatch') : undefined;
+  const cleanup = !synchronousName && ir.unmounted?.includes(key) ? scope.take('$dispatch') : undefined;
   for (const action of ir.actions)
-    if (action.fn === key) {
+    if (action.fn === key && (action.convention === 'synchronous') === !!synchronousName) {
       handleMembers.push(
         f.createMethodSignature(
           undefined,
@@ -252,7 +255,7 @@ function emitActionFunction(
           dispatchType
         )
       );
-      const method = id(fnNames.get(key)!);
+      const method = id(synchronousName ?? fnNames.get(key)!);
       properties.push(property(action.name, cleanup ? arrow(call(method)) : method));
     }
   // Cleanup actions are nullary. Their dispatcher is private to the implementation.
@@ -280,6 +283,12 @@ function emitActionFunction(
           ),
         ]
       : params;
+  if (facts.capOpSites.some((op) => op.cap === 'view' && op.op === 'isCurrent')) {
+    const generation = scope.take('$generation');
+    const epoch = () => ctx.host.anatomy?.connectionEpoch ?? member(owner, 'viewGeneration');
+    prefix.push(variable(generation, epoch()));
+    ctx.currentView = f.createLogicalAnd(call(member(owner, 'active')), f.createStrictEquality(id(generation), epoch()));
+  }
   emitActionBodyStatements(ctx, options, {
     fn,
     facts,
@@ -290,6 +299,7 @@ function emitActionFunction(
     stageWrites,
     implicitUnit,
   });
+  delete ctx.currentView;
   const runBody = block(actionBody);
   const runParams = readParams(
     [
@@ -312,7 +322,8 @@ function emitActionFunction(
     undefined,
     runBody
   );
-  if (reenter)
+  if (synchronousName) prefix.push(f.createReturnStatement(call(actions('runSynchronous'), [owner, run])));
+  else if (reenter)
     prefix.push(
       f.createReturnStatement(call(cleanup ? id(cleanup) : actions('dispatchAction'), [owner, run]))
     );
@@ -330,7 +341,7 @@ function emitActionFunction(
       f.createFunctionDeclaration(
         undefined,
         undefined,
-        fnNames.get(key)!,
+        synchronousName ?? fnNames.get(key)!,
         undefined,
         implementationParams,
         dispatchType,

@@ -447,6 +447,8 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
 
   readonly functions: ReadonlyMap<string, Behavior>;
   readonly fnNames: ReadonlyMap<string, string>;
+  readonly synchronousNames: ReadonlyMap<string, string>;
+  currentView?: ts.Expression;
   readonly grouped: ReadonlySet<string>;
   readonly joined: readonly string[] | undefined;
   readonly dynamic: ReadonlyMap<string, readonly string[]>;

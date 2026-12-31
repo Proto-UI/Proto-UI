@@ -12,6 +12,8 @@ export function admitAuthoringOperations(
       reject('host-lowering', type.source, `${target} does not support nullable values or optional record fields.`, [unit.ir.id]);
   }
   for (const body of bodies) {
+    const method = body.actions.find((item) => item.convention === 'synchronous');
+    if (method) reject('host-lowering', body.behaviors.find((fn) => fn.binding.id === method.fn)?.binding.source ?? body.source, `${target} does not support synchronous action methods.`, [body.id, method.fn]);
     const subscription = body.callbackLists?.[0];
     if (subscription)
       reject('host-lowering', subscription, `${target} does not support def.callbacks.`, [body.id]);
@@ -19,12 +21,12 @@ export function admitAuthoringOperations(
     for (const id of analysis.reachedBehaviors) {
       const site = analysis.behaviors
         .get(id)
-        ?.capOpSites.find((op) => op.cap === 'date' && op.op === 'format');
+        ?.capOpSites.find((op) => (op.cap === 'date' && op.op === 'format') || (op.cap === 'view' && op.op === 'isCurrent'));
       if (site)
         reject(
           'host-lowering',
           site.source ?? body.source,
-          `${target} does not support localized date.format.`,
+          `${target} does not support ${site.cap === 'view' ? 'run.isCurrentView' : 'localized date.format'}.`,
           [body.id, id]
         );
     }

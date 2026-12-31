@@ -166,6 +166,8 @@ function validateBodyShape(body: Raw, source: SourceSpan | undefined): void {
     for (const [item, at] of requireRecords(body, key, source)) {
       requireText(item, 'name', at, `${label} requires a nonempty name.`);
       requireText(item, 'fn', at, `${label} requires a behavior id.`);
+      if (item.convention !== undefined && (key !== 'actions' || item.convention !== 'synchronous'))
+        reject('ir-shape', at, 'Unknown exposed calling convention.');
     }
   for (const [capability, at] of requireRecords(body, 'capabilities', source)) {
     requireText(capability, 'kind', at, 'Capability requires a nonempty kind.');
