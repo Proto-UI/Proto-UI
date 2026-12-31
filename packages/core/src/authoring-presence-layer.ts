@@ -20,6 +20,7 @@ import type {
   ReadContext,
   ViewDefinition,
 } from './authoring-types.ts';
+import { createPresencePathEnds } from './authoring-presence-path.ts';
 import { snapshotPresencePresentation } from './presence-presentation.ts';
 import type { DefHandle, RunHandle } from './handles.ts';
 import type { PropsBaseType } from '@proto.ui/types';
@@ -54,6 +55,7 @@ export function createCorePresenceLayer(host: CorePresenceLayerHost): AuthoringL
     return presence;
   };
   const declaration = host.def.feedback?.presence?.owner?.();
+  const pathEnds = createPresencePathEnds(host);
   const applyStylePresence = () => {
     const style = host.def.feedback?.style?.presence;
     if (!declaration || !style) return;
@@ -63,8 +65,7 @@ export function createCorePresenceLayer(host: CorePresenceLayerHost): AuthoringL
     styleDispose = style(
       snapshotPresencePresentation({
         owner: declaration.ref,
-        closed,
-        entered,
+        ...pathEnds({ closed, entered }),
         easing: presenceConfig.easing ?? [0.2, 0, 0, 1],
         ...(presenceConfig.channelEasing ? { channelEasing: presenceConfig.channelEasing } : {}),
       })

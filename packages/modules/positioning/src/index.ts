@@ -27,5 +27,4 @@ export type {
 } from './caps';
 export { createWebContextMenuInputHost } from './web/context-menu-input-host';
 
-export { readWebLayoutGap, readWebLayoutProgress } from './web/available-layout-host';
 export { acquireWebTranslation } from './web/translation-composition';
