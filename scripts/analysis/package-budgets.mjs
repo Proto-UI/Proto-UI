@@ -40,7 +40,7 @@ const cases = [
   ['lucide/icons/x', 'packages/prototypes/lucide/src/icons/x.ts', 29_600],
   ['lucide root', 'packages/prototypes/lucide/src/index.ts', 700_000],
   ['core root', 'packages/core/src/index.ts', 15_200],
-  ['runtime root', 'packages/runtime/src/index.ts', 109_000],
+  ['runtime root', 'packages/runtime/src/index.ts', 109_800],
   ['adapter-react root', 'packages/adapters/react/src/index.ts', 214_600],
   ['adapter-vue root', 'packages/adapters/vue/src/index.ts', 213_700],
   ['adapter-web-component root', 'packages/adapters/web-component/src/index.ts', 251_800],

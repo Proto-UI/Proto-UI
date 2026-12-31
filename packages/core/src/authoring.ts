@@ -919,6 +919,11 @@ function createAuthoringOwner(
       methodObservers = outer;
     }
   }
+  /** A preference changes outside any callback, and what follows it can show or hide the view. */
+  function fromHost(work: () => void) {
+    if (invokeInCallbackScope && !isActive()) invokeInCallbackScope(work);
+    else work();
+  }
   function dispatch(next: () => Outcome) {
     if (bridged && isActive() && !methodObservers) return next();
     const queued = isActive();
@@ -2712,9 +2717,11 @@ function createAuthoringOwner(
           disposers.push(
             def.meta.subscribe([key], () => {
               if (!alive || !runtime) return;
-              observeDelivery(
-                dispatch(() =>
-                  publish(new Map([[handle as object, readPreferenceValue(key, runtime)]]), [])
+              fromHost(() =>
+                observeDelivery(
+                  dispatch(() =>
+                    publish(new Map([[handle as object, readPreferenceValue(key, runtime)]]), [])
+                  )
                 )
               );
             })
@@ -3303,7 +3310,7 @@ function createAuthoringOwner(
           if (!writes.size) return undefined;
           samplingPreferences = true;
           try {
-            observeDelivery(dispatch(() => publish(writes, [])));
+            fromHost(() => observeDelivery(dispatch(() => publish(writes, []))));
           } finally {
             samplingPreferences = false;
           }
