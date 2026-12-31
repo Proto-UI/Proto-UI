@@ -144,11 +144,21 @@ export type AvailableLayoutBinding = Readonly<{
   maximum?: AvailableLayoutLengthBinding;
   displacement?: State<number>;
   /**
+   * Room in px between the panel and its edge and between it and both sides. The extent and the way
+   * out count from the edge, so they include the room. A `fraction` above `until` closes it evenly, and at 1
+   * it is gone. An intrinsic extent keeps it.
+   */
+  inset?: Readonly<{ size: AvailableLayoutValue<number>; until: AvailableLayoutValue<number> }>;
+  /**
    * How `fraction` and `displacement` reach a new value. While `when` is true they settle on this
    * spring, from the place drawn now and with the speed that they had last. Otherwise they are there
    * at once, as a hand needs it.
    */
-  settle?: Readonly<{ when: AvailableLayoutValue<boolean>; response: number; damping: number }>;
+  settle?: Readonly<{
+    when: AvailableLayoutValue<boolean>;
+    response: number;
+    damping: AvailableLayoutValue<number>;
+  }>;
 }>;
 export type AvailableLayoutSnapshot = Readonly<{
   edge: AvailableLayoutEdge;
@@ -157,6 +167,7 @@ export type AvailableLayoutSnapshot = Readonly<{
   minimum: AvailableLayoutLength;
   maximum: AvailableLayoutLength;
   displacement: number;
+  inset?: Readonly<{ size: number; until: number }> | null;
   /** Null while a new value is there at once. */
   settle: Readonly<{ response: number; damping: number }> | null;
 }>;

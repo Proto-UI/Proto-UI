@@ -194,7 +194,7 @@ it('translates intrinsic preview without resizing and rolls back a refused contr
   ).toBe(true);
 });
 it.each(['bottom', 'top'] as const)(
-  'keeps the %s preview until a drag dismissal actually closes',
+  'carries the %s panel out from the place where a drag dismissal lets it go',
   async (side) => {
     const p = fixture(base, { side, leaveDuration: 380 });
     await flush();
@@ -203,17 +203,21 @@ it.each(['bottom', 'top'] as const)(
     pointer(p.handle, 'pointerdown', 100);
     pointer(p.handle, 'pointermove', end);
     await flush();
-    const released = p.content.style.getPropertyValue('translate');
+    expect(api.dragProgress.get()).toBeCloseTo(0.2);
     pointer(p.handle, 'pointerup', end);
     await flush();
     expect(api.transitionState.get()).toBe('leaving');
     expect(api.dragging.get()).toBe(false);
-    expect(api.dragProgress.get()).toBeCloseTo(0.2);
-    expect(p.content.style.getPropertyValue('translate')).toBe(released);
+    expect(api.draggedOut.get()).toBe(true);
+    // Nothing moves here without animation frames, so it is out at once.
+    expect(p.content.style.getPropertyValue('translate')).toBe(
+      side === 'bottom' ? '0px 0px' : '0px -100%'
+    );
     api.complete();
     await flush();
     expect(api.isPresent.get()).toBe(false);
     expect(api.dragProgress.get()).toBe(1);
+    expect(api.draggedOut.get()).toBe(false);
     p.root.getExposes().openDrawer();
     await flush();
     expect(api.offsetPercentage.get()).toBe(0);
