@@ -264,7 +264,12 @@ const gpui = {
       entry: ['first', 'selected', 'active', 'manual'],
     },
   },
-  focusEntry: missing('There is no descendant-first focus entry binding.'),
+  // A region that takes the focus for itself only when nothing in it is a stop.
+  focusEntry: {
+    ...translated('Pass the focus of a key on to the first stop in the region.'),
+    inputs: ['disabled'],
+    policies: { strategy: ['descendant-first'], fallback: ['self'] },
+  },
   accessible: {
     ...native,
     inputs: [

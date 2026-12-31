@@ -211,6 +211,16 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           ),
         ]
       : []),
+    ...(caps.focusEntry
+      ? [
+          stmt(
+            rMethod(rField(selfPath, 'focus_entry'), 'watch', [
+              rBorrow(rField(selfPath, 'focus_handle')),
+              cx,
+            ])
+          ),
+        ]
+      : []),
     ...(caps.rovingMember
       ? [
           stmt({

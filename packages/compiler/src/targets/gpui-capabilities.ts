@@ -10,6 +10,7 @@ import { lookupDataType, type Behavior, type DataType, type ValueType } from '..
 export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<CapabilityKind>([
   'focus',
   'focusRoving',
+  'focusEntry',
   'positioning',
   'accessible',
   'style-rule',
