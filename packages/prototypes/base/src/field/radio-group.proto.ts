@@ -36,6 +36,7 @@ export const asFieldRadioGroup: AsHook<RadioGroupRootHookResult> =
 export default definePrototype({
   name: 'base-field-radio-group',
   setup() {
-    return asFieldRadioGroup().render;
+    asFieldRadioGroup();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

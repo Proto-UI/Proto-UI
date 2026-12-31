@@ -425,7 +425,8 @@ export const asRadioGroupRoot: AsHook<RadioGroupRootHookResult> =
 const radioGroupRoot = definePrototype({
   name: 'base-radio-group-root',
   setup() {
-    return asRadioGroupRoot().render;
+    asRadioGroupRoot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

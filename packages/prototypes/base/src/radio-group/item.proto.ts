@@ -336,9 +336,9 @@ export const asRadioGroupItem: AsHook<RadioGroupItemHookResult> =
 
 const radioGroupItem = definePrototype({
   name: 'base-radio-group-item',
-  setup(def) {
-    const result = setupRadioGroupItem(def);
-    return result.render;
+  setup() {
+    asRadioGroupItem();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
