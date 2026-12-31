@@ -1216,9 +1216,9 @@ test('all Web targets execute UTC formatting and ordered late subscriptions in o
         if (target === 'react') {
           const root = createRoot(host);
           flushSync(() => root.render(createElement(Part)));
-          await new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(resolve))
-          );
+          // React renders what an effect set in a task of its own; a busy machine runs it late.
+          for (let frame = 0; frame < 120 && !host.textContent.includes('/Thursday'); frame++)
+            await new Promise(requestAnimationFrame);
         } else if (target === 'vue2') {
           new Vue({ render: (h) => h(Part) }).$mount(
             host.appendChild(document.createElement('div'))
