@@ -194,8 +194,8 @@ export function sharedPartItems(family: AnatomyFamilyIR, types: RustTypes): Item
  * private family registers what its own module looks up, with the states it reads. */
 export function rustPartRoles(unit: LoweredUnit, shared?: SharedModules): RustPartRole[] {
   const read = new Set(
-    componentBodies(unit.ir).flatMap((body) =>
-      [...unit.bodies.get(body.id)!.behaviors.values()].flatMap((facts) =>
+    componentBodies(unit.ir).flatMap((body) => [
+      ...[...unit.bodies.get(body.id)!.behaviors.values()].flatMap((facts) =>
         facts.capOpSites.flatMap(({ cap, op, args: [, state] }) =>
           cap === 'anatomy' &&
           (op === 'get' ||
@@ -209,8 +209,12 @@ export function rustPartRoles(unit: LoweredUnit, shared?: SharedModules): RustPa
             ? [state.value.value]
             : []
         )
-      )
-    )
+      ),
+      // Scrollbars tell the surface their orientation.
+      ...body.capabilities.flatMap((cap) =>
+        cap.kind === 'scroll' ? [cap.meta?.chrome?.orientationExpose] : []
+      ),
+    ])
   );
   return (unit.ir.families ?? []).flatMap((family, f) => {
     const module = shared?.get(family.id);

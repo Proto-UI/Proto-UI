@@ -269,12 +269,15 @@ test('Flutter does not accept scroll, container, control or accessibility option
     { kind: 'scroll', inputs: [input('position', 'offset')] },
     { kind: 'scroll', inputs: [input('preserveAnchor', 'enabled')] },
     { kind: 'overlay', inputs: [input('open', 'enabled'), input('container', 'label')] },
-    { kind: 'accessible', meta: { role: 'radio' } },
   ]) {
     const ir = component(declaration);
     missing(ir, 'flutter', /does not implement/);
     selected(ir, 'react');
   }
+  assert.throws(
+    () => analyzeComponent(component({ kind: 'accessible', meta: { role: 'meter' } }), 'flutter'),
+    { code: 'host-unexpressed' }
+  );
   selected(component({ kind: 'accessible', meta: { role: 'checkbox' } }), 'flutter');
   const namedControl = component({ kind: 'text-control', inputs: [input('name', 'label')] });
   namedControl.view.tag = 'native-control';

@@ -289,6 +289,11 @@ export function lowerInputRead(
   choices?: ts.Expression
 ): ts.Expression {
   const { inner, presence } = inputShape(ir, input);
+  const schema = lookupDataType(ir.types, inner);
+  const checkedRecord = (value: ts.Expression) =>
+    schema?.kind === 'record'
+      ? call(support('readObject'), [value, origin, array(schema.fields.map(({ name }) => name))])
+      : value;
   if (input.empty === 'fallback') {
     const check =
       absence === 'defined-value'
@@ -296,7 +301,7 @@ export function lowerInputRead(
         : raw;
     const present = own ?? f.createStrictInequality(check, id('undefined'));
     const last = prev ? call(support('prevProp'), [prev, str(input.name)]) : id('undefined');
-    const kind = lookupDataType(ir.types, inner)?.kind;
+    const kind = schema?.kind;
     // The schema is static. Keep range, step and ordering checks out of unconstrained bundles.
     let reader = 'readFallbackText';
     if (input.options) reader = 'readFallbackEnum';
@@ -306,6 +311,7 @@ export function lowerInputRead(
     else if (kind === 'text-list') reader = 'readFallbackTextList';
     else if (kind === 'number-list')
       reader = input.constraints ? 'readFallbackNumberList' : 'readFallbackFiniteList';
+    else if (kind === 'record') reader = 'readFallbackRecord';
     const value = call(support(reader), [
       present,
       raw,
@@ -313,6 +319,9 @@ export function lowerInputRead(
       input.default ? literalNode(input.default) : id('undefined'),
       ...(input.options ? [choices ?? array(input.options)] : []),
       ...(input.constraints ? [constraintLiteral(input.constraints)] : []),
+      ...(kind === 'record'
+        ? [arrow('v', readInner(inner, checkedRecord(id('v')), origin, undefined, false))]
+        : []),
     ]);
     return presence ? call(support('recoveredInput'), [value]) : value;
   }
@@ -323,11 +332,7 @@ export function lowerInputRead(
       inner === 'number' ||
       lookupDataType(ir.types, inner)?.kind === 'text-literal');
   const valid = trustScalar && !input.options;
-  const schema = lookupDataType(ir.types, inner);
-  const checked =
-    schema?.kind === 'record'
-      ? call(support('readObject'), [raw, origin, array(schema.fields.map((field) => field.name))])
-      : raw;
+  const checked = checkedRecord(raw);
   const value = choices
     ? call(support('readEnum'), [raw, choices, origin])
     : readInner(inner, checked, origin, input.options, valid, input.constraints);

@@ -196,6 +196,23 @@ export const readFallbackNumberList = <F extends readonly number[] | undefined>(
     : Object.freeze(out);
 };
 
+/** A record that `read` refuses is empty input as well. */
+export const readFallbackRecord = <T, F extends T | undefined>(
+  present: boolean,
+  raw: unknown,
+  prev: unknown,
+  fallback: F,
+  read: (value: unknown) => T
+): T | F => {
+  if (!present) return fallback;
+  try {
+    return read(raw);
+  } catch (error) {
+    if (!(error instanceof HostValueError)) throw error;
+    return prev === undefined ? fallback : (prev as T);
+  }
+};
+
 export type RuntimeNumberConstraints = Readonly<{
   integer?: boolean;
   min?: number;

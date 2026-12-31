@@ -356,7 +356,7 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
                 caps.scroll.publish,
                 [
                   rCall('String::from', [rStr('both')]),
-                  rCall('String::from', [rStr('system')]),
+                  rCall('String::from', [rStr(caps.scroll.composed ? 'composed' : 'system')]),
                   rField(facts, 'scrolling'),
                   ...axis('horizontal'),
                   ...axis('vertical'),

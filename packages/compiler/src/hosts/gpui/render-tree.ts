@@ -1037,7 +1037,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       ]);
     }
     if (caps.scroll) {
-      const { axis, callback, publish } = caps.scroll;
+      const { axis, callback, publish, chrome, composed } = caps.scroll;
       const wrap =
         axis === 'both'
           ? 'view_scroll_surface'
@@ -1051,6 +1051,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         rMethod(cx, 'entity_id'),
         callback || publish ? rCall('Some', [rPath('Self::__pui_scroll_sample')]) : rPath('None'),
       ]);
+      if (chrome) wrapped = anatomy.chrome(wrapped, scrollHandle, chrome, composed);
     }
     return wrapped;
   };
