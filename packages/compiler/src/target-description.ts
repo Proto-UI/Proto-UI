@@ -5,7 +5,7 @@ import type {
   CapabilityTargetBinding,
   NativeControlKind,
 } from './capabilities.ts';
-import { OVERLAY_LAYOUT_INPUTS, overlayLayoutNames } from './overlay-layout.ts';
+import { OVERLAY_LAYOUT_INPUTS, overlayLayoutNames } from './ir/overlay-layout.ts';
 import type { ProtoTarget } from './ir.ts';
 import { GPUI_ROLES } from './ir/gpui-roles.ts';
 import { FLUTTER_ROLES } from './ir/flutter-roles.ts';

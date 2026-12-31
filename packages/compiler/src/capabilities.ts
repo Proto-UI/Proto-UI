@@ -1,5 +1,5 @@
 /** Portable capability declarations and validation of the selected host binding. */
-import { OVERLAY_LAYOUT_INPUTS, overlayLayoutNames } from './overlay-layout.ts';
+import { OVERLAY_LAYOUT_INPUTS, overlayLayoutNames } from './ir/overlay-layout.ts';
 import {
   snapshotMaterialCandidate,
   snapshotMaterialSlot,
