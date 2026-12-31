@@ -28,6 +28,8 @@ function readData(value: unknown, shape: DataShape): unknown {
     if (!Array.isArray(value)) return undefined;
     const result: unknown[] = [];
     const length = value.length;
+    // 数组代理可以返回非数组长度，比较索引前先拒绝，避免触发隐式转换。
+    if (!Number.isInteger(length) || length < 0 || length > 0xffffffff) return undefined;
     const item = shape.list;
     let selected: number | undefined;
     for (let i = 0; i < length; i++) {

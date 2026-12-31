@@ -37,6 +37,19 @@ for (const [host, admit] of [
     for (const v of [[1, '2'], Array(1), new Uint8Array(2), { length: 1, 0: 'x' }])
       assert.equal(admit(v, list), undefined);
     assert.deepEqual(admit([], list), []);
+    const coercible = { valueOf: () => assert.fail('length coercion') };
+    for (const length of [-1, 0.5, 2 ** 32, NaN, Infinity, '1', coercible]) {
+      let reads = 0;
+      const invalid = new Proxy(['x'], {
+        get(_, key) {
+          assert.equal(key, 'length');
+          reads++;
+          return length;
+        },
+      });
+      assert.equal(admit(invalid, list), undefined);
+      assert.equal(reads, 1);
+    }
     assert.equal(admit(['a', 'b'], { list: { oneOf: [{ enum: ['a'] }, 'string'] } }), undefined);
     const source = Object.freeze(
       Object.defineProperties([1, -0], {
