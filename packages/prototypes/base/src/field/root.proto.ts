@@ -255,9 +255,9 @@ function setupFieldRoot(def: Definition) {
         return;
       }
       const part = parts.at(0);
-      const read = part.getExpose<
-        (() => FieldControlSnapshot) | { get(): FieldControlSnapshot }
-      >('__fieldSnapshot');
+      const read = part.getExpose<(() => FieldControlSnapshot) | { get(): FieldControlSnapshot }>(
+        '__fieldSnapshot'
+      );
       const snapshot = typeof read === 'function' ? read() : read?.get?.();
       if (typeof snapshot === 'undefined' || !snapshot.active) {
         controlCache = undefined;
@@ -413,42 +413,43 @@ function setupFieldRoot(def: Definition) {
     }
   };
 
-  const runner = def.action<[FieldOperation], boolean>("__fieldRun", (run, operation) => {
-    if (operation.kind === "refresh") refreshControlFrom(run);
-    else if (operation.kind === "sync") syncIntoRun(run);
-    else if (operation.kind === "validity") {
+  const runner = def.action<[FieldOperation], boolean>('__fieldRun', (run, operation) => {
+    if (operation.kind === 'refresh') refreshControlFrom(run);
+    else if (operation.kind === 'sync') syncIntoRun(run);
+    else if (operation.kind === 'validity') {
       if (runtimeActive) run.emit(validityChangeEvent, operation.payload);
-    } else if (operation.kind === "request") {
+    } else if (operation.kind === 'request') {
       if (
         runtimeActive &&
         runtimeGeneration === operation.generation &&
-        typeof pending !== "undefined" &&
+        typeof pending !== 'undefined' &&
         pending.requestId === operation.payload.requestId
-      ) run.emit(validationRequestEvent, operation.payload);
-    } else if (operation.kind === "reset" || operation.kind === "focus") {
-      const parts = run.anatomy.order.partsOf(FIELD_FAMILY, "control");
+      )
+        run.emit(validationRequestEvent, operation.payload);
+    } else if (operation.kind === 'reset' || operation.kind === 'focus') {
+      const parts = run.anatomy.order.partsOf(FIELD_FAMILY, 'control');
       if (parts.length !== 1) return false;
       const part = parts.at(0);
-      if (operation.kind === "reset") {
-        const reset = part.getExpose<() => void>("resetValue");
-        if (typeof reset !== "function") return false;
+      if (operation.kind === 'reset') {
+        const reset = part.getExpose<() => void>('resetValue');
+        if (typeof reset !== 'function') return false;
         reset();
       } else if (operation.kind === 'focus') {
         const focus = part.getExpose<(opts?: FocusRequestOptions) => void>('focusSelf');
-        if (typeof focus !== "function") return false;
-        if (typeof operation.options === "undefined") focus();
+        if (typeof focus !== 'function') return false;
+        if (typeof operation.options === 'undefined') focus();
         else focus(operation.options);
       }
     } else return false;
     return true;
   });
-  def.expose.action("__fieldRun", runner);
+  def.expose.action('__fieldRun', runner);
 
   const runAction = (operation: FieldOperation): boolean =>
-    invokeRootAction(invokeRun, operation, "Field Root action failed.");
+    invokeRootAction(invokeRun, operation, 'Field Root action failed.');
 
   const refreshControlSync = (): void => {
-    runAction({ kind: "refresh" });
+    runAction({ kind: 'refresh' });
   };
 
   const publishInAction = (run: ActionContext): void => {
@@ -460,13 +461,13 @@ function setupFieldRoot(def: Definition) {
     publicationDepth++;
     try {
       publishCurrent();
-      runAction({ kind: "sync" });
+      runAction({ kind: 'sync' });
     } finally {
       publicationDepth--;
       if (publicationDepth === 0) {
         const notify = afterPublication;
         afterPublication = undefined;
-        if (typeof notify !== "undefined") runAction(notify);
+        if (typeof notify !== 'undefined') runAction(notify);
       }
     }
   };
@@ -481,7 +482,7 @@ function setupFieldRoot(def: Definition) {
       status,
       pending: false,
     };
-    runAction({ kind: "validity", payload });
+    runAction({ kind: 'validity', payload });
   };
 
   const validate = (reason: FieldValidationReason = 'manual'): string | null => {
@@ -512,7 +513,7 @@ function setupFieldRoot(def: Definition) {
       pending = request;
       status = 'unvalidated';
       afterPublication = {
-        kind: "request",
+        kind: 'request',
         generation,
         payload: { requestId, value: copyFieldValue(value), reason },
       };
@@ -551,7 +552,7 @@ function setupFieldRoot(def: Definition) {
   const resetControlValue = (): boolean => {
     refreshControlSync();
     if (!runtimeActive) return false;
-    return runAction({ kind: "reset" });
+    return runAction({ kind: 'reset' });
   };
 
   const resolveValidation = (requestId: string, result: FieldValidationResult): boolean => {
@@ -623,7 +624,9 @@ function setupFieldRoot(def: Definition) {
     publishFromRaw();
     if (!runtimeActive || !mounted || canonical.disabled || typeof controlCache === 'undefined')
       return false;
-    return runAction(typeof options === "undefined" ? { kind: "focus" } : { kind: "focus", options });
+    return runAction(
+      typeof options === 'undefined' ? { kind: 'focus' } : { kind: 'focus', options }
+    );
   };
 
   const fieldNotify = (reason: string): void => {

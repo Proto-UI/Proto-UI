@@ -2,7 +2,9 @@ import type { ActionContext, OrderedParts } from '@proto.ui/core/authoring';
 import { FORM_FAMILY } from './shared';
 
 // expose.action 直接返回已提交的布尔值。无返回值、排队和退役时保留调度状态。
-export type RootRunner<Operation> = (operation: Operation) =>
+export type RootRunner<Operation> = (
+  operation: Operation
+) =>
   | boolean
   | { status: 'committed' | 'queued' | 'disposed' }
   | { status: 'effect-failed'; errors: readonly unknown[] };

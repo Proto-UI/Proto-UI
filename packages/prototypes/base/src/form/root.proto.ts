@@ -191,9 +191,10 @@ function setupFormRoot(def: Definition) {
       }
     }
     run.set(pendingState, false);
-    const step: SubmissionStage = names.length > 0
-      ? { kind: 'invalid', names, target }
-      : { kind: 'ready', id, values: validated.values };
+    const step: SubmissionStage =
+      names.length > 0
+        ? { kind: 'invalid', names, target }
+        : { kind: 'ready', id, values: validated.values };
     run.set(stage, { generation, automatic, step });
     return true;
   };
@@ -231,7 +232,11 @@ function setupFormRoot(def: Definition) {
     }
     if (step.kind === 'ready') {
       run.set(submittedState, true);
-      run.set(stage, { generation, automatic, step: { kind: 'submit', id: step.id, values: step.values } });
+      run.set(stage, {
+        generation,
+        automatic,
+        step: { kind: 'submit', id: step.id, values: step.values },
+      });
       return true;
     }
     if (step.kind === 'invalid') {
@@ -256,10 +261,13 @@ function setupFormRoot(def: Definition) {
     }
     return false;
   };
-  def.observe(stage, def.action('advanceFormSubmission', (run) => {
-    const current = run.get(stage);
-    if (current.automatic) advance(run, current.generation);
-  }));
+  def.observe(
+    stage,
+    def.action('advanceFormSubmission', (run) => {
+      const current = run.get(stage);
+      if (current.automatic) advance(run, current.generation);
+    })
+  );
   const runner = def.action<[FormOperation], boolean>('__formRun', (run, operation) => {
     if (typeof view === 'undefined') return false;
     if (operation.kind === 'submit') return beginSubmission(run, false);
@@ -307,9 +315,14 @@ function setupFormRoot(def: Definition) {
   const fieldChanged = (): void => {
     if (typeof view !== 'undefined' && view.mounted) runAction({ kind: 'changed' });
   };
-  const getValues = (): FormValues => submissionFrom(fieldReaders.map((readField) => readField())).values;
-  const cancelSubmit = (): void => { runAction({ kind: 'cancel' }); };
-  const resetValidation = (): void => { runAction({ kind: 'resetValidation' }); };
+  const getValues = (): FormValues =>
+    submissionFrom(fieldReaders.map((readField) => readField())).values;
+  const cancelSubmit = (): void => {
+    runAction({ kind: 'cancel' });
+  };
+  const resetValidation = (): void => {
+    runAction({ kind: 'resetValidation' });
+  };
   const requestReset = (): boolean => typeof view !== 'undefined' && runAction({ kind: 'reset' });
   const sync = (run: ActionContext) => {
     const disabled = run.get(props.disabled);
@@ -320,9 +333,10 @@ function setupFormRoot(def: Definition) {
   const syncProps = def.action('syncFormProps', sync);
   const openView = (run: ActionContext, mounted: boolean) => {
     const roots = run.anatomy.order.partsOf(FORM_FAMILY, 'root');
-    const invoke = roots.length === 1
-      ? roots.at(0).getExpose<RootRunner<FormOperation>>('__formRun')
-      : undefined;
+    const invoke =
+      roots.length === 1
+        ? roots.at(0).getExpose<RootRunner<FormOperation>>('__formRun')
+        : undefined;
     view = { mounted, invoke };
     if (mounted) refreshFields(run);
     sync(run);
