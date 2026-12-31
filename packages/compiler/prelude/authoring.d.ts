@@ -1173,6 +1173,8 @@ export interface AsHook<R> extends Identity<'as-hook'> {
   (): R;
   readonly kind: 'asHook';
   readonly definition: Ro<{ name: string }>;
+  /** Declaration metadata forwarded by a prototype that installs this hook. */
+  readonly modules?: readonly Ro<{ id: string; token: Ro<{ id: string }>; config: unknown }>[];
 }
 interface CapturedAsHookHandle {
   readonly stateHandles?: Ro<Record<string, unknown>>;

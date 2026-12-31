@@ -214,6 +214,12 @@ const sharedHook = defineAsHook({
   },
 });
 
+export const hookModules: readonly {
+  readonly id: string;
+  readonly token: { readonly id: string };
+  readonly config: unknown;
+}[] | undefined = sharedHook.modules;
+
 export const ParitySurface = definePrototype({
   name: 'parity-surface',
   setup(def) {
@@ -545,6 +551,13 @@ export const NativeControlsSurface = definePrototype({
 `;
 
 const NEGATIVE_TYPE_CASES = [
+  {
+    name: 'hook module declarations cannot be rewritten by consumers',
+    source: `
+      import type { AsHook } from '@proto.ui/core/authoring';
+      declare const hook: AsHook<void>;
+      if (hook.modules) hook.modules[0]!.id = 'other';`,
+  },
   {
     name: 'target alignment rejects strings as part references',
     source: `
