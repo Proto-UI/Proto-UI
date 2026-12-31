@@ -844,12 +844,18 @@ export function lowerExpr(
     const op =
       BIN_OPS[expr.operatorToken.kind] ??
       fail('producer/expr', expr, 'Unsupported binary operator.');
-    const left = lowerExpr(env, expr.left);
-    if ((op === 'eq' || op === 'neq') && lookupDataType(host.types, left.type)?.kind === 'admission' &&
-        ts.isIdentifier(expr.right) && expr.right.text === 'undefined' && host.typeOf(expr.right).flags & TF.Undefined) {
-      const ok = capExpr(env, expr, 'data', 'accepted', [left.expr], 'bool');
+    const lhs = unwrap(expr.left);
+    const rhs = unwrap(expr.right);
+    const checkingAdmission = ts.isTypeOfExpression(lhs) && ts.isStringLiteralLike(rhs) && rhs.text === 'undefined' &&
+      (expr.operatorToken.kind === SK.EqualsEqualsEqualsToken || expr.operatorToken.kind === SK.ExclamationEqualsEqualsToken);
+    if (checkingAdmission) {
+      const result = lowerExpr(env, lhs.expression);
+      if (lookupDataType(host.types, result.type)?.kind !== 'admission')
+        fail('producer/expr', lhs, 'Expected a data.admit result for an undefined check.');
+      const ok = capExpr(env, expr, 'data', 'accepted', [result.expr], 'bool');
       return op === 'neq' ? ok : env.typed({ kind: 'unary', op: 'not', value: ok.expr }, 'bool');
     }
+    const left = lowerExpr(env, expr.left);
     const right = lowerExpr(env, expr.right);
     const fop: IR.BinOp =
       op === 'add' && (left.type === 'text' || right.type === 'text') ? 'concat' : op;

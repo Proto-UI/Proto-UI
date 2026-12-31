@@ -550,6 +550,12 @@ implementations:
     path: packages/compiler/test/overlay-hosts.node-test.mjs
     consumesCases:
       [T-COMPILER-FOUNDATION-0001-CASE-OVERLAY, T-COMPILER-FOUNDATION-0001-CASE-TEXT-SEARCH]
+  - id: data-admission
+    kind: module-test
+    status: active
+    required: true
+    path: packages/compiler/test/data-admission.node-test.mjs
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-DATA-ADMISSION]
   - id: overlay-receivers
     kind: module-test
     status: active
@@ -891,4 +897,7 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Reuse the asynchronous Tabs inputs, independent expectations and negative control for Vue 2, Vue 3, Web Components and Flutter.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Exercise data admission in core, the producer, IR validation and target emission.
 tags: [compiler, language, foundation, conformance, transaction, async, context]

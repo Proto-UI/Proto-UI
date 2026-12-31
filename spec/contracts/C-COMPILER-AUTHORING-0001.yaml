@@ -261,4 +261,7 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Define segment-local Context reads and replacement of a locally provided value.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Specify static external data admission and single-read semantics for structured inputs.
 tags: [compiler, authoring, language, migration, controlled, context, async]

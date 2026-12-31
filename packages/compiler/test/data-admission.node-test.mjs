@@ -77,7 +77,7 @@ const compile = (shape) => authoredSource(entry,'Admitted','default', () => `
     const props = def.props.define({ label: { type: 'string', default: 'yes', empty: 'fallback' } });
     const label = def.derive<string>('label', (read) => {
       const result = data.admit(read.get(props.label), ${shape});
-      return result !== undefined ? 'pass' : 'fail';
+      return typeof result !== 'undefined' ? 'pass' : 'fail';
     });
     def.expose.state('label',label);
     return (view) => view.el('span', {}, [view.get(label)]);

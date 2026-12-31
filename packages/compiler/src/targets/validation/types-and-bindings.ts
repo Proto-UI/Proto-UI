@@ -6,7 +6,7 @@ import {
   validateNumberConstraintsSpec,
   validateNumberListConstraintsSpec,
 } from '@proto.ui/core/internal';
-import { decodeDataShape } from '../../data-shape.ts';
+import { decodeDataShape } from '../../ir/data-shape.ts';
 import { isScalarText } from '@proto.ui/core/value-equality';
 import { PREFERENCE_KEYS } from '../../capabilities.ts';
 import {

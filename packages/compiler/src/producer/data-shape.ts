@@ -1,5 +1,5 @@
 import ts from 'typescript';
-import { checkDataShape } from '../data-shape.ts';
+import { checkDataShape } from '../ir/data-shape.ts';
 import { unwrap } from '../frontend.ts';
 import { fail, type ProducerHost } from './context.ts';
 
