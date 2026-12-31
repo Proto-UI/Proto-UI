@@ -1,6 +1,7 @@
 import {
   type AnatomyPartView,
   type FocusEntryHandle,
+  type FocusableHandle,
   type FocusRequestOptions,
   type FocusScopeHandle,
   type OverlayModuleHandle,
@@ -54,6 +55,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
   let entered = false;
   let scope: FocusScopeHandle | undefined;
   let entry: FocusEntryHandle | undefined;
+  let container: FocusableHandle | undefined;
   let scopeOptions: FocusScopeOptions | undefined;
   let presence: ReturnType<typeof createPresence> | undefined;
   let presenceOwner: PresenceOwnerHandle | undefined;
@@ -127,6 +129,26 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     scopeOptions?.reason === undefined
       ? 'programmatic'
       : host.resolve(host.read(), scopeOptions.reason);
+  /** Where the next activation puts the focus. A handle counts when the scope becomes active. */
+  const entryPoint = (): 'first' | 'container' | 'manual' =>
+    scopeOptions?.entry === undefined ? 'first' : host.resolve(host.read(), scopeOptions.entry);
+  const activateScope = (options?: FocusScopeActivationOptions) => {
+    const current = ensureScope();
+    if (!current) return;
+    if (options?.entry === 'manual' || entryPoint() === 'first') return current.activate(options);
+    const self = entryPoint() === 'container' ? container : undefined;
+    current.activate({ ...options, entry: 'manual' });
+    // Each step can close the layer again before the focus gets there.
+    if (!self || !current.isActive()) return;
+    self.setDisabled(false);
+    if (current.isActive())
+      self.focusSelf({ reason: options?.reason, preventScroll: options?.preventScroll });
+  };
+  const deactivateScope = (options?: FocusRequestOptions) => {
+    // The scope ends the requests of what is inside, not one of its own part.
+    container?.setDisabled(true);
+    ensureScope()?.deactivate(options);
+  };
   /** Moves the focus in once for each opening, as soon as the opened view is mounted. */
   const enter = () => {
     if (!open || !mounted || entered || !scope) return;
@@ -134,7 +156,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     entered = true;
     const activate = () => {
       if (!open || !mounted) return;
-      scope?.activate({ reason: reason(), preventScroll: true });
+      activateScope({ reason: reason(), preventScroll: true });
     };
     // The portal/layer can relocate the view; focus it after that reconciliation so the
     // relocation does not restore focus a second time.
@@ -146,7 +168,8 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
   const applyScope = (options: FocusScopeOptions) => {
     ensureScope()?.update(
       defined({
-        entry: options.entry,
+        // The center of the focus moves it to the first control, or nowhere.
+        entry: typeof options.entry === 'string' ? options.entry : options.entry && 'first',
         restore: options.restore,
         trap: given(options.trap, (trap) => host.focus?.getScope().setTrap(trap)),
         loop: given(options.loop, (loop) => host.focus?.getScope().setLoop(loop)),
@@ -154,9 +177,17 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     );
   };
   const joinScope = () => {
-    if (!layered || !scopeOptions || !host.focus) return;
+    if (!scopeOptions || !host.focus) return;
+    const { entry: at } = scopeOptions;
+    if (at !== undefined && at !== 'first' && at !== 'manual' && !container) {
+      // The focus can go to the part itself, but Tab does not stop there.
+      container = host.focus.getFocusable();
+      container.setNavParticipation('none');
+      container.setDisabled(true);
+    }
+    if (!layered) return;
     scope = host.focus.getScope();
-    if (scopeOptions.entry === 'manual' || scopeOptions.entry === 'container') return;
+    if (at === 'manual' || at === 'container') return;
     // `first` is the first control inside, or the layer itself when it has none.
     // A layer with only plain controls inside still holds the focus.
     scope.update({ entryFallback: 'entry', emptyPolicy: 'container' });
@@ -171,7 +202,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       entered = false;
       entry?.setDisabled(true);
       // The scope hands the focus back before the closing view goes away.
-      scope?.deactivate({ reason: reason() });
+      if (scope) deactivateScope({ reason: reason() });
       overlay.close(why);
     } else {
       entry?.setDisabled(false);
@@ -206,10 +237,10 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
   });
   const focusScopeHandle: FocusScopeViewHandle = Object.freeze({
     activate(options?: FocusScopeActivationOptions) {
-      ensureScope()?.activate(options);
+      activateScope(options);
     },
     deactivate(options?: FocusRequestOptions) {
-      ensureScope()?.deactivate(options);
+      deactivateScope(options);
     },
     isActive() {
       return ensureScope()?.isActive() ?? false;
@@ -346,7 +377,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         // The person went elsewhere, so a focus entry that still waits for this layer ends.
         if (reason !== 'escape' && scope && !scopeOptions?.trap) {
           entered = true;
-          scope.deactivate({ reason: reason === 'outside.press' ? 'pointer' : 'programmatic' });
+          deactivateScope({ reason: reason === 'outside.press' ? 'pointer' : 'programmatic' });
         }
         host.deliver(options.onDismiss, reason);
       });

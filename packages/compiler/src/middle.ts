@@ -1114,6 +1114,12 @@ function dropUnusedFacts(
             warn('focusSelf preventScroll', reason, stmt.source);
         });
     }
+    // Several rules can ask for the same glass. One warning per part says it.
+    const told = new Set<string>();
+    const warnGlass = (fact: string, reason: string, source: SourceSpan) => {
+      if (!told.has(fact)) warn(fact, reason, source);
+      told.add(fact);
+    };
     const drawn = body.capabilities.flatMap((cap): readonly CapabilityUse[] => {
       if (cap.kind !== 'material-rule') return [cap];
       const binding = realizations[cap.kind];
@@ -1121,11 +1127,11 @@ function dropUnusedFacts(
       const candidate = cap.meta?.candidate;
       if (!missing || candidate?.intent !== 'liquid-glass') return [cap];
       if (candidate.variant === 'lens' && missing.lens) {
-        warn('lens glass', missing.lens, cap.source);
+        warnGlass('lens glass', missing.lens, cap.source);
         return [];
       }
       if (!candidate.fade || !missing.fade) return [cap];
-      warn('glass fade', missing.fade, cap.source);
+      warnGlass('glass fade', missing.fade, cap.source);
       const { fade: _, ...rest } = candidate;
       return [{ ...cap, meta: { ...cap.meta, candidate: rest } }];
     });

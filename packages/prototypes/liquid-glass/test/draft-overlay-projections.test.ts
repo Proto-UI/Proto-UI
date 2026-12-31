@@ -360,7 +360,7 @@ describe('liquid-glass dialog projection', () => {
     try {
       expect(
         warn.mock.calls.filter((call) =>
-          String(call[0]).includes('[base-dialog-content] Alert Dialog requires')
+          String(call[0]).includes('needs a description with its message')
         )
       ).toHaveLength(1);
     } finally {

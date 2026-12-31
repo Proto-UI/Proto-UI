@@ -469,7 +469,7 @@ test('native targets diagnose unsupported material slices and preserve supported
     for (const rule of rules) change(rule.meta.candidate);
     const warnings = [];
     const module = emitGpui(lesser, { onWarning: (warning) => warnings.push(warning.message) });
-    assert.equal(warnings.filter((message) => message.includes(reason)).length, rules.length);
+    assert.equal(warnings.filter((message) => message.includes(reason)).length, 1);
     assert.equal(/p::glass::glass\(/.test(module), reason === 'glass fade');
   }
   // Both can still realize the preference-only slice; the full material/observer

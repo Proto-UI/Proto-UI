@@ -217,13 +217,14 @@ test('overlay composes with positioning and rejects an unsupported companion', (
   }
 });
 
-test('placement, alignment and focus reason follow handles of exactly their choices', () => {
+test('placement, focus entry and focus reason follow handles of exactly their choices', () => {
   const probe = (options) =>
     overlayProgram({
       extra: `const chosen = def.props.define({ side: { type: 'enum', options: [${options}], default: 'bottom' } });
       const by = def.derive('by', (read) => (read.get(open) ? 'pointer' : 'keyboard'));
       def.view.positioning({ placement: chosen.side, align: 'start' });
-      def.view.focusScope({ entry: 'first', reason: by });`,
+      const at = def.derive('at', (read) => (read.get(open) ? 'container' : 'manual'));
+      def.view.focusScope({ entry: at, reason: by });`,
     });
   const produced = probe(`'top', 'bottom'`);
   for (const [target, emit] of [
@@ -234,6 +235,7 @@ test('placement, alignment and focus reason follow handles of exactly their choi
     const generated = emit(produced);
     assert.match(generated, /placement: (?!")/, target);
     assert.match(generated, /reason: (?!")/, target);
+    assert.match(generated, /entry: (?!")/, target);
     if (target === 'react') typecheckNativeModule(generated, 'react');
   }
   assert.throws(() => probe(`'middle', 'bottom'`), /PUI_TYPESCRIPT_2322.*middle/);

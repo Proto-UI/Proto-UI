@@ -45,6 +45,7 @@ const layer = definePrototype({
       loop: { type: 'boolean', default: false },
       side: { type: 'enum', options: ['top', 'bottom'], default: 'bottom' },
       by: { type: 'enum', options: ['keyboard', 'pointer'], default: 'keyboard' },
+      entry: { type: 'enum', options: ['first', 'container', 'manual'], default: 'first' },
     });
     const dismiss = def.action<[DismissReason], void>('dismiss', (_run, reason) => {
       asked.push(reason);
@@ -66,7 +67,7 @@ const layer = definePrototype({
       onDismiss: dismiss,
     });
     def.view.focusScope({
-      entry: 'first',
+      entry: props.entry,
       restore: 'none',
       reason: props.by,
       trap: props.trap,
@@ -223,6 +224,34 @@ it('moves the focus in once for each opening, with the given reason', async () =
   await vi.waitFor(() => expect(document.activeElement).toBe(view.inside));
   expect(focus).toHaveBeenCalledTimes(1);
   expect(focus.mock.calls[0]).toEqual([{ preventScroll: true }]);
+});
+
+it('takes the entry of the focus from its handle at each opening', async () => {
+  const view = await fixture({ trap: true, loop: true });
+  const open = async (entry: string) => {
+    view.outside.focus();
+    await view.set({ open: true, trap: true, loop: true, entry });
+    await vi.waitFor(() => expect(view.layer.hasAttribute('data-pui-view-detached')).toBe(false));
+    await flush();
+    return document.activeElement;
+  };
+  const close = () => view.set({ open: false, trap: true, loop: true });
+  expect(await open('container')).toBe(view.layer);
+  // Tab goes on to what is inside, and the layer is no stop of its own.
+  expect(view.layer.tabIndex).toBe(-1);
+  await vi.waitFor(() => expect(view.layer.style.visibility).not.toBe('hidden'));
+  view.layer.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+  await flush();
+  expect(document.activeElement).toBe(view.inside);
+  // An open layer does not move the focus again.
+  await view.set({ open: true, trap: true, loop: true, entry: 'container' });
+  expect(document.activeElement).toBe(view.inside);
+  await close();
+  expect(await open('manual')).toBe(view.outside);
+  await close();
+  expect(await open('first')).toBe(view.inside);
+  await close();
+  expect(await open('container')).toBe(view.layer);
 });
 
 it('keeps the leaving view for its duration and turns back from there', async () => {

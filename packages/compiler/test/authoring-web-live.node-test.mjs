@@ -128,8 +128,11 @@ const component = createParts(['base/button/focus-retained-visibility'], {
     export default definePrototype({
       name: 'live-standalone-scope',
       setup(def) {
+        const props = def.props.define({
+          entry: { type: 'enum', options: ['first', 'container', 'manual'], default: 'first' },
+        });
         const scope = def.view.focusScope({
-          entry: 'first',
+          entry: props.entry,
           restore: 'previous',
           trap: true,
           loop: true,
@@ -358,12 +361,25 @@ test('standalone focusScope mounts and manages focus on every Web target', async
         button.style.visibility = 'visible';
         button.tabIndex = 0;
       }
+      root.style.visibility = 'visible';
       const handle = mounted.handle('part');
       buttons[1].focus();
       await mounted.run(() => handle.activate());
       assert.equal(window.document.activeElement === buttons[0], true, `${target} activate`);
       await mounted.run(() => handle.deactivate());
       assert.equal(window.document.activeElement === buttons[1], true, `${target} restore`);
+      // The entry counts at the activation, not when it changes.
+      for (const [entry, focused] of [
+        ['container', root],
+        ['manual', buttons[1]],
+        ['first', buttons[0]],
+      ]) {
+        await mounted.setProps({ entry });
+        assert.equal(window.document.activeElement === buttons[1], true, `${target} ${entry}`);
+        await mounted.run(() => handle.activate());
+        assert.equal(window.document.activeElement === focused, true, `${target} at ${entry}`);
+        await mounted.run(() => handle.deactivate());
+      }
     } finally {
       await mounted.dispose();
     }
