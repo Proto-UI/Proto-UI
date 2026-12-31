@@ -5,7 +5,6 @@ import starlight from '@astrojs/starlight';
 import remarkDirective from 'remark-directive';
 import starlightLlmsTxt from 'starlight-llms-txt';
 
-import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rehypeScrollableTables } from './src/utils/rehype-scrollable-tables.js';
@@ -15,6 +14,7 @@ import { remarkConceptDirective } from './src/utils/remark-concept-directive.js'
 import { compiledWcPlugin } from './scripts/compiled-wc-plugin.mjs';
 import { runtimeRetryUrlsPlugin } from './scripts/runtime-retry-urls.mjs';
 import { websiteClientChunkIsolation } from './scripts/client-chunk-isolation.mjs';
+import { releaseBuild, tailwind } from './scripts/build-memory.mjs';
 import { previewDelivery } from './scripts/preview-preload.mjs';
 import { codeTheme, fenceTitle } from './src/components/code/code-theme.mjs';
 import { rehypeCodeBlocks } from './src/components/code/rehype-code-blocks.mjs';
@@ -2214,7 +2214,8 @@ export default defineConfig({
       compiledWcPlugin(),
       runtimeRetryUrlsPlugin(),
       websiteBundleGraphPlugin(),
-      tailwindcss(),
+      tailwind(),
+      releaseBuild(),
     ],
     optimizeDeps: {
       exclude: [
