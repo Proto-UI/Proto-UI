@@ -14,35 +14,9 @@ import {
   type Renderer,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import { asOptionalFieldControl, type FieldContextHandle } from './control-binding.proto';
+import { asOptionalFieldControl } from './control-binding.proto';
 import { FIELD_LABEL_PAIR } from './shared';
 import { CHECKBOX_CONTEXT, CHECKBOX_FAMILY } from '../checkbox/shared';
-
-type Binding = {
-  state: {
-    fieldDisabled: StateHandle<boolean>;
-    fieldReadOnly: StateHandle<boolean>;
-    fieldRequired: StateHandle<boolean>;
-    invalid: StateHandle<boolean>;
-    pending: StateHandle<boolean>;
-  };
-  authoringState?: Binding['state'];
-  fieldContext: FieldContextHandle;
-  report: (
-    next: {
-      value: boolean;
-      focused?: boolean;
-      composing?: boolean;
-      reason?: 'sync' | 'change' | 'blur';
-    },
-    run?: ActionContext
-  ) => boolean;
-  readPolicy?: (run: ActionContext) => {
-    disabled: boolean;
-    readOnly: boolean;
-    required: boolean;
-  };
-};
 
 export type CheckboxHookResult = {
   readonly checked: ReadHandle<boolean>;
@@ -56,8 +30,8 @@ export type CheckboxHookResult = {
 };
 
 export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
-  const binding = asOptionalFieldControl() as unknown as Binding;
-  const bindingState = binding.authoringState ?? binding.state;
+  const binding = asOptionalFieldControl();
+  const bindingState = binding.authoringState;
   const accessible = asAccessible();
   def.anatomy.claim(CHECKBOX_FAMILY, { role: 'root' });
   asTrigger();

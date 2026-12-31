@@ -29,29 +29,6 @@ export type {
 
 export type TextareaRootSetupOptions = Readonly<{ fieldBinding?: boolean }>;
 
-type Binding = {
-  state: {
-    fieldDisabled: StateHandle<boolean>;
-    fieldReadOnly: StateHandle<boolean>;
-    fieldRequired: StateHandle<boolean>;
-    invalid: StateHandle<boolean>;
-    pending: StateHandle<boolean>;
-  };
-  authoringState?: Binding['state'];
-  resetText(value: string): boolean;
-  fieldContext: unknown;
-  report: (next: FieldControlReport, run?: ActionContext) => boolean;
-  setPolicy: (
-    policy: { disabled?: boolean; readOnly?: boolean; required?: boolean },
-    run?: ActionContext
-  ) => boolean;
-  readPolicy: (run: ActionContext) => {
-    disabled: boolean;
-    readOnly: boolean;
-    required: boolean;
-  };
-};
-
 export type TextareaHookResult = {
   readonly value: StateHandle<string>;
   readonly disabled: StateHandle<boolean>;
@@ -77,8 +54,8 @@ export function setupTextareaRoot(
   options: TextareaRootSetupOptions = {}
 ): TextareaHookResult {
   const fieldBinding = typeof options.fieldBinding === 'boolean' && options.fieldBinding;
-  const binding = fieldBinding ? (asOptionalFieldControl() as unknown as Binding) : undefined;
-  const bindingState = typeof binding === 'undefined' ? undefined : (binding.authoringState ?? binding.state);
+  const binding = fieldBinding ? asOptionalFieldControl() : undefined;
+  const bindingState = binding?.authoringState;
   const accessible = asAccessible();
   const props = def.props.define({
     value: { type: 'string', optional: true },

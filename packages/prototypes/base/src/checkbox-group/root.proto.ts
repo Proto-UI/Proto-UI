@@ -33,30 +33,8 @@ type CheckboxGroupRootResult = {
 };
 
 function setupCheckboxGroupRoot(def: Definition) {
-  const binding = asOptionalFieldControl() as unknown as {
-    state: {
-      fieldDisabled: StateHandle<boolean>;
-      fieldReadOnly: StateHandle<boolean>;
-    };
-    authoringState?: {
-      fieldDisabled: StateHandle<boolean>;
-      fieldReadOnly: StateHandle<boolean>;
-    };
-    report: (
-      report: {
-        value: string[];
-        initialValue?: string[];
-        focused?: boolean;
-        reason?: 'sync' | 'input' | 'change' | 'blur' | 'compositionend';
-      },
-      run?: ActionContext
-    ) => boolean;
-    setPolicy: (
-      policy: { disabled?: boolean; readOnly?: boolean; required?: boolean },
-      run?: ActionContext
-    ) => boolean;
-  };
-  const bindingState = binding.authoringState ?? binding.state;
+  const binding = asOptionalFieldControl();
+  const bindingState = binding.authoringState;
   def.anatomy.claim(CHECKBOX_GROUP_FAMILY, { role: 'root' });
   const props = def.props.define({
     value: { type: 'string-list', optional: true },

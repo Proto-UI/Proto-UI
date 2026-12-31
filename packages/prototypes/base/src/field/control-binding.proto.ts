@@ -6,6 +6,7 @@ import {
   type ConsumedContext,
   type Definition,
   type Option,
+  type StateHandle,
 } from '@proto.ui/core/authoring';
 import { FIELD_CONTEXT as AUTHORING_FIELD_CONTEXT, FIELD_FAMILY, type FieldFeedback } from './authoring';
 import {
@@ -21,9 +22,28 @@ import type {
   FieldControlReport,
 } from './types';
 
-export type FieldContextHandle = ConsumedContext<Option<FieldFeedback>>;
+type FieldContextHandle = ConsumedContext<Option<FieldFeedback>>;
 
-function setup(def: Definition, optional = false): Record<string, unknown> {
+type Policy = { disabled: boolean; readOnly: boolean; required: boolean };
+type Operation = { kind: 'report'; data: FieldControlReport } | { kind: 'policy'; data: Policy };
+type Dispatch = (operation: Operation) => unknown;
+
+type AuthoringBinding = {
+  authoringState: { [K in keyof FieldControlBindingStates]: StateHandle<boolean> };
+  fieldContext: FieldContextHandle;
+  report(next: FieldControlReport, run?: ActionContext): boolean;
+  setPolicy(next: Partial<Policy>, run?: ActionContext): boolean;
+  readPolicy(run: ActionContext): Policy;
+  resetText(value: string): boolean;
+};
+
+// 原生 owner 直接读取 authoringState，外层 hook 的 state 由捕获阶段投影为借用句柄。
+type ProjectedBinding = FieldControlBindingHandles & AuthoringBinding;
+
+function setup(def: Definition, optional = false): AuthoringBinding & {
+  state: AuthoringBinding['authoringState'];
+  __bindDispatch(dispatch: Dispatch): void;
+} & AuthoringBinding['authoringState'] {
   def.anatomy.claim(FIELD_FAMILY, { role: 'control' });
   const props = def.props.define({
     disabled: { type: 'boolean', default: false, empty: 'fallback' },
@@ -73,7 +93,6 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   let lastProps = { disabled: false, readOnly: false, required: false };
   let syncRevision = 0;
 
-
   const sync = (run: ActionContext): boolean => {
     const revision = ++syncRevision;
     const parent = run.get(context);
@@ -120,9 +139,6 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     active,
   });
 
-  type Policy = typeof controlPolicy;
-  type Operation = { kind: 'report'; data: FieldControlReport } | { kind: 'policy'; data: Policy };
-  type Dispatch = (operation: Operation) => unknown;
   let invokeDispatch: Dispatch | undefined;
   let nativeReset: ((value: string) => boolean) | undefined;
 
@@ -298,7 +314,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   };
 }
 
-function project(captured: any, result: any = null): FieldControlBindingHandles {
+function project(captured: any, result: any = null): ProjectedBinding {
   const bind = () => {
     result?.__bindDispatch?.(captured.getMethod?.('__fieldDispatch'));
   };
@@ -326,22 +342,22 @@ function project(captured: any, result: any = null): FieldControlBindingHandles 
     },
     readPolicy: (run: ActionContext) => result.readPolicy(run),
     render: (renderer: { slot(): unknown }) => renderer.slot(),
-  } as unknown as FieldControlBindingHandles;
+  } as unknown as ProjectedBinding;
 }
 
 /** Generic atom: author explicitly bridges the control's canonical value and effective policy. */
-export const asFieldControl: AsHook<FieldControlBindingHandles> =
-  defineAsHook<FieldControlBindingHandles>({
+export const asFieldControl: AsHook<ProjectedBinding> =
+  defineAsHook<ProjectedBinding>({
     name: 'as-field-control',
-    setup: (def) => setup(def, false) as unknown as FieldControlBindingHandles,
+    setup: (def) => setup(def, false) as unknown as ProjectedBinding,
     projectHandle: project,
   });
 
 /** The same canonical bridge with an optional parent Field; standalone controls retain their own policy. */
-export const asOptionalFieldControl: AsHook<FieldControlBindingHandles> =
-  defineAsHook<FieldControlBindingHandles>({
+export const asOptionalFieldControl: AsHook<ProjectedBinding> =
+  defineAsHook<ProjectedBinding>({
     name: 'as-optional-field-control',
-    setup: (def) => setup(def, true) as unknown as FieldControlBindingHandles,
+    setup: (def) => setup(def, true) as unknown as ProjectedBinding,
     projectHandle: project,
   });
 

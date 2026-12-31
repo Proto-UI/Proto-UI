@@ -11,7 +11,7 @@ import {
   type Renderer,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import { asOptionalFieldControl, type FieldContextHandle } from '../field/control-binding.proto';
+import { asOptionalFieldControl } from '../field/control-binding.proto';
 import { FIELD_LABEL_PAIR } from '../field/shared';
 import {
   getRadioGroupItems,
@@ -39,28 +39,6 @@ function resolveItems(items: readonly RadioGroupItemSnapshot[], value: string, c
   return { selected, preferred, current: preferred !== '' ? preferred : fallback };
 }
 
-type BindingHandles = {
-  state: {
-    fieldDisabled: StateHandle<boolean>;
-    fieldReadOnly: StateHandle<boolean>;
-  };
-  fieldContext: FieldContextHandle;
-  report: (
-    report: {
-      value: string;
-      initialValue?: string;
-      focused?: boolean;
-      composing?: boolean;
-      reason?: 'sync' | 'input' | 'change' | 'blur' | 'compositionend';
-    },
-    run?: ActionContext
-  ) => boolean;
-  setPolicy: (
-    policy: { disabled?: boolean; readOnly?: boolean; required?: boolean },
-    run?: ActionContext
-  ) => boolean;
-};
-
 export type RadioGroupRootHookResult = {
   value: StateHandle<string>;
   disabled: StateHandle<boolean>;
@@ -71,12 +49,8 @@ export type RadioGroupRootHookResult = {
 };
 
 export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
-  const binding = fieldBinding
-    ? (asOptionalFieldControl() as unknown as BindingHandles & {
-        authoringState?: BindingHandles['state'];
-      })
-    : null;
-  const bindingState = fieldBinding ? (binding!.authoringState ?? binding!.state) : null;
+  const binding = fieldBinding ? asOptionalFieldControl() : undefined;
+  const bindingState = binding?.authoringState;
   const accessible = asAccessible();
   def.anatomy.claim(RADIO_GROUP_FAMILY, { role: 'root' });
   const props = def.props.define({
@@ -189,8 +163,8 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
         };
 
   const available = (run: ActionContext) => {
-    if (!fieldBinding || !active || !mounted || typeof binding!.fieldContext === 'undefined') return false;
-    return run.get(binding!.fieldContext).kind === 'some';
+    if (typeof binding === 'undefined' || !active || !mounted) return false;
+    return run.get(binding.fieldContext).kind === 'some';
   };
 
   const reportField = (run: ActionContext, reason: 'sync' | 'change' | 'blur' = 'sync') => {

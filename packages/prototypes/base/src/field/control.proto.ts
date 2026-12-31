@@ -15,38 +15,14 @@ import {
   type StateHandle,
   type TextEditFacts,
 } from '@proto.ui/core/authoring';
-import { asFieldControl, type FieldContextHandle } from './control-binding.proto';
+import { asFieldControl } from './control-binding.proto';
 import { FIELD_LABEL_PAIR } from './shared';
 import { createControlledEditReport } from './controlled-edit-report';
 import type {
   FieldControlChangeDetail,
   FieldControlCompositionDetail,
-  FieldControlReport,
   FieldControlValueChangeDetail,
 } from './types';
-
-type Binding = {
-  state: {
-    fieldDisabled: StateHandle<boolean>;
-    fieldReadOnly: StateHandle<boolean>;
-    fieldRequired: StateHandle<boolean>;
-    invalid: StateHandle<boolean>;
-    pending: StateHandle<boolean>;
-  };
-  authoringState?: Binding['state'];
-  resetText(value: string): boolean;
-  fieldContext: FieldContextHandle;
-  report: (next: FieldControlReport, run?: ActionContext) => boolean;
-  setPolicy: (
-    policy: { disabled?: boolean; readOnly?: boolean; required?: boolean },
-    run?: ActionContext
-  ) => boolean;
-  readPolicy: (run: ActionContext) => {
-    disabled: boolean;
-    readOnly: boolean;
-    required: boolean;
-  };
-};
 
 const INPUT_MODES = [
   '',
@@ -79,8 +55,8 @@ type FieldControlHookResult = {
 };
 
 function setupFieldControl(def: Definition): FieldControlHookResult {
-  const binding = asFieldControl() as unknown as Binding;
-  const bindingState = binding.authoringState ?? binding.state;
+  const binding = asFieldControl();
+  const bindingState = binding.authoringState;
   const accessible = asAccessible();
   const props = def.props.define({
     value: { type: 'string', optional: true },

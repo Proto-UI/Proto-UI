@@ -34,32 +34,6 @@ export type FieldSwitchAsHookContract = SwitchRootAsHookContract & {
   asHooks: { 'as-optional-field-control': FieldControlBindingHandles };
 };
 
-type Binding = {
-  state: {
-    fieldDisabled: StateHandle<boolean>;
-    fieldReadOnly: StateHandle<boolean>;
-    fieldRequired: StateHandle<boolean>;
-    invalid: StateHandle<boolean>;
-    pending: StateHandle<boolean>;
-  };
-  authoringState?: Binding['state'];
-  fieldContext: unknown;
-  report: (
-    next: {
-      value: boolean;
-      focused?: boolean;
-      composing?: boolean;
-      reason?: 'sync' | 'change' | 'blur';
-    },
-    run?: ActionContext
-  ) => boolean;
-  readPolicy?: (run: ActionContext) => {
-    disabled: boolean;
-    readOnly: boolean;
-    required: boolean;
-  };
-};
-
 type SwitchHookResult = {
   readonly checked: ReadHandle<boolean>;
   readonly disabled: ReadHandle<boolean>;
@@ -73,8 +47,8 @@ type SwitchHookResult = {
 };
 
 function setupFieldSwitch(def: Definition): SwitchHookResult {
-  const binding = asOptionalFieldControl() as unknown as Binding;
-  const bindingState = binding.authoringState ?? binding.state;
+  const binding = asOptionalFieldControl();
+  const bindingState = binding.authoringState;
   const accessible = asAccessible();
   def.anatomy.claim(SWITCH_FAMILY, { role: 'root' });
   asTrigger();
