@@ -14,11 +14,7 @@ import {
   FIELD_FAMILY,
   type FieldFeedback,
 } from './authoring';
-import {
-  copyFieldValue,
-  normalizeFieldControlReport,
-  type FieldControlSnapshot,
-} from './shared';
+import { copyFieldValue, normalizeFieldControlReport, type FieldControlSnapshot } from './shared';
 import type {
   FieldControlBindingHandles,
   FieldControlBindingStates,
@@ -55,7 +51,12 @@ function reportExternal(ports: ControlPorts, next: FieldControlReport): boolean 
 function setExternalPolicy(ports: ControlPorts, next: Partial<Policy>): boolean {
   if (typeof next !== 'object' || Object.is(next, null)) return false;
   const { disabled = false, readOnly = false, required = false } = next;
-  if (typeof disabled !== 'boolean' || typeof readOnly !== 'boolean' || typeof required !== 'boolean') return false;
+  if (
+    typeof disabled !== 'boolean' ||
+    typeof readOnly !== 'boolean' ||
+    typeof required !== 'boolean'
+  )
+    return false;
   return dispatchControl(ports, { kind: 'policy', data: { disabled, readOnly, required } });
 }
 
@@ -113,9 +114,17 @@ function setup(
     target: { kind: 'part', family: FIELD_FAMILY, role: 'error', key: errorKey },
   });
 
-  const active = def.state.define<boolean>('__authoring_controlActive', { initialize: () => false });
+  const active = def.state.define<boolean>('__authoring_controlActive', {
+    initialize: () => false,
+  });
   const report = def.state.define<Report>('__authoring_controlReport', {
-    initialize: () => ({ value: null, initialValue: null, focused: false, composing: false, revision: 0 }),
+    initialize: () => ({
+      value: null,
+      initialValue: null,
+      focused: false,
+      composing: false,
+      revision: 0,
+    }),
   });
   const policy = def.state.define<Policy>('__authoring_controlPolicy', {
     initialize: () => ({ disabled: false, readOnly: false, required: false }),
@@ -123,7 +132,9 @@ function setup(
   const sync = (run: ActionContext) => {
     const parent = run.get(context);
     if (parent.kind === 'some' && run.anatomy.order.partsOf(FIELD_FAMILY, 'control').length > 1)
-      throw Object.assign(new Error('Field permits one control in each Root.'), { code: 'FIELD_DUPLICATE_PART' });
+      throw Object.assign(new Error('Field permits one control in each Root.'), {
+        code: 'FIELD_DUPLICATE_PART',
+      });
     const next = readPolicy(run);
     run.set(fieldDisabled, next.disabled);
     run.set(fieldReadOnly, next.readOnly);
@@ -162,17 +173,26 @@ function setup(
       ...data,
     };
     const reason = normalized.reason;
-    if ((run.get(fieldDisabled) || run.get(fieldReadOnly)) &&
-      (reason === 'input' || reason === 'change' || reason === 'compositionend')) {
+    if (
+      (run.get(fieldDisabled) || run.get(fieldReadOnly)) &&
+      (reason === 'input' || reason === 'change' || reason === 'compositionend')
+    ) {
       if (reason === 'compositionend' && !normalized.composing && current.composing) {
-        run.set<Report>(report, { ...current, value: copyFieldValue(current.value), initialValue: copyFieldValue(current.initialValue), composing: false, revision: current.revision + 1 });
+        run.set<Report>(report, {
+          ...current,
+          value: copyFieldValue(current.value),
+          initialValue: copyFieldValue(current.initialValue),
+          composing: false,
+          revision: current.revision + 1,
+        });
         notify(run, 'sync');
       }
       return false;
     }
     run.set<Report>(report, {
       value: data.value,
-      initialValue: current.revision === 0 ? normalized.initialValue : copyFieldValue(current.initialValue),
+      initialValue:
+        current.revision === 0 ? normalized.initialValue : copyFieldValue(current.initialValue),
       focused: normalized.focused,
       composing: run.get(active) && normalized.composing,
       revision: current.revision + 1,
@@ -182,7 +202,12 @@ function setup(
   };
   const performSetPolicy = (run: ActionContext, data: Policy): boolean => {
     const current = run.get(policy);
-    if (current.disabled === data.disabled && current.readOnly === data.readOnly && current.required === data.required) return true;
+    if (
+      current.disabled === data.disabled &&
+      current.readOnly === data.readOnly &&
+      current.required === data.required
+    )
+      return true;
     run.set(policy, data);
     sync(run);
     notify(run, 'sync');
@@ -194,7 +219,10 @@ function setup(
       : performSetPolicy(run, operation.data);
   });
   def.expose.action('__fieldDispatch', dispatch);
-  def.expose.method('__collectionReportRevision', def.action('readReportRevision', (run) => run.get(report).revision));
+  def.expose.method(
+    '__collectionReportRevision',
+    def.action('readReportRevision', (run) => run.get(report).revision)
+  );
   def.expose.method('__fieldSnapshot', def.action('readFieldSnapshot', snapshotLocal));
   def.expose.value('reportField', function (this: ControlPorts, next: FieldControlReport) {
     return reportExternal(this, next);
@@ -209,17 +237,25 @@ function setup(
   });
   def.observe(context, syncOnly);
   def.lifecycle.onCreated(syncOnly);
-  def.lifecycle.onMounted(def.action('mountedFieldControl', (run) => {
-    run.set(active, true);
-    sync(run);
-    notify(run, 'sync');
-  }));
+  def.lifecycle.onMounted(
+    def.action('mountedFieldControl', (run) => {
+      run.set(active, true);
+      sync(run);
+      notify(run, 'sync');
+    })
+  );
   def.lifecycle.onUpdated(syncNotify);
   def.observe([props.disabled, props.readOnly, props.required], syncNotify);
   const retire = def.action('retireFieldControl', (run) => {
     run.set(active, false);
     const current = run.get(report);
-    run.set<Report>(report, { ...current, value: copyFieldValue(current.value), initialValue: copyFieldValue(current.initialValue), focused: false, composing: false });
+    run.set<Report>(report, {
+      ...current,
+      value: copyFieldValue(current.value),
+      initialValue: copyFieldValue(current.initialValue),
+      focused: false,
+      composing: false,
+    });
     notify(run, 'sync');
   });
   def.lifecycle.onUnmounted(retire);
@@ -252,9 +288,10 @@ function setup(
     invalid,
     pending,
     report: (next, run) => performReport(run, next),
-    setPolicy: (next, run) => performSetPolicy(run, {
-      disabled: next.disabled === true, readOnly: next.readOnly === true, required: next.required === true,
-    }),
+    setPolicy: (next, run) => {
+      const { disabled = false, readOnly = false, required = false } = next;
+      return performSetPolicy(run, { disabled, readOnly, required });
+    },
     readPolicy,
     resetText(run) {
       const initial = run.get(report).initialValue;
@@ -295,7 +332,9 @@ function project(captured: any, result: any = null): ProjectedBinding {
       next: { disabled?: boolean; readOnly?: boolean; required?: boolean },
       run?: ActionContext
     ) => {
-      return typeof run === 'undefined' ? setExternalPolicy(ports, next) : result.setPolicy(next, run);
+      return typeof run === 'undefined'
+        ? setExternalPolicy(ports, next)
+        : result.setPolicy(next, run);
     },
     readPolicy: (run: ActionContext) => result.readPolicy(run),
     render: (renderer: { slot(): unknown }) => renderer.slot(),

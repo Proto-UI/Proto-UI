@@ -649,13 +649,26 @@ function setupFieldRoot(def: Definition) {
       validate(reason === 'blur' ? 'blur' : 'change');
   };
 
-  def.expose.method('validate', def.action<[FieldValidationReason?], string | null>('validate', (_run, reason) => validate(reason)));
+  def.expose.method(
+    'validate',
+    def.action<[FieldValidationReason?], string | null>('validate', (_run, reason) =>
+      validate(reason)
+    )
+  );
   def.expose.method('getValidity', def.action('getValidity', getValidity));
   def.expose.value('resolveValidation', resolveValidation);
   def.expose.method('cancelValidation', def.action('cancelValidation', cancelValidation));
   def.expose.method('resetValidation', def.action('resetValidation', resetValidation));
-  def.expose.method('focusControl', def.action<[FocusRequestOptions?], boolean>('focusControl', (_run, options) => focusControl(options)));
-  def.expose.method('__fieldNotify', def.action<[string], void>('notifyField', (_run, reason) => fieldNotify(reason)));
+  def.expose.method(
+    'focusControl',
+    def.action<[FocusRequestOptions?], boolean>('focusControl', (_run, options) =>
+      focusControl(options)
+    )
+  );
+  def.expose.method(
+    '__fieldNotify',
+    def.action<[string], void>('notifyField', (_run, reason) => fieldNotify(reason))
+  );
 
   const syncFromContext = def.action('syncFieldContext', (run) => {
     const next = readContextDisabled(run);

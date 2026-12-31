@@ -257,7 +257,8 @@ function setupFormRoot(def: Definition) {
     stage,
     def.action('advanceFormSubmission', (run) => {
       const current = run.get(stage);
-      if (current.step.kind !== 'idle' && current.step.kind !== 'waiting') advance(run, current.generation);
+      if (current.step.kind !== 'idle' && current.step.kind !== 'waiting')
+        advance(run, current.generation);
     })
   );
   const fieldChanged = def.action('formFieldChanged', (run) => {

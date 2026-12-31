@@ -73,8 +73,12 @@ export function defineTextEdits(def: Definition, editor: TextEditor): TextEdits 
   });
   const mounted = def.state.define<boolean>('__authoring_textMounted', { initialize: () => false });
   type FocusRequest = { id: number; options?: FocusRequestOptions };
-  const focusRequest = def.state.define<FocusRequest>('__authoring_textFocus', { initialize: () => ({ id: 0 }) });
-  const completed = def.state.define<number>('__authoring_textFocusCompleted', { initialize: () => 0 });
+  const focusRequest = def.state.define<FocusRequest>('__authoring_textFocus', {
+    initialize: () => ({ id: 0 }),
+  });
+  const completed = def.state.define<number>('__authoring_textFocusCompleted', {
+    initialize: () => 0,
+  });
   const expireFocus = def.task<[number], void>(
     'expireTextFocus',
     { policy: 'latest', lifetime: 'view' },

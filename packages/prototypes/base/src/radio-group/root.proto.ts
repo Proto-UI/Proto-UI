@@ -99,9 +99,15 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   );
 
   const active = def.state.define<boolean>('__authoring_radioActive', { initialize: () => false });
-  const mounted = def.state.define<boolean>('__authoring_radioMounted', { initialize: () => false });
-  const initialValue = def.state.define<string>('__authoring_radioInitial', { initialize: () => '' });
-  const currentPreferenceId = def.state.define<string>('__authoring_radioCurrent', { initialize: () => '' });
+  const mounted = def.state.define<boolean>('__authoring_radioMounted', {
+    initialize: () => false,
+  });
+  const initialValue = def.state.define<string>('__authoring_radioInitial', {
+    initialize: () => '',
+  });
+  const currentPreferenceId = def.state.define<string>('__authoring_radioCurrent', {
+    initialize: () => '',
+  });
 
   const readPolicy = (run: ActionContext) =>
     fieldBinding
@@ -132,11 +138,17 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
       );
   };
 
-  const reportBefore = def.state.define<string>('__authoring_radioBefore', { initialize: () => '' });
-  const reportPending = def.state.define<boolean>('__authoring_radioPending', { initialize: () => false });
+  const reportBefore = def.state.define<string>('__authoring_radioBefore', {
+    initialize: () => '',
+  });
+  const reportPending = def.state.define<boolean>('__authoring_radioPending', {
+    initialize: () => false,
+  });
   const reportSignal = def.state.define<number>('reportSignal', { initialize: () => 0 });
   const focusSignal = def.state.define<number>('focusSignal', { initialize: () => 0 });
-  const forceSync = def.state.define<boolean>('__authoring_radioForceSync', { initialize: () => false });
+  const forceSync = def.state.define<boolean>('__authoring_radioForceSync', {
+    initialize: () => false,
+  });
   const reportTask = def.task<[], void>(
     'radioGroupFieldReport',
     { policy: 'latest', lifetime: 'view' },
@@ -153,18 +165,25 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
       if (waited.kind === 'ok') task.set(focusSignal, task.get(focusSignal) + 1);
     }
   );
-  def.observe(reportSignal, def.action('processRadioGroupReport', (run) => {
-    if (!run.get(reportPending)) return;
-    run.set(reportPending, false);
-    if (available(run)) reportField(run, run.get(value) !== run.get(reportBefore) ? 'change' : 'sync');
-  }));
-  def.observe(focusSignal, def.action('processRadioGroupFocusSample', (run) => {
-    if (!run.get(mounted)) return;
-    const next = readItemFocus(run);
-    const blur = !run.get(forceSync) && run.get(focused) && !next;
-    run.set(focused, next);
-    reportField(run, blur ? 'blur' : 'sync');
-  }));
+  def.observe(
+    reportSignal,
+    def.action('processRadioGroupReport', (run) => {
+      if (!run.get(reportPending)) return;
+      run.set(reportPending, false);
+      if (available(run))
+        reportField(run, run.get(value) !== run.get(reportBefore) ? 'change' : 'sync');
+    })
+  );
+  def.observe(
+    focusSignal,
+    def.action('processRadioGroupFocusSample', (run) => {
+      if (!run.get(mounted)) return;
+      const next = readItemFocus(run);
+      const blur = !run.get(forceSync) && run.get(focused) && !next;
+      run.set(focused, next);
+      reportField(run, blur ? 'blur' : 'sync');
+    })
+  );
   const cancelReports = (run: ActionContext) => {
     run.cancel(reportTask);
     run.cancel(focusTask);
@@ -178,13 +197,20 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     } else run.set(focused, readItemFocus(run));
   };
   const publish = (run: ActionContext, preferred: string) => {
-    const items = run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'item').where('__collectionActive', true);
+    const items = run.anatomy.order
+      .partsOf(RADIO_GROUP_FAMILY, 'item')
+      .where('__collectionActive', true);
     const enabled = items.where('__collectionDisabled', false);
     const next = run.get(value);
     const matches = items.where('__collectionValue', next);
     const selected = next !== '' && matches.length > 0 ? matches.at(0).id() : '';
     const selectedEnabled = enabled.where('__collectionValue', next);
-    const fallback = selectedEnabled.length > 0 ? selectedEnabled.at(0).id() : enabled.length > 0 ? enabled.at(0).id() : '';
+    const fallback =
+      selectedEnabled.length > 0
+        ? selectedEnabled.at(0).id()
+        : enabled.length > 0
+          ? enabled.at(0).id()
+          : '';
     const current = preferred !== '' && enabled.indexOfId(preferred) >= 0 ? preferred : '';
     run.set(currentPreferenceId, current);
     run.set(contextControlled, run.get(props.value).kind === 'present');
@@ -201,8 +227,10 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     if (!run.get(mounted) || run.get(disabled) || run.get(readOnly)) return false;
     const before = run.get(value);
     if (nextValue === '' || nextValue === before) return false;
-    const matches = run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'item')
-      .where('__collectionActive', true).where('__collectionValue', nextValue);
+    const matches = run.anatomy.order
+      .partsOf(RADIO_GROUP_FAMILY, 'item')
+      .where('__collectionActive', true)
+      .where('__collectionValue', nextValue);
     if (matches.length !== 1 || matches.at(0).get('__collectionDisabled')) return false;
     if (run.get(props.value).kind !== 'present') run.set(value, nextValue);
     publish(run, matches.at(0).id());
@@ -317,26 +345,45 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   );
   def.expose.action('focusSelf', focusSelfAction);
   def.expose.action('__collectionRefresh', def.action('refreshRadioGroup', refresh));
-  def.expose.action('getCollectionCount', def.action('getCollectionCount', (run) =>
-    run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'item').where('__collectionActive', true).length
-  ));
-  def.expose.action('__collectionItemAt', def.action<[number], CollectionItem>('collectionItemAt', (run, index) => {
-    const items = run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'item').where('__collectionActive', true);
-    const part = items.at(index);
-    return {
-      instanceId: part.id(), value: part.get('__collectionValue'), disabled: part.get('__collectionDisabled'),
-      index, total: items.length, first: index === 0, last: index === items.length - 1,
-    };
-  }));
-  def.expose.value('getCollectionItems', function (this: {
-    getCollectionCount(): number;
-    __collectionItemAt(index: number): CollectionItem;
-  }) {
-    const total = this.getCollectionCount();
-    let result: CollectionItem[] = [];
-    for (let i = 0; i < total; i += 1) result = [...result, this.__collectionItemAt(i)];
-    return result;
-  });
+  def.expose.action(
+    'getCollectionCount',
+    def.action(
+      'getCollectionCount',
+      (run) =>
+        run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'item').where('__collectionActive', true)
+          .length
+    )
+  );
+  def.expose.action(
+    '__collectionItemAt',
+    def.action<[number], CollectionItem>('collectionItemAt', (run, index) => {
+      const items = run.anatomy.order
+        .partsOf(RADIO_GROUP_FAMILY, 'item')
+        .where('__collectionActive', true);
+      const part = items.at(index);
+      return {
+        instanceId: part.id(),
+        value: part.get('__collectionValue'),
+        disabled: part.get('__collectionDisabled'),
+        index,
+        total: items.length,
+        first: index === 0,
+        last: index === items.length - 1,
+      };
+    })
+  );
+  def.expose.value(
+    'getCollectionItems',
+    function (this: {
+      getCollectionCount(): number;
+      __collectionItemAt(index: number): CollectionItem;
+    }) {
+      const total = this.getCollectionCount();
+      let result: CollectionItem[] = [];
+      for (let i = 0; i < total; i += 1) result = [...result, this.__collectionItemAt(i)];
+      return result;
+    }
+  );
 
   def.lifecycle.onCreated(initAction);
   def.lifecycle.onMounted(mountedAction);

@@ -134,10 +134,13 @@ function setupRadioGroupItem(def: Definition) {
     if (roots.length > 0) roots.at(0).call('__collectionRefresh');
   };
   const select = def.expose.event<{ value: string }>('select');
-  const selected = def.action<[PartRequestResult<boolean>], void>('radioItemSelected', (run, result) => {
-    if (!run.get(active) || result.kind !== 'ok') return;
-    if (result.value) run.emit(select, { value: run.get(props.value) });
-  });
+  const selected = def.action<[PartRequestResult<boolean>], void>(
+    'radioItemSelected',
+    (run, result) => {
+      if (!run.get(active) || result.kind !== 'ok') return;
+      if (result.value) run.emit(select, { value: run.get(props.value) });
+    }
+  );
   const requestSelection = (run: ActionContext) => {
     if (!run.get(active)) return;
     const roots = run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'root');
@@ -213,11 +216,7 @@ function setupRadioGroupItem(def: Definition) {
     refreshRoot(run);
     if (!run.get(focus.focused) || run.get(disabled)) return;
     const instanceId = setCurrent(run);
-    if (
-      currentGroup.readOnly ||
-      currentGroup.currentItemId === instanceId
-    )
-      return;
+    if (currentGroup.readOnly || currentGroup.currentItemId === instanceId) return;
     requestSelection(run);
   });
   def.observe(focus.focused, onFocus);
