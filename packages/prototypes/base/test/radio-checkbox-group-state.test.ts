@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+import { definePrototype as defineAuthoringPrototype } from '@proto.ui/core/authoring';
 import { createRuntimeSession } from '@proto.ui/runtime';
 import { definePrototype, type Prototype } from '@proto.ui/core';
 import {
@@ -740,18 +741,26 @@ describe('Base radio, checkbox, and group state transitions', () => {
     // move roving tabindex away from focused item B.
     const h = createRuntimeHarness();
     const hRoot = await h.mount(radioGroupRoot, null, { value: 'a', readOnly: true });
-    const hA = await h.mount(radioGroupItem, hRoot.identity, { value: 'a' });
+    await h.mount(radioGroupItem, hRoot.identity, { value: 'a' });
     const hB = await h.mount(radioGroupItem, hRoot.identity, { value: 'b' });
-    const readCurrentItemId = () =>
-      hA.session.invokeInCallbackScope(
-        () => (hA.session.kernel as any).run.context.read(RADIO_GROUP_CONTEXT).currentItemId
-      );
+    const observer = defineAuthoringPrototype({
+      name: 'test-radio-current-item',
+      setup(def) {
+        const group = def.context.consume(RADIO_GROUP_CONTEXT);
+        const current = def.derive('current', (read) => read.get(group).currentItemId);
+        def.expose.state('current', current);
+        return () => null;
+      },
+    });
+    const probe = await h.mount(observer, hRoot.identity);
+    const readCurrentItemId = () => probe.exposes.current.get();
     const initialId = readCurrentItemId();
-    expect(initialId).not.toBeNull();
+    expect(initialId).toBeTruthy();
 
     // Move roving current item onto unselected item B, then fire portable press.cancel.
     hB.emit('pointer.down');
     const itemBId = readCurrentItemId();
+    expect(itemBId).toBeTruthy();
     expect(itemBId).not.toBe(initialId);
     expect(hB.exposes.pressed.get()).toBe(true);
 

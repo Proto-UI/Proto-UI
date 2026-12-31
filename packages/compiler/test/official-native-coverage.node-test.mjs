@@ -723,7 +723,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 778;
+const partCount = 780;
 const withoutIR = [
   // The producer does not lower the closed and entered path of `view.presence` yet.
   ...['alert-dialog', 'dialog'].flatMap((family) => [

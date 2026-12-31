@@ -1618,6 +1618,50 @@ test('self and part focus requests require static, well-formed focus options at 
   }
 });
 
+test('动态焦点请求只接受合法的 reason 和布尔 preventScroll', () => {
+  for (const cap of ['focus', 'anatomy']) {
+    const ir = fixture();
+    const fields = [binding('reason', 'text'), binding('preventScroll', 'bool')];
+    ir.types.push({ kind: 'record', fields, source });
+    const params = [binding('requestOptions', 'data:0')];
+    const args = [local('requestOptions')];
+    if (cap === 'focus') ir.capabilities.push({ kind: 'focus', inputs: [], source });
+    else {
+      const role = { name: 'item', states: [], actions: [], focusSelf: true, source };
+      ir.families = [{ id: 'list', debugName: 'List', roles: [role], source }];
+      ir.types.push({ kind: 'part', family: 'list', role: 'item', source });
+      params.push(binding('target', 'data:1'));
+      args.unshift(local('target'));
+    }
+    const call = {
+      kind: 'call',
+      fn: `${cap}.focusSelf`,
+      effect: 'cap',
+      cap,
+      op: 'focusSelf',
+      args,
+      source,
+    };
+    ir.behaviors.push(behavior('request', 'unit', 'action', [call], params));
+    validateComponent(ir);
+    for (const field of [
+      binding('extra', 'bool'),
+      binding('preventScroll', 'text'),
+      binding('reason', 'bool'),
+    ]) {
+      ir.types[0].fields = [field];
+      rejects(ir, 'type-mismatch');
+    }
+    ir.types[0].fields = [binding('reason', 'text')];
+    args[args.length - 1] = {
+      kind: 'record',
+      type: 'data:0',
+      fields: [{ name: 'reason', value: text('mouse') }],
+    };
+    rejects(ir, 'type-mismatch');
+  }
+});
+
 test('a parent roving provider cannot supply a child command in Flutter', () => {
   const ir = fixture();
   ir.capabilities.push({ kind: 'focusRoving', inputs: [], source });
