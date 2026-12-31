@@ -10,6 +10,7 @@ export const GPUI_NATIVE_CASES = [
   /^test observer_probe::observed_task_cancel_suppresses_the_next_segment \.\.\. ok\r?$/m,
   /^test observer_probe::later_native_submissions_cannot_overtake_reserved_change_observers \.\.\. ok\r?$/m,
   /^test lifecycle_probe::view_epochs_cleanup_detach_and_remount_without_recreation_or_move_cleanup \.\.\. ok\r?$/m,
+  /^test lifecycle_probe::a_view_hears_of_each_frame_that_it_asked_for \.\.\. ok\r?$/m,
   /^test lifecycle_probe::keyed_retirement_runs_cleanup_after_parent_effects_before_withdrawing_context \.\.\. ok\r?$/m,
   /^test scoped_mount::context_reader_requires_its_provider_and_repaints_on_publication_and_rebind \.\.\. ok\r?$/m,
   /^test scoped_mount::a_style_rule_follows_the_context_it_reads \.\.\. ok\r?$/m,
@@ -159,6 +160,9 @@ export const GPUI_NATIVE_CASES = [
   /^test dialog::a_layer_that_opens_with_its_dialog_is_above_it \.\.\. ok\r?$/m,
   /^test dialog::a_layer_stands_over_those_before_it \.\.\. ok\r?$/m,
   /^test dialog::a_panel_follows_its_path_and_goes_back \.\.\. ok\r?$/m,
+  /^test select::the_content_opens_beside_the_trigger_with_the_focus_on_the_value \.\.\. ok\r?$/m,
+  /^test select::an_alignment_that_gpui_lacks_is_reported_and_shows_nothing \.\.\. ok\r?$/m,
+  /^test select::an_action_leads_the_content_through_its_phases \.\.\. ok\r?$/m,
   /^test drawer::a_panel_slides_in_to_its_edge \.\.\. ok\r?$/m,
   /^test drawer::a_hand_leads_the_panel_and_a_spring_takes_it_on \.\.\. ok\r?$/m,
   /^test popover::the_focus_goes_in_and_comes_back \.\.\. ok\r?$/m,
@@ -219,6 +223,27 @@ export const GPUI_NATIVE_CASES = [
   ].map((name) => new RegExp(`^test text_control::${name} \\.\\.\\. ok\\r?$`, 'm')),
 ];
 
+/** The Base parts that the tests join from separate files, by family. */
+export const GPUI_SEPARATE_PARTS = {
+  'select': [
+    ...['root', 'trigger', 'value', 'content', 'surface', 'viewport'],
+    ...['item', 'item-text'],
+  ],
+  'collapsible': ['root', 'content'],
+  'tabs': ['root', 'indicator', 'list', 'trigger', 'content'],
+  'fieldset': ['root', 'legend', 'description'],
+  'hover-card': ['root', 'trigger', 'content'],
+  'toast': ['root', 'viewport'],
+  'popover': ['root', 'trigger', 'content'],
+  'alert-dialog': ['cancel'],
+  'slider': ['root'],
+  'progress': ['root', 'label'],
+  'dialog': ['title', 'root', 'trigger', 'overlay', 'content'],
+  'drawer': ['root', 'handle'],
+  'tree': ['root', 'item'],
+  'switch': ['root', 'thumb'],
+};
+
 /** What the separately compiled parts say that they leave out. */
 export const GPUI_UNEXPRESSED = {
   TreeItem: ['accessible setSize', 'accessible controls'],
@@ -227,4 +252,6 @@ export const GPUI_UNEXPRESSED = {
   DialogTrigger: ['accessible controls'],
   DrawerHandle: ['accessible controls'],
   MonthDay: ['accessible current'],
+  SelectTrigger: ['accessible controls'],
+  SelectContent: ['accessible id', 'target alignment'],
 };

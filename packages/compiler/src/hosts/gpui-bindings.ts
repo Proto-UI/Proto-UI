@@ -56,7 +56,7 @@ import {
   rType,
 } from '../emit/rust-data.ts';
 import type { RustBody, RustStorageBinding } from '../emit/rust-local.ts';
-import { float, gpuiChoice, gpuiNamed, gpuiPresencePath } from './gpui/layer-place.ts';
+import { gpuiChoice, gpuiNamed } from './gpui/layer-place.ts';
 import { controlLabelField, controlLabelInit, presentsLabel } from './gpui-control-label.ts';
 
 type LiquidGlass = Extract<MaterialCandidate, { intent: 'liquid-glass' }>;
@@ -155,6 +155,24 @@ export function gpuiPreferenceStmts(
 /** Entity storage of the focus handle, of the listeners that publish its state and of the last
  * published preferences. */
 export const gpuiHostFields = (caps: GpuiCapabilities) => [
+  ...(caps.presence?.controlled
+    ? [
+        {
+          name: 'presence_controls',
+          type: rType('p::view_presence::Controls'),
+          value: rCall('p::view_presence::Controls::default'),
+        },
+      ]
+    : []),
+  ...(caps.positioning?.meta?.targetAlignment
+    ? [
+        {
+          name: 'target_alignment',
+          type: rType('p::positioning::TargetAlignment'),
+          value: rCall('p::positioning::TargetAlignment::default'),
+        },
+      ]
+    : []),
   ...(caps.media
     ? [
         {
@@ -367,6 +385,8 @@ export interface GpuiCapabilities {
   readonly presence:
     | {
         readonly present: string;
+        /** Whether an action enters, leaves or completes it. */
+        readonly controlled: boolean;
         /** Without one, and without `motion`, a phase ends as soon as it begins. */
         readonly duration?: string;
         readonly motion: boolean;
@@ -576,6 +596,9 @@ export function resolveGpuiCapabilities(
       path: presence.meta?.path,
       use: presence,
       callback: presence.callback,
+      controlled: [...info.behaviors.values()].some(({ capOps }) =>
+        ['presence.enter', 'presence.leave', 'presence.complete'].some((op) => capOps.has(op))
+      ),
     },
     overlay: overlay
       ? {
@@ -2398,57 +2421,6 @@ export function gpuiMotionStmt(b: RustBody, caps: GpuiCapabilities): Stmt[] {
               },
             ]
           : []),
-        rPath('window'),
-        gpuiCx,
-      ]),
-    },
-  ];
-}
-
-/** Whether the content is there in this frame. It has to follow the motion, which can end a phase. */
-export function gpuiPresenceStmt(b: RustBody, { presence }: GpuiCapabilities): Stmt[] {
-  if (!presence) return [];
-  const { duration, motion, callback, path: way } = presence;
-  const interrupt = gpuiChoice(
-    b,
-    presence.use,
-    'interrupt',
-    'p::view_presence::Interrupt',
-    'reverse'
-  );
-  return [
-    ...(way
-      ? [
-          {
-            kind: 'let' as const,
-            pat: rIdent('__pui_path'),
-            init: rCall('p::presence_path::presence_path', [
-              rMethod(gpuiCx, 'entity_id'),
-              b.value(presence.present, 'self').e,
-              duration ? b.value(duration, 'self').e : float(-1),
-              interrupt,
-              gpuiPresencePath(b, presence.use, way),
-              rPath('window'),
-              gpuiCx,
-            ]),
-          },
-        ]
-      : []),
-    {
-      kind: 'let',
-      pat: rIdent('__pui_present'),
-      init: rCall('p::view_presence::view_presence', [
-        rMethod(gpuiCx, 'weak_entity'),
-        b.value(presence.present, 'self').e,
-        way
-          ? rMethod(rPath('__pui_path'), 'until')
-          : motion
-            ? rCall('p::view_presence::Until::Rest', [rMethod(rPath('__pui_motion'), 'moving')])
-            : duration
-              ? rCall('p::view_presence::Until::Time', [b.value(duration, 'self').e])
-              : rPath('p::view_presence::Until::Now'),
-        interrupt,
-        callback ? rCall('Some', [rPath('Self::__pui_presence_sample')]) : rPath('None'),
         rPath('window'),
         gpuiCx,
       ]),

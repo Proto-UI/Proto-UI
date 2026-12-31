@@ -144,6 +144,7 @@ const gpui = {
   contextMenuInput: missing('There is no context-menu input recognition.'),
   positioning: {
     ...native,
+    unexpressedAlignment: 'GPUI does not size a surface around the target.',
     inputs: [
       'placement',
       'align',
@@ -168,7 +169,7 @@ const gpui = {
       align: ['start', 'center', 'end'],
       strategy: ['fixed'],
     },
-    metadata: [],
+    metadata: ['targetAlignment'],
     callback: 'none',
   },
   boundary: {

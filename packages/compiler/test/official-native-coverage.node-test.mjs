@@ -352,8 +352,8 @@ const gpuiRelationWarnings = libraries
   .concat(
     'base/date-picker/date-picker#datePickerTrigger controls',
     ...calendarCurrent,
-    'base/field/select-trigger controls',
-    'base/select/trigger controls'
+    ...['base/field/select-trigger controls', 'base/select/trigger controls'],
+    ...['base/select/content id', 'base/select/content target']
   );
 
 const gpuiMasks = [
@@ -404,6 +404,7 @@ const targets = {
       ...calendarOwners,
       'base/radio-group/item',
       'base/radio-group/root',
+      'base/select/content',
       'base/select/item',
       'base/select/root',
       'base/select/trigger',

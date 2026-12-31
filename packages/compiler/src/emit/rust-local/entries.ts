@@ -89,7 +89,8 @@ export function lowerBodyEntries(ctx: BodyLoweringContext) {
   for (const { replies } of info.behaviors.values()) replies.forEach(entry);
   const created = body.created.map(entry);
   const mounted = (body.mounted ?? []).map(entry);
+  const updated = (body.updated ?? []).map(entry);
   const unmounted = (body.unmounted ?? []).map(entry);
   const entries = [...lowered.values()];
-  return { entry, actions, created, mounted, unmounted, entries };
+  return { entry, actions, created, mounted, updated, unmounted, entries };
 }
