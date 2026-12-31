@@ -2,17 +2,18 @@ import type { ActionContext, OrderedParts } from '@proto.ui/core/authoring';
 import { FORM_FAMILY } from './shared';
 
 // legacyRequest 由运行时交付并汇总订阅者异常。排队或退役的请求没有同步结果。
-export type RootRunner<Operation> = (
+export type RootRunner<Operation, Result extends boolean | number = boolean> = (
   operation: Operation
-) => boolean | { status: 'committed' | 'queued' | 'disposed' };
+) => Result | { status: 'committed' | 'queued' | 'disposed' };
 
-export function invokeRootAction<Operation>(
-  invoke: RootRunner<Operation> | undefined,
+export function invokeRootAction<Operation, Result extends boolean | number>(
+  invoke: RootRunner<Operation, Result> | undefined,
   operation: Operation
-): boolean {
+): Result | false {
   if (typeof invoke !== 'function') return false;
   try {
-    return invoke(operation) === true;
+    const result = invoke(operation);
+    return typeof result === 'object' ? false : result;
   } catch (error) {
     if (error instanceof Error && error.message === '[Authoring] expired action segment')
       return false;
