@@ -7,12 +7,20 @@ export class DisposedInstanceError extends Error {
 }
 
 export interface InputLease<I> {
+  readonly viewGeneration?: number;
   active(): boolean;
   read(): I;
 }
 
+// 只有可以再次发布的输入才需要区分代次。一次性输入释放后永远失效。
+export const inputGeneration = (lease: InputLease<unknown>) => lease.viewGeneration;
+
 export class PublishedInputs<I> implements InputLease<I> {
   #s?: { v: I };
+  #generation = 0;
+  get viewGeneration() {
+    return this.#generation;
+  }
   active(): boolean {
     return this.#s !== undefined;
   }
@@ -25,6 +33,7 @@ export class PublishedInputs<I> implements InputLease<I> {
     else this.#s = { v };
   }
   release(): void {
+    this.#generation++;
     this.#s = undefined;
   }
 }
@@ -83,7 +92,7 @@ export function actionValue<T>(outcome: ActionResult, value: T): ActionResult<T>
 
 type Delivery<I> = ((i: I) => void) | undefined;
 
-function deliver<I>(lease: InputLease<I>, fns: readonly Delivery<I>[]) {
+function deliver<I>(lease: InputLease<I>, fns: Iterable<Delivery<I>>) {
   let errs: unknown[] | undefined;
   for (const fn of fns) {
     if (fn === undefined) continue;
@@ -105,6 +114,21 @@ export const sendSignals = <I>(
   ...fns: readonly Delivery<I>[]
 ): ActionResult => {
   const errors = deliver(lease, fns);
+  return errors ? { status: 'effect-failed', errors } : committed;
+};
+
+export const sendMethodSignals = <I>(
+  lease: InputLease<I>,
+  current: () => boolean,
+  ...fns: readonly Delivery<I>[]
+): ActionResult => {
+  function* pending() {
+    for (const fn of fns) {
+      if (!current()) return;
+      yield fn;
+    }
+  }
+  const errors = deliver(lease, pending());
   return errors ? { status: 'effect-failed', errors } : committed;
 };
 
@@ -206,6 +230,41 @@ export function dispatchAction<I>(
       deferAction = undefined;
     }
   }
+}
+
+/** Direct reentry shares the outer queue. Only its outermost owner drains deferred work. */
+export function runSynchronous<I, T>(
+  lease: InputLease<I>,
+  run: (inputs: I) => ActionResult<T>,
+  fallback: () => T,
+  connected?: () => boolean
+): T;
+export function runSynchronous<I, T>(
+  lease: InputLease<I>,
+  run: (inputs: I) => ActionResult<T>
+): T | undefined;
+export function runSynchronous<I>(
+  lease: InputLease<I>,
+  run: (inputs: I) => ActionResult | void
+): void;
+export function runSynchronous<I>(
+  lease: InputLease<I>,
+  run: (inputs: I) => AnyActionResult | void,
+  fallback?: () => unknown,
+  connected?: () => boolean
+): unknown {
+  // 自定义元素在微任务中释放实例，调用返回前已重连的移动仍保留提交结果。
+  const mounted = connected?.();
+  const outcome = deferAction
+    ? exec(lease, run)
+    : dispatchAction(lease, (input) => run(input) ?? committed);
+  if (outcome.status === 'effect-failed') throw outcome.errors[0];
+  if (
+    outcome.status !== 'committed' ||
+    (fallback && (!lease.active() || (mounted && !connected?.())))
+  )
+    return fallback?.();
+  if ('value' in outcome) return outcome.value;
 }
 
 export function observeNativeActions(...outcomes: AnyActionDispatch[]): void {

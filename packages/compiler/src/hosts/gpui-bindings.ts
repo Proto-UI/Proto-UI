@@ -1937,7 +1937,7 @@ export function dispatchGpuiEntry(
   owner: Expr = rPath('view'),
   args: Expr[] = [],
   /** A command of another part already waited for its place in the delivery in progress. */
-  now = false
+  mode: 'event' | 'command' | 'synchronous' = 'event'
 ): Stmt {
   const e = b.entry(fnId);
   const v = rPath('__pui_v'),
@@ -1961,14 +1961,14 @@ export function dispatchGpuiEntry(
     );
   const run: Expr =
     e.type === 'unit'
-      ? queued
+      ? queued && mode !== 'synchronous'
         ? enqueue(v, variant(`Action${e.index}`, args), c)
         : rMethod(v, `__pui_action_${e.index}`, [c, ...args])
-      : now && queued
+      : mode !== 'event' && queued
         ? enqueue(v, variant(`Called${e.index}`, args), c)
         : gpuiValueRun(rMethod(v, `__pui_value_${e.index}`, [c, ...args]));
   const call = rCall('p::dispatch_action', [
-    now ? { kind: 'bool', value: false } : idle(owner),
+    mode === 'event' ? idle(owner) : { kind: 'bool', value: false },
     owner,
     gpuiCx,
     gpuiClosure(['__pui_v', '__pui_c'], run, true),

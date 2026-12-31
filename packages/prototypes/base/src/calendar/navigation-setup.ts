@@ -8,7 +8,7 @@ import {
   type Focusable,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import { CALENDAR_CONTEXT, CALENDAR_FAMILY } from './authoring';
+import { CALENDAR_FAMILY, CALENDAR_NAVIGATION_CONTEXT } from './authoring';
 
 export type CalendarNavigationHookResult = {
   readonly a11yLabel: StateHandle<string>;
@@ -33,7 +33,7 @@ export function setupCalendarNavigation04(
     disabled: { type: 'boolean', default: false },
     a11yLabel: { type: 'string', default: defaultLabel },
   });
-  const context = def.context.consumeOptional(CALENDAR_CONTEXT);
+  const context = def.context.consumeOptional(CALENDAR_NAVIGATION_CONTEXT);
 
   const a11yLabel = def.state.define<string>('a11yLabel', {
     initialize: (read) => read.get(props.a11yLabel),

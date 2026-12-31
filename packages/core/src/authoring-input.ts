@@ -1,3 +1,4 @@
+import { snapshot } from './authoring-values.ts';
 import type { Field, Presence } from './authoring-types.ts';
 import {
   numberConstraintViolation,
@@ -81,6 +82,26 @@ export function inputValue(
     if (candidate === null || candidate === undefined) {
       if (candidate === null && acceptsNull) return presentValue(null);
       throw new InputRejection(key, `expected ${spec.type}`);
+    }
+    if (spec.type === 'object') {
+      if (typeof candidate !== 'object' || Array.isArray(candidate))
+        throw new InputRejection(key, 'expected a record');
+      try {
+        const value = snapshot(candidate) as Record<string, unknown>;
+        if (spec.fields) {
+          for (const [field, rule] of Object.entries(spec.fields)) {
+            if (rule.optional && !Object.hasOwn(value, field)) continue;
+            inputValue(field, { type: rule.type } as Field, value);
+          }
+          for (const field of Object.keys(value))
+            if (!Object.hasOwn(spec.fields, field))
+              throw new InputRejection(key, `unknown field ${field}`);
+        }
+        return presentValue(value);
+      } catch (error) {
+        if (error instanceof InputRejection) throw error;
+        throw new InputRejection(key, 'expected a data record');
+      }
     }
     if (spec.type === 'string-list') {
       if (!Array.isArray(candidate)) throw new InputRejection(key, 'expected a string list');
