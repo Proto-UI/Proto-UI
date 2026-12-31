@@ -14,7 +14,13 @@ import {
   FIELD_FAMILY,
   type FieldFeedback,
 } from './authoring';
-import { copyFieldValue, normalizeFieldControlReport, type FieldControlSnapshot } from './shared';
+import {
+  copyFieldValue,
+  fieldPartsFrom,
+  normalizeFieldControlReport,
+  rejectFieldDuplicatesFrom,
+  type FieldControlSnapshot,
+} from './shared';
 import type {
   FieldControlBindingHandles,
   FieldControlBindingStates,
@@ -128,10 +134,7 @@ function setup(def: Definition): AuthoringBinding & {
   });
   const sync = (run: ActionContext) => {
     const parent = run.get(context);
-    if (parent.kind === 'some' && run.anatomy.order.partsOf(FIELD_FAMILY, 'control').length > 1)
-      throw Object.assign(new Error('Field permits one control in each Root.'), {
-        code: 'FIELD_DUPLICATE_PART',
-      });
+    if (parent.kind === 'some') rejectFieldDuplicatesFrom(run, 'control');
     const next = readPolicy(run);
     run.set(fieldDisabled, next.disabled);
     run.set(fieldReadOnly, next.readOnly);
@@ -154,8 +157,8 @@ function setup(def: Definition): AuthoringBinding & {
     notification,
     def.action('notifyFieldRoot', (run) => {
       if (!run.get(active) || run.get(context).kind === 'none') return;
-      const roots = run.anatomy.order.partsOf(FIELD_FAMILY, 'root');
-      if (roots.length !== 1) return;
+      const roots = fieldPartsFrom(run, 'root');
+      if (typeof roots === 'undefined' || roots.length !== 1) return;
       const update = roots.at(0).getExpose<(reason: string) => void>('__fieldNotify');
       if (typeof update === 'function') update(run.get(notification).reason);
     })

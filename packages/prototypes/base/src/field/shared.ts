@@ -79,19 +79,22 @@ export const copyValidity = (value: FieldValiditySnapshot): FieldValiditySnapsho
   flags: [...value.flags],
   errors: [...value.errors],
 });
-export function rejectFieldDuplicatesFrom(
-  run: ActionContext,
-  role: 'root' | 'control' | 'label' | 'description' | 'error' | 'validity'
-) {
-  let parts: OrderedParts<{}>;
+type FieldRole = 'root' | 'control' | 'label' | 'description' | 'error' | 'validity';
+
+// 父级可在控件回调中同步销毁。只处理查询时的断链，保留订阅者抛出的原始异常。
+export function fieldPartsFrom(run: ActionContext, role: FieldRole): OrderedParts<{}> | undefined {
   try {
-    parts = run.anatomy.order.partsOf(FIELD_FAMILY, role);
+    return run.anatomy.order.partsOf(FIELD_FAMILY, role);
   } catch (error) {
     const code = (error as { code?: unknown })?.code;
-    if (typeof code === 'string' && code === 'ANATOMY_CLAIM_INVALID') return;
+    if (typeof code === 'string' && code === 'ANATOMY_CLAIM_INVALID') return undefined;
     throw error;
   }
-  if (parts.length > 1)
+}
+
+export function rejectFieldDuplicatesFrom(run: ActionContext, role: FieldRole) {
+  const parts = fieldPartsFrom(run, role);
+  if (typeof parts !== 'undefined' && parts.length > 1)
     throw Object.assign(new Error('Field permits one ' + role + ' in each Root.'), {
       code: 'FIELD_DUPLICATE_PART',
     });
