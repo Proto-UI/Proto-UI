@@ -2228,9 +2228,11 @@ final class ProtoTextController extends TextEditingController {
     if (_disposed || _composing(value)) return false;
     final length = text.length;
     int? place(double offset) {
-      if (!offset.isFinite || offset < 0 || offset != offset.truncateToDouble()) return null;
+      if (!offset.isFinite || offset < 0 || offset != offset.truncateToDouble())
+        return null;
       final at = offset >= length ? length : offset.toInt();
-      final inPair = at > 0 &&
+      final inPair =
+          at > 0 &&
           at < length &&
           (text.codeUnitAt(at - 1) & 0xFC00) == 0xD800 &&
           (text.codeUnitAt(at) & 0xFC00) == 0xDC00;
@@ -2836,6 +2838,8 @@ final class ProtoAxisSample {
     required this.deltaY,
     required this.totalX,
     required this.totalY,
+    this.velocityX = 0,
+    this.velocityY = 0,
     required this.x,
     required this.y,
     required this.distanceX,
@@ -2859,6 +2863,10 @@ final class ProtoAxisSample {
   final double totalX;
   final double totalY;
 
+  /// Only at `end`, in `totalX` and `totalY` per second.
+  final double velocityX;
+  final double velocityY;
+
   /// The contact in the region, in logical pixels, whatever the mode and its reversal.
   final double x;
   final double y;
@@ -2881,6 +2889,31 @@ String _axisPointerType(PointerDeviceKind kind) => switch (kind) {
   PointerDeviceKind.stylus || PointerDeviceKind.invertedStylus => 'pen',
   _ => 'unknown',
 };
+
+/// Where a contact was at which time of the input, on one axis.
+final class _ProtoSpeedTrace {
+  final List<({Duration at, double total})> _way = [];
+
+  void move(Duration at, double total) {
+    _way.add((at: at, total: total));
+    if (_way.length > 32) _way.removeAt(0);
+  }
+
+  /// The mean speed of the last 80 ms before the last movement, per second. 0 after a rest.
+  double end(Duration now, double total) {
+    const window = Duration(milliseconds: 80);
+    // The end usually repeats the place of the last move, a little later.
+    final at = _way.isNotEmpty && _way.last.total == total ? _way.last.at : now;
+    if (now - at > window) return 0;
+    for (final first in _way) {
+      final span = at - first.at;
+      if (span > window) continue;
+      if (span < const Duration(milliseconds: 8)) return 0;
+      return (total - first.total) / (span.inMicroseconds / 1e6);
+    }
+    return 0;
+  }
+}
 
 /// Captured pointer axis gesture over its root bounds and optional travel handle.
 final class ProtoAxis extends StatefulWidget {
@@ -3015,6 +3048,8 @@ final class _ProtoAxisContact {
   double x;
   double y;
   ProtoAxisSample last;
+  final _ProtoSpeedTrace traceX = _ProtoSpeedTrace();
+  final _ProtoSpeedTrace traceY = _ProtoSpeedTrace();
 }
 
 bool _sameAxisEpoch(double? a, double? b) {
@@ -3242,6 +3277,8 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     required double previousY,
     required double x,
     required double y,
+    Duration? endsAt,
+    _ProtoAxisContact? held,
   }) {
     final horizontal = policy.mode != 'vertical';
     final vertical = policy.mode != 'horizontal';
@@ -3257,6 +3294,12 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     final keys = HardwareKeyboard.instance;
     final signX = policy.flipX ? -1.0 : 1.0;
     final signY = policy.flipY ? -1.0 : 1.0;
+    final totalX = horizontal
+        ? _axisSigned(signX * (x - firstX) / measure.width)
+        : 0.0;
+    final totalY = vertical
+        ? _axisSigned(signY * (y - firstY) / measure.height)
+        : 0.0;
     return ProtoAxisSample(
       generation: _generation,
       revision: _revision,
@@ -3274,12 +3317,10 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       deltaY: vertical
           ? _axisSigned(signY * (y - previousY) / measure.height)
           : 0.0,
-      totalX: horizontal
-          ? _axisSigned(signX * (x - firstX) / measure.width)
-          : 0.0,
-      totalY: vertical
-          ? _axisSigned(signY * (y - firstY) / measure.height)
-          : 0.0,
+      totalX: totalX,
+      totalY: totalY,
+      velocityX: endsAt == null ? 0 : held!.traceX.end(endsAt, totalX),
+      velocityY: endsAt == null ? 0 : held!.traceY.end(endsAt, totalY),
       x: x - measure.regionLeft,
       y: y - measure.regionTop,
       distanceX: x - firstX,
@@ -3403,7 +3444,12 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     _emit(_cancelSample(held.last, reason));
   }
 
-  void _move(_ProtoAxisContact held, Offset position) {
+  void _follow(
+    _ProtoAxisContact held,
+    Offset position,
+    Duration at, {
+    required bool finish,
+  }) {
     final reason = _invalidation(held);
     if (reason != null) {
       _cancel(reason);
@@ -3415,7 +3461,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       press: held.press,
       policy: held.policy,
       measure: held.measure,
-      phase: 'move',
+      phase: finish ? 'end' : 'move',
       reason: '',
       firstX: held.firstX,
       firstY: held.firstY,
@@ -3423,38 +3469,18 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       previousY: held.y,
       x: x,
       y: y,
+      endsAt: finish ? at : null,
+      held: held,
     );
     held.x = x;
     held.y = y;
     held.last = sample;
-    _emit(sample);
-  }
-
-  void _end(_ProtoAxisContact held, Offset position) {
-    final reason = _invalidation(held);
-    if (reason != null) {
-      _cancel(reason);
-      return;
+    if (finish) {
+      _contact = null;
+    } else {
+      held.traceX.move(at, sample.totalX);
+      held.traceY.move(at, sample.totalY);
     }
-    final x = position.dx;
-    final y = position.dy;
-    final sample = _sample(
-      press: held.press,
-      policy: held.policy,
-      measure: held.measure,
-      phase: 'end',
-      reason: '',
-      firstX: held.firstX,
-      firstY: held.firstY,
-      previousX: held.x,
-      previousY: held.y,
-      x: x,
-      y: y,
-    );
-    held.x = x;
-    held.y = y;
-    held.last = sample;
-    _contact = null;
     _emit(sample);
   }
 
@@ -3469,7 +3495,8 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
 
   void _acceptPending(
     _ProtoAxisPending pending,
-    Offset position, {
+    Offset position,
+    Duration at, {
     required bool finish,
   }) {
     final verdict = pending.verdict;
@@ -3482,11 +3509,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       if (opened) {
         final held = _contact;
         if (held != null) {
-          if (finish) {
-            _end(held, position);
-          } else {
-            _move(held, position);
-          }
+          _follow(held, position, at, finish: finish);
         }
       }
       return;
@@ -3541,13 +3564,13 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     if (pending != null && pending.pointer == event.pointer) {
       _decidePending(pending, event.position);
       if (pending.verdict != _AxisDirection.pending) {
-        _acceptPending(pending, event.position, finish: false);
+        _acceptPending(pending, event.position, event.timeStamp, finish: false);
       }
       return;
     }
     final held = _contact;
     if (held != null && held.pointer == event.pointer) {
-      _move(held, event.position);
+      _follow(held, event.position, event.timeStamp, finish: false);
     }
   }
 
@@ -3555,12 +3578,12 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     final pending = _pending;
     if (pending != null && pending.pointer == event.pointer) {
       _decidePending(pending, event.position);
-      _acceptPending(pending, event.position, finish: true);
+      _acceptPending(pending, event.position, event.timeStamp, finish: true);
       return;
     }
     final held = _contact;
     if (held != null && held.pointer == event.pointer) {
-      _end(held, event.position);
+      _follow(held, event.position, event.timeStamp, finish: true);
     }
   }
 

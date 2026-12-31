@@ -23,6 +23,7 @@ import {
   supportsDartEffect,
   supportsDartOperation,
 } from '../emit/dart-local.ts';
+import { admitAuthoringOperations } from './authoring-admission.ts';
 import { IDENT_RE } from '../emit/names.ts';
 import { eventPropName } from './host-props.ts';
 import {
@@ -92,6 +93,7 @@ export function admitFlutter(
   const { ir } = unit;
   const allBodies = componentBodies(ir);
 
+  admitAuthoringOperations(unit, allBodies, 'Flutter');
   // 1. Validate all top-level Dart declarations independent of component order.
   const claimed = new Map<string, string>();
   const claimTop = (name: string, owner: string, source: SourceSpan, ids: string[]) => {

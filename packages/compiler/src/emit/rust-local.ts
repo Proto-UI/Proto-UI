@@ -87,7 +87,12 @@ function supportsRustCapability(
   if (c.callback === undefined) return true;
   const fn = body.behaviors.find((behavior) => behavior.binding.id === c.callback);
   if (c.kind === 'control-label') return fn !== undefined && fn.params.length === 0;
-  if (c.kind === 'boundary') return !scoped && fn !== undefined && fn.params.length === 0;
+  if (c.kind === 'boundary')
+    return (
+      fn !== undefined &&
+      (fn.params.length === 0 || (fn.params.length === 1 && fn.params[0]!.type === 'text')) &&
+      !(info.serialized && fn.binding.type !== 'unit')
+    );
   // A native callback has nowhere to return a value a serialized body completes later.
   if (c.kind === 'accessible')
     return fn?.params.length === 0 && !(info.serialized && fn.binding.type !== 'unit');

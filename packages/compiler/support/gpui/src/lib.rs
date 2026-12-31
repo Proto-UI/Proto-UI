@@ -3,6 +3,7 @@ pub mod accessible_parts;
 mod action_values;
 pub mod anatomy;
 pub mod control_label;
+pub mod dismissal;
 mod focus;
 pub mod glass;
 pub mod input_boundary;
@@ -510,6 +511,10 @@ pub fn accessible_required<E: Element>(el: E, required: bool) -> impl Element {
 /// Marks the value that the element holds invalid.
 pub fn accessible_invalid<E: Element>(el: E, invalid: bool) -> impl Element {
     flag(el, invalid, |node| node.set_invalid(ak::Invalid::True))
+}
+/// Marks a dialog that keeps everything outside it out of reach.
+pub fn accessible_modal<E: Element>(el: E, modal: bool) -> impl Element {
+    flag(el, modal, ak::Node::set_modal)
 }
 /// Marks the element's accessibility node busy.
 pub fn accessible_busy<E: Element>(el: E, busy: bool) -> impl Element {

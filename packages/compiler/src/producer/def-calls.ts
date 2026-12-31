@@ -21,6 +21,7 @@ import {
   overlayLayoutIssue,
   PREFERENCE_KEYS,
 } from '../capabilities.ts';
+import { defineCallbacks } from './callbacks.ts';
 import { focusScopeViewHandle, overlayViewHandle } from './capabilities.ts';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import { SCROLL_FACTS, INPUT_EVENTS, inputFields, lookupDataType } from '../ir.ts';
@@ -303,13 +304,14 @@ function defPropsDefine(
       source = host.spanOf(at);
     host.setupOptions(
       pv,
-      ['type', 'optional', 'controlMode', 'default', 'options', 'constraints', 'empty'],
+      ['type', 'optional', 'controlMode', 'default', 'options', 'constraints', 'empty', 'fields'],
       at,
       `Prop ${name}`,
       false
     );
     const {
       type: pt,
+      fields,
       optional,
       controlMode: cm,
       default: d,
@@ -318,6 +320,7 @@ function defPropsDefine(
       empty: rawEmpty,
     } = host.dataOf(pv, `Prop ${name}`, at) as {
       type?: string;
+      fields?: Record<string, { type: string; optional?: boolean }>;
       optional?: boolean;
       controlMode?: IR.InputBinding['controlMode'];
       default?: unknown;
@@ -325,7 +328,19 @@ function defPropsDefine(
       constraints?: unknown;
       empty?: unknown;
     };
-    if (!['boolean', 'number', 'string', 'string-list', 'number-list', 'enum'].includes(pt!))
+    if (fields !== undefined && pt !== 'object') badProp(at, 'Only record inputs declare fields.');
+    if (
+      pt === 'object' &&
+      (optional !== true || !fields || typeof fields !== 'object' || Array.isArray(fields))
+    )
+      fail(
+        'producer/record-input',
+        at,
+        'Record inputs require a typed field schema on component targets.'
+      );
+    if (
+      !['boolean', 'number', 'string', 'string-list', 'number-list', 'enum', 'object'].includes(pt!)
+    )
       rejectSource(
         DIAGNOSTIC_CODES.propType,
         'props',
@@ -420,6 +435,35 @@ function defPropsDefine(
             : pt === 'number-list'
               ? host.internNumberList(source)
               : 'text';
+    if (pt === 'object' && fields) {
+      vt = host.internRecord(
+        Object.keys(fields)
+          .sort()
+          .map((key): IR.DataField => {
+            const field = fields[key]!;
+            if (
+              !field ||
+              (field.optional !== undefined && typeof field.optional !== 'boolean') ||
+              Object.keys(field).some((k) => k !== 'type' && k !== 'optional')
+            )
+              badProp(at, `Invalid field ${name}.${key}.`);
+            const type =
+              field.type === 'boolean'
+                ? 'bool'
+                : field.type === 'number'
+                  ? 'number'
+                  : field.type === 'string'
+                    ? 'text'
+                    : field.type === 'string-list'
+                      ? host.internTextList(source)
+                      : field.type === 'number-list'
+                        ? host.internNumberList(source)
+                        : badProp(at, `Invalid field type for ${name}.${key}.`);
+            return { name: key, type, source, ...(field.optional ? { optional: true } : {}) };
+          }),
+        source
+      );
+    }
     const options = pt === 'enum' ? o : undefined;
     if (optional) vt = host.internPresence(vt, source);
     if (pt === 'string-list' && d !== undefined && !isTextList)
@@ -537,7 +581,14 @@ function defExpose(
   if (method === 'event') {
     const vt = host.lowerTypeArg(site, 0, () => 'unit'),
       id = comp.nextId(`ev_${name}`);
-    comp.signals.push({ id, name, type: vt, source: host.spanOf(site) });
+    const legacyCopy = pick(a[1], 'legacyCopy') === true;
+    comp.signals.push({
+      id,
+      name,
+      type: vt,
+      source: host.spanOf(site),
+      ...(legacyCopy ? { legacyCopy: true } : {}),
+    });
     return host.handle({ kind: 'event', id, type: vt });
   }
   if (method === 'state' && 'id' in x)
@@ -548,8 +599,19 @@ function defExpose(
           ? x.id
           : host.readOf(comp, `proj_${name}`, x, 'text', site.arguments[1] ?? site),
     });
-  else if (method === 'action' && x.kind === 'action') comp.actions.push({ name, fn: x.id });
-  else if (
+  else if ((method === 'action' || method === 'method') && x.kind === 'action') {
+    if (method === 'method' && a[2] !== undefined)
+      host.setupOptions(a[2], ['disposed'], site.arguments[2] ?? site, 'method', false);
+    const fallback = method === 'method' ? pick(a[2], 'disposed') : undefined;
+    comp.actions.push({
+      name,
+      fn: x.id,
+      ...(method === 'method' ? { convention: 'synchronous' } : {}),
+      ...(fallback === undefined
+        ? {}
+        : { disposed: host.dataOf(fallback, 'Method fallback', site.arguments[2] ?? site) }),
+    });
+  } else if (
     method === 'method' &&
     (x.kind === 'focus-cmd' ||
       x.kind === 'blur-cmd' ||
@@ -1204,6 +1266,7 @@ function defCall(
   site: ts.CallExpression
 ): unknown {
   const [ns, method] = path.includes('.') ? (path.split('.') as [string, string]) : ['', path];
+  if (path === 'callbacks') return defineCallbacks(host, comp, a[0], site);
   if (path === 'derive' || path === 'action' || path === 'task')
     return defBehavior(host, comp, path, a, site);
   if (path === 'observe') return defObserve(host, comp, a, site);

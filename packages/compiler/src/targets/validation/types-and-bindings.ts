@@ -115,6 +115,7 @@ export function validateTypesAndExterns(
     if (
       ![
         'presence',
+        'nullable',
         'record',
         'tagged',
         'text-literal',
@@ -128,7 +129,7 @@ export function validateTypesAndExterns(
     if (dt.kind === 'text-literal' && !isScalarText(dt.value))
       reject('ir-shape', dt.source, 'Invalid text literal type.');
     let containsPart = dt.kind === 'part' || dt.kind === 'parts';
-    if (dt.kind === 'presence') {
+    if (dt.kind === 'presence' || dt.kind === 'nullable') {
       checkPrior(dt.value, i, dt.source);
       containsPart = partTypes.has(dt.value);
     } else if (dt.kind === 'record') {
@@ -137,6 +138,8 @@ export function validateTypesAndExterns(
         if (!isScalarText(f.name)) reject('ir-shape', f.source, 'Invalid record field name.');
         if (fields.has(f.name)) reject('ir-shape', dt.source, `Duplicate field ${f.name}.`);
         checkPrior(f.type, i, f.source);
+        if (f.optional !== undefined && f.optional !== true)
+          reject('ir-shape', f.source, 'Invalid optional field.');
         fields.set(f.name, f.type);
         containsPart ||= partTypes.has(f.type);
       }
@@ -405,8 +408,34 @@ export function validateBodyBindings(
         `Public projection ${projection.name} cannot expose part.`
       );
   }
+  const matchesFallback = (value: unknown, type: ValueType): boolean => {
+    if (type === 'bool') return typeof value === 'boolean';
+    if (type === 'number') return typeof value === 'number' && Number.isFinite(value);
+    if (type === 'text') return typeof value === 'string' && isScalarText(value);
+    const data = dtOf(type);
+    if (data?.kind === 'text-literal') return value === data.value;
+    if (data?.kind === 'nullable') return value === null || matchesFallback(value, data.value);
+    if (data?.kind === 'text-list' || data?.kind === 'number-list') {
+      const element = data.kind === 'text-list' ? 'text' : 'number';
+      return (
+        Array.isArray(value) && Array.from(value).every((item) => matchesFallback(item, element))
+      );
+    }
+    if (data?.kind !== 'record' || !value || typeof value !== 'object' || Array.isArray(value))
+      return false;
+    return (
+      Object.keys(value).every((key) => data.fields.some((field) => field.name === key)) &&
+      data.fields.every((field) =>
+        Object.hasOwn(value, field.name)
+          ? matchesFallback((value as Record<string, unknown>)[field.name], field.type)
+          : field.optional
+      )
+    );
+  };
   for (const action of body.actions) {
     const fn = actionRef(action.fn, sourceOf(action.fn));
+    if (action.disposed !== undefined && !matchesFallback(action.disposed, fn.binding.type))
+      fail('type-mismatch', fn.binding.source, `Invalid disposed fallback for ${action.name}.`);
     if (partTypes.has(fn.binding.type) || someParameter(fn, (type) => partTypes.has(type)))
       fail('type-mismatch', fn.binding.source, `Public action ${action.name} cannot expose part.`);
   }

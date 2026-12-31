@@ -246,11 +246,15 @@ export function withStyleVariables(
     ],
   ];
 }
-export const readonlyField = (name: string, type: ts.TypeNode): ts.PropertySignature =>
+export const readonlyField = (
+  name: string,
+  type: ts.TypeNode,
+  optional = false
+): ts.PropertySignature =>
   f.createPropertySignature(
     [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
     propertyName(name),
-    undefined,
+    optional ? f.createToken(ts.SyntaxKind.QuestionToken) : undefined,
     type
   );
 export const textType = (value: string): ts.LiteralTypeNode =>
@@ -392,8 +396,83 @@ const filterTextList =
     );
   };
 
+function formatCivilDate(args: readonly ts.Expression[]): ts.Expression {
+  const civil = identifier('civil');
+  const instant = identifier('instant');
+  const locale = identifier('locale');
+  const options = identifier('options');
+  const time = f.createNewExpression(identifier('Date'), undefined, [
+    f.createAdd(civil, f.createStringLiteral('T00:00:00.000Z')),
+  ]);
+  const invalid = (condition: ts.Expression) =>
+    f.createIfStatement(condition, f.createReturnStatement(f.createStringLiteral('')));
+  const format = (language: ts.Expression) => {
+    const config = f.createObjectLiteralExpression([
+      f.createSpreadAssignment(options),
+      property('timeZone', f.createStringLiteral('UTC')),
+    ]);
+    const formatter = f.createNewExpression(
+      member(identifier('Intl'), 'DateTimeFormat'),
+      undefined,
+      [language, config]
+    );
+    return f.createBlock([f.createReturnStatement(call(member(formatter, 'format'), [instant]))]);
+  };
+  const body = f.createBlock(
+    [
+      invalid(
+        f.createLogicalNot(
+          call(member(f.createRegularExpressionLiteral('/^\\d{4}-\\d{2}-\\d{2}$/'), 'test'), [
+            civil,
+          ])
+        )
+      ),
+      f.createVariableStatement(
+        undefined,
+        f.createVariableDeclarationList(
+          [f.createVariableDeclaration(instant, undefined, undefined, time)],
+          ts.NodeFlags.Const
+        )
+      ),
+      invalid(
+        f.createLogicalOr(
+          call(member(identifier('Number'), 'isNaN'), [call(member(instant, 'getTime'))]),
+          f.createLogicalNot(
+            call(member(call(member(instant, 'toISOString')), 'startsWith'), [civil])
+          )
+        )
+      ),
+      f.createTryStatement(
+        format(locale),
+        f.createCatchClause(undefined, format(f.createStringLiteral('en-US'))),
+        undefined
+      ),
+    ],
+    true
+  );
+  const param = (name: ts.Identifier, type: ts.TypeNode) =>
+    f.createParameterDeclaration(undefined, undefined, name, undefined, type);
+  const fn = f.createArrowFunction(
+    undefined,
+    undefined,
+    [
+      param(civil, scalarType('text')),
+      param(locale, scalarType('text')),
+      param(options, f.createKeywordTypeNode(ts.SyntaxKind.ObjectKeyword)),
+    ],
+    undefined,
+    f.createToken(ts.SyntaxKind.EqualsGreaterThanToken),
+    body
+  );
+  return call(f.createParenthesizedExpression(fn), args);
+}
+
 // All Web targets have these operations. Each operand occurs once, in source order.
 const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Expression> = {
+  'date.format': formatCivilDate,
+  'value.null': () => f.createNull(),
+  'value.coalesce': ([value, fallback]) =>
+    f.createBinaryExpression(value!, ts.SyntaxKind.QuestionQuestionToken, fallback!),
   'clock.now': () => call(member(identifier('performance'), 'now')),
   'text.contains': ([value, query]) => call(member(value!, 'includes'), [query!]),
   'text.utf16Length': ([value]) => member(value!, 'length'),
@@ -548,7 +627,21 @@ export function lowerExpression(expr: Expr, ops: ExpressionLowering): ts.Express
     case 'record':
       return freeze(
         f.createObjectLiteralExpression(
-          expr.fields.map((field) => property(field.name, lower(field.value)))
+          expr.fields.map((field) => {
+            const value = lower(field.value);
+            const entry = property(field.name, value);
+            return field.omitAbsent
+              ? f.createSpreadAssignment(
+                  f.createConditionalExpression(
+                    f.createStrictEquality(value, identifier('undefined')),
+                    undefined,
+                    f.createObjectLiteralExpression([]),
+                    undefined,
+                    f.createObjectLiteralExpression([entry])
+                  )
+                )
+              : entry;
+          })
         )
       );
     case 'tagged': {

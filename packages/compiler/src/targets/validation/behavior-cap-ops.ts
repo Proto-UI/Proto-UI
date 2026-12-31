@@ -2,6 +2,7 @@
  * Capability operation expression typing and capability command call validation
  * for Component IR behaviors.
  */
+import { AUTHORING_DATE_OPTIONS } from '@proto.ui/core/internal';
 import { CAPABILITY_REGISTRY } from '../../capabilities.ts';
 import { LIST_OPERATIONS, listItemType } from '../../ir.ts';
 import type { DataType, Expr, SourceSpan, Stmt, ValueType } from '../../ir.ts';
@@ -31,10 +32,13 @@ const FOCUS_MOVES: readonly string[] = [
 export type ExprTypeEvaluator = (e: Expr, scope: BehaviorScope, src: SourceSpan) => ValueType;
 
 const CAP_OP_ARITY: Readonly<Record<string, number>> = {
+  'value.null': 0,
+  'date.format': 3,
   ...Object.fromEntries(
     Object.entries(LIST_OPERATIONS).map(([op, { args }]) => [`list.${op}`, args.length])
   ),
   'clock.now': 0,
+  'view.isCurrent': 0,
   'text.utf16Length': 1,
   'text.sliceUtf16': 3,
   'text.trim': 1,
@@ -42,6 +46,7 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'text.fold': 1,
   'text.contains': 2,
   'text.fromNumber': 1,
+  'value.coalesce': 2,
   'anatomy.partsOf': 2,
   'anatomy.descendantsOf': 3,
   'anatomy.indexOfSelf': 1,
@@ -123,6 +128,48 @@ export function checkCapOpExpr(
         `${op} argument ${first + i}`
       )
     );
+  if (op === 'value.coalesce') {
+    const left = dataTypeOf(state, args[0]!);
+    const result = left?.kind === 'nullable' ? left.value : args[0]!;
+    takes(1, result);
+    return result;
+  }
+  if (op === 'value.null') {
+    if (!e.type || dataTypeOf(state, e.type)?.kind !== 'nullable')
+      return bad('Expected a nullable type.');
+    return e.type;
+  }
+  if (op === 'date.format') {
+    takes(0, 'text', 'text');
+    const options = dataTypeOf(state, args[2]!);
+    if (options?.kind !== 'record') return bad('Expected a date options record.');
+    const record = e.args[2]!;
+    for (const field of options.fields) {
+      if (!Object.hasOwn(AUTHORING_DATE_OPTIONS, field.name))
+        return bad(`Unknown date option ${field.name}.`);
+      const choices: readonly string[] =
+        AUTHORING_DATE_OPTIONS[field.name as keyof typeof AUTHORING_DATE_OPTIONS];
+      const type = dataTypeOf(state, field.type);
+      const value =
+        record.kind === 'record' && record.fields.find((item) => item.name === field.name)?.value;
+      const token =
+        value && value.kind === 'lit' && value.value.kind === 'text'
+          ? value.value.value
+          : type?.kind === 'text-literal'
+            ? type.value
+            : undefined;
+      if (field.type !== 'text' && type?.kind !== 'text-literal')
+        return bad(`Expected text for ${field.name}.`);
+      if (token !== undefined && !choices.includes(token))
+        return bad(`Invalid ${field.name} option.`);
+    }
+    return 'text';
+  }
+  if (op === 'view.isCurrent') {
+    if (isComputesPhase(state))
+      state.fail('illegal-effect', source, 'View ownership requires an action.');
+    return 'bool';
+  }
   if (op === 'clock.now') {
     if (isComputesPhase(state))
       state.fail('illegal-effect', source, 'Clock access is not allowed in pure/init phase.');

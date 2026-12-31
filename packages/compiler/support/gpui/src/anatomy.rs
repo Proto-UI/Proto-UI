@@ -162,6 +162,8 @@ fn places(steps: &[Step], joined: impl Fn(EntityId) -> bool) -> Vec<(EntityId, B
 struct Member {
     bounds: Bounds<Pixels>,
     mounts: Rc<Cell<usize>>,
+    /// The place of the part among the focus handles, when somebody watches the focus.
+    area: Option<FocusHandle>,
 }
 
 struct Shown {
@@ -243,6 +245,7 @@ pub struct Parts<P> {
     announced: Vec<EntityId>,
     list: OnceCell<Rc<[Snapshot<P>]>>,
     settling: bool,
+    watches_focus: bool,
 }
 
 impl<P: Clone + 'static> EventEmitter<PartsChanged> for Parts<P> {}
@@ -258,6 +261,7 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
             announced: Vec::new(),
             list: OnceCell::new(),
             settling: false,
+            watches_focus: false,
         }
     }
 
@@ -282,20 +286,38 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         Some([end(first), end(last)])
     }
 
-    /// Where the first part is in `window`: in the frame that is being drawn, as soon as it has its
-    /// place there, and otherwise where the last frame drew it.
-    pub fn first_surface(&self, window: WindowId) -> Option<Bounds<Pixels>> {
+    fn first(&self, window: WindowId) -> Option<(EntityId, &Member)> {
         let shown = self.windows.iter().find(|shown| shown.window == window)?;
         let place =
             |part: &(&EntityId, &Member)| self.places.get(part.0).map_or(usize::MAX, |at| *at);
         let (first, member) = shown.members.iter().min_by_key(place)?;
+        Some((*first, member))
+    }
+
+    /// Where the first part is in `window`: in the frame that is being drawn, as soon as it has its
+    /// place there, and otherwise where the last frame drew it.
+    pub fn first_surface(&self, window: WindowId) -> Option<Bounds<Pixels>> {
+        let (first, member) = self.first(window)?;
         let traces = self.tree.traces.borrow();
         let steps = traces.get(&window).map_or(&[][..], |trace| &trace.steps);
         let drawn = steps.iter().rev().find_map(|step| match step {
-            Step::Drawn(part, bounds) if part == first => Some(*bounds),
+            Step::Drawn(part, bounds) if *part == first => Some(*bounds),
             _ => None,
         });
         Some(drawn.unwrap_or(member.bounds))
+    }
+
+    /// The parts tell from the next frame on whether the focus is in them. Returns whether they
+    /// did not before.
+    pub(crate) fn watch_focus(&mut self) -> bool {
+        !mem::replace(&mut self.watches_focus, true)
+    }
+
+    /// Whether the focus is in the first part.
+    pub(crate) fn first_has_focus(&self, window: &Window, app: &App) -> bool {
+        let first = self.first(window.window_handle().window_id());
+        let area = first.and_then(|(_, member)| member.area.as_ref());
+        area.is_some_and(|area| area.contains_focused(window, app))
     }
 
     pub fn index_of(&self, owner: EntityId) -> f64 {
@@ -341,7 +363,7 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         bounds: Bounds<Pixels>,
         state: P,
         cx: &mut Context<Self>,
-    ) -> Rc<Cell<usize>> {
+    ) -> (Rc<Cell<usize>>, Option<FocusHandle>) {
         self.tree.record(window, Step::Drawn(owner, bounds));
         self.states.entry(owner).or_insert_with(|| Snapshot {
             id: format!("pui-part-{owner}").into(),
@@ -367,8 +389,12 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         let member = shown.members.entry(owner).or_insert_with(|| Member {
             bounds,
             mounts: Rc::default(),
+            area: None,
         });
-        member.mounts.clone()
+        if self.watches_focus && member.area.is_none() {
+            member.area = Some(cx.focus_handle());
+        }
+        (member.mounts.clone(), member.area.clone())
     }
 
     /// Removes the parts that left. Only a drawn frame can change the order of the others.
@@ -720,7 +746,11 @@ impl<P: Clone + PartialEq + 'static> Watch for Option<Part<P>> {
         let join = |parts: &mut Parts<P>, cx: &mut Context<Parts<P>>| {
             parts.join(owner, shown, bounds, state, cx)
         };
-        let mounts = part.parts.update(app, join);
+        let (mounts, area) = part.parts.update(app, join);
+        // What is focusable in the part, or the part itself, takes this place too.
+        if let Some(area) = area {
+            window.set_focus_handle(&area, app);
+        }
         window.with_element_state(id.expect("part id"), |lease: Option<Lease<P>>, _| {
             let lease = lease.filter(|lease| Rc::ptr_eq(&lease.mounts, &mounts));
             let lease = lease.unwrap_or_else(|| {

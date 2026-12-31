@@ -292,6 +292,7 @@ export interface LocalHost {
    * `bindReattachableViewEpoch`; instance end calls the epoch itself. */
   reattachableRoot?(epoch: ts.Identifier): ts.Expression;
   inactive?: ts.Expression;
+  methodConnected?(): ts.Expression;
   /** Native invalidation after the already planned commit, when storage is not reactive. */
   notify?: () => ts.Statement;
   /** Owner lease for public projections and dispatch. */
@@ -447,6 +448,8 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
 
   readonly functions: ReadonlyMap<string, Behavior>;
   readonly fnNames: ReadonlyMap<string, string>;
+  readonly synchronousNames: ReadonlyMap<string, string>;
+  currentView?: ts.Expression;
   readonly grouped: ReadonlySet<string>;
   readonly joined: readonly string[] | undefined;
   readonly dynamic: ReadonlyMap<string, readonly string[]>;

@@ -22,6 +22,7 @@ export interface RustEntry {
 }
 
 export interface RustAction extends RustEntry {
+  synchronous: boolean;
   /** Public facade name. */
   name: string;
 }
