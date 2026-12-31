@@ -53,6 +53,8 @@ export interface BehaviorEnv {
   isDisc(dt: IR.DataType | undefined, k: string): boolean;
   effectful(at: ts.Node): void;
   add(h: IR.Behavior): void;
+  /** Also reads what `h`, a helper that exists already, reads. */
+  use(h: IR.Behavior): void;
   evaluatedCall(
     hint: string,
     name: string,

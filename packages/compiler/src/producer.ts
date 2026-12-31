@@ -586,6 +586,7 @@ class ModuleProducer implements ProducerHost {
       exposed: new Set(),
       env: new Map(),
       helperCache: new WeakMap(),
+      specialized: new WeakMap(),
     };
     const prev = this.cur,
       savedStatic = this.staticEnv,

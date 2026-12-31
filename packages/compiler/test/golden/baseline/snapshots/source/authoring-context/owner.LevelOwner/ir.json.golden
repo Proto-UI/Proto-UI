@@ -472,37 +472,6 @@
         },
         {
           "binding": {
-            "id": "hlp_readText:6",
-            "name": "readText",
-            "type": "text",
-            "source": {
-              "file": "packages/compiler/test/fixtures/authoring-context/owner.proto.ts.txt",
-              "start": 227,
-              "end": 330
-            }
-          },
-          "phase": "pure",
-          "params": [],
-          "body": [
-            {
-              "kind": "return",
-              "value": {
-                "kind": "context",
-                "id": "ctx_level:1"
-              },
-              "source": {
-                "file": "packages/compiler/test/fixtures/authoring-context/owner.proto.ts.txt",
-                "start": 304,
-                "end": 328
-              }
-            }
-          ],
-          "dependencies": [
-            "ctx_level:1"
-          ]
-        },
-        {
-          "binding": {
             "id": "drv_visibleLevel:5",
             "name": "visibleLevel",
             "type": "text",
@@ -519,7 +488,7 @@
               "kind": "return",
               "value": {
                 "kind": "call",
-                "fn": "hlp_readText:6",
+                "fn": "hlp_readText:4",
                 "args": []
               },
               "source": {
