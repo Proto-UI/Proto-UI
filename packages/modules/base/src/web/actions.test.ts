@@ -100,11 +100,29 @@ describe('typed action outcomes', () => {
       trace.push(value);
       owner.release();
     };
-    expect(runSynchronous(owner, () => actionValue(sendMethodSignals(owner, current, retire, retire), true), () => false)).toBe(false);
+    expect(
+      runSynchronous(
+        owner,
+        () => actionValue(sendMethodSignals(owner, current, retire, retire), true),
+        () => false
+      )
+    ).toBe(false);
     expect(trace).toEqual([1]);
     owner.publish(2);
     const failure = new Error('listener');
-    expect(() => runSynchronous(owner, () => sendMethodSignals(owner, () => owner.active(), () => { throw failure; }, retire, retire))).toThrow(failure);
+    expect(() =>
+      runSynchronous(owner, () =>
+        sendMethodSignals(
+          owner,
+          () => owner.active(),
+          () => {
+            throw failure;
+          },
+          retire,
+          retire
+        )
+      )
+    ).toThrow(failure);
     expect(trace).toEqual([1, 2]);
   });
 
@@ -118,7 +136,10 @@ describe('typed action outcomes', () => {
     expect(sendSignals(owner, undefined, last, undefined)).toBe(committed);
     owner.publish(2);
     const result = sendSignals(owner, last, undefined, last);
-    expect(result).toEqual({ status: 'effect-failed', errors: [expect.any(DisposedInstanceError)] });
+    expect(result).toEqual({
+      status: 'effect-failed',
+      errors: [expect.any(DisposedInstanceError)],
+    });
     expect(seen).toEqual([1, 2]);
   });
 

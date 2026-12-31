@@ -112,7 +112,17 @@ export function anatomyBody(
                   : { kind: 'path' as const, path },
                 body: {
                   kind: 'block' as const,
-                  block: { stmts: [dispatchGpuiEntry(b, fn, self, names.map(rPath), synchronous ? 'synchronous' : 'command')] },
+                  block: {
+                    stmts: [
+                      dispatchGpuiEntry(
+                        b,
+                        fn,
+                        self,
+                        names.map(rPath),
+                        synchronous ? 'synchronous' : 'command'
+                      ),
+                    ],
+                  },
                 },
               };
             }),

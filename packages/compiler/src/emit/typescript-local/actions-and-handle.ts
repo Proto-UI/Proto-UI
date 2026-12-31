@@ -307,19 +307,24 @@ function emitActionFunction(
       f.createStrictEquality(id(generation), epoch())
     );
   }
-  const delivery = guardEvents && ctx.currentView
-    ? { ...options.delivery, methodView: ctx.currentView }
-    : options.delivery;
-  emitActionBodyStatements(ctx, { ...options, delivery }, {
-    fn,
-    facts,
-    environment,
-    locals,
-    scope,
-    actionBody,
-    stageWrites,
-    implicitUnit,
-  });
+  const delivery =
+    guardEvents && ctx.currentView
+      ? { ...options.delivery, methodView: ctx.currentView }
+      : options.delivery;
+  emitActionBodyStatements(
+    ctx,
+    { ...options, delivery },
+    {
+      fn,
+      facts,
+      environment,
+      locals,
+      scope,
+      actionBody,
+      stageWrites,
+      implicitUnit,
+    }
+  );
   delete ctx.currentView;
   const runBody = block(actionBody);
   const runParams = readParams(

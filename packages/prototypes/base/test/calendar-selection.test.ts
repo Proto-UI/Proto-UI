@@ -10,7 +10,15 @@ import * as bootstrap from '../../duostrap/src/calendar';
 import * as bootstrapPicker from '../../duostrap/src/date-picker';
 import * as liquid from '../../liquid-glass/src/calendar';
 import * as liquidPicker from '../../liquid-glass/src/date-picker';
-import { calendarRangeNights, isCalendarRange, isCalendarValues, validDates, normalizeCalendarValues, calendarRangeAvailable, calendarValuesAvailable } from '../src/calendar/selection';
+import {
+  calendarRangeNights,
+  isCalendarRange,
+  isCalendarValues,
+  validDates,
+  normalizeCalendarValues,
+  calendarRangeAvailable,
+  calendarValuesAvailable,
+} from '../src/calendar/selection';
 
 const families = [
   { name: 'base', calendar: base, picker: basePicker },
@@ -565,9 +573,12 @@ for (const family of families.slice(1)) {
   });
 }
 
-
 it('bounds recursion for large external selections and exclusions', () => {
-  const sorted = Array.from({ length: 12000 }, (_, i) => `${String(Math.floor(i / 12)).padStart(4, '0')}-${String(1 + i % 12).padStart(2, '0')}-01`);
+  const sorted = Array.from(
+    { length: 12000 },
+    (_, i) =>
+      `${String(Math.floor(i / 12)).padStart(4, '0')}-${String(1 + (i % 12)).padStart(2, '0')}-01`
+  );
   const input = sorted.map((_, i) => sorted[(i * 7919) % sorted.length]!);
   expect(validDates(input)).toBe(true);
   expect(normalizeCalendarValues([...input, input[0]!])).toEqual(sorted);

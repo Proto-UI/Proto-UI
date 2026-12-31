@@ -246,7 +246,9 @@ function lowerTsDelivery(
   });
   if (binding.methodView)
     return call(binding.support('sendMethodSignals'), [
-      binding.owner, arrow([], [f.createReturnStatement(binding.methodView)]), ...callbacks,
+      binding.owner,
+      arrow([], [f.createReturnStatement(binding.methodView)]),
+      ...callbacks,
     ]);
   return call(binding.support('sendSignals'), [binding.owner, ...callbacks]);
 }

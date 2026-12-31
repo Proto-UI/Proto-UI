@@ -115,9 +115,15 @@ export type SelectionPolicy = {
   maxNights: number;
 };
 
-function allAvailable(values: readonly string[], p: SelectionPolicy, start: number, end: number): boolean {
+function allAvailable(
+  values: readonly string[],
+  p: SelectionPolicy,
+  start: number,
+  end: number
+): boolean {
   if (start === end) return true;
-  if (end === start + 1) return dateAvailable(list.atOr(values, start, ''), p.min, p.max, p.unavailable);
+  if (end === start + 1)
+    return dateAvailable(list.atOr(values, start, ''), p.min, p.max, p.unavailable);
   const middle = start + truncate((end - start) / 2);
   return allAvailable(values, p, start, middle) && allAvailable(values, p, middle, end);
 }
@@ -136,7 +142,11 @@ export function valuesAllowed(
 }
 
 function excludesRange(
-  dates: readonly string[], first: number, last: number, start: number, end: number
+  dates: readonly string[],
+  first: number,
+  last: number,
+  start: number,
+  end: number
 ): boolean {
   if (start === end) return true;
   if (end === start + 1) {
@@ -144,7 +154,10 @@ function excludesRange(
     return day < first || day > last;
   }
   const middle = start + truncate((end - start) / 2);
-  return excludesRange(dates, first, last, start, middle) && excludesRange(dates, first, last, middle, end);
+  return (
+    excludesRange(dates, first, last, start, middle) &&
+    excludesRange(dates, first, last, middle, end)
+  );
 }
 
 export function rangeAllowed(range: CalendarRange, p: SelectionPolicy): boolean {
@@ -159,7 +172,9 @@ export function rangeAllowed(range: CalendarRange, p: SelectionPolicy): boolean 
   const last = ordinal(to);
   const nights = last - first;
   return (
-    nights >= p.minNights && nights <= p.maxNights && excludesRange(p.unavailable, first, last, 0, p.unavailable.length)
+    nights >= p.minNights &&
+    nights <= p.maxNights &&
+    excludesRange(p.unavailable, first, last, 0, p.unavailable.length)
   );
 }
 
