@@ -6,7 +6,12 @@ import {
   type Rgba as OpaqueRgba,
 } from '@proto.ui/module-feedback/internal/shared-policy';
 import { LIQUID_GLASS_OPTICS as K } from './liquid-glass-optics.generated';
-import { TOUCH_LIGHT_MARK, offerMorphPaint, setGlassFill } from '@proto.ui/module-feedback/web';
+import {
+  TOUCH_LIGHT_MARK,
+  meltOutline,
+  offerMorphPaint,
+  setGlassFill,
+} from '@proto.ui/module-feedback/web';
 import type {
   MorphField,
   MorphPainter,
@@ -1144,7 +1149,7 @@ function bindDocument(
     holder.append(element);
     if (lens) holder.append(lens.element);
     // Before it is glass, the drop shows only the mean of what the glass would show.
-    let fresh: string | null = null;
+    let fresh: string | null | undefined;
     const freshFill = (panel: MorphShape['panel']) => {
       const mean = meanColour(
         context,
@@ -1162,7 +1167,8 @@ function bindDocument(
       element: holder,
       bend: (field, shape, at) =>
         lens && shape.bend > 0.5 ? lens.bend(bendAtOutline(field, shape, at)) : null,
-      paint({ values, columns, rows, step }, { panel, fill }) {
+      paint(field, { panel, fill }) {
+        const { values, columns, rows, step } = field;
         if (!program.ready) return;
         try {
           const picture: GlassFrame = {
@@ -1190,12 +1196,17 @@ function bindDocument(
             context.globalCompositeOperation = 'copy';
             context.drawImage(drawn, 0, 0, element.width, element.height);
             if (fill < 0.01) return;
-            fresh ??= freshFill(panel);
+            if (fresh === undefined) fresh = freshFill(panel);
             if (!fresh) return;
+            // Only the body, because the drawing holds the shadow as well.
+            const middle = { x: panel.x + panel.width / 2, y: panel.y + panel.height / 2 };
+            context.beginPath();
+            for (const { x, y } of meltOutline(field, middle))
+              context.lineTo((x - area.x) * dpr, (y - area.y) * dpr);
             context.globalCompositeOperation = 'source-atop';
             context.globalAlpha = fill;
             context.fillStyle = fresh;
-            context.fillRect(0, 0, element.width, element.height);
+            context.fill();
             context.globalAlpha = 1;
           });
         } catch {
