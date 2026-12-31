@@ -127,7 +127,7 @@ export function setupOverlayAndComposite(
   };
 
   const layerOptions = (
-    ['modal', 'layerRole', 'availableSpace', 'availableLayout'] as const
+    ['modal', 'boundaryStack', 'layerRole', 'availableSpace', 'availableLayout'] as const
   ).flatMap((key) =>
     overlay?.meta?.[key] === undefined ? [] : [property(key, plainNode(overlay.meta[key]))]
   );

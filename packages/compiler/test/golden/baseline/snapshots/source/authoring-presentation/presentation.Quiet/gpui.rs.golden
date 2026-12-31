@@ -89,6 +89,7 @@ mod __pui_generated {
                 cx.weak_entity(),
                 self.props.shown,
                 p::view_presence::Until::Time(self.props.ms),
+                p::view_presence::Interrupt::Reverse,
                 None,
                 window,
                 cx,

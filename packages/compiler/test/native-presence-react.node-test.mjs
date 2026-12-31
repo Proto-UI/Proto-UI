@@ -213,8 +213,8 @@ test('native React presence lowers via synthetic TS AST and respects target cont
     category: 'backend-missing',
   });
 
-  // 3. GPUI target description marks presence as unsupported and rejects at target analysis.
-  assert.throws(() => emitGpui(quiet), { code: 'host-lowering', category: 'backend-missing' });
+  // 3. GPUI takes the same interrupt policy.
+  assert.match(emitGpui(quiet), /p::view_presence::Interrupt::\w+/);
 });
 
 test('native React presence preserves exit retention, reversal, invalid duration, and unmount teardown in Chromium', async (t) => {

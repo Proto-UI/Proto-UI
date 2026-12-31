@@ -98,6 +98,14 @@ interface CapabilityDeclaration {
   metadata?: Readonly<Record<string, CapabilityMetadataShape>>;
 }
 
+/** An overlay on a root with more than its own hit region shares one surface with the rest. */
+export function isOverlaySurface(capabilities: readonly { readonly kind: string }[]): boolean {
+  return (
+    capabilities.some(({ kind }) => kind === 'overlay') &&
+    capabilities.some(({ kind }) => kind !== 'overlay' && kind !== 'hitParticipation')
+  );
+}
+
 export function overlayLayoutIssue(layout: unknown, space?: boolean): string | undefined {
   if (!space) return 'availableLayout requires availableSpace.';
   if (!layout || typeof layout !== 'object' || Array.isArray(layout))
@@ -124,6 +132,7 @@ const CAPABILITY_ROWS = {
       'trigger',
       'anchor',
       'modal',
+      'boundaryStack',
       'layerRole',
       'availableSpace',
       'availableLayout',
@@ -131,6 +140,7 @@ const CAPABILITY_ROWS = {
     metadata: {
       regions: 'record',
       modal: 'bool',
+      boundaryStack: 'bool',
       layerRole: 'text',
       availableSpace: 'bool',
       availableLayout: 'record',

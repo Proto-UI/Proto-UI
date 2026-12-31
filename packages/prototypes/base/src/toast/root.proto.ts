@@ -327,7 +327,8 @@ function setupToastRoot(def: Definition) {
     def,
     open,
     { enterDuration: 0, leaveDuration: 0 },
-    { interrupt: props.interrupt, zeroLengthPhases: true }
+    props.interrupt,
+    true
   );
   def.observe(
     presence.transitionState,

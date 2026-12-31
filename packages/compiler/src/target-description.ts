@@ -126,7 +126,7 @@ const webWithRenderer = {
 } as const satisfies TargetCapabilities;
 
 const gpui = {
-  overlay: { ...native, inputs: ['open', 'portal'], metadata: ['regions'] },
+  overlay: { ...native, inputs: ['open', 'portal'], metadata: ['regions', 'boundaryStack'] },
   contextMenuInput: missing('There is no context-menu input recognition.'),
   positioning: {
     ...native,
@@ -188,9 +188,9 @@ const gpui = {
   // clock here.
   presence: {
     ...native,
-    inputs: ['present', 'duration'],
+    inputs: ['present', 'duration', 'interrupt'],
     modes: ['transition', 'immediate'],
-    policies: { until: ['motion'] },
+    policies: { until: ['motion'], interrupt: ['reverse', 'wait', 'immediate'] },
     callback: 'declared',
   },
   material: {
@@ -331,7 +331,7 @@ const FLUTTER_NO_ORIENTATION = 'Flutter Semantics has no orientation property.';
 const FLUTTER_NO_LABELLED_BY = 'Flutter Semantics has no labelledBy relation.';
 
 const flutter = {
-  overlay: { ...native, inputs: ['open'], metadata: [] },
+  overlay: { ...native, inputs: ['open'], metadata: ['boundaryStack'] },
   contextMenuInput: missing('There is no context-menu input recognition.'),
   positioning: missing('OverlayPortal does not resolve the authored coordinates or placement.'),
   boundary: { ...native, inputs: ['closeOnOutsidePress'], metadata: [], callback: 'declared' },

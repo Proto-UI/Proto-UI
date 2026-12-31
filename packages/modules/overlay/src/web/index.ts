@@ -93,6 +93,8 @@ export interface OverlayLayerInputs {
   open: boolean;
   shown: boolean;
   modal?: boolean;
+  /** `false` keeps a passive layer out of the arbitration of outside presses and focus. */
+  boundaryStack?: boolean;
   layerRole?: string;
   availableSpace?: boolean;
   availableLayout?: Pick<
@@ -249,7 +251,7 @@ class LayerStack {
       (e) => {
         this.#press = undefined;
         if (e.isComposing) return;
-        const top = this.dismissTop();
+        const top = this.escapeTop();
         if (top && e.key === 'Escape' && top.read().boundary?.closeOnEscape && top.dismiss) {
           e.preventDefault();
           top.dismiss('escape');
@@ -356,7 +358,21 @@ class LayerStack {
     return this.#last(this.#isLive);
   }
   dismissTop() {
-    return this.#last((l) => this.#isLive(l) && !l.read().scopeOnly);
+    return this.#last((l) => {
+      if (!this.#isLive(l)) return false;
+      const inputs = l.read();
+      return !inputs.scopeOnly && inputs.boundaryStack !== false;
+    });
+  }
+  /** A layer outside the arbitration of presses still takes Escape when it asks for it. */
+  escapeTop() {
+    return this.#last((l) => {
+      if (!this.#isLive(l)) return false;
+      const inputs = l.read();
+      return (
+        !inputs.scopeOnly && (inputs.boundaryStack !== false || inputs.boundary?.closeOnEscape)
+      );
+    });
   }
   focusScope() {
     return this.#last((l) => {

@@ -17,21 +17,18 @@ export type OverlayPresence = {
   isPresent: DerivedHandle<boolean>;
 };
 
-export type OverlayPresenceOptions = {
-  interrupt?: PropHandle<PresenceInterrupt>;
-  /**
-   * With a length of 0 the view still enters and leaves, for one turn of the host. A click on a
-   * part of it then still has its target. Without this, it comes and goes at once.
-   */
-  zeroLengthPhases?: true;
-};
-
-/** Keeps the view of an overlay while it leaves, and tells its host how far it is. */
+/**
+ * Keeps the view of an overlay while it leaves, and tells its host how far it is.
+ *
+ * With `zeroLengthPhases` a length of 0 still has its phase, for one turn of the host. A click on a
+ * part of the view then still has its target. Without it, the view comes and goes at once.
+ */
 export function setupOverlayPresence(
   def: Definition,
   open: DerivedHandle<boolean> | StateHandle<boolean>,
   timing: OverlayTiming,
-  options: OverlayPresenceOptions = {}
+  interrupt: PresenceInterrupt | PropHandle<PresenceInterrupt> = 'reverse',
+  zeroLengthPhases: boolean = false
 ): OverlayPresence {
   const props = def.props.define({
     appear: { type: 'boolean', default: false, empty: 'fallback' },
@@ -93,7 +90,7 @@ export function setupOverlayPresence(
       enterDuration: { type: 'number', default: timing.enterDuration, empty: 'fallback' },
       leaveDuration: { type: 'number', default: timing.leaveDuration, empty: 'fallback' },
     });
-    const duration = options.zeroLengthPhases
+    const duration = zeroLengthPhases
       ? def.derive<number>('phaseDuration', (read) => {
           if (read.get(still)) return -1;
           return read.get(open) ? read.get(lengths.enterDuration) : read.get(lengths.leaveDuration);
@@ -110,7 +107,7 @@ export function setupOverlayPresence(
       present: open,
       mode: 'transition',
       duration,
-      ...(options.interrupt ? { interrupt: options.interrupt } : {}),
+      interrupt,
       onSample: sample,
     });
   }

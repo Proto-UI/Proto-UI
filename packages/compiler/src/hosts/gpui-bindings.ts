@@ -348,6 +348,7 @@ interface GpuiCapabilities {
         /** Without one, and without `motion`, a phase ends as soon as it begins. */
         readonly duration?: string;
         readonly motion: boolean;
+        readonly use: CapabilityUse;
         readonly callback?: string;
       }
     | undefined;
@@ -546,6 +547,7 @@ export function resolveGpuiCapabilities(
       present: capInput(presence, 'present')!,
       duration: presence.mode === 'immediate' ? undefined : capInput(presence, 'duration'),
       motion: presence.mode === 'transition' && presence.policies?.until === 'motion',
+      use: presence,
       callback: presence.callback,
     },
     overlay: overlay
@@ -836,6 +838,26 @@ export function gpuiSurfaceStmts(root: boolean, caps: GpuiCapabilities): Stmt[] 
   ];
 }
 
+/** One of the names of a support enum, from an input or a constant policy. */
+function gpuiChoice(
+  b: RustBody,
+  use: CapabilityUse,
+  name: string,
+  type: string,
+  fallback: string
+): Expr {
+  const input = capInput(use, name);
+  if (!input) {
+    const chosen = use.policies?.[name] ?? fallback;
+    return rPath(`${type}::${chosen[0]!.toUpperCase()}${chosen.slice(1)}`);
+  }
+  const value = b.value(input, 'self');
+  const literal = b.types.data(value.t)?.kind === 'text-literal';
+  return rCall(`${type}::named`, [
+    literal ? rMethod(value.e, 'as_str') : value.owned ? rBorrow(value.e) : value.e,
+  ]);
+}
+
 /** A positioned view at its place in the window. The defaults are those of the Web. */
 export function gpuiPositioned(
   b: RustBody,
@@ -845,18 +867,8 @@ export function gpuiPositioned(
 ): Expr {
   const use = caps.positioning;
   if (!use) return view;
-  const choice = (type: 'Side' | 'Align', name: 'placement' | 'align', fallback: string): Expr => {
-    const input = capInput(use, name);
-    if (!input) {
-      const chosen = use.policies?.[name] ?? fallback;
-      return rPath(`p::positioning::${type}::${chosen[0]!.toUpperCase()}${chosen.slice(1)}`);
-    }
-    const value = b.value(input, 'self');
-    const literal = b.types.data(value.t)?.kind === 'text-literal';
-    return rCall(`p::positioning::${type}::named`, [
-      literal ? rMethod(value.e, 'as_str') : value.owned ? rBorrow(value.e) : value.e,
-    ]);
-  };
+  const choice = (type: 'Side' | 'Align', name: 'placement' | 'align', fallback: string): Expr =>
+    gpuiChoice(b, use, name, `p::positioning::${type}`, fallback);
   const input = (name: string, fallback: Expr): Expr => {
     const fn = capInput(use, name);
     return fn ? b.value(fn, 'self').e : fallback;
@@ -2289,6 +2301,7 @@ export function gpuiPresenceStmt(b: RustBody, { presence }: GpuiCapabilities): S
           : duration
             ? rCall('p::view_presence::Until::Time', [b.value(duration, 'self').e])
             : rPath('p::view_presence::Until::Now'),
+        gpuiChoice(b, presence.use, 'interrupt', 'p::view_presence::Interrupt', 'reverse'),
         callback ? rCall('Some', [rPath('Self::__pui_presence_sample')]) : rPath('None'),
         rPath('window'),
         gpuiCx,

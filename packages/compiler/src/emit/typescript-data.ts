@@ -129,12 +129,16 @@ export function lowerCheckedEquality(
       else right = f.createAsExpression(right, scalarType('text'));
     }
   }
-  return lowerEquality(
-    ctx,
-    expr.operandType ?? checked.expressionTypes.get(expr.left),
-    left,
-    right
-  );
+  const operandType = expr.operandType ?? checked.expressionTypes.get(expr.left);
+  // Inside a guard of the same flag TypeScript refuses a comparison with the other value.
+  if (operandType === 'bool')
+    for (const [side, other] of [
+      [expr.right, left],
+      [expr.left, right],
+    ] as const)
+      if (side.kind === 'lit' && side.value.kind === 'bool')
+        return side.value.value ? other : tsFactory.createLogicalNot(other);
+  return lowerEquality(ctx, operandType, left, right);
 }
 
 export function lowerEquality(

@@ -308,6 +308,8 @@ const targets = {
       'base/select/trigger',
       'base/number-field/label',
       'base/field/select-trigger',
+      'base/toast/root',
+      'base/toast/viewport',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/slider/root`
       ),
@@ -693,7 +695,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 747;
+const partCount = 749;
 const withoutIR = [
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
