@@ -103,7 +103,7 @@ bool sameReadersData0(ReadersData0 left, ReadersData0 right) =>
 bool sameReadersData1(ReadersData1 left, ReadersData1 right) =>
     sameReadersData0(left.details, right.details);
 
-bool sameReadersData2(ReadersData1? left, ReadersData1? right) =>
+bool sameReadersData1OrNull(ReadersData1? left, ReadersData1? right) =>
     left == null && right == null ||
     left != null && right != null && sameReadersData1(left, right);
 
@@ -136,7 +136,7 @@ final class ReadersContext1 {
 
 const PRESENCE = ProtoContextKey<ReadersContext1, ReadersData1?>(
   'presence',
-  sameReadersData2,
+  sameReadersData1OrNull,
 );
 
 final class ReadersContext2 {
