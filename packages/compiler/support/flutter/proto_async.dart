@@ -103,19 +103,8 @@ void protoFinishFrame() {
   }
 }
 
-/// How many unmount cleanups are running in place across all dispatchers.
-int _inPlaceDepth = 0;
-
-/// Runs [last] now although a frame is in progress: its owner is gone after it. Other
-/// dispatchers called by [last] run in place too, so unmount cleanup reaches live parts.
-void protoInPlace(void Function() last) {
-  _inPlaceDepth++;
-  try {
-    last();
-  } finally {
-    _inPlaceDepth--;
-  }
-}
+/// How many components clean up after their last view. The tree is locked meanwhile.
+int _cleanups = 0;
 
 /// Serialize host reentry while the current segment finishes its ordered effects.
 final class ProtoActionDispatcher {
@@ -123,6 +112,7 @@ final class ProtoActionDispatcher {
   final bool Function() isAlive;
   final Queue<_Entry> _queue = Queue();
   bool _running = false;
+  bool _inPlace = false;
   int _waiting = 0;
   bool _disposed = false;
   List<Object>? _effectErrors;
@@ -134,7 +124,7 @@ final class ProtoActionDispatcher {
     bool reportQueuedErrors = true,
   }) {
     if (!alive) return ProtoActionDispatch<T>.ended();
-    if (_waiting > 0 && _inPlaceDepth == 0 && _building) {
+    if (!_inPlace && (_waiting > 0 || _cleanups > 0) && _building) {
       return _afterFrame(body, reportQueuedErrors);
     }
     if (_running) {
@@ -154,10 +144,20 @@ final class ProtoActionDispatcher {
   /// none may repaint, so the body waits for the end of the frame. Entries that come after it in
   /// the same build wait behind it.
   ProtoActionDispatch<T> runWithParts<T>(T Function() body) =>
-      alive && _inPlaceDepth == 0 && _building ? _afterFrame(body, true) : run(body);
+      alive && !_inPlace && _building ? _afterFrame(body, true) : run(body);
 
-  /// Runs [last] now although a frame is in progress: its owner is gone after it.
-  void inPlace(void Function() last) => protoInPlace(last);
+  /// Runs [last] now although a frame is in progress: its owner is gone after it. What it asks of
+  /// other components waits for the end of the frame, because none may repaint before.
+  void inPlace(void Function() last) {
+    _inPlace = true;
+    _cleanups++;
+    try {
+      last();
+    } finally {
+      _cleanups--;
+      _inPlace = false;
+    }
+  }
 
   ProtoActionDispatch<T> _afterFrame<T>(T Function() body, bool report) {
     final (dispatch, entry) = _entry(body, report);

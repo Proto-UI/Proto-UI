@@ -112,7 +112,7 @@ describe('a62 hover re-enable diagnosis: provided-empty is not missing', () => {
               api = context.api;
             },
           };
-          const view = await renderDemo({ runtime, host, demo });
+          const view = await renderDemo({ runtime, host, demo, engine: 'adapter' });
           dispose.push(() => view.destroy());
           const subject = host.querySelector<HTMLElement>('[data-demo-ref="subject"]')!;
           const read = () => ({

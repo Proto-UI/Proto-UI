@@ -51,6 +51,9 @@ interface PreparedInput extends WcInputRecord {
 
 // Writes and withdrawals use the same ordered effects. Prepare their nodes once,
 // before the context fields decide which providers need publishing.
+/** Inputs that only change how the root looks, never what the part publishes. */
+const APPEARANCE = new Set(['styleProjection', 'surfaceClass']);
+
 function prepareInputs(state: WcHostState, schedules: boolean): PreparedInput[] {
   if (!state.inputs.length) return [];
   const {
@@ -76,14 +79,13 @@ function prepareInputs(state: WcHostState, schedules: boolean): PreparedInput[] 
     if (sync) effects.push(sync);
     if (windowResets.length && name === 'renderItem')
       effects.push(stmt(memberIfSet(opened, 'resetWindow')));
-    if (publishView && name !== 'styleProjection' && name !== 'renderItem')
-      effects.push(publishView);
+    if (publishView && !APPEARANCE.has(name) && name !== 'renderItem') effects.push(publishView);
     if (invalidate) effects.push(invalidate);
     const providers = inputProviders.get(name);
     if (providers) for (const at of providers) effects.push(publishProvider(state, at));
     if (
       observe &&
-      name !== 'styleProjection' &&
+      !APPEARANCE.has(name) &&
       name !== 'preferenceSource' &&
       name !== 'materialProvider' &&
       name !== 'instanceAssociations' &&

@@ -24,6 +24,8 @@ Lengths are logical pixels. Colours are sRGB-encoded channels from 0 to 1, witho
 4. Apply `colour`, then the rim, below.
 5. Outside the shape, regular glass casts a shadow: the shape, 10 pt larger on every side, moved down and blurred. Large glass also mixes in the wide average; small glass only darkens.
 
+**Frosted glass** (panels on macOS) bends nothing and never turns: `withLine`, `frostedShadow`.
+
 **Tinted glass at rest** is an opaque fill with rim and shadow. `tintFill` lets the backdrop shade light fills, by up to 28 levels. Not modelled: dark fills get up to 20 levels lighter, pale tints take its hue.
 
 **Blur first, then shift.** Over grey edges on a 240 × 120 shape, this order leaves 1.0 level of 255 as error, and shifting first leaves 2.5. The passes therefore do not depend on the shape: one blur and one read for clear glass, and a second, coarse blur for large regular glass.
@@ -40,9 +42,9 @@ One line of light inside the edge, 1 pt wide, by one rule for every glass, fill 
 | An opaque fill: a tinted or prominent Button, also without glass | the fill; in the light look by the rule of clear glass | none |
 | Regular glass | its own colour, and the blurred backdrop `outsideShift` outside the edge | one more, in the outermost point only |
 
-The light may fall below 0. Clamp the result, not the light: a clamped light makes the dark edge of a green fill up to 28 levels too bright.
+The light may fall below 0. Clamp the result, not the light, or the dark edge of a green fill gets 28 levels too bright.
 
-**Direction of the light.** `rim-angle` is the axis of the light. The strongest lines are where the edge faces it, on both sides: top left and bottom right. The generated functions take the angle as an input, so that a host with a motion sensor can turn it; without one, pass `rim-angle`.
+**Direction of the light.** `rim-angle` is the axis of the light. The strongest lines are where the edge faces it, on both sides: top left and bottom right. The generated functions take the angle, so that a motion sensor can turn it; without one, pass `rim-angle`.
 
 Only the rim depends on it. Shadows point straight down in every frame. How the system maps the tilt of a device to the angle is unknown, because the simulator has no sensor.
 
@@ -50,7 +52,9 @@ There is no glow outside regular glass or tinted fills: next to them, a black pa
 
 ## The lens of a held control
 
-`lens` is the glass of a knob under a finger, the same in both schemes. The backdrop stays sharp and only its outer fifth bends; red and blue part there. Rim and inner shade are included; one grey shadow lies below. Fit and errors: [`controls.md`](../../../experiments/apple-glass-reference/controls.md#knob-from-white-to-glass-and-back).
+`lens` is the glass of a control under a finger, the same in both schemes. The backdrop stays sharp and only its outer fifth bends; red and blue part there. Rim, inner shade and one grey shadow belong to it.
+
+A **thin** lens (held segment or tab) bends a band of 6 px and parts it into seven rays, by the share its fill leaves open. Fit: [`controls.md`](../../../experiments/apple-glass-reference/controls.md#knob-from-white-to-glass-and-back).
 
 ## Output range
 
@@ -62,9 +66,9 @@ There is no glow outside regular glass or tinted fills: next to them, a black pa
 | Regular light       | 0.29 to 1 | 0.61 to 1    |
 | Regular dark        | 0 to 0.79 | 0.04 to 0.68 |
 
-Small regular glass turns: light glass becomes dark over a dark backdrop, and dark glass becomes light over a very bright one. Its label then stands on the other range. The shorter side decides: in the iOS 26.2 simulator, shapes of 64 (240 × 64) and 65 (86 × 65) turn, shapes of 67 (67 × 102) and 68 (240 × 68) do not. `turn-side` is 66, the middle.
+Small regular glass turns: light glass becomes dark over a dark backdrop, and dark glass becomes light over a very bright one. Its label then stands on the other range. The shorter side decides: 240 × 64 and 86 × 65 turn, 67 × 102 and 240 × 68 do not. `turn-side` is 66, the middle.
 
-Light glass is still dark over a grey of luma 0.188 and already light over pure red, luma 0.212. The limit lies between them. Dark glass is still dark over a grey of 0.878 and light over yellow, 0.928.
+Light glass is still dark over a grey of luma 0.188 and already light over pure red, luma 0.212. Dark glass is still dark over a grey of 0.878 and light over yellow, 0.928.
 
 ## Known errors
 
@@ -84,7 +88,7 @@ These shapes were not used to fit a number, except 240 × 260, for `lens-pull` a
 
 - **Rim:** 1 pixel in 100 of the outer 1.5 pt is off by 25 to 35 levels on clear and light glass, and by 40 to 50 on dark glass. The table holds for the outline of the system; circular corners add an error of their own there.
 - **Rim of opaque fills:** root mean square 1.2 in the light look and 0.8 in the dark look, at most 2.9, over the blue, red and green system tints. The light rule was not fitted to any fill.
-- **Capsules:** the rim of the simulator differs by 20 to 36 levels, because the system flattens the long sides before the round ends. A half circle, as CSS draws it, has not been compared yet.
+- **Capsules:** the rim of the simulator differs by 20 to 36 levels, because the system flattens the long sides before the round ends.
 - **Colour of large glass:** fitted to 267 shapes with a shorter side of 67 to 300 pt, over 16 groups of backdrops, on the inside of the shape. It is 4 to 6 levels off over a dark page with fine text.
 - **Shadow:** 0.4 to 1.0 levels off around small glass, 1.3 to 1.9 around large light and 1.6 to 2.0 around large dark glass. Around small light glass it drops at once where the backdrop gets brighter than a mean luma of about 0.951. Not measured: whether that change is animated or held back over a moving backdrop.
 - **Not measured:** press, motion, pressed tint, merging shapes, label colour, and the contrast of small dark glass over averages below 0.42 or above 0.85.

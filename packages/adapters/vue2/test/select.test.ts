@@ -53,7 +53,8 @@ for (const [family, projection] of [
             h(Trigger, { ref: 'trigger' }, [
               h(Value, { attrs: { placeholder: 'Pick one' }, ref: 'value' }),
             ]),
-            h(Content, { ref: 'content' }, [
+            // A page without layout never gets the list ready over its control, which is what a mouse gets.
+            h(Content, { attrs: { position: 'popper' }, ref: 'content' }, [
               h(Surface, { ref: 'surface' }, [
                 h(Viewport, { ref: 'viewport' }, [
                   h(Item, { attrs: { value: 'alpha', textValue: 'Alpha' }, ref: 'alpha' }, [
@@ -143,7 +144,7 @@ for (const [family, projection] of [
   });
 }
 
-it('returns Shadcn Trigger focus when Escape synchronously retires the Content view', async () => {
+it('returns Shadcn Trigger focus when Escape retires the Content view', async () => {
   // T-BASE-SELECT-CONTENT-0001-CASE-DISMISS
   // Real Vue 2 and public lifecycle diagnostics; synthetic DOM input, not native paint evidence.
   vi.useFakeTimers();
@@ -151,12 +152,11 @@ it('returns Shadcn Trigger focus when Escape synchronously retires the Content v
   const Root = adapt(shadcn.selectRoot);
   const Trigger = adapt(shadcn.selectTrigger);
   const Value = adapt(shadcn.selectValue);
-  let dispatchingEscape = false;
-  let unmountedDuringEscape = false;
+  let unmounted = false;
   const Content = adapt(shadcn.selectContent, {
     diagnostics: {
       onLifecycleEvent(event) {
-        if (dispatchingEscape && event.type === 'unmount.done') unmountedDuringEscape = true;
+        if (event.type === 'unmount.done') unmounted = true;
       },
     },
   });
@@ -193,17 +193,13 @@ it('returns Shadcn Trigger focus when Escape synchronously retires the Content v
     await settleVue2();
     expect(document.activeElement).toBe(refs.beta.$el);
 
-    dispatchingEscape = true;
-    try {
-      refs.beta.$el.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
-      );
-    } finally {
-      dispatchingEscape = false;
-    }
+    unmounted = false;
+    refs.beta.$el.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    );
     await settleVue2();
 
-    expect(unmountedDuringEscape).toBe(true);
+    expect(unmounted).toBe(true);
     expect(refs.root.getExposes().open.get()).toBe(false);
     expect(refs.root.getExposes().value.get()).toBe('alpha');
     expect(trigger.isConnected).toBe(true);

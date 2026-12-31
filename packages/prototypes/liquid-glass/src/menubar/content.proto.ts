@@ -5,7 +5,8 @@ import {
   type MenubarContentExposes,
 } from '@proto.ui/prototypes-base/menubar';
 import { asHeldMenu } from '../held-panel.proto';
-import { pointerForm } from '../control-profile';
+import { menuGlass, pointerForm } from '../control-profile';
+import { setupMenuPanel } from '../menu-row';
 import { EDGE, MENU, MENU_FINE } from '../overlay-surface';
 
 export type MenubarContentProps = BaseMenubarContentProps & {
@@ -23,6 +24,7 @@ export default definePrototype<MenubarContentProps, MenubarContentExposes>({
     def.props.setDefaults({ material: 'auto' });
     const behavior = asMenubarContent();
     asHeldMenu();
+    setupMenuPanel(def);
     def.feedback.style.use(
       tw(
         MENU,
@@ -45,11 +47,9 @@ export default definePrototype<MenubarContentProps, MenubarContentExposes>({
       source: { kind: 'in-app-backdrop' },
       fallback: { fill: 'style', foreground: 'style' },
     });
-    def.rule({
-      when: (w) =>
-        w.all(w.state(behavior.getState!('open')!).eq(true), w.prop('material').eq('auto')),
-      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
-    });
+    menuGlass(def, (w) =>
+      w.all(w.state(behavior.getState!('open')!).eq(true), w.prop('material').eq('auto'))
+    );
     return behavior.render;
   },
 });

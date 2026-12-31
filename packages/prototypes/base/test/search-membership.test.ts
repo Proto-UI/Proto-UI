@@ -44,3 +44,17 @@ it('reuses only ordered matches and preserves earlier snapshots across replaceme
   expect(searchIncludes(next, 'one')).toBe(false);
   expect(searchIncludes(first, 'one')).toBe(true);
 });
+
+it('只为已冻结的跨组件列表建立一次成员索引', () => {
+  let reads = 0;
+  const values = Object.freeze(Array.from({ length: 128 }, (_, i) => `item-${i}`));
+  const received = new Proxy(values, {
+    get(target, key, receiver) {
+      if (typeof key === 'string' && /^\d+$/.test(key)) reads++;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  for (const value of values) expect(searchIncludes(received, value)).toBe(true);
+  expect(searchIncludes(received, 'absent')).toBe(false);
+  expect(reads).toBeLessThanOrEqual(values.length);
+});

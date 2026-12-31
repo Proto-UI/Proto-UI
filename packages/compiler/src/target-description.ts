@@ -12,8 +12,6 @@ import { FLUTTER_ROLES } from './ir/flutter-roles.ts';
 type Missing = {
   readonly role: 'unsupported';
   readonly reason: string;
-  /** The part works without it, so it compiles with a warning. */
-  readonly optional?: true;
 };
 type Implementation =
   | { readonly role: 'native' }
@@ -46,7 +44,6 @@ const native = { role: 'native' } as const;
 const translated = (reason: string) => ({ role: 'translated', reason }) as const;
 const emulated = (reason: string) => ({ role: 'emulated', reason }) as const;
 const missing = (reason: string): Missing => ({ role: 'unsupported', reason });
-const omitted = (reason: string): Missing => ({ role: 'unsupported', reason, optional: true });
 
 export const DOM_CONTROLS = {
   'text-control': {
@@ -70,6 +67,8 @@ export const DOM_CONTROLS = {
     inputType: 'file',
   },
 } as const satisfies Record<NativeControlKind, Implementation & DomControlRealization>;
+
+const GPUI_KEEPS_SIZE = 'GPUI paints the root at the size of its layout.';
 
 const web = {
   ...DOM_CONTROLS,
@@ -127,9 +126,35 @@ const webWithRenderer = {
 } as const satisfies TargetCapabilities;
 
 const gpui = {
-  overlay: { ...native, inputs: ['open', 'portal'], metadata: [] },
+  overlay: { ...native, inputs: ['open', 'portal'], metadata: ['regions'] },
   contextMenuInput: missing('There is no context-menu input recognition.'),
-  positioning: { ...native, inputs: ['x', 'y'], policies: {}, metadata: [], callback: 'none' },
+  positioning: {
+    ...native,
+    inputs: [
+      'placement',
+      'align',
+      'x',
+      'y',
+      'anchorWidth',
+      'anchorHeight',
+      'sideOffset',
+      'alignOffset',
+      'avoidCollisions',
+      'collisionPadding',
+      'arrowWidth',
+      'arrowHeight',
+      'arrowRadius',
+      'arrowPadding',
+    ],
+    // The place follows the window in every frame, which is `fixed`.
+    policies: {
+      placement: ['top', 'right', 'bottom', 'left'],
+      align: ['start', 'center', 'end'],
+      strategy: ['fixed'],
+    },
+    metadata: [],
+    callback: 'none',
+  },
   boundary: { ...native, inputs: ['closeOnEscape'], metadata: [], callback: 'nullary' },
   focusScope: missing('Focus tracking does not implement scoped entry or restoration.'),
   geometry: {
@@ -149,17 +174,48 @@ const gpui = {
     metadata: ['regions'],
     callback: 'declared',
   },
-  scroll: missing('There is no scroll sampling or anchor binding.'),
+  scroll: {
+    ...native,
+    inputs: ['preserveAnchor', 'position'],
+    modes: ['vertical', 'horizontal', 'both'],
+    policies: { projection: ['auto', 'system'] },
+    metadata: ['publish'],
+    callback: 'declared',
+    roots: ['element'],
+  },
   window: missing('There is no keyed viewport materializer.'),
-  // Content that stays for an exit transition needs a retained element, which GPUI does not have.
-  presence: { ...native, inputs: ['present'], modes: ['immediate'], callback: 'none' },
+  // Content can stay while the springs of the root still move. An exit of its own duration has no
+  // clock here.
+  presence: {
+    ...native,
+    inputs: ['present', 'duration'],
+    modes: ['transition', 'immediate'],
+    policies: { until: ['motion'] },
+    callback: 'declared',
+  },
   material: {
     ...translated('Paint measured glass from the background that the application states.'),
     roots: ['element', 'native-control'],
     metadata: ['material'],
     callback: 'none',
   },
-  motion: omitted('The size does not change.'),
+  // GPUI paints an element where it is told and at the opacity it is told, but not at another size.
+  motion: {
+    ...translated('Lead the place and the opacity of the root with springs.'),
+    unexpressed: [
+      { input: 'scale', reason: GPUI_KEEPS_SIZE, neutral: 1 },
+      { input: 'grow', reason: GPUI_KEEPS_SIZE },
+      { input: 'growAcross', reason: GPUI_KEEPS_SIZE },
+      { input: 'sizeDelay', reason: GPUI_KEEPS_SIZE },
+      { input: 'stretch', reason: GPUI_KEEPS_SIZE },
+      { input: 'pull', reason: 'GPUI keeps a held root in place.' },
+      { input: 'light', reason: 'GPUI keeps the fill of a held root.' },
+      { input: 'hoverLight', reason: 'GPUI keeps the fill under the pointer.' },
+      { input: 'fromAnchor', reason: 'GPUI shows a panel at its own place.' },
+      { input: 'blur', reason: 'GPUI keeps the root sharp while it moves.' },
+      { input: 'fold', reason: GPUI_KEEPS_SIZE },
+    ],
+  },
   hitParticipation: missing('There is no declarative hit participation binding.'),
   'text-control': {
     ...native,
@@ -180,14 +236,23 @@ const gpui = {
       'cols',
       'wrap',
     ],
+    metadata: ['reset', 'select'],
+    callback: 'declared',
+  },
+  'image-view': {
+    ...translated('Bind each image request to its mounted GPUI view.'),
+    inputs: ['src', 'alt', 'decorative', 'fit'],
+    callback: 'declared',
+  },
+  'file-picker': {
+    ...translated('Use the GPUI path prompt with accept as a hint and publish file metadata.'),
+    inputs: ['accept', 'multiple', 'disabled'],
     metadata: ['reset'],
     callback: 'declared',
   },
-  'image-view': missing('There is no owned image request binding.'),
-  'file-picker': missing('There is no native file selection binding.'),
   focus: {
     ...native,
-    inputs: ['disabled', 'selected', 'active'],
+    inputs: ['disabled', 'participates', 'selected', 'active'],
     metadata: ['publish', 'command', 'blurCommand'],
   },
   focusRoving: {
@@ -199,7 +264,12 @@ const gpui = {
       entry: ['first', 'selected', 'active', 'manual'],
     },
   },
-  focusEntry: missing('There is no descendant-first focus entry binding.'),
+  // A region that takes the focus for itself only when nothing in it is a stop.
+  focusEntry: {
+    ...translated('Pass the focus of a key on to the first stop in the region.'),
+    inputs: ['disabled'],
+    policies: { strategy: ['descendant-first'], fallback: ['self'] },
+  },
   accessible: {
     ...native,
     inputs: [
@@ -208,8 +278,10 @@ const gpui = {
       'disabled',
       'checked',
       'level',
+      'posInSet',
       'readOnly',
       'required',
+      'invalid',
       'expanded',
       'hasPopup',
       'selected',
@@ -226,6 +298,17 @@ const gpui = {
       'valueMax',
       'valueNow',
       'valueText',
+    ],
+    unexpressed: [
+      {
+        input: 'setSize',
+        reason:
+          'AccessKit reads the size of a set from an element around the set, not from its members.',
+      },
+      {
+        relation: 'controls',
+        reason: 'GPUI gives no part the identity of another one, which AccessKit relates parts by.',
+      },
     ],
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
     metadataValues: { role: Object.keys(GPUI_ROLES) },
@@ -283,6 +366,19 @@ const flutter = {
     unexpressed: [
       { input: 'stretch', reason: 'Flutter keeps the size spring without velocity stretch.' },
       { input: 'hoverLight', reason: 'Flutter keeps the contact light without hover tracking.' },
+      { input: 'fromAnchor', reason: 'Flutter fades and scales a panel beside its anchor.' },
+      { input: 'offsetX', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'offsetY', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'slideX', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'slideY', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'followX', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'followY', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'sizeDelay', reason: 'Flutter starts the spring of the size at once.' },
+      { input: 'blur', reason: 'Flutter keeps the root sharp while it moves.' },
+      { input: 'fold', reason: 'Flutter shows a panel at its full height while it opens.' },
+      { input: 'placeResponse', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'placeDamping', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'laidOut', reason: 'Flutter shows the root at its new place at once.' },
     ],
   },
   hitParticipation: missing('There is no declarative hit participation binding.'),
@@ -305,7 +401,7 @@ const flutter = {
       'cols',
       'wrap',
     ],
-    metadata: ['reset'],
+    metadata: ['reset', 'select'],
     unexpressed: [
       { input: 'minLength', reason: 'Flutter TextField has no minimum-length validation.' },
       { input: 'wrap', reason: 'Flutter TextField has no hard-wrap mode.' },
@@ -318,7 +414,7 @@ const flutter = {
   focus: {
     ...native,
     unexpressedPreventScroll: 'Flutter FocusNode has no preventScroll option.',
-    inputs: ['disabled', 'selected', 'active'],
+    inputs: ['disabled', 'participates', 'selected', 'active'],
     metadata: ['publish', 'command', 'blurCommand'],
   },
   focusRoving: {

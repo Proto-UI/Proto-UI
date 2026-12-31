@@ -393,7 +393,7 @@ mod __pui_generated {
             let carry_2: f64 = cap_0;
             Ok(ot::TaskStep::awaiting(
                 move |cx| {
-                    let ms = ext_arg_1_0;
+                    let ms: f64 = ext_arg_1_0;
                     let bg = cx.background_executor();
                     let dur = ::std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0);
                     let timer = bg.timer(dur);
@@ -424,20 +424,23 @@ mod __pui_generated {
                 a(&self.projection(), node.style());
             }
             node = node.tab_index(0);
-            node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
-                if view.retired {
-                    return;
-                }
-                p::dispatch_action(
-                    !view.retired,
-                    view,
-                    cx,
-                    move |__pui_v, __pui_c| {
-                        __pui_v.__pui_submit(NativeTaskResultCommand::Action2, __pui_c)
-                    },
-                    |_, _| {},
-                );
-            }));
+            node = p::on_press(
+                node,
+                cx.listener(|view, _: &g::ClickEvent, _, cx| {
+                    if view.retired {
+                        return;
+                    }
+                    p::dispatch_action(
+                        !view.retired,
+                        view,
+                        cx,
+                        move |__pui_v, __pui_c| {
+                            __pui_v.__pui_submit(NativeTaskResultCommand::Action2, __pui_c)
+                        },
+                        |_, _| {},
+                    );
+                }),
+            );
             node = node.child(text_1);
             node
         }

@@ -120,10 +120,17 @@ export function lowerGpuiDeclaration(ir: ComponentIR, id: string): Item[] {
 
 export const gpuiHost: RustHost = {
   storage: gpuiStorage,
-  repaint: (scoped, publishes, geometry, axis, textControl) =>
+  repaint: (scoped, publishes, geometry, axis, textControl, scroll, media) =>
     scoped
       ? [stmt(rMethod(selfPath, '__pui_refresh', [rBool(false), cx])), notify]
-      : repaintStmts(publishes, Boolean(geometry), Boolean(axis), Boolean(textControl)),
+      : repaintStmts(
+          publishes,
+          Boolean(geometry),
+          Boolean(axis),
+          Boolean(textControl),
+          Boolean(scroll),
+          Boolean(media)
+        ),
   committed: () => rPath('ActionOutcome::Committed'),
   failed: (reason) => rCall('ActionOutcome::Failed', [reason]),
   delivery: () => [
@@ -180,6 +187,8 @@ export const gpuiHost: RustHost = {
   cancelTask: (taskIndex) =>
     stmt(rMethod(rField(selfPath, `owned_task_${taskIndex}`), 'defer_cancel', [cx])),
   capEffect: (cap, op, args) => {
+    if (cap === 'focus' && op === 'focusSelf')
+      return stmt(rMethod(selfPath, '__pui_focus_self', [cx]));
     const names: Record<string, string> = {
       focusFirst: 'roving_focus_first',
       focusLast: 'roving_focus_last',
@@ -191,6 +200,8 @@ export const gpuiHost: RustHost = {
     if (!fn) throw new Error(`GPUI internal error: unsupported capability effect ${cap}.${op}`);
     return stmt(rCall(`p::${fn}`, [rBorrow(rField(selfPath, 'roving_group')), cx]));
   },
+  callPart: (target, command) =>
+    stmt(rCall('an::call', [selfPath, cx, target, command, rPath('Self::__pui_live')])),
   taskComplete: (value) =>
     rCall('Ok', [rCall('ot::TaskStep::complete', [value ?? { kind: 'tuple', items: [] }])]),
   taskFail: (failure) => rCall('Err', [failure]),
@@ -213,7 +224,7 @@ export const gpuiHost: RustHost = {
               kind: 'block',
               block: {
                 stmts: [
-                  { kind: 'let', pat: rIdent('ms'), init: args[0]! },
+                  { kind: 'let', pat: rIdent('ms'), type: rType('f64'), init: args[0]! },
                   {
                     kind: 'let',
                     pat: rIdent('bg'),

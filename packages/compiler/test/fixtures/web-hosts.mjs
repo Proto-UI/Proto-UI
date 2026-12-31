@@ -154,9 +154,9 @@ const handlerName = (event) => `on${event[0].toUpperCase()}${event.slice(1)}`;
 let tags = 0;
 
 /** Compiles `component` for `target` and returns the exports of its module. */
-export function loadCompiled(target, component) {
+export function loadCompiled(target, component, options) {
   const vue = { vue2: 'vue2', vue3: 'vue' }[target];
-  return loadGenerated(webEmitters[target](component), vue ? { vue: require(vue) } : {});
+  return loadGenerated(webEmitters[target](component, options), vue ? { vue: require(vue) } : {});
 }
 
 /**

@@ -85,10 +85,10 @@ onLabelActivate())))})},()=>observeCallback(retireComposition(dispatchViewCleanu
 {value:{render:h=>{const $renderInputs=$owner.read(),$t=[];$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15),stateCell.value["st_focusV\
 isible:13"]&&($t.push(16,17,18,19,20),preference_colorScheme.value!=="dark"?$t.push(22):$t.push(21)),stateCell_2.value["st_readOnly:\
 8"]&&$t.push(23),stateCell_2.value["st_disabled:6"]&&$t.push(24,25);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],
-$tokens[$i]);return h("input",{class:[...$merged.values()].join(" "),style:readCallback($frame.value.styleProjection,"BrutalistInput\
-Root.styleProjection")?.(Object.freeze({value:stateCell_2.value["st_value:3"],disabled:stateCell_2.value["st_disabled:6"],readOnly:stateCell_2.
-value["st_readOnly:8"],composing:stateCell_2.value["st_composing:10"],focused:stateCell.value["st_focused:12"],focusVisible:stateCell.
-value["st_focusVisible:13"]})),attrs:{tabindex:String(stateCell_2.value["st_disabled:6"]?-1:0),role:"textbox","aria-label":$renderInputs.
+$tokens[$i]);return h("input",{style:readCallback($frame.value.styleProjection,"BrutalistInputRoot.styleProjection")?.(Object.freeze(
+{value:stateCell_2.value["st_value:3"],disabled:stateCell_2.value["st_disabled:6"],readOnly:stateCell_2.value["st_readOnly:8"],composing:stateCell_2.
+value["st_composing:10"],focused:stateCell.value["st_focused:12"],focusVisible:stateCell.value["st_focusVisible:13"]})),attrs:{"data\
+-pui-style":[...$merged.values()].join(" "),tabindex:String(stateCell_2.value["st_disabled:6"]?-1:0),role:"textbox","aria-label":$renderInputs.
 ariaLabel||void 0,"aria-disabled":stateCell_2.value["st_disabled:6"]?"true":"false","aria-readonly":stateCell_2.value["st_readOnly:8"]?
 "true":"false"}},[])},handle:Object.freeze({get value(){return $owner.read(),stateCell_2.value["st_value:3"]},get disabled(){return $owner.
 read(),stateCell_2.value["st_disabled:6"]},get readOnly(){return $owner.read(),stateCell_2.value["st_readOnly:8"]},get composing(){return $owner.

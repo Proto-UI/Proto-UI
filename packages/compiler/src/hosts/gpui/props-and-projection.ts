@@ -13,6 +13,7 @@ import {
 } from '../../emit/rust-ast.ts';
 import { inputShape } from '../../ir.ts';
 import {
+  rBin,
   rBorrow,
   rCall,
   rDeref,
@@ -30,6 +31,7 @@ import {
   gpuiClosure as closure,
   gpuiGeometryInitStmts,
   gpuiHostFields,
+  gpuiScrollInitStmts,
   gpuiReportFailure as report,
   gpuiTextControlInitStmts,
 } from '../gpui-bindings.ts';
@@ -59,6 +61,14 @@ import {
 } from './rust-ast-helpers.ts';
 
 /** Props, Projection, Signals/Emitters, Entity struct, and Tasks/Actions facade items. */
+/** What keeps the root from taking focus, read from `view`. */
+const focusBlocks = ({ b, caps }: GpuiComponentContext): Expr[] =>
+  caps.focusBlocks.map((block) => b.value(block, 'view').e);
+
+/** A helper function is private to the part, so only a method of the part can call it. */
+const focusBlockCallsHelper = (ctx: GpuiComponentContext): boolean =>
+  JSON.stringify(focusBlocks(ctx)).includes('"Self"');
+
 export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
   const {
     b,
@@ -75,6 +85,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
     hasGeometry,
     hasAxis,
     hasTextControl,
+    hasScroll,
     hasFallback,
     facade,
     sites,
@@ -263,6 +274,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
           ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
           : []),
         ...(hasAxis ? [{ name: 'view_axis', type: rType('p::view_axis::ViewAxis') }] : []),
+        ...(hasScroll ? [{ name: 'scroll', type: rType('p::scroll::ProtoScroll') }] : []),
         ...(hasTextControl
           ? [{ name: 'text_control', type: rType('p::text_control::ProtoTextControl') }]
           : []),
@@ -335,6 +347,50 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
   if (facade) {
     const owner = rField(selfPath, 'owner'),
       ctxField = rField(selfPath, 'cx');
+    /** Asks the text control, answers whether it did, and hands its facts to the edit callback. */
+    const textCommand = (
+      name: string,
+      method: 'reset_value' | 'set_selection',
+      params: ReturnType<typeof param>[],
+      args: ReturnType<typeof rPath>[]
+    ) =>
+      pubFn(rustName(name), [selfRef(true), ...params], rType('bool'), {
+        stmts: [
+          ...(scoped
+            ? [
+                stmt({
+                  kind: 'if',
+                  cond: inactive(owner),
+                  then: { stmts: [returnStmt({ kind: 'bool', value: false })] },
+                }),
+              ]
+            : []),
+          {
+            kind: 'let',
+            pat: {
+              kind: 'tuple',
+              items: [
+                rIdent('accepted'),
+                caps.textControl!.callback ? rIdent('facts') : { kind: 'wild' },
+              ],
+            },
+            init: rMethod(rField(owner, 'text_control'), method, [...args, ctxField]),
+          },
+          ...(caps.textControl!.callback
+            ? [
+                stmt({
+                  kind: 'if',
+                  cond: { kind: 'let', pat: somePat(rIdent('facts')), expr: rPath('facts') },
+                  then: {
+                    stmts: [stmt(rMethod(owner, '__pui_text_edit', [ctxField, rPath('facts')]))],
+                  },
+                }),
+              ]
+            : []),
+          stmt(rMethod(ctxField, 'notify')),
+        ],
+        tail: rPath('accepted'),
+      });
     items.push(
       {
         kind: 'struct',
@@ -447,13 +503,10 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
                   {
                     stmts: [
                       { kind: 'let', pat: rIdent('view'), init: rBorrow(rDeref(owner)) },
-                      ...caps.focusBlocks.map((block) =>
-                        stmt({
-                          kind: 'if',
-                          cond: b.value(block, 'view').e,
-                          then: { stmts: [returnStmt()] },
-                        })
-                      ),
+                      ...(focusBlockCallsHelper(ctx)
+                        ? [rMethod(rPath('view'), '__pui_unfocusable')]
+                        : focusBlocks(ctx)
+                      ).map((cond) => stmt({ kind: 'if', cond, then: { stmts: [returnStmt()] } })),
                       { kind: 'let', pat: rIdent('cx'), init: mutBorrow(rDeref(ctxField)) },
                       focusTarget(),
                     ],
@@ -494,60 +547,30 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
                 ),
               ]
             : []),
+          ...(caps.media?.kind === 'file-picker' && caps.media.meta?.reset
+            ? [
+                pubFn(rustName(caps.media.meta.reset), [selfRef(true)], undefined, {
+                  stmts: [stmt(rMethod(rField(owner, 'media'), 'reset', [ctxField]))],
+                }),
+              ]
+            : []),
           ...(caps.textControl?.resetCommand
             ? [
-                pubFn(
-                  rustName(caps.textControl.resetCommand),
-                  [selfRef(true), param('value', rType('Option', [rType('String')]))],
-                  rType('bool'),
-                  {
-                    stmts: [
-                      ...(scoped
-                        ? [
-                            stmt({
-                              kind: 'if',
-                              cond: inactive(owner),
-                              then: { stmts: [returnStmt({ kind: 'bool', value: false })] },
-                            }),
-                          ]
-                        : []),
-                      {
-                        kind: 'let',
-                        pat: {
-                          kind: 'tuple',
-                          items: [
-                            rIdent('accepted'),
-                            caps.textControl.callback ? rIdent('facts') : { kind: 'wild' },
-                          ],
-                        },
-                        init: rMethod(rField(owner, 'text_control'), 'reset_value', [
-                          rMethod(rPath('value'), 'as_deref'),
-                          ctxField,
-                        ]),
-                      },
-                      ...(caps.textControl.callback
-                        ? [
-                            stmt({
-                              kind: 'if',
-                              cond: {
-                                kind: 'let',
-                                pat: somePat(rIdent('facts')),
-                                expr: rPath('facts'),
-                              },
-                              then: {
-                                stmts: [
-                                  stmt(
-                                    rMethod(owner, '__pui_text_edit', [ctxField, rPath('facts')])
-                                  ),
-                                ],
-                              },
-                            }),
-                          ]
-                        : []),
-                      stmt(rMethod(ctxField, 'notify')),
-                    ],
-                    tail: rPath('accepted'),
-                  }
+                textCommand(
+                  caps.textControl.resetCommand,
+                  'reset_value',
+                  [param('value', rType('Option', [rType('String')]))],
+                  [rMethod(rPath('value'), 'as_deref')]
+                ),
+              ]
+            : []),
+          ...(caps.textControl?.selectCommand
+            ? [
+                textCommand(
+                  caps.textControl.selectCommand,
+                  'set_selection',
+                  [param('anchor', rType('f64')), param('focus', rType('f64'))],
+                  [rPath('anchor'), rPath('focus')]
                 ),
               ]
             : []),
@@ -597,6 +620,7 @@ export function buildDirectConstructionMethods(ctx: GpuiComponentContext): Item[
         ...gpuiGeometryInitStmts(b, caps),
         ...gpuiAxisInitStmts(b, caps),
         ...gpuiTextControlInitStmts(b, caps),
+        ...gpuiScrollInitStmts(b, caps),
       ],
       tail: { kind: 'struct', path: path('Self'), fields: storage!.ctorFields },
     }),
@@ -753,6 +777,31 @@ export function buildFacadeAccessorMethods(ctx: GpuiComponentContext): Item[] {
           path: path(`${N}Tasks`),
           fields: [{ name: 'owner', value: selfPath }],
         },
+      })
+    );
+  if (facade && focusBlockCallsHelper(ctx))
+    methods.push(
+      fn('__pui_unfocusable', [selfRef()], rType('bool'), {
+        stmts: [{ kind: 'let', pat: rIdent('view'), init: selfPath }],
+        tail: focusBlocks(ctx).reduce((left, right) => rBin('||', left, right)),
+      })
+    );
+  if (ctx.caps.focusesSelf)
+    methods.push(
+      fn('__pui_focus_self', [selfRef(), param('cx', cxType)], undefined, {
+        stmts: [
+          ...(ctx.caps.focusBlocks.length
+            ? [
+                { kind: 'let' as const, pat: rIdent('view'), init: selfPath },
+                stmt({
+                  kind: 'if',
+                  cond: focusBlocks(ctx).reduce((left, right) => rBin('||', left, right)),
+                  then: { stmts: [returnStmt()] },
+                }),
+              ]
+            : []),
+          stmt(rCall('p::focus_self', [rBorrow(rField(selfPath, 'focus_handle')), rPath('cx')])),
+        ],
       })
     );
   if (facade)

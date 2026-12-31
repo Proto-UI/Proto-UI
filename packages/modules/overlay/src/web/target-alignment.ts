@@ -149,6 +149,7 @@ export class WebTargetAlignment {
           atStart: request.atStart,
           atEnd: request.atEnd,
           constraints: request.constraints,
+          ...(request.inlineStart && { inlineStart: request.inlineStart }),
           ...(request.sizeMatch && { sizeMatch: { reference: blockReference, targets: rows } }),
         };
         lease = createTargetAlignmentLease({

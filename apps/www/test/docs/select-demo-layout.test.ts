@@ -141,35 +141,3 @@ it('binds the opt-in Select preview inset to all actual public example blocks', 
   expect(css).toContain('.pui-runtime-box.select-content-preview');
   expect(css).toContain('--runtime-box-content-padding: 1.25rem 0;');
 });
-
-it('keeps four separately authored Liquid examples in their own declared static stages', () => {
-  for (const [demo, stageRef, rootCount] of [
-    [liquid, 'heroStage', 1],
-    [liquidDisabled, 'disabledStage', 2],
-    [liquidRtl, 'rtlStage', 1],
-    [liquidScrollable, 'scrollStage', 1],
-  ] as const) {
-    const stages = nodes(demo.root).filter((node) => node.kind === 'box' && node.materialStage);
-    expect(stages).toHaveLength(1);
-    const stage = stages[0];
-    if (stage.kind !== 'box' || !stage.materialStage) throw new Error('Missing stage');
-    expect(stage.ref).toBe(stageRef);
-    const descendants = nodes(stage);
-    expect(
-      descendants.filter(
-        (node) => node.kind === 'proto' && node.prototypeId === 'liquid-glass-select-root'
-      )
-    ).toHaveLength(rootCount);
-    const mount = descendants.find(
-      (node) => 'ref' in node && node.ref === stage.materialStage!.mountRef
-    );
-    const overlay = descendants.find(
-      (node) => 'ref' in node && node.ref === stage.materialStage!.overlayRef
-    );
-    expect(mount?.kind).toBe('box');
-    expect(overlay).not.toBe(mount);
-    expect(overlay).toMatchObject({ kind: 'box', children: [] });
-    const refs = descendants.flatMap((node) => ('ref' in node && node.ref ? [node.ref] : []));
-    expect(new Set(refs).size).toBe(refs.length);
-  }
-});

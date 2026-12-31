@@ -42,36 +42,8 @@ import {
 import { admitNativeControlLabel } from './native-control-label.ts';
 import { textChoices } from '../semantic/text-choices.ts';
 import { FLUTTER_SEMANTICS_ROLES } from '../ir/flutter-roles.ts';
+import { isAxisSampleRecord } from './axis-sample.ts';
 import { reject, unsupportedHostName } from './validate.ts';
-
-const AXIS_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
-  generation: 'number',
-  revision: 'number',
-  phase: 'text',
-  reason: 'text',
-  ratioX: 'number',
-  ratioY: 'number',
-  deltaX: 'number',
-  deltaY: 'number',
-  totalX: 'number',
-  totalY: 'number',
-};
-const AXIS_SAMPLE_FIELD_COUNT = Object.keys(AXIS_SAMPLE_FIELDS).length;
-
-/** Whether `type` resolves to an exact AxisSample record accepted by Flutter axis callbacks. */
-function isAxisSampleRecord(types: LoweredUnit['ir']['types'], type: ValueType): boolean {
-  const payload = lookupDataType(types, type);
-  return (
-    payload?.kind === 'record' &&
-    payload.fields.length === AXIS_SAMPLE_FIELD_COUNT &&
-    new Set(payload.fields.map((field) => field.name)).size === AXIS_SAMPLE_FIELD_COUNT &&
-    payload.fields.every(
-      (field) =>
-        Object.hasOwn(AXIS_SAMPLE_FIELDS, field.name) &&
-        field.type === AXIS_SAMPLE_FIELDS[field.name]
-    )
-  );
-}
 
 export interface FlutterAdmission {
   readonly claimed: ReadonlySet<string>;
@@ -230,7 +202,10 @@ export function admitFlutter(
       }
     }
     checkFlutterTopology(body);
-    admitNativeControlLabel('Flutter', body, analysis.controlLabel, true, true);
+    admitNativeControlLabel('Flutter', body, analysis.controlLabel, {
+      nestedPresses: 'all',
+      readsSlotText: true,
+    });
 
     const widgetFields = new Set<string>();
     for (const prop of body.props) {
@@ -447,13 +422,15 @@ export function admitFlutter(
               ? 'Flutter: glass and the fill of the style do not fade into each other.'
               : candidate?.minify
                 ? 'Flutter: glass does not shrink what it shows of its backdrop.'
-                : candidate?.variant === 'lens'
-                  ? 'Flutter: the lens of a held control is not drawn by the glass material binding.'
-                  : candidate?.tint === 'style-fill' &&
-                      candidate?.variant !== undefined &&
-                      candidate?.variant !== 'regular'
-                    ? 'Flutter: style-fill tint requires the regular glass variant.'
-                    : undefined;
+                : candidate?.labels
+                  ? 'Flutter: glass does not bend what lies over it.'
+                  : candidate?.variant === 'lens'
+                    ? 'Flutter: the lens of a held control is not drawn by the glass material binding.'
+                    : candidate?.tint === 'style-fill' &&
+                        candidate?.variant !== undefined &&
+                        candidate?.variant !== 'regular'
+                      ? 'Flutter: style-fill tint requires the regular glass variant.'
+                      : undefined;
         if (reason) reject('host-lowering', cap.source, reason, [body.id]);
       }
     }
@@ -577,6 +554,17 @@ export function admitFlutter(
         [body.id]
       );
     const focusCap = capabilityOf(body.capabilities, 'focus');
+    const participates = focusCap?.inputs.find((input) => input.name === 'participates');
+    if (
+      participates &&
+      focusCap?.inputs.some((input) => input.name === 'selected' || input.name === 'active')
+    )
+      reject(
+        'host-lowering',
+        participates.source,
+        'Flutter: the roving group alone decides which member is in the tab order.',
+        [body.id, participates.fn]
+      );
     const focusCommand =
       typeof focusCap?.meta?.command === 'string' ? focusCap.meta.command : undefined;
     const blurCommand =

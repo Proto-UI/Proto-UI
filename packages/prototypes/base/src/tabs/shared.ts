@@ -7,12 +7,29 @@ import {
 export type TabsOrientation = 'horizontal' | 'vertical';
 export type TabsActivationMode = 'automatic' | 'manual';
 
+/** Which side the first tab of a row is on. */
+export type TabsDirection = 'ltr' | 'rtl';
+
+/** The mark of the selected tab in a hand. `place` is the trigger it is at, in parts of one. */
+export type TabsHold = {
+  /** Whether a hand can take the mark along at all. */
+  draggable: boolean;
+  held: boolean;
+  dragging: boolean;
+  place: number;
+  /** The value of the trigger nearest to it, and '' while no hand holds it. */
+  over: string;
+  direction: TabsDirection;
+};
+
 export type TabsContextValue = {
   value: string;
   activeValue: string;
   orientation: TabsOrientation;
   activationMode: TabsActivationMode;
   controlled: boolean;
+  /** Counts how often a trigger changed its value. The order of the parts does not tell that. */
+  relabelled: number;
 };
 
 export const TABS_FAMILY = createAnatomyFamily('base-tabs', {
@@ -24,9 +41,14 @@ export const TABS_FAMILY = createAnatomyFamily('base-tabs', {
         orientation: 'string',
         activationMode: 'string',
       },
-      actions: { requestValue: ['string'], setActiveValue: ['string'], validateSelection: [] },
+      actions: {
+        requestValue: ['string'],
+        setActiveValue: ['string'],
+        validateSelection: [],
+        relabel: [],
+      },
     },
-    list: {},
+    list: { actions: { take: ['string'], letGo: [] } },
     trigger: {
       states: {
         value: 'string',
@@ -57,4 +79,5 @@ export const TABS_FAMILY = createAnatomyFamily('base-tabs', {
 
 export type TabsFamily = typeof TABS_FAMILY extends AnatomyFamily<infer R> ? R : never;
 export const TABS_AUTHORING_CONTEXT = createContextKey<TabsContextValue>('base-tabs');
+export const TABS_HOLD_CONTEXT = createContextKey<TabsHold>('base-tabs-hold');
 export const TABS_CONTEXT = TABS_AUTHORING_CONTEXT;

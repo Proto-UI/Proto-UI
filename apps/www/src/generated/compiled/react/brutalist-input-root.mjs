@@ -98,7 +98,7 @@ null);return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({g
 return $owner.read(),disabledRef.current},get readOnly(){return $owner.read(),readOnlyRef.current},get composing(){return $owner.read(),
 composingRef.current},get focused(){return $owner.read(),focusedRef.current},get focusVisible(){return $owner.read(),focusVisibleRef.
 current},resetValue(value2){return $owner.active()?$nativeControl.resetValue(value2):!1},focusSelf(options){$focusTarget.focusSelf(options)},
-blurSelf(){$focusTarget.blurSelf()}}),[$owner],createElement("input",{...props.previewRoot,ref:$bindView.view,className:[[...$merged.
-values()].join(" "),props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,"BrutalistInputRoot.stylePro\
-jection")?.(Object.freeze({value,disabled,readOnly,composing,focused,focusVisible})),tabIndex:disabled?-1:0,role:"textbox","aria-lab\
-el":$published.ariaLabel||void 0,"aria-disabled":disabled?"true":"false","aria-readonly":readOnly?"true":"false"}))})}export{bind as default};
+blurSelf(){$focusTarget.blurSelf()}}),[$owner],createElement("input",{...props.previewRoot,ref:$bindView.view,"data-pui-style":[...$merged.
+values()].join(" "),className:props.className,style:readCallback(props.styleProjection,"BrutalistInputRoot.styleProjection")?.(Object.
+freeze({value,disabled,readOnly,composing,focused,focusVisible})),tabIndex:disabled?-1:0,role:"textbox","aria-label":$published.ariaLabel||
+void 0,"aria-disabled":disabled?"true":"false","aria-readonly":readOnly?"true":"false"}))})}export{bind as default};

@@ -1,15 +1,7 @@
-import type {
-  ObservedStateHandle,
-  CollectionExposes,
-  CollectionItemExposes,
-  ExposeEvent,
-  ExposeMethod,
-  ExposeState,
-  FocusRequestOptions,
-  State,
-} from '@proto.ui/core';
-import type { asButton, ButtonExposes, ButtonProps } from '../button';
-import type { TreeEntry, TreeNode } from './model';
+import type { DerivedHandle, Focusable, PropHandle, StateHandle } from '@proto.ui/core/authoring';
+import type { ExposeEvent, ExposeMethod, ExposeState, FocusRequestOptions } from '@proto.ui/core';
+import type { OverlayCommand } from '../behaviors/overlay-command';
+import type { ButtonExposes, ButtonProps } from '../button';
 export interface TreeRootProps {
   value?: string;
   defaultValue?: string;
@@ -30,18 +22,24 @@ export interface TreeGroupProps {
   nodeKey?: string;
 }
 export type TreeToggleProps = TreeGroupProps & ButtonProps;
-export type TreeRootExposes = CollectionExposes & {
+export type TreeRootExposes = {
   value: ExposeState<string>;
   invalid: ExposeState<boolean>;
   valueChange: ExposeEvent<{ value: string }>;
   expandedChange: ExposeEvent<{ expandedKeys: string[] }>;
-  getTree: ExposeMethod<() => TreeEntry[]>;
+  /** Every key, parents before their children. Empty while the hierarchy is invalid. */
+  getKeys: ExposeMethod<() => string[]>;
   getExpandedKeys: ExposeMethod<() => string[]>;
   refresh: ExposeMethod<() => void>;
   requestValue: ExposeMethod<(key: string) => boolean>;
   requestExpanded: ExposeMethod<(key: string, open: boolean) => boolean>;
 };
-export type TreeItemExposes = CollectionItemExposes & {
+export type TreeItemExposes = {
+  nodeKey: ExposeState<string>;
+  parentKey: ExposeState<string>;
+  textValue: ExposeState<string>;
+  hovered: ExposeState<boolean>;
+  pressed: ExposeState<boolean>;
   selected: ExposeState<boolean>;
   expanded: ExposeState<boolean>;
   hidden: ExposeState<boolean>;
@@ -52,43 +50,36 @@ export type TreeItemExposes = CollectionItemExposes & {
   branch: ExposeState<boolean>;
   focused: ExposeState<boolean>;
   focusVisible: ExposeState<boolean>;
-  getNode: ExposeMethod<() => TreeNode>;
   focusSelf: ExposeMethod<(options?: FocusRequestOptions) => void>;
 };
 export type TreeGroupExposes = Record<string, never>;
-export type TreeToggleExposes = ButtonExposes;
-export type TreeRootAsHookContract = {
-  state: {
-    collectionCount: State<number>;
-    value: State<string>;
-    invalid: State<boolean>;
-    a11yLabel: State<string>;
-    direction: State<string>;
-  };
-  event: { valueChange: { value: string }; expandedChange: { expandedKeys: string[] } };
+export type TreeToggleExposes = ButtonExposes & { expanded: ExposeState<boolean> };
+
+export interface TreeRootHookResult {
+  readonly value: StateHandle<string>;
+  readonly invalid: StateHandle<boolean>;
+  readonly direction: PropHandle<'ltr' | 'rtl'>;
+}
+export interface TreeItemHookResult {
+  readonly selected: DerivedHandle<boolean>;
+  readonly expanded: DerivedHandle<boolean>;
+  readonly branch: DerivedHandle<boolean>;
+  readonly hidden: DerivedHandle<boolean>;
+  readonly disabled: DerivedHandle<boolean>;
+  readonly level: DerivedHandle<number>;
+  readonly hovered: StateHandle<boolean>;
+  readonly pressed: StateHandle<boolean>;
+  readonly focused: Focusable['focused'];
+  readonly focusVisible: Focusable['focusVisible'];
+}
+export interface TreeGroupHookResult {
+  readonly hidden: DerivedHandle<boolean>;
+  /** The Root reads from right to left. */
+  readonly rtl: DerivedHandle<boolean>;
+}
+export type TreeToggleHookResult = OverlayCommand & {
+  readonly expanded: DerivedHandle<boolean>;
+  /** The Item of the same key is the chosen one, so the arrow lies on its colour. */
+  readonly selected: DerivedHandle<boolean>;
+  readonly rtl: DerivedHandle<boolean>;
 };
-export type TreeItemContract = {
-  state: {
-    collectionIndex: State<number>;
-    collectionTotal: State<number>;
-    collectionFirst: State<boolean>;
-    collectionLast: State<boolean>;
-    selected: State<boolean>;
-    expanded: State<boolean>;
-    hidden: State<boolean>;
-    disabled: State<boolean>;
-    level: State<number>;
-    position: State<number>;
-    setSize: State<number>;
-    branch: State<boolean>;
-    expandedText: State<string>;
-    relationshipKey: State<string>;
-    focused: ObservedStateHandle<boolean, TreeItemProps>;
-    focusVisible: ObservedStateHandle<boolean, TreeItemProps>;
-  };
-};
-export type TreeGroupAsHookContract = {
-  state: { hidden: State<boolean>; direction: State<string>; relationshipKey: State<string> };
-};
-/** Button is an authored child; its state is not flattened into this frame. */
-export type TreeToggleAsHookContract = { asHooks: { 'as-button': ReturnType<typeof asButton> } };

@@ -28,7 +28,7 @@ const withLeaves = (render) => `
 const decorationSource = withLeaves(
   `return r => r.el('div', {}, [r.slot(), r.decoration(first), r.decoration(second)]);`
 );
-const component = createParts([], {
+const component = createParts(['base/button/focus-retained-visibility'], {
   'base/live-alias': withLeaves(`return r => {
     const leaf = first;
     return r.el('div', {}, [r.slot(), r.decoration(leaf), r.decoration(second)]);
@@ -50,19 +50,6 @@ const component = createParts([], {
     'r.get(props.active) ? [r.decoration(second)] : []'
   ),
   'base/live-forged': decorationSource.replace('r.decoration(second)', 'r.decoration({} as never)'),
-  'base/button/live-focus-retained': `
-    import { definePrototype } from '@proto.ui/core/authoring';
-    import { asButton } from './button.proto.ts';
-    import { asFocusRetainedVisibility } from './focus-retained-visibility.proto.ts';
-    export default definePrototype({
-      name: 'verify-focus-retained-live',
-      setup() {
-        asButton();
-        asFocusRetainedVisibility();
-        return (r) => r.el('div', {}, [r.slot()]);
-      },
-    });
-  `,
   'base/live-focus-blur': `
     import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
 
@@ -159,7 +146,7 @@ const component = createParts([], {
 });
 
 test('asFocusRetainedVisibility keeps a focused element visible and hides it on blur', async () => {
-  const ir = component('base/button/live-focus-retained');
+  const ir = component('base/button/focus-retained-visibility');
   for (const [target, emit] of Object.entries(webEmitters)) {
     typecheckNativeModule(emit(ir), target);
     const { Part } = loadCompiled(target, ir);
@@ -181,11 +168,8 @@ test('asFocusRetainedVisibility keeps a focused element visible and hides it on 
 
 test('focus actions move Web focus and report distinct native limits', async () => {
   const ir = component('base/live-focus-blur');
-  assert.throws(() => emitGpui(ir), {
-    code: 'host-lowering',
-    category: 'backend-missing',
-    message: /focus|blurCommand|focusSelf/i,
-  });
+  // GPUI never scrolls to a focused view, so it loses nothing.
+  assert.match(emitGpui(ir), /self\.__pui_focus_self\(cx\)/);
   const warnings = [];
   // Acknowledging the scrolling warning must still surface the unsupported tabIndex.
   assert.throws(() => emitFlutter(ir, { onWarning: (warning) => warnings.push(warning) }), {

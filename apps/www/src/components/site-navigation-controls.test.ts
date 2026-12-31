@@ -1,8 +1,8 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { retainHappyDomMutationCallbacks } from '../../../../scripts/test/happy-dom-mutation-keepalive.mjs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { URL as NodeURL } from 'node:url';
 import { initSiteNativeControls } from './site-native-controls';
+import { styleTokens } from '../../test/helpers/style-tokens';
 
 vi.mock('./PrototypePreviewer/projection-theme', () => ({
   resolveProjectionThemeSurfaceStyle: (family: string) => ({
@@ -10,11 +10,6 @@ vi.mock('./PrototypePreviewer/projection-theme', () => ({
   }),
 }));
 const releases: Array<() => void> = [];
-let observerKeeper: ReturnType<typeof retainHappyDomMutationCallbacks>;
-beforeAll(() => {
-  observerKeeper = retainHappyDomMutationCallbacks(window);
-});
-afterAll(() => observerKeeper.restore());
 const settle = async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   for (let index = 0; index < 12; index++) await Promise.resolve();
@@ -54,7 +49,7 @@ describe('documentation native-navigation visual bridge', () => {
       expect(sidebar.getAttribute('aria-current')).toBe('page');
       expect(sidebar.getAttribute('target')).toBe('_blank');
       expect(sidebar.getAttribute('rel')).toBe('noreferrer');
-      expect(sidebar.querySelector('[data-site-link-content]')?.className).toContain(
+      expect(styleTokens(sidebar.querySelector('[data-site-link-content]')).join(' ')).toContain(
         family === 'brutalist' ? 'bg-canary' : 'bg-accent'
       );
       expect(pagination.querySelector('.link-title')).toBe(title);
@@ -202,12 +197,12 @@ it('keeps the native summary, caret and browser-owned disclosure through family 
     summary.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
     await settle();
     expect(surfaceEl.pressed).toBe(true);
-    expect(surfaceEl.className).not.toContain('translate-y-px');
+    expect(styleTokens(surfaceEl).join(' ')).not.toContain('translate-y-px');
     summary.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
     await settle();
     expect(surfaceEl.pressed).toBe(false);
-    expect(surfaceEl.className).not.toContain('translate-y-px');
-    expect(surfaceEl.className.includes('border-b-2')).toBe(family === 'brutalist');
+    expect(styleTokens(surfaceEl).join(' ')).not.toContain('translate-y-px');
+    expect(styleTokens(surfaceEl).includes('border-b-2')).toBe(family === 'brutalist');
   }
   release();
   expect([...summary.childNodes]).toEqual(original);

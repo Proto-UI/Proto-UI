@@ -13,11 +13,17 @@ cases:
       - P-LIQUID-GLASS-TABS-BASE-INHERITANCE
     expectation: functional-tabs-navigation
   - id: T-LIQUID-GLASS-TABS-0001-CASE-INDICATOR
-    title: Semantic-only Indicator derives accepted selection, active focus and orientation
+    title: Indicator derives accepted selection, active focus and orientation, and is hidden outside a bar
     covers:
       - P-LIQUID-GLASS-TABS-INDICATOR-BASE
       - P-LIQUID-GLASS-TABS-INDICATOR-VISUAL
     expectation: semantic-only-indicator
+  - id: T-LIQUID-GLASS-TABS-0001-CASE-LENS
+    title: In a bar the Indicator marks the tab, is lifted after a tap and while held, and the Trigger paints itself without it
+    covers:
+      - P-LIQUID-GLASS-TABS-INDICATOR-LENS
+      - P-LIQUID-GLASS-TABS-TRIGGER-BAR
+    expectation: tab-bar-lens
 implementations:
   - id: liquid-tabs-draft-projection
     kind: module-test
@@ -27,6 +33,7 @@ implementations:
     consumesCases:
       - T-LIQUID-GLASS-TABS-0001-CASE-NAVIGATION
       - T-LIQUID-GLASS-TABS-0001-CASE-INDICATOR
+      - T-LIQUID-GLASS-TABS-0001-CASE-LENS
     exercises:
       - P-LIQUID-GLASS-TABS
       - P-LIQUID-GLASS-TABS-LIST

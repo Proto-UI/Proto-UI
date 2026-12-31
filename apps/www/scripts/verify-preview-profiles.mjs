@@ -13,7 +13,7 @@ try {
   const selector = '[data-previewer-id][data-demo-id="demo-shadcn-tabs-profile-switch"]';
   const root = page.locator(selector);
   await root.scrollIntoViewIfNeeded();
-  const select = root.locator('[data-preview-profile] select[data-preview-profile-select]');
+  const presets = root.locator('[data-preview-segments="styleProfile"]');
   const password = root.locator('.host [data-demo-ref="passwordTab"]');
   const panel = root.locator('.host [data-demo-ref="passwordContent"]');
   const focused = () => panel.evaluate((node) => node.ownerDocument.activeElement === node);
@@ -21,34 +21,23 @@ try {
     page.waitForFunction(
       ({ selector, name, key }) => {
         const demo = document.querySelector(selector);
-        const code = demo.querySelector('[data-code-content] code');
-        const control = demo.querySelector(
-          '[data-preview-profile] select[data-preview-profile-select]'
-        );
-        const labelId = control?.getAttribute('aria-labelledby');
-        const labelText = labelId
-          ? demo.querySelector('#' + CSS.escape(labelId))?.textContent?.trim()
-          : '';
+        const code = demo.querySelector('[data-code] code');
+        const presets = demo.querySelector('[data-preview-segments="styleProfile"]');
+        const chosen = presets?.querySelectorAll('[aria-pressed="true"]') ?? [];
         return (
-          control?.value === key &&
-          control.selectedOptions[0]?.textContent === name &&
-          Boolean(labelText) &&
-          !control.disabled &&
+          chosen.length === 1 &&
+          chosen[0].dataset.value === key &&
+          chosen[0].textContent === name &&
+          presets.getAttribute('aria-disabled') !== 'true' &&
           demo.querySelector('.host')?.textContent.includes('Active preset: ' + key) &&
           code?.dataset.previewProfile === key &&
-          code.dataset.rawCode === code.textContent &&
           (code.textContent.includes(`styleProfile = '${key}'`) ||
             code.textContent.includes(`styleProfile: '${key}'`))
         );
       },
       { selector, name, key }
     );
-  const labelOk = await select.evaluate((node) => {
-    const id = node.getAttribute('aria-labelledby');
-    const label = id ? node.ownerDocument.getElementById(id) : null;
-    return Boolean(label && label.textContent?.trim());
-  });
-  assert(labelOk, 'profile select must keep an accessible label association');
+  assert(await presets.getAttribute('aria-label'), 'the presets must have an accessible name');
   for (const runtime of ['wc', 'react', 'vue', 'vue2']) {
     if (runtime !== 'wc') {
       await root.locator(`[data-runtime-tab="${runtime}"]`).click();
@@ -59,8 +48,7 @@ try {
       );
       await expectProfile('Nova', 'nova');
     }
-    await select.selectOption('luma');
-    assert.equal(await select.inputValue(), 'luma');
+    await presets.locator('[data-value="luma"]').click();
     await expectProfile('Luma', 'luma');
     await root.locator('.host [data-demo-ref="profile-nova"]').click();
     await expectProfile('Nova', 'nova');

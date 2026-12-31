@@ -80,9 +80,6 @@ const queueMicrotask = Vue.extend({
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let localActive_2: boolean = localActive.value;
-                let pendingEffect: [
-                    Data1
-                ] | undefined;
                 if ($inputs.disabled) {
                     return;
                 }
@@ -90,10 +87,10 @@ const queueMicrotask = Vue.extend({
                 if ($inputs.active.kind === "omitted") {
                     localActive_2 = next;
                 }
-                pendingEffect = [Object.freeze({ active: next })];
+                const operand = Object.freeze({ active: next });
                 localActive.value = localActive_2;
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $vm.$emit("active-change", pendingEffect![0]);
+                return sendSignals($owner, () => {
+                    $vm.$emit("active-change", operand);
                 });
             });
         }

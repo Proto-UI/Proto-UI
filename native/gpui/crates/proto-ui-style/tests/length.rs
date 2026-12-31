@@ -228,6 +228,7 @@ fn tells_a_length_apart_from_a_keyword() {
         "1cqw",
         "calc(100% - 1px)",
         "min(8px, 12px)",
+        "max(calc(1rem - 2px), 0px)",
     ] {
         assert!(
             looks_like_length(value),
@@ -242,6 +243,10 @@ fn tells_a_length_apart_from_a_keyword() {
         "1 / 1",
         "pui-enter",
         "",
+        // Two lengths, as in `--pui-slide-anchor`.
+        "0 calc(-100% - 0px)",
+        "calc(100% + 0px) 0",
+        "calc(100% + 0px) calc(1px)",
     ] {
         assert!(!looks_like_length(value), "{value} should not");
     }

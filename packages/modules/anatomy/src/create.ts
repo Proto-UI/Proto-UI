@@ -38,6 +38,7 @@ export function createAnatomyModule(ctx: ModuleFactoryArgs): AnatomyModule {
                 role,
                 options as any
               )) as AnatomyFacade['order']['partsOf'],
+            idOfSelf: (family, role) => impl.idOfSelf(family, role),
             indexOfSelf: ((family, role, options) =>
               impl.indexOfSelf(
                 family,

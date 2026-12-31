@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createQueue, deliver } from '../src/authoring-publication';
+import { snapshot } from '../src/authoring-values';
 import { InputRejection, inputValue } from '../src/authoring-input';
 import { createContextKey, equals, list, text } from '@proto.ui/core/authoring';
 
@@ -70,6 +71,28 @@ describe('authoring input and publication boundaries', () => {
     expect(invalidReads).toBe(1);
   });
 
+  it('仅复用已校验的列表快照，外部冻结列表仍会递归采样', () => {
+    let reads = 0;
+    const item = { label: '原值' };
+    const source = Object.freeze([
+      {
+        get data() {
+          reads++;
+          return item;
+        },
+      },
+    ]);
+    const captured = snapshot(source);
+    item.label = '新值';
+    expect(captured).toEqual([{ data: { label: '原值' } }]);
+    // 只把比较结果交给断言库，避免格式化原数组时再次调用 getter。
+    expect(Object.is(captured, source)).toBe(false);
+    expect(Object.isFrozen(captured)).toBe(true);
+    expect(snapshot(captured)).toBe(captured);
+    expect(reads).toBe(1);
+    expect(() => snapshot(Object.freeze(['\ud800']))).toThrow('invalid Unicode');
+  });
+
   it('preserves scalar text at native UTF-16 selection boundaries', () => {
     const value = 'a🦀b';
     expect(text.utf16Length(value)).toBe(4);
@@ -119,6 +142,22 @@ describe('authoring input and publication boundaries', () => {
     expect(list.take(values, -1)).toEqual([]);
     expect(list.take(values, Number.NaN)).toEqual([]);
     expect(list.take(values, Infinity)).toEqual(values);
+    expect(list.indexOf(values, 'b')).toBe(2);
+    expect(list.indexOf(values, 'z')).toBe(-1);
+  });
+
+  it('follows a hierarchy of two lists and rejects an ambiguous one', () => {
+    const keys = ['a', 'c', 'b', 'd'];
+    const parents = ['', 'b', 'a', ''];
+    expect(list.children(keys, parents, '')).toEqual(['a', 'd']);
+    expect(list.ancestors(keys, parents, 'c')).toEqual(['b', 'a']);
+    expect(list.ancestors(keys, parents, 'z')).toEqual([]);
+    expect(list.preorder(keys, parents, keys)).toEqual(['a', 'b', 'c', 'd']);
+    expect(list.preorder(keys, parents, ['b'])).toEqual(['a', 'd']);
+    expect(list.preorder(['a', 'a'], ['', ''], [])).toEqual([]);
+    expect(list.preorder(['a'], ['z'], [])).toEqual([]);
+    expect(list.preorder(['a', 'b'], ['b', 'a'], ['a', 'b'])).toEqual([]);
+    expect(list.ancestors(['a', 'b'], ['b', 'a'], 'a')).toEqual(['b', 'a']);
   });
 
   it('reports the original falsy listener error, retains the return and defers reentry in FIFO order', async () => {

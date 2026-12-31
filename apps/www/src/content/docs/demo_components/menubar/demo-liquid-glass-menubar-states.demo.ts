@@ -64,11 +64,7 @@ export default {
                   'Always Show Full URLs',
                 ],
               },
-              {
-                kind: 'box',
-                className: 'mx-[14px] my-2.5 h-px bg-foreground/8',
-                attrs: { role: 'separator' },
-              },
+              { kind: 'proto', prototypeId: 'liquid-glass-menubar-separator' },
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-menubar-item',

@@ -451,6 +451,12 @@ function deliverRequest(
 }
 // The public wrapper carries no host token. Only views created here resolve to a claim.
 const rawViews = new WeakMap<object, AnatomyPartView>();
+export function resolveScrollPart(part: PartView<{}> | AnatomyPartView): AnatomyPartView {
+  const raw = rawViews.get(part);
+  if (!raw) return part as AnatomyPartView;
+  (part as PartView<{}>).id();
+  return raw;
+}
 
 type PartMap = WeakMap<object, AnatomyPartView | readonly AnatomyPartView[]>;
 export type AlignmentParts = { family: object; parts: PartMap };
@@ -483,6 +489,7 @@ function captureParts(
     inlineTarget: part(request.inlineTarget),
     atStart: request.atStart,
     atEnd: request.atEnd,
+    ...(request.inlineStart && { inlineStart: request.inlineStart }),
     constraints: snapshot(
       request.constraints
     ) as import('./positioning').TargetAlignmentConstraints,
@@ -584,9 +591,11 @@ export function createAnatomyOrder({
       check();
       const role = claimedRoles.get(family);
       if (!role) throw new Error('[Authoring] anatomy.order.idOfSelf requires a claimed role');
-      const idx = getOrder()?.indexOfSelf(family, role) ?? -1;
+      const order = getOrder();
+      if (order?.idOfSelf) return order.idOfSelf(family, role);
+      const idx = order?.indexOfSelf(family, role) ?? -1;
       if (idx < 0) return '';
-      const rawParts = getOrder()?.partsOf(family, role) ?? [];
+      const rawParts = order?.partsOf(family, role) ?? [];
       const selfPart = rawParts[idx];
       return selfPart ? partIdOf(selfPart) : '';
     },

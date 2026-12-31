@@ -173,6 +173,46 @@ describe('WC entry dependency refresh coalescing', () => {
     }
   });
 
+  it('rebuilds nothing for the frames of a spring, and still sees a style that hides', async () => {
+    const fixture = entryFixture();
+    try {
+      const button = document.createElement('button');
+      button.tabIndex = 0;
+      fixture.target.append(button);
+      await settle();
+      expect(fixture.target.hasAttribute('tabindex')).toBe(false);
+      fixture.observations.length = 0;
+      for (const scale of [0.2, 0.6, 1]) {
+        const picture = `url("data:image/svg+xml;utf8,<a b='${scale}; visibility: hidden'>")`;
+        fixture.target.setAttribute('style', `scale: ${scale}; background-image: ${picture};`);
+        await settle();
+      }
+      expect(fixture.rebuilds()).toBe(0);
+      button.setAttribute('style', 'scale: 1; visibility: hidden;');
+      await settle();
+      expect(fixture.rebuilds()).toBe(1);
+      expect(fixture.target.tabIndex).toBe(0);
+    } finally {
+      fixture.dispose();
+    }
+  });
+
+  it('keeps every style change when a selector reads the style', async () => {
+    const fixture = entryFixture('button[style*="scale: 0.5"] { visibility: hidden; }');
+    try {
+      const button = document.createElement('button');
+      button.tabIndex = 0;
+      fixture.target.append(button);
+      await settle();
+      fixture.observations.length = 0;
+      button.setAttribute('style', 'scale: 0.5;');
+      await settle();
+      expect(fixture.rebuilds()).toBe(1);
+    } finally {
+      fixture.dispose();
+    }
+  });
+
   it.each([
     ['descendant', 'class'],
     ['descendant', 'style'],

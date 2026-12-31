@@ -59,6 +59,10 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
   let presenceOwner: PresenceOwnerHandle | undefined;
   let disposed = false;
   let lifecycleOwned = false;
+  let active: boolean | undefined;
+  let measuresTarget = false;
+  let presenceShown = false;
+  let kept = true;
   let styleDispose: (() => void) | undefined;
   let presenceConfig: {
     duration?: Options<'presence'>['duration'];
@@ -100,12 +104,24 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     return undefined;
   };
   const show = (shown: boolean) => {
+    presenceShown = shown;
+    // 对齐目标必须能在入场之前参与布局，离场结束后才释放视图。
+    if (measuresTarget && open) shown = true;
     if (layered) {
       port.setViewActive(shown);
       if (shown) port.reconcileViewResourcesAfterCallback();
-      return;
+      active = shown;
+      return keepView();
     }
     if (!lifecycleOwned) host.run()?.lifecycle?.setPresent?.(shown);
+  };
+  // Until the author takes it over with `setPresent`, the view of a closed layer goes once its
+  // presence is over. An open layer keeps its view, whatever its presence says.
+  const keepView = () => {
+    const keep = active || open;
+    if (lifecycleOwned || active === undefined || keep === kept) return;
+    kept = keep;
+    host.run()?.lifecycle?.setPresent?.(keep);
   };
   const reason = (): FocusRequestOptions['reason'] =>
     scopeOptions?.reason === undefined
@@ -114,6 +130,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
   /** Moves the focus in once for each opening, as soon as the opened view is mounted. */
   const enter = () => {
     if (!open || !mounted || entered || !scope) return;
+    if (measuresTarget && presence && !presenceShown) return;
     entered = true;
     const activate = () => {
       if (!open || !mounted) return;
@@ -161,9 +178,21 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       overlay.openOverlay(why);
     }
     if (!presence) show(next);
+    else if (measuresTarget) show(presenceShown);
+    keepView();
     if (next) enter();
   };
+  let anchorById: ((id: string | null) => void) | undefined;
   const overlayHandle: OverlayViewHandle = Object.freeze({
+    afterViewReconciled(callback: () => void) {
+      return overlay.afterViewReconciled(callback);
+    },
+    registerInputAnchor(anchor: object | null) {
+      overlay.registerInputAnchor(anchor as Parameters<typeof overlay.registerInputAnchor>[0]);
+    },
+    registerAnchorId(id: string | null) {
+      anchorById?.(id);
+    },
     openOverlay(reason = 'programmatic') {
       setOpen(true, reason);
     },
@@ -212,17 +241,44 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     overlay(options: Options<'overlay'>) {
       layered = true;
       const portal = given(options.portal, (next) => overlay.setPortal(next)) ?? true;
-      overlay.configure({ portal, restore: 'none', entry: 'manual' });
+      const { modal, layerRole, availableSpace, availableLayout, boundaryStack } = options;
+      overlay.configure({
+        portal,
+        restore: 'none',
+        entry: 'manual',
+        ...defined({ modal, layerRole, availableSpace, availableLayout, boundaryStack }),
+      });
       if (presence) port.markPresenceBound();
       const { family } = options;
       const role = options.anchor ?? options.trigger;
       if (role !== undefined) {
         if (!family || !host.hasRole(family, role))
           throw new TypeError(`[Authoring] view.overlay unknown anatomy role ${String(role)}`);
+        let selectedId: string | null | undefined;
         const anchor = (part: AnatomyPartView | undefined) =>
           part ? overlay.registerAnchorPart(part) : overlay.registerAnchor(null);
-        def.anatomy?.subscribeParts(family, role, (_run, parts) => anchor(parts[0]));
-        def.lifecycle.onMounted?.((run) => anchor(run.anatomy.partsOf(family, role)[0]));
+        let candidates: readonly AnatomyPartView[] = [];
+        const pick = () =>
+          anchor(
+            selectedId === undefined
+              ? candidates[0]
+              : candidates.find((part) => part.id === selectedId)
+          );
+        const refresh = (parts: readonly AnatomyPartView[]) => {
+          candidates = parts;
+          pick();
+        };
+        anchorById = (id) => {
+          selectedId = id;
+          pick();
+        };
+        def.anatomy?.subscribeParts(family, role, (_run, parts) => refresh(parts));
+        def.lifecycle.onMounted?.((run) =>
+          refresh(run.anatomy.partsOf(family, role, { missing: 'empty' }))
+        );
+        def.lifecycle.onUnmounted(() => {
+          candidates = [];
+        });
       }
       def.lifecycle.onMounted?.((run) => {
         const target = (run as { host?: { get?(): unknown } }).host?.get?.();
@@ -245,6 +301,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       return open && mounted ? overlay : undefined;
     },
     positioning(options: Options<'positioning'>) {
+      measuresTarget = options.targetAlignment !== undefined;
       overlay.configure({
         anchored: true,
         strategy: options.strategy ?? 'fixed',
@@ -256,7 +313,17 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         'sideOffset',
         'alignOffset',
         'avoidCollisions',
+        'overAnchor',
+        'excludeAnchorTranslation',
         'collisionPadding',
+        'x',
+        'y',
+        'anchorWidth',
+        'anchorHeight',
+        'arrowWidth',
+        'arrowHeight',
+        'arrowRadius',
+        'arrowPadding',
       ] as const;
       host.sync(
         (read) =>
@@ -351,6 +418,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
           };
           current.configure({ enterDuration, leaveDuration, interrupt });
           current.set(present, present ? enterDuration : leaveDuration);
+          if (measuresTarget && present) enter();
         }
       );
       def.lifecycle.onBeforeDispose(() => {
@@ -359,6 +427,9 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         styleDispose?.();
         styleDispose = undefined;
       });
+    },
+    capturePreparation() {
+      return requirePresence('capturePreparation').capturePreparation();
     },
     presenceControl(action) {
       const current = requirePresence(action);
@@ -369,6 +440,8 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     presenceConfigure(patch: PresenceConfigurePatch) {
       if (disposed) throw new Error('[Authoring] view.presence configure after dispose');
       const current = requirePresence('configure');
+      if (patch.coldEntryPreparation !== undefined)
+        current.configure({ coldEntryPreparation: patch.coldEntryPreparation });
       if (patch.duration !== undefined) presenceConfig.duration = patch.duration;
       if (patch.enterDuration !== undefined) presenceConfig.enterDuration = patch.enterDuration;
       if (patch.leaveDuration !== undefined) presenceConfig.leaveDuration = patch.leaveDuration;

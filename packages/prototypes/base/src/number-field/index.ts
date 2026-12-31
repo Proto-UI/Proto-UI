@@ -5,7 +5,11 @@ import numberFieldIncrementProto, {
 import numberFieldDecrementProto, {
   asNumberFieldDecrement as asNumberFieldDecrementProto,
 } from './decrement.proto';
+import numberFieldLabelProto, {
+  asNumberFieldLabel as asNumberFieldLabelProto,
+} from './label.proto';
 import type {
+  NumberFieldLabelExposes,
   NumberFieldPartProps,
   NumberFieldStepAsHookContract,
   NumberFieldStepExposes,
@@ -36,5 +40,8 @@ export const asNumberFieldDecrement: AsHookCaller<
 >;
 export const numberFieldDecrement: Prototype<NumberFieldPartProps, NumberFieldStepExposes> =
   numberFieldDecrementProto as Prototype<NumberFieldPartProps, NumberFieldStepExposes>;
-export { default as numberFieldLabel, asNumberFieldLabel } from './label.proto';
+export const asNumberFieldLabel: AsHookCaller<NumberFieldPartProps, NumberFieldLabelExposes> =
+  asNumberFieldLabelProto as unknown as AsHookCaller<NumberFieldPartProps, NumberFieldLabelExposes>;
+export const numberFieldLabel: Prototype<NumberFieldPartProps, NumberFieldLabelExposes> =
+  numberFieldLabelProto as Prototype<NumberFieldPartProps, NumberFieldLabelExposes>;
 export { default as numberFieldControl, asNumberFieldControl } from './control.proto';

@@ -39,7 +39,7 @@ class DuostrapDrawerFooter extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -54,7 +54,8 @@ class DuostrapDrawerFooter extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const $render = () => {
-            this.#hostRoot.classes("mt-[auto] mb-0 px-[15px] pt-[14px] pb-[15px] text-right bg-secondary text-secondary-foreground border-t border-border rounded-b-[6px] shadow-none");
+            this.#hostRoot.attribute("data-pui-style", "mt-[auto] mb-0 px-[15px] pt-[14px] pb-[15px] text-right bg-secondary text-secondary-foreground border-t border-border rounded-b-[6px] shadow-none");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

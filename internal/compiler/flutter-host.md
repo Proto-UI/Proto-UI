@@ -22,7 +22,8 @@ Inputs change during a build, while parts still move. An action that reads or ca
 
 ### Unmount cleanup
 
-- `onUnmounted` runs in place while the view is disposed. Other dispatchers reached by a part call run in place too, so cleanup can still call the parts of a mounted ancestor. A part that already left refuses calls through its handle.
+- `onUnmounted` runs in place while the view is disposed. The tree is locked then, so a call to another part runs at the end of the frame, behind what that part already waits for.
+- A part that leaves in the same frame drops the call.
 - Parts detach from their family before cleanup, so a role lookup sees only the parts that are still mounted.
 
 ### Names and focus

@@ -64,6 +64,7 @@ export class OverlayTargetAlignment extends OverlaySurfaceBindingBase<OverlayTar
       atStart: binding.atStart,
       atEnd: binding.atEnd,
       constraints: binding.constraints,
+      ...(binding.inlineStart ? { inlineStart: binding.inlineStart } : {}),
       ...(binding.sizeMatch
         ? {
             sizeMatch: {
@@ -80,6 +81,8 @@ export class OverlayTargetAlignment extends OverlaySurfaceBindingBase<OverlayTar
         const associated = this.valid(binding);
         if (!current()) return;
         if (!associated || !valid) {
+          // Outside its family the part has no targets to repair, and nobody to report to.
+          if (!this.anatomy.inDomain(binding.family)) return;
           binding.onAlignment({ status: 'unavailable', reason: 'invalid-association' });
           return;
         }

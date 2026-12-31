@@ -77,7 +77,7 @@ class ShadcnCardFooter extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -123,7 +123,8 @@ class ShadcnCardFooter extends HTMLElement {
             const $renderInputs = $admitInputs();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
             const $s_2 = cardPartDensity($ctx_2());
-            this.#hostRoot.classes([$s === "new-york-v4" ? "px-6" : $s === "rhea" ? $s_2 === "default" ? "px-5" : $s_2 === "sm" ? "px-4" : "" : $s === "luma" ? $s_2 === "default" ? "px-6" : $s_2 === "sm" ? "px-4" : "" : "", "flex items-center", $s === "rhea" ? "rounded-b-[min(var(--pui-radius-4xl),24px)]" : $s === "luma" ? "rounded-b-[var(--pui-radius-4xl)]" : "", $renderInputs.divider ? ["border-t border-border", $s === "new-york-v4" ? "pt-6" : $s === "rhea" ? $s_2 === "default" ? "pt-5" : $s_2 === "sm" ? "pt-4" : "" : $s === "luma" ? $s_2 === "default" ? "pt-6" : $s_2 === "sm" ? "pt-4" : "" : ""].filter(Boolean).join(" ") : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", [$s === "new-york-v4" ? "px-6" : $s === "rhea" ? $s_2 === "default" ? "px-5" : $s_2 === "sm" ? "px-4" : "" : $s === "luma" ? $s_2 === "default" ? "px-6" : $s_2 === "sm" ? "px-4" : "" : "", "flex items-center", $s === "rhea" ? "rounded-b-[min(var(--pui-radius-4xl),24px)]" : $s === "luma" ? "rounded-b-[var(--pui-radius-4xl)]" : "", $renderInputs.divider ? ["border-t border-border", $s === "new-york-v4" ? "pt-6" : $s === "rhea" ? $s_2 === "default" ? "pt-5" : $s_2 === "sm" ? "pt-4" : "" : $s === "luma" ? $s_2 === "default" ? "pt-6" : $s_2 === "sm" ? "pt-4" : "" : ""].filter(Boolean).join(" ") : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes("");
         };
         this.#rerender = () => {
             if (!$stale)

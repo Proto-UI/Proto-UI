@@ -40,28 +40,25 @@ class ScopedEffectsState extends State<ScopedEffects> {
   ProtoActionDispatch<double> _run(double amount, bool early, bool extra) {
     return _actions.run<double>(() {
       var pending_value = _value;
-      ()? pendingEffect;
+      (double,)? pendingEffect;
       (double,)? pendingEffect_2;
       (double,)? pendingEffect_3;
-      (double,)? pendingEffect_4;
-      (double,)? pendingEffect_5;
-      pendingEffect = ();
       scope:
       {
         pending_value = amount;
-        pendingEffect_2 = (pending_value,);
+        pendingEffect = (pending_value,);
         if (early) {
           break scope;
         }
         pending_value = pending_value + 10.0;
-        pendingEffect_3 = (pending_value,);
+        pendingEffect_2 = (pending_value,);
       }
       if (extra) {
-        pendingEffect_4 = (pending_value + 100.0,);
+        pendingEffect_3 = (pending_value + 100.0,);
       }
       pending_value = pending_value + 1.0;
-      pendingEffect_5 = (pending_value,);
       final operand = pending_value;
+      final operand_2 = pending_value;
       final beforeCommit = _value;
       _value = pending_value;
       final afterCommit = _value;
@@ -69,32 +66,28 @@ class ScopedEffectsState extends State<ScopedEffects> {
       if (observerChanged) {
         _observed();
       }
-      if (pendingEffect case ()) {
-        _actions.effect(() {
-          widget.onNotice?.call(-1.0);
-        });
-      }
-      if (pendingEffect_2 case (final prepared,)) {
+      _actions.effect(() {
+        widget.onNotice?.call(-1.0);
+      });
+      if (pendingEffect case (final prepared,)) {
         _actions.effect(() {
           widget.onNotice?.call(prepared);
         });
       }
-      if (pendingEffect_3 case (final prepared_2,)) {
+      if (pendingEffect_2 case (final prepared_2,)) {
         _actions.effect(() {
           widget.onNotice?.call(prepared_2);
         });
       }
-      if (pendingEffect_4 case (final prepared_3,)) {
+      if (pendingEffect_3 case (final prepared_3,)) {
         _actions.effect(() {
           widget.onNotice?.call(prepared_3);
         });
       }
-      if (pendingEffect_5 case (final prepared_4,)) {
-        _actions.effect(() {
-          widget.onNotice?.call(prepared_4);
-        });
-      }
-      return operand;
+      _actions.effect(() {
+        widget.onNotice?.call(operand);
+      });
+      return operand_2;
     });
   }
 

@@ -126,6 +126,9 @@ export const Picker = definePrototype({
     const picked = def.state.define<string>('picked', { initialize: () => '' });
     def.expose.action('pick', def.action('pick', (run, label: string) => run.set(picked, label)));
     const noted = def.expose.event<string>('noted');
+    const props = def.props.define({ change: { type: 'number', default: 0 } });
+    def.observe([props.change], def.action('tick', (run) =>
+      run.emit(noted, run.anatomy.order.partsOf(PICKER_FAMILY, 'item').length > 0 ? 'some' : 'none')));
     def.expose.action('note', def.action('note', (run, label: string) => run.emit(noted, label)));
     const accessible = asAccessible();
     accessible.role('group');
@@ -176,7 +179,9 @@ export const Item = definePrototype({
     def.observe([props.change], def.action('after', (run) => run.set(order, run.get(order) + '2')));
     def.lifecycle.onUnmounted(def.action('leave', (run) => {
       const roots = run.anatomy.order.partsOf(PICKER_FAMILY, 'root');
-      if (roots.length > 0) roots.at(0).call('note', run.get(props.label));
+      if (roots.length === 0) return;
+      roots.at(0).call('note', run.get(props.label));
+      roots.at(0).call('pick', 'left ' + run.get(props.label));
     }));
     asAccessible().part(PICKER_FAMILY, { key: props.label });
     const focus = asFocusable();
@@ -211,6 +216,7 @@ void main() {
       Directionality(
         textDirection: TextDirection.ltr,
         child: Picker(
+          change: change,
           onOrder: (last) => log.add('order $last'),
           onFound: (index) => log.add('found $index'),
           onFirst: (seen) => changes.add(seen),
@@ -354,13 +360,22 @@ void main() {
     root(tester).last();
     expect(log, ['order ']);
   });
-  testWidgets('a part calls its root from onUnmounted', (tester) async {
-    final left = <String>[];
-    await tester.pumpWidget(picker(['a', 'b'], onNoted: left.add));
-    await tester.pumpWidget(picker(['b'], onNoted: left.add));
-    expect(left, ['a']);
+  testWidgets('a part that leaves calls and repaints its root after the frame', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final noted = <String>[];
+    await tester.pumpWidget(picker(['a', 'b'], onNoted: noted.add));
+    await tester.pumpWidget(picker(['b'], onNoted: noted.add));
+    expect(noted, ['a']);
+    await tester.pump();
+    expect(find.semantics.byLabel('left a'), findsOne);
+    // An observer that the same frame asked for first also runs first.
+    await tester.pumpWidget(picker([], change: 1, onNoted: noted.add));
+    expect(noted, ['a', 'none', 'b']);
+    // A root that leaves with its parts hears nothing.
+    await tester.pumpWidget(picker(['c'], change: 1, onNoted: noted.add));
     await tester.pumpWidget(const SizedBox());
-    expect(left, ['a', 'b']);
+    expect(noted, ['a', 'none', 'b']);
+    semantics.dispose();
   });
 }
 `
@@ -391,6 +406,14 @@ void main() {
     'one frame moves parts and changes what they watch',
     'a root names each controlled part while exactly one shows',
     'a part that left refuses calls',
+    'a part that leaves calls and repaints its root after the frame',
+  ]);
+  // Without the wait, the root repaints while the tree is locked.
+  assert.deepEqual(run.mutant(' || _cleanups > 0', '', 'proto_async.dart'), [
+    'a root hears of each new order once',
+    'a root names each controlled part while exactly one shows',
+    'a part that left refuses calls',
+    'a part that leaves calls and repaints its root after the frame',
   ]);
 });
 
@@ -482,7 +505,7 @@ test('Flutter stops at anatomy that it cannot print, at its source', () => {
   }
 });
 
-test('Flutter runs a part call from onUnmounted in place', () => {
+test('Flutter runs onUnmounted in place when it calls a part', () => {
   const file = path.join(import.meta.dirname, '__flutter_parts_probe.proto.ts');
   const source = part(`${claim('root')}
     def.lifecycle.onUnmounted(def.action('leave', (run) => {
@@ -491,8 +514,17 @@ test('Flutter runs a part call from onUnmounted in place', () => {
   const files = compile([['Probe', file, 'Probe']], { sources: { [file]: source } });
   const dart = files['probe.dart'];
   const endView = dart.slice(dart.indexOf('void _endView('));
-  assert.match(endView, /protoCleanup\(\(\) => protoInPlace\(\(\) => _\w+\(\)\), errors\);/);
+  assert.match(endView, /protoCleanup\(\(\) => _\w+\.inPlace\(\(\) => _\w+\(\)\), errors\);/);
   assert.match(dart, /\.mark\(/);
+  // The called part holds the call, even one that only writes a state that it draws.
+  const called = part(`${claim('item')}
+    const by = def.state.define<string>('by', { initialize: () => '' });
+    def.expose.state('open', def.state.define<boolean>('open', { initialize: () => false }));
+    def.expose.action('mark', def.action('mark', (run, count: number) =>
+      run.set(by, count > 0 ? 'some' : 'none')));
+    asAccessible().name(by);`);
+  const item = compile([['Probe', file, 'Probe']], { sources: { [file]: called } })['probe.dart'];
+  assert.match(item, /_mark\(double \w+\) \{\s+return _actions\.run<void>/);
 });
 
 test('names that Dart would hide still work across libraries in the SDK', (t) => {
@@ -918,6 +950,66 @@ void main() {
     expect(node.role, SemanticsRole.list);
     expect(node.label, 'Oslo');
     semantics.dispose();
+  });
+}
+`
+  );
+});
+
+test('a part that takes no part in the tab order can still hold the focus', (t) => {
+  const probe = path.join(import.meta.dirname, '__flutter_stop_probe.proto.ts');
+  project(
+    t,
+    'stop',
+    compile([['Stop', probe, 'Stop']], {
+      sources: {
+        [probe]: `import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
+export const Stop = definePrototype({ name: 'stop', setup(def) {
+  const props = def.props.define({
+    label: { type: 'string', default: '' },
+    active: { type: 'boolean', default: false },
+    disabled: { type: 'boolean', default: false },
+  });
+  const focus = asFocusable();
+  focus.configure({ disabled: props.disabled, participates: props.active });
+  def.expose.method('focusSelf', focus.focusSelf);
+  def.expose.state('focused', focus.focused);
+  def.expose.state('label', props.label);
+  return (view) => view.el('div', {}, [view.slot()]);
+} });
+`,
+      },
+    }),
+    `
+void main() {
+  testWidgets('Tab reaches the active part alone', (tester) async {
+    final before = FocusNode();
+    addTearDown(before.dispose);
+    Widget app(String active) => WidgetsApp(
+      color: const Color(0xFF000000),
+      builder: (_, __) => Column(children: [
+        Focus(focusNode: before, child: const Text('before')),
+        for (final label in ['a', 'b', 'c'])
+          Stop(label: label, active: label == active, child: Text(label)),
+      ]),
+    );
+    StopHandle at(String label) => tester
+        .stateList<StopState>(find.byType(Stop))
+        .map((state) => state.handle)
+        .firstWhere((handle) => handle.label == label);
+    await tester.pumpWidget(app('b'));
+    before.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(at('b').focused, isTrue);
+    at('a').focusSelf();
+    await tester.pumpAndSettle();
+    expect(at('a').focused, isTrue);
+    await tester.pumpWidget(app('c'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(at('c').focused, isTrue);
   });
 }
 `

@@ -75,12 +75,12 @@ export function project(t, name, compiled, source) {
     write(compiled);
     return [...new Set([...failed.stdout.matchAll(/: ([^:\n]+) \[E\]/g)].map((match) => match[1]))];
   };
-  const support = readFileSync(path.join(env.dir, 'lib/proto_support.dart'), 'utf8');
-  const mutant = (from, to) => {
+  const mutant = (from, to, file = 'proto_support.dart') => {
+    const support = readFileSync(path.join(env.dir, 'lib', file), 'utf8');
     const text = support.replace(from, to);
     assert.notEqual(text, support, `${from} mutant applies`);
-    const names = failing({ 'proto_support.dart': text });
-    write({ 'proto_support.dart': support });
+    const names = failing({ [file]: text });
+    write({ [file]: support });
     return names;
   };
   return { failing, mutant };

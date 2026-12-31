@@ -30,7 +30,7 @@ export default {
           {
             kind: 'proto',
             prototypeId: 'duostrap-field-switch',
-            props: { draggable: true, defaultChecked: false },
+            props: { defaultChecked: false },
             children: [{ kind: 'proto', prototypeId: 'duostrap-switch-thumb' }],
           },
         ],
@@ -65,7 +65,7 @@ export default {
               {
                 kind: 'proto',
                 prototypeId: 'duostrap-field-switch',
-                props: { direction: 'rtl', draggable: true, defaultChecked: true },
+                props: { direction: 'rtl', defaultChecked: true },
                 children: [{ kind: 'proto', prototypeId: 'duostrap-switch-thumb' }],
               },
             ],

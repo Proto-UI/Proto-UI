@@ -30,7 +30,7 @@ export function readCodeReadingGeometry(viewport: Element) {
     lineHeight: parseFloat(css.lineHeight),
     rootFontSize: parseFloat(getComputedStyle(document.documentElement).fontSize),
     viewportHeight: innerHeight,
-    raw: code?.getAttribute('data-raw-code'),
+    raw: code?.textContent,
     documentOverflow: document.documentElement.scrollWidth - innerWidth,
   };
 }

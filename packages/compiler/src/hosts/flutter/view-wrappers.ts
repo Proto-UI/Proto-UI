@@ -3,7 +3,16 @@ import { lookupDataType, type CapabilityUse, type ComponentBody, type ViewNode }
 import { NameAllocator } from '../../emit/names.ts';
 import { CLASS_RESERVED, LOCAL_RESERVED } from '../../emit/dart-names.ts';
 import type { Arg, Expr, Member, Stmt } from '../../emit/dart-ast.ts';
-import { bin, call, capInputExpr, member, name, named, type FlutterBodyContext } from './ast.ts';
+import {
+  bin,
+  call,
+  capInputExpr,
+  disabledExpr,
+  member,
+  name,
+  named,
+  type FlutterBodyContext,
+} from './ast.ts';
 import { wrapFocusAndKeys } from './events.ts';
 import { FLUTTER_SEMANTICS_ROLES } from '../../ir/flutter-roles.ts';
 import { textChoices } from '../../semantic/text-choices.ts';
@@ -174,7 +183,22 @@ function wrapAccessibleCapability(
   }
   if (readOnly) args.push(named('readOnly', readOnly));
   if (required) args.push(named('isRequired', required));
-  if (expanded) args.push(named('expanded', expanded));
+  if (expanded) {
+    const fn = cap.inputs.find((input) => input.name === 'expanded')!.fn;
+    const text = body.behaviors.find(({ binding }) => binding.id === fn)?.binding.type !== 'bool';
+    const is = (value: string): Expr => ({
+      kind: 'binary',
+      op: '==',
+      left: expanded,
+      right: { kind: 'string', value },
+    });
+    args.push(
+      named(
+        'expanded',
+        text ? { kind: 'cond', test: is(''), then: { kind: 'null' }, else: is('true') } : expanded
+      )
+    );
+  }
   if (selected) args.push(named('selected', selected));
   if (live) {
     const liveRole =
@@ -201,18 +225,16 @@ function wrapAccessibleCapability(
         )
       );
   }
-  if (valueMin) args.push(named('minValue', call(member(valueMin, 'toString'))));
-  if (valueMax) args.push(named('maxValue', call(member(valueMax, 'toString'))));
+  const rangeText = (value: Expr): Expr => ({
+    kind: 'cond',
+    test: member(value, 'isFinite'),
+    then: call(member(value, 'toString')),
+    else: { kind: 'null' },
+  });
+  if (valueMin) args.push(named('minValue', rangeText(valueMin)));
+  if (valueMax) args.push(named('maxValue', rangeText(valueMax)));
   if (valueText || valueNow) {
-    // A non-finite valueNow is indeterminate (no numeric value), as on GPUI.
-    const nowValue: Expr = valueNow
-      ? {
-          kind: 'cond',
-          test: member(valueNow, 'isFinite'),
-          then: call(member(valueNow, 'toString')),
-          else: { kind: 'null' },
-        }
-      : { kind: 'null' };
+    const nowValue: Expr = valueNow ? rangeText(valueNow) : { kind: 'null' };
     args.push(
       named(
         'value',
@@ -279,7 +301,7 @@ function wrapAxisCapability(
     args.push(
       named('travel', {
         kind: 'arrow',
-        value: call(member(ctx.roleParts(regions.family, regions.travelRole), 'onlyContext')),
+        value: call(member(ctx.roleParts(regions.family, regions.travelRole), 'contexts')),
       })
     );
   const cb = body.behaviors.find((behavior) => behavior.binding.id === cap.callback);
@@ -368,7 +390,7 @@ function applyFlutterCapabilityWrapper(
     case 'focusEntry': {
       // Without a fallback the region itself is never a stop.
       if (cap.policies?.fallback === 'none') break;
-      const disabled = capInputExpr(lowered, cap, 'disabled');
+      const disabled = disabledExpr(lowered, cap);
       state.tree = call(name(host.support('ProtoFocus')), [
         ...(disabled ? [named('canRequestFocus', { kind: 'unary', op: '!', expr: disabled })] : []),
         ...(entryNode ? [named('focusNode', name(entryNode))] : []),

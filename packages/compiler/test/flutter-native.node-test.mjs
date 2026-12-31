@@ -452,11 +452,13 @@ test('every native Flutter golden is dart format output and dart analyze clean',
       const params = (extern.params ?? [])
         .map((param, index) => `${dartStubType(param.type)} p${index}`)
         .join(', ');
+      // The caller knows the shape of an object that it waits for, so the stub takes it from there.
       const ret = dartStubType(extern.binding.type);
-      externStubs.set(
-        binding.name,
-        `${extern.async ? `Future<${ret}>` : ret} ${binding.name}(${params}) => throw UnimplementedError();`
-      );
+      const generic = extern.async && ret === 'dynamic';
+      const signature = generic
+        ? `Future<T> ${binding.name}<T>`
+        : `${extern.async ? `Future<${ret}>` : ret} ${binding.name}`;
+      externStubs.set(binding.name, `${signature}(${params}) => throw UnimplementedError();`);
     }
   }
   if (externStubs.size) {

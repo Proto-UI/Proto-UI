@@ -255,16 +255,15 @@ test('authored controls select the declared DOM element and reject missing nativ
       assert.equal(unit.bodies.get(ir.id).realizations.get(control.kind).role, 'translated');
     }
     if (name === 'Picker') {
-      for (const target of ['gpui', 'flutter'])
-        assert.throws(
-          () => analyzeComponent(ir, target),
-          (error) => {
-            assert.equal(error.category, 'backend-missing');
-            assert.deepEqual(error.source, nc(ir).source);
-            assert.match(error.message, /file-picker.*file selection/);
-            return true;
-          }
-        );
+      assert.throws(
+        () => analyzeComponent(ir, 'flutter'),
+        (error) => {
+          assert.equal(error.category, 'backend-missing');
+          assert.deepEqual(error.source, nc(ir).source);
+          assert.match(error.message, /file-picker.*file selection/);
+          return true;
+        }
+      );
     }
   }
 });
@@ -298,8 +297,8 @@ test('one native control owns the empty root even without inputs or callbacks', 
   );
   const duplicate = edited(
     source.replace(
-      'def.native.textControl({',
-      'def.native.filePicker({}); def.native.textControl({'
+      'const control = def.native.textControl({',
+      'def.native.filePicker({}); const control = def.native.textControl({'
     ),
     'Single'
   );
@@ -313,6 +312,17 @@ test('one native control owns the empty root even without inputs or callbacks', 
     ),
     JSON.stringify(duplicate.diagnostics)
   );
+});
+
+test('GPUI 在文件选择器声明处拒绝错误的字节数类型和无效的 reset 名称', () => {
+  const ir = structuredClone(authored('Picker'));
+  const fields = data(ir, callback(ir).params[0].type).fields;
+  const bytes = fields.find((field) => field.name === 'totalBytes');
+  bytes.type = 'text';
+  assert.throws(() => emitGpui(ir), { code: 'host-lowering', source: nc(ir).source });
+  bytes.type = 'number';
+  nc(ir).meta.reset = 'not-a-rust-name';
+  assert.throws(() => emitGpui(ir), { code: 'host-name', source: nc(ir).source });
 });
 
 test('文件选择器的 reset 不能覆盖自定义元素的生命周期或输入属性', () => {
@@ -330,7 +340,7 @@ test('文件选择器的 reset 不能覆盖自定义元素的生命周期或输�
   }
 });
 
-test('TypeScript 校验错误声明并验证 GPUI 原生控制诊断与任务/时钟降低', async (t) => {
+test('TypeScript 校验错误声明并验证 GPUI 原生控件、任务和时钟输出', async (t) => {
   for (const [name, mutations] of Object.entries(cases))
     await t.test(name, () => {
       const unit = JSON.parse(JSON.stringify(authored(name)));
@@ -345,14 +355,12 @@ test('TypeScript 校验错误声明并验证 GPUI 原生控制诊断与任务/�
       } else if (nc(unit).kind === 'text-control') {
         assert.match(emitGpui(unit), /ProtoTextControl::new/);
       } else {
-        assert.throws(
-          () => emitGpui(unit),
-          (e) => {
-            assert.equal(e.code, 'host-lowering', e.message);
-            assert.ok(e.bindings.includes(unit.id));
-            return true;
-          }
-        );
+        const rust = emitGpui(unit);
+        if (name === 'Picture') assert.match(rust, /ImageView/);
+        else {
+          assert.match(rust, /FilePicker/);
+          assert.match(rust, /pub fn resetSelection\(/);
+        }
       }
       for (const [i, mutate] of mutations.entries()) {
         const copy = structuredClone(unit),

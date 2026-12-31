@@ -3,6 +3,7 @@
  * for Component IR behaviors.
  */
 import { CAPABILITY_REGISTRY } from '../../capabilities.ts';
+import { LIST_ARGUMENTS } from '../../ir.ts';
 import type { DataType, Expr, SourceSpan, Stmt, ValueType } from '../../ir.ts';
 import {
   checkArity,
@@ -34,6 +35,7 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'text.utf16Length': 1,
   'text.sliceUtf16': 3,
   'text.trim': 1,
+  'text.lowercase': 1,
   'text.fold': 1,
   'text.contains': 2,
   'text.fromNumber': 1,
@@ -47,6 +49,10 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'list.concat': 2,
   'list.retain': 2,
   'list.withoutAll': 2,
+  'list.indexOf': 2,
+  'list.children': 3,
+  'list.ancestors': 3,
+  'list.preorder': 3,
   'anatomy.partsOf': 2,
   'anatomy.descendantsOf': 3,
   'anatomy.indexOfSelf': 1,
@@ -162,15 +168,16 @@ export function checkCapOpExpr(
     if (dt?.kind !== 'text-list')
       return state.fail('type-mismatch', source, `${op} requires a text list.`);
     if (e.op === 'length') return 'number';
-    if (e.op === 'concat' || e.op === 'retain' || e.op === 'withoutAll') {
-      if (dataTypeOf(state, args[1]!)?.kind !== 'text-list')
-        return state.fail('type-mismatch', source, `${op} requires a text list.`);
-      return listType;
-    }
+    const lists = LIST_ARGUMENTS[e.op] ?? 1;
+    if (args.slice(1, lists).some((type) => dataTypeOf(state, type)?.kind !== 'text-list'))
+      return state.fail('type-mismatch', source, `${op} requires a text list.`);
+    if (lists === args.length && lists > 1) return listType;
     const item = 'text';
-    if (e.op === 'contains' || e.op === 'without' || e.op === 'append') takes(1, item);
+    if (e.op === 'contains' || e.op === 'without' || e.op === 'append' || e.op === 'indexOf')
+      takes(1, item);
+    if (e.op === 'children' || e.op === 'ancestors') takes(2, item);
     if (e.op === 'take') takes(1, 'number');
-    return e.op === 'contains' ? 'bool' : listType;
+    return e.op === 'contains' ? 'bool' : e.op === 'indexOf' ? 'number' : listType;
   }
   if (e.cap === 'text') {
     if (e.op === 'fromNumber') {
@@ -464,9 +471,15 @@ export function checkCapCallStmt(
     if (!family || !caps.some((c) => c.kind === 'positioning' && c.meta?.targetAlignment))
       state.fail('ir-shape', stmt.source, 'Undeclared positioning.targetAlignment.');
     if (!args.length) return;
-    if (args.length !== 13 && args.length !== 15)
+    if (args.length < 13 || args.length > 16)
       state.fail('ir-shape', stmt.source, 'Invalid targetAlignment arity.');
-    for (const i of [0, 1, 2, 3, 4, 5, ...(args.length === 15 ? [13, 14] : [])]) {
+    const inline = stmt.args[args.length - 1];
+    if (
+      args.length % 2 === 0 &&
+      (inline?.kind !== 'lit' || inline.value.kind !== 'text' || inline.value.value !== 'target')
+    )
+      state.fail('type-mismatch', stmt.source, 'Invalid targetAlignment inline start.');
+    for (const i of [0, 1, 2, 3, 4, 5, ...(args.length >= 15 ? [13, 14] : [])]) {
       const d = dataTypeOf(state, args[i]);
       if (
         (d?.kind !== 'part' && d?.kind !== 'parts') ||

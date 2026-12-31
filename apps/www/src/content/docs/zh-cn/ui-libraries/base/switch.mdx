@@ -28,7 +28,6 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <CodeExample
   usage={getPrototypeUsage('base/switch')}
-  layout="browser"
   initialHost="wc"
   label="Switch 用法示例"
 />
@@ -53,7 +52,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
   rows={[
     { name: 'defaultChecked', type: 'boolean', default: 'false' },
     { name: 'disabled', type: 'boolean', default: 'false' },
-    { name: 'draggable', type: 'boolean', default: 'false' },
+    { name: 'draggable', type: 'boolean', default: 'true' },
     { name: 'direction', type: "'ltr' | 'rtl'", default: 'ltr' },
   ]}
 />

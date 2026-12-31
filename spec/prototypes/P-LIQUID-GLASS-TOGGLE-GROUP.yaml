@@ -14,7 +14,15 @@ criteria:
       en: Read Base orientation without calling set or setDefault. Project vertical as a column of rows of equal height, horizontal as columns of equal width; withdraw that contribution when horizontal is restored. Keep selection, collection, focus and prop normalization in Base. No DOM-derived orientation or independent keyboard owner is allowed. Full upstream appearance and unsupported hosts are not admitted by this slice.
   - id: P-LIQUID-GLASS-TOGGLE-GROUP-INDICATOR
     text:
-      en: "The group is a flat track, as Apple's segmented control is. With the Indicator and one selected item, the Indicator is the mark under the labels: it turns to lens glass and grows while a hand is on the selected item, and on its way to a newly selected one, and lands with the opaque fill of its theme. A press on another item leaves it where it is until the choice is made. Without an Indicator, or with more than one selected item, each selected item paints itself. The prominent variant, and every variant with controls for a pointer, stays flat in the accent colour. material opaque keeps the way and the growth without glass, and reduced motion places the mark at once and does not grow it."
+      en: "The group is a flat track, as Apple's segmented control is. With the Indicator and one selected item, the Indicator is the mark under the labels: it turns to lens glass and grows while a hand is on the selected item, and on its way to a newly selected one, and lands with the opaque fill of its theme. At its round ends the glass bends the labels over it, which keep their size. A press on another item leaves it where it is until the choice is made. Without an Indicator, or with more than one selected item, each selected item paints itself. The prominent variant, and every variant with controls for a pointer, stays flat in the accent colour. material opaque keeps the way and the growth without glass, and reduced motion places the mark at once and does not grow it."
+  - id: P-LIQUID-GLASS-TOGGLE-GROUP-DRAG
+    since: 0.4.0-alpha.0
+    text:
+      en: "The mark follows a held drag as Apple's does: it stays a thin lens, which shows the track smaller, trails the finger by about 0.08 s over the whole way, and goes to the nearest segment on release. Reduced motion removes the trail. One segment of a single group stays selected: an omitted disallowEmptySelection means true. direction lays out the row and the mark from the same side, independently of the direction of the document."
+    dependsOn:
+      prototypes:
+        - id: P-BASE-TOGGLE-GROUP
+          anchors: [P-BASE-TOGGLE-GROUP-DRAG, P-BASE-TOGGLE-GROUP-KEEP-ONE]
 inherits:
   prototypes: [P-BASE-TOGGLE-GROUP]
 dependsOn:
@@ -40,6 +48,9 @@ openQuestions:
       en: When are the remaining Root definition, family recipes, exact-source native layout and native and Compiler evidence ready for independent admission?
     blocks: [activation:P-LIQUID-GLASS-TOGGLE-GROUP]
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The held mark bends the labels over it.
   - version: 0.4.0-alpha.0
     change: revised
     summary: Make the group a flat track with a mark that slides as lens glass.

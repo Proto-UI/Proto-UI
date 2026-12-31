@@ -4,6 +4,7 @@ import {
   asTrigger,
   type Definition,
   type Focusable,
+  type PropHandle,
   type DerivedHandle,
   type StateHandle,
 } from '@proto.ui/core/authoring';
@@ -23,7 +24,10 @@ export type OverlayCommand = {
 export function setupOverlayCommand(
   def: Definition,
   familyDisabled: DerivedHandle<boolean>
-): OverlayCommand {
+): OverlayCommand & {
+  /** The part's own input, for a command that asks again after its `click` was heard. */
+  disabledInput: PropHandle<boolean>;
+} {
   asTrigger();
   const props = def.props.define({
     disabled: { type: 'boolean', default: false, empty: 'fallback' },
@@ -91,5 +95,12 @@ export function setupOverlayCommand(
   def.expose.state('focusVisible', focus.focusVisible);
   def.expose.state('pressed', pressed);
   def.expose.method('focusSelf', focus.focusSelf);
-  return { disabled, hovered, pressed, focused: focus.focused, focusVisible: focus.focusVisible };
+  return {
+    disabledInput: props.disabled,
+    disabled,
+    hovered,
+    pressed,
+    focused: focus.focused,
+    focusVisible: focus.focusVisible,
+  };
 }

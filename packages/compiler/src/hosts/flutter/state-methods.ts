@@ -137,7 +137,7 @@ export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
     nativeUpdateStmts.push(syncOverlay());
   }
   if (textCtrl && textCap) {
-    const customizable = Boolean(textCap.callback || textCap.meta?.reset);
+    const customizable = Boolean(textCap.callback || textCap.meta?.reset || textCap.meta?.select);
     const valInput = textCap.inputs.find((inp) => inp.name === 'value');
     const valBehavior = valInput
       ? body.behaviors.find((behavior) => behavior.binding.id === valInput.fn)
@@ -426,6 +426,7 @@ export function buildEndViewMethod(ctx: FlutterBodyContext): Member | undefined 
     detachInputs,
     viewTasks,
     taskGroups,
+    dispatcher,
     lowered,
   } = ctx;
   if (!hasViewEpoch) return undefined;
@@ -468,11 +469,12 @@ export function buildEndViewMethod(ctx: FlutterBodyContext): Member | undefined 
           })),
           ...(body.unmounted ?? []).map((fnId) => ({
             kind: 'expr' as const,
-            expr: info.partActions.size
-              ? call(name(host.support('protoInPlace')), [
-                  { kind: 'arrow', value: lowered.actionCall(fnId) },
-                ])
-              : lowered.actionCall(fnId),
+            expr:
+              dispatcher && info.partActions.size
+                ? call(member(name(dispatcher), 'inPlace'), [
+                    { kind: 'arrow', value: lowered.actionCall(fnId) },
+                  ])
+                : lowered.actionCall(fnId),
           })),
         ],
         errors

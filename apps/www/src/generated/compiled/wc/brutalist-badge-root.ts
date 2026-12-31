@@ -34,7 +34,7 @@ class BrutalistBadgeRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -59,7 +59,8 @@ class BrutalistBadgeRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $admitInputs();
-            this.#hostRoot.classes(["inline-flex w-fit shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-base border-2 border-black px-2.5 py-0.5 font-sans font-medium text-xs", $renderInputs.tone === "accent" ? "bg-canary text-canary-foreground" : $renderInputs.tone === "info" ? "bg-sky text-sky-foreground" : $renderInputs.tone === "danger" ? "bg-coral text-coral-foreground" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", ["inline-flex w-fit shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-base border-2 border-black px-2.5 py-0.5 font-sans font-medium text-xs", $renderInputs.tone === "accent" ? "bg-canary text-canary-foreground" : $renderInputs.tone === "info" ? "bg-sky text-sky-foreground" : $renderInputs.tone === "danger" ? "bg-coral text-coral-foreground" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes("");
         };
         this.#root = this;
         try {

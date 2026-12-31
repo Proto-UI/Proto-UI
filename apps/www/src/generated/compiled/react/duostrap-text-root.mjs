@@ -14,12 +14,12 @@ ing"),props.leading,prevProp($prev,"leading"),"normal",["size","tighter","tight"
 Object.hasOwn(props,"tracking"),props.tracking,prevProp($prev,"tracking"),"normal",["normal","tight","tighter"]),emphasis:readFallbackEnum(
 Object.hasOwn(props,"emphasis"),props.emphasis,prevProp($prev,"emphasis"),"normal",["normal","italic"]),decoration:readFallbackEnum(
 Object.hasOwn(props,"decoration"),props.decoration,prevProp($prev,"decoration"),"none",["none","underline","line-through"])}));return createElement(
-"span",{...props.previewRoot,className:[[$tw.get($published.size)??"",$published.tone==="default"?"text-foreground":$published.tone===
-"muted"?"text-muted-foreground":$published.tone==="inherit"?"text-inherit":"",$tw_2.get($published.weight)??"",$published.font==="bo\
-dy"?"font-sans":$published.font==="heading"?"font-heading":$published.font==="mono"?"font-mono":"",$published.leading==="tighter"?"l\
-eading-[1.1]":$published.leading==="tight"?"leading-tight":$published.leading==="snug"?"leading-snug":$published.leading==="normal"?
+"span",{...props.previewRoot,"data-pui-style":[$tw.get($published.size)??"",$published.tone==="default"?"text-foreground":$published.
+tone==="muted"?"text-muted-foreground":$published.tone==="inherit"?"text-inherit":"",$tw_2.get($published.weight)??"",$published.font===
+"body"?"font-sans":$published.font==="heading"?"font-heading":$published.font==="mono"?"font-mono":"",$published.leading==="tighter"?
+"leading-[1.1]":$published.leading==="tight"?"leading-tight":$published.leading==="snug"?"leading-snug":$published.leading==="normal"?
 "leading-[1.4285714285714286]":$published.leading==="relaxed"?$published.size!=="2xl"?"leading-relaxed":"leading-[2.5rem]":"",$published.
 tracking==="normal"?"tracking-normal":$published.tracking==="tight"?"tracking-tight":$published.tracking==="tighter"?"tracking-tight\
 er":"",$published.emphasis==="normal"?"not-italic":$published.emphasis==="italic"?"italic":"",$published.decoration==="none"?"no-und\
 erline":$published.decoration==="underline"?"underline":$published.decoration==="line-through"?"line-through":""].filter(Boolean).join(
-" "),props.className].filter(Boolean).join(" ")},props.children)}return DuostrapTextRoot}export{bind as default};
+" "),className:props.className},props.children)}return DuostrapTextRoot}export{bind as default};

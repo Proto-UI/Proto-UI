@@ -325,17 +325,20 @@ mod __pui_generated {
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
-            node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
-                p::dispatch_action(
-                    !view.publication.publishing,
-                    view,
-                    cx,
-                    move |__pui_v, __pui_c| {
-                        __pui_v.__pui_submit(PressableCommand::Action12, __pui_c)
-                    },
-                    |_, _| {},
-                );
-            }));
+            node = p::on_press(
+                node,
+                cx.listener(|view, _: &g::ClickEvent, _, cx| {
+                    p::dispatch_action(
+                        !view.publication.publishing,
+                        view,
+                        cx,
+                        move |__pui_v, __pui_c| {
+                            __pui_v.__pui_submit(PressableCommand::Action12, __pui_c)
+                        },
+                        |_, _| {},
+                    );
+                }),
+            );
             node =
                 node.on_any_mouse_down(cx.listener(|view, ev: &g::MouseDownEvent, window, cx| {
                     p::dispatch_action(

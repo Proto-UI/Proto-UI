@@ -294,6 +294,7 @@ export const ParitySurface = definePrototype({
     a11y.state('valueMin', count);
     a11y.state('valueMax', bounded);
     a11y.state('valueNow', numProps.meter);
+    a11y.state('valueNow', numProps.meter, { when: selected });
     a11y.state('valueText', valueText);
     a11y.state('columnCount', count);
     asTrigger();
@@ -362,6 +363,8 @@ export const ParitySurface = definePrototype({
     const onMat = def.action<[MaterialSample], void>('mat', () => undefined);
 
     const overlayView: OverlayViewHandle = def.view.overlay({ open: selected, portal: true, family, trigger: 'item', anchor: 'item' });
+    def.view.overlay({ open: selected, modal: true, layerRole: 'panel', availableSpace: true,
+      availableLayout: { edge: 'right', extent: 'fraction', fraction: 0.5 } });
     overlayView.openOverlay('programmatic');
     overlayView.close('programmatic');
     overlayView.toggle('trigger.press');
@@ -394,6 +397,8 @@ export const ParitySurface = definePrototype({
     def.view.boundary({ closeOnEscape: true, onDismiss });
     def.view.geometry({ revision: 1, onSample: onGeo });
     def.view.axis({ mode: 'horizontal', onSample: onAxis });
+    const basis = def.state.define<'preserve-start' | 'cancel-on-extent-change'>('basis', { initialize: () => 'preserve-start' });
+    def.view.axis({ mode: 'vertical', contactBasis: basis, onSample: onAxis });
     const scrollView: ScrollViewHandle = def.view.scroll({
       mode: 'vertical',
       onSample: onScroll,
@@ -463,6 +468,7 @@ export const ParitySurface = definePrototype({
     });
 
     def.rule({ when: (read) => read.get(selected), style: tw('a', 'b') });
+    def.rule({ when: selected, style: tw('font-bold') });
     def.rule({
       when: (read) => read.get(motion) === 'no-preference',
       material: { intent: 'liquid-glass', variant: 'regular' },
@@ -766,6 +772,17 @@ const NEGATIVE_TYPE_CASES = [
     `,
   },
   {
+    name: 'rejects non-boolean state as a style condition',
+    source: `
+      import { definePrototype, tw } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-rule-state', setup(def) {
+        const count = def.state.define<number>('count', { initialize: () => 0 });
+        def.rule({ when: count, style: tw('font-bold') });
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
     name: 'rejects numeric constraints on boolean state',
     source: `
       import { definePrototype } from '@proto.ui/core/authoring';
@@ -1025,6 +1042,7 @@ test('compiler producer accepts multi-arg tw and trait/anatomy/rule/meta minimal
         asFocusScope({ entry: 'first', restore: 'trigger', trap: false, loop: false });
         def.expose.state('active', active);
         def.expose.method('focusSelf', focus.focusSelf);
+        def.rule({ when: active, style: tw('font-bold') });
         def.rule({
           when: (read) => read.get(active) && read.get(motion) !== 'unknown',
           style: tw('px-2', 'py-1'),
@@ -1041,4 +1059,11 @@ test('compiler producer accepts multi-arg tw and trait/anatomy/rule/meta minimal
   });
   const produced = produceComponentIR(program, { fileName: entry, exportName: 'default' });
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  const { fields, behaviors, capabilities } = produced.component;
+  const active = fields.find((field) => field.binding.name === 'active');
+  const rule = capabilities.find((cap) => cap.kind === 'style-rule');
+  const when = rule.inputs.find((input) => input.name === 'when');
+  const condition = behaviors.find((fn) => fn.binding.id === when.fn);
+  assert.deepEqual(condition.dependencies, [active.binding.id]);
+  assert.deepEqual(condition.body[0].value, { kind: 'state', id: active.binding.id });
 });

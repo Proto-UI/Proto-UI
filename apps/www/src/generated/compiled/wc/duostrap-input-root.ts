@@ -136,7 +136,7 @@ type DuostrapInputRootView = {
 class DuostrapInputRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "required", "name", "autoComplete", "minLength", "maxLength", "labelledBy", "describedBy", "styleProjection", "instanceAssociations"]);
+        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "required", "name", "autoComplete", "minLength", "maxLength", "labelledBy", "describedBy", "styleProjection", "instanceAssociations", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -283,6 +283,14 @@ class DuostrapInputRoot extends HTMLElement {
         this.#in_instanceAssociations = value;
         this.#invalidate?.();
     }
+    #in_surfaceClass: string | undefined;
+    get surfaceClass(): string | undefined {
+        return this.#in_surfaceClass;
+    }
+    set surfaceClass(value: string | undefined) {
+        this.#in_surfaceClass = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         value: string | undefined;
         defaultValue: string | undefined;
@@ -301,6 +309,7 @@ class DuostrapInputRoot extends HTMLElement {
         describedBy: string | undefined;
         styleProjection: ((projection: DuostrapInputRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
+        surfaceClass: string | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "value"))
             this.value = $nextProps["value"] as string | undefined;
@@ -443,6 +452,12 @@ class DuostrapInputRoot extends HTMLElement {
             this.instanceAssociations = $nextProps["instanceAssociations"] as InstanceAssociations | undefined;
         else if (this.#in_instanceAssociations !== undefined) {
             this.#in_instanceAssociations = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceClass"))
+            this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
+        else if (this.#in_surfaceClass !== undefined) {
+            this.#in_surfaceClass = undefined;
             this.#invalidate?.();
         }
     }
@@ -706,7 +721,8 @@ class DuostrapInputRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0(["inline-block", "box-border", "w-[220px]", "max-w-full", "mb-[10px]", "rounded-[4px]", "border", "border-[#ccc]", "bg-white", "px-[6px]", "py-[4px]", "font-sans", "text-[14px]", "font-normal", "leading-[20px]", "text-[#555]", "placeholder:text-muted-foreground", "align-middle", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]", "outline-none", "transition-[border,box-shadow]", "duration-200", "ease-linear", "h-[30px]", ...(focused ? ["border-[rgb(82_168_236/80%)]", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]"] : []), ...(focusVisible ? ["forced-colors-focus-outline"] : []), ...(disabled || readOnly ? ["bg-[#eee]", "cursor-not-allowed"] : [])]).tokens.join(" ");
+            _root.setAttribute("data-pui-style", String(mergeTwTokensV0(["inline-block", "box-border", "w-[220px]", "max-w-full", "mb-[10px]", "rounded-[4px]", "border", "border-[#ccc]", "bg-white", "px-[6px]", "py-[4px]", "font-sans", "text-[14px]", "font-normal", "leading-[20px]", "text-[#555]", "placeholder:text-muted-foreground", "align-middle", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]", "outline-none", "transition-[border,box-shadow]", "duration-200", "ease-linear", "h-[30px]", ...(focused ? ["border-[rgb(82_168_236/80%)]", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]"] : []), ...(focusVisible ? ["forced-colors-focus-outline"] : []), ...(disabled || readOnly ? ["bg-[#eee]", "cursor-not-allowed"] : [])]).tokens.join(" ")));
+            _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "DuostrapInputRoot.styleProjection")?.(Object.freeze({
                 value: value,
