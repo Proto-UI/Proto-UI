@@ -1216,7 +1216,7 @@ const methodSetup = `
   def.expose.method('write', def.action<[string], string>('write', (run, next) => {
     run.set(label, next);
     run.emit(logged, next);
-    if (next === 'retire') run.emit(logged, 'stale');
+    if (next === 'retire' || next === 'move') run.emit(logged, 'stale');
     return run.isCurrentView() ? run.get(label) : '';
   }), { disposed: 'retired' });`;
 const recordSetup = `
@@ -1285,6 +1285,7 @@ test('Web methods return synchronously, defer ordinary calls, and preserve optio
         const onLogged = (value) => {
           steps.push(value);
           if (value === 'retire') retire();
+          if (value === 'move') { api.remove(); host.append(api); }
           if (value === 'outer') {
             steps.push(api.ordinary().status);
             steps.push('returned-' + api.write('inner'));
@@ -1340,6 +1341,7 @@ test('Web methods return synchronously, defer ordinary calls, and preserve optio
         );
         steps.push([...api.deliver()]);
         steps.push([...api.deliver()]);
+        if (target === 'web-components') steps.push('returned-' + api.write('move'));
         steps.push(api.write('retire'));
         await new Promise((resolve) => requestAnimationFrame(resolve));
         api.choose(null).from = 'edited';
@@ -1367,6 +1369,7 @@ test('Web methods return synchronously, defer ordinary calls, and preserve optio
         ['first'],
         ['first', 'missing', 'edited'],
         ['first'],
+        ...(target === 'web-components' ? ['move', 'returned-move'] : []),
         'retire',
         'retired',
         'retired',

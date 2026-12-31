@@ -230,7 +230,8 @@ export function dispatchAction<I>(
 export function runSynchronous<I, T>(
   lease: InputLease<I>,
   run: (inputs: I) => ActionResult<T>,
-  fallback: () => T
+  fallback: () => T,
+  connected?: () => boolean
 ): T;
 export function runSynchronous<I, T>(
   lease: InputLease<I>,
@@ -243,13 +244,16 @@ export function runSynchronous<I>(
 export function runSynchronous<I>(
   lease: InputLease<I>,
   run: (inputs: I) => AnyActionResult | void,
-  fallback?: () => unknown
+  fallback?: () => unknown,
+  connected?: () => boolean
 ): unknown {
+  // 自定义元素在微任务中释放实例，调用返回前已重连的移动仍保留提交结果。
+  const mounted = connected?.();
   const outcome = deferAction
     ? exec(lease, run)
     : dispatchAction(lease, (input) => run(input) ?? committed);
   if (outcome.status === 'effect-failed') throw outcome.errors[0];
-  if ((fallback && !lease.active()) || outcome.status !== 'committed') return fallback?.();
+  if (outcome.status !== 'committed' || (fallback && (!lease.active() || (mounted && !connected?.())))) return fallback?.();
   if ('value' in outcome) return outcome.value;
 }
 
