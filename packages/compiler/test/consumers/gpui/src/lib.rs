@@ -53,6 +53,7 @@ pub mod official_input;
 pub mod official_textarea;
 pub mod ordered_parts;
 pub mod pair_reader;
+pub mod part_commands;
 pub mod performance_key;
 pub mod picker;
 pub mod picture;

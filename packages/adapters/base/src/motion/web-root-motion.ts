@@ -32,6 +32,7 @@ export function createWebRootMotionSink(surface: () => Element | null | undefine
       followY,
       sizeDelay,
       blur,
+      fold,
       placeResponse,
       placeDamping,
       laidOut,
@@ -66,6 +67,7 @@ export function createWebRootMotionSink(surface: () => Element | null | undefine
         followY,
         sizeDelay,
         blur,
+        fold,
         placeResponse,
         placeDamping,
         laidOut

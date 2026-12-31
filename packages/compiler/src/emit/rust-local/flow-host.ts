@@ -1,6 +1,7 @@
 /** Flow host bindings (storage writes, commits, signals, failures and tasks) for Rust body lowering. */
 import { path, withRustOrigin, type Expr, type Stmt } from '../rust-ast.ts';
 import { rCall, rIdent, rMethod, rPath } from '../rust-data.ts';
+import { rustPartCommand } from '../rust-anatomy.ts';
 import type { RustEnv } from '../rust-expr.ts';
 import { rustFlow, type FlowMode, type RustFlowHost, type RustFlowTaskHost } from '../rust-flow.ts';
 import type { BodyStorageContext } from './storage.ts';
@@ -34,6 +35,7 @@ export function createBodyFlowContext(input: BodyStorageContext & BodyObserverCo
     beh,
     behIdx,
     name,
+    partRoles,
   } = input;
   const extIdx = new Map(unit.ir.externs.map((e, i) => [e.binding.id, i]));
   const taskIdx = new Map(body.tasks.map((t, i) => [t.fn, i]));
@@ -140,6 +142,18 @@ export function createBodyFlowContext(input: BodyStorageContext & BodyObserverCo
       : undefined,
     cancelTask: host.cancelTask ? (fnId) => host.cancelTask!(taskIdx.get(fnId)!) : undefined,
     capEffect: host.capEffect,
+    callPart: host.callPart
+      ? (part, op, action, args, fresh) => {
+          const { target, params, value } = rustPartCommand(types, partRoles, part, op, action);
+          const names = args.map(fresh);
+          return [
+            ...args.map(
+              (arg, i): Stmt => ({ kind: 'let', pat: rIdent(names[i]!), init: arg(params[i]!) })
+            ),
+            host.callPart!(target, value(names.map((held) => rPath(held)))),
+          ];
+        }
+      : undefined,
     committed: () => host.committed(),
     failed: (reason) => host.failed(reason),
     failure: (reason, source) =>

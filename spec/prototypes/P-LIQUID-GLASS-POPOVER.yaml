@@ -50,6 +50,9 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: The panel has the arrow of iOS and macOS in its glass outline, and the corners that go with it.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The panel opens at about half of its height and grows to all of it, as the iOS popover does.
 tags:
   - prototype
   - liquid-glass

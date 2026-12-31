@@ -48,6 +48,8 @@ export type RootMotionValues = Readonly<{
   sizeDelay?: number;
   /** Blur of the whole root, in CSS px. It follows the spring of the place. */
   blur?: number;
+  /** Share of its height that a panel hides at the side away from its anchor. */
+  fold?: number;
   /** A spring for the place alone. Without it the place follows that of the size. */
   placeResponse?: number;
   placeDamping?: number;

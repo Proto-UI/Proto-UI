@@ -292,7 +292,7 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
         ])
       : rMethod(rField(receiver, `context_${k}`), 'provider');
 
-  const anatomy = anatomyBody(b, mod, inactive);
+  const anatomy = anatomyBody(b, mod, inactive, caps.focusBlocks);
   const createdNow = b.created.filter(
     ({ index }) => !b.afterFrame.some((entry) => entry.created && entry.index === index)
   );

@@ -4,7 +4,8 @@
 //! of the component, and each frame draws the root at the place they have reached. Layout keeps
 //! its own place; painting and hit testing move together, as with `translate` on the Web.
 use gpui::{accesskit as ak, *};
-use std::{cell::Cell, panic::Location, rc::Rc, time::Instant};
+use std::{cell::Cell, panic::Location, rc::Rc};
+use web_time::Instant;
 
 /// Half a device pixel of a dense screen, in px and px per second.
 const PLACE_AT_REST: State = State {

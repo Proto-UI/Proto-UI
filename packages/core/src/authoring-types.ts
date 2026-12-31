@@ -896,6 +896,9 @@ export interface ViewDefinition {
    * A new size waits `sizeDelay` seconds before the spring leads there, while the place goes on.
    * `blur` blurs the whole root by that many CSS px and follows the spring of the place.
    *
+   * `fold` is the share of its height, from 0 to 1, that a positioned panel still hides at the side
+   * away from its anchor. It follows the spring of the place. The content is not squeezed, only cut.
+   *
    * `placeResponse` and `placeDamping` are a spring for the place alone; a pair that cannot be used
    * goes there at once. `laidOut` is 1 where layout already puts the root at its offset and slide:
    * the host then paints only the way that is left.
@@ -920,6 +923,7 @@ export interface ViewDefinition {
       followY?: NumIn;
       sizeDelay?: NumIn;
       blur?: NumIn;
+      fold?: NumIn;
       placeResponse?: NumIn;
       placeDamping?: NumIn;
       laidOut?: NumIn;

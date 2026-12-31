@@ -920,6 +920,7 @@ export interface ViewDefinition {
       followY?: NumIn;
       sizeDelay?: NumIn;
       blur?: NumIn;
+      fold?: NumIn;
       placeResponse?: NumIn;
       placeDamping?: NumIn;
       laidOut?: NumIn;
