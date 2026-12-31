@@ -237,6 +237,29 @@ describe('prototypes/base: radio group', () => {
     expect(itemSelections).toEqual(['b']);
   });
 
+  it('按当前顺序读取组内选项，更新和移除不会改写旧快照', async () => {
+    const root = rootElement();
+    const first = itemElement('first');
+    const second = itemElement('second', true);
+    root.append(first, second);
+    document.body.append(root);
+    await flushReconciliation();
+
+    const { getCollectionItems } = root.getExposes();
+    const before = getCollectionItems();
+    expect(before).toMatchObject([
+      { value: 'first', disabled: false, index: 0, total: 2, first: true, last: false },
+      { value: 'second', disabled: true, index: 1, total: 2, first: false, last: true },
+    ]);
+    setElementProps(second, { value: 'updated', disabled: false });
+    first.remove();
+    await flushReconciliation();
+    expect(getCollectionItems()).toMatchObject([
+      { value: 'updated', disabled: false, index: 0, total: 1, first: true, last: true },
+    ]);
+    expect(before[1]).toMatchObject({ value: 'second', disabled: true, index: 1 });
+  });
+
   it('signals controlled requests without mutating final checked state', async () => {
     const root = rootElement();
     const itemA = itemElement('a');
