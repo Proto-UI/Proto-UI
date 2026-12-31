@@ -90,6 +90,8 @@ export function storedCapabilityOp(
       t: 'number',
       owned: true,
     };
+  if (e.cap === 'text' && e.op === 'fold')
+    return { e: rCall('p::fold_text', [str(a[0]!)]), t: 'text', owned: true };
   if (e.cap === 'text' && e.op === 'sliceUtf16')
     return { e: rCall('p::slice_utf16', [str(a[0]!), a[1]!.e, a[2]!.e]), t: 'text', owned: true };
   if (e.cap === 'text' && e.op === 'trim')

@@ -285,11 +285,13 @@ interface GpuiCapabilities {
   readonly accessiblePressed: string | undefined;
   readonly accessibleChecked: string | undefined;
   readonly accessibleLevel: string | undefined;
+  readonly accessiblePosition: string | undefined;
   readonly accessibleSelected: string | undefined;
   readonly accessibleMultiSelectable: string | undefined;
   readonly accessibleDisabled: string | undefined;
   readonly accessibleReadOnly: string | undefined;
   readonly accessibleRequired: string | undefined;
+  readonly accessibleInvalid: string | undefined;
   readonly accessibleExpanded: string | undefined;
   readonly accessibleHasPopup: string | undefined;
   readonly accessibleAutoComplete: string | undefined;
@@ -473,11 +475,13 @@ export function resolveGpuiCapabilities(
     accessiblePressed: capInput(accessible, 'pressed'),
     accessibleChecked: capInput(accessible, 'checked'),
     accessibleLevel: capInput(accessible, 'level'),
+    accessiblePosition: capInput(accessible, 'posInSet'),
     accessibleSelected: capInput(accessible, 'selected'),
     accessibleMultiSelectable: capInput(accessible, 'multiSelectable'),
     accessibleDisabled: capInput(accessible, 'disabled'),
     accessibleReadOnly: capInput(accessible, 'readOnly'),
     accessibleRequired: capInput(accessible, 'required'),
+    accessibleInvalid: capInput(accessible, 'invalid'),
     accessibleExpanded: capInput(accessible, 'expanded'),
     accessibleHasPopup: capInput(accessible, 'hasPopup'),
     accessibleAutoComplete: capInput(accessible, 'autocomplete'),
@@ -1100,15 +1104,30 @@ export const gpuiElementRole = (
   return presentsLabel(caps.controlLabel, false) ? 'Label' : 'Group';
 };
 
+/** Whether the root names itself with the accessible elements in it, because a slot's text is only
+ * known to the application and AccessKit takes no name of this role from its content. */
+export const gpuiNamesItself = (
+  view: HtmlView,
+  root: boolean,
+  role: ReturnType<typeof gpuiElementRole>,
+  caps: GpuiCapabilities
+): boolean =>
+  root &&
+  hasSlot(view) &&
+  !caps.accessibleName &&
+  (role === 'Switch' ||
+    (role !== undefined &&
+      caps.accessible?.meta?.nameFromContent === true &&
+      !gpuiNamedByDescendants(view, role)));
+
 /** Whether the text a caller puts in the slot names an element around it. */
 export const gpuiSlotNames = (body: ComponentBody, caps: GpuiCapabilities): boolean => {
   const presses = (body.connections ?? []).filter((c) => !c.scope && c.event === 'press.commit');
   return [...viewNodes(body.view)].some((view) => {
+    if (view.kind !== 'element') return false;
     const root = view === body.view;
-    return (
-      view.kind === 'element' &&
-      gpuiNamedByDescendants(view, gpuiElementRole(view, root, root ? presses : [], caps))
-    );
+    const role = gpuiElementRole(view, root, root ? presses : [], caps);
+    return gpuiNamedByDescendants(view, role) || gpuiNamesItself(view, root, role, caps);
   });
 };
 
@@ -1120,6 +1139,7 @@ export const gpuiNamedByContent = (
   caps: GpuiCapabilities
 ): boolean =>
   !gpuiNamedByDescendants(el, role) &&
+  !gpuiNamesItself(el, root, role, caps) &&
   (role === 'Button' ||
     (root && role !== undefined && caps.accessible?.meta?.nameFromContent === true));
 
@@ -1534,19 +1554,29 @@ function applyGpuiAccessible(
       setNode(rMethod(node, 'aria_selected', [b.value(caps.accessibleSelected, 'self').e]))
     );
   }
-  if (root && caps.accessibleLevel) {
-    lines.push(
-      setNode(
-        rMethod(node, 'aria_level', [
-          {
-            kind: 'cast',
-            expr: b.value(caps.accessibleLevel, 'self').e,
-            to: rType('usize'),
-          },
-        ])
-      )
-    );
-  }
+  // AccessKit counts both from zero, and an author from one.
+  if (root)
+    for (const [set, fn] of [
+      ['aria_level', caps.accessibleLevel],
+      ['aria_position_in_set', caps.accessiblePosition],
+    ] as const)
+      if (fn)
+        lines.push(
+          setNode(
+            rMethod(node, set, [
+              {
+                kind: 'cast',
+                expr: {
+                  kind: 'binary',
+                  op: '-',
+                  left: b.value(fn, 'self').e,
+                  right: { kind: 'float', value: 1 },
+                },
+                to: rType('usize'),
+              },
+            ])
+          )
+        );
   if (root && caps.accessibleExpanded) {
     const expanded = (value: Expr) => setNode(rMethod(node, 'aria_expanded', [value]));
     const type = b.body.behaviors.find((fn) => fn.binding.id === caps.accessibleExpanded)?.binding
@@ -2068,6 +2098,7 @@ export function wrapGpuiElement(
   disabledFn: string | undefined,
   pressable: boolean,
   caps: GpuiCapabilities,
+  namesItself: boolean,
   present: (available: Expr) => Expr = (available) => available
 ): Expr {
   let announced: Expr = root && caps.material ? glassElement(b, caps.material) : node;
@@ -2078,6 +2109,7 @@ export function wrapGpuiElement(
       rPath('window'),
       gpuiCx,
     ]);
+  if (namesItself) announced = rCall('ap::named_by_content', [announced]);
   if (root && caps.accessibleBusy)
     announced = rCall('p::accessible_busy', [announced, b.value(caps.accessibleBusy, 'self').e]);
   if (root && caps.accessibleReadOnly)
@@ -2089,6 +2121,11 @@ export function wrapGpuiElement(
     announced = rCall('p::accessible_required', [
       announced,
       b.value(caps.accessibleRequired, 'self').e,
+    ]);
+  if (root && caps.accessibleInvalid)
+    announced = rCall('p::accessible_invalid', [
+      announced,
+      b.value(caps.accessibleInvalid, 'self').e,
     ]);
   if (root && caps.accessibleLive)
     announced = rCall('p::accessible_live', [announced, rPath('__pui_live')]);

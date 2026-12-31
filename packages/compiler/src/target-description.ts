@@ -272,8 +272,10 @@ const gpui = {
       'disabled',
       'checked',
       'level',
+      'posInSet',
       'readOnly',
       'required',
+      'invalid',
       'expanded',
       'hasPopup',
       'selected',
@@ -290,6 +292,17 @@ const gpui = {
       'valueMax',
       'valueNow',
       'valueText',
+    ],
+    unexpressed: [
+      {
+        input: 'setSize',
+        reason:
+          'AccessKit reads the size of a set from an element around the set, not from its members.',
+      },
+      {
+        relation: 'controls',
+        reason: 'GPUI gives no part the identity of another one, which AccessKit relates parts by.',
+      },
     ],
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
     metadataValues: { role: Object.keys(GPUI_ROLES) },
