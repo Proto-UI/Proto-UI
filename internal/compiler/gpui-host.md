@@ -78,6 +78,14 @@ While `present` is false, a root with immediate `def.view.presence` stays and it
 
 A `transition` keeps the content until its phase is over: after `duration`, or with `until: 'motion'` in the first later frame at rest. A phase begins after the frame that asked for it, and `onSample` hears it. The clock stops when the window no longer draws the component, without another sample. A composed component inside a root that leaves, at once or later, reports `host-lowering`: the generated view would hold its state while it is absent.
 
+A `path` leads the root from `closed` to `entered` in the time of the phase, on its own curves. A change of mind goes back from where the root is, in the time that it needed to get there. Until the root has entered, the opacity of the path replaces that of the style. With reduced motion the root is there at once. A path is refused:
+
+- together with `until: 'motion'`
+- with `cases` of a translation
+- with `top` on a layer that does not stand in the window through `availableSpace`
+
+[Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/dialog/mod.rs)
+
 ## Names from other parts
 
 A part takes its name from its `labelledBy` parts and its description from its `describedBy` and then its `errorMessage` parts, once they are drawn in the same frame. As on the Web, a key that two parts have names nothing. The name covers all text in the part. The description covers the part's own text and a bare string in its slot, because AccessKit hands on a description only as text. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/accessible_parts/mod.rs)

@@ -17,6 +17,7 @@ mod number_format;
 mod optics;
 pub mod owned_tasks;
 pub mod positioning;
+pub mod presence_path;
 mod preferences;
 mod press;
 pub mod roving;

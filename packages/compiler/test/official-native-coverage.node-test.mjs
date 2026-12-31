@@ -328,14 +328,18 @@ const gpuiRelationWarnings = libraries
 
 const gpuiMasks = [
   ...['base', 'brutalist', 'shadcn'].map((library) => `${library}/dialog/overlay`),
-  ...['brutalist', 'liquid-glass', 'shadcn'].map((library) => `${library}/alert-dialog/mask`),
+  ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/alert-dialog/mask`,
+    `${library}/drawer/mask`,
+  ]),
   'base/alert-dialog/overlay',
   'base/drawer/overlay',
+  'duostrap/dialog/mask',
   'liquid-glass/dialog/mask',
   'shadcn/command/dialog-mask',
 ];
 const gpuiPanels = [
-  ...['base', 'brutalist', 'liquid-glass', 'shadcn'].flatMap((library) => [
+  ...libraries5.flatMap((library) => [
     `${library}/alert-dialog/content`,
     `${library}/dialog/content`,
   ]),
