@@ -591,9 +591,11 @@ export function createAnatomyOrder({
       check();
       const role = claimedRoles.get(family);
       if (!role) throw new Error('[Authoring] anatomy.order.idOfSelf requires a claimed role');
-      const idx = getOrder()?.indexOfSelf(family, role) ?? -1;
+      const order = getOrder();
+      if (order?.idOfSelf) return order.idOfSelf(family, role);
+      const idx = order?.indexOfSelf(family, role) ?? -1;
       if (idx < 0) return '';
-      const rawParts = getOrder()?.partsOf(family, role) ?? [];
+      const rawParts = order?.partsOf(family, role) ?? [];
       const selfPart = rawParts[idx];
       return selfPart ? partIdOf(selfPart) : '';
     },
