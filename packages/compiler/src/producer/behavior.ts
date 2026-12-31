@@ -333,7 +333,8 @@ function lowerCallStmt(
   const source = host.spanOf(stmtNode);
   const callee = unwrap(callExpr.expression);
   const lookup = ts.isCallExpression(callee) ? calledMember(callee) : undefined;
-  const exposed = lookup?.name.text === 'getExpose' && ts.isCallExpression(callee) ? callee : undefined;
+  const exposed =
+    lookup?.name.text === 'getExpose' && ts.isCallExpression(callee) ? callee : undefined;
   const member = exposed ? lookup : calledMember(callExpr);
   if (member) {
     const recv = unwrap(member.expression),
@@ -581,7 +582,7 @@ function lowerCallStmt(
             source,
           };
         }
-        if (exposed) checkArguments(exposed,1);
+        if (exposed) checkArguments(exposed, 1);
         const actName = env.staticName(
           (exposed ?? callExpr).arguments[0],
           'producer/anatomy',

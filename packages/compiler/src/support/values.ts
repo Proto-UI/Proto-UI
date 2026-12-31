@@ -16,9 +16,14 @@ const fail = (expected: string, origin: string): never => {
 };
 
 export const missingInput = (origin: string): never => fail('an explicitly supplied input', origin);
-export const readObject = (v: unknown, o: string, fields?:readonly string[]): Readonly<Record<string, unknown>> => {
-  if (v === null || typeof v !== 'object' || Array.isArray(v)) return fail('a record',o);
-  if (fields && Object.keys(v).some(key => !fields.includes(key))) return fail('only declared record fields',o);
+export const readObject = (
+  v: unknown,
+  o: string,
+  fields?: readonly string[]
+): Readonly<Record<string, unknown>> => {
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) return fail('a record', o);
+  if (fields && Object.keys(v).some((key) => !fields.includes(key)))
+    return fail('only declared record fields', o);
   return v as Readonly<Record<string, unknown>>;
 };
 export const ownMember = (

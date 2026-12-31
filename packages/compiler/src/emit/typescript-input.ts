@@ -322,8 +322,10 @@ export function lowerInputRead(
       lookupDataType(ir.types, inner)?.kind === 'text-literal');
   const valid = trustScalar && !input.options;
   const schema = lookupDataType(ir.types, inner);
-  const checked = schema?.kind === 'record'
-    ? call(support('readObject'),[raw,origin,array(schema.fields.map(field => field.name))]) : raw;
+  const checked =
+    schema?.kind === 'record'
+      ? call(support('readObject'), [raw, origin, array(schema.fields.map((field) => field.name))])
+      : raw;
   const value = choices
     ? call(support('readEnum'), [raw, choices, origin])
     : readInner(inner, checked, origin, input.options, valid, input.constraints);
