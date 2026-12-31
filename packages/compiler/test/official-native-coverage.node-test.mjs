@@ -331,6 +331,8 @@ const targets = {
         `${library}/hover-card/root`,
         `${library}/hover-card/content`,
         `${library}/tooltip/content`,
+        `${library}/popover/content`,
+        `${library}/date-picker/content`,
         `${library}/toggle-group/root`,
         `${library}/toolbar/root`,
         `${library}/tooltip/group`,

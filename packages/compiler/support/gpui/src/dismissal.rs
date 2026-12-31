@@ -1,4 +1,5 @@
-//! `def.view.boundary`: which open layer of a window Escape or a press outside closes.
+//! `def.view.boundary` and `def.view.focusScope`: which open layer of a window Escape, a press
+//! outside or a focus outside closes, and where the focus goes when a layer opens.
 //!
 //! The rule is `LayerStack` of `@proto.ui/module-overlay`. Only the top layer is asked. A press on
 //! the parts that open it, or in a layer inside it, is not outside.
@@ -19,14 +20,40 @@ pub struct Boundary {
     pub shown: bool,
     pub escape: bool,
     pub outside_press: bool,
+    pub outside_focus: bool,
 }
 
-/// Where a part that belongs to a layer is in a window.
-pub type Region = Rc<dyn Fn(WindowId, &App) -> Option<Bounds<Pixels>>>;
+/// Where the focus goes when the layer opens.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Entry {
+    /// To the first tab stop, or to the layer when it has none.
+    First,
+    Container,
+}
+
+/// Parts outside a layer that belong to it.
+pub trait Region {
+    fn bounds(&self, window: WindowId, app: &App) -> Option<Bounds<Pixels>>;
+    fn has_focus(&self, window: &Window, app: &App) -> bool;
+    /// Asks the parts to tell where the focus is.
+    fn watch(&self, window: &mut Window, app: &mut App);
+}
 
 /// The first of these parts.
-pub fn region<P: Clone + PartialEq + 'static>(parts: Option<Entity<Parts<P>>>) -> Region {
-    Rc::new(move |window, app| parts.as_ref()?.read(app).first_surface(window))
+impl<P: Clone + PartialEq + 'static> Region for Option<Entity<Parts<P>>> {
+    fn bounds(&self, window: WindowId, app: &App) -> Option<Bounds<Pixels>> {
+        self.as_ref()?.read(app).first_surface(window)
+    }
+    fn has_focus(&self, window: &Window, app: &App) -> bool {
+        self.as_ref()
+            .is_some_and(|parts| parts.read(app).first_has_focus(window, app))
+    }
+    fn watch(&self, window: &mut Window, app: &mut App) {
+        let Some(parts) = self else { return };
+        if parts.update(app, |parts, _| parts.watch_focus()) {
+            window.refresh();
+        }
+    }
 }
 
 type Dismiss = Rc<dyn Fn(&String, &mut Window, &mut App)>;
@@ -38,8 +65,17 @@ struct Layer {
     opened: u64,
     boundary: Boundary,
     bounds: Bounds<Pixels>,
-    regions: Vec<Region>,
+    regions: Rc<[Box<dyn Region>]>,
     dismiss: Dismiss,
+    /// Whether the focus is in the layer.
+    area: FocusHandle,
+}
+
+/// The last press, until a frame has shown what it did.
+struct Press {
+    owner: Option<EntityId>,
+    dismissed: bool,
+    ended: bool,
 }
 
 struct Stack {
@@ -47,6 +83,9 @@ struct Stack {
     /// The layers around the element that is being laid out.
     around: Vec<EntityId>,
     opened: u64,
+    focused: Option<FocusHandle>,
+    press: Option<Press>,
+    areas: HashMap<EntityId, FocusHandle>,
     _keys: Subscription,
 }
 
@@ -67,10 +106,13 @@ fn stack(window: &Window, app: &mut App) -> Shared {
         let own = own.clone();
         let keys = app.intercept_keystrokes(move |event, window, app| {
             // GPUI intercepts for the whole application.
-            if window.window_handle() != shown_in || event.keystroke.key != "escape" {
+            let Some(stack) = own.upgrade().filter(|_| window.window_handle() == shown_in) else {
+                return;
+            };
+            stack.borrow_mut().press = None;
+            if event.keystroke.key != "escape" {
                 return;
             }
-            let Some(stack) = own.upgrade() else { return };
             let dismiss = {
                 let stack = stack.borrow();
                 let top = stack.top().filter(|top| top.boundary.escape);
@@ -85,6 +127,9 @@ fn stack(window: &Window, app: &mut App) -> Shared {
             layers: vec![],
             around: vec![],
             opened: 0,
+            focused: window.focused(app),
+            press: None,
+            areas: HashMap::new(),
             _keys: keys,
         })
     });
@@ -118,38 +163,96 @@ impl Stack {
         at.is_some()
     }
 
-    /// What a press at this place closes.
-    fn pressed(&self, at: Point<Pixels>, window: WindowId, app: &App) -> Option<Dismiss> {
-        let top = self.top().filter(|top| top.boundary.outside_press)?;
+    /// Whether `holds` is true of the top layer or of a visible one in it.
+    fn inside(&self, top: &Layer, holds: impl Fn(&Layer) -> bool) -> bool {
         let shown = self.layers.iter().filter(|layer| layer.boundary.shown);
         let mut inside = shown.filter(|layer| self.within(layer, top.owner));
-        let hit = inside.any(|layer| {
-            let mut regions = layer
-                .regions
-                .iter()
-                .filter_map(|region| region(window, app));
-            layer.bounds.contains(&at) || regions.any(|bounds| bounds.contains(&at))
-        });
-        (!hit).then(|| top.dismiss.clone())
+        inside.any(holds)
     }
 
-    fn show(&mut self, mut layer: Layer) {
+    /// What a press at this place closes.
+    fn pressed(&mut self, at: Point<Pixels>, window: WindowId, app: &App) -> Option<Dismiss> {
+        let top = self.top();
+        let owner = top.map(|top| top.owner);
+        let dismiss = top.filter(|top| top.boundary.outside_press).filter(|top| {
+            !self.inside(top, |layer| {
+                let regions = layer.regions.iter();
+                let mut bounds = regions.filter_map(|region| region.bounds(window, app));
+                layer.bounds.contains(&at) || bounds.any(|bounds| bounds.contains(&at))
+            })
+        });
+        let dismiss = dismiss.map(|top| top.dismiss.clone());
+        self.press = Some(Press {
+            owner,
+            dismissed: dismiss.is_some(),
+            ended: false,
+        });
+        dismiss
+    }
+
+    /// What the focus closes that a frame has just shown in another place.
+    fn focused(&mut self, window: &Window, app: &App) -> Option<Dismiss> {
+        let focused = window.focused(app);
+        let moved = self.focused != focused;
+        self.focused = focused;
+        let press = match &self.press {
+            Some(press) if press.ended => self.press.take(),
+            press => press.as_ref().map(|press| Press { ..*press }),
+        };
+        self.focused.as_ref().filter(|_| moved)?;
+        let top = self.top().filter(|top| top.boundary.outside_focus)?;
+        // A press that closed a layer, or that began under another one, has had its answer.
+        if press.is_some_and(|press| press.owner != Some(top.owner) || press.dismissed) {
+            return None;
+        }
+        let inside = self.inside(top, |layer| {
+            let mut regions = layer.regions.iter();
+            layer.area.contains_focused(window, app)
+                || regions.any(|region| region.has_focus(window, app))
+        });
+        (!inside).then(|| top.dismiss.clone())
+    }
+
+    /// Returns whether the layer has just opened.
+    fn show(&mut self, mut layer: Layer) -> bool {
         let known = self
             .layers
             .iter_mut()
             .find(|known| known.owner == layer.owner);
+        let was_open = known.as_ref().is_some_and(|known| known.boundary.open);
+        let opens = layer.boundary.open && !was_open;
+        self.opened += u64::from(opens);
         layer.opened = match &known {
-            Some(known) if known.boundary.open || !layer.boundary.open => known.opened,
-            _ => {
-                self.opened += 1;
-                self.opened
-            }
+            Some(known) if !opens => known.opened,
+            _ => self.opened,
         };
         match known {
             Some(known) => *known = layer,
             None => self.layers.push(layer),
         }
+        opens
     }
+}
+
+fn enter(entry: Entry, area: &FocusHandle, window: &mut Window, app: &mut App) {
+    window.focus(area, app);
+    if entry == Entry::First {
+        window.focus_next(app);
+        if !area.contains_focused(window, app) {
+            window.focus(area, app);
+        }
+    }
+}
+
+/// The focus handle that stands for the layer of `owner`.
+pub fn area(owner: EntityId, window: &Window, app: &mut App) -> FocusHandle {
+    let stack = stack(window, app);
+    let area = stack.borrow().areas.get(&owner).cloned();
+    area.unwrap_or_else(|| {
+        let area = app.focus_handle();
+        stack.borrow_mut().areas.insert(owner, area.clone());
+        area
+    })
 }
 
 /// Puts `element`, the surface of the view `owner`, on the stack of its window.
@@ -157,7 +260,8 @@ pub fn dismissible<E: IntoElement>(
     element: E,
     owner: EntityId,
     boundary: Boundary,
-    regions: Vec<Region>,
+    entry: Option<Entry>,
+    regions: Vec<Box<dyn Region>>,
     dismiss: impl Fn(&String, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
     let element = element.into_element();
@@ -166,7 +270,8 @@ pub fn dismissible<E: IntoElement>(
         element: element.into_any_element(),
         owner,
         boundary,
-        regions,
+        entry,
+        regions: regions.into(),
         dismiss: Rc::new(dismiss),
     }
 }
@@ -176,25 +281,27 @@ struct Dismissible {
     element: AnyElement,
     owner: EntityId,
     boundary: Boundary,
-    regions: Vec<Region>,
+    entry: Option<Entry>,
+    regions: Rc<[Box<dyn Region>]>,
     dismiss: Dismiss,
 }
 
 /// Lives exactly as long as a window keeps drawing the surface.
-struct Entry {
+struct Lease {
     owner: EntityId,
     stack: Shared,
 }
-impl Drop for Entry {
+impl Drop for Lease {
     fn drop(&mut self) {
         let mut stack = self.stack.borrow_mut();
         stack.layers.retain(|layer| layer.owner != self.owner);
+        stack.areas.remove(&self.owner);
     }
 }
 
 impl Element for Dismissible {
     type RequestLayoutState = (Shared, Option<EntityId>);
-    type PrepaintState = ();
+    type PrepaintState = FocusHandle;
     fn id(&self) -> Option<ElementId> {
         Some(self.id.clone())
     }
@@ -223,11 +330,19 @@ impl Element for Dismissible {
         (stack, _): &mut Self::RequestLayoutState,
         window: &mut Window,
         app: &mut App,
-    ) {
+    ) -> FocusHandle {
+        let area = area(self.owner, window, app);
+        window.set_focus_handle(&area, app);
+        if self.boundary.outside_focus {
+            for region in self.regions.iter() {
+                region.watch(window, app);
+            }
+        }
         // Lists and cached views are laid out only here.
         stack.borrow_mut().around.push(self.owner);
         self.element.prepaint(window, app);
         stack.borrow_mut().around.pop();
+        area
     }
     fn paint(
         &mut self,
@@ -235,36 +350,65 @@ impl Element for Dismissible {
         _: Option<&InspectorElementId>,
         bounds: Bounds<Pixels>,
         (stack, parent): &mut Self::RequestLayoutState,
-        _: &mut (),
+        area: &mut FocusHandle,
         window: &mut Window,
         app: &mut App,
     ) {
         let owner = self.owner;
-        window.with_element_state(id.expect("boundary id"), |entry: Option<Entry>, _| {
-            let entry = entry.unwrap_or_else(|| Entry {
+        window.with_element_state(id.expect("boundary id"), |lease: Option<Lease>, _| {
+            let lease = lease.unwrap_or_else(|| Lease {
                 owner,
                 stack: stack.clone(),
             });
-            ((), entry)
+            ((), lease)
         });
-        stack.borrow_mut().show(Layer {
+        let opens = stack.borrow_mut().show(Layer {
             owner,
             parent: *parent,
             opened: 0,
             boundary: self.boundary,
             bounds,
-            regions: std::mem::take(&mut self.regions),
+            regions: self.regions.clone(),
             dismiss: self.dismiss.clone(),
+            area: area.clone(),
         });
-        let stack = stack.clone();
+        if let Some(entry) = self.entry.filter(|_| opens) {
+            let area = area.clone();
+            window.defer(app, move |window, app| enter(entry, &area, window, app));
+        }
+        // One of them answers for the whole stack.
+        let answers = {
+            let stack = Rc::downgrade(stack);
+            move || {
+                let stack = stack.upgrade()?;
+                let first = stack.borrow().layers.first().map(|layer| layer.owner);
+                (first == Some(owner)).then_some(stack)
+            }
+        };
+        if let Some(stack) = answers() {
+            window.defer(app, move |window, app| {
+                let dismiss = stack.borrow_mut().focused(window, app);
+                if let Some(dismiss) = dismiss {
+                    dismiss(&"focus.outside".into(), window, app);
+                }
+            });
+        }
+        let ends = answers.clone();
+        window.on_mouse_event(move |_: &MouseUpEvent, phase, _, _| {
+            let Some(stack) = ends().filter(|_| phase == DispatchPhase::Capture) else {
+                return;
+            };
+            if let Some(press) = &mut stack.borrow_mut().press {
+                press.ended = true;
+            };
+        });
         window.on_mouse_event(move |event: &MouseDownEvent, phase, window, app| {
-            // One of them answers for the whole stack.
-            let answers = stack.borrow().layers.first().map(|layer| layer.owner) == Some(owner);
-            if phase != DispatchPhase::Capture || !answers {
+            if phase != DispatchPhase::Capture {
                 return;
             }
+            let Some(stack) = answers() else { return };
             let shown_in = window.window_handle().window_id();
-            let dismiss = stack.borrow().pressed(event.position, shown_in, app);
+            let dismiss = stack.borrow_mut().pressed(event.position, shown_in, app);
             if let Some(dismiss) = dismiss {
                 dismiss(&"outside.press".into(), window, app);
             }

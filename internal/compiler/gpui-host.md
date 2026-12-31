@@ -154,7 +154,8 @@ Input on GPUI differs from the Web targets in these ways:
 - **Inside a layer.** A press is inside when it falls in the rectangle of the content, of one of its regions, or of a layer drawn in it. It is a test of rectangles, not of shapes.
 - **Escape stops there.** GPUI has no default to prevent, so other key listeners of the window do not hear an Escape that closed a layer.
 - **Portal.** A content with regions of its family is deferred, unless `portal` says otherwise.
-- **Refused.** `closeOnFocusOutside` must be the literal `false`; GPUI does not yet hear that the focus left a layer.
+- **Focus outside.** After a frame that moved the focus, the top layer closes when the focus is not in it, in one of its regions or in a layer of it. A press that closed a layer, or that began under another one, has had its answer.
+- **`focusScope`.** When the layer opens, the focus goes to its first tab stop, or to the content. GPUI itself shows a ring after a key and none after a press, so `reason` changes nothing. `trap`, `loop` and `restore` other than `none` are refused, and so is a scope without a boundary on the same root.
 - **Axis limits.** `travelRole` measures parts of the family from any of its parts. Outside its family such an axis takes no drag. The input and the geometry belong to the part itself. Multi-touch pointer-ID leases are refused.
 - **Directional gestures.** A directional gesture follows the mouse only: GPUI offers a finger before its direction is known, and taking it would lose taps and scrolling.
 

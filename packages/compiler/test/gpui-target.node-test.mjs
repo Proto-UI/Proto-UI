@@ -1360,6 +1360,9 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['HoverCardRoot', officialPart('base/hover-card/root')],
     ['HoverCardTrigger', officialPart('base/hover-card/trigger')],
     ['HoverCardContent', officialPart('base/hover-card/content')],
+    ['PopoverRoot', officialPart('base/popover/root')],
+    ['PopoverTrigger', officialPart('base/popover/trigger')],
+    ['PopoverContent', officialPart('base/popover/content')],
     ['ProgressRoot', officialPart('base/progress/root')],
     ['ProgressLabel', officialPart('base/progress/label')],
     ['DialogTitle', officialPart('base/dialog/title')],
@@ -1387,6 +1390,7 @@ test('external Rust consumer renders and interacts with generated views in headl
       {
         TreeItem: ['accessible setSize', 'accessible controls'],
         TabsTrigger: ['accessible controls'],
+        PopoverTrigger: ['accessible controls'],
       }[name] ?? [],
       name
     );
@@ -1719,6 +1723,9 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test positioning::a_panel_follows_a_part_of_its_family \.\.\. ok\r?$/m,
     /^test positioning::a_press_outside_and_escape_close_the_layer_on_top \.\.\. ok\r?$/m,
     /^test positioning::a_layer_inside_another_is_asked_first \.\.\. ok\r?$/m,
+    /^test popover::the_focus_goes_in_and_comes_back \.\.\. ok\r?$/m,
+    /^test popover::a_focus_elsewhere_closes_and_stays_there \.\.\. ok\r?$/m,
+    /^test popover::a_press_closes_once \.\.\. ok\r?$/m,
     /^test positioning::a_panel_stands_beside_its_anchor_and_flips_or_stays_inside_at_the_edges \.\.\. ok\r?$/m,
     /^test positioning::the_arrow_points_at_the_anchor_or_stays_away_from_the_corners \.\.\. ok\r?$/m,
     /^test view_axis::both_axis_captured_drag_matches_canonical_ratios_deltas_and_outside_bounds_capture \.\.\. ok\r?$/m,

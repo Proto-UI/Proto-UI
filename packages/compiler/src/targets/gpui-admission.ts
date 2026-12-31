@@ -22,7 +22,6 @@ import {
   type ValueType,
   type ViewNode,
 } from '../ir.ts';
-import { pureReturnExpr } from '../middle/style-rules.ts';
 import { ANATOMY_LOOKUPS } from '../emit/rust-anatomy.ts';
 import { capInput } from '../hosts/gpui-bindings.ts';
 import { factsRead, type LoweredUnit } from '../middle.ts';
@@ -263,16 +262,13 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
           [body.id]
         );
     }
-    const boundary = capabilityOf(body.capabilities, 'boundary');
-    const leaves = boundary && capInput(boundary, 'closeOnFocusOutside');
-    const never = pureReturnExpr(body.behaviors.find(({ binding }) => binding.id === leaves));
-    if (leaves && !(never?.kind === 'lit' && never.value.kind === 'bool' && !never.value.value))
-      reject(
-        'host-lowering',
-        boundary.source,
-        'GPUI: a boundary does not hear yet that the focus left it.',
-        [body.id]
-      );
+    const scope = capabilityOf(body.capabilities, 'focusScope');
+    const refuseScope = (reason: string) =>
+      reject('host-lowering', scope!.source, `GPUI: a focus scope ${reason}.`, [body.id]);
+    if (scope && !capabilityOf(body.capabilities, 'boundary')?.callback)
+      refuseScope('needs `def.view.boundary` with onDismiss on the same root');
+    if (scope && capabilityOf(body.capabilities, 'focus'))
+      refuseScope('stands on a root that does not take the focus itself');
     if (
       place &&
       !(capInput(place, 'x') && capInput(place, 'y')) &&

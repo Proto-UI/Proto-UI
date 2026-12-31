@@ -267,10 +267,10 @@ mod __pui_generated {
                     shown: self.props.open,
                     escape: true,
                     outside_press: self.props.closable,
+                    outside_focus: false,
                 },
-                vec![p::dismissal::region(
-                    self.scope.shared.get::<an::Parts<__PuiPart0_1>>(),
-                )],
+                None,
+                vec![Box::new(self.scope.shared.get::<an::Parts<__PuiPart0_1>>())],
                 cx.listener(|view, reason: &String, window, cx| {
                     if view.retired {
                         return;

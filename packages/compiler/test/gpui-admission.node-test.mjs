@@ -263,7 +263,7 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.match(badScrollRecordRejected.error.message, /ScrollSample record/);
 });
 
-test('GPUI refuses content that leaves with a component in it or when it loses the focus', () => {
+test('GPUI refuses content that leaves with a component in it and a focus scope that it cannot keep', () => {
   const parent = JSON.parse(baseline.get('source/authoring-shelf/shelf.Shelf/ir.json.golden'));
   const present = parent.behaviors.find(
     ({ phase, binding }) => phase === 'pure' && binding.type === 'bool'
@@ -279,10 +279,12 @@ test('GPUI refuses content that leaves with a component in it or when it loses t
   assert.match(rejected(parent).error.message, /cannot leave with the content/);
 
   const panel = JSON.parse(baseline.get('source/authoring-parts/bubble.Panel/ir.json.golden'));
-  const { inputs } = panel.capabilities.find(({ kind }) => kind === 'boundary');
-  const named = (name) => inputs.find((input) => input.name === name);
-  named('closeOnFocusOutside').fn = named('closeOnOutsidePress').fn;
-  assert.match(rejected(panel).error.message, /does not hear yet that the focus left it/);
+  const scope = { kind: 'focusScope', inputs: [], source: panel.source };
+  panel.capabilities = panel.capabilities.filter(({ kind }) => kind !== 'boundary');
+  panel.capabilities.push({ ...scope, policies: { entry: 'first', restore: 'previous' } });
+  assert.match(rejected(panel).error.message, /focusScope policy restore=previous/);
+  panel.capabilities.at(-1).policies.restore = 'none';
+  assert.match(rejected(panel).error.message, /a focus scope needs `def.view.boundary`/);
 });
 
 test('GPUI roving admission rejects unsupported inputs, policies, callbacks, and effect forms', () => {

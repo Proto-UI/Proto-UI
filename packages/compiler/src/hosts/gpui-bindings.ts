@@ -308,6 +308,7 @@ interface GpuiCapabilities {
   readonly accessibleHasPopup: string | undefined;
   readonly accessibleAutoComplete: string | undefined;
   readonly accessibleBusy: string | undefined;
+  readonly accessibleModal: string | undefined;
   readonly accessibleRole: string | undefined;
   readonly accessibleOrientation: string | undefined;
   readonly accessibleLive: string | undefined;
@@ -352,6 +353,7 @@ interface GpuiCapabilities {
       }
     | undefined;
   readonly boundary: CapabilityUse | undefined;
+  readonly focusScope: CapabilityUse | undefined;
   readonly geometry:
     | {
         readonly revision: string;
@@ -519,6 +521,7 @@ export function resolveGpuiCapabilities(
     accessibleHasPopup: capInput(accessible, 'hasPopup'),
     accessibleAutoComplete: capInput(accessible, 'autocomplete'),
     accessibleBusy: capInput(accessible, 'busy'),
+    accessibleModal: capInput(accessible, 'modal'),
     accessibleRole: capInput(accessible, 'role'),
     accessibleOrientation: capInput(accessible, 'orientation'),
     accessibleLive: capInput(accessible, 'live'),
@@ -556,6 +559,7 @@ export function resolveGpuiCapabilities(
         }
       : undefined,
     boundary,
+    focusScope: capabilityOf(body.capabilities, 'focusScope'),
     geometry:
       geometry && geometryRevision
         ? {
@@ -1778,6 +1782,10 @@ function applyGpuiAccessible(
   return lines;
 }
 
+/** Where the focus goes when the layer opens. */
+const focusEntry = ({ focusScope }: GpuiCapabilities) =>
+  focusScope ? (focusScope.policies?.entry ?? 'first') : 'manual';
+
 /** Apply a11y, style, positioning, focus, appearance and tabIndex bindings before children. */
 export function applyGpuiPreChildCapabilities(
   b: RustBody,
@@ -1869,6 +1877,16 @@ export function applyGpuiPreChildCapabilities(
         : focusable
     );
   }
+  if (root && focusEntry(caps) !== 'manual')
+    lines.push(
+      setNode(
+        rMethod(node, 'track_focus', [
+          rBorrow(
+            rCall('p::dismissal::area', [rMethod(gpuiCx, 'entity_id'), rPath('window'), gpuiCx])
+          ),
+        ])
+      )
+    );
   if (root)
     lines.push(
       gpuiStmt({
@@ -2043,7 +2061,7 @@ const overlayShown = (b: RustBody, caps: GpuiCapabilities, open: string): Expr =
   return caps.presence ? rBin('||', value, rPath('__pui_present')) : value;
 };
 
-/** Puts the root on the stack of layers that Escape and a press outside close from the top. */
+/** Puts the root on the stack of layers, which closes them from the top and moves the focus in. */
 export function gpuiDismissible(
   b: RustBody,
   caps: GpuiCapabilities,
@@ -2056,6 +2074,7 @@ export function gpuiDismissible(
     return fn ? b.value(fn, 'self').e : rBool(false);
   };
   const open = caps.overlay?.open;
+  const entry = focusEntry(caps);
   return rCall('p::dismissal::dismissible', [
     view,
     rMethod(gpuiCx, 'entity_id'),
@@ -2067,12 +2086,17 @@ export function gpuiDismissible(
         { name: 'shown', value: open ? overlayShown(b, caps, open) : rBool(true) },
         { name: 'escape', value: input('closeOnEscape') },
         { name: 'outside_press', value: input('closeOnOutsidePress') },
+        { name: 'outside_focus', value: input('closeOnFocusOutside') },
       ],
     },
+    // The author's `reason` decides on the Web whether a focus ring shows. GPUI shows it after a key.
+    entry !== 'manual'
+      ? rCall('Some', [rPath(`p::dismissal::Entry::${entry === 'first' ? 'First' : 'Container'}`)])
+      : rPath('None'),
     {
       kind: 'macro',
       path: path('vec'),
-      args: regions.map((parts) => rCall('p::dismissal::region', [parts])),
+      args: regions.map((parts) => rCall('Box::new', [parts])),
       brackets: true,
     },
     listener,
@@ -2166,6 +2190,8 @@ export function wrapGpuiElement(
       announced,
       b.value(caps.accessibleRequired, 'self').e,
     ]);
+  if (root && caps.accessibleModal)
+    announced = rCall('p::accessible_modal', [announced, b.value(caps.accessibleModal, 'self').e]);
   if (root && caps.accessibleInvalid)
     announced = rCall('p::accessible_invalid', [
       announced,

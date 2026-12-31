@@ -161,7 +161,16 @@ const gpui = {
     metadata: [],
     callback: 'declared',
   },
-  focusScope: missing('Focus tracking does not implement scoped entry or restoration.'),
+  // GPUI shows a focus ring after a key and hides it after a press, which is what `reason` asks.
+  focusScope: {
+    ...native,
+    inputs: ['reason'],
+    policies: {
+      entry: ['first', 'container', 'manual'],
+      restore: ['none'],
+      reason: ['programmatic', 'keyboard', 'pointer'],
+    },
+  },
   geometry: {
     ...native,
     inputs: ['revision', 'request'],
@@ -292,6 +301,7 @@ const gpui = {
       'selected',
       'multiSelectable',
       'busy',
+      'modal',
       'role',
       'orientation',
       'autocomplete',
