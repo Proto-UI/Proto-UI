@@ -13,6 +13,7 @@ import {
   type Type,
 } from '../../emit/rust-ast.ts';
 import { rBorrow, rCall, rField, rIdent, rMethod, rPath, rType } from '../../emit/rust-data.ts';
+import { gpuiValueRun } from '../gpui-bindings.ts';
 import type { GpuiComponentContext } from './component-context.ts';
 import {
   assign,
@@ -72,6 +73,9 @@ export function buildQueueItemsAndMethods(
   const commandEntries = b.entries.filter(
     (e) => dispatched.has(e.index) || !hooks.includes(e.index)
   );
+  // Another part asks for the action and takes no value, so only a failure is left to report.
+  const asked = new Set(b.parts.joins.flatMap(({ actions }) => actions.map(({ fn }) => fn)));
+  const called = [...new Set([...asked].map((id) => b.entry(id)))].filter((e) => e.type !== 'unit');
   const tuple = (...types: Type[]) => ({
     kind: 'tuple' as const,
     fields: types.map((type) => ({ type })),
@@ -105,6 +109,12 @@ export function buildQueueItemsAndMethods(
                   ],
                 }
               : { kind: 'unit' as const },
+        })),
+        ...called.map((e) => ({
+          name: `Called${e.index}`,
+          fields: e.params.length
+            ? tuple(...e.params.map((p) => (p as { type: Type }).type))
+            : { kind: 'unit' as const },
         })),
       ],
     },
@@ -288,6 +298,10 @@ export function buildQueueItemsAndMethods(
                   },
                 }
           ),
+          ...called.map((e) => ({
+            pat: pattern(`Called${e.index}`, binders(e)),
+            body: gpuiValueRun(rMethod(selfPath, `__pui_value_${e.index}`, [cx, ...e.args])),
+          })),
         ],
       },
     }),

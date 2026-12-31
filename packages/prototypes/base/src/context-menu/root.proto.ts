@@ -66,7 +66,9 @@ function setupContextMenuRoot(def: DefHandle<ContextMenuRootProps, ContextMenuRo
   let submitRequest = (_run: any, _request: ContextMenuOpenRequest): boolean => false;
   const openState = useOpenState({
     exposeOpenMethodKey: 'openContextMenu',
-    requestOpen(run, nextOpen, reason) {
+    requestOpen(_action, nextOpen, reason) {
+      const run = currentRun;
+      if (!run) return;
       submitRequest(run, {
         open: nextOpen,
         reason,

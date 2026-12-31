@@ -224,7 +224,13 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     overlay(options: Options<'overlay'>) {
       layered = true;
       const portal = given(options.portal, (next) => overlay.setPortal(next)) ?? true;
-      overlay.configure({ portal, restore: 'none', entry: 'manual' });
+      const { modal, layerRole, availableSpace, availableLayout } = options;
+      overlay.configure({
+        portal,
+        restore: 'none',
+        entry: 'manual',
+        ...defined({ modal, layerRole, availableSpace, availableLayout }),
+      });
       if (presence) port.markPresenceBound();
       const { family } = options;
       const role = options.anchor ?? options.trigger;
@@ -275,6 +281,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         'anchorHeight',
         'arrowWidth',
         'arrowHeight',
+        'arrowRadius',
         'arrowPadding',
       ] as const;
       host.sync(

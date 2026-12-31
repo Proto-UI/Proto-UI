@@ -416,6 +416,8 @@ export interface CompBuilder {
   props: IR.InputBinding[];
   consumes: IR.ContextRead[];
   provides: IR.ContextProvide[];
+  actionConsumers?: Map<string, ts.Expression>;
+  actionProviders?: Map<string, { binding: IR.Binding; seeds: Set<string>; at: ts.Expression }>;
   fields: IR.InitialField[];
   domains: IR.DomainDeclaration[];
   signals: IR.Binding[];

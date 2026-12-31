@@ -469,8 +469,6 @@ test('GPUI rejects what a part cannot do there, and names it cannot spell, at th
   const act = (body) => `def.expose.action('go', def.action('go', (run) => { ${body} }));`;
   const rows = `run.anatomy.order.partsOf(ROWS, 'row')`;
   for (const [body, at] of [
-    [act(`${rows}.at(0).call('pick');`), `${rows}.at(0).call('pick')`],
-    [act(`${rows}.at(0).focusSelf();`), `${rows}.at(0).focusSelf()`],
     [act(`run.set(seen, ${rows}.step(0, 1));`), `${rows}.step(0, 1)`],
     [act(`run.set(seen, ${rows}.matchPrefix('label', 'a'));`), `${rows}.matchPrefix('label', 'a')`],
   ]) {

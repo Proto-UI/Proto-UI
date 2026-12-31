@@ -66,6 +66,7 @@ export interface TextOperations {
   utf16Length(value: string): number;
   sliceUtf16(value: string, start: number, end: number): string;
   trim(value: string): string;
+  lowercase(value: string): string;
   fold(value: string): string;
   contains(value: string, query: string): boolean;
   fromNumber(value: number): string;
@@ -747,6 +748,14 @@ export interface ViewDefinition {
     open: BoolIn;
     portal?: BoolIn;
     container?: StrIn;
+    modal?: boolean;
+    layerRole?: string;
+    availableSpace?: boolean;
+    availableLayout?: {
+      edge: 'top' | 'right' | 'bottom' | 'left';
+      extent: 'intrinsic' | 'fraction';
+      fraction?: number;
+    };
     family?: AnatomyFamily<R>;
     trigger?: keyof R & string;
     anchor?: keyof R & string;
@@ -762,6 +771,8 @@ export interface ViewDefinition {
     /** An arrow of the surface, on its edge towards the anchor. `sideOffset` leaves its room. */
     arrowWidth?: NumIn;
     arrowHeight?: NumIn;
+    /** The radius of the tip. The way from the edge into the sides has twice of it. */
+    arrowRadius?: NumIn;
     /** The least distance from the arrow to the ends of the edge. Without that room there is no arrow. */
     arrowPadding?: NumIn;
     /** With `y`, a point of the viewport that takes the place of the anchor. */
@@ -812,7 +823,7 @@ export interface ViewDefinition {
     reverse?: BoolIn;
     direction?: InputVal<'ltr' | 'rtl'>;
     activation?: 'immediate' | 'directional';
-    contactBasis?: 'preserve-start' | 'cancel-on-extent-change';
+    contactBasis?: InputVal<'preserve-start' | 'cancel-on-extent-change'>;
     family?: AnatomyFamily<R>;
     inputRole?: keyof R & string;
     geometryRole?: keyof R & string;
@@ -884,6 +895,9 @@ export interface ViewDefinition {
    *
    * A new size waits `sizeDelay` seconds before the spring leads there, while the place goes on.
    * `blur` blurs the whole root by that many CSS px and follows the spring of the place.
+   *
+   * `fold` is the share of its height, from 0 to 1, that a positioned panel still hides at the side
+   * away from its anchor. It follows the spring of the place. The content is not squeezed, only cut.
    */
   motion(
     options: {
@@ -905,6 +919,7 @@ export interface ViewDefinition {
       followY?: NumIn;
       sizeDelay?: NumIn;
       blur?: NumIn;
+      fold?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */
@@ -1051,7 +1066,13 @@ export interface Accessible {
     family: AnatomyFamily<R>,
     declaration: { key: string | ReadHandle<string> }
   ): void;
-  state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>): void;
+  state<K extends AccessibleStateKey>(
+    key: K,
+    value: AccessibleStateHandle<K>,
+    options?: K extends 'valueMin' | 'valueMax' | 'valueNow' | 'valueText' | 'orientation'
+      ? { when: ReadHandle<boolean> }
+      : never
+  ): void;
   relation<R extends PartRoles>(
     key: A11yRelationKey,
     spec: {

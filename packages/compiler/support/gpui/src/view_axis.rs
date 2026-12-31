@@ -144,8 +144,9 @@ impl AxisRect {
     }
 }
 
+/// Places are single precision, so the distance of two parts changes a little when both move.
 fn same_extent(a: f64, b: f64) -> bool {
-    (a - b).abs() <= f64::EPSILON * a.abs().max(b.abs()).max(1.0) * 16.0
+    (a - b).abs() <= f64::from(f32::EPSILON) * a.abs().max(b.abs()).max(1.0) * 16.0
 }
 
 fn basis_changed(mode: AxisMode, start: AxisRect, current: AxisRect) -> bool {
@@ -192,10 +193,11 @@ fn sign(flip: bool) -> f64 {
     if flip { -1.0 } else { 1.0 }
 }
 
-/// The part of an anatomy family whose one surface determines the travel span.
+/// The parts of an anatomy family that determine the travel span: one handle, or the first and the
+/// last of the parts that the travel goes along.
 pub trait AxisTravelSource: Clone + 'static {
     fn required(&self) -> bool;
-    fn measure(&self, app: &App, window: WindowId) -> Option<(EntityId, Bounds<Pixels>)>;
+    fn measure(&self, app: &App, window: WindowId) -> Option<[(EntityId, Bounds<Pixels>); 2]>;
 }
 
 #[derive(Clone, Copy)]
@@ -206,7 +208,7 @@ impl AxisTravelSource for NoTravel {
         false
     }
 
-    fn measure(&self, _: &App, _: WindowId) -> Option<(EntityId, Bounds<Pixels>)> {
+    fn measure(&self, _: &App, _: WindowId) -> Option<[(EntityId, Bounds<Pixels>); 2]> {
         None
     }
 }
@@ -216,32 +218,37 @@ impl<P: Clone + PartialEq + 'static> AxisTravelSource for Entity<Parts<P>> {
         true
     }
 
-    fn measure(&self, app: &App, window: WindowId) -> Option<(EntityId, Bounds<Pixels>)> {
-        self.read(app).only_surface(window)
+    fn measure(&self, app: &App, window: WindowId) -> Option<[(EntityId, Bounds<Pixels>); 2]> {
+        self.read(app).end_surfaces(window)
     }
 }
 
-fn travel_measure<D: AxisTravelSource>(
-    travel: &D,
-    app: &App,
-    window: &Window,
-) -> Option<(EntityId, AxisRect)> {
+fn travel_measure<D: AxisTravelSource>(travel: &D, app: &App, window: &Window) -> Option<Travel> {
     travel
         .measure(app, window.window_handle().window_id())
-        .map(|(owner, bounds)| (owner, AxisRect::from_bounds(bounds)))
+        .map(|ends| Travel {
+            owners: ends.map(|(owner, _)| owner),
+            ends: ends.map(|(_, bounds)| AxisRect::from_bounds(bounds)),
+        })
+}
+
+#[derive(Clone, Copy)]
+struct Travel {
+    owners: [EntityId; 2],
+    ends: [AxisRect; 2],
 }
 
 #[derive(Clone, Copy)]
 struct AxisGeometry {
     bounds: AxisRect,
-    travel: Option<EntityId>,
+    travel: Option<[EntityId; 2]>,
 }
 
 fn measured_geometry(
     mode: AxisMode,
     root: AxisRect,
     travel_required: bool,
-    travel: Option<(EntityId, AxisRect)>,
+    travel: Option<Travel>,
 ) -> Option<AxisGeometry> {
     if !root.valid_for(mode) {
         return None;
@@ -252,8 +259,29 @@ fn measured_geometry(
             travel: None,
         });
     }
-    let (owner, handle) = travel?;
+    let Travel { owners, ends } = travel?;
     let mut bounds = root;
+    if owners[0] != owners[1] {
+        let between = |a: f64, a_size: f64, b: f64, b_size: f64| {
+            let (a, b) = (a + a_size / 2.0, b + b_size / 2.0);
+            (a.min(b), (a - b).abs())
+        };
+        let [a, b] = ends;
+        match mode {
+            AxisMode::Horizontal => {
+                (bounds.left, bounds.width) = between(a.left, a.width, b.left, b.width);
+            }
+            AxisMode::Vertical => {
+                (bounds.top, bounds.height) = between(a.top, a.height, b.top, b.height);
+            }
+            AxisMode::Both => return None,
+        }
+        return bounds.valid_for(mode).then_some(AxisGeometry {
+            bounds,
+            travel: Some(owners),
+        });
+    }
+    let handle = ends[0];
     match mode {
         AxisMode::Horizontal => {
             if !handle.width.is_finite() || handle.width <= 0.0 {
@@ -276,7 +304,7 @@ fn measured_geometry(
     }
     Some(AxisGeometry {
         bounds,
-        travel: Some(owner),
+        travel: Some(owners),
     })
 }
 
@@ -287,7 +315,7 @@ struct Press {
     revision: u64,
     region: AxisRect,
     bounds: AxisRect,
-    travel: Option<EntityId>,
+    travel: Option<[EntityId; 2]>,
     policy: AxisPolicy,
     x: f64,
     y: f64,
@@ -459,7 +487,7 @@ impl State {
         &self,
         window_active: bool,
         travel_required: bool,
-        travel: Option<(EntityId, AxisRect)>,
+        travel: Option<Travel>,
     ) -> Option<&'static str> {
         let held = &self.contact.as_ref()?.press;
         if self.disposed || self.detached {
@@ -498,7 +526,7 @@ impl State {
         &self,
         window_active: bool,
         travel_required: bool,
-        travel: Option<(EntityId, AxisRect)>,
+        travel: Option<Travel>,
     ) -> bool {
         let Some(pending) = self.pending.as_ref() else {
             return false;
@@ -1225,5 +1253,37 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
             window.refresh();
         }
         self.deliver(app, last);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use core::prelude::v1::test;
+
+    #[test]
+    fn several_parts_give_the_way_between_the_middles_of_the_outer_two() {
+        let part = |left: f64| AxisRect {
+            left,
+            top: 0.,
+            width: 40.,
+            height: 20.,
+        };
+        let root = AxisRect {
+            left: 0.,
+            top: 0.,
+            width: 130.,
+            height: 20.,
+        };
+        let way = |ids: [u64; 2], ends| {
+            let owners = ids.map(EntityId::from);
+            let travel = Some(Travel { owners, ends });
+            let bounds = measured_geometry(AxisMode::Horizontal, root, true, travel)?.bounds;
+            Some((bounds.left, bounds.width))
+        };
+        assert_eq!(way([1, 2], [part(10.), part(90.)]), Some((30., 80.)));
+        assert_eq!(way([1, 2], [part(90.), part(10.)]), Some((30., 80.)));
+        assert_eq!(way([1, 1], [part(10.); 2]), Some((20., 90.)));
+        assert_eq!(way([1, 2], [part(10.); 2]), None);
     }
 }

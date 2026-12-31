@@ -141,7 +141,9 @@ function setupContextMenuContent(
     });
 
   useTypeaheadNavigation({
-    isEnabled: (run) => {
+    isEnabled: () => {
+      const run = mountedRun;
+      if (!run) return false;
       const ctx = readContext(run);
       return (
         !!ctx?.open &&
@@ -149,8 +151,8 @@ function setupContextMenuContent(
         getNavigationEntries(run).some((entry: any) => !entry.subOwnerId && entry.focused)
       );
     },
-    getEntries: (run) =>
-      getNavigationEntries(run).filter(
+    getEntries: () =>
+      (mountedRun ? getNavigationEntries(mountedRun) : []).filter(
         (entry: any) => !entry.subOwnerId && !!entry.snapshot && !!entry.focusSelf
       ),
     getCurrentIndex: (_run, entries) => entries.findIndex((entry: any) => entry.focused),
