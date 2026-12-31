@@ -18,6 +18,7 @@ export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<Capability
   'overlay',
   'boundary',
   'focusScope',
+  'hitParticipation',
   'presence',
   'motion',
   'geometry',

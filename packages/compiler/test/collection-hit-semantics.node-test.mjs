@@ -1021,7 +1021,7 @@ test('FR-4 negative diagnostics: invalid hitParticipation modes, invalid anatomy
   );
   assert.throws(
     () => emitGpui(hitOnlyIr, { componentName: 'HitOnlyNonWeb' }),
-    (err) => err?.code === 'host-lowering' && /hitParticipation/.test(err.message)
+    (err) => err?.code === 'host-lowering' && /let presses through/.test(err.message)
   );
 
   const menuRootIr = produce(MENU_SOURCE, 'MenuRoot', 'MenuRoot');

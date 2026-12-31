@@ -349,6 +349,12 @@ interface GpuiCapabilities {
         readonly regions?: OverlayRegions;
         /** Whether it takes part in presses and focus outside. */
         readonly stacked: boolean;
+        /** Whether it covers the window, and takes every press and wheel on it. */
+        readonly modal: boolean;
+        /** Whether it stands in the middle of the window. */
+        readonly centered: boolean;
+        /** Whether it is drawn over the mask that opens with it. */
+        readonly above: boolean;
       }
     | undefined;
   /** Whether the root draws its content, and how long it keeps it while it leaves. */
@@ -364,6 +370,7 @@ interface GpuiCapabilities {
     | undefined;
   readonly boundary: CapabilityUse | undefined;
   readonly focusScope: CapabilityUse | undefined;
+  readonly hitMode: string | undefined;
   readonly geometry:
     | {
         readonly revision: string;
@@ -569,10 +576,14 @@ export function resolveGpuiCapabilities(
           portal: capInput(overlay, 'portal'),
           regions: overlay.meta?.regions,
           stacked: overlay.meta?.boundaryStack !== false,
+          modal: overlay.meta?.modal === true,
+          centered: overlay.meta?.availableSpace === true && !positioning,
+          above: overlay.meta?.layerRole?.endsWith('-content') === true,
         }
       : undefined,
     boundary,
     focusScope: capabilityOf(body.capabilities, 'focusScope'),
+    hitMode: capInput(capabilityOf(body.capabilities, 'hitParticipation'), 'mode'),
     geometry:
       geometry && geometryRevision
         ? {
@@ -879,7 +890,10 @@ export function gpuiPositioned(
   anchor: Expr | undefined
 ): Expr {
   const use = caps.positioning;
-  if (!use) return view;
+  if (!use)
+    return caps.overlay?.modal || caps.overlay?.centered
+      ? rCall('p::positioning::framed', [view, rBool(caps.overlay.centered)])
+      : view;
   const choice = (type: 'Side' | 'Align', name: 'placement' | 'align', fallback: string): Expr =>
     gpuiChoice(b, use, name, `p::positioning::${type}`, fallback);
   const input = (name: string, fallback: Expr): Expr => {
@@ -887,6 +901,7 @@ export function gpuiPositioned(
     return fn ? b.value(fn, 'self').e : fallback;
   };
   const zero: Expr = { kind: 'float', value: 0 };
+  const layer = rMethod(gpuiCx, 'entity_id');
   return rCall(anchor ? 'p::positioning::beside' : 'p::positioning::positioned', [
     view,
     ...(anchor ? [anchor] : []),
@@ -919,10 +934,14 @@ export function gpuiPositioned(
               { name: 'padding', value: input('arrowPadding', zero) },
               { name: 'surface', value: rPath('__pui_surface') },
               {
-                name: 'deferred',
+                name: 'layer',
                 value: caps.overlay?.portal
-                  ? b.value(caps.overlay.portal, 'self').e
-                  : rBool(gpuiPortalled(caps)),
+                  ? rMethod(b.value(caps.overlay.portal, 'self').e, 'then', [
+                      { kind: 'closure', params: [], body: layer },
+                    ])
+                  : gpuiPortalled(caps)
+                    ? rCall('Some', [layer])
+                    : rPath('None'),
               },
             ],
           },
@@ -1829,10 +1848,6 @@ function applyGpuiAccessible(
   return lines;
 }
 
-/** Where the focus goes when the layer opens. */
-const focusEntry = ({ focusScope }: GpuiCapabilities) =>
-  focusScope ? (focusScope.policies?.entry ?? 'first') : 'manual';
-
 /** Apply a11y, style, positioning, focus, appearance and tabIndex bindings before children. */
 export function applyGpuiPreChildCapabilities(
   b: RustBody,
@@ -1845,6 +1860,9 @@ export function applyGpuiPreChildCapabilities(
 ): Stmt[] {
   const self = rPath('self');
   const lines = applyGpuiAccessible(b, root, label, caps);
+  // A style can ask for less than the window.
+  if (root && caps.overlay?.centered)
+    lines.push(setNode(rMethod(rMethod(node, 'max_w_full'), 'max_h_full')));
   const timed = gpuiDeclaresTransition(b.body, gpuiElementStyles(el, root, caps));
   if (timed)
     lines.push({
@@ -1885,6 +1903,10 @@ export function applyGpuiPreChildCapabilities(
     lines.push(gpuiStmt(rMethod(rPath('__pui_motion'), 'fade', [rMethod(node, 'style')])));
   // The wrapper of the view gives it its place.
   if (root && caps.positioning) lines.push(setNode(rMethod(node, 'absolute')));
+  if (root && caps.overlay?.modal)
+    lines.push(setNode(rMethod(rMethod(node, 'absolute'), 'inset_0')));
+  if (root && caps.overlay?.centered)
+    lines.push(setNode(rMethod(rMethod(node, 'relative'), 'inset_auto')));
   const tabIndex = rPath('tab_index');
   // Out of the tab order, a root still takes the focus from a press or a command.
   const participates =
@@ -1929,7 +1951,7 @@ export function applyGpuiPreChildCapabilities(
         : focusable)
     );
   }
-  if (root && focusEntry(caps) !== 'manual')
+  if (root && caps.focusScope)
     lines.push(
       setNode(
         rMethod(node, 'track_focus', [
@@ -2133,7 +2155,11 @@ export function gpuiDismissible(
     return fn ? b.value(fn, 'self').e : rBool(false);
   };
   const open = caps.overlay?.open;
-  const entry = focusEntry(caps);
+  const scope = caps.focusScope;
+  const flag = (name: string): Expr => {
+    const fn = capInput(scope, name);
+    return fn ? b.value(fn, 'self').e : rBool(false);
+  };
   return rCall('p::dismissal::dismissible', [
     view,
     rMethod(gpuiCx, 'entity_id'),
@@ -2150,8 +2176,22 @@ export function gpuiDismissible(
       ],
     },
     // The author's `reason` decides on the Web whether a focus ring shows. GPUI shows it after a key.
-    entry !== 'manual'
-      ? rCall('Some', [rPath(`p::dismissal::Entry::${entry === 'first' ? 'First' : 'Container'}`)])
+    scope
+      ? rCall('Some', [
+          {
+            kind: 'struct',
+            path: path('p::dismissal::Scope'),
+            fields: [
+              {
+                name: 'entry',
+                value: gpuiChoice(b, scope, 'entry', 'p::dismissal::Entry', 'first'),
+              },
+              { name: 'trap', value: flag('trap') },
+              { name: 'cycles', value: flag('loop') },
+              { name: 'restores', value: rBool(scope.policies?.restore === 'previous') },
+            ],
+          },
+        ])
       : rPath('None'),
     {
       kind: 'macro',
@@ -2171,11 +2211,29 @@ export function applyGpuiPostChildCapabilities(
 ): Stmt[] {
   const open = caps.overlay?.open;
   if (!root || !open) return [];
+  const mode = caps.hitMode && b.value(caps.hitMode, 'self').e;
+  const occludes = setNode(rMethod(node, 'occlude'));
   return [
     gpuiStmt({
       kind: 'if',
       cond: { kind: 'unary', op: '!', expr: overlayShown(b, caps, open) },
       then: { stmts: [setNode(rMethod(node, 'invisible'))] },
+      ...(caps.overlay?.modal
+        ? {
+            else: {
+              stmts: mode
+                ? [
+                    { kind: 'let' as const, pat: rIdent('hit_mode'), init: mode },
+                    gpuiStmt({
+                      kind: 'if',
+                      cond: rBin('!=', rPath('hit_mode'), rStr('passthrough')),
+                      then: { stmts: [occludes] },
+                    }),
+                  ]
+                : [occludes],
+            },
+          }
+        : {}),
     }),
   ];
 }
@@ -2375,7 +2433,7 @@ export function gpuiPresenceStmt(b: RustBody, { presence }: GpuiCapabilities): S
 
 /** Whether the root can be drawn above the rest of the window. A layer with regions is unless told. */
 export const gpuiPortalled = ({ overlay }: GpuiCapabilities): boolean =>
-  Boolean(overlay?.portal ?? overlay?.regions);
+  Boolean(overlay?.portal ?? overlay?.regions ?? (overlay?.modal || overlay?.centered));
 
 /** Defers a portalled root. It goes last, since a type-erased element has no id. */
 export function gpuiPortal(
@@ -2385,12 +2443,21 @@ export function gpuiPortal(
   available: Expr
 ): Expr {
   if (!root || !gpuiPortalled(caps)) return available;
-  const portal = caps.overlay?.portal;
-  if (!portal) return rMethod(rCall('g::deferred', [available]), 'into_any_element');
+  const { portal, open, above } = caps.overlay!;
+  const inFront = rMethod(
+    rCall('p::dismissal::in_front', [
+      available,
+      rMethod(gpuiCx, 'entity_id'),
+      open ? b.value(open, 'self').e : rBool(true),
+      rBool(above),
+    ]),
+    'into_any_element'
+  );
+  if (!portal) return inFront;
   return {
     kind: 'if',
     cond: b.value(portal, 'self').e,
-    then: { stmts: [], tail: rMethod(rCall('g::deferred', [available]), 'into_any_element') },
+    then: { stmts: [], tail: inFront },
     else: { stmts: [], tail: rMethod(available, 'into_any_element') },
   };
 }

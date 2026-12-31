@@ -663,7 +663,7 @@ test('Waves 1-3 capabilities lower to native GPUI Rust and unsupported capabilit
   assert.match(rust, /node\.absolute\(\)/);
   assert.match(rust, /p::positioning::positioned\(/);
   assert.match(rust, /node\.invisible\(\)/);
-  assert.match(rust, /g::deferred\(/);
+  assert.match(rust, /p::dismissal::in_front\(/);
   assert.match(rust, /p::dismissal::dismissible\([\s\S]*escape: /);
 
   const picker = readonlyBadge();
@@ -1386,6 +1386,10 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['ProgressRoot', officialPart('base/progress/root')],
     ['ProgressLabel', officialPart('base/progress/label')],
     ['DialogTitle', officialPart('base/dialog/title')],
+    ['DialogRoot', officialPart('base/dialog/root')],
+    ['DialogTrigger', officialPart('base/dialog/trigger')],
+    ['DialogOverlay', officialPart('base/dialog/overlay')],
+    ['DialogContent', officialPart('base/dialog/content')],
     ['TreeRoot', officialPart('base/tree/root')],
     ['TreeItem', officialPart('base/tree/item')],
     ['SwitchRoot', officialPart('base/switch/root')],
@@ -1411,6 +1415,7 @@ test('external Rust consumer renders and interacts with generated views in headl
         TreeItem: ['accessible setSize', 'accessible controls'],
         TabsTrigger: ['accessible controls'],
         PopoverTrigger: ['accessible controls'],
+        DialogTrigger: ['accessible controls'],
       }[name] ?? [],
       name
     );
@@ -1746,6 +1751,11 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test positioning::a_panel_follows_a_part_of_its_family \.\.\. ok\r?$/m,
     /^test positioning::a_press_outside_and_escape_close_the_layer_on_top \.\.\. ok\r?$/m,
     /^test positioning::a_layer_inside_another_is_asked_first \.\.\. ok\r?$/m,
+    /^test dialog::it_covers_the_window_and_stands_in_its_middle \.\.\. ok\r?$/m,
+    /^test dialog::a_mask_can_let_presses_through \.\.\. ok\r?$/m,
+    /^test dialog::the_focus_stays_in_and_comes_back \.\.\. ok\r?$/m,
+    /^test dialog::a_layer_that_opens_with_its_dialog_is_above_it \.\.\. ok\r?$/m,
+    /^test dialog::a_layer_stands_over_those_before_it \.\.\. ok\r?$/m,
     /^test popover::the_focus_goes_in_and_comes_back \.\.\. ok\r?$/m,
     /^test popover::the_focus_goes_to_the_part_that_asks_for_it \.\.\. ok\r?$/m,
     /^test popover::a_focus_elsewhere_closes_and_stays_there \.\.\. ok\r?$/m,
