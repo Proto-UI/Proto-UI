@@ -453,7 +453,8 @@ A touched tab bar lifts its selected part to clear glass, and this lens moves to
 - The light on a held bar lifts black icons from 18 to 30 levels in Apple's film and from 0 to 27 in ours.
 - On one time axis with Apple, our lens is off by this much during the drag, typical and largest: tab 1 to 3 slowly 0.9 and 2.6 pt, tab 1 to 1.4 0.4 and 1.5, tab 3 to 1.6 1.9 and 4.2, tab 3 to 1 in 0.4 s 3.4 and 13.5, tab 1 to 3 in 0.2 s 5.3 and 13.8. The large ones last a few frames.
 - The simulator answers a touch and a lift about 60 to 80 ms late, and ours does not copy that. Shifted by 60 ms, the place after a lift is within 1.1 pt of Apple's in the slow drags, and the width within 2.3.
-- Still different: our lens does not stretch in a quick drag. After a quick drag that ends between two tabs, ours takes the tab nearest to the hand, Apple's the one nearest to the lens.
+- Behind a finger our lens stretches with the speed of its own spring, by the numbers of the knob and with the same area. Over six of the drags the mean error of the width in the drag fell from 0.7–4.2 pt to 0.3–1.4 pt, and that of the height from 0.6–4.4 pt to 0.5–2.4 pt.
+- Still different: after a quick drag that ends between two tabs, ours takes the tab nearest to the hand, Apple's the one nearest to the lens.
 
 ### Light
 

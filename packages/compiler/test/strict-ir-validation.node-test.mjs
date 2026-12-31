@@ -1319,7 +1319,7 @@ test('copying inherited cleanup preserves hidden required body and module declar
   assert.equal(Object.getOwnPropertyDescriptor(ir, 'capabilities').enumerable, false);
 });
 
-test('presence trimming retains hidden callbacks for native host admission', () => {
+test('presence trimming keeps hidden callbacks on native hosts', () => {
   const ir = immediatePresenceFixture();
   const use = ir.capabilities[0];
   const at = { ...source, start: 61, end: 83 };
@@ -1335,15 +1335,15 @@ test('presence trimming retains hidden callbacks for native host admission', () 
   );
   for (const cap of [inherited, hidden]) {
     const input = { ...ir, capabilities: [cap] };
-    for (const target of ['gpui', 'flutter'])
-      assert.throws(() => analyzeComponent(input, target), {
-        name: 'ComponentIRDiagnostic',
-        category: 'backend-missing',
-        code: 'host-lowering',
-        message: /does not implement presence callbacks/,
-        source: at,
-        bindings: [ir.id, 'run'],
-      });
+    assert.equal(analyzeComponent(input, 'gpui').ir.capabilities[0].callback, 'run');
+    assert.throws(() => analyzeComponent(input, 'flutter'), {
+      name: 'ComponentIRDiagnostic',
+      category: 'backend-missing',
+      code: 'host-lowering',
+      message: /does not implement presence callbacks/,
+      source: at,
+      bindings: [ir.id, 'run'],
+    });
   }
 });
 
