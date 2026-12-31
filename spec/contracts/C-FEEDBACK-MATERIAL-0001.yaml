@@ -117,6 +117,9 @@ sources:
     label: Existing style-only module lifecycle; not material integration evidence
 revisions:
   - version: 0.4.0-alpha.0
+    change: revised
+    summary: Let the style fill also fade over glass that the compositor of the host draws, and only from a fill that was on the screen.
+  - version: 0.4.0-alpha.0
     change: extended
     summary: A host may paint a part by itself from the merged style, the slot and the active candidates, so that compiled parts and Adapter parts share one executor and one decision.
   - version: 0.4.0-alpha.0
