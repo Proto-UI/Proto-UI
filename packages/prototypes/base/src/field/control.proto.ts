@@ -191,8 +191,8 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
   def.expose.action('focusSelf', edits.focusSelf);
   def.expose.method('blurSelf', focusable.blurSelf);
   def.expose.method('__fieldNativeReset', native.resetValue);
-  def.expose.value('resetValue', binding.resetText);
-  def.expose.value('__implicitSubmitEligible', binding.textSubmitEligible);
+  def.expose.method('resetValue', def.action('resetText', binding.resetText));
+  def.expose.method('__implicitSubmitEligible', def.action('textSubmitEligible', binding.textSubmitEligible));
 
   return {
     value,

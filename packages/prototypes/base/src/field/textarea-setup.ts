@@ -234,7 +234,7 @@ export function setupTextareaRoot(
   def.expose.method('blurSelf', focusable.blurSelf);
   if (typeof binding !== 'undefined') {
     def.expose.method('__fieldNativeReset', native.resetValue);
-    def.expose.value('resetValue', binding.resetText);
+    def.expose.method('resetValue', def.action('resetText', binding.resetText));
   } else def.expose.method('resetValue', native.resetValue);
 
   return {

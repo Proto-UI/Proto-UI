@@ -16,9 +16,7 @@ import {
 } from './authoring';
 import {
   copyFieldValue,
-  fieldRootMethodFrom,
   normalizeFieldControlReport,
-  rejectFieldDuplicatesFrom,
   type FieldControlSnapshot,
 } from './shared';
 import type {
@@ -31,16 +29,44 @@ type FieldContextHandle = ConsumedContext<Option<FieldFeedback>>;
 
 type Policy = { disabled: boolean; readOnly: boolean; required: boolean };
 type Operation = { kind: 'report'; data: FieldControlReport } | { kind: 'policy'; data: Policy };
-type Dispatch = (operation: Operation) => unknown;
+type Report = Pick<FieldControlSnapshot, 'value' | 'initialValue' | 'focused' | 'composing'> & {
+  revision: number;
+};
+type ControlPorts = {
+  __fieldDispatch(operation: Operation): unknown;
+  __collectionReportRevision(): number;
+};
+
+function dispatchControl(ports: ControlPorts, operation: Operation): boolean {
+  const result = ports.__fieldDispatch(operation);
+  if (typeof result === 'boolean') return result;
+  const status = (result as { status?: unknown })?.status;
+  return typeof status === 'string' && status === 'queued';
+}
+
+// 外部载荷先准入再进入动作快照。读取 getter 时的新报告优先。
+function reportExternal(ports: ControlPorts, next: FieldControlReport): boolean {
+  const previous = ports.__collectionReportRevision();
+  const data = normalizeFieldControlReport(next);
+  if (typeof data === 'undefined' || previous !== ports.__collectionReportRevision()) return false;
+  return dispatchControl(ports, { kind: 'report', data });
+}
+
+function setExternalPolicy(ports: ControlPorts, next: Partial<Policy>): boolean {
+  if (typeof next !== 'object' || Object.is(next, null)) return false;
+  const { disabled = false, readOnly = false, required = false } = next;
+  if (typeof disabled !== 'boolean' || typeof readOnly !== 'boolean' || typeof required !== 'boolean') return false;
+  return dispatchControl(ports, { kind: 'policy', data: { disabled, readOnly, required } });
+}
 
 type AuthoringBinding = {
   authoringState: { [K in keyof FieldControlBindingStates]: StateHandle<boolean> };
   fieldContext: FieldContextHandle;
-  report(next: FieldControlReport, run?: ActionContext): boolean;
-  setPolicy(next: Partial<Policy>, run?: ActionContext): boolean;
+  report(next: FieldControlReport, run: ActionContext): boolean;
+  setPolicy(next: Partial<Policy>, run: ActionContext): boolean;
   readPolicy(run: ActionContext): Policy;
-  resetText(): boolean;
-  textSubmitEligible(): boolean;
+  resetText(run: ActionContext): boolean;
+  textSubmitEligible(run: ActionContext): boolean;
 };
 
 // 原生 owner 直接读取 authoringState，外层 hook 的 state 由捕获阶段投影为借用句柄。
@@ -51,7 +77,6 @@ function setup(
   optional = false
 ): AuthoringBinding & {
   state: AuthoringBinding['authoringState'];
-  __bindDispatch(dispatch: Dispatch): void;
 } & AuthoringBinding['authoringState'] {
   def.anatomy.claim(FIELD_FAMILY, { role: 'control' });
   const props = def.props.define({
@@ -88,213 +113,120 @@ function setup(
     target: { kind: 'part', family: FIELD_FAMILY, role: 'error', key: errorKey },
   });
 
-  let active = false;
-  let hasInitial = false;
-  let report: Pick<FieldControlSnapshot, 'value' | 'initialValue' | 'focused' | 'composing'> = {
-    value: null,
-    initialValue: null,
-    focused: false,
-    composing: false,
-  };
-  let controlPolicy = { disabled: false, readOnly: false, required: false };
-  let currentDisabled = false;
-  let currentReadOnly = false;
-  let lastProps = { disabled: false, readOnly: false, required: false };
-  let syncRevision = 0;
-
-  const sync = (run: ActionContext): boolean => {
-    const revision = ++syncRevision;
+  const active = def.state.define<boolean>('__authoring_controlActive', { initialize: () => false });
+  const report = def.state.define<Report>('__authoring_controlReport', {
+    initialize: () => ({ value: null, initialValue: null, focused: false, composing: false, revision: 0 }),
+  });
+  const policy = def.state.define<Policy>('__authoring_controlPolicy', {
+    initialize: () => ({ disabled: false, readOnly: false, required: false }),
+  });
+  const sync = (run: ActionContext) => {
     const parent = run.get(context);
-    if (parent.kind === 'some') rejectFieldDuplicatesFrom(run, 'control');
-    const ctx =
-      parent.kind === 'some'
-        ? parent.value
-        : {
-            disabled: false,
-            readOnly: false,
-            required: false,
-            invalid: false,
-            pending: false,
-          };
-    lastProps = {
-      disabled: run.get(props.disabled),
-      readOnly: run.get(props.readOnly),
-      required: run.get(props.required),
-    };
-    const nextDisabled = ctx.disabled || lastProps.disabled || controlPolicy.disabled;
-    const nextReadOnly = ctx.readOnly || lastProps.readOnly || controlPolicy.readOnly;
-    const nextRequired = ctx.required || lastProps.required || controlPolicy.required;
-    currentDisabled = nextDisabled;
-    currentReadOnly = nextReadOnly;
-    run.set(fieldDisabled, nextDisabled);
-    run.set(fieldReadOnly, nextReadOnly);
-    run.set(fieldRequired, nextRequired);
-    run.set(invalid, ctx.invalid);
-    run.set(pending, ctx.pending);
-    run.set(errorKey, ctx.invalid ? 'error' : '');
-    return revision === syncRevision;
+    if (parent.kind === 'some' && run.anatomy.order.partsOf(FIELD_FAMILY, 'control').length > 1)
+      throw Object.assign(new Error('Field permits one control in each Root.'), { code: 'FIELD_DUPLICATE_PART' });
+    const next = readPolicy(run);
+    run.set(fieldDisabled, next.disabled);
+    run.set(fieldReadOnly, next.readOnly);
+    run.set(fieldRequired, next.required);
+    const nextInvalid = parent.kind === 'some' && parent.value.invalid;
+    run.set(invalid, nextInvalid);
+    run.set(pending, parent.kind === 'some' && parent.value.pending);
+    run.set(errorKey, nextInvalid ? 'error' : '');
   };
-
   const notify = (run: ActionContext, reason: string) => {
     if (optional && run.get(context).kind === 'none') return;
-    fieldRootMethodFrom(run, '__fieldNotify')?.(reason);
+    const roots = run.anatomy.order.partsOf(FIELD_FAMILY, 'root');
+    if (roots.length === 1) roots.at(0).call('__fieldNotify', reason);
   };
-
-  const snapshotLocal = (): FieldControlSnapshot => ({
-    value: copyFieldValue(report.value),
-    initialValue: copyFieldValue(report.initialValue),
-    focused: report.focused,
-    composing: report.composing,
-    disabled: lastProps.disabled || controlPolicy.disabled,
-    readOnly: lastProps.readOnly || controlPolicy.readOnly,
-    required: lastProps.required || controlPolicy.required,
-    active,
-  });
-
-  let invokeDispatch: Dispatch | undefined;
-  let nativeReset: ((value: string) => boolean) | undefined;
-
-  // action 队列为每次调用保存独立的数据快照，重入时也按提交顺序执行。
-  const runRaw = (operation: Operation): boolean => {
-    if (typeof invokeDispatch !== 'function') return false;
-    const result = invokeDispatch(operation);
-    if (typeof result === 'boolean') return result;
-    const status = (result as { status?: unknown })?.status;
-    return typeof status === 'string' && status === 'queued';
+  const snapshotLocal = (run: ActionContext): FieldControlSnapshot => {
+    const current = run.get(report);
+    const own = run.get(policy);
+    return {
+      value: copyFieldValue(current.value),
+      initialValue: copyFieldValue(current.initialValue),
+      focused: current.focused,
+      composing: current.composing,
+      disabled: run.get(props.disabled) || own.disabled,
+      readOnly: run.get(props.readOnly) || own.readOnly,
+      required: run.get(props.required) || own.required,
+      active: run.get(active),
+    };
   };
-
   const performReport = (run: ActionContext, data: FieldControlReport): boolean => {
-    // 缺省字段在执行时继承上一份报告，不读取原型链上的同名属性。
+    const current = run.get(report);
     const normalized = {
       initialValue: data.value,
-      focused: report.focused,
-      composing: report.composing,
+      focused: current.focused,
+      composing: current.composing,
       reason: 'sync',
       ...data,
     };
     const reason = normalized.reason;
-    if (
-      (currentDisabled || currentReadOnly) &&
-      (reason === 'input' || reason === 'change' || reason === 'compositionend')
-    ) {
-      // Editing policy does not extend a composition that has already ended.
-      // Retire only that lifecycle fact; keep the canonical value/baseline and
-      // do not turn a rejected edit into automatic onChange validation.
-      if (reason === 'compositionend' && !normalized.composing && report.composing) {
-        report = { ...report, composing: false };
+    if ((run.get(fieldDisabled) || run.get(fieldReadOnly)) &&
+      (reason === 'input' || reason === 'change' || reason === 'compositionend')) {
+      if (reason === 'compositionend' && !normalized.composing && current.composing) {
+        run.set<Report>(report, { ...current, value: copyFieldValue(current.value), initialValue: copyFieldValue(current.initialValue), composing: false, revision: current.revision + 1 });
         notify(run, 'sync');
       }
       return false;
     }
-    report = {
-      value: copyFieldValue(normalized.value),
-      initialValue: hasInitial ? report.initialValue : copyFieldValue(normalized.initialValue),
+    run.set<Report>(report, {
+      value: data.value,
+      initialValue: current.revision === 0 ? normalized.initialValue : copyFieldValue(current.initialValue),
       focused: normalized.focused,
-      // A Context sync can reenter while unmount notifications drain. Its old
-      // editor fact cannot restart composition on an inactive control lease.
-      composing: active && normalized.composing,
-    };
-    hasInitial = true;
+      composing: run.get(active) && normalized.composing,
+      revision: current.revision + 1,
+    });
     notify(run, reason);
     return true;
   };
-  const reportField = (next: FieldControlReport, providedRun?: ActionContext): boolean => {
-    const previous = report;
-    const data = normalizeFieldControlReport(next);
-    // 读取外部属性时可能重入，上一次报告不能覆盖更晚的值。
-    if (typeof data === 'undefined' || !Object.is(previous, report)) return false;
-    if (typeof providedRun !== 'undefined' && typeof providedRun.set === 'function')
-      return performReport(providedRun, data);
-    return runRaw({ kind: 'report', data });
-  };
-
   const performSetPolicy = (run: ActionContext, data: Policy): boolean => {
-    if (
-      controlPolicy.disabled === data.disabled &&
-      controlPolicy.readOnly === data.readOnly &&
-      controlPolicy.required === data.required
-    )
-      return true;
-    controlPolicy = data;
-    if (sync(run)) notify(run, 'sync');
+    const current = run.get(policy);
+    if (current.disabled === data.disabled && current.readOnly === data.readOnly && current.required === data.required) return true;
+    run.set(policy, data);
+    sync(run);
+    notify(run, 'sync');
     return true;
   };
-  const setPolicy = (next: Partial<Policy>, providedRun?: ActionContext): boolean => {
-    if (typeof next !== 'object' || Object.is(next, null)) return false;
-    const { disabled = false, readOnly = false, required = false } = next;
-    if (
-      typeof disabled !== 'boolean' ||
-      typeof readOnly !== 'boolean' ||
-      typeof required !== 'boolean'
-    )
-      return false;
-    const data = { disabled, readOnly, required };
-    if (typeof providedRun !== 'undefined' && typeof providedRun.set === 'function')
-      return performSetPolicy(providedRun, data);
-    return runRaw({ kind: 'policy', data });
-  };
-
   const dispatch = def.action<[Operation], boolean>('__fieldDispatch', (run, operation) => {
     return operation.kind === 'report'
       ? performReport(run, operation.data)
       : performSetPolicy(run, operation.data);
   });
   def.expose.action('__fieldDispatch', dispatch);
-  def.expose.value('__fieldSnapshot', snapshotLocal);
-  def.expose.value('reportField', reportField);
-  def.expose.value('__fieldSetPolicy', setPolicy);
-
-  const syncOnly = def.action('syncFieldControl', (run) => {
-    sync(run);
+  def.expose.method('__collectionReportRevision', def.action('readReportRevision', (run) => run.get(report).revision));
+  def.expose.method('__fieldSnapshot', def.action('readFieldSnapshot', snapshotLocal));
+  def.expose.value('reportField', function (this: ControlPorts, next: FieldControlReport) {
+    return reportExternal(this, next);
   });
+  def.expose.value('__fieldSetPolicy', function (this: ControlPorts, next: Partial<Policy>) {
+    return setExternalPolicy(this, next);
+  });
+  const syncOnly = def.action('syncFieldControl', sync);
   const syncNotify = def.action('syncFieldControlNotify', (run) => {
-    if (sync(run)) notify(run, 'sync');
+    sync(run);
+    notify(run, 'sync');
   });
   def.observe(context, syncOnly);
   def.lifecycle.onCreated(syncOnly);
-  def.lifecycle.onMounted(
-    def.action('mountedFieldControl', (run) => {
-      active = true;
-      if (sync(run)) notify(run, 'sync');
-    })
-  );
+  def.lifecycle.onMounted(def.action('mountedFieldControl', (run) => {
+    run.set(active, true);
+    sync(run);
+    notify(run, 'sync');
+  }));
   def.lifecycle.onUpdated(syncNotify);
   def.observe([props.disabled, props.readOnly, props.required], syncNotify);
-  def.lifecycle.onUnmounted(
-    def.action('unmountedFieldControl', (run) => {
-      active = false;
-      // Focus and IME belong to the retired view; keep only its canonical value/baseline.
-      report = { ...report, focused: false, composing: false };
-      notify(run, 'sync');
-    })
-  );
-  def.lifecycle.onBeforeDispose(
-    def.action('disposeFieldControl', (run) => {
-      syncRevision++;
-      nativeReset = undefined;
-      invokeDispatch = undefined;
-      active = false;
-      notify(run, 'sync');
-    })
-  );
-  def.lifecycle.onCreated(
-    def.action('bindFieldControlDispatch', (run) => {
-      try {
-        const index = run.anatomy.order.indexOfSelf(FIELD_FAMILY);
-        if (index < 0) return;
-        const part = run.anatomy.order.partsOf(FIELD_FAMILY, 'control').at(index);
-        const fn = part.getExpose('__fieldDispatch');
-        if (typeof fn === 'function') invokeDispatch = fn as Dispatch;
-        const reset = part.getExpose('__fieldNativeReset');
-        if (typeof reset === 'function') nativeReset = reset as (value: string) => boolean;
-      } catch (error) {
-        const code = (error as { code?: unknown })?.code;
-        if (typeof code !== 'string' || code !== 'ANATOMY_CLAIM_INVALID') throw error;
-      }
-    })
-  );
+  const retire = def.action('retireFieldControl', (run) => {
+    run.set(active, false);
+    const current = run.get(report);
+    run.set<Report>(report, { ...current, value: copyFieldValue(current.value), initialValue: copyFieldValue(current.initialValue), focused: false, composing: false });
+    notify(run, 'sync');
+  });
+  def.lifecycle.onUnmounted(retire);
+  def.lifecycle.onBeforeDispose(retire);
   const readPolicy = (run: ActionContext) => {
     const parent = run.get(context);
+    const controlPolicy = run.get(policy);
     return {
       disabled:
         (parent.kind === 'some' && parent.value.disabled) ||
@@ -319,29 +251,31 @@ function setup(
     fieldRequired,
     invalid,
     pending,
-    report: reportField,
-    setPolicy,
+    report: (next, run) => performReport(run, next),
+    setPolicy: (next, run) => performSetPolicy(run, {
+      disabled: next.disabled === true, readOnly: next.readOnly === true, required: next.required === true,
+    }),
     readPolicy,
-    resetText() {
-      return (
-        active &&
-        typeof nativeReset === 'function' &&
-        typeof report.initialValue === 'string' &&
-        nativeReset(report.initialValue)
-      );
+    resetText(run) {
+      const initial = run.get(report).initialValue;
+      if (!run.get(active) || typeof initial !== 'string') return false;
+      const index = run.anatomy.order.indexOfSelf(FIELD_FAMILY);
+      if (index < 0) return false;
+      const part = run.anatomy.order.partsOf(FIELD_FAMILY, 'control').at(index);
+      const reset = part.getExpose<(value: string) => boolean>('__fieldNativeReset');
+      return typeof reset === 'function' && reset(initial);
     },
-    textSubmitEligible() {
-      return active && report.focused && !report.composing;
-    },
-    __bindDispatch(dispatchFn: Dispatch) {
-      invokeDispatch = dispatchFn;
+    textSubmitEligible(run) {
+      const current = run.get(report);
+      return run.get(active) && current.focused && !current.composing;
     },
   };
 }
 
 function project(captured: any, result: any = null): ProjectedBinding {
-  const bind = () => {
-    result?.__bindDispatch?.(captured.getMethod?.('__fieldDispatch'));
+  const ports: ControlPorts = {
+    __fieldDispatch: (operation) => captured.getMethod('__fieldDispatch')(operation),
+    __collectionReportRevision: () => captured.getMethod('__collectionReportRevision')(),
   };
   return {
     state: {
@@ -355,15 +289,13 @@ function project(captured: any, result: any = null): ProjectedBinding {
     getMethod: captured.getMethod,
     getAsHookHandle: captured.getAsHookHandle,
     report: (next: FieldControlReport, run?: ActionContext) => {
-      bind();
-      return result.report(next, run);
+      return typeof run === 'undefined' ? reportExternal(ports, next) : result.report(next, run);
     },
     setPolicy: (
       next: { disabled?: boolean; readOnly?: boolean; required?: boolean },
       run?: ActionContext
     ) => {
-      bind();
-      return result.setPolicy(next, run);
+      return typeof run === 'undefined' ? setExternalPolicy(ports, next) : result.setPolicy(next, run);
     },
     readPolicy: (run: ActionContext) => result.readPolicy(run),
     render: (renderer: { slot(): unknown }) => renderer.slot(),

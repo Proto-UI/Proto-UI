@@ -34,7 +34,7 @@ export function normalizeFieldValue(value: unknown): FieldValue | undefined {
   return data.admit<FieldValue>(value, FIELD_VALUE_SHAPE);
 }
 
-export function copyFieldValue(value: FieldValue): FieldValue {
+export function copyFieldValue(value: Readonly<FieldValue>): FieldValue {
   const copy = normalizeFieldValue(value);
   if (typeof copy === 'undefined') throw new Error('Invalid Field value');
   return copy;
@@ -79,22 +79,6 @@ export const copyValidity = (value: FieldValiditySnapshot): FieldValiditySnapsho
   flags: [...value.flags],
   errors: [...value.errors],
 });
-export function fieldRootMethodFrom(
-  run: ActionContext,
-  key: string
-): ((...args: any[]) => any) | null {
-  let parts: OrderedParts<{}>;
-  try {
-    parts = run.anatomy.order.partsOf(FIELD_FAMILY, 'root');
-  } catch (error) {
-    const code = (error as { code?: unknown })?.code;
-    if (typeof code === 'string' && code === 'ANATOMY_CLAIM_INVALID') return null;
-    throw error;
-  }
-  const method = parts.length === 1 ? parts.at(0).getExpose(key) : null;
-  return typeof method === 'function' ? (method as (...args: any[]) => any) : null;
-}
-
 export function rejectFieldDuplicatesFrom(
   run: ActionContext,
   role: 'root' | 'control' | 'label' | 'description' | 'error' | 'validity'
