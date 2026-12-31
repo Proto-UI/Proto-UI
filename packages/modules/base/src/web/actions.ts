@@ -7,9 +7,13 @@ export class DisposedInstanceError extends Error {
 }
 
 export interface InputLease<I> {
+  readonly viewGeneration?: number;
   active(): boolean;
   read(): I;
 }
+
+// 只有可以再次发布的输入才需要区分代次。一次性输入释放后永远失效。
+export const inputGeneration = (lease: InputLease<unknown>) => lease.viewGeneration;
 
 export class PublishedInputs<I> implements InputLease<I> {
   #s?: { v: I };
@@ -36,9 +40,6 @@ export class PublishedInputs<I> implements InputLease<I> {
 
 export class LiveInputs<I> implements InputLease<I> {
   #r?: () => I;
-  get viewGeneration() {
-    return this.#r ? 0 : 1;
-  }
   constructor(r: () => I) {
     this.#r = r;
   }
@@ -91,11 +92,10 @@ export function actionValue<T>(outcome: ActionResult, value: T): ActionResult<T>
 
 type Delivery<I> = ((i: I) => void) | undefined;
 
-function deliver<I>(lease: InputLease<I>, fns: readonly Delivery<I>[], current?: () => boolean) {
+function deliver<I>(lease: InputLease<I>, fns: Iterable<Delivery<I>>) {
   let errs: unknown[] | undefined;
   for (const fn of fns) {
     if (fn === undefined) continue;
-    if (current && !current()) break;
     if (!lease.active()) {
       (errs ??= []).push(new DisposedInstanceError());
       break;
@@ -122,7 +122,13 @@ export const sendMethodSignals = <I>(
   current: () => boolean,
   ...fns: readonly Delivery<I>[]
 ): ActionResult => {
-  const errors = deliver(lease, fns, current);
+  function* pending() {
+    for (const fn of fns) {
+      if (!current()) return;
+      yield fn;
+    }
+  }
+  const errors = deliver(lease, pending());
   return errors ? { status: 'effect-failed', errors } : committed;
 };
 

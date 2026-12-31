@@ -300,7 +300,7 @@ function emitActionFunction(
     const epoch = () =>
       ctx.host.anatomy?.connectionEpoch
         ? options.delivery.partView()
-        : member(owner, 'viewGeneration');
+        : call(actions('inputGeneration'), [owner]);
     prefix.push(variable(generation, epoch()));
     ctx.currentView = f.createLogicalAnd(
       call(member(owner, 'active')),
