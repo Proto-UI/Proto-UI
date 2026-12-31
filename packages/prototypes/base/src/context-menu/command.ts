@@ -7,15 +7,15 @@ import { setupInteractiveCommand } from '../behaviors/command-substrate';
 import type { ActionMenu } from '../menu-primitives/action-menu';
 import {
   CONTEXT_MENU_CONTEXT,
-  CONTEXT_MENU_EXTENSIONS,
   CONTEXT_MENU_FAMILY,
+  CONTEXT_MENU_SUB_CONTEXT,
   createContextMenuContentId,
-} from './shared';
+} from './authoring';
 
 export const contextMenu: ActionMenu = {
   family: CONTEXT_MENU_FAMILY,
   context: CONTEXT_MENU_CONTEXT,
-  sub: CONTEXT_MENU_EXTENSIONS.subContext,
+  sub: CONTEXT_MENU_SUB_CONTEXT,
   opensAt: 'point',
   openMethod: 'openContextMenu',
   rootIdPrefix: 'pui-contextMenu-',

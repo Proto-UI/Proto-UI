@@ -15,7 +15,8 @@ import {
 import type { MenuSubOpenRequest, MenuExtensionFocusReason } from './extensions-types';
 import { menuPanel } from './menu-content';
 import { menuTypeahead } from './menu-typeahead';
-import { type ActionMenuFamily, invoke, ownId, parts, restoreTrigger } from './parts';
+import { invoke, parts, restoreTrigger } from './parts';
+import { ownId, type ActionMenuFamily } from './rows';
 
 export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensionsEnv<P>) {
   def.anatomy.claim(env.family, { role: 'sub' });

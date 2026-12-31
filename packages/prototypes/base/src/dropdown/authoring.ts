@@ -3,8 +3,9 @@ import {
   createContextKey,
   type AnatomyFamily,
 } from '@proto.ui/core/authoring';
-import { MENU_ROLES } from '../menu-primitives/parts';
+import { MENU_ROLES } from '../menu-primitives/rows';
 import type { MenuFacts } from '../menu-primitives/action-menu';
+import type { MenuSubContext } from '../menu-primitives/extensions-types';
 
 // P-BASE-DROPDOWN-MENU-ANATOMY
 export const DROPDOWN_FAMILY = createAnatomyFamily('base-dropdown', {
@@ -61,3 +62,9 @@ export const DROPDOWN_CONTEXT = createContextKey<MenuFacts>('base-dropdown');
 export const DROPDOWN_ITEM_CONTEXT = createContextKey<{ active: boolean; disabled: boolean }>(
   'base-dropdown-item'
 );
+
+export const DROPDOWN_SUB_CONTEXT = createContextKey<MenuSubContext>('base-dropdown-sub');
+
+export function createDropdownContentId(rootId: string): string {
+  return (rootId === '' ? 'pui-dropdown' : rootId) + '-content';
+}

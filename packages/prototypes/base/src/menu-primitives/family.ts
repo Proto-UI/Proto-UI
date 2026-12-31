@@ -12,8 +12,8 @@ import {
   type KeyFacts,
 } from '@proto.ui/core/authoring';
 import type { AsHookCaller, NativeLinkNavigate } from '@proto.ui/core';
-import { collection, collectionItem, parts, focused, invoke, menuPrototype, ownId } from './parts';
-import { describeRow, MENU_ROW, type MenuFamily } from './parts';
+import { collection, collectionItem, parts, focused, invoke, menuPrototype } from './parts';
+import { describeRow, MENU_ROW, ownId, type MenuFamily } from './rows';
 import { menuTypeahead } from './menu-typeahead';
 import { createMenuExtensions } from './extensions';
 import { closeFocusedSubmenu } from './submenu-setup';

@@ -12,8 +12,11 @@ import type {
   CollectionItemExposes,
   CollectionItemSnapshotExposed as CollectionItemSnapshot,
 } from '@proto.ui/core';
-import type { ContextMenuFocusReason, ContextMenuOpenRequest } from './shared';
+import type { MenuFocusReason, MenuPointRequest } from '../menu-primitives/action-menu';
 import type { PresenceExposes, PresenceProps, TransitionState } from '../transition/types';
+
+export type ContextMenuFocusReason = MenuFocusReason;
+export type ContextMenuOpenRequest = MenuPointRequest;
 
 export interface ContextMenuRootProps {
   open?: boolean;

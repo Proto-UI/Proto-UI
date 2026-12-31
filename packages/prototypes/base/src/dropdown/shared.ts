@@ -1,9 +1,9 @@
 import { createMenuExtensions } from '../menu-primitives/extensions';
-import { closeMenu } from '../menu-primitives/parts';
-import type { MenuFocusReason, MenuOpenRequest } from '../menu-primitives/action-menu';
-import { DROPDOWN_CONTEXT, DROPDOWN_FAMILY } from './authoring';
+import { closeMenu } from '../menu-primitives/rows';
+import { DROPDOWN_CONTEXT, DROPDOWN_FAMILY, DROPDOWN_SUB_CONTEXT } from './authoring';
 
 export {
+  createDropdownContentId,
   DROPDOWN_CONTEXT,
   DROPDOWN_FAMILY,
   DROPDOWN_GROUP_FAMILY,
@@ -12,17 +12,13 @@ export {
   type DropdownGroupFamily,
 } from './authoring';
 
-export type DropdownFocusReason = MenuFocusReason;
-export type DropdownOpenRequest = MenuOpenRequest;
-
-export function createDropdownContentId(rootId: string): string {
-  return (rootId === '' ? 'pui-dropdown' : rootId) + '-content';
-}
+export type { DropdownFocusReason, DropdownOpenRequest } from './types';
 
 export const DROPDOWN_EXTENSIONS = createMenuExtensions({
   slug: 'dropdown',
   family: DROPDOWN_FAMILY,
   parentContext: DROPDOWN_CONTEXT,
+  subContext: DROPDOWN_SUB_CONTEXT,
   isParentOpen: (ctx) => ctx.open,
   isParentDisabled: (ctx) => ctx.disabled,
   requestParentClose: closeMenu(DROPDOWN_FAMILY),

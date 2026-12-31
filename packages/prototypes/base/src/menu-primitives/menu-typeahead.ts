@@ -1,5 +1,5 @@
 import { text, type Definition, type KeyFacts, type ReadHandle } from '@proto.ui/core/authoring';
-import type { ActionMenuFamily } from './parts';
+import type { ActionMenuFamily } from './rows';
 
 /** Letters typed one after the other within this time are one word. */
 const WORD_MILLISECONDS = 400;

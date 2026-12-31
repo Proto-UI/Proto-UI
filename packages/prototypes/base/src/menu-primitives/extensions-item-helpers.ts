@@ -11,7 +11,7 @@ import type {
   PropHandle,
 } from '@proto.ui/core/authoring';
 import { asAccessible } from '@proto.ui/core/authoring';
-import { collectionRow, describeRow } from './parts';
+import { collectionRow, describeRow } from './rows';
 import { setupInteractiveCommand, type InteractiveCommand } from '../behaviors/command-substrate';
 import type { MenuExtensionFocusReason, MenuSubContext } from './extensions-types';
 

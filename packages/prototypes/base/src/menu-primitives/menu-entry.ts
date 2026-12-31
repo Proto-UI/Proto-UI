@@ -1,5 +1,5 @@
 import type { ActionContext, Definition, OrderedParts, ReadHandle } from '@proto.ui/core/authoring';
-import type { ActionMenuFamily, MENU_ROW } from './parts';
+import type { ActionMenuFamily, MENU_ROW } from './rows';
 
 export type MenuEntry = {
   /** Gives the focus to the last row, or to the row of a value, or else to the first one. */

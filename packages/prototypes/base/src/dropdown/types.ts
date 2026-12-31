@@ -12,8 +12,11 @@ import type {
   CollectionItemExposes,
   CollectionItemSnapshotExposed as CollectionItemSnapshot,
 } from '@proto.ui/core';
-import type { DropdownFocusReason, DropdownOpenRequest } from './shared';
+import type { MenuFocusReason, MenuOpenRequest } from '../menu-primitives/action-menu';
 import type { PresenceExposes, PresenceProps, TransitionState } from '../transition/types';
+
+export type DropdownFocusReason = MenuFocusReason;
+export type DropdownOpenRequest = MenuOpenRequest;
 
 export interface DropdownRootProps {
   // P-BASE-DROPDOWN-MENU-PROPS

@@ -17,7 +17,7 @@ import {
   ownId,
   rowCollection,
   type ActionMenuFamily,
-} from './parts';
+} from './rows';
 import type { MenuSubContext } from './extensions-types';
 
 export type MenuFocusReason = 'programmatic' | 'keyboard' | 'pointer';
@@ -75,8 +75,6 @@ export type ActionMenu = {
   family: ActionMenuFamily;
   context: ContextKey<MenuFacts>;
   sub: ContextKey<MenuSubContext>;
-  /** Tells the parts of a row about it. */
-  item?: ContextKey<{ active: boolean; disabled: boolean }>;
   /** A menu that opens at a point has no side of its own. */
   opensAt: 'trigger' | 'point';
   openMethod: 'openDropdown' | 'openContextMenu';
@@ -328,7 +326,7 @@ export function setupMenuItem(
   def: Definition,
   menu: ActionMenu
 ): InteractiveCommand & { active: StateHandle<boolean> } {
-  const { family, context, item } = menu;
+  const { family, context } = menu;
   def.anatomy.claim(family, { role: 'item' });
   const props = def.props.define({
     value: { type: 'string', default: '', empty: 'fallback' },
@@ -365,11 +363,6 @@ export function setupMenuItem(
   a11y.state('disabled', command.disabled);
   def.expose.state('active', active);
   const select = def.expose.event<{ value: string; reason: MenuFocusReason }>('select');
-  if (item !== undefined)
-    def.context.provide(item, (read) => ({
-      active: read.get(active),
-      disabled: read.get(command.disabled),
-    }));
   const sync = def.action('syncItem', (run) => {
     const ctx = run.get(parent);
     const level = run.get(sub);

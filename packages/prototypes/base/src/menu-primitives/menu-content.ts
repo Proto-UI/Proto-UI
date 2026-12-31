@@ -14,7 +14,7 @@ import { menuPresence } from './menu-presence';
 import type { ActionMenu, MenuFacts } from './action-menu';
 import { menuEntry, type MenuEntry } from './menu-entry';
 import { menuTypeahead } from './menu-typeahead';
-import { closeMenu, type ActionMenuFamily, type MenuFamily } from './parts';
+import { closeMenu, type ActionMenuFamily, type MenuFamily } from './rows';
 
 export function menuPanel(
   def: Definition,

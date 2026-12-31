@@ -87,11 +87,7 @@ export function setupInteractiveCommand(
 ): InteractiveCommand {
   const command = declareCommand(def);
   const disabled = (options?.focusableWhenDisabled ?? false) ? false : command.disabled;
-  asFocusable().configure(
-    options?.participates === undefined
-      ? { disabled }
-      : { disabled, participates: options.participates }
-  );
+  asFocusable().configure({ disabled, participates: options?.participates });
   def.observe(
     command.disabledInput,
     def.action('syncDisabledInput', (run) =>
