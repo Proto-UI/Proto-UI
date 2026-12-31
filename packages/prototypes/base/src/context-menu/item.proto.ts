@@ -7,10 +7,10 @@ import type {
   ContextMenuItemAsHookContract,
 } from './types';
 
-const item = defineMenuPart<ContextMenuItemProps, ContextMenuItemExposes, ContextMenuItemAsHookContract>(
-  'as-context-menu-item',
-  'base-context-menu-item',
-  (def) => setupMenuItem(def, contextMenu)
-);
+const item = defineMenuPart<
+  ContextMenuItemProps,
+  ContextMenuItemExposes,
+  ContextMenuItemAsHookContract
+>('as-context-menu-item', 'base-context-menu-item', (def) => setupMenuItem(def, contextMenu));
 export const asContextMenuItem = item.hook;
 export default item.prototype;

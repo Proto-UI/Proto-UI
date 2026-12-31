@@ -7,10 +7,10 @@ import type {
   ContextMenuRootAsHookContract,
 } from './types';
 
-const root = defineMenuPart<ContextMenuRootProps, ContextMenuRootExposes, ContextMenuRootAsHookContract>(
-  'as-context-menu-root',
-  'base-context-menu-root',
-  (def) => setupMenuRoot(def, contextMenu)
-);
+const root = defineMenuPart<
+  ContextMenuRootProps,
+  ContextMenuRootExposes,
+  ContextMenuRootAsHookContract
+>('as-context-menu-root', 'base-context-menu-root', (def) => setupMenuRoot(def, contextMenu));
 export const asContextMenuRoot = root.hook;
 export default root.prototype;

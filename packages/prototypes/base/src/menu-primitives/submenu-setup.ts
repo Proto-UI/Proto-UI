@@ -15,12 +15,12 @@ import {
 } from './extensions-item-helpers';
 import type { MenuSubOpenRequest, MenuExtensionFocusReason } from './extensions-types';
 import { menuPanel } from './menu-content';
-import { focused, invoke, parts, restoreTrigger, type MenuPart } from './parts';
+import { focused, invoke, ownId, parts, restoreTrigger, type MenuPart } from './parts';
 
 export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensionsEnv<P>) {
-  const subId = `pui-${env.slug}-sub-${env.nextSubSequence()}`;
   def.anatomy.claim(env.family, { role: 'sub' });
   def.anatomy.claim(env.subFamily, { role: 'root' });
+  const subId = ownId(def, env.subFamily, 'pui-' + env.slug + '-sub-');
   const props = def.props.define({
     open: { type: 'boolean', optional: true, empty: 'fallback' },
     defaultOpen: { type: 'boolean', default: false, empty: 'fallback' },
@@ -47,7 +47,7 @@ export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensi
   const entry = def.state.define<string>('requestEntry', { initialize: () => '' });
   const seq = def.state.define<number>('entrySeq', { initialize: () => 0 });
   def.context.provide(env.subContext, (read) => ({
-    subId,
+    subId: read.get(subId),
     parentSubId: read.get(parentId),
     open: read.get(open),
     controlled: read.get(props.open).kind === 'present',
@@ -61,7 +61,7 @@ export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensi
     entrySeq: read.get(seq),
   }));
   def.expose.state('open', open);
-  def.expose.query('__subId', () => subId);
+  def.expose.query('__subId', (read) => read.get(subId));
   def.expose.query('__parentSubId', (read) => read.get(parentId));
   const change = def.expose.event<{
     open: boolean;
@@ -109,7 +109,7 @@ export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensi
       for (let index = 0; index < siblings.length; index++) {
         const part = siblings[index];
         if (
-          invoke<string>(part, '__subId') === subId ||
+          invoke<string>(part, '__subId') === run.get(subId) ||
           invoke<string>(part, '__parentSubId') !== run.get(parentId)
         )
           continue;
@@ -162,7 +162,7 @@ export function setupMenuSubTrigger<P extends object>(
   def.lifecycle.onMounted(sync);
   const controls = def.derive('controls', (read) => {
     const ctx = read.get(item.sub);
-    return ctx.kind === 'some' ? `${ctx.value.subId}-content` : '';
+    return ctx.kind === 'some' ? ctx.value.subId + '-content' : '';
   });
   const a11y = asAccessible();
   a11y.state('expanded', expanded);
@@ -241,7 +241,7 @@ export function setupMenuSubContent<P extends object>(def: Definition, env: Menu
     return ctx.kind === 'some' ? ctx.value.subId : '';
   });
   asAccessible().id(
-    def.derive('subContentId', (read) => (read.get(id) !== '' ? `${read.get(id)}-content` : ''))
+    def.derive('subContentId', (read) => (read.get(id) !== '' ? read.get(id) + '-content' : ''))
   );
   def.expose.query('__subId', (read) => read.get(id));
   def.expose.action(

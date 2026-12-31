@@ -48,15 +48,8 @@ export type DropdownContextValue = {
   requestEntry: 'first' | 'last' | null;
 };
 
-let nextDropdownRootId = 0;
-
-export function createDropdownRootId(): string {
-  nextDropdownRootId += 1;
-  return `pui-dropdown-${nextDropdownRootId}`;
-}
-
 export function createDropdownContentId(rootId: string): string {
-  return `${rootId === '' ? 'pui-dropdown' : rootId}-content`;
+  return (rootId === '' ? 'pui-dropdown' : rootId) + '-content';
 }
 
 export const DROPDOWN_CONTEXT = createContextKey<DropdownContextValue>('base-dropdown');
