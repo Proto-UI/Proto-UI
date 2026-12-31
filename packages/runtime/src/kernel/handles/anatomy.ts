@@ -44,6 +44,7 @@ export function createAnatomyQueries(
           role,
           options as any
         )) as RunHandle<PropsBaseType>['anatomy']['order']['partsOf'],
+      idOfSelf: (family: any, role: any) => requireAnatomy().order.idOfSelf?.(family, role) ?? '',
       indexOfSelf: ((family: any, role: any, options: any) =>
         requireAnatomy().order.indexOfSelf(
           family,

@@ -178,6 +178,7 @@ export function setupMenuContent(
     else roving.focusFirst(options);
   }
   let version = -1;
+  let handBack: MenuFacts['requestFocusReason'] = null;
   const sync = (run: ActionContext, mount = false) => {
     const ctx = menu.context.read(run);
     const wasOpen = run.get(open);
@@ -198,9 +199,18 @@ export function setupMenuContent(
       (ctx.requestReason === 'escape' ||
         (ctx.requestReason === 'item.select' && parts(run, menu.family, 'item').some(focused)))
     ) {
-      restoreTrigger(run, menu.family, ctx.requestFocusReason ?? 'programmatic');
+      handBack = ctx.requestFocusReason ?? 'programmatic';
     }
   };
+  // 等面板提交关闭并停用焦点范围后，再把焦点交还给触发器。
+  def.observe(
+    open,
+    def.action('restoreTrigger', (run) => {
+      const reason = handBack;
+      handBack = null;
+      if (reason !== null && !run.get(open)) restoreTrigger(run, menu.family, reason);
+    })
+  );
   def.observe(
     parent,
     def.action('syncContent', (run) => sync(run))
