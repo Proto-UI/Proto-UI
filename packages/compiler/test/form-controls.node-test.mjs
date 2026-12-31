@@ -244,7 +244,8 @@ test('the native targets compile a form control or refuse it as not lowered', ()
   assert.match(gpuiMultiline, /min_length:/);
   assert.match(gpuiMultiline, /cols:/);
   assert.match(gpuiMultiline, /wrap:/);
-  refuses(emitGpui, 'single');
+  // The label focuses the editor, which shares the focus handle of its part.
+  assert.match(emitGpui(irs.single), /self\.__pui_focus_self\(cx\)/);
   assert.ok(emitFlutter(irs.list));
   // No key reaches a part that takes no focus. The modifiers are those held at the press.
   const press = emitFlutter(irs.press);

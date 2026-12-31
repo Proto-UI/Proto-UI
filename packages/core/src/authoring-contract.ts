@@ -554,6 +554,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'captureViewOperation',
       'get',
       'now',
+      'isCurrentView',
       'anatomy',
       'targetAlignment',
       'set',

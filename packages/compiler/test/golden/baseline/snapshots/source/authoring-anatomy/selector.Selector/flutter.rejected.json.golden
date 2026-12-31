@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt:5129-5335: Focus tabIndex is not supported on Flutter."
+  "message": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt:5227-5433: Focus tabIndex is not supported on Flutter."
 }
