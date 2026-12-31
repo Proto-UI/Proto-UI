@@ -97,7 +97,7 @@ export interface OverlayLayerInputs {
   boundaryStack?: boolean;
   layerRole?: string;
   availableSpace?: boolean;
-  availableLayout?: import('@proto.ui/core').AvailableLayoutBinding;
+  availableLayout?: import('@proto.ui/core').AvailableLayoutValues;
   portal?: boolean;
   container?: string;
   scope?: OverlayScope;
