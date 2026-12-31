@@ -209,6 +209,7 @@ const SURFACE_ROOT: readonly CapabilityKind[] = [
   'overlay',
   ...SURFACE,
   'focusRoving',
+  'scroll',
   'anatomy',
   'hitParticipation',
   'motion',
@@ -387,8 +388,9 @@ function capabilityBlocker(
         );
         if (claim?.kind !== 'anatomy') return 'axis regions of a family the root does not join';
         const { inputRole = 'root', geometryRole = 'root' } = regions;
-        if (inputRole !== claim.meta?.role || geometryRole !== claim.meta.role)
-          return 'an axis that listens to or measures another part';
+        if (inputRole !== claim.meta?.role) return 'an axis that listens to another part';
+        if (geometryRole !== inputRole && regions.travelRole)
+          return 'an axis that measures another part and the travel in it';
         break;
       }
       case 'material-rule':
